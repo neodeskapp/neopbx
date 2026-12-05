@@ -281,10 +281,22 @@ func (c *Client) subscribe(ctx context.Context) {
 }
 
 // read reads events until the connection breaks or ctx ends. A ping
-// that gets no answer within PingInterval breaks the connection.
+// that gets no answer within PingInterval breaks the connection. When ctx
+// ends the client closes with a close frame (status 1000), so Asterisk
+// sees the application leave normally and not a socket that broke.
 func (c *Client) read(ctx context.Context, conn *websocket.Conn) error {
 	rctx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	closed := make(chan struct{})
+	stopClose := context.AfterFunc(ctx, func() {
+		defer close(closed)
+		_ = conn.Close(websocket.StatusNormalClosure, "")
+	})
+	defer func() {
+		if !stopClose() {
+			<-closed
+		}
+	}()
 	var wg sync.WaitGroup
 	wg.Add(1)
 	go func() {
@@ -310,7 +322,9 @@ func (c *Client) read(ctx context.Context, conn *websocket.Conn) error {
 	defer wg.Wait()
 	defer cancel()
 	for {
-		typ, data, err := conn.Read(rctx)
+		// The read itself is not cancelled: a cancelled read drops the
+		// connection without a close frame. The close above ends it.
+		typ, data, err := conn.Read(context.WithoutCancel(rctx))
 		if err != nil {
 			return err
 		}

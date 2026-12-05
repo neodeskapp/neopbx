@@ -5,7 +5,7 @@
 #
 # Usage: distro-check.sh <tarball> [image ...]
 # The images default to the four supported systems. The tarball's
-# architecture must match the host's.
+# architecture must match the host's. The host needs openssl.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -17,29 +17,41 @@ if [ "${#images[@]}" = 0 ]; then
 fi
 
 conf=$(mktemp -d)
-trap 'rm -rf "$conf"' EXIT
+name=${ASTERISK_TEST_CONTAINER_PREFIX:-neopbx-asterisk-build-}distro-$$
+cleanup() {
+	docker rm -f "$name" >/dev/null 2>&1 || true
+	rm -rf "$conf"
+}
+trap cleanup EXIT
 "$here/make-config.sh" "$conf"
 
 failed=()
 for image in "${images[@]}"; do
-	name=neopbx-asterisk-build-distro-$(tr -c 'a-z0-9\n' '-' <<<"$image")
 	echo "=== $image"
-	if docker run --rm --name "$name" \
+	if docker run -d --name "$name" \
 		-v "$tarball:/neopbx/asterisk.tar.gz:ro" \
 		-v "$conf:/etc/asterisk:ro" \
 		-v "$here/check.sh:/neopbx/check.sh:ro" \
-		"$image" bash -c '
-			set -e
+		-v "$here/host-openssl.cnf:/neopbx/host-openssl.cnf:ro" \
+		-p 127.0.0.1::5061 \
+		"$image" bash -ec '
 			tar -xzf /neopbx/asterisk.tar.gz -C /
 			mkdir -p /var/lib/asterisk /var/spool/asterisk /var/log/asterisk /run/asterisk /var/cache/asterisk
+			mkdir -p /usr/lib/ssl
+			rm -f /usr/lib/ssl/openssl.cnf
+			cp /neopbx/host-openssl.cnf /usr/lib/ssl/openssl.cnf
 			. /etc/os-release
 			echo "system: $PRETTY_NAME, glibc $(ldd --version | head -n1 | awk "{ print \$NF }")"
-			/neopbx/check.sh --start'; then
+			exec /opt/neopbx/asterisk/sbin/asterisk -f -n -C /etc/asterisk/asterisk.conf' >/dev/null &&
+		docker exec "$name" /neopbx/check.sh &&
+		"$here/check-tls.sh" "$name" "$conf"; then
 		echo "=== $image: passed"
 	else
+		docker logs --tail 40 "$name" 2>&1 || true
 		echo "=== $image: FAILED"
 		failed+=("$image")
 	fi
+	docker rm -f "$name" >/dev/null
 done
 
 if [ "${#failed[@]}" != 0 ]; then

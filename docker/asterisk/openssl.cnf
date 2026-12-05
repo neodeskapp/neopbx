@@ -1,0 +1,21 @@
+# The default provider is built into libcrypto. No external modules are needed.
+config_diagnostics = 1
+openssl_conf = openssl_init
+
+[openssl_init]
+providers = providers
+ssl_conf = ssl_settings
+
+[providers]
+default = default_provider
+
+[default_provider]
+activate = 1
+
+[ssl_settings]
+system_default = tls_defaults
+
+# TLS 1.0 and 1.1 are deprecated (RFC 8996). A transport with method sslv23
+# takes its lower limit from here. DTLS 1.2 handshakes still work with it.
+[tls_defaults]
+MinProtocol = TLSv1.2
