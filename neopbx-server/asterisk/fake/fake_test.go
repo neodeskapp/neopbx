@@ -84,7 +84,7 @@ func TestBusyPhoneEndsTheChannelWithCause17(t *testing.T) {
 	if _, err := f.Originate(ctx, asterisk.OriginateRequest{ID: "leg-1", Endpoint: "PJSIP/dev-b"}); err != nil {
 		t.Fatal(err)
 	}
-	expect(t, drain(f), "StasisStart", "Dial:", "Dial:BUSY", "ChannelHangupRequest", "StasisEnd", "ChannelDestroyed:busy")
+	expect(t, drain(f), "StasisStart", "Dial:", "ChannelHangupRequest", "StasisEnd", "ChannelDestroyed:busy")
 	if _, err := f.Channel(ctx, "leg-1"); !errors.Is(err, asterisk.ErrNotFound) {
 		t.Fatalf("destroyed channel gives %v, want not found", err)
 	}
@@ -99,7 +99,7 @@ func TestUnreachablePhoneFailsAfterTimerB(t *testing.T) {
 	f.Originate(ctx, asterisk.OriginateRequest{ID: "leg-1", Endpoint: "PJSIP/dev-b"})
 	expect(t, drain(f), "StasisStart", "Dial:")
 	clk.Advance(32 * time.Second)
-	expect(t, drain(f), "Dial:CHANUNAVAIL", "ChannelHangupRequest", "StasisEnd", "ChannelDestroyed:no_user_response")
+	expect(t, drain(f), "ChannelHangupRequest", "StasisEnd", "ChannelDestroyed:no_user_response")
 }
 
 func TestOfflineOrUnknownEndpointCannotBeOriginated(t *testing.T) {

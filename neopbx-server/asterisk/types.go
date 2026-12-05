@@ -221,7 +221,9 @@ type PlayRequest struct {
 	Channel ChannelID
 	Bridge  BridgeID
 	// Media are URIs such as sound:hello-world, recording:vm/1,
-	// tone:ring, digits:1234. They play one after the other.
+	// tone:ring, digits:1234. They play one after the other. A URI must
+	// not contain a comma, because ARI takes the list as one
+	// comma-separated parameter.
 	Media    []string
 	Language string
 }

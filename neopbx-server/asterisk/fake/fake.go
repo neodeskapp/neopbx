@@ -338,30 +338,23 @@ func (f *Fake) setStateLocked(c *channel, s asterisk.ChannelState) {
 	f.emitLocked(asterisk.ChannelStateChange{At: f.at(), Channel: c.Channel})
 }
 
-// hangupLocked ends a channel with Asterisk's order of events.
+// hangupLocked ends a channel with the events Asterisk 24 sends, in its
+// order (checked against a real Asterisk, see asterisk/ari/testdata).
+// soft is set for hangups through the port.
 func (f *Fake) hangupLocked(c *channel, cause asterisk.Cause, soft bool) {
 	if c.destroyed {
 		return
 	}
-	if c.dialing {
-		c.dialing = false
-		status := asterisk.DialCancel
-		switch cause {
-		case asterisk.CauseBusy, asterisk.CauseRejected:
-			status = asterisk.DialBusy
-		case asterisk.CauseNoAnswer:
-			status = asterisk.DialNoAnswer
-		case asterisk.CauseNoUserResponse, asterisk.CauseSubscriberAbsent:
-			status = asterisk.DialUnavailable
-		case asterisk.CauseCongestion:
-			status = asterisk.DialCongestion
-		}
-		if soft {
-			status = asterisk.DialCancel
-		}
-		f.emitLocked(asterisk.Dial{At: f.at(), Caller: f.snapshotLocked(c.caller), Peer: c.Channel, Status: status})
+	// Asterisk 24 sends no Dial event when a dial fails or is cancelled:
+	// the cause of ChannelHangupRequest and ChannelDestroyed tells why.
+	c.dialing = false
+	// A hangup through ARI is soft and carries cause 32 in the request;
+	// only ChannelDestroyed has the cause that was asked for.
+	reqCause := cause
+	if soft {
+		reqCause = 32
 	}
-	f.emitLocked(asterisk.ChannelHangupRequest{At: f.at(), Channel: c.Channel, Cause: cause, Soft: soft})
+	f.emitLocked(asterisk.ChannelHangupRequest{At: f.at(), Channel: c.Channel, Cause: reqCause, Soft: soft})
 	c.destroyed = true
 	for _, t := range c.timers {
 		t.Stop()

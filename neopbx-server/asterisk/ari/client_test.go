@@ -490,3 +490,68 @@ func TestRequestsUseARIsPathsAndParameters(t *testing.T) {
 }
 
 func encode(q map[string][]string) string { return url.Values(q).Encode() }
+
+func TestPlayRefusesMediaWithCommas(t *testing.T) {
+	s := newARIServer(t)
+	c := s.client(t)
+	err := c.Play(t.Context(), asterisk.PlayRequest{ID: "p1", Channel: "c1", Media: []string{"tone:425/200,0/200"}})
+	if !errors.Is(err, asterisk.ErrInvalid) {
+		t.Fatalf("error %v, want invalid", err)
+	}
+	if n := len(s.recorded()); n != 0 {
+		t.Fatalf("%d requests sent, want none", n)
+	}
+}
+
+func captured(t *testing.T, name string) asterisk.Event {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join("testdata", "asterisk-24.0.0", name+".json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ev, err := decodeEvent(b)
+	if err != nil || ev == nil {
+		t.Fatalf("%s: %v, %v", name, ev, err)
+	}
+	return ev
+}
+
+func TestEventsCapturedFromAsterisk24(t *testing.T) {
+	start := captured(t, "StasisStart").(asterisk.StasisStart)
+	if start.Channel.ID != "p-leg1;2" || start.Channel.State != asterisk.StateRing || start.Channel.Dialplan.Extension != "202" ||
+		start.Channel.Dialplan.Context != "neopbx-devices" || !reflect.DeepEqual(start.Args, []string{"device"}) ||
+		start.Channel.Connected.Number != "201" || !start.At.At.Equal(time.Date(2026, 12, 5, 0, 18, 50, 579e6, time.UTC)) {
+		t.Errorf("StasisStart %+v", start)
+	}
+	leg := captured(t, "StasisStart-leg").(asterisk.StasisStart)
+	if leg.Channel.ID != "p-leg1" || leg.Channel.State != asterisk.StateDown || !reflect.DeepEqual(leg.Args, []string{"leg", "c1"}) || leg.Channel.Caller.Number != "201" {
+		t.Errorf("StasisStart of a created channel %+v", leg)
+	}
+	if d := captured(t, "Dial-start").(asterisk.Dial); d.Status != asterisk.DialStarted || d.Peer.ID != "p-leg1" || d.DialString != "202@neopbx-devices" || d.Caller != nil {
+		t.Errorf("Dial start %+v", d)
+	}
+	if d := captured(t, "Dial-RINGING").(asterisk.Dial); d.Status != asterisk.DialRinging || d.Peer.State != asterisk.StateRinging {
+		t.Errorf("Dial ringing %+v", d)
+	}
+	if d := captured(t, "Dial-ANSWER").(asterisk.Dial); d.Status != asterisk.DialAnswer || d.Peer.State != asterisk.StateUp {
+		t.Errorf("Dial answer %+v", d)
+	}
+	if s := captured(t, "ChannelStateChange").(asterisk.ChannelStateChange); s.Channel.State != asterisk.StateRinging {
+		t.Errorf("state change %+v", s)
+	}
+	if h := captured(t, "ChannelHangupRequest-soft").(asterisk.ChannelHangupRequest); !h.Soft || h.Cause != 32 {
+		t.Errorf("soft hangup request %+v", h)
+	}
+	if h := captured(t, "ChannelHangupRequest").(asterisk.ChannelHangupRequest); h.Soft || h.Cause != asterisk.CauseNormal {
+		t.Errorf("hangup request %+v", h)
+	}
+	if d := captured(t, "ChannelDestroyed-busy").(asterisk.ChannelDestroyed); d.Cause != asterisk.CauseBusy || d.CauseText != "User busy" || d.Channel.ID != "p-leg2" {
+		t.Errorf("destroyed %+v", d)
+	}
+	if v := captured(t, "ChannelVarset").(asterisk.ChannelVarset); v.Variable != "STASISSTATUS" || v.Channel == nil {
+		t.Errorf("varset %+v", v)
+	}
+	if e := captured(t, "StasisEnd").(asterisk.StasisEnd); e.Channel.ID == "" {
+		t.Errorf("StasisEnd %+v", e)
+	}
+}

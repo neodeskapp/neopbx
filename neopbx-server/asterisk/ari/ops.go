@@ -286,6 +286,12 @@ func (c *Client) Play(ctx context.Context, req asterisk.PlayRequest) error {
 	if req.ID == "" || len(req.Media) == 0 || (req.Channel == "") == (req.Bridge == "") {
 		return asterisk.NewError("play media", asterisk.ErrInvalid, "id, media and one target are required")
 	}
+	for _, m := range req.Media {
+		if strings.Contains(m, ",") {
+			// ARI splits the media parameter at commas.
+			return asterisk.NewError("play media", asterisk.ErrInvalid, "a media URI must not contain a comma: "+m)
+		}
+	}
 	q := url.Values{"media": {strings.Join(req.Media, ",")}}
 	if req.Language != "" {
 		q.Set("lang", req.Language)

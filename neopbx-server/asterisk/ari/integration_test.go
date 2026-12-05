@@ -218,6 +218,9 @@ func TestRealChannelInBridgesAndHangupOrder(t *testing.T) {
 	})
 	var order []string
 	for _, ev := range evs {
+		if _, ok := ev.(asterisk.ChannelVarset); ok {
+			continue // Asterisk sets STASISSTATUS on the way out
+		}
 		if ch, ok := asterisk.ChannelOf(ev); ok && ch.ID == id {
 			order = append(order, ev.Kind())
 		}
@@ -246,7 +249,7 @@ func TestRealPlaybackEvents(t *testing.T) {
 	c := realClient(t)
 	id := externalChannel(t, c)
 	pb := asterisk.PlaybackID(uniq(t, "itp"))
-	if err := c.Play(t.Context(), asterisk.PlayRequest{ID: pb, Channel: id, Media: []string{"tone:425/200,0/200"}}); err != nil {
+	if err := c.Play(t.Context(), asterisk.PlayRequest{ID: pb, Channel: id, Media: []string{"tone:425"}}); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, c, "PlaybackStarted", func(ev asterisk.Event) bool {
@@ -258,7 +261,7 @@ func TestRealPlaybackEvents(t *testing.T) {
 	}
 	waitFor(t, c, "PlaybackFinished", func(ev asterisk.Event) bool {
 		e, ok := ev.(asterisk.PlaybackFinished)
-		return ok && e.Playback.ID == pb
+		return ok && e.Playback.ID == pb && e.Playback.State == asterisk.PlaybackDone
 	})
 }
 

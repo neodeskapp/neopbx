@@ -82,14 +82,16 @@ func (l *Leg) apply(ev asterisk.Event, now time.Time) {
 			l.up(now)
 		}
 	case asterisk.ChannelHangupRequest:
-		if l.Cause == 0 {
+		// A soft request comes from an ARI hangup and carries cause 32,
+		// not the cause asked for; ChannelDestroyed has that one.
+		if !ev.Soft && ev.Cause != 0 && l.Cause == 0 {
 			l.Cause = ev.Cause
 		}
 		l.gone(now)
 	case asterisk.StasisEnd:
 		l.gone(now)
 	case asterisk.ChannelDestroyed:
-		if l.Cause == 0 {
+		if ev.Cause != 0 {
 			l.Cause = ev.Cause
 		}
 		l.gone(now)
