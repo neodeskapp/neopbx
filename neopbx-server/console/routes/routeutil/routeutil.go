@@ -10,6 +10,7 @@ import (
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/passkeys"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 )
 
@@ -80,4 +81,15 @@ func BaseURL(r *http.Request, publicURL string) string {
 		scheme = "https"
 	}
 	return scheme + "://" + kit.Host(r)
+}
+
+// PasskeyRP is the relying party of passkeys for the request's page: its
+// scheme and host as the trusted proxy rules read them, bound to the
+// public URL's host when one is set.
+func PasskeyRP(r *http.Request, publicURL string) (passkeys.RP, error) {
+	scheme := "http"
+	if kit.Secure(r) {
+		scheme = "https"
+	}
+	return passkeys.RelyingParty(scheme+"://"+kit.Host(r), publicURL, "NeoPBX")
 }

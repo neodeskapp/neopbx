@@ -212,6 +212,7 @@ func (s *Service) Housekeeping(h *housekeeping.Service) {
 	gone := func(context.Context) time.Duration { return time.Millisecond }
 	h.Add(housekeeping.Rule{Name: "ended sessions", Table: "sessions", Column: "expires_at", Keep: gone})
 	h.Add(housekeeping.Rule{Name: "sign-in challenges", Table: "sign_in_challenges", Column: "expires_at", Keep: gone})
+	h.Add(housekeeping.Rule{Name: "passkey ceremonies", Table: "passkey_ceremonies", Column: "expires_at", Keep: gone})
 	h.Add(housekeeping.Rule{Name: "password links", Table: "password_links", Column: "expires_at",
 		Keep: func(context.Context) time.Duration { return 30 * 24 * time.Hour }})
 	h.Add(housekeeping.Rule{Name: "sign-in attempts", Table: "sign_in_attempts", Column: "at", Keep: func(ctx context.Context) time.Duration {

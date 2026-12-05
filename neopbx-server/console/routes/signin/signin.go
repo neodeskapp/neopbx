@@ -45,6 +45,9 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Post("/api/auth/logout-everywhere", h.logoutEverywhere, d.RequireAuth, a.SessionOnly)
 	d.Router.Get("/api/auth/verify", h.verify, d.RequireAuth)
 	d.Router.Post("/api/auth/step-up", h.stepUp, d.RequireAuth, a.SessionOnly, second)
+	d.Router.Post("/api/auth/step-up/passkey", h.stepUpPasskeyOptions, d.RequireAuth, a.SessionOnly, second)
+	d.Router.Post("/api/auth/passkey/options", h.passkeyOptions, second)
+	d.Router.Post("/api/auth/passkey", h.passkeySignIn, login)
 	d.Router.Get("/api/auth/password-links/{token}", h.peekLink, login)
 	d.Router.Post("/api/auth/password-links/{token}", h.useLink, login)
 	d.Router.Post("/api/auth/password-reset", h.requestReset, login)
@@ -65,6 +68,9 @@ type setupState struct {
 	// PasswordReset says the sign-in page may offer "Forgot password":
 	// the server can send mail.
 	PasswordReset bool `json:"password_reset"`
+	// PasskeySignIn says the sign-in page may offer a sign-in with a
+	// passkey: the setting is on and passkeys work at this address.
+	PasskeySignIn bool `json:"passkey_sign_in"`
 }
 
 // setupNeeded reports whether the first-run setup may still run.
@@ -94,7 +100,13 @@ func (h *handlers) setupState(w http.ResponseWriter, r *http.Request) {
 			reset = ready
 		}
 	}
-	kit.OK(w, r, setupState{Needed: needed, SignedIn: p != nil, MustEnrol: mustEnrol, CSRFToken: kit.CSRFToken(r), PasswordReset: reset})
+	passkey := false
+	if set, err := h.a.Settings(r.Context()); err == nil && set.PasskeySignIn {
+		_, err := routeutil.PasskeyRP(r, set.PublicURL)
+		passkey = err == nil
+	}
+	kit.OK(w, r, setupState{Needed: needed, SignedIn: p != nil, MustEnrol: mustEnrol, CSRFToken: kit.CSRFToken(r),
+		PasswordReset: reset, PasskeySignIn: passkey})
 }
 
 var errSetupDone = errors.New("setup done")
@@ -449,42 +461,67 @@ func (h *handlers) verify(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// stepUp proves the person again for a sensitive action: the password
+// and, when the account has a second factor, a code of it or a passkey.
+// A passkey whose authenticator verified the person proves both alone.
 func (h *handlers) stepUp(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Password string `json:"password"`
-		Code     string `json:"code"`
+		Password string        `json:"password"`
+		Code     string        `json:"code"`
+		Passkey  *passkeyProof `json:"passkey"`
 	}
 	if !kit.Bind(w, r, &in) {
 		return
 	}
 	p := authn.From(r)
 	ctx := r.Context()
-	a, err := h.a.CheckPassword(ctx, p.Account.Username, in.Password, kit.ClientIP(r))
-	var locked *authn.LockedError
-	if errors.As(err, &locked) {
-		signInError(w, r, err)
-		return
-	}
-	if err != nil {
-		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_failed", "step_up_failed")
-		return
-	}
-	if a.SecondFactor != "" {
-		ok, err := h.a.VerifySecondFactor(ctx, a, in.Code)
+	byPasskey, verified := false, false
+	if in.Passkey != nil {
+		ok, uv, err := h.checkStepUpPasskey(r, p, *in.Passkey)
 		if err != nil {
-			routeutil.Internal(w, r, "second factor", err)
+			routeutil.Internal(w, r, "passkey", err)
 			return
 		}
 		if !ok {
+			h.a.RecordFailure(ctx, p.Account.Username, kit.ClientIP(r))
 			routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_failed", "step_up_failed")
 			return
+		}
+		byPasskey, verified = true, uv
+	}
+	if !verified {
+		a, err := h.a.CheckPassword(ctx, p.Account.Username, in.Password, kit.ClientIP(r))
+		var locked *authn.LockedError
+		if errors.As(err, &locked) {
+			signInError(w, r, err)
+			return
+		}
+		if err != nil {
+			routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_failed", "step_up_failed")
+			return
+		}
+		if a.SecondFactor != "" && !byPasskey {
+			ok, err := h.a.VerifySecondFactor(ctx, a, in.Code)
+			if err != nil {
+				routeutil.Internal(w, r, "second factor", err)
+				return
+			}
+			if !ok {
+				routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_failed", "step_up_failed")
+				return
+			}
 		}
 	}
 	if err := h.a.Sessions().SetStepUp(ctx, p.Session.ID); err != nil {
 		routeutil.Internal(w, r, "step-up", err)
 		return
 	}
-	_ = auditlog.Write(ctx, h.d.Store, authn.Actor(r), auditlog.Entry{Action: "auth.stepped_up", TargetType: "session", TargetID: routeutil.IDText(p.Session.ID)})
+	method := "password"
+	if byPasskey {
+		method = "passkey"
+	}
+	_ = auditlog.Write(ctx, h.d.Store, authn.Actor(r), auditlog.Entry{Action: "auth.stepped_up", TargetType: "session", TargetID: routeutil.IDText(p.Session.ID),
+		Details: map[string]any{"method": method}})
 	kit.OK(w, r, struct {
 		Until httpx.Time `json:"step_up_until"`
 	}{httpx.TimeOf(h.a.Now().Add(authn.StepUpWindow))})

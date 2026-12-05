@@ -17,6 +17,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/lifecycle"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/passkeys"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/passwordlinks"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/signin"
@@ -576,13 +577,18 @@ func (h *handlers) removeFactor(w http.ResponseWriter, r *http.Request) {
 			store.TimeValue(h.a.Now()), a.ID); err != nil {
 			return err
 		}
+		removed, err := passkeys.RemoveAll(ctx, tx, a.ID)
+		if err != nil {
+			return err
+		}
 		if a.SecondFactor != "" {
 			if _, err := sender.Queue(ctx, tx, securitymail.Notice{Kind: securitymail.KindFactorRemoved, Account: a, Method: securitymail.MethodAdmin,
 				BaseURL: h.baseURL(r), At: h.a.Now()}); err != nil {
 				return err
 			}
 		}
-		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "account.second_factor_removed", TargetType: "account", TargetID: routeutil.IDText(a.ID)})
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "account.second_factor_removed", TargetType: "account", TargetID: routeutil.IDText(a.ID),
+			Details: map[string]any{"passkeys_removed": removed}})
 	})
 	if err != nil {
 		routeutil.Internal(w, r, "second factor", err)

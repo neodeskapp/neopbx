@@ -189,7 +189,7 @@ var openPaths = map[string]bool{"/api/health": true, "/api/openapi.json": true, 
 
 // enrolPaths are what a session that must enrol a second factor may use.
 var enrolPaths = []string{
-	"/api/console/", "/api/auth/", "/api/me/second-factor", "/api/accessibility", "/console-boot.js",
+	"/api/console/", "/api/auth/", "/api/me/second-factor", "/api/me/passkeys", "/api/accessibility", "/console-boot.js",
 }
 
 // Access is the pipeline's step after the CSRF token: the allow list, the

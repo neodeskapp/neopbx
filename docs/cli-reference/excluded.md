@@ -45,7 +45,10 @@ Signing in and out, second factors, passwords and step-up happen in the browser;
 
 - `POST /api/auth/login`
 - `POST /api/auth/login/second-factor`
+- `POST /api/auth/passkey`
+- `POST /api/auth/passkey/options`
 - `POST /api/auth/step-up`
+- `POST /api/auth/step-up/passkey`
 
 Signing in and out, second factors, passwords and step-up happen in the browser; API tokens cannot use them. neopbx logout forgets the token, --revoke also revokes it.
 
@@ -114,3 +117,11 @@ Your own account's sign-in data: API tokens cannot change it (a stolen token mus
 Your own browsers' sign-ins: API tokens cannot read or end them. See them under Your account in the console. neopbx sessions list shows another account's sessions.
 
 - `GET /api/me/sessions`
+
+Your own passkeys are sign-in data: API tokens cannot read or change them, and adding one needs the browser's authenticator. Manage them under Your account in the console.
+
+- `DELETE /api/me/passkeys/{id}`
+- `GET /api/me/passkeys`
+- `PATCH /api/me/passkeys/{id}`
+- `POST /api/me/passkeys`
+- `POST /api/me/passkeys/options`
