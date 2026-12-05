@@ -81,7 +81,7 @@
     "factor_step_scan": "Quét mã QR hoặc nhập khóa.",
     "formats": "Định dạng",
     "formats_hint": "Cách viết ngày, giờ và số.",
-    "formats_language": "Theo ngôn ngữ bảng điều khiển",
+    "formats_language": "Tự động, theo trình duyệt này",
     "language": "Ngôn ngữ bảng điều khiển",
     "language_hint": "Có hiệu lực ngay.",
     "load_failed": "Không tải được tài khoản của bạn.",

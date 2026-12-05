@@ -81,7 +81,7 @@
     "factor_step_scan": "QR 코드를 스캔하거나 키를 입력합니다.",
     "formats": "형식",
     "formats_hint": "날짜, 시간, 숫자를 쓰는 방식.",
-    "formats_language": "콘솔 언어에 맞춤",
+    "formats_language": "자동(이 브라우저 기준)",
     "language": "콘솔 언어",
     "language_hint": "바로 적용됩니다.",
     "load_failed": "계정을 불러오지 못했습니다.",

@@ -81,7 +81,7 @@
     "factor_step_scan": "扫描二维码，或输入密钥。",
     "formats": "格式",
     "formats_hint": "日期、时间和数字的书写方式。",
-    "formats_language": "跟随控制台语言",
+    "formats_language": "自动（跟随此浏览器）",
     "language": "控制台语言",
     "language_hint": "立即生效。",
     "load_failed": "无法加载你的账户。",

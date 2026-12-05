@@ -81,7 +81,7 @@
     "factor_step_scan": "Naskenuj QR kód nebo zadej klíč.",
     "formats": "Formáty",
     "formats_hint": "Jak se zapisují data, časy a čísla.",
-    "formats_language": "Podle jazyka konzole",
+    "formats_language": "Automaticky, podle tohoto prohlížeče",
     "language": "Jazyk konzole",
     "language_hint": "Platí hned.",
     "load_failed": "Tvůj účet se nepodařilo načíst.",

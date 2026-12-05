@@ -81,7 +81,7 @@
     "factor_step_scan": "掃描QR 碼，或輸入密鑰。",
     "formats": "格式",
     "formats_hint": "日期、時間和數字的書寫方式。",
-    "formats_language": "跟隨控制台語言",
+    "formats_language": "自動（跟隨此瀏覽器）",
     "language": "控制台語言",
     "language_hint": "立即生效。",
     "load_failed": "無法載入你的帳戶。",

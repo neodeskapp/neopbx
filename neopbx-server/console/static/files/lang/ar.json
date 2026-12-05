@@ -81,7 +81,7 @@
     "factor_step_scan": "امسح رمز QR أو اكتب المفتاح.",
     "formats": "التنسيقات",
     "formats_hint": "طريقة كتابة التواريخ والأوقات والأرقام.",
-    "formats_language": "حسب لغة وحدة التحكم",
+    "formats_language": "تلقائي، حسب هذا المتصفح",
     "language": "لغة وحدة التحكم",
     "language_hint": "تسري فورًا.",
     "load_failed": "تعذّر تحميل حسابك.",

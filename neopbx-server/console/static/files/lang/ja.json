@@ -81,7 +81,7 @@
     "factor_step_scan": "QR コードを読み取るか、キーを入力します。",
     "formats": "形式",
     "formats_hint": "日付、時刻、数値の書き方。",
-    "formats_language": "コンソールの言語に合わせる",
+    "formats_language": "自動（このブラウザーに合わせる）",
     "language": "コンソールの言語",
     "language_hint": "すぐに適用されます。",
     "load_failed": "アカウントを読み込めませんでした。",

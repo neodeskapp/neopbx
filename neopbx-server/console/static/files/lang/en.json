@@ -81,7 +81,7 @@
     "factor_step_scan": "Scan the QR code, or type in the key.",
     "formats": "Formats",
     "formats_hint": "How dates, times and numbers are written.",
-    "formats_language": "As the console language",
+    "formats_language": "Automatic, from this browser",
     "language": "Console language",
     "language_hint": "Applies right away.",
     "load_failed": "Could not load your account.",

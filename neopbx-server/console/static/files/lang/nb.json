@@ -81,7 +81,7 @@
     "factor_step_scan": "Skann QR-koden, eller skriv inn nøkkelen.",
     "formats": "Formater",
     "formats_hint": "Hvordan datoer, klokkeslett og tall skrives.",
-    "formats_language": "Som konsollspråket",
+    "formats_language": "Automatisk, fra denne nettleseren",
     "language": "Konsollspråk",
     "language_hint": "Gjelder med en gang.",
     "load_failed": "Kunne ikke laste kontoen din.",

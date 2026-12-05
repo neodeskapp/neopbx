@@ -81,7 +81,7 @@
     "factor_step_scan": "Skanna QR-koden eller skriv in nyckeln.",
     "formats": "Format",
     "formats_hint": "Hur datum, tider och tal skrivs.",
-    "formats_language": "Som konsolens språk",
+    "formats_language": "Automatiskt, från den här webbläsaren",
     "language": "Konsolens språk",
     "language_hint": "Gäller direkt.",
     "load_failed": "Ditt konto kunde inte läsas in.",

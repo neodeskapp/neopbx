@@ -81,7 +81,7 @@
     "factor_step_scan": "Scan de QR-code of typ de sleutel in.",
     "formats": "Notaties",
     "formats_hint": "Hoe datums, tijden en getallen worden geschreven.",
-    "formats_language": "Zoals de taal van de console",
+    "formats_language": "Automatisch, uit deze browser",
     "language": "Taal van de console",
     "language_hint": "Geldt meteen.",
     "load_failed": "Je account kon niet worden geladen.",

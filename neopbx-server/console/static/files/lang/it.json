@@ -81,7 +81,7 @@
     "factor_step_scan": "Scansiona il codice QR o digita la chiave.",
     "formats": "Formati",
     "formats_hint": "Come vengono scritti date, orari e numeri.",
-    "formats_language": "Come la lingua della console",
+    "formats_language": "Automatico, da questo browser",
     "language": "Lingua della console",
     "language_hint": "Si applica subito.",
     "load_failed": "Impossibile caricare il tuo account.",

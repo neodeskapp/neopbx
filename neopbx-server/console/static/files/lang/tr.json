@@ -81,7 +81,7 @@
     "factor_step_scan": "QR kodunu tara veya anahtarı yaz.",
     "formats": "Biçimler",
     "formats_hint": "Tarihlerin, saatlerin ve sayıların nasıl yazıldığı.",
-    "formats_language": "Konsol dili gibi",
+    "formats_language": "Otomatik, bu tarayıcıdan",
     "language": "Konsol dili",
     "language_hint": "Hemen geçerli olur.",
     "load_failed": "Hesabın yüklenemedi.",

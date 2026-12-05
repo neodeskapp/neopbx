@@ -81,7 +81,7 @@
     "factor_step_scan": "Scannez le code QR ou saisissez la clé.",
     "formats": "Formats",
     "formats_hint": "Comment les dates, les heures et les nombres sont écrits.",
-    "formats_language": "Comme la langue de la console",
+    "formats_language": "Automatique, selon ce navigateur",
     "language": "Langue de la console",
     "language_hint": "S'applique immédiatement.",
     "load_failed": "Impossible de charger votre compte.",

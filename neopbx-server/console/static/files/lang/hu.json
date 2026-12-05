@@ -81,7 +81,7 @@
     "factor_step_scan": "Olvasd be a QR-kódot, vagy írd be a kulcsot.",
     "formats": "Formátumok",
     "formats_hint": "Hogyan íródnak a dátumok, időpontok és számok.",
-    "formats_language": "A konzol nyelve szerint",
+    "formats_language": "Automatikus, a böngésző alapján",
     "language": "A konzol nyelve",
     "language_hint": "Azonnal érvényes.",
     "load_failed": "A fiókodat nem sikerült betölteni.",

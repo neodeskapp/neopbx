@@ -81,7 +81,7 @@
     "factor_step_scan": "Pindai kode QR, atau ketik kuncinya.",
     "formats": "Format",
     "formats_hint": "Cara penulisan tanggal, waktu, dan angka.",
-    "formats_language": "Sesuai bahasa konsol",
+    "formats_language": "Otomatis, dari browser ini",
     "language": "Bahasa konsol",
     "language_hint": "Langsung berlaku.",
     "load_failed": "Akun kamu tidak dapat dimuat.",

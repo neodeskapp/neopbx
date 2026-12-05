@@ -81,7 +81,7 @@
     "factor_step_scan": "Lue QR-koodi tai kirjoita avain.",
     "formats": "Muodot",
     "formats_hint": "Miten päivämäärät, ajat ja luvut kirjoitetaan.",
-    "formats_language": "Konsolin kielen mukaan",
+    "formats_language": "Automaattinen, tämän selaimen mukaan",
     "language": "Konsolin kieli",
     "language_hint": "Tulee voimaan heti.",
     "load_failed": "Tiliäsi ei voitu ladata.",

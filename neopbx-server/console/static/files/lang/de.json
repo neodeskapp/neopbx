@@ -81,7 +81,7 @@
     "factor_step_scan": "Scanne den QR-Code oder tippe den Schlüssel ein.",
     "formats": "Formate",
     "formats_hint": "Wie Datum, Uhrzeit und Zahlen geschrieben werden.",
-    "formats_language": "Wie die Sprache der Konsole",
+    "formats_language": "Automatisch, aus diesem Browser",
     "language": "Sprache der Konsole",
     "language_hint": "Gilt sofort.",
     "load_failed": "Dein Konto konnte nicht geladen werden.",

@@ -81,7 +81,7 @@
     "factor_step_scan": "Zeskanuj kod QR albo wpisz klucz.",
     "formats": "Formaty",
     "formats_hint": "Jak zapisywane są daty, godziny i liczby.",
-    "formats_language": "Jak język konsoli",
+    "formats_language": "Automatycznie, z tej przeglądarki",
     "language": "Język konsoli",
     "language_hint": "Obowiązuje od razu.",
     "load_failed": "Nie udało się wczytać twojego konta.",

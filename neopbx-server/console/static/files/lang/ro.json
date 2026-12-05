@@ -81,7 +81,7 @@
     "factor_step_scan": "Scanează codul QR sau introdu cheia.",
     "formats": "Formate",
     "formats_hint": "Cum se scriu datele, orele și numerele.",
-    "formats_language": "Ca limba consolei",
+    "formats_language": "Automat, după acest browser",
     "language": "Limba consolei",
     "language_hint": "Se aplică imediat.",
     "load_failed": "Contul tău nu a putut fi încărcat.",
