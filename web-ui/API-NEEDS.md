@@ -255,6 +255,23 @@ upgrade, and sends only what the account may see. Every message is a JSON object
 Ping every 30 s, close after 60 s without an answer, at most 10 sockets per account. The console
 reconnects with backoff and closes the socket while the tab is hidden.
 
+## Web caller
+
+### `POST /api/webcaller/credentials`
+
+The SIP login of the signed-in person's own web device, for browser sessions only. `data`:
+`{ device_id, username, password, extension, display_name, domain, socket_path, expires_at }`.
+The same password comes back while more than half of its time is left. 409 `no_extension` or
+`device_disabled` when there is nothing to register.
+
+### `GET /ws/sip?device=<device_id>` (WebSocket, subprotocol `sip`)
+
+SIP over WebSocket (RFC 7118) to Asterisk, through the server: the session cookie and the origin
+are checked on the upgrade, and the device must be the person's own. Close codes the web caller
+acts on: 4000 another socket of the device took over, 4401 signed out, 4403 the device was
+switched off, 1008 a message broke a rule, 1013 Asterisk went away (reconnect).
+docs/web-caller.md has the limits.
+
 ## Kept in step with the server
 
 - `src/lib/i18n/format.ts` `LANGUAGE_FORMATS` (the default Formats locale of each console

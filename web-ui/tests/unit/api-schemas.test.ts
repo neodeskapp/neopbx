@@ -39,6 +39,7 @@ import {
 	QueuePage
 } from '../../src/lib/api/queues.ts';
 import { Token, TokenCreated, TokenPage } from '../../src/lib/api/tokens.ts';
+import { WebCallerCredentials } from '../../src/lib/api/webcaller.ts';
 import {
 	Ended,
 	Membership,
@@ -189,7 +190,8 @@ const PAIRS: [string, unknown, string][] = [
 	['QueueLive', QueueLive, 'QueueLive'],
 	['MyQueue', MyQueue, 'MyQueue'],
 	['MyQueuePage', MyQueuePage, 'MyQueuePage'],
-	['MyAgent', MyAgent, 'MyAgent']
+	['MyAgent', MyAgent, 'MyAgent'],
+	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials']
 ];
 
 describe('the console schemas against openapi.json', () => {

@@ -474,7 +474,9 @@
     "trunk_not_found": "Trunken finns inte.",
     "upload_too_large": "The upload is too large.",
     "username_invalid": "Ett användarnamn har 1 till 64 små bokstäver, siffror, punkter, bindestreck, understreck och @.",
-    "username_taken": "Ett annat konto har det här användarnamnet."
+    "username_taken": "Ett annat konto har det här användarnamnet.",
+    "webcaller_device_disabled": "Din webbtelefon är avstängd. Be en administratör att slå på den.",
+    "webcaller_no_extension": "Ditt konto har inget anknytningsnummer, så du kan inte ringa från webbläsaren än. Be en administratör att ge dig ett."
   },
   "audit": {
     "address": "Adress",
@@ -510,6 +512,7 @@
     "area_setup": "Installation",
     "area_token": "API-token",
     "area_trunk": "Trunkar",
+    "area_webcaller": "Webbtelefon",
     "as_by": "Gjort av {admin} inloggad som det här kontot",
     "col_action": "Åtgärd",
     "col_target": "Mål",
@@ -2209,6 +2212,62 @@
     "skip_to_content": "Hoppa till huvudinnehållet",
     "start_failed": "Konsolen kunde inte starta."
   },
+  "softphone": {
+    "call": {
+      "active": "I samtal",
+      "connecting": "Ansluter",
+      "dialing": "Ringer upp",
+      "ended": "Avslutat",
+      "held": "Parkerat",
+      "recovering": "Återansluter",
+      "remote_held": "Parkerat av andra parten",
+      "ringing_in": "Inkommande samtal",
+      "ringing_out": "Ringer"
+    },
+    "end": {
+      "answered_elsewhere": "Besvarat på en annan enhet.",
+      "busy": "Linjen var upptagen.",
+      "declined": "Samtalet avvisades.",
+      "failed": "Samtalet misslyckades.",
+      "local": "Du avslutade samtalet.",
+      "microphone": "Samtalet behöver en mikrofon.",
+      "network": "Anslutningen bröts.",
+      "no_answer": "Ingen svarade.",
+      "not_found": "Det här numret finns inte.",
+      "remote": "Andra parten lade på.",
+      "transferred": "Samtalet kopplades vidare.",
+      "unavailable": "Ingen kunde nås."
+    },
+    "error": {
+      "device_disabled": "Din webbtelefon är avstängd. Be en administratör att slå på den.",
+      "microphone_denied": "Webbläsaren blockerar mikrofonen. Tillåt den i webbplatsens inställningar.",
+      "microphone_unavailable": "Ingen mikrofon hittades, eller så använder ett annat program den.",
+      "network": "Servern kan inte nås.",
+      "no_extension": "Ditt konto har inget anknytningsnummer än. Be en administratör om ett.",
+      "registration_refused": "Telefonväxeln nekade inloggningen.",
+      "replaced": "Webbtelefonen öppnades i en annan webbläsare eller flik.",
+      "server": "Servern skickade ett oväntat svar.",
+      "signed_out": "Du har loggats ut. Logga in igen för att ta emot samtal.",
+      "unsupported_browser": "Den här webbläsaren kan inte ringa."
+    },
+    "microphone": {
+      "asking": "Väntar på ditt svar",
+      "denied": "Blockerad",
+      "granted": "Tillåten",
+      "unavailable": "Inte tillgänglig",
+      "unknown": "Inte frågat än"
+    },
+    "registration": {
+      "connecting": "Ansluter",
+      "failed": "Stoppad",
+      "fetching_credentials": "Hämtar inloggningen",
+      "off": "Inte ansluten",
+      "other_tab": "Används i en annan flik",
+      "reconnecting": "Anslutningen bröts, försöker igen",
+      "registered": "Redo för samtal",
+      "registering": "Loggar in i telefonväxeln"
+    }
+  },
   "stepup": {
     "code": "Kod från din app",
     "code_hint": "Eller en av dina återställningskoder.",
@@ -2453,5 +2512,44 @@
     "breadcrumb": "Brödsmulor",
     "open_menu": "Öppna meny",
     "resize_sidebar": "Ändra sidopanelens bredd"
+  },
+  "web_caller_dev": {
+    "action_failed": "Det fungerade inte. Försök igen.",
+    "allow_microphone": "Tillåt mikrofonen",
+    "answer": "Svara",
+    "audio_title": "Ljud",
+    "call": "Ring",
+    "call_title": "Ring ett samtal",
+    "calls_title": "Samtal",
+    "connect": "Anslut",
+    "connect_calls": "Koppla ihop med {number}",
+    "connection_title": "Anslutning",
+    "decline": "Avvisa",
+    "default_device": "Webbläsarens standard",
+    "description": "För utvecklare: visar webbtelefonens tillstånd och låter dig ringa med den. Produktionsbyggen saknar den här sidan.",
+    "device_unnamed": "Enhet {n}",
+    "disconnect": "Koppla från",
+    "extension": "Anknytning {extension}, {name}",
+    "hang_up": "Lägg på",
+    "hold": "Parkera",
+    "keys": "Knappar",
+    "keys_invalid": "Använd siffror, * och #.",
+    "microphone": "Mikrofon",
+    "mute": "Stäng av mikrofonen",
+    "no_calls": "Inga samtal.",
+    "number": "Nummer",
+    "number_hint": "En anknytning eller ett externt nummer.",
+    "number_invalid": "Använd siffror, * och #, med ett + först för ett internationellt nummer.",
+    "quality": "Svarstid {rtt}, jitter {jitter}, {loss} förlorat, codec {codec}",
+    "quality_unknown": "Inga kvalitetsvärden än.",
+    "resume": "Återuppta",
+    "ringer": "Ring i",
+    "send_keys": "Skicka knappar",
+    "speaker": "Högtalare",
+    "take_over": "Använd den i den här fliken",
+    "title": "Testsida för webbtelefonen",
+    "transfer": "Koppla vidare",
+    "transfer_to": "Koppla vidare till",
+    "unknown_caller": "Okänd uppringare"
   }
 }

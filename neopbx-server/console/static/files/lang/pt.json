@@ -474,7 +474,9 @@
     "trunk_not_found": "Este tronco não existe.",
     "upload_too_large": "The upload is too large.",
     "username_invalid": "Um nome de utilizador tem 1 a 64 letras minúsculas, dígitos, pontos, hífenes, sublinhados e @.",
-    "username_taken": "Outra conta já tem este nome de utilizador."
+    "username_taken": "Outra conta já tem este nome de utilizador.",
+    "webcaller_device_disabled": "O seu telefone web está desligado. Peça a um administrador que o ligue.",
+    "webcaller_no_extension": "A sua conta não tem extensão, por isso ainda não pode ligar a partir do navegador. Peça a um administrador que lhe atribua uma."
   },
   "audit": {
     "address": "Endereço",
@@ -510,6 +512,7 @@
     "area_setup": "Instalação",
     "area_token": "Tokens da API",
     "area_trunk": "Troncos",
+    "area_webcaller": "Telefone web",
     "as_by": "Feito por {admin} com sessão como esta conta",
     "col_action": "Ação",
     "col_target": "Alvo",
@@ -2209,6 +2212,62 @@
     "skip_to_content": "Ir para o conteúdo principal",
     "start_failed": "Não foi possível iniciar a consola."
   },
+  "softphone": {
+    "call": {
+      "active": "Em chamada",
+      "connecting": "A ligar",
+      "dialing": "A chamar",
+      "ended": "Terminada",
+      "held": "Em espera",
+      "recovering": "A restabelecer",
+      "remote_held": "Em espera pela outra parte",
+      "ringing_in": "Chamada recebida",
+      "ringing_out": "A tocar"
+    },
+    "end": {
+      "answered_elsewhere": "Atendida noutro dispositivo.",
+      "busy": "A linha estava ocupada.",
+      "declined": "A chamada foi recusada.",
+      "failed": "A chamada falhou.",
+      "local": "Terminou a chamada.",
+      "microphone": "A chamada precisa de um microfone.",
+      "network": "A ligação perdeu-se.",
+      "no_answer": "Ninguém atendeu.",
+      "not_found": "Este número não existe.",
+      "remote": "A outra parte desligou.",
+      "transferred": "A chamada foi transferida.",
+      "unavailable": "Não foi possível contactar ninguém."
+    },
+    "error": {
+      "device_disabled": "O seu telefone web está desligado. Peça a um administrador que o ligue.",
+      "microphone_denied": "O navegador bloqueia o microfone. Permita-o nas definições do site.",
+      "microphone_unavailable": "Não foi encontrado nenhum microfone, ou outro programa está a usá-lo.",
+      "network": "Não é possível contactar o servidor.",
+      "no_extension": "A sua conta ainda não tem extensão. Peça uma a um administrador.",
+      "registration_refused": "O sistema telefónico recusou o início de sessão.",
+      "replaced": "O telefone web foi aberto noutro navegador ou separador.",
+      "server": "O servidor enviou uma resposta inesperada.",
+      "signed_out": "A sua sessão terminou. Inicie sessão de novo para receber chamadas.",
+      "unsupported_browser": "Este navegador não consegue fazer chamadas."
+    },
+    "microphone": {
+      "asking": "À espera da sua resposta",
+      "denied": "Bloqueado",
+      "granted": "Permitido",
+      "unavailable": "Indisponível",
+      "unknown": "Ainda não pedido"
+    },
+    "registration": {
+      "connecting": "A ligar",
+      "failed": "Parado",
+      "fetching_credentials": "A obter o acesso",
+      "off": "Sem ligação",
+      "other_tab": "Em uso noutro separador",
+      "reconnecting": "Ligação perdida, a tentar de novo",
+      "registered": "Pronto para chamadas",
+      "registering": "A iniciar sessão no sistema telefónico"
+    }
+  },
   "stepup": {
     "code": "Código da sua aplicação",
     "code_hint": "Ou um dos seus códigos de recuperação.",
@@ -2453,5 +2512,44 @@
     "breadcrumb": "Trilha de navegação",
     "open_menu": "Abrir menu",
     "resize_sidebar": "Redimensionar barra lateral"
+  },
+  "web_caller_dev": {
+    "action_failed": "Não funcionou. Tente de novo.",
+    "allow_microphone": "Permitir o microfone",
+    "answer": "Atender",
+    "audio_title": "Áudio",
+    "call": "Chamar",
+    "call_title": "Fazer uma chamada",
+    "calls_title": "Chamadas",
+    "connect": "Ligar",
+    "connect_calls": "Ligar a {number}",
+    "connection_title": "Ligação",
+    "decline": "Recusar",
+    "default_device": "Predefinição do navegador",
+    "description": "Para programadores: mostra o estado do telefone web e permite fazer chamadas com ele. As versões de produção não incluem esta página.",
+    "device_unnamed": "Dispositivo {n}",
+    "disconnect": "Desligar",
+    "extension": "Extensão {extension}, {name}",
+    "hang_up": "Desligar chamada",
+    "hold": "Pôr em espera",
+    "keys": "Teclas",
+    "keys_invalid": "Use dígitos, * e #.",
+    "microphone": "Microfone",
+    "mute": "Silenciar o microfone",
+    "no_calls": "Sem chamadas.",
+    "number": "Número",
+    "number_hint": "Uma extensão ou um número externo.",
+    "number_invalid": "Use dígitos, * e #, com um + no início para um número internacional.",
+    "quality": "Ida e volta {rtt}, jitter {jitter}, {loss} perdidos, codec {codec}",
+    "quality_unknown": "Ainda não há dados de qualidade.",
+    "resume": "Retomar",
+    "ringer": "Tocar em",
+    "send_keys": "Enviar teclas",
+    "speaker": "Altifalante",
+    "take_over": "Usar neste separador",
+    "title": "Página de teste do telefone web",
+    "transfer": "Transferir",
+    "transfer_to": "Transferir para",
+    "unknown_caller": "Autor desconhecido"
   }
 }

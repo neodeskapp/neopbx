@@ -474,7 +474,9 @@
     "trunk_not_found": "這條中繼不存在。",
     "upload_too_large": "The upload is too large.",
     "username_invalid": "使用者名稱由 1 到 64 個小寫字母、數字、點、連字號、底線和 @ 組成。",
-    "username_taken": "其他帳號已使用此使用者名稱。"
+    "username_taken": "其他帳號已使用此使用者名稱。",
+    "webcaller_device_disabled": "你的網頁電話已關閉。請管理員將它開啟。",
+    "webcaller_no_extension": "你的帳戶沒有分機號碼，因此暫時無法從瀏覽器撥打電話。請管理員為你指派一個。"
   },
   "audit": {
     "address": "地址",
@@ -510,6 +512,7 @@
     "area_setup": "初始設定",
     "area_token": "API 權杖",
     "area_trunk": "中繼",
+    "area_webcaller": "網頁電話",
     "as_by": "由 {admin} 以此帳戶身份登入後執行",
     "col_action": "操作",
     "col_target": "對象",
@@ -2209,6 +2212,62 @@
     "skip_to_content": "跳至主要內容",
     "start_failed": "主控台無法啟動。"
   },
+  "softphone": {
+    "call": {
+      "active": "通話中",
+      "connecting": "正在連線",
+      "dialing": "正在撥號",
+      "ended": "已結束",
+      "held": "保留中",
+      "recovering": "正在重新連線",
+      "remote_held": "對方已保留通話",
+      "ringing_in": "來電",
+      "ringing_out": "正在響鈴"
+    },
+    "end": {
+      "answered_elsewhere": "已在其他裝置上接聽。",
+      "busy": "線路忙碌。",
+      "declined": "通話遭到拒絕。",
+      "failed": "通話失敗。",
+      "local": "你結束了通話。",
+      "microphone": "通話需要麥克風。",
+      "network": "連線已中斷。",
+      "no_answer": "無人接聽。",
+      "not_found": "此號碼不存在。",
+      "remote": "對方已掛斷。",
+      "transferred": "通話已轉接。",
+      "unavailable": "無法聯絡到任何人。"
+    },
+    "error": {
+      "device_disabled": "你的網頁電話已關閉。請管理員將它開啟。",
+      "microphone_denied": "瀏覽器封鎖了麥克風。請在網站設定中允許它。",
+      "microphone_unavailable": "找不到麥克風，或其他程式正在使用它。",
+      "network": "無法連線到伺服器。",
+      "no_extension": "你的帳戶還沒有分機號碼。請向管理員申請一個。",
+      "registration_refused": "電話系統拒絕了登入。",
+      "replaced": "網頁電話已在另一個瀏覽器或分頁中開啟。",
+      "server": "伺服器傳回了非預期的回應。",
+      "signed_out": "你已登出。請重新登入以接聽來電。",
+      "unsupported_browser": "此瀏覽器無法撥打電話。"
+    },
+    "microphone": {
+      "asking": "等待你的回覆",
+      "denied": "已封鎖",
+      "granted": "已允許",
+      "unavailable": "無法使用",
+      "unknown": "尚未詢問"
+    },
+    "registration": {
+      "connecting": "正在連線",
+      "failed": "已停止",
+      "fetching_credentials": "正在取得登入資訊",
+      "off": "未連線",
+      "other_tab": "正在另一個分頁中使用",
+      "reconnecting": "連線中斷，正在重試",
+      "registered": "可以接打電話",
+      "registering": "正在登入電話系統"
+    }
+  },
   "stepup": {
     "code": "應用程式中的驗證碼",
     "code_hint": "或你的某個恢復碼。",
@@ -2453,5 +2512,44 @@
     "breadcrumb": "麵包屑導覽",
     "open_menu": "開啟選單",
     "resize_sidebar": "調整側邊欄寬度"
+  },
+  "web_caller_dev": {
+    "action_failed": "沒有成功，請再試一次。",
+    "allow_microphone": "允許麥克風",
+    "answer": "接聽",
+    "audio_title": "音訊",
+    "call": "撥打",
+    "call_title": "撥打電話",
+    "calls_title": "通話",
+    "connect": "連線",
+    "connect_calls": "與 {number} 接通",
+    "connection_title": "連線",
+    "decline": "拒接",
+    "default_device": "瀏覽器預設",
+    "description": "供開發人員使用：顯示網頁電話的狀態，並可用它撥打電話。正式版本不包含此頁面。",
+    "device_unnamed": "裝置 {n}",
+    "disconnect": "中斷連線",
+    "extension": "分機 {extension}，{name}",
+    "hang_up": "掛斷",
+    "hold": "保留",
+    "keys": "按鍵",
+    "keys_invalid": "請使用數字、* 和 #。",
+    "microphone": "麥克風",
+    "mute": "麥克風靜音",
+    "no_calls": "沒有通話。",
+    "number": "號碼",
+    "number_hint": "分機號碼或外部號碼。",
+    "number_invalid": "請使用數字、* 和 #，國際號碼以 + 開頭。",
+    "quality": "往返時間 {rtt}，抖動 {jitter}，遺失 {loss}，編解碼器 {codec}",
+    "quality_unknown": "尚無品質數據。",
+    "resume": "繼續",
+    "ringer": "響鈴裝置",
+    "send_keys": "傳送按鍵",
+    "speaker": "喇叭",
+    "take_over": "在此分頁中使用",
+    "title": "網頁電話測試頁",
+    "transfer": "轉接",
+    "transfer_to": "轉接到",
+    "unknown_caller": "未知來電者"
   }
 }

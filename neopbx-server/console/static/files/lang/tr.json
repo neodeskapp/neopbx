@@ -474,7 +474,9 @@
     "trunk_not_found": "Bu trunk yok.",
     "upload_too_large": "The upload is too large.",
     "username_invalid": "Kullanıcı adı 1 ile 64 arasında küçük harf, rakam, nokta, tire, alt çizgi ve @ içerir.",
-    "username_taken": "Bu kullanıcı adı başka bir hesapta var."
+    "username_taken": "Bu kullanıcı adı başka bir hesapta var.",
+    "webcaller_device_disabled": "Web telefonunuz kapalı. Bir yöneticiden açmasını isteyin.",
+    "webcaller_no_extension": "Hesabınızın dahili numarası yok, bu yüzden henüz tarayıcıdan arama yapamazsınız. Bir yöneticiden size bir tane vermesini isteyin."
   },
   "audit": {
     "address": "Adres",
@@ -510,6 +512,7 @@
     "area_setup": "Kurulum",
     "area_token": "API belirteçleri",
     "area_trunk": "Trunk'lar",
+    "area_webcaller": "Web telefonu",
     "as_by": "{admin} bu hesap olarak oturum açıp yaptı",
     "col_action": "İşlem",
     "col_target": "Hedef",
@@ -2209,6 +2212,62 @@
     "skip_to_content": "Ana içeriğe geç",
     "start_failed": "Konsol başlatılamadı."
   },
+  "softphone": {
+    "call": {
+      "active": "Görüşmede",
+      "connecting": "Bağlanıyor",
+      "dialing": "Aranıyor",
+      "ended": "Bitti",
+      "held": "Beklemede",
+      "recovering": "Yeniden bağlanıyor",
+      "remote_held": "Karşı taraf beklemeye aldı",
+      "ringing_in": "Gelen arama",
+      "ringing_out": "Çalıyor"
+    },
+    "end": {
+      "answered_elsewhere": "Başka bir cihazda yanıtlandı.",
+      "busy": "Hat meşguldü.",
+      "declined": "Arama reddedildi.",
+      "failed": "Arama başarısız oldu.",
+      "local": "Aramayı siz sonlandırdınız.",
+      "microphone": "Arama için mikrofon gerekiyor.",
+      "network": "Bağlantı koptu.",
+      "no_answer": "Kimse yanıt vermedi.",
+      "not_found": "Bu numara mevcut değil.",
+      "remote": "Karşı taraf kapattı.",
+      "transferred": "Arama aktarıldı.",
+      "unavailable": "Kimseye ulaşılamadı."
+    },
+    "error": {
+      "device_disabled": "Web telefonunuz kapalı. Bir yöneticiden açmasını isteyin.",
+      "microphone_denied": "Tarayıcı mikrofonu engelliyor. Site ayarlarından izin verin.",
+      "microphone_unavailable": "Mikrofon bulunamadı veya başka bir program kullanıyor.",
+      "network": "Sunucuya ulaşılamıyor.",
+      "no_extension": "Hesabınızın henüz dahili numarası yok. Bir yöneticiden isteyin.",
+      "registration_refused": "Santral girişi reddetti.",
+      "replaced": "Web telefonu başka bir tarayıcıda veya sekmede açıldı.",
+      "server": "Sunucu beklenmeyen bir yanıt gönderdi.",
+      "signed_out": "Oturumunuz kapatıldı. Arama almak için yeniden giriş yapın.",
+      "unsupported_browser": "Bu tarayıcı arama yapamıyor."
+    },
+    "microphone": {
+      "asking": "Yanıtınız bekleniyor",
+      "denied": "Engellendi",
+      "granted": "İzin verildi",
+      "unavailable": "Kullanılamıyor",
+      "unknown": "Henüz sorulmadı"
+    },
+    "registration": {
+      "connecting": "Bağlanıyor",
+      "failed": "Durduruldu",
+      "fetching_credentials": "Giriş bilgileri alınıyor",
+      "off": "Bağlı değil",
+      "other_tab": "Başka bir sekmede kullanılıyor",
+      "reconnecting": "Bağlantı koptu, yeniden deneniyor",
+      "registered": "Aramalara hazır",
+      "registering": "Santrale giriş yapılıyor"
+    }
+  },
   "stepup": {
     "code": "Uygulamandaki kod",
     "code_hint": "Ya da kurtarma kodlarından biri.",
@@ -2453,5 +2512,44 @@
     "breadcrumb": "İçerik haritası",
     "open_menu": "Menüyü aç",
     "resize_sidebar": "Kenar çubuğu genişliğini ayarla"
+  },
+  "web_caller_dev": {
+    "action_failed": "Olmadı. Tekrar deneyin.",
+    "allow_microphone": "Mikrofona izin ver",
+    "answer": "Yanıtla",
+    "audio_title": "Ses",
+    "call": "Ara",
+    "call_title": "Arama yap",
+    "calls_title": "Aramalar",
+    "connect": "Bağlan",
+    "connect_calls": "{number} ile bağla",
+    "connection_title": "Bağlantı",
+    "decline": "Reddet",
+    "default_device": "Tarayıcı varsayılanı",
+    "description": "Geliştiriciler için: web telefonunun durumunu gösterir ve onunla arama yapmanızı sağlar. Üretim sürümlerinde bu sayfa yoktur.",
+    "device_unnamed": "Cihaz {n}",
+    "disconnect": "Bağlantıyı kes",
+    "extension": "Dahili {extension}, {name}",
+    "hang_up": "Kapat",
+    "hold": "Beklet",
+    "keys": "Tuşlar",
+    "keys_invalid": "Rakam, * ve # kullanın.",
+    "microphone": "Mikrofon",
+    "mute": "Mikrofonu sessize al",
+    "no_calls": "Arama yok.",
+    "number": "Numara",
+    "number_hint": "Bir dahili veya harici numara.",
+    "number_invalid": "Rakam, * ve # kullanın; uluslararası numara için başa + koyun.",
+    "quality": "Gidiş dönüş {rtt}, titreşim {jitter}, kayıp {loss}, kodek {codec}",
+    "quality_unknown": "Henüz kalite verisi yok.",
+    "resume": "Devam et",
+    "ringer": "Şurada çalsın",
+    "send_keys": "Tuşları gönder",
+    "speaker": "Hoparlör",
+    "take_over": "Bu sekmede kullan",
+    "title": "Web telefonu test sayfası",
+    "transfer": "Aktar",
+    "transfer_to": "Aktarılacak numara",
+    "unknown_caller": "Bilinmeyen arayan"
   }
 }
