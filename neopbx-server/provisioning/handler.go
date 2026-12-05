@@ -4,10 +4,12 @@ import (
 	"context"
 	"crypto/tls"
 	"errors"
+	"net"
 	"net/http"
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
@@ -32,7 +34,24 @@ type Service struct {
 	PnP *PnP
 	// Audit writes an audit entry for a fetch; nil writes none.
 	Audit func(ctx context.Context, e AuditEvent)
-	Now   func() time.Time
+	// Contacts finds the addresses a device is registered from, for the
+	// short window of a resync; nil without Asterisk.
+	Contacts ContactLocator
+	Now      func() time.Time
+
+	// proxySeen is the last time, in Unix milliseconds, a phone's request
+	// came through an untrusted proxy; 0 for never.
+	proxySeen atomic.Int64
+}
+
+// UntrustedProxySeen is the last time a phone's request came through a
+// proxy the server does not trust, zero for never since the start. The
+// settings route warns with it (#248).
+func (s *Service) UntrustedProxySeen() time.Time {
+	if ms := s.proxySeen.Load(); ms != 0 {
+		return time.UnixMilli(ms).UTC()
+	}
+	return time.Time{}
 }
 
 // AuditEvent is a fetch as the audit log keeps it.
@@ -81,6 +100,10 @@ type PhoneRequest struct {
 	Secure    bool
 	TLS       *tls.ConnectionState
 	UserAgent string
+	// Proxied says the request came through a proxy the server does not
+	// trust (NEOPBX_TRUST_PROXY): Address is the proxy's, shared by every
+	// phone behind it, so the address rules fail closed (#248).
+	Proxied bool
 }
 
 // RequestOf reads a phone's request on the routes
@@ -91,7 +114,29 @@ func RequestOf(r *http.Request, address string, secure bool) PhoneRequest {
 	return PhoneRequest{
 		PhoneID: r.PathValue("id"), Token: r.PathValue("token"), File: r.PathValue("file"),
 		Address: address, Secure: secure, TLS: r.TLS, UserAgent: r.UserAgent(),
+		Proxied: UntrustedProxy(r, address),
 	}
+}
+
+// UntrustedProxy reports whether a request came through a proxy whose
+// word the server does not take: the client's address is the socket's,
+// and the request carries a proxy's forwarding header or comes from the
+// loopback address (a proxy on the same machine; phones never run there).
+func UntrustedProxy(r *http.Request, clientAddress string) bool {
+	socket, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		socket = r.RemoteAddr
+	}
+	if clientAddress != socket {
+		return false
+	}
+	for _, h := range []string{"Forwarded", "X-Forwarded-For", "X-Real-Ip", "X-Forwarded-Proto", "X-Forwarded-Host"} {
+		if r.Header.Get(h) != "" {
+			return true
+		}
+	}
+	ip := net.ParseIP(socket)
+	return ip != nil && ip.IsLoopback()
 }
 
 // Fetch reasons: why a request got what it got.
@@ -111,6 +156,7 @@ const (
 	ReasonNeedsHTTPS   = "needs_https"
 	ReasonFirstContact = "first_contact"
 	ReasonNotReady     = "not_ready"
+	ReasonProxy        = "untrusted_proxy"
 	ReasonError        = "error"
 )
 
@@ -140,7 +186,12 @@ type outcome struct {
 func (s *Service) ServePhone(w http.ResponseWriter, r *http.Request, req PhoneRequest) {
 	ctx := r.Context()
 	o := s.decide(ctx, req)
-	if o.failure && s.Guard.Fail(req.Address) {
+	if req.Proxied {
+		s.proxySeen.Store(s.now().UnixMilli())
+	}
+	// Behind an untrusted proxy every phone shares the proxy's address:
+	// counting refusals there would lock every phone out
+	if o.failure && !req.Proxied && s.Guard.Fail(req.Address) {
 		logging.Logf("provisioning", "WARN: %s is locked out after too many refused requests", req.Address)
 		s.audit(ctx, AuditEvent{Action: "provisioning.address_locked", Address: req.Address,
 			Details: map[string]any{"minutes": int(s.Guard.Lockout / time.Minute)}})
@@ -378,10 +429,18 @@ func (s *Service) checkPhone(set Settings, req PhoneRequest, d Driver, m *Model,
 	if base.cert == CertVerified {
 		return base
 	}
-	open := s.now().Before(ph.WindowUntil)
+	open := s.windowOpen(ph, req.Address)
 	known := slices.Contains(ph.KnownAddresses, addressKey(req.Address))
+	if req.Proxied {
+		// The address is the proxy's: neither the window nor a known
+		// address says anything about the phone
+		open, known = false, false
+	}
 	if !open && !known && (macPath || set.FirstContact != FirstContactOpen) {
 		base.status, base.reason, base.failure = http.StatusNotFound, ReasonFirstContact, true
+		if req.Proxied {
+			base.reason = ReasonProxy
+		}
 		return base
 	}
 	return base
@@ -391,7 +450,7 @@ func (s *Service) checkPhone(set Settings, req PhoneRequest, d Driver, m *Model,
 func (s *Service) served(ctx context.Context, set Settings, req PhoneRequest, ph *Phone, o outcome, reason string, body []byte, ctype string) outcome {
 	now := s.now()
 	remember := ""
-	if now.Before(ph.WindowUntil) {
+	if s.windowOpen(ph, req.Address) && !req.Proxied {
 		remember = addressKey(req.Address)
 	}
 	last := LastFetch{At: now.UTC(), Address: req.Address, UserAgent: truncate(req.UserAgent, 256), Firmware: o.firmware}

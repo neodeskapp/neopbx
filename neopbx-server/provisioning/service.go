@@ -484,9 +484,23 @@ func firstNonEmpty(a, b []string) []string {
 }
 
 // OpenWindow opens a phone's provisioning window for the settings'
-// duration from now.
+// duration from now, for any address.
 func (s *Service) OpenWindow(set Settings, ph *Phone) {
 	ph.WindowUntil = s.now().Add(time.Duration(set.WindowSeconds) * time.Second)
+	ph.WindowAddress = ""
+}
+
+// ShortWindow is how long a resync or reboot opens a phone's window: long
+// enough for the fetch the NOTIFY starts, also after a reboot (#246).
+const ShortWindow = 10 * time.Minute
+
+// windowOpen reports whether the phone's window lets a request from addr
+// in: it is open, and it is not bound to another address.
+func (s *Service) windowOpen(ph *Phone, addr string) bool {
+	if !s.now().Before(ph.WindowUntil) {
+		return false
+	}
+	return ph.WindowAddress == "" || ph.WindowAddress == addressKey(addr)
 }
 
 func (s *Service) now() time.Time {

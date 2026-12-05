@@ -38,6 +38,9 @@ type Store interface {
 	// the URL or moves the phone cannot put the old values back.
 	// ErrNotFound for none.
 	RecordPhoneFetch(ctx context.Context, id string, last LastFetch, remember string) error
+	// SetWindow sets the phone's provisioning window and the address it is
+	// bound to ("" for any) and nothing else. ErrNotFound for none.
+	SetWindow(ctx context.Context, id string, until time.Time, address string) error
 
 	// Device returns a device's SIP identity, ErrNotFound for none.
 	Device(ctx context.Context, id string) (Device, error)
@@ -402,6 +405,18 @@ func (s *MemoryStore) RecordPhoneFetch(_ context.Context, id string, last LastFe
 		}
 	}
 	p.LastFetch = &last
+	s.phones[id] = p
+	return nil
+}
+
+func (s *MemoryStore) SetWindow(_ context.Context, id string, until time.Time, address string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p, ok := s.phones[id]
+	if !ok {
+		return ErrNotFound
+	}
+	p.WindowUntil, p.WindowAddress = until, address
 	s.phones[id] = p
 	return nil
 }

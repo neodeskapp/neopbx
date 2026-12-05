@@ -29,8 +29,14 @@ type phoneView struct {
 	Redirect     string             `json:"redirect"`
 	WindowUntil  *httpx.Time        `json:"window_until"`
 	LastFetch    *lastFetchView     `json:"last_fetch"`
-	CreatedAt    httpx.Time         `json:"created_at"`
-	UpdatedAt    httpx.Time         `json:"updated_at"`
+	// WindowAddress is the address a short window is bound to, null for
+	// a window open to any address or none.
+	WindowAddress *string `json:"window_address"`
+	// RedirectError is set on an update the redirect service could not
+	// follow; null otherwise.
+	RedirectError *string    `json:"redirect_error"`
+	CreatedAt     httpx.Time `json:"created_at"`
+	UpdatedAt     httpx.Time `json:"updated_at"`
 }
 
 type lastFetchView struct {
@@ -67,6 +73,10 @@ func (h *handlers) viewOf(ph prov.Phone) phoneView {
 	}
 	if s.Paging == nil {
 		s.Paging = []prov.PagingSet{}
+	}
+	if ph.WindowAddress != "" && v.WindowUntil != nil {
+		a := ph.WindowAddress
+		v.WindowAddress = &a
 	}
 	if lf := ph.LastFetch; lf != nil {
 		v.LastFetch = &lastFetchView{At: httpx.TimeOf(lf.At), Address: lf.Address, UserAgent: lf.UserAgent, Firmware: lf.Firmware}
@@ -264,7 +274,13 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 	}
 	h.audit(r, "phone.updated", updated, map[string]any{"mac": prov.FormatMAC(updated.MAC), "model": updated.Model,
 		"device_id": updated.DeviceID, "model_before": before.Model, "device_id_before": before.DeviceID})
-	kit.OK(w, r, h.viewOf(updated))
+	code := h.syncRedirect(r, before, updated)
+	if again, err := h.svc.Store.Phone(r.Context(), ph.ID); err == nil {
+		updated = again
+	}
+	v := h.viewOf(updated)
+	v.RedirectError = code
+	kit.OK(w, r, v)
 }
 
 func (h *handlers) remove(w http.ResponseWriter, r *http.Request) {
@@ -272,12 +288,86 @@ func (h *handlers) remove(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	// A deleted phone must not stay at its vendor's redirect service,
+	// which would send it to a URL that answers 404 after a factory reset.
+	// keep_redirect=true deletes it anyway, for a service that is gone
+	kept := false
+	if ph.Redirect != "" {
+		if err := h.svc.Unredirect(r.Context(), ph); err != nil {
+			if r.URL.Query().Get("keep_redirect") != "true" {
+				redirectError(w, r, err)
+				return
+			}
+			kept = true
+		} else {
+			h.audit(r, "phone.redirect_removed", ph, map[string]any{"mac": prov.FormatMAC(ph.MAC), "service": ph.Redirect, "why": "deleted"})
+		}
+	}
 	if err := h.svc.Store.DeletePhone(r.Context(), ph.ID); err != nil {
 		engineError(w, r, "delete phone", err)
 		return
 	}
-	h.audit(r, "phone.deleted", ph, map[string]any{"mac": prov.FormatMAC(ph.MAC), "model": ph.Model})
+	h.audit(r, "phone.deleted", ph, map[string]any{"mac": prov.FormatMAC(ph.MAC), "model": ph.Model, "redirect_kept": kept})
 	kit.OK(w, r, nil)
+}
+
+// redirectError answers a redirect service that could not be told: the
+// engine's errors for a service that is not set up or not built, 502 for
+// the rest (the service refused, or could not be reached).
+func redirectError(w http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, prov.ErrRedirectNotSetUp) || errors.Is(err, prov.ErrRedirectNotBuilt) {
+		engineError(w, r, "redirect", err)
+		return
+	}
+	logging.Logf("provisioning", "WARN: redirect: %v", err)
+	fail(w, r, http.StatusBadGateway, "api_errors.redirect_failed", "redirect_failed", nil)
+}
+
+// syncRedirect keeps the vendor's redirect service in step after a change
+// of a redirected phone (#247): a new URL is handed over again, a new MAC
+// address replaces the old one, and a phone that moved to a vendor with
+// another service leaves the old one. It returns nil when the service is
+// in step, or the error code when it could not be told; the phone's change
+// stands either way and the audit log says what happened.
+func (h *handlers) syncRedirect(r *http.Request, before, after prov.Phone) *string {
+	if before.Redirect == "" {
+		return nil
+	}
+	ctx := r.Context()
+	m := h.svc.Catalog.Model(after.Model)
+	sameService := m != nil && h.svc.Catalog.Vendor(m.VendorID).Redirect == before.Redirect
+	if before.MAC == after.MAC && sameService && before.TokenGeneration == after.TokenGeneration {
+		return nil
+	}
+	failed := func(err error) *string {
+		logging.Logf("provisioning", "WARN: the redirect service of %s is not in step: %v", after, err)
+		h.audit(r, "phone.redirect_failed", after, map[string]any{"mac": prov.FormatMAC(after.MAC), "service": before.Redirect, "error": err.Error()})
+		code := "redirect_failed"
+		return &code
+	}
+	if before.MAC != after.MAC || !sameService {
+		if err := h.svc.Unredirect(ctx, before); err != nil {
+			return failed(err)
+		}
+		h.audit(r, "phone.redirect_removed", after, map[string]any{"mac": prov.FormatMAC(before.MAC), "service": before.Redirect, "why": "changed"})
+		if !sameService {
+			after.Redirect = ""
+			if err := h.svc.Store.UpdatePhone(ctx, after); err != nil {
+				return failed(err)
+			}
+			return nil
+		}
+	}
+	set, err := h.svc.Settings(ctx)
+	if err != nil {
+		return failed(err)
+	}
+	service, err := h.svc.Redirect(ctx, set, after)
+	if err != nil {
+		return failed(err)
+	}
+	h.audit(r, "phone.redirect_set", after, map[string]any{"mac": prov.FormatMAC(after.MAC), "service": service, "why": "url_changed"})
+	return nil
 }
 
 // audit writes a change of a phone. Every caller passes its action as a
@@ -306,6 +396,9 @@ type provisioningView struct {
 	AdminPassword string `json:"admin_password"`
 	// Manual is what a phone needs that is set up by hand.
 	Manual manualView `json:"manual"`
+	// RedirectError is the code of a redirect service that could not be
+	// told about a new URL, null when it was or the phone has none.
+	RedirectError *string `json:"redirect_error"`
 }
 
 type manualView struct {
@@ -386,6 +479,7 @@ func (h *handlers) rotate(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	before := ph
 	ph.TokenGeneration++
 	ph.UpdatedAt = h.now().UTC()
 	if err := h.svc.Store.UpdatePhone(r.Context(), ph); err != nil {
@@ -397,6 +491,9 @@ func (h *handlers) rotate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.audit(r, "phone.url_rotated", ph, map[string]any{"mac": prov.FormatMAC(ph.MAC)})
+	// The rotation stands even when the redirect service is down: a URL
+	// that leaked must stop working now
+	v.RedirectError = h.syncRedirect(r, before, ph)
 	kit.OK(w, r, v)
 }
 
@@ -452,26 +549,23 @@ func (h *handlers) notify(w http.ResponseWriter, r *http.Request, reboot bool) {
 		return
 	}
 	ctx := r.Context()
-	set, err := h.svc.Settings(ctx)
+	// The engine opens a short window bound to the phone's address before
+	// the NOTIFY, and closes it again when the NOTIFY fails (#246)
+	res, err := h.svc.ResyncPhone(ctx, ph, reboot)
 	if err != nil {
-		routeutil.Internal(w, r, "provisioning settings", err)
-		return
-	}
-	// The window opens first, so a phone that moved to another address
-	// gets its files when it asks
-	h.svc.OpenWindow(set, &ph)
-	if err := h.svc.Store.UpdatePhone(ctx, ph); err != nil {
-		engineError(w, r, "window", err)
-		return
-	}
-	if err := h.svc.Resync(ctx, ph, reboot); err != nil {
 		engineError(w, r, "notify", err)
 		return
 	}
+	ph.WindowUntil, ph.WindowAddress = res.WindowUntil, res.WindowAddress
+	details := map[string]any{"mac": prov.FormatMAC(ph.MAC), "window_opened": res.WindowOpened}
+	if res.WindowOpened {
+		details["window_until"] = res.WindowUntil.UTC().Format(time.RFC3339)
+		details["window_address"] = res.WindowAddress
+	}
 	if reboot {
-		h.audit(r, "phone.rebooted", ph, map[string]any{"mac": prov.FormatMAC(ph.MAC)})
+		h.audit(r, "phone.rebooted", ph, details)
 	} else {
-		h.audit(r, "phone.resynced", ph, map[string]any{"mac": prov.FormatMAC(ph.MAC)})
+		h.audit(r, "phone.resynced", ph, details)
 	}
 	kit.OK(w, r, h.viewOf(ph))
 }

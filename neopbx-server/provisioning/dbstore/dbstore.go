@@ -382,6 +382,26 @@ func (s *Store) RecordPhoneFetch(ctx context.Context, id string, last prov.LastF
 	})
 }
 
+// SetWindow implements provisioning.Store.
+func (s *Store) SetWindow(ctx context.Context, id string, until time.Time, address string) error {
+	n, ok := parseID(id)
+	if !ok {
+		return prov.ErrNotFound
+	}
+	var window any
+	if !until.IsZero() {
+		window = store.TimeValue(until)
+	}
+	res, err := s.db.Exec(ctx, `UPDATE phones SET window_until = ?, window_address = ? WHERE id = ?`, window, address, n)
+	if err != nil {
+		return err
+	}
+	if c, _ := res.RowsAffected(); c == 0 {
+		return prov.ErrNotFound
+	}
+	return nil
+}
+
 // Device implements provisioning.Store: core calling's device with its
 // SIP password unsealed, its extension's name and number, the language of
 // the extension's person, and the presence part's keys of the device.

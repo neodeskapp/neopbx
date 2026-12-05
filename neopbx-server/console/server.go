@@ -61,6 +61,10 @@ type Options struct {
 	// PhoneStore holds the provisioned desk phones and their devices; nil
 	// makes the database's (provisioning/dbstore) when there is a store.
 	PhoneStore provisioning.Store
+	// PhoneRedirector returns the client of a vendor's redirect service;
+	// nil reads the accounts in the provisioning settings. Tests set a
+	// fake.
+	PhoneRedirector func(ctx context.Context, service string) (provisioning.Redirector, error)
 
 	Version, Commit, BuildDate string
 
@@ -269,6 +273,9 @@ func New(o Options) (*Server, error) {
 		}
 		if phones, err = provroutes.NewService(d, store, o.Secret, auth.Sealer()); err != nil {
 			return nil, err
+		}
+		if o.PhoneRedirector != nil {
+			phones.Redirector = o.PhoneRedirector
 		}
 	}
 	registerRoutes(d, auth, phones)

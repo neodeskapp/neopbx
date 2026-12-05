@@ -7949,7 +7949,7 @@
         "operationId": "deletePhone",
         "tags": ["phones"],
         "summary": "Remove a desk phone",
-        "description": "Its URL stops working at once. It stays on a redirect service until DELETE /api/phones/{id}/redirect.",
+        "description": "Its URL stops working at once. A phone on a redirect service is taken off it first; when the service cannot be told, the delete is refused with redirect_failed unless keep_redirect is true.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -7962,6 +7962,13 @@
             "required": true,
             "schema": { "type": "string" },
             "description": "The phone's id."
+          },
+          {
+            "name": "keep_redirect",
+            "in": "query",
+            "required": false,
+            "schema": { "enum": ["true", "false"] },
+            "description": "true deletes the phone even when its redirect service cannot be told, for a service account that is gone."
           }
         ],
         "responses": {
@@ -7983,7 +7990,9 @@
           "401": { "$ref": "#/components/responses/SignInRequired" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
-          "429": { "$ref": "#/components/responses/RateLimited" }
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "502": { "$ref": "#/components/responses/Error" }
         }
       }
     },
@@ -16486,7 +16495,9 @@
           "settings",
           "redirect",
           "window_until",
+          "window_address",
           "last_fetch",
+          "redirect_error",
           "created_at",
           "updated_at"
         ],
@@ -16635,7 +16646,15 @@
           "window_until": {
             "type": ["string", "null"],
             "format": "date-time",
-            "description": "Until then the phone gets its files from any address."
+            "description": "Until then the phone gets its files from any address, or from window_address only when that is set."
+          },
+          "window_address": {
+            "type": ["string", "null"],
+            "description": "The address a short window of a resync or reboot is bound to (an IPv6 address as its /64); null for a window open to any address or none."
+          },
+          "redirect_error": {
+            "type": ["string", "null"],
+            "description": "On an update: redirect_failed when the redirect service could not follow a new URL or MAC address; null otherwise."
           },
           "last_fetch": {
             "oneOf": [
@@ -16681,7 +16700,7 @@
       },
       "PhoneProvisioning": {
         "type": "object",
-        "required": ["url", "mac_url", "window_until", "known_addresses", "admin_user", "admin_password", "manual"],
+        "required": ["url", "mac_url", "window_until", "known_addresses", "admin_user", "admin_password", "manual", "redirect_error"],
         "additionalProperties": false,
         "properties": {
           "url": {
@@ -16696,6 +16715,10 @@
           },
           "admin_user": { "type": "string" },
           "admin_password": { "type": "string", "description": "The phone's own admin password, made by the server." },
+          "redirect_error": {
+            "type": ["string", "null"],
+            "description": "After a rotation: redirect_failed when the redirect service could not be given the new URL; null otherwise. The rotation stands either way."
+          },
           "manual": {
             "type": "object",
             "required": ["sip_server", "sip_port", "transport", "user", "password"],
@@ -16790,6 +16813,7 @@
               "needs_https",
               "first_contact",
               "not_ready",
+              "untrusted_proxy",
               "error"
             ]
           },
@@ -16856,7 +16880,8 @@
           "pnp",
           "pnp_interface",
           "mac_url",
-          "yealink_rps"
+          "yealink_rps",
+          "untrusted_proxy_seen_at"
         ],
         "additionalProperties": false,
         "properties": {
@@ -16907,6 +16932,11 @@
               "base_url": { "type": "string" },
               "access_key_id": { "type": "string" }
             }
+          },
+          "untrusted_proxy_seen_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "The last time since the start a phone's request came through a proxy NEOPBX_TRUST_PROXY does not name. Such requests get no file by address (window or known addresses); null for never."
           }
         }
       },

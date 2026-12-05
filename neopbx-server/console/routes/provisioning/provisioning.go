@@ -17,6 +17,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
@@ -49,6 +50,7 @@ func NewService(d *kit.Deps, store prov.Store, secret string, sealer *auth.Seale
 	svc.Settings = func(ctx context.Context) (prov.Settings, error) { return loadSettings(ctx, d) }
 	if d.PBX != nil {
 		svc.Notifier = pbxNotifier{d.PBX}
+		svc.Contacts = d.PBX
 	}
 	svc.Redirector = func(ctx context.Context, service string) (prov.Redirector, error) {
 		return redirector(ctx, d, sealer, service)
@@ -366,6 +368,10 @@ type settingsAnswer struct {
 	// base URL is set.
 	MACURL     *string    `json:"mac_url"`
 	YealinkRPS rpsSummary `json:"yealink_rps"`
+	// UntrustedProxySeenAt is the last time since the start a phone came
+	// through a proxy NEOPBX_TRUST_PROXY does not name; the console warns
+	// with it. Null for never.
+	UntrustedProxySeenAt *httpx.Time `json:"untrusted_proxy_seen_at"`
 }
 
 type rpsSummary struct {
@@ -379,7 +385,7 @@ func (h *handlers) settingsOf(ctx context.Context) (settingsAnswer, error) {
 	if err != nil {
 		return settingsAnswer{}, err
 	}
-	out := settingsAnswer{savedSettings: savedOf(set)}
+	out := settingsAnswer{savedSettings: savedOf(set), UntrustedProxySeenAt: routeutil.TimeOrNil(h.svc.UntrustedProxySeen())}
 	if u, err := h.svc.MACURL(set); err == nil {
 		out.MACURL = &u
 	}
