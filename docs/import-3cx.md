@@ -9,21 +9,21 @@ The Go package `neopbx-server/import3cx` reads files for migration review. It re
 examples name `.zip` files and list optional call history, voice prompts, recordings and voicemail.
 The V20 XAPI `BackupContents` schema also names phone provisioning, FQDN and licence data. These
 sources describe backup options. They give no layout, schema or encryption method for V20 backups.
-[Backup and restore][backup] · [Backup command-line tools][backup-cli] · [V20 OpenAPI][openapi]
+[Backup and restore][backup], [Backup command-line tools][backup-cli], [V20 OpenAPI][openapi]
 
 An independent routing diagram tool looks for a ZIP member ending in `Db.xml` and parses routing
 from XML. Its public description does not identify a tested V20 build. Another project documents
 reading configuration XML from V18.0.9 and marks its queue and IVR key assumptions as unverified.
 A phonebook extractor describes a CSV input from a backup without naming a 3CX version or a member
 path. This is evidence for XML and CSV in some workflows. The exact V20 members are still unknown.
-[CallRoutingDiagramTool][diagram] · [V18 importer write-up][v18] · [Phonebook extractor][extractor]
+[CallRoutingDiagramTool][diagram], [V18 importer write-up][v18], [Phonebook extractor][extractor]
 
 3CX documents V20 extension export and bulk import with the same CSV columns. It defines the role
 and BLF XML fragments inside cells and describes phone data for the first provisioned phone. The
 company phonebook has a separate CSV format. XAPI is OData. The package uses the published OpenAPI
 schema for PBX build `20.0.10.1479` as evidence for JSON field shapes. The schema describes the API
 contract. It does not define the archive contents or promise that every field is returned.
-[Extension CSV][extension-csv] · [Company phonebook CSV][phonebook-csv] · [Configuration API][xapi] · [V20 OpenAPI][openapi]
+[Extension CSV][extension-csv], [Company phonebook CSV][phonebook-csv], [Configuration API][xapi], [V20 OpenAPI][openapi]
 
 ## Inputs and reports
 
@@ -89,7 +89,7 @@ item and ZIP size and count limits. Fatal errors return an empty model and repor
 Accounts, departments, memberships and roles already have a NeoPBX model. The directory can use
 local accounts, LDAP or OIDC. The calling rows below use the planned console terms where there is
 no store yet. The trunk catalog and Asterisk configuration cover part of the device, trunk and
-emergency settings. [Accounts][accounts] · [Provider templates][providers] · [Asterisk configuration][asterisk] · [Parity plan][parity]
+emergency settings. [Accounts][accounts], [Provider templates][providers], [Asterisk configuration][asterisk], [Parity plan][parity]
 
 | 3CX concept | NeoPBX destination and admin work |
 | --- | --- |
