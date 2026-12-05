@@ -28,3 +28,12 @@ commit it was copied from and what was changed.
 NeoPBX runs Asterisk (https://www.asterisk.org, GPL-2.0) as a separate program
 and talks to it over its network interfaces. Asterisk is not part of the
 NeoPBX server binary.
+
+## Go libraries
+
+The server binary contains these libraries. Their licences allow use in an
+AGPL-3.0 program.
+
+| Library | Licence |
+|---|---|
+| github.com/coder/websocket | ISC |
