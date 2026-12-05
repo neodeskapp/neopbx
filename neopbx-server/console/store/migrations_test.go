@@ -1,0 +1,288 @@
+package store_test
+
+import (
+	"context"
+	"errors"
+	"reflect"
+	"strings"
+	"sync"
+	"testing"
+	"testing/fstest"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+)
+
+// Both folders hold the same numbers with the same names.
+func TestBothDialectsHaveTheSameMigrations(t *testing.T) {
+	lite, err := store.Migrations(store.SQLite)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pg, err := store.Migrations(store.Postgres)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(lite) == 0 {
+		t.Fatal("no migrations")
+	}
+	names := func(ms []store.Migration) []string {
+		var out []string
+		for _, m := range ms {
+			out = append(out, m.Name)
+		}
+		return out
+	}
+	if !reflect.DeepEqual(names(lite), names(pg)) {
+		t.Errorf("sqlite has %v, postgres has %v", names(lite), names(pg))
+	}
+}
+
+// After every migration both dialects have the same tables with the same
+// columns, and the same columns are NOT NULL. The PostgreSQL half runs
+// where NEOPBX_TEST_POSTGRES_DSN names a server (CI does).
+func TestBothDialectsEndWithTheSameTables(t *testing.T) {
+	ctx := context.Background()
+	shape := func(t *testing.T, db *store.DB) map[string][]store.Column {
+		t.Helper()
+		if _, err := db.Migrate(ctx); err != nil {
+			t.Fatalf("migrate %s: %v", db.Dialect(), err)
+		}
+		tables, err := db.Tables(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := map[string][]store.Column{}
+		for _, table := range tables {
+			cols, err := db.Columns(ctx, table)
+			if err != nil {
+				t.Fatal(err)
+			}
+			out[table] = cols
+		}
+		return out
+	}
+	lite := shape(t, storetest.SQLite(t))
+	if _, ok := lite["server_config"]; !ok {
+		t.Fatalf("sqlite tables %v lack server_config", lite)
+	}
+	pg := shape(t, storetest.Postgres(t))
+	for table, cols := range lite {
+		if !reflect.DeepEqual(cols, pg[table]) {
+			t.Errorf("table %s: sqlite %+v, postgres %+v", table, cols, pg[table])
+		}
+	}
+	for table := range pg {
+		if _, ok := lite[table]; !ok {
+			t.Errorf("table %s is only on postgres", table)
+		}
+	}
+}
+
+func TestMigrateAppliesEachFileOnceAndRecordsIt(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		ctx := context.Background()
+		all, err := store.Migrations(db.Dialect())
+		if err != nil {
+			t.Fatal(err)
+		}
+		first, err := db.Migrate(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if first.From != 0 || first.To != len(all) || len(first.Applied) != len(all) {
+			t.Errorf("first run %+v, want 0 to %d", first, len(all))
+		}
+		second, err := db.Migrate(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if second.From != len(all) || len(second.Applied) != 0 {
+			t.Errorf("second run %+v applied something again", second)
+		}
+		applied, err := db.AppliedMigrations(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(applied) != len(all) || applied[0].Version != 1 || applied[0].Name != all[0].Name || applied[0].AppliedAt.IsZero() {
+			t.Errorf("schema_migrations holds %+v", applied)
+		}
+	})
+}
+
+// Two extra migrations on top of the real ones: the second fails, and the
+// database keeps the first and nothing of the second.
+func TestAFailedMigrationLeavesNothingOfItself(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		ctx := context.Background()
+		all, err := store.Migrations(db.Dialect())
+		if err != nil {
+			t.Fatal(err)
+		}
+		n := len(all)
+		more := append(append([]store.Migration{}, all...),
+			store.Migration{Version: n + 1, Name: "good", SQL: "CREATE TABLE good_one (id INTEGER PRIMARY KEY);"},
+			store.Migration{Version: n + 2, Name: "bad", SQL: "CREATE TABLE half_done (id INTEGER PRIMARY KEY);\nINSERT INTO no_such_table VALUES (1);"},
+		)
+		res, err := db.MigrateWith(ctx, more)
+		if err == nil || !strings.Contains(err.Error(), "_bad") {
+			t.Fatalf("error %v, want one that names the failed migration", err)
+		}
+		if len(res.Applied) != n+1 {
+			t.Errorf("applied %d migrations, want %d", len(res.Applied), n+1)
+		}
+		for table, want := range map[string]bool{"good_one": true, "half_done": false} {
+			if got, err := db.TableExists(ctx, table); err != nil || got != want {
+				t.Errorf("table %s exists %v (%v), want %v", table, got, err, want)
+			}
+		}
+		applied, _ := db.AppliedMigrations(ctx)
+		if len(applied) != n+1 {
+			t.Errorf("schema_migrations has %d rows, want %d", len(applied), n+1)
+		}
+	})
+}
+
+// A database a newer release migrated is refused, and nothing is applied.
+func TestMigrateRefusesANewerDatabase(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		ctx := context.Background()
+		all, err := store.Migrations(db.Dialect())
+		if err != nil {
+			t.Fatal(err)
+		}
+		newer := append(append([]store.Migration{}, all...),
+			store.Migration{Version: len(all) + 1, Name: "from_the_future", SQL: "CREATE TABLE future (id INTEGER PRIMARY KEY);"})
+		if _, err := db.MigrateWith(ctx, newer); err != nil {
+			t.Fatal(err)
+		}
+		_, err = db.Migrate(ctx)
+		if !errors.Is(err, store.ErrDatabaseNewer) {
+			t.Fatalf("error %v, want ErrDatabaseNewer", err)
+		}
+		if !strings.Contains(err.Error(), "from_the_future") {
+			t.Errorf("error %q does not name the newer migration", err)
+		}
+	})
+}
+
+// Servers that start together on one PostgreSQL database migrate one
+// after the other (the advisory lock): every one of them succeeds and each
+// migration is applied once.
+func TestServersStartingTogetherMigrateOnce(t *testing.T) {
+	const servers = 4
+	dbs := storetest.PostgresHandles(t, servers)
+	ctx := context.Background()
+	results := make([]store.MigrateResult, servers)
+	errs := make([]error, servers)
+	var wg sync.WaitGroup
+	for i, db := range dbs {
+		wg.Go(func() { results[i], errs[i] = db.Migrate(ctx) })
+	}
+	wg.Wait()
+	applied := 0
+	for i := range dbs {
+		if errs[i] != nil {
+			t.Errorf("server %d: %v", i, errs[i])
+		}
+		applied += len(results[i].Applied)
+	}
+	all, err := store.Migrations(store.Postgres)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if applied != len(all) {
+		t.Errorf("the servers applied %d migrations together, want %d", applied, len(all))
+	}
+}
+
+// A database whose recorded migration has another name than the binary's
+// file of that number is refused.
+func TestMigrateRefusesARenamedMigration(t *testing.T) {
+	db := storetest.SQLite(t)
+	ctx := context.Background()
+	all, err := store.Migrations(db.Dialect())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	renamed := append([]store.Migration{}, all...)
+	renamed[0].Name = "other"
+	if _, err := db.MigrateWith(ctx, renamed); err == nil || !strings.Contains(err.Error(), "does not match") {
+		t.Fatalf("error %v, want a mismatch", err)
+	}
+}
+
+func TestReadMigrationsChecksNamesAndNumbers(t *testing.T) {
+	ok := fstest.MapFS{
+		"m/0002_second.sql": {Data: []byte("SELECT 2;")},
+		"m/0001_first.sql":  {Data: []byte("SELECT 1;")},
+		"m/.gitkeep":        {},
+	}
+	got, err := store.ReadMigrations(ok, "m")
+	if err != nil || len(got) != 2 || got[0].Name != "first" || got[1].Version != 2 {
+		t.Fatalf("got %+v, %v", got, err)
+	}
+	for name, fsys := range map[string]fstest.MapFS{
+		"gap":       {"m/0001_a.sql": {}, "m/0003_c.sql": {}},
+		"bad name":  {"m/0001_First.sql": {}},
+		"no number": {"m/first.sql": {}},
+		"two ones":  {"m/0001_a.sql": {}, "m/0001_b.sql": {}},
+	} {
+		if _, err := store.ReadMigrations(fsys, "m"); err == nil {
+			t.Errorf("%s: no error", name)
+		}
+	}
+}
+
+func TestSplitStatements(t *testing.T) {
+	text := `-- a comment; with a semicolon
+CREATE TABLE a (x TEXT DEFAULT 'one;two');
+CREATE TABLE "b;c" (y INTEGER); -- trailing
+-- only a comment;
+INSERT INTO a VALUES ('it''s;')`
+	want := []string{
+		"-- a comment; with a semicolon\nCREATE TABLE a (x TEXT DEFAULT 'one;two')",
+		`CREATE TABLE "b;c" (y INTEGER)`,
+		"-- trailing\n-- only a comment;\nINSERT INTO a VALUES ('it''s;')",
+	}
+	if got := store.SplitStatements(text); !reflect.DeepEqual(got, want) {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+}
+
+func TestConfigValues(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		ctx := context.Background()
+		if _, err := db.Migrate(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok, err := db.GetConfig(ctx, "a.b"); err != nil || ok {
+			t.Fatalf("unsaved key: ok %v, %v", ok, err)
+		}
+		if err := db.SetConfig(ctx, "a.b", "one"); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.SetConfig(ctx, "a.b", "two"); err != nil {
+			t.Fatal(err)
+		}
+		if v, ok, err := db.GetConfig(ctx, "a.b"); err != nil || !ok || v != "two" {
+			t.Errorf("GetConfig = %q, %v, %v", v, ok, err)
+		}
+		if err := db.SetConfig(ctx, "c", ""); err != nil {
+			t.Fatal(err)
+		}
+		all, err := db.AllConfig(ctx)
+		if err != nil || !reflect.DeepEqual(all, map[string]string{"a.b": "two", "c": ""}) {
+			t.Errorf("AllConfig = %v, %v", all, err)
+		}
+		if err := db.DeleteConfig(ctx, "a.b"); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok, _ := db.GetConfig(ctx, "a.b"); ok {
+			t.Error("the deleted key is still there")
+		}
+	})
+}

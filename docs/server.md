@@ -1,0 +1,135 @@
+# The server
+
+`neopbx-server` is one Go module and one binary: the API, the web console and the web caller on
+one HTTP listener (port 3376 by default), with SQLite or PostgreSQL as its one store. This page is
+for people who work on the server: where things are, how a start runs, and how to add a route, a
+migration, a setting or an environment variable.
+
+## Package map
+
+| Package | What it does |
+|---|---|
+| `.` (main) | The start order, the command table, the flags, the env file, the port check, reload and stop |
+| `console` | The HTTP handler: the request pipeline and the list of route groups |
+| `console/kit` | The route table, guards, answers (`kit.OK`, `kit.FailCode`), `kit.T`, `kit.Deps` |
+| `console/routes/<area>` | One package per route group, each with `Register(d *kit.Deps)` |
+| `console/config` | Every setting, read from the environment and the saved settings; the table in its package comment |
+| `console/store` | The database, numbered migrations, `server_config` |
+| `console/store/storetest` | Databases for tests, SQLite and PostgreSQL |
+| `console/httpx` | JSON answers with ETag and gzip, the API's time type, client address and scheme |
+| `console/middleware` | Security headers, CORS, JSON bodies, upload limits, the JSON rule for writes |
+| `console/csrf` | The CSRF token and gate |
+| `console/limits` | Rate limiters |
+| `console/ws` | Websockets: registry, origin check, accepted sockets |
+| `console/i18n` | Language files, the request language, plural forms |
+| `console/static` | The console's own files in the binary (`files/lang`, `files/themes`) |
+| `console/webui`, `console/embedfs`, `cmd/embed-webui` | The web app in the binary or on disk |
+| `console/jobs`, `console/housekeeping` | Background jobs and the deletion of old rows |
+| `events` | The in-process event bus |
+| `metrics` | Prometheus metrics, nil-safe recorders |
+| `logging`, `reload`, `timesync`, `serverzone`, `humanize`, `money`, `exportfile`, `gate` | Generic helpers |
+| `internal/envvar`, `internal/envfile`, `internal/cron`, `internal/sqliteuri`, `internal/clientaddr`, `internal/testports`, `internal/productversion` | Small helpers only this module uses |
+| `openapi` | The hand-written OpenAPI 3.1 file and its reader |
+| `cmd/repotool` | Repository checks: `bump-version`, `check-js`, `i18n-check` |
+
+Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit and what changed.
+
+## Start order
+
+`serve.go` runs these steps in order; a failing step ends the start with exit status 1.
+
+1. The env file `NEOPBX_ENV_FILE` fills the environment (set variables keep their value).
+2. Flags set their variables (a flag wins). The log starts as text.
+3. The env file gets the settings of this release it lacks, as commented-out lines.
+4. The configuration is read from the environment; every value that does not read is named.
+5. The port check: the listener must not take a port Asterisk uses (5060, 5061, 8088).
+6. The data folder is made, the store opened and migrated.
+7. The configuration is read again with the saved settings, which win over the environment.
+8. The secret, the language files, the web app, the metrics, the event bus, the jobs, the clock check.
+9. The console's handler, the listener, the jobs start.
+10. SIGHUP reads the saved settings and the language files again. SIGINT and SIGTERM stop with
+    status 0, a restart the server asked for stops with status 3.
+
+The stop waits up to 15 seconds for requests, sockets and jobs, then closes the store.
+
+Commands: `neopbx-server version`, `help`, `migrate [--status]`, `config check`,
+`env template`, `env add-missing FILE`.
+
+## The request pipeline
+
+`console/pipeline.go`: security headers, CORS, bodies, sign-in (seam), CSRF token, access (seam),
+rate limits, request language, no-store, CSRF gate, JSON rule, routes, web app, 404. Websocket
+upgrades to a registered path skip it.
+
+The seams in `console.Seams` are where the sign-in part plugs in: `Identify` sets `kit.Who`,
+`Access` checks the account, `CookieAuth` tells the CSRF gate a session cookie came, `Permitted`
+answers the permission guards, `SocketSubject` names who opens a socket. Until they are set,
+nobody is signed in and guarded routes answer 401. The sign-in part's bootstrap answer must carry
+`kit.CSRFToken(r)` so the web app can send it back in `X-CSRF-Token`.
+
+## Answers
+
+Every JSON answer has the envelope `{"success":true,"data":...}` or
+`{"success":false,"error":"...","code":"..."}`. `error` is a sentence for people in the request
+language (`kit.T`), `code` a stable word for programs. Times are `httpx.Time`, RFC 3339 UTC with
+milliseconds and `Z`. Names with a unit end in it (`_ms`, `_seconds`, `_bytes`, `_percent`).
+Lists answer `kit.Page` (`items`, `total`, `limit`, `offset`) and read `?limit=` and `?offset=`
+with `kit.PageParams`.
+
+## How to add a route
+
+1. Write the handler in the area's package under `console/routes/<area>` and add it in its
+   `Register` with its guards first: `d.Router.Get("/api/extensions/{id}", h.get,
+   d.RequirePermission("extension.view"))`. A new area also gets a line in `console/routes.go`.
+2. Describe it in `neopbx-server/openapi/openapi.json` with its `operationId`, its
+   `x-permission` and every answer. `TestOpenAPIDescribesEveryRouteAndNothingElse` fails until
+   the file and the routes agree.
+3. Put every text a person reads into the language files and use `kit.T`.
+4. Test it through the whole pipeline like `console/server_test.go` does.
+
+## How to add a migration
+
+1. Add `NNNN_name.sql` with the next number to both `console/store/migrations/sqlite` and
+   `console/store/migrations/postgres`, with the same name. Never edit a merged migration: a
+   change is a new file.
+2. Write one statement per `;`. Time columns are `TEXT` on SQLite and `TIMESTAMPTZ` on
+   PostgreSQL and take `store.TimeValue(t)`; read them into `httpx.Time`.
+3. `TestBothDialectsEndWithTheSameTables` checks that both dialects end with the same tables,
+   columns and NOT NULL flags; it runs on PostgreSQL in CI. Locally:
+
+   ```sh
+   docker run -d --name neopbx-dev-pg -e POSTGRES_PASSWORD=test -p 127.0.0.1:55432:5432 postgres:17-alpine
+   NEOPBX_TEST_POSTGRES_DSN="postgres://postgres:test@127.0.0.1:55432/postgres?sslmode=disable" go test ./console/store/...
+   ```
+
+A table of things that expire registers a rule with `d.Housekeeping.Add`.
+
+## How to add a setting
+
+A setting people change in the console is a row of `server_config`. Give it a key in lower case
+with dots (`timesync.servers`), read it with `d.Store.GetConfig` and save it with
+`d.Store.SetConfig`. When the setting also has a variable, name the key in the variable's row of
+`config.Settings` (`Saved:`): the saved value then wins over the variable after the next start.
+SIGHUP reads the settings again but applies only the log settings and the time zone; it
+publishes a settings event on the bus for the parts that apply the rest.
+
+## How to add an environment variable
+
+1. Add a row to `config.Settings` in `console/config/config.go` with its default and what it does.
+2. Add the same row to the table in `console/config/doc.go`.
+3. Read it in `config.Load` into a field of `Config`.
+
+`TestTheDocNamesEverySetting` compares the table with `Settings`, and
+`TestEveryVariableInTheCodeIsASetting` fails for a `NEOPBX_` variable the code reads that is not
+in `Settings`. Every variable starts with `NEOPBX_`; there are no other names.
+
+## Building
+
+```sh
+(cd web-ui && npx -y npm@11.6.2 ci && npx -y npm@11.6.2 run build)   # once the web app exists
+cd neopbx-server && go run ./cmd/embed-webui                          # copies web-ui/build into the binary
+CGO_ENABLED=0 go build -trimpath -ldflags "-X main.Commit=$(git rev-parse --short HEAD) -X main.BuildDate=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)" .
+```
+
+Without the embed step the binary has no console and says so on `/`; set `NEOPBX_WEB_UI_DIR` to
+a build folder to serve one from disk.

@@ -1,0 +1,446 @@
+package ari
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+)
+
+func ch(id asterisk.ChannelID) string { return "channels/" + seg(string(id)) }
+func br(id asterisk.BridgeID) string  { return "bridges/" + seg(string(id)) }
+
+type variablesBody struct {
+	Variables map[string]string `json:"variables"`
+}
+
+// Originate creates the channel in the application (POST
+// /channels/create), then dials it (POST /channels/{id}/dial). When the
+// dial cannot start, the channel is hung up again.
+func (c *Client) Originate(ctx context.Context, req asterisk.OriginateRequest) (asterisk.Channel, error) {
+	if req.ID == "" || req.Endpoint == "" {
+		return asterisk.Channel{}, asterisk.NewError("originate", asterisk.ErrInvalid, "id and endpoint are required")
+	}
+	q := url.Values{
+		"endpoint":  {req.Endpoint},
+		"app":       {c.cfg.App},
+		"channelId": {string(req.ID)},
+	}
+	if len(req.AppArgs) > 0 {
+		q.Set("appArgs", strings.Join(req.AppArgs, ","))
+	}
+	vars := map[string]string{}
+	for k, v := range req.Variables {
+		vars[k] = v
+	}
+	if req.CallerID.Number != "" {
+		vars["CALLERID(num)"] = req.CallerID.Number
+	}
+	if req.CallerID.Name != "" {
+		vars["CALLERID(name)"] = req.CallerID.Name
+	}
+	var body any
+	if len(vars) > 0 {
+		body = variablesBody{Variables: vars}
+	}
+	var w wireChannel
+	if err := c.do(ctx, "create channel", http.MethodPost, "channels/create", q, body, &w, nil); err != nil {
+		return asterisk.Channel{}, err
+	}
+	dq := url.Values{}
+	if req.Caller != "" {
+		dq.Set("caller", string(req.Caller))
+	}
+	if req.Timeout > 0 {
+		dq.Set("timeout", seconds(req.Timeout))
+	}
+	if err := c.do(ctx, "dial channel", http.MethodPost, ch(req.ID)+"/dial", dq, nil, nil, nil); err != nil {
+		if herr := c.Hangup(context.WithoutCancel(ctx), req.ID, asterisk.CauseFailure); herr != nil && !errors.Is(herr, asterisk.ErrNotFound) {
+			c.log.Warn("could not hang up a channel whose dial failed", "channel", req.ID, "err", herr)
+		}
+		return asterisk.Channel{}, err
+	}
+	return w.model(), nil
+}
+
+// Channel returns a channel.
+func (c *Client) Channel(ctx context.Context, id asterisk.ChannelID) (asterisk.Channel, error) {
+	var w wireChannel
+	if err := c.do(ctx, "get channel", http.MethodGet, ch(id), nil, nil, &w, nil); err != nil {
+		return asterisk.Channel{}, err
+	}
+	return w.model(), nil
+}
+
+func (c *Client) channelCall(ctx context.Context, op, method string, id asterisk.ChannelID, sub string, q url.Values) error {
+	return c.do(ctx, op, method, ch(id)+"/"+sub, q, nil, nil, nil)
+}
+
+// Answer answers a channel.
+func (c *Client) Answer(ctx context.Context, id asterisk.ChannelID) error {
+	return c.channelCall(ctx, "answer channel", http.MethodPost, id, "answer", nil)
+}
+
+// Ring sends ringing.
+func (c *Client) Ring(ctx context.Context, id asterisk.ChannelID) error {
+	return c.channelCall(ctx, "ring channel", http.MethodPost, id, "ring", nil)
+}
+
+// StopRing stops ringing.
+func (c *Client) StopRing(ctx context.Context, id asterisk.ChannelID) error {
+	return c.channelCall(ctx, "stop ringing channel", http.MethodDelete, id, "ring", nil)
+}
+
+// Progress sends call progress.
+func (c *Client) Progress(ctx context.Context, id asterisk.ChannelID) error {
+	return c.channelCall(ctx, "send progress", http.MethodPost, id, "progress", nil)
+}
+
+// Hangup hangs a channel up. The cause goes to Asterisk as reason_code,
+// the Q.850 number.
+func (c *Client) Hangup(ctx context.Context, id asterisk.ChannelID, cause asterisk.Cause) error {
+	q := url.Values{}
+	if cause != 0 {
+		q.Set("reason_code", strconv.Itoa(int(cause)))
+	}
+	return c.do(ctx, "hang up channel", http.MethodDelete, ch(id), q, nil, nil, nil)
+}
+
+// Hold puts the far end on hold.
+func (c *Client) Hold(ctx context.Context, id asterisk.ChannelID) error {
+	return c.channelCall(ctx, "hold channel", http.MethodPost, id, "hold", nil)
+}
+
+// Unhold takes the far end off hold.
+func (c *Client) Unhold(ctx context.Context, id asterisk.ChannelID) error {
+	return c.channelCall(ctx, "unhold channel", http.MethodDelete, id, "hold", nil)
+}
+
+// Mute mutes a channel.
+func (c *Client) Mute(ctx context.Context, id asterisk.ChannelID, dir asterisk.Direction) error {
+	return c.channelCall(ctx, "mute channel", http.MethodPost, id, "mute", url.Values{"direction": {direction(dir)}})
+}
+
+// Unmute unmutes a channel.
+func (c *Client) Unmute(ctx context.Context, id asterisk.ChannelID, dir asterisk.Direction) error {
+	return c.channelCall(ctx, "unmute channel", http.MethodDelete, id, "mute", url.Values{"direction": {direction(dir)}})
+}
+
+func direction(d asterisk.Direction) string {
+	if d == "" {
+		return string(asterisk.DirectionBoth)
+	}
+	return string(d)
+}
+
+// SendDTMF sends digits.
+func (c *Client) SendDTMF(ctx context.Context, id asterisk.ChannelID, dtmf asterisk.DTMF) error {
+	q := url.Values{"dtmf": {dtmf.Digits}}
+	if dtmf.Duration > 0 {
+		q.Set("duration", millis(dtmf.Duration))
+	}
+	if dtmf.Between > 0 {
+		q.Set("between", millis(dtmf.Between))
+	}
+	return c.channelCall(ctx, "send dtmf", http.MethodPost, id, "dtmf", q)
+}
+
+// Variable reads a channel variable.
+func (c *Client) Variable(ctx context.Context, id asterisk.ChannelID, name string) (string, error) {
+	var w struct {
+		Value string `json:"value"`
+	}
+	if err := c.do(ctx, "get channel variable", http.MethodGet, ch(id)+"/variable", url.Values{"variable": {name}}, nil, &w, nil); err != nil {
+		return "", err
+	}
+	return w.Value, nil
+}
+
+// SetVariable sets a channel variable.
+func (c *Client) SetVariable(ctx context.Context, id asterisk.ChannelID, name, value string) error {
+	return c.channelCall(ctx, "set channel variable", http.MethodPost, id, "variable", url.Values{"variable": {name}, "value": {value}})
+}
+
+// Redirect sends an unanswered channel to another endpoint.
+func (c *Client) Redirect(ctx context.Context, id asterisk.ChannelID, endpoint string) error {
+	return c.channelCall(ctx, "redirect channel", http.MethodPost, id, "redirect", url.Values{"endpoint": {endpoint}})
+}
+
+// Continue sends the channel into the dialplan.
+func (c *Client) Continue(ctx context.Context, id asterisk.ChannelID, to asterisk.DialplanTarget) error {
+	q := url.Values{}
+	if to.Context != "" {
+		q.Set("context", to.Context)
+	}
+	if to.Extension != "" {
+		q.Set("extension", to.Extension)
+	}
+	if to.Priority > 0 {
+		q.Set("priority", strconv.Itoa(to.Priority))
+	}
+	if to.Label != "" {
+		q.Set("label", to.Label)
+	}
+	return c.channelCall(ctx, "continue in dialplan", http.MethodPost, id, "continue", q)
+}
+
+// StartMOH plays music on hold to a channel.
+func (c *Client) StartMOH(ctx context.Context, id asterisk.ChannelID, class string) error {
+	q := url.Values{}
+	if class != "" {
+		q.Set("mohClass", class)
+	}
+	return c.channelCall(ctx, "start music on hold", http.MethodPost, id, "moh", q)
+}
+
+// StopMOH stops music on hold on a channel.
+func (c *Client) StopMOH(ctx context.Context, id asterisk.ChannelID) error {
+	return c.channelCall(ctx, "stop music on hold", http.MethodDelete, id, "moh", nil)
+}
+
+// CreateBridge makes a bridge with the request's id.
+func (c *Client) CreateBridge(ctx context.Context, req asterisk.BridgeRequest) (asterisk.Bridge, error) {
+	if req.ID == "" {
+		return asterisk.Bridge{}, asterisk.NewError("create bridge", asterisk.ErrInvalid, "id is required")
+	}
+	typ := string(req.Type)
+	if typ == "" {
+		typ = string(asterisk.BridgeMixing)
+	}
+	if req.DTMFEvents {
+		typ += ",dtmf_events"
+	}
+	q := url.Values{"type": {typ}}
+	if req.Name != "" {
+		q.Set("name", req.Name)
+	}
+	var w wireBridge
+	if err := c.do(ctx, "create bridge", http.MethodPost, br(req.ID), q, nil, &w, nil); err != nil {
+		return asterisk.Bridge{}, err
+	}
+	return w.model(), nil
+}
+
+// Bridge returns a bridge.
+func (c *Client) Bridge(ctx context.Context, id asterisk.BridgeID) (asterisk.Bridge, error) {
+	var w wireBridge
+	if err := c.do(ctx, "get bridge", http.MethodGet, br(id), nil, nil, &w, nil); err != nil {
+		return asterisk.Bridge{}, err
+	}
+	return w.model(), nil
+}
+
+// AddToBridge puts a channel into a bridge. ARI answers 400 when the
+// channel does not exist and 422 when it is not in the application.
+func (c *Client) AddToBridge(ctx context.Context, id asterisk.BridgeID, channel asterisk.ChannelID, opts asterisk.BridgeOptions) error {
+	q := url.Values{"channel": {string(channel)}}
+	if opts.Role != "" {
+		q.Set("role", opts.Role)
+	}
+	if opts.Mute {
+		q.Set("mute", "true")
+	}
+	if opts.AbsorbDTMF {
+		q.Set("absorbDTMF", "true")
+	}
+	return c.do(ctx, "add channel to bridge", http.MethodPost, br(id)+"/addChannel", q, nil, nil, map[int]error{
+		http.StatusBadRequest:          asterisk.ErrNotFound,
+		http.StatusUnprocessableEntity: asterisk.ErrNotInApplication,
+	})
+}
+
+// RemoveFromBridge takes a channel out of a bridge. ARI answers 400 when
+// the channel does not exist and 422 when it is not in this bridge.
+func (c *Client) RemoveFromBridge(ctx context.Context, id asterisk.BridgeID, channel asterisk.ChannelID) error {
+	return c.do(ctx, "remove channel from bridge", http.MethodPost, br(id)+"/removeChannel", url.Values{"channel": {string(channel)}}, nil, nil, map[int]error{
+		http.StatusBadRequest:          asterisk.ErrNotFound,
+		http.StatusUnprocessableEntity: asterisk.ErrInvalidState,
+	})
+}
+
+// DestroyBridge removes a bridge.
+func (c *Client) DestroyBridge(ctx context.Context, id asterisk.BridgeID) error {
+	return c.do(ctx, "destroy bridge", http.MethodDelete, br(id), nil, nil, nil, nil)
+}
+
+// StartBridgeMOH plays music on hold into a bridge.
+func (c *Client) StartBridgeMOH(ctx context.Context, id asterisk.BridgeID, class string) error {
+	q := url.Values{}
+	if class != "" {
+		q.Set("mohClass", class)
+	}
+	return c.do(ctx, "start bridge music on hold", http.MethodPost, br(id)+"/moh", q, nil, nil, nil)
+}
+
+// StopBridgeMOH stops music on hold in a bridge.
+func (c *Client) StopBridgeMOH(ctx context.Context, id asterisk.BridgeID) error {
+	return c.do(ctx, "stop bridge music on hold", http.MethodDelete, br(id)+"/moh", nil, nil, nil, nil)
+}
+
+// Play plays media to a channel or bridge under the request's id.
+func (c *Client) Play(ctx context.Context, req asterisk.PlayRequest) error {
+	if req.ID == "" || len(req.Media) == 0 || (req.Channel == "") == (req.Bridge == "") {
+		return asterisk.NewError("play media", asterisk.ErrInvalid, "id, media and one target are required")
+	}
+	for _, m := range req.Media {
+		if strings.Contains(m, ",") {
+			// ARI splits the media parameter at commas.
+			return asterisk.NewError("play media", asterisk.ErrInvalid, "a media URI must not contain a comma: "+m)
+		}
+	}
+	q := url.Values{"media": {strings.Join(req.Media, ",")}}
+	if req.Language != "" {
+		q.Set("lang", req.Language)
+	}
+	path := ch(req.Channel)
+	if req.Bridge != "" {
+		path = br(req.Bridge)
+	}
+	return c.do(ctx, "play media", http.MethodPost, path+"/play/"+seg(string(req.ID)), q, nil, nil, nil)
+}
+
+// StopPlayback stops a playback.
+func (c *Client) StopPlayback(ctx context.Context, id asterisk.PlaybackID) error {
+	return c.do(ctx, "stop playback", http.MethodDelete, "playbacks/"+seg(string(id)), nil, nil, nil, nil)
+}
+
+// Record records a channel or bridge.
+func (c *Client) Record(ctx context.Context, req asterisk.RecordRequest) error {
+	if req.Name == "" || req.Format == "" || (req.Channel == "") == (req.Bridge == "") {
+		return asterisk.NewError("record", asterisk.ErrInvalid, "name, format and one target are required")
+	}
+	q := url.Values{"name": {req.Name}, "format": {req.Format}}
+	if req.MaxDuration > 0 {
+		q.Set("maxDurationSeconds", seconds(req.MaxDuration))
+	}
+	if req.MaxSilence > 0 {
+		q.Set("maxSilenceSeconds", seconds(req.MaxSilence))
+	}
+	if req.IfExists != "" {
+		q.Set("ifExists", req.IfExists)
+	}
+	if req.Beep {
+		q.Set("beep", "true")
+	}
+	if req.TerminateOn != "" {
+		q.Set("terminateOn", req.TerminateOn)
+	}
+	path := ch(req.Channel)
+	if req.Bridge != "" {
+		path = br(req.Bridge)
+	}
+	return c.do(ctx, "record", http.MethodPost, path+"/record", q, nil, nil, map[int]error{
+		http.StatusUnprocessableEntity: asterisk.ErrInvalid,
+	})
+}
+
+// StopRecording ends a recording and keeps the file.
+func (c *Client) StopRecording(ctx context.Context, name string) error {
+	return c.do(ctx, "stop recording", http.MethodPost, "recordings/live/"+seg(name)+"/stop", nil, nil, nil, nil)
+}
+
+// CancelRecording ends a recording and drops the file.
+func (c *Client) CancelRecording(ctx context.Context, name string) error {
+	return c.do(ctx, "cancel recording", http.MethodDelete, "recordings/live/"+seg(name), nil, nil, nil, nil)
+}
+
+// Snoop makes a snoop channel with the request's id.
+func (c *Client) Snoop(ctx context.Context, req asterisk.SnoopRequest) (asterisk.Channel, error) {
+	if req.ID == "" || req.Channel == "" {
+		return asterisk.Channel{}, asterisk.NewError("snoop channel", asterisk.ErrInvalid, "id and channel are required")
+	}
+	q := url.Values{"app": {c.cfg.App}, "spy": {snoopDir(req.Spy)}, "whisper": {snoopDir(req.Whisper)}}
+	if len(req.AppArgs) > 0 {
+		q.Set("appArgs", strings.Join(req.AppArgs, ","))
+	}
+	var w wireChannel
+	if err := c.do(ctx, "snoop channel", http.MethodPost, ch(req.Channel)+"/snoop/"+seg(string(req.ID)), q, nil, &w, nil); err != nil {
+		return asterisk.Channel{}, err
+	}
+	return w.model(), nil
+}
+
+func snoopDir(d asterisk.Direction) string {
+	if d == "" {
+		return string(asterisk.DirectionNone)
+	}
+	return string(d)
+}
+
+// ExternalMedia makes an external media channel with the request's id.
+func (c *Client) ExternalMedia(ctx context.Context, req asterisk.ExternalMediaRequest) (asterisk.Channel, error) {
+	if req.ID == "" || req.Host == "" || req.Format == "" {
+		return asterisk.Channel{}, asterisk.NewError("external media", asterisk.ErrInvalid, "id, host and format are required")
+	}
+	q := url.Values{"channelId": {string(req.ID)}, "app": {c.cfg.App}, "external_host": {req.Host}, "format": {req.Format}}
+	if req.Encapsulation != "" {
+		q.Set("encapsulation", req.Encapsulation)
+	}
+	if req.Transport != "" {
+		q.Set("transport", req.Transport)
+	}
+	var w wireChannel
+	if err := c.do(ctx, "external media", http.MethodPost, "channels/externalMedia", q, nil, &w, nil); err != nil {
+		return asterisk.Channel{}, err
+	}
+	return w.model(), nil
+}
+
+func stasisDevice(name string) string { return "deviceStates/" + seg("Stasis:"+name) }
+
+// SetDeviceState sets the device state Stasis:<name>.
+func (c *Client) SetDeviceState(ctx context.Context, name string, state asterisk.DeviceState) error {
+	return c.do(ctx, "set device state", http.MethodPut, stasisDevice(name), url.Values{"deviceState": {string(state)}}, nil, nil, nil)
+}
+
+// DeleteDeviceState removes the device state Stasis:<name>.
+func (c *Client) DeleteDeviceState(ctx context.Context, name string) error {
+	return c.do(ctx, "delete device state", http.MethodDelete, stasisDevice(name), nil, nil, nil, nil)
+}
+
+// SetMailbox sets a mailbox's message counts.
+func (c *Client) SetMailbox(ctx context.Context, name string, state asterisk.MailboxState) error {
+	q := url.Values{"newMessages": {strconv.Itoa(state.New)}, "oldMessages": {strconv.Itoa(state.Old)}}
+	return c.do(ctx, "set mailbox", http.MethodPut, "mailboxes/"+seg(name), q, nil, nil, nil)
+}
+
+// DeleteMailbox removes a mailbox.
+func (c *Client) DeleteMailbox(ctx context.Context, name string) error {
+	return c.do(ctx, "delete mailbox", http.MethodDelete, "mailboxes/"+seg(name), nil, nil, nil, nil)
+}
+
+// Endpoint returns an endpoint.
+func (c *Client) Endpoint(ctx context.Context, tech, resource string) (asterisk.Endpoint, error) {
+	var w wireEndpoint
+	if err := c.do(ctx, "get endpoint", http.MethodGet, "endpoints/"+seg(tech)+"/"+seg(resource), nil, nil, &w, nil); err != nil {
+		return asterisk.Endpoint{}, err
+	}
+	return w.model(), nil
+}
+
+// ReloadModule reloads a module.
+func (c *Client) ReloadModule(ctx context.Context, module string) error {
+	return c.do(ctx, "reload module", http.MethodPut, "asterisk/modules/"+seg(module), nil, nil, nil, map[int]error{
+		http.StatusConflict: asterisk.ErrFailed,
+	})
+}
+
+// Application lists what the application owns.
+func (c *Client) Application(ctx context.Context) (asterisk.Application, error) {
+	var w wireApplication
+	if err := c.do(ctx, "get application", http.MethodGet, "applications/"+seg(c.cfg.App), nil, nil, &w, nil); err != nil {
+		return asterisk.Application{}, err
+	}
+	app := asterisk.Application{Name: w.Name}
+	for _, id := range w.ChannelIDs {
+		app.Channels = append(app.Channels, asterisk.ChannelID(id))
+	}
+	for _, id := range w.BridgeIDs {
+		app.Bridges = append(app.Bridges, asterisk.BridgeID(id))
+	}
+	return app, nil
+}

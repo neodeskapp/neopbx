@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "lang": "de",
+    "name": "German",
+    "native_name": "Deutsch",
+    "direction": "ltr"
+  },
+  "common": {
+    "save": "Speichern",
+    "greeting": "Hallo, {name}"
+  },
+  "calls": {
+    "count": "{count} Anrufe",
+    "count#one": "{count} Anruf"
+  }
+}

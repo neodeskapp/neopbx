@@ -1,0 +1,12 @@
+# Tracked JavaScript files (.js, .mjs, .cjs, in any case) the repository
+# keeps. Code of the repository is Go or TypeScript; "go run ./cmd/repotool
+# check-js" in neopbx-server fails on any other JavaScript file.
+#
+# One path or glob per line, from the repository root, matched as written;
+# * matches within a folder, ** any number of folders. Each entry has a
+# comment right above it that says why the file stays JavaScript, and an
+# entry that matches no tracked file fails the check too.
+
+# A file of a built web app that the embedding test reads: a build of the
+# web app is JavaScript.
+neopbx-server/console/embedfs/testdata/tree/_x/b.js

@@ -1,0 +1,17 @@
+{
+    "meta": {
+        "lang": "en",
+        "name": "English",
+        "native_name": "English",
+        "direction": "ltr"
+    },
+    "common": {
+        "save": "Save",
+        "greeting": "Hello, {name}",
+        "only_english": "Only in English"
+    },
+    "calls": {
+        "count": "{count} calls",
+        "count#one": "{count} call"
+    }
+}

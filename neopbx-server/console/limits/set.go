@@ -1,0 +1,98 @@
+// Package limits holds the server's rate limiters: who may ask how often.
+//
+// A Limiter counts requests per key in fixed windows and answers 429 with
+// the RateLimit headers once a key is over its maximum (see Limiter).
+// Counts live in memory: they are per process and gone after a restart.
+//
+// Set is the server's limiters, with their maximums from the config
+// (NEOPBX_RATE_LIMIT_*):
+//
+//	API     /api requests without a sign-in, per address, per minute
+//	Read    GET and HEAD of a signed-in person, per person, per minute
+//	Write   other methods of a signed-in person, per person, per minute
+//	Login   sign-in attempts, per address, per 15 minutes; on the sign-in
+//	        routes with Login.Middleware
+//
+// Set.AppLevel puts API, Read and Write in front of every route.
+package limits
+
+import (
+	"net/http"
+	"strings"
+	"time"
+)
+
+// refusal is the answer envelope of a 429.
+type refusal struct {
+	Success bool   `json:"success"`
+	Error   string `json:"error"`
+	Code    string `json:"code"`
+}
+
+// Options are what the limiters need from the rest of the server.
+type Options struct {
+	// ClientIP is the client's address under NEOPBX_TRUST_PROXY.
+	ClientIP func(r *http.Request) string
+	// UserKey is the signed-in person as text, "" for nobody. nil: nobody
+	// is ever signed in.
+	UserKey func(r *http.Request) string
+	// Maximums of the limiters.
+	API, Read, Write, Login int64
+	// Now is the clock. nil means time.Now.
+	Now func() time.Time
+}
+
+// Set is the server's limiters.
+type Set struct {
+	API, Read, Write, Login *Limiter
+	userKey                 func(r *http.Request) string
+}
+
+// NewSet builds the limiters.
+func NewSet(o Options) *Set {
+	userKey := o.UserKey
+	if userKey == nil {
+		userKey = func(*http.Request) string { return "" }
+	}
+	ip := func(r *http.Request) string {
+		if a := o.ClientIP(r); a != "" {
+			return a
+		}
+		return "unknown"
+	}
+	minute := time.Minute.Milliseconds()
+	return &Set{
+		userKey: userKey,
+		API:     New(Config{Name: "api", WindowMs: minute, Max: o.API, Key: ip, Now: o.Now}),
+		Read:    New(Config{Name: "read", WindowMs: minute, Max: o.Read, Key: userKey, Now: o.Now}),
+		Write:   New(Config{Name: "write", WindowMs: minute, Max: o.Write, Key: userKey, Now: o.Now}),
+		Login: New(Config{Name: "login", WindowMs: (15 * time.Minute).Milliseconds(), Max: o.Login, Key: ip, Now: o.Now,
+			Message: refusal{Error: "Too many sign-in attempts. Wait 15 minutes and try again.", Code: "login_rate_limited"}}),
+	}
+}
+
+func isRead(method string) bool { return method == http.MethodGet || method == http.MethodHead }
+
+// AppLevel counts every /api request: a signed-in person's against Read
+// or Write, anyone else's against API.
+func (s *Set) AppLevel(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api" && !strings.HasPrefix(r.URL.Path, "/api/") {
+			next.ServeHTTP(w, r)
+			return
+		}
+		var l *Limiter
+		switch {
+		case s.userKey(r) == "":
+			l = s.API
+		case isRead(r.Method):
+			l = s.Read
+		default:
+			l = s.Write
+		}
+		r = countOnce(r)
+		if l.allow(w, r) {
+			next.ServeHTTP(w, r)
+		}
+	})
+}

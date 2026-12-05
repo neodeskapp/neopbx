@@ -1,0 +1,164 @@
+package fake
+
+import (
+	"context"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+)
+
+// CreateBridge makes a bridge.
+func (f *Fake) CreateBridge(ctx context.Context, req asterisk.BridgeRequest) (asterisk.Bridge, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	const op = "create bridge"
+	if err := f.checkLocked(ctx, op); err != nil {
+		return asterisk.Bridge{}, err
+	}
+	if req.ID == "" {
+		return asterisk.Bridge{}, &asterisk.Error{Op: op, Kind: asterisk.ErrInvalid, Status: 400, Message: "id is required"}
+	}
+	if _, ok := f.bridges[req.ID]; ok {
+		return asterisk.Bridge{}, &asterisk.Error{Op: op, Kind: asterisk.ErrConflict, Status: 409, Message: "Bridge with the same bridgeId already exists"}
+	}
+	if req.Type == "" {
+		req.Type = asterisk.BridgeMixing
+	}
+	f.recordLocked("bridge-create %s %s", req.ID, req.Type)
+	b := &bridge{Bridge: asterisk.Bridge{ID: req.ID, Type: req.Type, Name: req.Name}}
+	f.bridges[req.ID] = b
+	return b.snapshot(), nil
+}
+
+// Bridge returns a bridge.
+func (f *Fake) Bridge(ctx context.Context, id asterisk.BridgeID) (asterisk.Bridge, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	b, err := f.bridgeLocked(ctx, "get bridge", id)
+	if err != nil {
+		return asterisk.Bridge{}, err
+	}
+	return b.snapshot(), nil
+}
+
+func (f *Fake) bridgeLocked(ctx context.Context, op string, id asterisk.BridgeID) (*bridge, error) {
+	if err := f.checkLocked(ctx, op); err != nil {
+		return nil, err
+	}
+	b, ok := f.bridges[id]
+	if !ok {
+		return nil, &asterisk.Error{Op: op, Kind: asterisk.ErrNotFound, Status: 404, Message: "Bridge not found"}
+	}
+	return b, nil
+}
+
+// AddToBridge puts a channel into a bridge, moving it out of the bridge it
+// was in.
+func (f *Fake) AddToBridge(ctx context.Context, id asterisk.BridgeID, ch asterisk.ChannelID, opts asterisk.BridgeOptions) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	const op = "add channel to bridge"
+	b, err := f.bridgeLocked(ctx, op, id)
+	if err != nil {
+		return err
+	}
+	c, ok := f.channels[ch]
+	if !ok {
+		return &asterisk.Error{Op: op, Kind: asterisk.ErrNotFound, Status: 400, Message: "Channel not found"}
+	}
+	if !c.inApp {
+		return &asterisk.Error{Op: op, Kind: asterisk.ErrNotInApplication, Status: 422, Message: "Channel not in Stasis application"}
+	}
+	f.recordLocked("bridge-add %s %s", id, ch)
+	if c.bridge == id {
+		return nil
+	}
+	if c.bridge != "" {
+		f.leaveBridgeLocked(c)
+	}
+	c.bridge = id
+	c.ringing = false
+	if opts.Mute {
+		c.muted = asterisk.DirectionIn
+	}
+	b.Channels = append(b.Channels, ch)
+	f.emitLocked(asterisk.ChannelEnteredBridge{At: f.at(), Bridge: b.snapshot(), Channel: c.Channel})
+	return nil
+}
+
+// RemoveFromBridge takes a channel out of a bridge.
+func (f *Fake) RemoveFromBridge(ctx context.Context, id asterisk.BridgeID, ch asterisk.ChannelID) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	const op = "remove channel from bridge"
+	if _, err := f.bridgeLocked(ctx, op, id); err != nil {
+		return err
+	}
+	c, ok := f.channels[ch]
+	if !ok {
+		return &asterisk.Error{Op: op, Kind: asterisk.ErrNotFound, Status: 400, Message: "Channel not found"}
+	}
+	if c.bridge != id {
+		return &asterisk.Error{Op: op, Kind: asterisk.ErrInvalidState, Status: 422, Message: "Channel not in this bridge"}
+	}
+	f.recordLocked("bridge-remove %s %s", id, ch)
+	f.leaveBridgeLocked(c)
+	return nil
+}
+
+// DestroyBridge removes a bridge; its channels stay in the application.
+func (f *Fake) DestroyBridge(ctx context.Context, id asterisk.BridgeID) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	b, err := f.bridgeLocked(ctx, "destroy bridge", id)
+	if err != nil {
+		return err
+	}
+	f.recordLocked("bridge-destroy %s", id)
+	for _, ch := range append([]asterisk.ChannelID(nil), b.Channels...) {
+		if c, ok := f.channels[ch]; ok {
+			f.leaveBridgeLocked(c)
+		}
+	}
+	for pid, p := range f.playbacks {
+		if p.bridge == id {
+			f.finishPlaybackLocked(pid, asterisk.PlaybackDone)
+		}
+	}
+	for name, r := range f.recordings {
+		if r.bridge == id {
+			f.finishRecordingLocked(name, asterisk.RecordingStateDone)
+		}
+	}
+	delete(f.bridges, id)
+	f.emitLocked(asterisk.BridgeDestroyed{At: f.at(), Bridge: b.snapshot()})
+	return nil
+}
+
+// StartBridgeMOH plays music on hold into a bridge.
+func (f *Fake) StartBridgeMOH(ctx context.Context, id asterisk.BridgeID, class string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	b, err := f.bridgeLocked(ctx, "start bridge music on hold", id)
+	if err != nil {
+		return err
+	}
+	if class == "" {
+		class = "default"
+	}
+	f.recordLocked("bridge-moh %s %s", id, class)
+	b.moh = class
+	return nil
+}
+
+// StopBridgeMOH stops music on hold in a bridge.
+func (f *Fake) StopBridgeMOH(ctx context.Context, id asterisk.BridgeID) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	b, err := f.bridgeLocked(ctx, "stop bridge music on hold", id)
+	if err != nil {
+		return err
+	}
+	f.recordLocked("bridge-stop-moh %s", id)
+	b.moh = ""
+	return nil
+}

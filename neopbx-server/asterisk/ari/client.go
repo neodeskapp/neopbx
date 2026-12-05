@@ -1,0 +1,432 @@
+// Package ari implements asterisk.Port against Asterisk's REST Interface
+// (ARI) as Asterisk 24 offers it.
+//
+// The client opens the event WebSocket to Asterisk (GET /ari/events with
+// app=neopbx) and sends every command as a plain HTTP request to the same
+// HTTP server, which listens on 127.0.0.1 only (decision P8).
+//
+// Why this way, and not ARI's newer options:
+//
+//   - REST over the WebSocket (requests as RESTRequest messages on the
+//     event socket) would save the HTTP connection, but it cannot carry
+//     binary bodies (recordings), it needs request ids matched by hand,
+//     and every command would wait while the socket reconnects. HTTP
+//     keeps commands independent of the event stream and gives each one
+//     its own timeout.
+//   - Outbound WebSockets (Asterisk connects to the application) would
+//     need a listener and a second set of credentials in the Go server
+//     and more generated configuration in Asterisk, for no gain on a
+//     single host. Per-call connections would also make every call
+//     depend on a new connection.
+//
+// # Connection rule
+//
+// Run keeps the WebSocket open. When it breaks, the stream gets
+// ConnectionLost and Run dials again with a growing pause (MinBackoff to
+// MaxBackoff). After each successful dial it subscribes the application
+// to the configured event sources again and sends ConnectionRestored.
+// Asterisk keeps the application's channels and bridges while no client
+// is connected: bridged calls go on talking, events in between are lost,
+// and the engine checks its calls against Asterisk after the reconnect.
+// Channels that would enter the application while it is gone fail out of
+// Stasis() and take the failsafe dialplan.
+package ari
+
+import (
+	"bytes"
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/coder/websocket"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
+)
+
+// Config says where Asterisk is and how to connect.
+type Config struct {
+	// URL is ARI's base URL, such as http://127.0.0.1:8088/ari.
+	URL string
+	// Username and Password are the ARI user's credentials.
+	Username string
+	Password string
+	// App is the Stasis application. The default is asterisk.AppName.
+	App string
+	// Subscriptions are event sources the application subscribes to
+	// after every connect. The default is endpoint:PJSIP, which brings
+	// EndpointStateChange and ContactStatusChange for every PJSIP
+	// endpoint.
+	Subscriptions []string
+	// HTTPClient sends the REST requests. The default has no timeout of
+	// its own; each operation's context limits it.
+	HTTPClient *http.Client
+	// Logger gets connection problems. Nil means slog.Default.
+	Logger *slog.Logger
+	// Clock times the pauses between reconnects. Nil means the real
+	// clock.
+	Clock clock.Clock
+	// MinBackoff and MaxBackoff bound the pause between reconnects. The
+	// defaults are 500 ms and 30 s.
+	MinBackoff time.Duration
+	MaxBackoff time.Duration
+	// PingInterval is how often the client pings Asterisk over the
+	// WebSocket; a ping without an answer within the interval drops the
+	// connection. The default is 15 s.
+	PingInterval time.Duration
+	// EventBuffer is the size of the event channel. The default is 1024.
+	// When the channel is full the client stops reading from Asterisk
+	// until there is room, so no event is dropped.
+	EventBuffer int
+}
+
+// Client is an ARI connection. Make one with New and start Run.
+type Client struct {
+	cfg    Config
+	base   *url.URL
+	http   *http.Client
+	log    *slog.Logger
+	clock  clock.Clock
+	events chan asterisk.Event
+
+	mu      sync.Mutex
+	running bool
+}
+
+var _ asterisk.Port = (*Client)(nil)
+
+// New checks the configuration and returns a client. It does not
+// connect; Run does.
+func New(cfg Config) (*Client, error) {
+	u, err := url.Parse(strings.TrimRight(cfg.URL, "/"))
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return nil, fmt.Errorf("ari: URL %q is not an http or https URL", cfg.URL)
+	}
+	if cfg.App == "" {
+		cfg.App = asterisk.AppName
+	}
+	if cfg.Subscriptions == nil {
+		cfg.Subscriptions = []string{"endpoint:PJSIP"}
+	}
+	if cfg.HTTPClient == nil {
+		cfg.HTTPClient = &http.Client{}
+	}
+	if cfg.Logger == nil {
+		cfg.Logger = slog.Default()
+	}
+	if cfg.Clock == nil {
+		cfg.Clock = clock.Real()
+	}
+	if cfg.MinBackoff <= 0 {
+		cfg.MinBackoff = 500 * time.Millisecond
+	}
+	if cfg.MaxBackoff < cfg.MinBackoff {
+		cfg.MaxBackoff = 30 * time.Second
+		if cfg.MaxBackoff < cfg.MinBackoff {
+			cfg.MaxBackoff = cfg.MinBackoff
+		}
+	}
+	if cfg.PingInterval <= 0 {
+		cfg.PingInterval = 15 * time.Second
+	}
+	if cfg.EventBuffer <= 0 {
+		cfg.EventBuffer = 1024
+	}
+	return &Client{
+		cfg:    cfg,
+		base:   u,
+		http:   cfg.HTTPClient,
+		log:    cfg.Logger,
+		clock:  cfg.Clock,
+		events: make(chan asterisk.Event, cfg.EventBuffer),
+	}, nil
+}
+
+// Events returns the event stream.
+func (c *Client) Events() <-chan asterisk.Event { return c.events }
+
+// Run keeps the event connection up until ctx ends, then returns nil. It
+// may run once at a time.
+func (c *Client) Run(ctx context.Context) error {
+	c.mu.Lock()
+	if c.running {
+		c.mu.Unlock()
+		return errors.New("ari: Run is already running")
+	}
+	c.running = true
+	c.mu.Unlock()
+	defer func() {
+		c.mu.Lock()
+		c.running = false
+		c.mu.Unlock()
+	}()
+
+	up := true // as the stream's reader assumes before the first event
+	backoff := c.cfg.MinBackoff
+	for {
+		conn, err := c.dial(ctx)
+		if ctx.Err() != nil {
+			if conn != nil {
+				conn.CloseNow()
+			}
+			return nil
+		}
+		if err != nil {
+			c.log.Warn("could not connect to Asterisk", "err", err, "retry_ms", backoff.Milliseconds())
+			if up {
+				up = false
+				if !c.emit(ctx, asterisk.ConnectionLost{At: c.at(), Err: err}) {
+					return nil
+				}
+			}
+			if !c.sleep(ctx, backoff) {
+				return nil
+			}
+			backoff = min(backoff*2, c.cfg.MaxBackoff)
+			continue
+		}
+		backoff = c.cfg.MinBackoff
+		c.subscribe(ctx)
+		up = true
+		if !c.emit(ctx, asterisk.ConnectionRestored{At: c.at()}) {
+			conn.CloseNow()
+			return nil
+		}
+		err = c.read(ctx, conn)
+		conn.CloseNow()
+		if ctx.Err() != nil {
+			return nil
+		}
+		c.log.Warn("lost the connection to Asterisk", "err", err)
+		up = false
+		if !c.emit(ctx, asterisk.ConnectionLost{At: c.at(), Err: err}) {
+			return nil
+		}
+		if !c.sleep(ctx, c.cfg.MinBackoff) {
+			return nil
+		}
+	}
+}
+
+func (c *Client) at() asterisk.At { return asterisk.At{At: c.clock.Now().UTC()} }
+
+// emit sends an event, waiting for room. It reports false when ctx ended.
+func (c *Client) emit(ctx context.Context, ev asterisk.Event) bool {
+	select {
+	case c.events <- ev:
+		return true
+	case <-ctx.Done():
+		return false
+	}
+}
+
+func (c *Client) sleep(ctx context.Context, d time.Duration) bool {
+	t := c.clock.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-t.C():
+		return true
+	case <-ctx.Done():
+		return false
+	}
+}
+
+// dial opens the event WebSocket.
+func (c *Client) dial(ctx context.Context) (*websocket.Conn, error) {
+	u := *c.base
+	switch u.Scheme {
+	case "https":
+		u.Scheme = "wss"
+	default:
+		u.Scheme = "ws"
+	}
+	u.Path += "/events"
+	u.RawQuery = url.Values{"app": {c.cfg.App}, "subscribeAll": {"false"}}.Encode()
+	h := http.Header{}
+	h.Set("Authorization", basicAuth(c.cfg.Username, c.cfg.Password))
+	dctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	conn, resp, err := websocket.Dial(dctx, u.String(), &websocket.DialOptions{HTTPClient: c.http, HTTPHeader: h})
+	if err != nil {
+		if resp != nil {
+			return nil, fmt.Errorf("ari: events: HTTP %d: %w", resp.StatusCode, err)
+		}
+		return nil, fmt.Errorf("ari: events: %w", err)
+	}
+	conn.SetReadLimit(4 << 20)
+	return conn, nil
+}
+
+// subscribe subscribes the application to the configured event sources.
+func (c *Client) subscribe(ctx context.Context) {
+	if len(c.cfg.Subscriptions) == 0 {
+		return
+	}
+	sctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	q := url.Values{"eventSource": {strings.Join(c.cfg.Subscriptions, ",")}}
+	if err := c.do(sctx, "subscribe", http.MethodPost, "applications/"+seg(c.cfg.App)+"/subscription", q, nil, nil, nil); err != nil {
+		c.log.Warn("could not subscribe to event sources", "sources", c.cfg.Subscriptions, "err", err)
+	}
+}
+
+// read reads events until the connection breaks or ctx ends. A ping
+// that gets no answer within PingInterval breaks the connection.
+func (c *Client) read(ctx context.Context, conn *websocket.Conn) error {
+	rctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	var wg sync.WaitGroup
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		t := c.clock.NewTicker(c.cfg.PingInterval)
+		defer t.Stop()
+		for {
+			select {
+			case <-rctx.Done():
+				return
+			case <-t.C():
+				pctx, pcancel := context.WithTimeout(rctx, c.cfg.PingInterval)
+				err := conn.Ping(pctx)
+				pcancel()
+				if err != nil && rctx.Err() == nil {
+					c.log.Warn("Asterisk did not answer a ping", "err", err)
+					conn.CloseNow()
+					return
+				}
+			}
+		}
+	}()
+	defer wg.Wait()
+	defer cancel()
+	for {
+		typ, data, err := conn.Read(rctx)
+		if err != nil {
+			return err
+		}
+		if typ != websocket.MessageText {
+			continue
+		}
+		ev, err := decodeEvent(data)
+		if err != nil {
+			c.log.Warn("could not read an Asterisk event", "err", err)
+			continue
+		}
+		if ev == nil {
+			continue
+		}
+		if !c.emit(rctx, ev) {
+			return rctx.Err()
+		}
+	}
+}
+
+func basicAuth(user, pass string) string {
+	return "Basic " + base64.StdEncoding.EncodeToString([]byte(user+":"+pass))
+}
+
+// seg escapes one path segment.
+func seg(s string) string { return url.PathEscape(s) }
+
+// do sends one REST request. path is relative to the base URL with each
+// segment escaped (seg). body, when not nil, is sent as JSON; out,
+// when not nil, receives the JSON answer. overrides maps HTTP statuses to
+// error kinds where an operation's statuses differ from the usual
+// meaning.
+func (c *Client) do(ctx context.Context, op, method, path string, q url.Values, body, out any, overrides map[int]error) error {
+	target := c.base.String() + "/" + path
+	if len(q) > 0 {
+		target += "?" + q.Encode()
+	}
+	var rd io.Reader
+	if body != nil {
+		b, err := json.Marshal(body)
+		if err != nil {
+			return &asterisk.Error{Op: op, Kind: asterisk.ErrInvalid, Err: err}
+		}
+		rd = bytes.NewReader(b)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, target, rd)
+	if err != nil {
+		return &asterisk.Error{Op: op, Kind: asterisk.ErrInvalid, Err: err}
+	}
+	req.Header.Set("Authorization", basicAuth(c.cfg.Username, c.cfg.Password))
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return &asterisk.Error{Op: op, Kind: asterisk.ErrUnavailable, Err: err}
+	}
+	defer resp.Body.Close()
+	data, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	if err != nil {
+		return &asterisk.Error{Op: op, Kind: asterisk.ErrUnavailable, Err: err}
+	}
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		if out != nil && len(bytes.TrimSpace(data)) > 0 {
+			if err := json.Unmarshal(data, out); err != nil {
+				return &asterisk.Error{Op: op, Kind: asterisk.ErrFailed, Status: resp.StatusCode, Message: "unreadable answer", Err: err}
+			}
+		}
+		return nil
+	}
+	var msg struct {
+		Message string `json:"message"`
+		Error   string `json:"error"`
+	}
+	_ = json.Unmarshal(data, &msg)
+	m := msg.Message
+	if m == "" {
+		m = msg.Error
+	}
+	return &asterisk.Error{Op: op, Kind: kindFor(resp.StatusCode, m, overrides), Status: resp.StatusCode, Message: m}
+}
+
+// kindFor maps an ARI status to an error kind.
+func kindFor(status int, message string, overrides map[int]error) error {
+	if k, ok := overrides[status]; ok {
+		return k
+	}
+	lower := strings.ToLower(message)
+	switch status {
+	case http.StatusBadRequest:
+		return asterisk.ErrInvalid
+	case http.StatusNotFound:
+		return asterisk.ErrNotFound
+	case http.StatusConflict:
+		if strings.Contains(lower, "not in") && strings.Contains(lower, "stasis application") {
+			return asterisk.ErrNotInApplication
+		}
+		return asterisk.ErrConflict
+	case http.StatusPreconditionFailed:
+		return asterisk.ErrInvalidState
+	case http.StatusUnprocessableEntity:
+		return asterisk.ErrInvalid
+	case http.StatusNotImplemented:
+		return asterisk.ErrNotImplemented
+	case http.StatusServiceUnavailable, http.StatusBadGateway, http.StatusGatewayTimeout:
+		return asterisk.ErrUnavailable
+	}
+	return asterisk.ErrFailed
+}
+
+func seconds(d time.Duration) string {
+	s := int64(d / time.Second)
+	if d%time.Second != 0 {
+		s++
+	}
+	return strconv.FormatInt(s, 10)
+}
+
+func millis(d time.Duration) string { return strconv.FormatInt(d.Milliseconds(), 10) }

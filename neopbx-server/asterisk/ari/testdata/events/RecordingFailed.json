@@ -1,0 +1,1 @@
+{"type":"RecordingFailed","timestamp":"2026-12-05T10:00:12.000+0000","recording":{"name":"greeting-alice","format":"wav","state":"failed","target_uri":"channel:1764928800.12","cause":"disk full"},"asterisk_id":"02:42:ac:11:00:02","application":"neopbx"}

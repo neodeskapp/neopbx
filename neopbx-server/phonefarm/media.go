@@ -1,0 +1,604 @@
+package phonefarm
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"net"
+	"strings"
+	"sync"
+	"time"
+)
+
+// RTPStats are the basics of a call's media stream that a test may assert on.
+type RTPStats struct {
+	// PacketsSent counts audio and DTMF packets this phone sent.
+	PacketsSent int
+	// PacketsReceived counts every RTP packet received, of any payload type.
+	PacketsReceived int
+	// PacketsLost is the number of packets missing from the sequence
+	// numbers received, summed over all senders (SSRCs).
+	PacketsLost int
+	// Sources lists the addresses media came from, in the order they first
+	// sent, as host:port.
+	Sources []string
+	// SSRCs is the number of distinct senders seen.
+	SSRCs int
+}
+
+// LastSource is the address of the newest media source, or "".
+func (s RTPStats) LastSource() string {
+	if len(s.Sources) == 0 {
+		return ""
+	}
+	return s.Sources[len(s.Sources)-1]
+}
+
+// DTMFMode chooses how a phone sends DTMF.
+type DTMFMode int
+
+const (
+	// DTMFRFC4733 sends DTMF as RTP events (RFC 4733), the default.
+	DTMFRFC4733 DTMFMode = iota
+	// DTMFInband sends DTMF as dual tones in the audio.
+	DTMFInband
+)
+
+// DTMF timing: a key sounds for 100 ms and is followed by a 60 ms gap.
+const (
+	dtmfOnTicks  = 5
+	dtmfGapTicks = 3
+)
+
+type dtmfJob struct {
+	key   rune
+	code  uint8
+	mode  DTMFMode
+	tick  int
+	ts    uint32
+	low   float64
+	high  float64
+	done  chan struct{}
+	ended bool
+}
+
+type ssrcState struct {
+	base, highest uint32 // extended sequence numbers
+	cycles        uint32
+	lastSeq       uint16
+	received      int
+	lastEventTS   uint32
+	haveEvent     bool
+}
+
+// mediaSession is one RTP stream: it sends this phone's tone and DTMF and
+// analyses what it receives.
+type mediaSession struct {
+	logf  func(format string, args ...any)
+	conn  *net.UDPConn
+	laddr *net.UDPAddr
+	an    *analyser
+
+	mu        sync.Mutex
+	changed   chan struct{}
+	remote    *net.UDPAddr
+	send      audioCodec
+	sendPT    uint8 // payload type of the chosen codec toward the far side
+	eventPT   int   // payload type of telephone-event toward the far side, -1 if none
+	recv      map[uint8]audioCodec
+	recvEvent map[uint8]bool
+	sending   bool // the negotiated direction lets this side send
+	paused    bool // a test stopped sending packets on purpose
+	muted     bool // packets carry silence instead of the tone
+	tones     []float64
+	osc       oscillator
+	jobs      []*dtmfJob
+	ssrc      uint32
+	seq       uint16
+	ts        uint32
+	stats     RTPStats
+	ssrcs     map[uint32]*ssrcState
+	digits    []rune
+	inbandSet int
+
+	stop chan struct{}
+	wg   sync.WaitGroup
+}
+
+func newMediaSession(ip net.IP, tone float64, window int, logf func(string, ...any)) (*mediaSession, error) {
+	conn, err := net.ListenUDP("udp", &net.UDPAddr{IP: ip})
+	if err != nil {
+		return nil, fmt.Errorf("phonefarm: open RTP socket: %w", err)
+	}
+	var b [10]byte
+	_, _ = rand.Read(b[:])
+	m := &mediaSession{
+		logf:      logf,
+		conn:      conn,
+		laddr:     conn.LocalAddr().(*net.UDPAddr),
+		an:        newAnalyser(8000, window),
+		changed:   make(chan struct{}),
+		eventPT:   -1,
+		recv:      map[uint8]audioCodec{},
+		recvEvent: map[uint8]bool{},
+		tones:     []float64{tone},
+		osc:       oscillator{rate: 8000},
+		ssrc:      binary.BigEndian.Uint32(b[0:4]),
+		seq:       binary.BigEndian.Uint16(b[4:6]),
+		ts:        binary.BigEndian.Uint32(b[6:10]),
+		ssrcs:     map[uint32]*ssrcState{},
+		stop:      make(chan struct{}),
+	}
+	m.wg.Add(2)
+	go m.receiveLoop()
+	go m.sendLoop()
+	return m, nil
+}
+
+// close stops both loops and closes the socket. It is safe to call twice.
+func (m *mediaSession) close() {
+	m.mu.Lock()
+	select {
+	case <-m.stop:
+		m.mu.Unlock()
+		return
+	default:
+	}
+	close(m.stop)
+	for _, j := range m.jobs {
+		close(j.done)
+	}
+	m.jobs = nil
+	m.mu.Unlock()
+	_ = m.conn.Close()
+	m.wg.Wait()
+}
+
+func (m *mediaSession) notifyLocked() {
+	close(m.changed)
+	m.changed = make(chan struct{})
+}
+
+// offer builds the local SDP for an offer with the given codecs.
+func (m *mediaSession) localSDP(codecs []audioCodec, dir Direction, id, version uint64) *sdpAudio {
+	s := &sdpAudio{sessionID: id, version: version, addr: m.laddr.IP, port: m.laddr.Port, direction: dir, ptime: 20}
+	for _, c := range codecs {
+		s.formats = append(s.formats, sdpFormat{pt: c.payloadType(), name: string(c.codec()), clock: c.clockRate()})
+	}
+	s.formats = append(s.formats, sdpFormat{pt: telephoneEventPT, name: "telephone-event", clock: 8000})
+	return s
+}
+
+// apply sets what the far side's SDP says: where to send, which codec and
+// which payload types to expect. local is the SDP this side sent (offer or
+// answer); remote is the far side's. send tells whether to send audio.
+func (m *mediaSession) apply(remote *sdpAudio, local *sdpAudio, send bool) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var chosen audioCodec
+	// The first codec in the answer is the one both sides use. When this
+	// side answered, its own SDP lists only the chosen codec first.
+	for _, f := range local.formats {
+		if _, ok := remote.find(f.name); !ok {
+			continue
+		}
+		c, err := newAudioCodec(Codec(strings.ToUpper(f.name)))
+		if err != nil {
+			continue
+		}
+		chosen = c
+		break
+	}
+	if chosen == nil {
+		return fmt.Errorf("phonefarm: no common codec with the far side")
+	}
+	rf, _ := remote.find(string(chosen.codec()))
+	m.send = chosen
+	m.sendPT = rf.pt
+	m.eventPT = -1
+	if ev, ok := remote.find("telephone-event"); ok {
+		m.eventPT = int(ev.pt)
+	}
+	for _, f := range append(append([]sdpFormat{}, remote.formats...), local.formats...) {
+		if strings.EqualFold(f.name, "telephone-event") {
+			m.recvEvent[f.pt] = true
+			continue
+		}
+		if c, err := newAudioCodec(Codec(strings.ToUpper(f.name))); err == nil {
+			m.recv[f.pt] = c
+		}
+	}
+	m.remote = &net.UDPAddr{IP: remote.addr, Port: remote.port}
+	m.sending = send
+	m.logf("media: %s/%d with %s, far side %s, sending %v", chosen.codec(), rf.pt, m.remote, remote.direction, send)
+	m.notifyLocked()
+	return nil
+}
+
+// setSending allows or stops sending and returns whether it was allowed.
+func (m *mediaSession) setSending(ok bool) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	was := m.sending
+	m.sending = ok
+	return was
+}
+
+func (m *mediaSession) setTones(hz ...float64) {
+	m.mu.Lock()
+	m.tones = append([]float64(nil), hz...)
+	m.mu.Unlock()
+}
+
+func (m *mediaSession) setMuted(on bool) {
+	m.mu.Lock()
+	m.muted = on
+	m.mu.Unlock()
+}
+
+func (m *mediaSession) setPaused(on bool) {
+	m.mu.Lock()
+	m.paused = on
+	m.mu.Unlock()
+}
+
+// sendLoop sends one packet every 20 ms while sending is allowed.
+func (m *mediaSession) sendLoop() {
+	defer m.wg.Done()
+	tick := time.NewTicker(20 * time.Millisecond)
+	defer tick.Stop()
+	pcm := make([]int16, 160)
+	buf := make([]byte, 0, 12+320)
+	for {
+		select {
+		case <-m.stop:
+			return
+		case <-tick.C:
+		}
+		m.mu.Lock()
+		pkts := m.nextPacketsLocked(pcm, buf)
+		remote := m.remote
+		m.mu.Unlock()
+		for _, p := range pkts {
+			if _, err := m.conn.WriteToUDP(p, remote); err != nil {
+				if errors.Is(err, net.ErrClosed) {
+					return
+				}
+				m.logf("media: send failed: %v", err)
+			}
+		}
+	}
+}
+
+// nextPacketsLocked builds the packets of one 20 ms tick.
+func (m *mediaSession) nextPacketsLocked(pcm []int16, buf []byte) [][]byte {
+	ts := m.ts
+	m.ts += 160
+	if m.remote == nil || m.send == nil || !m.sending || m.paused {
+		return nil
+	}
+	if len(m.jobs) > 0 {
+		j := m.jobs[0]
+		if j.mode == DTMFRFC4733 && m.eventPT >= 0 {
+			return m.eventPacketsLocked(j, ts)
+		}
+		freqs := []float64{j.low, j.high}
+		if j.tick >= dtmfOnTicks {
+			freqs = nil
+		}
+		m.osc.fill(pcm, freqs...)
+		j.tick++
+		if j.tick >= dtmfOnTicks+dtmfGapTicks {
+			m.finishJobLocked()
+		}
+		return [][]byte{m.audioPacketLocked(pcm, buf, ts, false)}
+	}
+	if m.muted {
+		m.osc.fill(pcm)
+	} else {
+		m.osc.fill(pcm, m.tones...)
+	}
+	return [][]byte{m.audioPacketLocked(pcm, buf, ts, false)}
+}
+
+func (m *mediaSession) finishJobLocked() {
+	j := m.jobs[0]
+	m.jobs = m.jobs[1:]
+	close(j.done)
+}
+
+func (m *mediaSession) header(buf []byte, pt uint8, marker bool, ts uint32) []byte {
+	b := buf[:12]
+	b[0] = 0x80
+	b[1] = pt & 0x7F
+	if marker {
+		b[1] |= 0x80
+	}
+	binary.BigEndian.PutUint16(b[2:], m.seq)
+	binary.BigEndian.PutUint32(b[4:], ts)
+	binary.BigEndian.PutUint32(b[8:], m.ssrc)
+	m.seq++
+	m.stats.PacketsSent++
+	return b
+}
+
+func (m *mediaSession) audioPacketLocked(pcm []int16, buf []byte, ts uint32, marker bool) []byte {
+	b := m.header(buf, m.sendPT, marker, ts)
+	b = m.send.encode(b, pcm)
+	out := make([]byte, len(b))
+	copy(out, b)
+	return out
+}
+
+// eventPacketsLocked sends a DTMF key as RFC 4733 events: one packet per
+// tick for 100 ms with a growing duration, then three end packets, then a
+// gap of normal audio.
+func (m *mediaSession) eventPacketsLocked(j *dtmfJob, ts uint32) [][]byte {
+	if j.tick == 0 {
+		j.ts = ts
+	}
+	var out [][]byte
+	switch {
+	case j.tick < dtmfOnTicks:
+		out = append(out, m.eventPacketLocked(j, uint16((j.tick+1)*160), false, j.tick == 0))
+	case j.tick == dtmfOnTicks:
+		for range 3 {
+			out = append(out, m.eventPacketLocked(j, uint16(dtmfOnTicks*160), true, false))
+		}
+	default:
+		pcm := make([]int16, 160)
+		if m.muted {
+			m.osc.fill(pcm)
+		} else {
+			m.osc.fill(pcm, m.tones...)
+		}
+		out = append(out, m.audioPacketLocked(pcm, make([]byte, 0, 12+320), ts, false))
+	}
+	j.tick++
+	if j.tick > dtmfOnTicks+dtmfGapTicks {
+		m.finishJobLocked()
+	}
+	return out
+}
+
+func (m *mediaSession) eventPacketLocked(j *dtmfJob, duration uint16, end, marker bool) []byte {
+	b := m.header(make([]byte, 12, 16), uint8(m.eventPT), marker, j.ts)
+	flags := byte(10) // volume -10 dBm0
+	if end {
+		flags |= 0x80
+	}
+	b = append(b, j.code, flags, byte(duration>>8), byte(duration))
+	return b
+}
+
+// queueDTMF sends keys one after the other and waits until they are sent.
+func (m *mediaSession) queueDTMF(ctx context.Context, keys string, mode DTMFMode) error {
+	var jobs []*dtmfJob
+	for _, k := range keys {
+		code, err := dtmfEventCode(k)
+		if err != nil {
+			return err
+		}
+		low, high, _ := dtmfFrequencies(k)
+		jobs = append(jobs, &dtmfJob{key: k, code: code, mode: mode, low: low, high: high, done: make(chan struct{})})
+	}
+	m.mu.Lock()
+	select {
+	case <-m.stop:
+		m.mu.Unlock()
+		return errors.New("phonefarm: media is closed")
+	default:
+	}
+	if mode == DTMFRFC4733 && m.eventPT < 0 && m.send != nil {
+		m.mu.Unlock()
+		return errors.New("phonefarm: the far side did not accept telephone-event; use in-band DTMF")
+	}
+	m.jobs = append(m.jobs, jobs...)
+	m.mu.Unlock()
+	for _, j := range jobs {
+		select {
+		case <-j.done:
+		case <-ctx.Done():
+			return fmt.Errorf("phonefarm: sending DTMF %q: %w", keys, ctx.Err())
+		}
+	}
+	return nil
+}
+
+// receiveLoop reads RTP until the socket closes.
+func (m *mediaSession) receiveLoop() {
+	defer m.wg.Done()
+	buf := make([]byte, 2048)
+	var pcm []int16
+	for {
+		n, from, err := m.conn.ReadFromUDP(buf)
+		if err != nil {
+			if errors.Is(err, net.ErrClosed) {
+				return
+			}
+			continue
+		}
+		now := time.Now()
+		pkt := buf[:n]
+		if n < 12 || pkt[0]>>6 != 2 {
+			continue
+		}
+		pt := pkt[1] & 0x7F
+		seq := binary.BigEndian.Uint16(pkt[2:])
+		ts := binary.BigEndian.Uint32(pkt[4:])
+		ssrc := binary.BigEndian.Uint32(pkt[8:])
+		payload, ok := rtpPayload(pkt)
+		if !ok {
+			continue
+		}
+		m.mu.Lock()
+		m.countLocked(from.String(), ssrc, seq)
+		var codec audioCodec
+		if m.recvEvent[pt] {
+			m.eventLocked(ssrc, ts, payload)
+		} else {
+			codec = m.recv[pt]
+			if codec == nil {
+				// Before the answer arrives (early media), accept the
+				// static G.711 types.
+				if c, ok := staticCodec(pt); ok {
+					codec = c
+				}
+			}
+		}
+		m.notifyLocked()
+		m.mu.Unlock()
+		if codec != nil {
+			pcm = codec.decode(pcm[:0], payload)
+			m.an.push(pcm, now)
+			in := m.an.inband()
+			m.mu.Lock()
+			if len(in) > m.inbandSet {
+				for _, k := range in[m.inbandSet:] {
+					m.digits = append(m.digits, k)
+					m.logf("media: received DTMF %c (in-band)", k)
+				}
+				m.inbandSet = len(in)
+				m.notifyLocked()
+			}
+			m.mu.Unlock()
+		}
+	}
+}
+
+func staticCodec(pt uint8) (audioCodec, bool) {
+	switch pt {
+	case 0:
+		c, _ := newAudioCodec(PCMU)
+		return c, true
+	case 8:
+		c, _ := newAudioCodec(PCMA)
+		return c, true
+	}
+	return nil, false
+}
+
+// rtpPayload strips the RTP header, CSRCs, extension and padding.
+func rtpPayload(pkt []byte) ([]byte, bool) {
+	cc := int(pkt[0] & 0x0F)
+	off := 12 + 4*cc
+	if len(pkt) < off {
+		return nil, false
+	}
+	if pkt[0]&0x10 != 0 {
+		if len(pkt) < off+4 {
+			return nil, false
+		}
+		off += 4 + 4*int(binary.BigEndian.Uint16(pkt[off+2:]))
+		if len(pkt) < off {
+			return nil, false
+		}
+	}
+	end := len(pkt)
+	if pkt[0]&0x20 != 0 {
+		pad := int(pkt[end-1])
+		if pad == 0 || end-pad < off {
+			return nil, false
+		}
+		end -= pad
+	}
+	return pkt[off:end], true
+}
+
+func (m *mediaSession) countLocked(from string, ssrc uint32, seq uint16) {
+	m.stats.PacketsReceived++
+	known := false
+	for _, s := range m.stats.Sources {
+		if s == from {
+			known = true
+			break
+		}
+	}
+	if !known || m.stats.LastSource() != from {
+		if known {
+			// Move a returning source to the end so LastSource is right.
+			out := m.stats.Sources[:0]
+			for _, s := range m.stats.Sources {
+				if s != from {
+					out = append(out, s)
+				}
+			}
+			m.stats.Sources = out
+		}
+		m.stats.Sources = append(m.stats.Sources, from)
+	}
+	st := m.ssrcs[ssrc]
+	if st == nil {
+		st = &ssrcState{base: uint32(seq), highest: uint32(seq), lastSeq: seq}
+		m.ssrcs[ssrc] = st
+		m.stats.SSRCs = len(m.ssrcs)
+	} else {
+		if seq < st.lastSeq && st.lastSeq-seq > 0x8000 {
+			st.cycles += 1 << 16
+		}
+		if ext := st.cycles | uint32(seq); ext > st.highest {
+			st.highest = ext
+		}
+		st.lastSeq = seq
+	}
+	st.received++
+	lost := 0
+	for _, s := range m.ssrcs {
+		if l := int(s.highest-s.base+1) - s.received; l > 0 {
+			lost += l
+		}
+	}
+	m.stats.PacketsLost = lost
+}
+
+// eventLocked records an RFC 4733 key once per event (one timestamp).
+func (m *mediaSession) eventLocked(ssrc, ts uint32, payload []byte) {
+	if len(payload) < 4 {
+		return
+	}
+	st := m.ssrcs[ssrc]
+	if st.haveEvent && st.lastEventTS == ts {
+		return
+	}
+	key := dtmfEventKey(payload[0])
+	if key == 0 {
+		return
+	}
+	st.haveEvent, st.lastEventTS = true, ts
+	m.digits = append(m.digits, key)
+	m.logf("media: received DTMF %c (RFC 4733)", key)
+}
+
+func (m *mediaSession) snapshot() RTPStats {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	s := m.stats
+	s.Sources = append([]string(nil), m.stats.Sources...)
+	return s
+}
+
+func (m *mediaSession) receivedDTMF() string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return string(m.digits)
+}
+
+// waitDTMF waits until the received keys end with want.
+func (m *mediaSession) waitDTMF(ctx context.Context, who, want string) error {
+	for {
+		m.mu.Lock()
+		got := string(m.digits)
+		ch := m.changed
+		m.mu.Unlock()
+		if strings.HasSuffix(got, want) {
+			return nil
+		}
+		select {
+		case <-ch:
+		case <-ctx.Done():
+			return fmt.Errorf("%s did not receive DTMF %q: %w; received %q", who, want, ctx.Err(), got)
+		}
+	}
+}

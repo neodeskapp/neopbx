@@ -1,5 +1,5 @@
 NeoPBX licensing information
-============================
+=====================
 
 Copyright (c) 2026 the NeoPBX authors
 
@@ -28,3 +28,8 @@ commit it was copied from and what was changed.
 NeoPBX runs Asterisk (https://www.asterisk.org, GPL-2.0) as a separate program
 and talks to it over its network interfaces. Asterisk is not part of the
 NeoPBX server binary.
+
+## Libraries
+
+The libraries NeoPBX uses and their licences are listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

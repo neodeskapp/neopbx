@@ -1,0 +1,123 @@
+package console
+
+import (
+	"net/http"
+	"strings"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/csrf"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/middleware"
+)
+
+// step is one step of the request pipeline.
+type step struct {
+	name string
+	use  kit.Middleware
+}
+
+// steps lists the pipeline in the order a request passes it, in NeoDesk's
+// order without the steps NeoPBX has no use for:
+//
+//	security headers   every answer carries them, errors and files too
+//	CORS               /api only; OPTIONS /api/... ends here
+//	bodies             a JSON body is read once, up to its limit
+//	sign-in            seam: Seams.Identify sets kit.Who
+//	CSRF token         GET, HEAD and OPTIONS get the token and its cookie
+//	access             seam: Seams.Access loads and checks what the identity may do
+//	rate limits        /api, per address or per person
+//	request language   account, cookie, Accept-Language, default
+//	no-store           /api answers are not cached unless the route says so
+//	CSRF gate          writes need the token, unless a bearer token signs them
+//	JSON bodies        writes to /api with a body must be JSON
+//	routes             the route table
+//	web app            the build's files and pages
+//
+// What no step answers ends in end: 404 in the answer envelope under /api,
+// plain text elsewhere.
+func (s *Server) steps(o Options, protector *csrf.Protector) []step {
+	cfg := o.Config
+	seam := func(m kit.Middleware) kit.Middleware {
+		if m == nil {
+			return func(next http.Handler) http.Handler { return next }
+		}
+		return m
+	}
+	return []step{
+		{"security headers", middleware.SecurityHeaders(middleware.SecurityOptions{HSTS: cfg.HSTS, Secure: kit.Secure})},
+		{"CORS", middleware.CORS(cfg.CORSOrigins)},
+		{"bodies", middleware.Bodies(cfg.BodyLimitBytes)},
+		{"sign-in", seam(o.Seams.Identify)},
+		{"CSRF token", protector.Provider},
+		{"access", seam(o.Seams.Access)},
+		{"rate limits", s.deps.Limits.AppLevel},
+		{"request language", s.language},
+		{"no-store", middleware.NoStore},
+		{"CSRF gate", protector.Gate},
+		{"JSON bodies", middleware.RequireJSON(nil)},
+		{"routes", s.routes},
+		{"web app", s.webApp(o)},
+	}
+}
+
+// buildPipeline chains the steps in front of end.
+func (s *Server) buildPipeline(o Options, protector *csrf.Protector) http.Handler {
+	var h http.Handler = http.HandlerFunc(end)
+	steps := s.steps(o, protector)
+	for i := len(steps) - 1; i >= 0; i-- {
+		h = steps[i].use(h)
+	}
+	trust, bundle := o.Config.TrustProxy, o.I18n
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h.ServeHTTP(w, kit.Begin(r, trust, bundle))
+	})
+}
+
+// language picks the request language: the identity's, the cookie's,
+// Accept-Language's, else the default.
+func (s *Server) language(next http.Handler) http.Handler {
+	def := s.deps.Config.DefaultLanguage
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		account := ""
+		if who := kit.Who(r); who != nil {
+			account = who.Language
+		}
+		kit.SetLanguage(r, s.deps.I18n.Pick(r, account, def))
+		next.ServeHTTP(w, r)
+	})
+}
+
+// routes answers from the route table and goes on when no route has the
+// path.
+func (s *Server) routes(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.deps.Router.Serve(w, r) {
+			next.ServeHTTP(w, r)
+		}
+	})
+}
+
+// webApp answers with the web app's files and pages.
+func (s *Server) webApp(o Options) kit.Middleware {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if !o.WebUI.Handle(w, r) {
+				next.ServeHTTP(w, r)
+			}
+		})
+	}
+}
+
+// end answers what nothing else answered.
+func end(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/api" || strings.HasPrefix(r.URL.Path, "/api/") {
+		msg := kit.T(r, "api_errors.not_found", nil)
+		if msg == "api_errors.not_found" {
+			msg = "This address does not exist."
+		}
+		kit.FailCode(w, r, http.StatusNotFound, msg, "not_found")
+		return
+	}
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.WriteHeader(http.StatusNotFound)
+	_, _ = w.Write([]byte("Not found\n"))
+}

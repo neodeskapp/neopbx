@@ -55,3 +55,8 @@ neopbx-server/*.exe
 .local-test-results/
 test-results/
 playwright-report/
+
+# --- Web app build embedded by cmd/embed-webui ---
+neopbx-server/console/webui/dist/*
+!neopbx-server/console/webui/dist/.gitkeep
+neopbx-server/console/static/files/.embedfs-times.json

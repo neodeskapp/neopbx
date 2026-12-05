@@ -1,0 +1,354 @@
+package fake
+
+import (
+	"context"
+	"errors"
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
+)
+
+var start = time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)
+
+func newFake() (*Fake, *clock.Manual) {
+	clk := clock.NewManual(start)
+	return New(clk, Options{}), clk
+}
+
+// drain returns the events waiting on the stream, as "Kind" or
+// "Kind:detail" lines.
+func drain(f *Fake) []string {
+	var out []string
+	for {
+		select {
+		case ev := <-f.Events():
+			s := ev.Kind()
+			switch e := ev.(type) {
+			case asterisk.Dial:
+				s += ":" + string(e.Status)
+			case asterisk.ChannelStateChange:
+				s += ":" + string(e.Channel.State)
+			case asterisk.ChannelDestroyed:
+				s += ":" + e.Cause.String()
+			case asterisk.ChannelEnteredBridge:
+				s += ":" + string(e.Bridge.ID)
+			case asterisk.ChannelLeftBridge:
+				s += ":" + string(e.Bridge.ID)
+			}
+			out = append(out, s)
+		default:
+			return out
+		}
+	}
+}
+
+func expect(t *testing.T, got []string, want ...string) {
+	t.Helper()
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("events\n got  %v\n want %v", got, want)
+	}
+}
+
+var ctx = context.Background()
+
+func TestOriginateRingsAndAnswersLikeAsterisk(t *testing.T) {
+	f, clk := newFake()
+	ph := f.AddPhone("dev-b", asterisk.Party{}, Behaviour{AnswerAfter: 3 * time.Second})
+	ch, err := f.Originate(ctx, asterisk.OriginateRequest{ID: "leg-1", Endpoint: "PJSIP/dev-b", CallerID: asterisk.Party{Name: "Alice", Number: "201"}, AppArgs: []string{"leg"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ch.ID != "leg-1" || ch.Endpoint() != "PJSIP/dev-b" || ch.State != asterisk.StateDown {
+		t.Fatalf("channel %+v", ch)
+	}
+	expect(t, drain(f), "StasisStart", "Dial:", "ChannelStateChange:Ringing", "Dial:RINGING")
+	if !ph.Ringing() || ph.ShownCaller().Number != "201" {
+		t.Fatalf("phone rings %v, shows %+v", ph.Ringing(), ph.ShownCaller())
+	}
+	clk.Advance(2999 * time.Millisecond)
+	expect(t, drain(f))
+	clk.Advance(time.Millisecond)
+	expect(t, drain(f), "ChannelStateChange:Up", "Dial:ANSWER")
+	if ph.Ringing() {
+		t.Fatal("phone still rings after answering")
+	}
+}
+
+func TestBusyPhoneEndsTheChannelWithCause17(t *testing.T) {
+	f, _ := newFake()
+	f.AddPhone("dev-b", asterisk.Party{}, Behaviour{Busy: true})
+	if _, err := f.Originate(ctx, asterisk.OriginateRequest{ID: "leg-1", Endpoint: "PJSIP/dev-b"}); err != nil {
+		t.Fatal(err)
+	}
+	expect(t, drain(f), "StasisStart", "Dial:", "ChannelHangupRequest", "StasisEnd", "ChannelDestroyed:busy")
+	if _, err := f.Channel(ctx, "leg-1"); !errors.Is(err, asterisk.ErrNotFound) {
+		t.Fatalf("destroyed channel gives %v, want not found", err)
+	}
+	if err := f.Answer(ctx, "leg-1"); !errors.Is(err, asterisk.ErrNotFound) {
+		t.Fatalf("answer on destroyed channel gives %v", err)
+	}
+}
+
+func TestUnreachablePhoneFailsAfterTimerB(t *testing.T) {
+	f, clk := newFake()
+	f.AddPhone("dev-b", asterisk.Party{}, Behaviour{Unreachable: true})
+	f.Originate(ctx, asterisk.OriginateRequest{ID: "leg-1", Endpoint: "PJSIP/dev-b"})
+	expect(t, drain(f), "StasisStart", "Dial:")
+	clk.Advance(32 * time.Second)
+	expect(t, drain(f), "ChannelHangupRequest", "StasisEnd", "ChannelDestroyed:no_user_response")
+}
+
+func TestDialTimeoutHangsUpLikeAnARIHangup(t *testing.T) {
+	f, clk := newFake()
+	f.AddPhone("dev-b", asterisk.Party{}, Behaviour{})
+	f.Originate(ctx, asterisk.OriginateRequest{ID: "leg-1", Endpoint: "PJSIP/dev-b", Timeout: 5 * time.Second})
+	drain(f)
+	clk.Advance(5 * time.Second)
+	evs := drainEvents(f)
+	if len(evs) != 3 {
+		t.Fatalf("events %v", evs)
+	}
+	// Asterisk 24 ends a dial that timed out with a soft hangup request
+	// carrying cause 32; only ChannelDestroyed has cause 19.
+	if r, ok := evs[0].(asterisk.ChannelHangupRequest); !ok || !r.Soft || r.Cause != 32 {
+		t.Errorf("hangup request %+v, want soft with cause 32", evs[0])
+	}
+	if d, ok := evs[2].(asterisk.ChannelDestroyed); !ok || d.Cause != asterisk.CauseNoAnswer {
+		t.Errorf("destroyed %+v, want cause 19", evs[2])
+	}
+}
+
+func TestOfflineOrUnknownEndpointCannotBeOriginated(t *testing.T) {
+	f, _ := newFake()
+	ph := f.AddPhone("dev-b", asterisk.Party{}, Behaviour{})
+	ph.SetOnline(false)
+	expect(t, drain(f), "ContactStatusChange", "EndpointStateChange")
+	for _, ep := range []string{"PJSIP/dev-b", "PJSIP/dev-nobody"} {
+		_, err := f.Originate(ctx, asterisk.OriginateRequest{ID: asterisk.ChannelID("x-" + ep), Endpoint: ep})
+		if !errors.Is(err, asterisk.ErrFailed) {
+			t.Errorf("originate to %s gives %v, want failed", ep, err)
+		}
+	}
+	if left := f.Leftovers(); len(left) != 0 {
+		t.Errorf("leftovers %v", left)
+	}
+	e, _ := f.Endpoint(ctx, "PJSIP", "dev-b")
+	if e.State != asterisk.EndpointOffline {
+		t.Errorf("endpoint state %q", e.State)
+	}
+}
+
+func TestDuplicateIDsConflict(t *testing.T) {
+	f, _ := newFake()
+	f.AddPhone("dev-b", asterisk.Party{}, Behaviour{})
+	f.Originate(ctx, asterisk.OriginateRequest{ID: "leg-1", Endpoint: "PJSIP/dev-b"})
+	if _, err := f.Originate(ctx, asterisk.OriginateRequest{ID: "leg-1", Endpoint: "PJSIP/dev-b"}); !errors.Is(err, asterisk.ErrConflict) {
+		t.Errorf("second originate gives %v", err)
+	}
+	f.CreateBridge(ctx, asterisk.BridgeRequest{ID: "b"})
+	if _, err := f.CreateBridge(ctx, asterisk.BridgeRequest{ID: "b"}); !errors.Is(err, asterisk.ErrConflict) {
+		t.Errorf("second bridge gives %v", err)
+	}
+}
+
+func TestAChannelIsInAtMostOneBridge(t *testing.T) {
+	f, _ := newFake()
+	a := f.AddPhone("dev-a", asterisk.Party{Number: "201"}, Behaviour{})
+	ch := a.Dial("202")
+	f.CreateBridge(ctx, asterisk.BridgeRequest{ID: "b1"})
+	f.CreateBridge(ctx, asterisk.BridgeRequest{ID: "b2"})
+	drain(f)
+	if err := f.AddToBridge(ctx, "b1", ch, asterisk.BridgeOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.AddToBridge(ctx, "b2", ch, asterisk.BridgeOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	expect(t, drain(f), "ChannelEnteredBridge:b1", "ChannelLeftBridge:b1", "ChannelEnteredBridge:b2")
+	b1, _ := f.Bridge(ctx, "b1")
+	b2, _ := f.Bridge(ctx, "b2")
+	if len(b1.Channels) != 0 || len(b2.Channels) != 1 {
+		t.Fatalf("b1 %v b2 %v", b1.Channels, b2.Channels)
+	}
+	if err := f.RemoveFromBridge(ctx, "b1", ch); !errors.Is(err, asterisk.ErrInvalidState) {
+		t.Errorf("remove from the wrong bridge gives %v", err)
+	}
+}
+
+func TestHangupInABridgeKeepsAsterisksOrder(t *testing.T) {
+	f, _ := newFake()
+	a := f.AddPhone("dev-a", asterisk.Party{}, Behaviour{})
+	b := f.AddPhone("dev-b", asterisk.Party{}, Behaviour{})
+	ca := a.Dial("202")
+	f.Answer(ctx, ca)
+	f.Originate(ctx, asterisk.OriginateRequest{ID: "leg", Endpoint: "PJSIP/dev-b", Caller: ca})
+	b.Answer()
+	f.CreateBridge(ctx, asterisk.BridgeRequest{ID: "br", Type: asterisk.BridgeMixing})
+	f.AddToBridge(ctx, "br", ca, asterisk.BridgeOptions{})
+	f.AddToBridge(ctx, "br", "leg", asterisk.BridgeOptions{})
+	if !a.TalksTo(b) || !b.TalksTo(a) || a.Hears() != "PJSIP/dev-b" {
+		t.Fatalf("phones do not talk; a hears %q", a.Hears())
+	}
+	drain(f)
+	b.HangUp()
+	expect(t, drain(f), "ChannelHangupRequest", "ChannelLeftBridge:br", "StasisEnd", "ChannelDestroyed:normal")
+	if a.TalksTo(b) {
+		t.Fatal("still talking after hangup")
+	}
+	f.Hangup(ctx, ca, asterisk.CauseNormal)
+	f.DestroyBridge(ctx, "br")
+	if left := f.Leftovers(); len(left) != 0 {
+		t.Fatalf("leftovers %v", left)
+	}
+}
+
+func TestHoldAndMuteStopTalking(t *testing.T) {
+	f, _ := newFake()
+	a := f.AddPhone("dev-a", asterisk.Party{}, Behaviour{})
+	b := f.AddPhone("dev-b", asterisk.Party{}, Behaviour{AnswerAfter: time.Millisecond})
+	ca := a.Dial("202")
+	f.Answer(ctx, ca)
+	f.Originate(ctx, asterisk.OriginateRequest{ID: "leg", Endpoint: "PJSIP/dev-b"})
+	b.Answer()
+	f.CreateBridge(ctx, asterisk.BridgeRequest{ID: "br"})
+	f.AddToBridge(ctx, "br", ca, asterisk.BridgeOptions{})
+	f.AddToBridge(ctx, "br", "leg", asterisk.BridgeOptions{})
+	f.Mute(ctx, "leg", asterisk.DirectionIn)
+	if a.TalksTo(b) {
+		t.Fatal("talking while muted")
+	}
+	f.Unmute(ctx, "leg", asterisk.DirectionIn)
+	f.Hold(ctx, ca)
+	if a.TalksTo(b) {
+		t.Fatal("talking while on hold")
+	}
+	f.Unhold(ctx, ca)
+	if !a.TalksTo(b) {
+		t.Fatal("not talking after unhold")
+	}
+}
+
+func TestDisconnectLosesEventsAndRefusesOperations(t *testing.T) {
+	f, _ := newFake()
+	a := f.AddPhone("dev-a", asterisk.Party{}, Behaviour{})
+	ch := a.Dial("202")
+	drain(f)
+	f.Disconnect()
+	expect(t, drain(f), "ConnectionLost")
+	if err := f.Answer(ctx, ch); !errors.Is(err, asterisk.ErrUnavailable) {
+		t.Fatalf("answer while disconnected gives %v", err)
+	}
+	a.HangUp()
+	expect(t, drain(f))
+	f.Reconnect()
+	expect(t, drain(f), "ConnectionRestored")
+	if _, err := f.Channel(ctx, ch); !errors.Is(err, asterisk.ErrNotFound) {
+		t.Fatalf("channel that hung up while disconnected gives %v", err)
+	}
+}
+
+func TestContinueLeavesTheApplication(t *testing.T) {
+	f, _ := newFake()
+	a := f.AddPhone("dev-a", asterisk.Party{}, Behaviour{})
+	ch := a.Dial("112")
+	drain(f)
+	if err := f.Continue(ctx, ch, asterisk.DialplanTarget{Context: "neopbx-failsafe", Extension: "112", Priority: 1}); err != nil {
+		t.Fatal(err)
+	}
+	expect(t, drain(f), "StasisEnd")
+	if err := f.Answer(ctx, ch); !errors.Is(err, asterisk.ErrNotInApplication) {
+		t.Fatalf("answer after continue gives %v", err)
+	}
+	app, _ := f.Application(ctx)
+	if len(app.Channels) != 0 {
+		t.Fatalf("application still owns %v", app.Channels)
+	}
+}
+
+func TestPlaybackAndRecording(t *testing.T) {
+	f, clk := newFake()
+	a := f.AddPhone("dev-a", asterisk.Party{}, Behaviour{})
+	ch := a.Dial("202")
+	f.Answer(ctx, ch)
+	drain(f)
+	if err := f.Play(ctx, asterisk.PlayRequest{ID: "p1", Channel: ch, Media: []string{"sound:a", "sound:b"}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Record(ctx, asterisk.RecordRequest{Name: "r1", Channel: ch, Format: "wav"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Record(ctx, asterisk.RecordRequest{Name: "r1", Channel: ch, Format: "wav"}); !errors.Is(err, asterisk.ErrConflict) {
+		t.Fatalf("second recording with the same name gives %v", err)
+	}
+	expect(t, drain(f), "PlaybackStarted", "RecordingStarted")
+	clk.Advance(3 * time.Second)
+	expect(t, drain(f))
+	clk.Advance(time.Second)
+	expect(t, drain(f), "PlaybackFinished")
+	f.StopRecording(ctx, "r1")
+	ev := <-f.Events()
+	if r := ev.(asterisk.RecordingFinished).Recording; r.Duration != 4*time.Second || r.State != asterisk.RecordingStateDone {
+		t.Fatalf("recording %+v", r)
+	}
+}
+
+func TestSnoopEndsWithItsChannel(t *testing.T) {
+	f, _ := newFake()
+	a := f.AddPhone("dev-a", asterisk.Party{}, Behaviour{})
+	ch := a.Dial("202")
+	if _, err := f.Snoop(ctx, asterisk.SnoopRequest{ID: "s1", Channel: ch, Spy: asterisk.DirectionBoth, AppArgs: []string{"listen"}}); err != nil {
+		t.Fatal(err)
+	}
+	a.HangUp()
+	if _, err := f.Channel(ctx, "s1"); !errors.Is(err, asterisk.ErrNotFound) {
+		t.Fatalf("snoop channel outlived its target: %v", err)
+	}
+}
+
+func TestDTMFBothWays(t *testing.T) {
+	f, clk := newFake()
+	b := f.AddPhone("dev-b", asterisk.Party{}, Behaviour{AnswerAfter: time.Second, DTMF: "12#", DTMFAfter: 2 * time.Second})
+	f.Originate(ctx, asterisk.OriginateRequest{ID: "leg", Endpoint: "PJSIP/dev-b"})
+	clk.Advance(time.Second)
+	drain(f)
+	clk.Advance(2 * time.Second)
+	var digits []string
+	for _, e := range drainEvents(f) {
+		if d, ok := e.(asterisk.ChannelDTMF); ok {
+			digits = append(digits, d.Digit)
+		}
+	}
+	if strings.Join(digits, "") != "12#" {
+		t.Fatalf("digits %v", digits)
+	}
+	f.SendDTMF(ctx, "leg", asterisk.DTMF{Digits: "55"})
+	if b.ReceivedDTMF() != "55" {
+		t.Fatalf("phone got %q", b.ReceivedDTMF())
+	}
+}
+
+func TestNotModelledOperationsSaySo(t *testing.T) {
+	f, _ := newFake()
+	if err := f.Redirect(ctx, "x", "PJSIP/dev-a"); !errors.Is(err, asterisk.ErrNotImplemented) {
+		t.Errorf("redirect gives %v", err)
+	}
+	if _, err := f.ExternalMedia(ctx, asterisk.ExternalMediaRequest{}); !errors.Is(err, asterisk.ErrNotImplemented) {
+		t.Errorf("external media gives %v", err)
+	}
+}
+
+func drainEvents(f *Fake) []asterisk.Event {
+	var out []asterisk.Event
+	for {
+		select {
+		case ev := <-f.Events():
+			out = append(out, ev)
+		default:
+			return out
+		}
+	}
+}

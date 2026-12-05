@@ -1,0 +1,272 @@
+package fake
+
+import (
+	"context"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+)
+
+// Play plays media. Each media URI plays for the fake's MediaLength.
+func (f *Fake) Play(ctx context.Context, req asterisk.PlayRequest) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	const op = "play media"
+	if err := f.checkLocked(ctx, op); err != nil {
+		return err
+	}
+	if req.ID == "" || len(req.Media) == 0 || (req.Channel == "") == (req.Bridge == "") {
+		return &asterisk.Error{Op: op, Kind: asterisk.ErrInvalid, Status: 400, Message: "id, media and one target are required"}
+	}
+	if _, ok := f.playbacks[req.ID]; ok {
+		return &asterisk.Error{Op: op, Kind: asterisk.ErrConflict, Status: 409, Message: "Playback with given ID already exists"}
+	}
+	target := ""
+	if req.Channel != "" {
+		if _, err := f.controlLocked(ctx, op, req.Channel); err != nil {
+			return err
+		}
+		target = "channel:" + string(req.Channel)
+	} else {
+		if _, err := f.bridgeLocked(ctx, op, req.Bridge); err != nil {
+			return err
+		}
+		target = "bridge:" + string(req.Bridge)
+	}
+	f.recordLocked("play %s %s %s", req.ID, target, strings.Join(req.Media, ","))
+	p := &playback{
+		Playback: asterisk.Playback{ID: req.ID, MediaURI: req.Media[0], Target: target, State: asterisk.PlaybackPlaying},
+		channel:  req.Channel,
+		bridge:   req.Bridge,
+	}
+	f.playbacks[req.ID] = p
+	f.emitLocked(asterisk.PlaybackStarted{At: f.at(), Playback: p.Playback})
+	id := req.ID
+	p.timer = f.clock.AfterFunc(time.Duration(len(req.Media))*f.mediaLength, func() {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		f.finishPlaybackLocked(id, asterisk.PlaybackDone)
+	})
+	return nil
+}
+
+// StopPlayback stops a playback.
+func (f *Fake) StopPlayback(ctx context.Context, id asterisk.PlaybackID) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	const op = "stop playback"
+	if err := f.checkLocked(ctx, op); err != nil {
+		return err
+	}
+	if _, ok := f.playbacks[id]; !ok {
+		return &asterisk.Error{Op: op, Kind: asterisk.ErrNotFound, Status: 404, Message: "The playback cannot be found"}
+	}
+	f.recordLocked("stop-playback %s", id)
+	f.finishPlaybackLocked(id, asterisk.PlaybackDone)
+	return nil
+}
+
+func (f *Fake) finishPlaybackLocked(id asterisk.PlaybackID, state asterisk.PlaybackState) {
+	p, ok := f.playbacks[id]
+	if !ok {
+		return
+	}
+	if p.timer != nil {
+		p.timer.Stop()
+	}
+	delete(f.playbacks, id)
+	p.State = state
+	f.emitLocked(asterisk.PlaybackFinished{At: f.at(), Playback: p.Playback})
+}
+
+// Record starts a recording. It runs until StopRecording, the channel or
+// bridge goes, or MaxDuration passes.
+func (f *Fake) Record(ctx context.Context, req asterisk.RecordRequest) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	const op = "record"
+	if err := f.checkLocked(ctx, op); err != nil {
+		return err
+	}
+	if req.Name == "" || req.Format == "" || (req.Channel == "") == (req.Bridge == "") {
+		return &asterisk.Error{Op: op, Kind: asterisk.ErrInvalid, Status: 400, Message: "name, format and one target are required"}
+	}
+	if _, ok := f.recordings[req.Name]; ok {
+		return &asterisk.Error{Op: op, Kind: asterisk.ErrConflict, Status: 409, Message: "A recording with the same name already exists on the system"}
+	}
+	target := ""
+	if req.Channel != "" {
+		if _, err := f.controlLocked(ctx, op, req.Channel); err != nil {
+			return err
+		}
+		target = "channel:" + string(req.Channel)
+	} else {
+		if _, err := f.bridgeLocked(ctx, op, req.Bridge); err != nil {
+			return err
+		}
+		target = "bridge:" + string(req.Bridge)
+	}
+	f.recordLocked("record %s %s %s", req.Name, target, req.Format)
+	r := &recording{
+		Recording: asterisk.Recording{Name: req.Name, Format: req.Format, Target: target, State: asterisk.RecordingStateRecording},
+		channel:   req.Channel,
+		bridge:    req.Bridge,
+		started:   f.clock.Now(),
+	}
+	f.recordings[req.Name] = r
+	f.emitLocked(asterisk.RecordingStarted{At: f.at(), Recording: r.Recording})
+	if req.MaxDuration > 0 {
+		name := req.Name
+		r.timer = f.clock.AfterFunc(req.MaxDuration, func() {
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			f.finishRecordingLocked(name, asterisk.RecordingStateDone)
+		})
+	}
+	return nil
+}
+
+// StopRecording ends a recording and keeps the file.
+func (f *Fake) StopRecording(ctx context.Context, name string) error {
+	return f.endRecording(ctx, "stop recording", "stop-recording", name, asterisk.RecordingStateDone)
+}
+
+// CancelRecording ends a recording and drops the file.
+func (f *Fake) CancelRecording(ctx context.Context, name string) error {
+	return f.endRecording(ctx, "cancel recording", "cancel-recording", name, asterisk.RecordingStateCanceled)
+}
+
+func (f *Fake) endRecording(ctx context.Context, op, action, name string, state asterisk.RecordingState) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.checkLocked(ctx, op); err != nil {
+		return err
+	}
+	if _, ok := f.recordings[name]; !ok {
+		return &asterisk.Error{Op: op, Kind: asterisk.ErrNotFound, Status: 404, Message: "Recording not found"}
+	}
+	f.recordLocked("%s %s", action, name)
+	f.finishRecordingLocked(name, state)
+	return nil
+}
+
+func (f *Fake) finishRecordingLocked(name string, state asterisk.RecordingState) {
+	r, ok := f.recordings[name]
+	if !ok {
+		return
+	}
+	if r.timer != nil {
+		r.timer.Stop()
+	}
+	delete(f.recordings, name)
+	r.State = state
+	r.Duration = f.clock.Now().Sub(r.started).Truncate(time.Second)
+	f.emitLocked(asterisk.RecordingFinished{At: f.at(), Recording: r.Recording})
+}
+
+// SetDeviceState sets a device state.
+func (f *Fake) SetDeviceState(ctx context.Context, name string, state asterisk.DeviceState) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.checkLocked(ctx, "set device state"); err != nil {
+		return err
+	}
+	f.recordLocked("device-state %s %s", name, state)
+	f.devices[name] = state
+	return nil
+}
+
+// DeleteDeviceState removes a device state.
+func (f *Fake) DeleteDeviceState(ctx context.Context, name string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	const op = "delete device state"
+	if err := f.checkLocked(ctx, op); err != nil {
+		return err
+	}
+	if _, ok := f.devices[name]; !ok {
+		return &asterisk.Error{Op: op, Kind: asterisk.ErrNotFound, Status: 404, Message: "Device name is missing"}
+	}
+	f.recordLocked("device-state-delete %s", name)
+	delete(f.devices, name)
+	return nil
+}
+
+// SetMailbox sets a mailbox's message counts.
+func (f *Fake) SetMailbox(ctx context.Context, name string, state asterisk.MailboxState) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.checkLocked(ctx, "set mailbox"); err != nil {
+		return err
+	}
+	f.recordLocked("mailbox %s new=%d old=%d", name, state.New, state.Old)
+	f.mailboxes[name] = state
+	return nil
+}
+
+// DeleteMailbox removes a mailbox.
+func (f *Fake) DeleteMailbox(ctx context.Context, name string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	const op = "delete mailbox"
+	if err := f.checkLocked(ctx, op); err != nil {
+		return err
+	}
+	if _, ok := f.mailboxes[name]; !ok {
+		return &asterisk.Error{Op: op, Kind: asterisk.ErrNotFound, Status: 404, Message: "Mailbox does not exist"}
+	}
+	f.recordLocked("mailbox-delete %s", name)
+	delete(f.mailboxes, name)
+	return nil
+}
+
+// Endpoint returns a phone's endpoint.
+func (f *Fake) Endpoint(ctx context.Context, tech, resource string) (asterisk.Endpoint, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	const op = "get endpoint"
+	if err := f.checkLocked(ctx, op); err != nil {
+		return asterisk.Endpoint{}, err
+	}
+	ph := f.phoneForLocked(tech + "/" + resource)
+	if ph == nil {
+		return asterisk.Endpoint{}, &asterisk.Error{Op: op, Kind: asterisk.ErrNotFound, Status: 404, Message: "Endpoint not found"}
+	}
+	return ph.endpointLocked(), nil
+}
+
+// ReloadModule records a module reload.
+func (f *Fake) ReloadModule(ctx context.Context, module string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	const op = "reload module"
+	if err := f.checkLocked(ctx, op); err != nil {
+		return err
+	}
+	if !strings.HasSuffix(module, ".so") {
+		return &asterisk.Error{Op: op, Kind: asterisk.ErrNotFound, Status: 404, Message: "Module could not be found in running modules"}
+	}
+	f.recordLocked("reload %s", module)
+	f.reloads = append(f.reloads, module)
+	return nil
+}
+
+// Application lists the channels and bridges the application owns.
+func (f *Fake) Application(ctx context.Context) (asterisk.Application, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.checkLocked(ctx, "get application"); err != nil {
+		return asterisk.Application{}, err
+	}
+	app := asterisk.Application{Name: asterisk.AppName}
+	for id, c := range f.channels {
+		if c.inApp {
+			app.Channels = append(app.Channels, id)
+		}
+	}
+	for id := range f.bridges {
+		app.Bridges = append(app.Bridges, id)
+	}
+	return app, nil
+}

@@ -1,0 +1,198 @@
+package config
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+func env(values map[string]string) func(string) string {
+	return func(k string) string { return values[k] }
+}
+
+func TestDefaults(t *testing.T) {
+	c, err := Load(env(map[string]string{"NEOPBX_DATA_DIR": "/srv/pbx"}), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Host != "127.0.0.1" || c.Port != 3376 || c.Addr() != "127.0.0.1:3376" {
+		t.Errorf("listener %s:%d", c.Host, c.Port)
+	}
+	if c.DatabasePath != "/srv/pbx/neopbx.db" || c.Database.DSN != "" || c.Database.Postgres {
+		t.Errorf("database %+v, path %s", c.Database, c.DatabasePath)
+	}
+	if c.LogFormat != "text" || c.LogLevel != "info" || c.DefaultLanguage != "en" || c.TimeZone.String() != "UTC" {
+		t.Errorf("log %s/%s, language %s, zone %s", c.LogFormat, c.LogLevel, c.DefaultLanguage, c.TimeZone)
+	}
+	if !c.Metrics || c.MetricsPublic || !c.MetricsHTTP || !c.TimeSync || len(c.NTPServers) != 3 || c.BodyLimitBytes != 1<<20 {
+		t.Errorf("switches %+v", c)
+	}
+	if c.TrustProxy.Enabled() {
+		t.Error("a proxy is trusted by default")
+	}
+}
+
+func TestEnvironmentAndSavedValues(t *testing.T) {
+	e := env(map[string]string{
+		"NEOPBX_PORT":             "4000",
+		"NEOPBX_HOST":             "0.0.0.0",
+		"NEOPBX_DATABASE_URL":     "postgres://neopbx@db.example.com/neopbx",
+		"NEOPBX_METRICS_PUBLIC":   "YES",
+		"NEOPBX_DEFAULT_LANGUAGE": "fr",
+		"NEOPBX_TIMEZONE":         "Europe/Paris",
+		"NEOPBX_CORS_ORIGINS":     " https://a.example.com, ,https://b.example.com",
+	})
+	c, err := Load(e, map[string]string{"default_language": "de", "timezone": "Europe/Berlin", "port": "1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Port != 4000 || c.Host != "0.0.0.0" || !c.Database.Postgres || !c.MetricsPublic {
+		t.Errorf("environment not read: %+v", c)
+	}
+	if c.DefaultLanguage != "de" || c.TimeZone.String() != "Europe/Berlin" {
+		t.Errorf("saved values do not win: language %s, zone %s", c.DefaultLanguage, c.TimeZone)
+	}
+	if len(c.CORSOrigins) != 2 || c.CORSOrigins[1] != "https://b.example.com" {
+		t.Errorf("origins %q", c.CORSOrigins)
+	}
+}
+
+func TestEveryWrongValueIsNamed(t *testing.T) {
+	_, err := Load(env(map[string]string{
+		"NEOPBX_PORT":        "70000",
+		"NEOPBX_METRICS":     "maybe",
+		"NEOPBX_LOG_FORMAT":  "xml",
+		"NEOPBX_TIMEZONE":    "Mars/Base",
+		"NEOPBX_TRUST_PROXY": "not an address",
+	}), nil)
+	if err == nil {
+		t.Fatal("wrong values were taken")
+	}
+	for _, name := range []string{"NEOPBX_PORT", "NEOPBX_METRICS", "NEOPBX_LOG_FORMAT", "NEOPBX_TIMEZONE", "NEOPBX_TRUST_PROXY"} {
+		if !strings.Contains(err.Error(), name) {
+			t.Errorf("error %q does not name %s", err, name)
+		}
+	}
+}
+
+func TestDefaultDataDir(t *testing.T) {
+	home := func() (string, error) { return "/home/ada", nil }
+	noHome := func() (string, error) { return "", errors.New("none") }
+	for _, c := range []struct {
+		euid int
+		env  map[string]string
+		home func() (string, error)
+		want string
+	}{
+		{0, nil, home, "/var/lib/neopbx"},
+		{1000, nil, home, "/home/ada/.local/share/neopbx"},
+		{1000, map[string]string{"XDG_DATA_HOME": "/data/ada"}, home, "/data/ada/neopbx"},
+		{1000, nil, noHome, "/var/lib/neopbx"},
+	} {
+		if got := defaultDataDir(c.euid, env(c.env), c.home); got != c.want {
+			t.Errorf("euid %d %v: %s, want %s", c.euid, c.env, got, c.want)
+		}
+	}
+}
+
+// The table in the package comment names every setting of Settings and
+// nothing else, with the same default.
+func TestTheDocNamesEverySetting(t *testing.T) {
+	doc, err := os.ReadFile("doc.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := regexp.MustCompile(`(?m)^//\t(NEOPBX_[A-Z0-9_]+)\s+(\S+(?: \S+)*?)\s{2,}`)
+	inDoc := map[string]string{}
+	for _, m := range row.FindAllStringSubmatch(string(doc), -1) {
+		inDoc[m[1]] = m[2]
+	}
+	for _, s := range Settings {
+		def, ok := inDoc[s.Env]
+		if !ok {
+			t.Errorf("%s is not in the table of doc.go", s.Env)
+			continue
+		}
+		if s.Default != "" && !strings.HasPrefix(s.Default, strings.TrimSuffix(def, "...")) {
+			t.Errorf("%s: the table says %q, the code %q", s.Env, def, s.Default)
+		}
+		delete(inDoc, s.Env)
+	}
+	for name := range inDoc {
+		t.Errorf("doc.go names %s, which Settings lacks", name)
+	}
+}
+
+// Every NEOPBX_ variable the server's code reads is a setting of the
+// table, so a new variable cannot go undocumented.
+func TestEveryVariableInTheCodeIsASetting(t *testing.T) {
+	known := map[string]bool{}
+	for _, s := range Settings {
+		known[s.Env] = true
+	}
+	// Variables of the test tools, not of the server
+	for _, v := range []string{"NEOPBX_TEST_POSTGRES_DSN", "NEOPBX_LOGGING_FATAL_CHILD"} {
+		known[v] = true
+	}
+	use := regexp.MustCompile(`"(NEOPBX_[A-Z0-9_]+)"`)
+	root := filepath.Join("..", "..")
+	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() && (d.Name() == "testdata" || d.Name() == "node_modules") {
+			return filepath.SkipDir
+		}
+		if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		text, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		for _, m := range use.FindAllStringSubmatch(string(text), -1) {
+			if !known[m[1]] {
+				t.Errorf("%s reads %s, which is not in config.Settings", path, m[1])
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTemplateHasEverySettingButTheEnvFile(t *testing.T) {
+	tpl := Template()
+	if len(tpl) != len(Settings)-1 {
+		t.Errorf("%d entries for %d settings", len(tpl), len(Settings))
+	}
+	for _, e := range tpl {
+		if e.Key == "NEOPBX_ENV_FILE" || len(e.About) == 0 {
+			t.Errorf("entry %+v", e)
+		}
+	}
+}
+
+func TestLoadSecretMakesTheFileOnce(t *testing.T) {
+	dir := t.TempDir()
+	c := &Config{DataDir: dir}
+	first, err := c.LoadSecret()
+	if err != nil || len(first) != 64 {
+		t.Fatalf("secret %q, %v", first, err)
+	}
+	info, err := os.Stat(filepath.Join(dir, SecretFile))
+	if err != nil || info.Mode().Perm() != 0o600 {
+		t.Fatalf("file %v, %v", info, err)
+	}
+	if again, _ := c.LoadSecret(); again != first {
+		t.Error("a second start made a new secret")
+	}
+	c.Secret = "from-the-environment"
+	if got, _ := c.LoadSecret(); got != "from-the-environment" {
+		t.Errorf("NEOPBX_SECRET not used: %q", got)
+	}
+}
