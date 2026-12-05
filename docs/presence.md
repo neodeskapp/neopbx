@@ -12,7 +12,7 @@ the message lamp comes from. The code is in `neopbx-server/presence` (the model,
 
 | Member | Comes from |
 |---|---|
-| `status`, `status_message` | the status part, through the interface `presence.Statuses`: `available`, `away`, `dnd` or the name of another status; `available` while no status part is wired in |
+| `status`, `status_message` | the statuses people set, through the interface `presence.Statuses` (`forwarding.PresenceStatuses`): `available`, `away`, `dnd`, `custom_1` or `custom_2` |
 | `line` | the call engine's live events and the registrations: `offline` (no device registered), `idle`, `ringing` (a call rings there), `calling` (its own call rings elsewhere), `in_call`, `on_hold` (its phone holds the call) |
 | `ringing` | a call rings at the extension now, also while it is in another call |
 | `devices_online` | the devices whose PJSIP endpoint is registered |
