@@ -122,7 +122,7 @@ func TestPhoneRegistersOverTLS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	env := map[string]string{"NEOPBX_ASTERISK_CONFIG_DIR": sandbox.ConfigDir}
+	env := map[string]string{"NEOPBX_ASTERISK_CONFIG_DIR": sandbox.ConfigDir, "NEOPBX_MEDIA_DIR": "/var/lib/neopbx/media"}
 	source := pbx.NewSettingsSource(func(context.Context) (*config.Config, error) {
 		return config.Load(func(k string) string { return env[k] }, nil)
 	}, strings.Repeat("ab", 32))
@@ -145,8 +145,9 @@ func TestPhoneRegistersOverTLS(t *testing.T) {
 	}
 	a := sandbox.StartAsterisk(t, sandbox.AsteriskSpec{Role: "pbx", IP: ip,
 		Uploads: []sandbox.Upload{{Dir: sandbox.ConfigDir, Files: readTree(t, etc)},
-			// The default class's folder needs a sound file (#79).
-			{Dir: "/var/lib/asterisk", Files: map[string][]byte{"moh/music.wav": sandbox.ToneWAV([]float64{523}, time.Second)}}}})
+			// The default class plays from the media folder, where the
+			// server puts music (console/media)
+			{Dir: "/var/lib", Files: map[string][]byte{"neopbx/media/moh/default/music.wav": sandbox.ToneWAV([]float64{523}, time.Second)}}}})
 	if problems, err := a.Problems(ctx); err != nil || len(problems) > 0 {
 		t.Fatalf("Asterisk warned at its start (%v):\n%s", err, strings.Join(problems, "\n"))
 	}
