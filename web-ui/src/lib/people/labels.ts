@@ -162,6 +162,8 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	auth: 'audit.area_auth',
 	department: 'audit.area_department',
 	impersonation: 'audit.area_impersonation',
+	oidc_provider: 'audit.area_oidc_provider',
+	pbx: 'audit.area_pbx',
 	profile: 'audit.area_profile',
 	role: 'audit.area_role',
 	session: 'audit.area_session',
@@ -260,9 +262,13 @@ export const PERMISSION_SECTION: Readonly<Record<string, string>> = {
 /** What an audit entry is about */
 export const TARGET_KEY: Readonly<Record<string, string>> = {
 	account: 'audit.target_account',
+	asterisk: 'audit.target_asterisk',
 	department: 'audit.target_department',
+	oidc_provider: 'audit.target_oidc_provider',
+	passkey: 'audit.target_passkey',
 	role: 'audit.target_role',
 	session: 'audit.target_session',
 	settings: 'audit.target_settings',
+	theme: 'audit.target_theme',
 	token: 'audit.target_token'
 };

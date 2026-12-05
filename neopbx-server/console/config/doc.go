@@ -124,6 +124,12 @@
 //	                                                 window failures count in.
 //	NEOPBX_ADDRESS_MAX_FAILURES  30                  Saved login.address_max_failures. Failed sign-ins from one address
 //	                                                 within the window that block it for every account.
+//	NEOPBX_PUBLIC_URL            (each request's)    Saved server.public_url. The console's address as people reach it,
+//	                                                 such as https://pbx.example.com, without a path. Links in mails
+//	                                                 use it, and passkeys are bound to its host. Without it both use
+//	                                                 the address of the request, read with NEOPBX_TRUST_PROXY.
+//	NEOPBX_MAIL_SINK_DIR         (none)              For tests only: every mail is written as a JSON file into this
+//	                                                 folder instead of going to the mail server.
 //
 // A setting marked "Saved" can be saved in the console: the saved value
 // (a row of server_config under that key) wins over the variable. The

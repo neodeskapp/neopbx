@@ -13,6 +13,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/passwordlinks"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
@@ -195,6 +196,15 @@ func TestSeedFillsFernhillIT(t *testing.T) {
 		}
 		if _, err := passwordlinks.Peek(ctx, db, readSecret(t, dir, ExpiredLinkFile), time.Now().Add(-48*time.Hour)); err != nil {
 			t.Errorf("the link did not work two days ago, so it is not an expired link: %v", err)
+		}
+
+		// Mail is set up for the made-up mail server
+		if set, err := mail.Load(ctx, db, sealer); err != nil || !set.Configured() || set.Host != SeedMailHost {
+			t.Errorf("mail settings %+v %v", set, err)
+		}
+		var outbox int
+		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM mail_queue WHERE body = ''`).Scan(&outbox); err != nil || outbox != 3 {
+			t.Errorf("%d mails in the outbox, want 3 without a body (%v)", outbox, err)
 		}
 
 		if err := seed(ctx, db, testSecret, dir, &bytes.Buffer{}); !errors.Is(err, ErrSeeded) {

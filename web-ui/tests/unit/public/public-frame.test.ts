@@ -71,3 +71,23 @@ test('the accessibility panel opens from the frame', async () => {
 	expect(a11y.open).toBe(true);
 	a11y.open = false;
 });
+
+test("the server's name and an uploaded logo from the boot object", async () => {
+	const w = window as unknown as { __NEOPBX_BOOT__?: unknown };
+	w.__NEOPBX_BOOT__ = {
+		app_name: 'Fernhill Phone',
+		server_name: 'Fernhill IT head office',
+		logo_url: '/branding/logo?v=0123456789ab',
+		logo_dark_url: ''
+	};
+	try {
+		render(SetPasswordView, { token: '' });
+		expect(screen.getByText('Fernhill IT head office')).toBeInTheDocument();
+		expect(screen.getByRole('img', { name: 'Fernhill Phone' })).toHaveAttribute(
+			'src',
+			'/branding/logo?v=0123456789ab'
+		);
+	} finally {
+		delete w.__NEOPBX_BOOT__;
+	}
+});

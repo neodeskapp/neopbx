@@ -1,6 +1,7 @@
 /**
  * /api/settings/accounts: the sign-in settings (sessions, lockout, the
- * mandatory second factor, the network allow list) and multi-company mode.
+ * mandatory second factor, passkey sign-in, the network allow list), the
+ * console's public address and multi-company mode.
  * Saving needs server.config and a step-up; the values apply within
  * seconds. Shape as in openapi.json (AccountSettings).
  */
@@ -20,7 +21,11 @@ export const AccountSettings = v.object({
 	address_max_failures: v.number(),
 	console_allow_from: v.array(v.string()),
 	/** The address the server sees for this browser: an allow list must hold it */
-	your_address: v.string()
+	your_address: v.string(),
+	/** A passkey may sign in without a username or password */
+	passkey_sign_in: v.boolean(),
+	/** The console's address as people reach it; '' uses each request's address */
+	public_url: v.string()
 });
 export type AccountSettings = v.InferOutput<typeof AccountSettings>;
 

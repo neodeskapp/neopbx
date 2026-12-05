@@ -1,0 +1,256 @@
+// Package securitymail writes the mails about an account and how it signs
+// in, and puts them into the mail queue:
+//
+//   - welcome: a new account without a password gets its password link;
+//   - password_link: an admin sends a new password link;
+//   - password_reset: the person asked for one on the sign-in page;
+//   - new_sign_in: a sign-in from a browser the account has not used before;
+//   - password_changed: the password was changed or set with a link;
+//   - second_factor_added and second_factor_removed: the authenticator app
+//     or a passkey was turned on or off, or an admin removed them;
+//   - token_created: an API token was made for the account;
+//   - test: the test mail of the mail settings.
+//
+// A mail goes out only when the server can send mail and the account has
+// an address. The notices (new_sign_in to token_created) can each be
+// switched off in the mail settings. Every mail is written in the
+// account's language, else the server's default language, through the
+// language files (keys mail.*), and laid out by brandmail. Each notice
+// says what to do when it was not the reader.
+package securitymail
+
+import (
+	"context"
+	"net/mail"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/brandmail"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/i18n"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	pbxmail "github.com/neodeskapp/neopbx/neopbx-server/console/mail"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+// The kinds of mail.
+const (
+	KindWelcome         = "welcome"
+	KindPasswordLink    = "password_link"
+	KindPasswordReset   = "password_reset"
+	KindNewSignIn       = "new_sign_in"
+	KindPasswordChanged = "password_changed"
+	KindFactorAdded     = "second_factor_added"
+	KindFactorRemoved   = "second_factor_removed"
+	KindTokenCreated    = "token_created"
+	KindTest            = "test"
+)
+
+// switchOf is the mail settings' switch of a notice; the other kinds
+// always go out.
+var switchOf = map[string]string{
+	KindNewSignIn:       pbxmail.NoticeNewSignIn,
+	KindPasswordChanged: pbxmail.NoticePasswordChanged,
+	KindFactorAdded:     pbxmail.NoticeFactorChanged,
+	KindFactorRemoved:   pbxmail.NoticeFactorChanged,
+	KindTokenCreated:    pbxmail.NoticeTokenCreated,
+}
+
+// The methods of a second factor change.
+const (
+	MethodTOTP    = "totp"
+	MethodPasskey = "passkey"
+	// MethodAdmin is an admin who removed every second factor.
+	MethodAdmin = "admin"
+)
+
+// The ways a password changes.
+const (
+	PasswordBySelf = "self"
+	PasswordByLink = "link"
+)
+
+// Notice is what one mail is about.
+type Notice struct {
+	Kind    string
+	Account authn.Account
+	// BaseURL is the console's address (https://pbx.example.com).
+	BaseURL string
+	// Link and LinkExpires are the password link of the link kinds.
+	Link        string
+	LinkExpires time.Time
+	// Method is the second factor's (MethodTOTP, MethodPasskey,
+	// MethodAdmin), or the way a password changed (PasswordBySelf,
+	// PasswordByLink).
+	Method string
+	// Name is the passkey's or the token's name.
+	Name string
+	// IP and Browser describe a sign-in; At is when it happened.
+	IP, Browser string
+	At          time.Time
+	// By is the admin who sent the test mail.
+	By string
+}
+
+// Sender writes and queues the mails.
+type Sender struct {
+	Mail *pbxmail.Service
+	I18n *i18n.Bundle
+	// DefaultLanguage is the language of an account that has none.
+	DefaultLanguage func() string
+	// Zone is the server's time zone, for an account without its own.
+	Zone *time.Location
+}
+
+// Queue writes the mail and puts it into the queue on q (the change's
+// transaction). It returns false, and no error, when the mail does not go
+// out: no mail settings, no address, or the notice is switched off. Call
+// Mail.Wake after the commit.
+func (s *Sender) Queue(ctx context.Context, q store.Querier, n Notice) (bool, error) {
+	if s == nil || s.Mail == nil {
+		return false, nil
+	}
+	to := strings.TrimSpace(n.Account.Email)
+	if a, err := mail.ParseAddress(to); err != nil || a.Address != to {
+		return false, nil
+	}
+	set, ready, err := s.Mail.Ready(ctx, q)
+	if err != nil || !ready {
+		return false, err
+	}
+	if sw, ok := switchOf[n.Kind]; ok && !set.NoticeOn(sw) {
+		return false, nil
+	}
+	m, err := s.Render(n)
+	if err != nil {
+		return false, err
+	}
+	if err := s.Mail.Enqueue(ctx, q, m); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// Language is the language a mail to the account is written in.
+func (s *Sender) Language(a authn.Account) string {
+	if a.Language != "" && s.I18n.Has(a.Language) {
+		return a.Language
+	}
+	if s.DefaultLanguage != nil {
+		if l := s.DefaultLanguage(); l != "" && s.I18n.Has(l) {
+			return l
+		}
+	}
+	return i18n.Fallback
+}
+
+// when writes a time for the reader: in the account's time zone, else the
+// server's, with the zone's name.
+func (s *Sender) when(a authn.Account, t time.Time) string {
+	zone := s.Zone
+	if a.TimeZone != "" {
+		if z, err := time.LoadLocation(a.TimeZone); err == nil {
+			zone = z
+		}
+	}
+	if zone == nil {
+		zone = time.UTC
+	}
+	return t.In(zone).Format("2006-01-02 15:04") + " (" + zone.String() + ")"
+}
+
+// Render writes the mail of a notice.
+func (s *Sender) Render(n Notice) (pbxmail.Mail, error) {
+	lang := s.Language(n.Account)
+	t := func(key string, vars i18n.Vars) string { return s.I18n.T(lang, key, vars) }
+	user := i18n.Vars{"username": n.Account.Username, "name": n.Name}
+	c := brandmail.Content{Lang: lang, RTL: rtl(lang),
+		Greeting: t("server.mail.greeting", i18n.Vars{"name": n.Account.DisplayName()}),
+		LinkHint: t("server.mail.link_hint", nil),
+		Footer:   []string{t("server.mail.footer_sent", i18n.Vars{"url": n.BaseURL}), t("server.mail.footer_auto", nil)},
+	}
+	notYou := t("server.mail.not_you", nil)
+	var subject string
+	switch n.Kind {
+	case KindWelcome, KindPasswordLink, KindPasswordReset:
+		subject = t("server.mail."+n.Kind+".subject", nil)
+		c.Paragraphs = []string{t("server.mail."+n.Kind+".lead", user)}
+		c.Button, c.URL = t("server.mail."+n.Kind+".action", nil), n.Link
+		c.Note = []string{t("server.mail.link_expires", i18n.Vars{"time": s.when(n.Account, n.LinkExpires)})}
+		if n.Kind == KindPasswordReset {
+			c.Note = append(c.Note, t("server.mail.password_reset.ignore", nil))
+		}
+	case KindNewSignIn:
+		subject = t("server.mail.new_sign_in.subject", nil)
+		c.Paragraphs = []string{t("server.mail.new_sign_in.lead", user)}
+		c.Facts = []brandmail.Fact{{Label: t("server.mail.fact_time", nil), Value: s.when(n.Account, n.At)}}
+		if n.Browser != "" {
+			c.Facts = append(c.Facts, brandmail.Fact{Label: t("server.mail.fact_browser", nil), Value: n.Browser})
+		}
+		if n.IP != "" {
+			c.Facts = append(c.Facts, brandmail.Fact{Label: t("server.mail.fact_address", nil), Value: n.IP})
+		}
+		c.Note = []string{notYou}
+	case KindPasswordChanged:
+		subject = t("server.mail.password_changed.subject", nil)
+		lead := "server.mail.password_changed.lead_self"
+		if n.Method == PasswordByLink {
+			lead = "server.mail.password_changed.lead_link"
+		}
+		c.Paragraphs = []string{t(lead, user)}
+		c.Facts = []brandmail.Fact{{Label: t("server.mail.fact_time", nil), Value: s.when(n.Account, n.At)}}
+		c.Note = []string{notYou}
+	case KindFactorAdded, KindFactorRemoved:
+		subject = t("server.mail."+n.Kind+".subject", nil)
+		c.Paragraphs = []string{t("server.mail."+n.Kind+".lead_"+n.Method, user)}
+		c.Facts = []brandmail.Fact{{Label: t("server.mail.fact_time", nil), Value: s.when(n.Account, n.At)}}
+		c.Note = []string{notYou}
+	case KindTokenCreated:
+		subject = t("server.mail.token_created.subject", nil)
+		c.Paragraphs = []string{t("server.mail.token_created.lead", user)}
+		c.Facts = []brandmail.Fact{{Label: t("server.mail.fact_time", nil), Value: s.when(n.Account, n.At)}}
+		c.Note = []string{t("server.mail.token_created.not_you", nil)}
+	case KindTest:
+		subject = t("server.mail.test.subject", nil)
+		c.Paragraphs = []string{t("server.mail.test.lead", i18n.Vars{"username": n.By})}
+	}
+	if c.URL == "" && n.BaseURL != "" && n.Kind != KindTest {
+		c.Button, c.URL = t("server.mail.open_console", nil), n.BaseURL
+	}
+	c.Heading, c.Preheader = subject, firstOf(c.Paragraphs)
+	text, html, err := brandmail.Render(c)
+	if err != nil {
+		return pbxmail.Mail{}, err
+	}
+	return pbxmail.Mail{Kind: n.Kind, AccountID: n.Account.ID, To: strings.TrimSpace(n.Account.Email), Lang: lang,
+		Subject: subject, Text: text, HTML: html}, nil
+}
+
+func firstOf(list []string) string {
+	if len(list) == 0 {
+		return ""
+	}
+	return list[0]
+}
+
+func rtl(code string) bool {
+	for _, l := range i18n.Languages {
+		if l.Code == code {
+			return l.RTL
+		}
+	}
+	return false
+}
+
+// New is the sender of a console.
+func New(d *kit.Deps) *Sender {
+	return &Sender{Mail: d.Mail, I18n: d.I18n, Zone: d.Config.TimeZone,
+		DefaultLanguage: func() string { return d.Config.DefaultLanguage }}
+}
+
+// Wake makes the queue send what the last commit added.
+func (s *Sender) Wake() {
+	if s != nil && s.Mail != nil {
+		s.Mail.Wake()
+	}
+}

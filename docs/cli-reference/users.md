@@ -38,7 +38,7 @@ neopbx users avatars
 
 Add an account to a department with a role.
 
-Without --password the answer holds a one-time link (72 hours) with which the person sets a password; pass it on. The password takes 8 to 128 characters. You may give only roles below your own rank.
+Without --password the answer holds a one-time link (72 hours) with which the person sets a password. When the server can send mail and the account has an address, the link also goes there by mail (mail_queued); --send-mail=false only answers it. The password takes 8 to 128 characters. You may give only roles below your own rank.
 
 ```sh
 neopbx users create --username USERNAME [flags]
@@ -56,6 +56,7 @@ neopbx users create --username USERNAME [flags]
 | `--last-name LAST_NAME` | the last name |
 | `--language LANGUAGE` | the language code (de, en) |
 | `--time-zone TIME_ZONE` | the time zone (Europe/Berlin) |
+| `--send-mail` | mail the password link to the account's address (default true) |
 
 Needs the permission account.create; changes something, so the token needs read and write access; changes who may do what; the answer holds secrets. Calls `POST /api/users`.
 
@@ -148,7 +149,7 @@ neopbx users list --department-id 2 --all --value username
 
 Make a one-time link with which the account sets a new password.
 
-The link works once, for 72 hours; older links of the account end. Pass it on to the person.
+The link works once, for 72 hours; older links of the account end. With --send-mail it also goes to the account's address by mail; else pass it on.
 
 ```sh
 neopbx users password-link <id> [flags]
@@ -158,10 +159,15 @@ neopbx users password-link <id> [flags]
 |---|---|
 | `<id>` | the account's id, from neopbx users list |
 
+| Flag | What it is |
+|---|---|
+| `--send-mail` | mail the link to the account's address |
+
 Needs the permission account.edit; changes something, so the token needs read and write access; changes who may do what; the answer holds secrets. Calls `POST /api/users/{id}/password-link`.
 
 ```sh
 neopbx users password-link 15 --value url
+neopbx users password-link 15 --send-mail
 ```
 
 ### neopbx users show

@@ -12,12 +12,15 @@ import path from 'node:path';
 import * as v from 'valibot';
 import { describe, expect, test } from 'vitest';
 import { wrapped } from '../../../src/lib/api/client.ts';
-import { answerSchema, check, type Json } from '../helpers/openapi.ts';
+import { answerSchema, check, fixtureOf, type Json } from '../helpers/openapi.ts';
 import { AccountSettings } from '../../../src/lib/api/accountSettings.ts';
 import { AuditPage } from '../../../src/lib/api/audit.ts';
 import { CertificateStatus } from '../../../src/lib/api/certificates.ts';
+import { LdapSettings, OidcProviderPage, SignInOptions } from '../../../src/lib/api/identity.ts';
 import { Department, DepartmentPage, MemberPage, MemberSet } from '../../../src/lib/api/departments.ts';
+import { MailSettings, OutboxPage } from '../../../src/lib/api/mail.ts';
 import { Me, StepUp, TotpStart } from '../../../src/lib/api/me.ts';
+import { PasskeyAdded, PasskeyPage } from '../../../src/lib/api/passkeys.ts';
 import { PermissionCatalog, Role, RolePage } from '../../../src/lib/api/roles.ts';
 import { TokenCreated, TokenPage } from '../../../src/lib/api/tokens.ts';
 import {
@@ -29,6 +32,11 @@ import {
 	UserCreated,
 	UserPage
 } from '../../../src/lib/api/users.ts';
+
+const root = path.resolve(__dirname, '../../..');
+/** A fixture of tests/fixtures/accounts, or of another folder when the name has one ("identity/ldap") */
+const fixture = (name: string): Json =>
+	name.includes('/') ? fixtureOf('.')(name) : fixtureOf('accounts')(name);
 
 /** fixture, operation, and the schema the console reads it with */
 const CASES: [string, string, string, v.GenericSchema][] = [
@@ -56,13 +64,16 @@ const CASES: [string, string, string, v.GenericSchema][] = [
 	['totp-start', 'post', '/api/me/second-factor/totp', TotpStart],
 	['step-up', 'post', '/api/auth/step-up', StepUp],
 	['account-settings', 'get', '/api/settings/accounts', AccountSettings],
+	['identity/providers', 'get', '/api/settings/oidc/providers', OidcProviderPage],
+	['identity/ldap', 'get', '/api/settings/ldap', LdapSettings],
+	['identity/sign-in-options', 'get', '/api/auth/sign-in-options', SignInOptions],
+	['passkeys', 'get', '/api/me/passkeys', PasskeyPage],
+	['passkey-added', 'post', '/api/me/passkeys', PasskeyAdded],
+	['mail/mail-settings', 'get', '/api/settings/mail', MailSettings],
+	['mail/outbox', 'get', '/api/settings/mail/outbox', OutboxPage],
 	['certificates-self-signed', 'get', '/api/certificates', CertificateStatus],
 	['certificates-uploaded', 'post', '/api/certificates/upload', CertificateStatus]
 ];
-
-const root = path.resolve(__dirname, '../../..');
-const fixture = (name: string): Json =>
-	JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/accounts', `${name}.json`), 'utf8')) as Json;
 
 describe('the fixtures of the people pages', () => {
 	test.each(CASES)('%s has the shape of %s %s in openapi.json', (name, method, route) => {
@@ -79,7 +90,10 @@ describe('the fixtures of the people pages', () => {
 			.readdirSync(path.join(root, 'tests/fixtures/accounts'))
 			.map((f) => f.replace(/\.json$/, ''))
 			.sort();
-		expect(files).toEqual([...new Set(CASES.map((c) => c[0]))].sort());
+		const nested = ['identity', 'mail'].flatMap((dir) =>
+			fs.readdirSync(path.join(root, 'tests/fixtures', dir)).map((f) => `${dir}/${f.replace(/\.json$/, '')}`)
+		);
+		expect([...files, ...nested].sort()).toEqual([...new Set(CASES.map((c) => c[0]))].sort());
 	});
 });
 

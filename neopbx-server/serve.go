@@ -196,6 +196,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		return exitFailed
 	}
 	bundle := i18n.New(static.Sub(files, "lang"))
+	bundle.SetDefault(cfg.DefaultLanguage)
 	if err := bundle.Load(); err != nil {
 		log.Printf("WARN: language files: %v", err)
 	}
@@ -291,6 +292,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		}
 		logging.Setup(next.LogFormat, next.LogLevel)
 		serverzone.Set(next.TimeZone)
+		bundle.SetDefault(next.DefaultLanguage)
 		bus.SettingsChanged(events.SettingsConfig)
 		return nil
 	})

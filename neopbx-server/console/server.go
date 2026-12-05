@@ -12,6 +12,7 @@ import (
 
 	"github.com/neodeskapp/neopbx/neopbx-server/certs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/brandmail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/csrf"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/housekeeping"
@@ -19,6 +20,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/limits"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
@@ -52,6 +54,10 @@ type Options struct {
 
 	// Now is the clock of sign-in and sessions; nil is time.Now.
 	Now func() time.Time
+
+	// MailTransport sends the mails; nil is SMTP, or the sink when
+	// NEOPBX_MAIL_SINK_DIR is set. Tests set their own.
+	MailTransport mail.Transport
 
 	// The seams where the sign-in part plugs in. When all are nil and the
 	// server has a store, console/authn fills them; a test may set its own.
@@ -161,10 +167,19 @@ func New(o Options) (*Server, error) {
 		API:      cfg.RateLimitAPI, Read: cfg.RateLimitRead, Write: cfg.RateLimitWrite, Login: cfg.RateLimitLogin,
 	})
 	var house *housekeeping.Service
+	var mailer *mail.Service
 	if o.Store != nil {
 		house = housekeeping.New(o.Store)
 		if auth != nil {
 			auth.Housekeeping(house)
+			tr := o.MailTransport
+			if tr == nil && cfg.MailSinkDir != "" {
+				tr = &mail.Sink{Dir: cfg.MailSinkDir}
+			}
+			mailer = mail.New(mail.Options{Store: o.Store, Sealer: auth.Sealer(), Transport: tr,
+				Inline: []mail.Inline{brandmail.Logo()}, Now: o.Now})
+			mailer.Housekeeping(house)
+			o.Jobs.Add("mail", mailer.Run)
 		}
 		house.Register(o.Jobs)
 	}
@@ -182,6 +197,7 @@ func New(o Options) (*Server, error) {
 		Jobs:         o.Jobs,
 		Housekeeping: house,
 		Metrics:      o.Metrics,
+		Mail:         mailer,
 		PBX:          o.PBX,
 		Certs:        o.Certs,
 		Version:      o.Version,

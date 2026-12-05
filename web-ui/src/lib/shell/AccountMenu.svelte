@@ -1,7 +1,7 @@
 <!--
   Account menu: the signed-in person with picture or initials, their role
   and their status dot, then My status (online, away, busy), Your account
-  (/account), Preferences (the theme of this browser as a choice,
+  (/account), Preferences (the account's theme as a choice, saved on the account,
   Language, which opens the language list, Accessibility, which opens its
   panel) and Sign out.
 
@@ -12,7 +12,8 @@
 	import { i18n } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import { session } from '#lib/state/session.svelte.ts';
-	import { setTheme, theme, type ThemeChoice } from '#lib/state/theme.svelte.ts';
+	import { theme, type ThemeChoice } from '#lib/state/theme.svelte.ts';
+	import { chooseTheme } from './theme-choice.ts';
 	import { myPresence, setPresence, PRESENCE_VALUES } from '#lib/state/presence.svelte.ts';
 	import Avatar from '#lib/ui/Avatar.svelte';
 	import LangFlag from '#lib/ui/LangFlag.svelte';
@@ -50,7 +51,8 @@
 	const THEMES: { value: ThemeChoice; key: string }[] = [
 		{ value: 'default', key: 'theme.console_default' },
 		{ value: 'light', key: 'theme.light' },
-		{ value: 'dark', key: 'theme.dark' }
+		{ value: 'dark', key: 'theme.dark' },
+		{ value: 'system', key: 'theme.system' }
 	];
 
 	function toggle() {
@@ -125,7 +127,7 @@
 		<div role="group" aria-labelledby={`${uid}-theme`}>
 			<div class="menu-label" id={`${uid}-theme`}>{t('theme.title')}</div>
 			{#each THEMES as th (th.value)}
-				<MenuItem type="radio" checked={theme.choice === th.value} onselect={() => setTheme(th.value)}
+				<MenuItem type="radio" checked={theme.choice === th.value} onselect={() => void chooseTheme(th.value)}
 					>{t(th.key)}</MenuItem
 				>
 			{/each}

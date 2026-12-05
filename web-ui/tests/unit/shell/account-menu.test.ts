@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render, screen, cleanup } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -22,6 +24,7 @@ const person = (over: Partial<User> = {}): User => ({
 	time_zone: '',
 	formats: '',
 	clock: '',
+	theme: '',
 	...over
 });
 
@@ -42,20 +45,45 @@ test('Your account opens the account page', async () => {
 	expect(screen.getByRole('menuitem', { name: 'account.title' }).getAttribute('href')).toBe('/app/account');
 });
 
-test('Preferences: the theme of this browser as a choice, Language and Accessibility', async () => {
+test("Preferences: the account's theme as a choice, saved on the account, Language and Accessibility", async () => {
 	session.user = person({ username: 'demo_ui_admin', display_name: '' });
+	const sent: unknown[] = [];
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(async (_url: string, init: RequestInit) => {
+			sent.push(JSON.parse(String(init.body)));
+			return new Response(JSON.stringify({ success: false, error: 'nope' }), { status: 500 });
+		})
+	);
 	const { theme } = await import('../../../src/lib/state/theme.svelte.ts');
 	const { a11y } = await import('../../../src/lib/shell/a11y.svelte.ts');
 	const AccountMenu = (await import('../../../src/lib/shell/AccountMenu.svelte')).default;
 	render(AccountMenu);
 	const button = screen.getByRole('button', { name: /demo_ui_admin/ });
 	await userEvent.click(button);
-	for (const name of ['theme.console_default', 'theme.light', 'theme.dark'])
+	for (const name of ['theme.console_default', 'theme.light', 'theme.dark', 'theme.system'])
 		expect(screen.getByRole('menuitemradio', { name })).toBeInTheDocument();
+	// A refused save puts the old choice back
+	await userEvent.click(screen.getByRole('menuitemradio', { name: 'theme.dark' }));
+	await vi.waitFor(() => expect(sent).toEqual([{ theme: 'dark' }]));
+	await vi.waitFor(() => expect(theme.choice).toBe('default'));
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(async (_url: string, init: RequestInit) => {
+			sent.push(JSON.parse(String(init.body)));
+			return new Response(readFileSync(resolve(__dirname, '../../fixtures/accounts/me.json'), 'utf8'), {
+				status: 200,
+				headers: { 'Content-Type': 'application/json' }
+			});
+		})
+	);
+	await userEvent.click(button);
 	await userEvent.click(screen.getByRole('menuitemradio', { name: 'theme.dark' }));
 	expect(theme.choice).toBe('dark');
+	expect(sent.at(-1)).toEqual({ theme: 'dark' });
 	await userEvent.click(button);
 	expect(screen.getByRole('menuitemradio', { name: 'theme.dark' })).toHaveAttribute('aria-checked', 'true');
+	vi.unstubAllGlobals();
 	expect(screen.getByRole('menuitem', { name: /^settings\.language/ })).toHaveAttribute(
 		'aria-haspopup',
 		'menu'

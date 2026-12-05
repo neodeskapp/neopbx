@@ -113,14 +113,15 @@ test('blocked storage: the defaults, no error', () => {
 	spy.mockRestore();
 });
 
-test("the theme this browser chose wins over the server's mode, with its palette", () => {
+test('the theme the server resolved is applied, and a key this browser kept from before is not', () => {
 	stubSystem({});
-	localStorage.setItem(PREF.theme, 'dark');
+	localStorage.setItem('neopbx_theme_choice', 'dark');
 	run();
+	expect(root.dataset.theme).toBe('light');
+	expect(root.getAttribute('data-theme-mode')).toBe('light');
+	run({ ...boot, theme_mode: 'dark' });
 	expect(root.dataset.theme).toBe('dark');
-	expect(root.getAttribute('data-theme-mode')).toBe('dark');
-	expect(root.getAttribute('data-theme-default')).toBe('light');
-	expect(root.style.getPropertyValue('--accent-blue')).toBe('#58a6ff');
+	expect(root.style.colorScheme).toBe('dark');
 });
 
 test('system mode follows the system colour scheme', () => {

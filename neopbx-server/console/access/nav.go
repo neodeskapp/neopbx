@@ -122,6 +122,7 @@ var navigation = []navSection{
 	}},
 	{"system", "settings", []navPage{
 		{page: "settings", href: "/settings", icon: "settings", core: true, permission: "server.config", panel: "settings"},
+		{page: "phone-system", href: "/phone-system", icon: "dns", core: true, permission: "server.config", panel: "settings"},
 		{page: "integrations", href: "/integrations", icon: "hub", permission: "integration.view", panel: "integrations"},
 		{page: "tokens", href: "/tokens", icon: "key", permission: "token.create", panel: "tokens"},
 		{page: "audit", href: "/audit", icon: "policy", group: "logs", permission: "audit.view", panel: "audit"},

@@ -1,0 +1,36 @@
+{
+	"success": true,
+	"data": {
+		"enabled": true,
+		"link": {
+			"connected": true,
+			"since": "2026-12-05T12:35:58.267Z",
+			"reconnects": 0,
+			"error": null
+		},
+		"asterisk": {
+			"version": "24.0.0",
+			"started_at": "2026-12-05T12:35:51.810Z",
+			"reloaded_at": "2026-12-05T12:35:51.810Z",
+			"uptime_seconds": 20
+		},
+		"config": {
+			"folder": "/etc/asterisk",
+			"revision": "8e9ababc1842085b",
+			"applied_at": "2026-12-05T12:35:42.889Z",
+			"matches_disk": true,
+			"drift": [],
+			"last_error": null,
+			"reload_pending": []
+		},
+		"restart": {
+			"needed": false,
+			"files": [],
+			"since": null,
+			"scheduled": null,
+			"scheduled_at": null
+		},
+		"registered_devices": 0,
+		"active_calls": 0
+	}
+}

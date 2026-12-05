@@ -22,6 +22,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/lifecycle"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/passwordlinks"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/securitymail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/session"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
@@ -44,8 +45,12 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Post("/api/auth/logout-everywhere", h.logoutEverywhere, d.RequireAuth, a.SessionOnly)
 	d.Router.Get("/api/auth/verify", h.verify, d.RequireAuth)
 	d.Router.Post("/api/auth/step-up", h.stepUp, d.RequireAuth, a.SessionOnly, second)
+	d.Router.Post("/api/auth/step-up/passkey", h.stepUpPasskeyOptions, d.RequireAuth, a.SessionOnly)
+	d.Router.Post("/api/auth/passkey/options", h.passkeyOptions, login)
+	d.Router.Post("/api/auth/passkey", h.passkeySignIn, login)
 	d.Router.Get("/api/auth/password-links/{token}", h.peekLink, login)
 	d.Router.Post("/api/auth/password-links/{token}", h.useLink, login)
+	d.Router.Post("/api/auth/password-reset", h.requestReset, login)
 	d.Router.Post("/api/impersonation/start", h.startImpersonation, d.RequirePermission("account.impersonate"), a.RequireStepUp)
 	d.Router.Post("/api/impersonation/extend", h.extendImpersonation, d.RequireAuth)
 	d.Router.Post("/api/impersonation/stop", h.stopImpersonation, d.RequireAuth)
@@ -60,6 +65,12 @@ type setupState struct {
 	SignedIn  bool   `json:"signed_in"`
 	MustEnrol bool   `json:"must_enrol"`
 	CSRFToken string `json:"csrf_token"`
+	// PasswordReset says the sign-in page may offer "Forgot password":
+	// the server can send mail and has a console address.
+	PasswordReset bool `json:"password_reset"`
+	// PasskeySignIn says the sign-in page may offer a sign-in with a
+	// passkey: the setting is on and passkeys work at this address.
+	PasskeySignIn bool `json:"passkey_sign_in"`
 }
 
 // setupNeeded reports whether the first-run setup may still run.
@@ -83,7 +94,19 @@ func (h *handlers) setupState(w http.ResponseWriter, r *http.Request) {
 	}
 	p := authn.From(r)
 	mustEnrol := p != nil && p.Session != nil && p.Session.MustEnrol && p.Impersonator == nil && p.Account.SecondFactor == ""
-	kit.OK(w, r, setupState{Needed: needed, SignedIn: p != nil, MustEnrol: mustEnrol, CSRFToken: kit.CSRFToken(r)})
+	reset := false
+	if base, err := h.resetBase(r); err == nil && base != "" && h.d.Mail != nil {
+		if _, ready, err := h.d.Mail.Ready(r.Context(), nil); err == nil {
+			reset = ready
+		}
+	}
+	passkey := false
+	if set, err := h.a.Settings(r.Context()); err == nil && set.PasskeySignIn {
+		_, err := routeutil.PasskeyRP(r, set.PublicURL)
+		passkey = err == nil
+	}
+	kit.OK(w, r, setupState{Needed: needed, SignedIn: p != nil, MustEnrol: mustEnrol, CSRFToken: kit.CSRFToken(r),
+		PasswordReset: reset, PasskeySignIn: passkey})
 }
 
 var errSetupDone = errors.New("setup done")
@@ -281,6 +304,12 @@ func signInError(w http.ResponseWriter, r *http.Request, err error) {
 		routeutil.Fail(w, r, http.StatusUnauthorized, "api_errors.challenge_ended", "challenge_ended")
 	case errors.Is(err, authn.ErrCode):
 		routeutil.Fail(w, r, http.StatusUnauthorized, "api_errors.code_invalid", "code_invalid")
+	case errors.Is(err, authn.ErrNoAccount):
+		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.no_account", "no_account")
+	case errors.Is(err, authn.ErrCollision):
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.account_signs_in_otherwise", "account_signs_in_otherwise")
+	case errors.Is(err, authn.ErrDirectoryDown):
+		routeutil.Fail(w, r, http.StatusServiceUnavailable, "api_errors.directory_unavailable", "directory_unavailable")
 	default:
 		routeutil.Internal(w, r, "sign-in", err)
 	}
@@ -305,8 +334,14 @@ func (h *handlers) login(w http.ResponseWriter, r *http.Request) {
 			reason = "locked"
 		case errors.Is(err, authn.ErrDisabled):
 			reason = "disabled"
+		case errors.Is(err, authn.ErrNoAccount):
+			reason = "no_account"
+		case errors.Is(err, authn.ErrCollision):
+			reason = "account_signs_in_otherwise"
+		case errors.Is(err, authn.ErrDirectoryDown):
+			reason = "directory_unavailable"
 		}
-		if errors.Is(err, authn.ErrCredentials) || errors.Is(err, authn.ErrDisabled) || locked != nil {
+		if reason != "invalid_credentials" || errors.Is(err, authn.ErrCredentials) {
 			_ = auditlog.Write(ctx, h.d.Store, auditlog.Actor{Via: auditlog.ViaSession, IP: kit.ClientIP(r)}, auditlog.Entry{
 				Action: "auth.sign_in_failed", TargetType: "account", Details: map[string]any{"username": authn.NormalizeUsername(in.Username), "reason": reason}})
 		}
@@ -317,11 +352,12 @@ func (h *handlers) login(w http.ResponseWriter, r *http.Request) {
 		kit.OK(w, r, loginResult{SecondFactorRequired: true, Challenge: out.Challenge, Methods: append(out.Methods, "recovery_code")})
 		return
 	}
-	h.finish(w, r, out.Account, in.Remember, out.MustEnrol)
+	h.finish(w, r, out.Account, in.Remember, out.MustEnrol, "password")
 }
 
-// finish starts the session of a sign-in and answers it.
-func (h *handlers) finish(w http.ResponseWriter, r *http.Request, a authn.Account, remember, mustEnrol bool) {
+// finish starts the session of a sign-in and answers it. method is how
+// the person signed in ("password", "totp", "recovery_code", "passkey").
+func (h *handlers) finish(w http.ResponseWriter, r *http.Request, a authn.Account, remember, mustEnrol bool, method string) {
 	ctx := r.Context()
 	sess, err := h.a.StartSession(w, r, a, remember, mustEnrol)
 	if err != nil {
@@ -330,7 +366,8 @@ func (h *handlers) finish(w http.ResponseWriter, r *http.Request, a authn.Accoun
 	}
 	_ = auditlog.Write(ctx, h.d.Store, auditlog.Actor{ID: a.ID, Name: a.Username, Via: auditlog.ViaSession, IP: kit.ClientIP(r)},
 		auditlog.Entry{Action: "auth.signed_in", TargetType: "session", TargetID: routeutil.IDText(sess.ID),
-			Details: map[string]any{"remember": remember, "second_factor": a.SecondFactor != ""}})
+			Details: map[string]any{"remember": remember, "second_factor": a.SecondFactor != "", "method": method}})
+	securitymail.New(h.d).NoteBrowser(ctx, w, r, h.d.Store, a, a.LastSignInAt.IsZero(), kit.Secure(r), kit.ClientIP(r), h.baseURL(r), h.a.Now())
 	kit.OK(w, r, loginResult{Methods: []string{}, MustEnrol: mustEnrol,
 		User: &SignedInUser{ID: routeutil.IDText(a.ID), Username: a.Username, DisplayName: a.DisplayName()}})
 }
@@ -348,13 +385,22 @@ func (h *handlers) secondFactor(w http.ResponseWriter, r *http.Request) {
 		signInError(w, r, err)
 		return
 	}
-	h.finish(w, r, a, remember, false)
+	h.finish(w, r, a, remember, false, "second_factor")
+}
+
+// signedOut is the answer of a sign-out: the provider's sign-out address
+// when the session came through a provider that signs out there too, so
+// the browser goes there next.
+type signedOut struct {
+	ProviderSignOutURL string `json:"provider_sign_out_url"`
 }
 
 func (h *handlers) logout(w http.ResponseWriter, r *http.Request) {
 	p := authn.From(r)
+	out := signedOut{}
 	if p != nil && p.Session != nil {
 		ctx := r.Context()
+		out.ProviderSignOutURL = h.a.ProviderSignOut(r, p.Session.ID)
 		if err := h.a.Sessions().Delete(ctx, p.Session.ID); err != nil {
 			routeutil.Internal(w, r, "end the session", err)
 			return
@@ -362,7 +408,7 @@ func (h *handlers) logout(w http.ResponseWriter, r *http.Request) {
 		_ = auditlog.Write(ctx, h.d.Store, authn.Actor(r), auditlog.Entry{Action: "auth.signed_out", TargetType: "session", TargetID: routeutil.IDText(p.Session.ID)})
 	}
 	session.ClearCookie(w, kit.Secure(r))
-	kit.OK(w, r, nil)
+	kit.OK(w, r, out)
 }
 
 func (h *handlers) logoutEverywhere(w http.ResponseWriter, r *http.Request) {
@@ -436,54 +482,80 @@ func (h *handlers) verify(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// stepUp proves the person again for a sensitive action: the password
+// and, when the account has a second factor, a code of it or a passkey.
+// A passkey whose authenticator verified the person proves both alone.
 func (h *handlers) stepUp(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Password string `json:"password"`
-		Code     string `json:"code"`
+		Password string        `json:"password"`
+		Code     string        `json:"code"`
+		Passkey  *passkeyProof `json:"passkey"`
 	}
 	if !kit.Bind(w, r, &in) {
 		return
 	}
 	p := authn.From(r)
 	ctx := r.Context()
-	a, err := h.a.CheckPassword(ctx, p.Account.Username, in.Password, kit.ClientIP(r))
-	var locked *authn.LockedError
-	if errors.As(err, &locked) {
-		signInError(w, r, err)
-		return
-	}
-	if err != nil {
-		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_failed", "step_up_failed")
-		return
-	}
-	if a.SecondFactor != "" {
-		ok, err := h.a.VerifySecondFactor(ctx, a, in.Code)
+	byPasskey, verified := false, false
+	if in.Passkey != nil {
+		ok, uv, err := h.checkStepUpPasskey(r, p, *in.Passkey)
 		if err != nil {
-			routeutil.Internal(w, r, "second factor", err)
+			routeutil.Internal(w, r, "passkey", err)
 			return
 		}
 		if !ok {
+			h.a.RecordFailure(ctx, p.Account.Username, kit.ClientIP(r))
 			routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_failed", "step_up_failed")
 			return
+		}
+		byPasskey, verified = true, uv
+	}
+	if !verified {
+		a, err := h.a.CheckPassword(ctx, p.Account.Username, in.Password, kit.ClientIP(r))
+		var locked *authn.LockedError
+		if errors.As(err, &locked) {
+			signInError(w, r, err)
+			return
+		}
+		if err != nil {
+			routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_failed", "step_up_failed")
+			return
+		}
+		if a.SecondFactor != "" && !byPasskey {
+			ok, err := h.a.VerifySecondFactor(ctx, a, in.Code)
+			if err != nil {
+				routeutil.Internal(w, r, "second factor", err)
+				return
+			}
+			if !ok {
+				routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_failed", "step_up_failed")
+				return
+			}
 		}
 	}
 	if err := h.a.Sessions().SetStepUp(ctx, p.Session.ID); err != nil {
 		routeutil.Internal(w, r, "step-up", err)
 		return
 	}
-	_ = auditlog.Write(ctx, h.d.Store, authn.Actor(r), auditlog.Entry{Action: "auth.stepped_up", TargetType: "session", TargetID: routeutil.IDText(p.Session.ID)})
+	method := "password"
+	if byPasskey {
+		method = "passkey"
+	}
+	_ = auditlog.Write(ctx, h.d.Store, authn.Actor(r), auditlog.Entry{Action: "auth.stepped_up", TargetType: "session", TargetID: routeutil.IDText(p.Session.ID),
+		Details: map[string]any{"method": method}})
 	kit.OK(w, r, struct {
 		Until httpx.Time `json:"step_up_until"`
 	}{httpx.TimeOf(h.a.Now().Add(authn.StepUpWindow))})
 }
 
 type linkInfo struct {
-	Username    string `json:"username"`
-	DisplayName string `json:"display_name"`
+	Username    string     `json:"username"`
+	DisplayName string     `json:"display_name"`
+	ExpiresAt   httpx.Time `json:"expires_at"`
 }
 
 func (h *handlers) peekLink(w http.ResponseWriter, r *http.Request) {
-	id, err := passwordlinks.Peek(r.Context(), h.d.Store, r.PathValue("token"), h.a.Now())
+	id, end, err := passwordlinks.PeekEnd(r.Context(), h.d.Store, r.PathValue("token"), h.a.Now())
 	if errors.Is(err, passwordlinks.ErrInvalid) {
 		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.link_invalid", "link_invalid")
 		return
@@ -497,7 +569,7 @@ func (h *handlers) peekLink(w http.ResponseWriter, r *http.Request) {
 		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.link_invalid", "link_invalid")
 		return
 	}
-	kit.OK(w, r, linkInfo{Username: a.Username, DisplayName: a.DisplayName()})
+	kit.OK(w, r, linkInfo{Username: a.Username, DisplayName: a.DisplayName(), ExpiresAt: httpx.TimeOf(end)})
 }
 
 func (h *handlers) useLink(w http.ResponseWriter, r *http.Request) {
@@ -515,6 +587,7 @@ func (h *handlers) useLink(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	now := h.a.Now()
 	var a authn.Account
+	sender := securitymail.New(h.d)
 	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
 		id, err := passwordlinks.Use(ctx, tx, r.PathValue("token"), now)
 		if err != nil {
@@ -533,6 +606,12 @@ func (h *handlers) useLink(w http.ResponseWriter, r *http.Request) {
 		if err := lifecycle.EndAccess(ctx, tx, id); err != nil {
 			return err
 		}
+		if a.PasswordHash != "" {
+			if _, err := sender.Queue(ctx, tx, securitymail.Notice{Kind: securitymail.KindPasswordChanged, Account: a,
+				Method: securitymail.PasswordByLink, BaseURL: h.baseURL(r), At: now}); err != nil {
+				return err
+			}
+		}
 		return auditlog.Write(ctx, tx, auditlog.Actor{ID: id, Name: a.Username, Via: auditlog.ViaSession, IP: kit.ClientIP(r)},
 			auditlog.Entry{Action: "account.password_set_by_link", TargetType: "account", TargetID: routeutil.IDText(id)})
 	})
@@ -544,6 +623,7 @@ func (h *handlers) useLink(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "use the link", err)
 		return
 	}
+	sender.Wake()
 	_ = h.a.ClearLockout(ctx, a.Username)
 	kit.OK(w, r, nil)
 }

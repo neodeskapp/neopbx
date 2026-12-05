@@ -153,7 +153,8 @@ const user = (id: string, username: string) =>
 		accessibility: null,
 		time_zone: '',
 		formats: '',
-		clock: ''
+		clock: '',
+		theme: ''
 	}) as const;
 
 describe('SearchDialog', () => {

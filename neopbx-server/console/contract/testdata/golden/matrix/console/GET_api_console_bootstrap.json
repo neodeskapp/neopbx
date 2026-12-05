@@ -287,6 +287,10 @@
          "section": "settings"
         },
         {
+         "prefix": "/phone-system",
+         "section": "settings"
+        },
+        {
          "prefix": "/integrations",
          "section": "integrations"
         },
@@ -345,10 +349,12 @@
        "footer_text": "",
        "logo_dark_url": "",
        "logo_url": "",
-       "revision": "1",
+       "revision": "607272f03a97",
        "theme_mode": "system"
       },
       "csrf_token": "<token>",
+      "default_clock": "",
+      "default_formats": "de-DE",
       "formats_locales": [
        "ar-SA",
        "cs-CZ",
@@ -573,7 +579,7 @@
        ],
        "code": "en",
        "dir": "ltr",
-       "strings_url": "/api/console/strings/en?v=67083c1d3e8997a5"
+       "strings_url": "/api/console/strings/en?v=c0258bbc1bf5043b"
       },
       "nav": [
        {
@@ -744,7 +750,8 @@
        "phonebook.view",
        "presence.view"
       ],
-      "server_time_zone": "UTC",
+      "server_name": "Fernhill IT head office",
+      "server_time_zone": "Europe/Berlin",
       "session_policy": {
        "idle_timeout_ms": 1800000,
        "max_age_ms": 43200000,
@@ -760,6 +767,7 @@
        "preferred_language": null,
        "role": "user",
        "role_label": "User",
+       "theme": "",
        "time_zone": "",
        "username": "e2e_user"
       }
@@ -1020,6 +1028,10 @@
          "section": "settings"
         },
         {
+         "prefix": "/phone-system",
+         "section": "settings"
+        },
+        {
          "prefix": "/integrations",
          "section": "integrations"
         },
@@ -1078,10 +1090,12 @@
        "footer_text": "",
        "logo_dark_url": "",
        "logo_url": "",
-       "revision": "1",
+       "revision": "607272f03a97",
        "theme_mode": "system"
       },
       "csrf_token": "<token>",
+      "default_clock": "",
+      "default_formats": "de-DE",
       "formats_locales": [
        "ar-SA",
        "cs-CZ",
@@ -1306,7 +1320,7 @@
        ],
        "code": "en",
        "dir": "ltr",
-       "strings_url": "/api/console/strings/en?v=67083c1d3e8997a5"
+       "strings_url": "/api/console/strings/en?v=c0258bbc1bf5043b"
       },
       "nav": [
        {
@@ -1561,7 +1575,8 @@
        "queue.view",
        "status.edit"
       ],
-      "server_time_zone": "UTC",
+      "server_name": "Fernhill IT head office",
+      "server_time_zone": "Europe/Berlin",
       "session_policy": {
        "idle_timeout_ms": 1800000,
        "max_age_ms": 43200000,
@@ -1577,6 +1592,7 @@
        "preferred_language": null,
        "role": "receptionist",
        "role_label": "Receptionist",
+       "theme": "",
        "time_zone": "",
        "username": "e2e_receptionist"
       }
@@ -1837,6 +1853,10 @@
          "section": "settings"
         },
         {
+         "prefix": "/phone-system",
+         "section": "settings"
+        },
+        {
          "prefix": "/integrations",
          "section": "integrations"
         },
@@ -1895,10 +1915,12 @@
        "footer_text": "",
        "logo_dark_url": "",
        "logo_url": "",
-       "revision": "1",
+       "revision": "607272f03a97",
        "theme_mode": "system"
       },
       "csrf_token": "<token>",
+      "default_clock": "",
+      "default_formats": "de-DE",
       "formats_locales": [
        "ar-SA",
        "cs-CZ",
@@ -2123,7 +2145,7 @@
        ],
        "code": "en",
        "dir": "ltr",
-       "strings_url": "/api/console/strings/en?v=67083c1d3e8997a5"
+       "strings_url": "/api/console/strings/en?v=c0258bbc1bf5043b"
       },
       "nav": [
        {
@@ -2544,7 +2566,8 @@
        "token.create",
        "trunk.view"
       ],
-      "server_time_zone": "UTC",
+      "server_name": "Fernhill IT head office",
+      "server_time_zone": "Europe/Berlin",
       "session_policy": {
        "idle_timeout_ms": 1800000,
        "max_age_ms": 43200000,
@@ -2560,6 +2583,7 @@
        "preferred_language": null,
        "role": "group_admin",
        "role_label": "Group admin",
+       "theme": "",
        "time_zone": "",
        "username": "e2e_group_admin"
       }
@@ -2820,6 +2844,10 @@
          "section": "settings"
         },
         {
+         "prefix": "/phone-system",
+         "section": "settings"
+        },
+        {
          "prefix": "/integrations",
          "section": "integrations"
         },
@@ -2878,10 +2906,12 @@
        "footer_text": "",
        "logo_dark_url": "",
        "logo_url": "",
-       "revision": "1",
+       "revision": "607272f03a97",
        "theme_mode": "system"
       },
       "csrf_token": "<token>",
+      "default_clock": "",
+      "default_formats": "de-DE",
       "formats_locales": [
        "ar-SA",
        "cs-CZ",
@@ -3106,7 +3136,7 @@
        ],
        "code": "en",
        "dir": "ltr",
-       "strings_url": "/api/console/strings/en?v=67083c1d3e8997a5"
+       "strings_url": "/api/console/strings/en?v=c0258bbc1bf5043b"
       },
       "nav": [
        {
@@ -3559,7 +3589,8 @@
        "voicemail.edit",
        "voicemail.view"
       ],
-      "server_time_zone": "UTC",
+      "server_name": "Fernhill IT head office",
+      "server_time_zone": "Europe/Berlin",
       "session_policy": {
        "idle_timeout_ms": 1800000,
        "max_age_ms": 43200000,
@@ -3575,6 +3606,7 @@
        "preferred_language": null,
        "role": "manager",
        "role_label": "Manager",
+       "theme": "",
        "time_zone": "",
        "username": "e2e_manager"
       }
@@ -3835,6 +3867,10 @@
          "section": "settings"
         },
         {
+         "prefix": "/phone-system",
+         "section": "settings"
+        },
+        {
          "prefix": "/integrations",
          "section": "integrations"
         },
@@ -3893,10 +3929,12 @@
        "footer_text": "",
        "logo_dark_url": "",
        "logo_url": "",
-       "revision": "1",
+       "revision": "607272f03a97",
        "theme_mode": "system"
       },
       "csrf_token": "<token>",
+      "default_clock": "",
+      "default_formats": "de-DE",
       "formats_locales": [
        "ar-SA",
        "cs-CZ",
@@ -4121,7 +4159,7 @@
        ],
        "code": "en",
        "dir": "ltr",
-       "strings_url": "/api/console/strings/en?v=67083c1d3e8997a5"
+       "strings_url": "/api/console/strings/en?v=c0258bbc1bf5043b"
       },
       "nav": [
        {
@@ -4422,6 +4460,17 @@
          },
          {
           "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/phone-system",
+          "icon": "dns",
+          "keywords": "",
+          "page": "phone-system",
+          "text": "Asterisk"
+         },
+         {
+          "bottom": false,
           "core": false,
           "external": false,
           "group": "",
@@ -4607,7 +4656,8 @@
        "voicemail.edit",
        "voicemail.view"
       ],
-      "server_time_zone": "UTC",
+      "server_name": "Fernhill IT head office",
+      "server_time_zone": "Europe/Berlin",
       "session_policy": {
        "idle_timeout_ms": 1800000,
        "max_age_ms": 43200000,
@@ -4623,6 +4673,7 @@
        "preferred_language": null,
        "role": "system_admin",
        "role_label": "System admin",
+       "theme": "",
        "time_zone": "",
        "username": "e2e_system_admin"
       }
@@ -4666,10 +4717,12 @@
        "footer_text": "",
        "logo_dark_url": "",
        "logo_url": "",
-       "revision": "1",
+       "revision": "607272f03a97",
        "theme_mode": "system"
       },
       "csrf_token": "<token>",
+      "default_clock": "",
+      "default_formats": "de-DE",
       "formats_locales": [
        "ar-SA",
        "cs-CZ",
@@ -4894,7 +4947,7 @@
        ],
        "code": "en",
        "dir": "ltr",
-       "strings_url": "/api/console/strings/en?v=67083c1d3e8997a5"
+       "strings_url": "/api/console/strings/en?v=c0258bbc1bf5043b"
       },
       "nav": [
        {
@@ -5217,6 +5270,17 @@
          },
          {
           "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/phone-system",
+          "icon": "dns",
+          "keywords": "",
+          "page": "phone-system",
+          "text": "Asterisk"
+         },
+         {
+          "bottom": false,
           "core": false,
           "external": false,
           "group": "",
@@ -5407,7 +5471,8 @@
        "voicemail.edit",
        "voicemail.view"
       ],
-      "server_time_zone": "UTC",
+      "server_name": "Fernhill IT head office",
+      "server_time_zone": "Europe/Berlin",
       "session_policy": {
        "idle_timeout_ms": 1800000,
        "max_age_ms": 43200000,
@@ -5423,6 +5488,7 @@
        "preferred_language": null,
        "role": "owner",
        "role_label": "Owner",
+       "theme": "",
        "time_zone": "",
        "username": "e2e_owner"
       }

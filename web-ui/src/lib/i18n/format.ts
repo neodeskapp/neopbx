@@ -104,14 +104,15 @@ let resolved = { key: '', locale: 'en-GB' };
 export function formatLocale(): string {
 	const languages = browserLanguages();
 	void formatPrefs.browserLanguages;
-	const key = `${formatPrefs.formats}|${i18n.lang}|${languages.join(',')}`;
-	if (key !== resolved.key)
-		resolved = { key, locale: resolveFormats(formatPrefs.formats, languages, i18n.lang) };
+	// Automatic takes the server's default formats first (Settings › General)
+	const formats = formatPrefs.formats === 'auto' ? formatPrefs.serverFormats || 'auto' : formatPrefs.formats;
+	const key = `${formats}|${i18n.lang}|${languages.join(',')}`;
+	if (key !== resolved.key) resolved = { key, locale: resolveFormats(formats, languages, i18n.lang) };
 	return resolved.locale;
 }
 
 function hourCycle(): 'h12' | 'h23' | undefined {
-	const clock = formatPrefs.clock;
+	const clock = formatPrefs.clock === 'auto' ? formatPrefs.serverClock : formatPrefs.clock;
 	return clock === '12h' ? 'h12' : clock === '24h' ? 'h23' : undefined;
 }
 

@@ -16,40 +16,50 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
 
-// The identity sources of an account. Only local accounts sign in with a
-// password here; LDAP and OIDC add theirs.
+// The identity sources of an account. Local accounts sign in with the
+// password stored here, directory accounts with their password at the
+// directory (LDAP), provider accounts through an OpenID Connect provider
+// (console/identity).
 const (
 	SourceLocal = "local"
+	SourceLDAP  = "ldap"
+	SourceOIDC  = "oidc"
 )
 
 // Account is a row of the accounts table.
 type Account struct {
-	ID                int64
-	Username          string
-	Email             string
-	FirstName         string
-	LastName          string
-	Language          string
-	TimeZone          string
-	Formats           string
-	Clock             string
-	Status            string
-	IdentitySource    string
-	ExternalID        string
-	SystemRole        string
-	PasswordHash      string
-	PasswordChangedAt httpx.Time
-	SecondFactor      string
-	TOTPSecret        string
-	TOTPPending       string
-	TOTPLastStep      int64
-	RecoveryCodes     string
-	Accessibility     string
-	LastSignInAt      httpx.Time
-	LastSignInIP      string
-	DisabledAt        httpx.Time
-	CreatedAt         httpx.Time
-	UpdatedAt         httpx.Time
+	ID             int64
+	Username       string
+	Email          string
+	FirstName      string
+	LastName       string
+	Language       string
+	TimeZone       string
+	Formats        string
+	Clock          string
+	Status         string
+	IdentitySource string
+	ExternalID     string
+	// IdentityProviderID is the OpenID Connect provider of an oidc
+	// account, 0 for none.
+	IdentityProviderID int64
+	SystemRole         string
+	PasswordHash       string
+	PasswordChangedAt  httpx.Time
+	SecondFactor       string
+	TOTPSecret         string
+	TOTPPending        string
+	TOTPLastStep       int64
+	RecoveryCodes      string
+	Accessibility      string
+	// Theme is the account's own theme: "" follows the console's default,
+	// else light, dark or system.
+	Theme        string
+	LastSignInAt httpx.Time
+	LastSignInIP string
+	DisabledAt   httpx.Time
+	CreatedAt    httpx.Time
+	UpdatedAt    httpx.Time
 }
 
 // DisplayName is the first and last name, else the username.
@@ -62,15 +72,17 @@ func (a Account) DisplayName() string {
 
 const accountColumns = `id, username, email, first_name, last_name, language, time_zone, formats, clock, status,
 	identity_source, external_id, system_role, password_hash, password_changed_at, second_factor, totp_secret,
-	totp_pending_secret, totp_last_step, recovery_codes, accessibility, last_sign_in_at, last_sign_in_ip,
-	disabled_at, created_at, updated_at`
+	totp_pending_secret, totp_last_step, recovery_codes, accessibility, theme, last_sign_in_at, last_sign_in_ip,
+	disabled_at, created_at, updated_at, identity_provider_id`
 
 func scanAccount(s interface{ Scan(...any) error }) (Account, error) {
 	var a Account
+	var provider sql.NullInt64
 	err := s.Scan(&a.ID, &a.Username, &a.Email, &a.FirstName, &a.LastName, &a.Language, &a.TimeZone, &a.Formats,
 		&a.Clock, &a.Status, &a.IdentitySource, &a.ExternalID, &a.SystemRole, &a.PasswordHash, &a.PasswordChangedAt,
-		&a.SecondFactor, &a.TOTPSecret, &a.TOTPPending, &a.TOTPLastStep, &a.RecoveryCodes, &a.Accessibility,
-		&a.LastSignInAt, &a.LastSignInIP, &a.DisabledAt, &a.CreatedAt, &a.UpdatedAt)
+		&a.SecondFactor, &a.TOTPSecret, &a.TOTPPending, &a.TOTPLastStep, &a.RecoveryCodes, &a.Accessibility, &a.Theme,
+		&a.LastSignInAt, &a.LastSignInIP, &a.DisabledAt, &a.CreatedAt, &a.UpdatedAt, &provider)
+	a.IdentityProviderID = provider.Int64
 	return a, err
 }
 
@@ -170,6 +182,11 @@ type NewAccount struct {
 	// PasswordHash is the stored form of a password, "" for an account
 	// that sets its password through a link.
 	PasswordHash string
+	// IdentitySource is SourceLocal when empty. A directory or provider
+	// account has no password here.
+	IdentitySource     string
+	IdentityProviderID int64
+	ExternalID         string
 }
 
 // CreateAccount adds an account and returns its id.
@@ -192,10 +209,19 @@ func CreateAccount(ctx context.Context, tx *store.Tx, n NewAccount, now time.Tim
 		changed = store.TimeValue(now)
 	}
 	t := store.TimeValue(now)
+	source := n.IdentitySource
+	if source == "" {
+		source = SourceLocal
+	}
+	var provider any
+	if n.IdentityProviderID > 0 {
+		provider = n.IdentityProviderID
+	}
 	return tx.Insert(ctx, `INSERT INTO accounts (username, email, first_name, last_name, language, time_zone, formats, clock,
-		system_role, password_hash, password_changed_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		system_role, password_hash, password_changed_at, identity_source, identity_provider_id, external_id, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		name, p.Email, strings.TrimSpace(p.FirstName), strings.TrimSpace(p.LastName), p.Language, p.TimeZone, p.Formats, p.Clock,
-		n.SystemRole, n.PasswordHash, changed, t, t)
+		n.SystemRole, n.PasswordHash, changed, source, provider, n.ExternalID, t, t)
 }
 
 // UpdateProfile saves the profile fields of an account.

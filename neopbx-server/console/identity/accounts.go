@@ -1,0 +1,369 @@
+package identity
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+// Person is someone a directory or a provider signed in, as the account
+// rules need them.
+type Person struct {
+	// Source is authn.SourceLDAP or authn.SourceOIDC.
+	Source string
+	// ProviderID is the OpenID Connect provider, 0 for the directory.
+	ProviderID int64
+	// ExternalID is the provider's sub or the directory entry's DN.
+	ExternalID string
+	// Username is the name the account gets, lower-cased.
+	Username      string
+	Email         string
+	EmailVerified bool
+	DisplayName   string
+	// Matches reports whether a group map entry names one of the person's
+	// groups.
+	Matches func(group string) bool
+}
+
+// Rules are what a source allows.
+type Rules struct {
+	// Create makes an account for a person without one.
+	Create bool
+	// LinkByEmail links a local account whose e-mail address is the
+	// person's verified address (providers only).
+	LinkByEmail bool
+	Mapping     Mapping
+}
+
+// Desired is the roles a person's groups give: department roles by
+// department and an optional system role.
+type Desired struct {
+	Departments map[int64]string
+	SystemRole  string
+}
+
+// rankOf is a role's rank, 0 for an unknown role.
+func rankOf(ctx context.Context, q store.Querier, role string) (int, bool, error) {
+	info, ok, err := access.FindRole(ctx, q, role)
+	if err != nil || !ok {
+		return 0, false, err
+	}
+	return info.Rank(), info.System(), nil
+}
+
+// Resolve applies a mapping to a person: for each department the highest
+// role of the rules that match (the first rule's of two on one rank), and
+// the highest system role. A person no rule matches gets the default
+// department and role. In multi-company mode only the department of the
+// highest role stays.
+func Resolve(ctx context.Context, q store.Querier, m Mapping, matches func(string) bool, multiCompany bool) (Desired, error) {
+	d := Desired{Departments: map[int64]string{}}
+	rank := map[int64]int{}
+	systemRank := 0
+	matched := false
+	for _, r := range m.Rules {
+		if matches == nil || !matches(r.Group) {
+			continue
+		}
+		n, system, err := rankOf(ctx, q, r.Role)
+		if err != nil {
+			return d, err
+		}
+		if n == 0 {
+			continue
+		}
+		matched = true
+		if system {
+			if n > systemRank {
+				d.SystemRole, systemRank = r.Role, n
+			}
+			continue
+		}
+		if n > rank[r.DepartmentID] {
+			d.Departments[r.DepartmentID], rank[r.DepartmentID] = r.Role, n
+		}
+	}
+	if !matched || len(d.Departments) == 0 && d.SystemRole == "" {
+		d.Departments = map[int64]string{m.DefaultDepartmentID: m.DefaultRole}
+		return d, nil
+	}
+	if len(d.Departments) == 0 {
+		d.Departments[m.DefaultDepartmentID] = m.DefaultRole
+	}
+	if multiCompany && len(d.Departments) > 1 {
+		var keep int64
+		best := -1
+		for _, r := range m.Rules {
+			if role, ok := d.Departments[r.DepartmentID]; ok && role == r.Role && rank[r.DepartmentID] > best {
+				keep, best = r.DepartmentID, rank[r.DepartmentID]
+			}
+		}
+		d.Departments = map[int64]string{keep: d.Departments[keep]}
+	}
+	return d, nil
+}
+
+// apply makes the account's memberships and system role the desired ones.
+// The owner role is never given or taken here. It reports whether
+// anything changed.
+func apply(ctx context.Context, tx *store.Tx, a authn.Account, d Desired) (bool, error) {
+	changed := false
+	rows, err := tx.Query(ctx, `SELECT department_id, role FROM memberships WHERE account_id = ?`, a.ID)
+	if err != nil {
+		return false, err
+	}
+	have := map[int64]string{}
+	for rows.Next() {
+		var id int64
+		var role string
+		if err := rows.Scan(&id, &role); err != nil {
+			rows.Close()
+			return false, err
+		}
+		have[id] = role
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return false, err
+	}
+	for id := range have {
+		if _, keep := d.Departments[id]; !keep {
+			if err := access.RemoveMembership(ctx, tx, a.ID, id); err != nil {
+				return false, err
+			}
+			changed = true
+		}
+	}
+	for id, role := range d.Departments {
+		if have[id] == role {
+			continue
+		}
+		if err := access.SetMembership(ctx, tx, a.ID, id, role); err != nil {
+			return false, err
+		}
+		changed = true
+	}
+	if a.SystemRole != auth.RoleOwner && a.SystemRole != d.SystemRole {
+		if _, err := tx.Exec(ctx, `UPDATE accounts SET system_role = ? WHERE id = ?`, d.SystemRole, a.ID); err != nil {
+			return false, err
+		}
+		changed = true
+	}
+	return changed, nil
+}
+
+// names splits a display name into first and last name at the last space.
+func names(display string) (string, string) {
+	display = strings.TrimSpace(display)
+	if utf8.RuneCountInString(display) > 200 {
+		display = string([]rune(display)[:200])
+	}
+	i := strings.LastIndex(display, " ")
+	if i <= 0 {
+		return cut(display), ""
+	}
+	return cut(display[:i]), cut(display[i+1:])
+}
+
+func cut(s string) string {
+	s = strings.TrimSpace(s)
+	if utf8.RuneCountInString(s) > 100 {
+		return string([]rune(s)[:100])
+	}
+	return s
+}
+
+// usableEmail is the address when it reads as one, else "".
+func usableEmail(s string) string {
+	s = strings.TrimSpace(s)
+	if s == "" || (authn.Profile{Email: s}).Check() != nil {
+		return ""
+	}
+	return s
+}
+
+// findExternal finds the account of a person by source, provider and
+// external id.
+func findExternal(ctx context.Context, q store.Querier, p Person) (authn.Account, bool, error) {
+	var id int64
+	var err error
+	if p.Source == authn.SourceOIDC {
+		err = q.QueryRow(ctx, `SELECT id FROM accounts WHERE identity_source = 'oidc' AND identity_provider_id = ? AND external_id = ?`,
+			p.ProviderID, p.ExternalID).Scan(&id)
+	} else {
+		err = q.QueryRow(ctx, `SELECT id FROM accounts WHERE identity_source = 'ldap' AND username = ?`, p.Username).Scan(&id)
+	}
+	if errors.Is(err, sql.ErrNoRows) {
+		return authn.Account{}, false, nil
+	}
+	if err != nil {
+		return authn.Account{}, false, err
+	}
+	return authn.GetAccount(ctx, q, id)
+}
+
+// Outcome says what Account did, for the audit entry of the sign-in.
+type Outcome struct {
+	Created, Linked, RolesChanged bool
+}
+
+// Account finds, links or makes the account of a person, under the
+// rules, inside tx:
+//
+//  1. The account of this source, provider and id (a directory account by
+//     its name) is the person's. Its e-mail address and name follow the
+//     source; with a group map its roles follow the groups.
+//  2. Else with LinkByEmail and a verified address: the one local account
+//     with that address becomes the provider's account (its password
+//     ends). An account with a system role is never linked this way.
+//  3. Else with Create: a new account, unless the name is taken
+//     (authn.ErrCollision).
+//  4. Else authn.ErrNoAccount.
+//
+// A disabled account is authn.ErrDisabled.
+func Account(ctx context.Context, tx *store.Tx, p Person, rules Rules, actor auditlog.Actor, now time.Time) (authn.Account, Outcome, error) {
+	var out Outcome
+	multi, err := access.MultiCompany(ctx, tx)
+	if err != nil {
+		return authn.Account{}, out, err
+	}
+	desired, err := Resolve(ctx, tx, rules.Mapping, p.Matches, multi)
+	if err != nil {
+		return authn.Account{}, out, err
+	}
+	first, last := names(p.DisplayName)
+	email := usableEmail(p.Email)
+	a, found, err := findExternal(ctx, tx, p)
+	if err != nil {
+		return authn.Account{}, out, err
+	}
+	if !found && p.Source == authn.SourceOIDC && rules.LinkByEmail && p.EmailVerified && email != "" {
+		var ids []int64
+		rows, err := tx.Query(ctx, `SELECT id FROM accounts WHERE identity_source = 'local' AND system_role = '' AND lower(email) = lower(?)`, email)
+		if err != nil {
+			return authn.Account{}, out, err
+		}
+		for rows.Next() {
+			var id int64
+			if err := rows.Scan(&id); err != nil {
+				rows.Close()
+				return authn.Account{}, out, err
+			}
+			ids = append(ids, id)
+		}
+		rows.Close()
+		if len(ids) == 1 {
+			if _, err := tx.Exec(ctx, `UPDATE accounts SET identity_source = 'oidc', identity_provider_id = ?, external_id = ?,
+				password_hash = '', updated_at = ? WHERE id = ?`, p.ProviderID, p.ExternalID, store.TimeValue(now), ids[0]); err != nil {
+				return authn.Account{}, out, err
+			}
+			if _, err := tx.Exec(ctx, `DELETE FROM password_links WHERE account_id = ?`, ids[0]); err != nil {
+				return authn.Account{}, out, err
+			}
+			if a, found, err = authn.GetAccount(ctx, tx, ids[0]); err != nil {
+				return authn.Account{}, out, err
+			}
+			out.Linked = true
+			actor.ID, actor.Name = a.ID, a.Username
+			if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "account.identity_linked", TargetType: "account",
+				TargetID: itoa(a.ID), Details: map[string]any{"identity_source": p.Source, "provider_id": itoa(p.ProviderID)}}); err != nil {
+				return authn.Account{}, out, err
+			}
+		}
+	}
+	if found {
+		if a.Status != access.StatusActive {
+			return a, out, authn.ErrDisabled
+		}
+		if email == "" {
+			email = a.Email
+		}
+		if first == "" && last == "" {
+			first, last = a.FirstName, a.LastName
+		}
+		if email != a.Email || first != a.FirstName || last != a.LastName || (p.Source == authn.SourceLDAP && a.ExternalID != p.ExternalID) {
+			ext := a.ExternalID
+			if p.Source == authn.SourceLDAP {
+				ext = p.ExternalID
+			}
+			if _, err := tx.Exec(ctx, `UPDATE accounts SET email = ?, first_name = ?, last_name = ?, external_id = ?, updated_at = ? WHERE id = ?`,
+				email, first, last, ext, store.TimeValue(now), a.ID); err != nil {
+				return authn.Account{}, out, err
+			}
+		}
+		if len(rules.Mapping.Rules) > 0 {
+			if out.RolesChanged, err = apply(ctx, tx, a, desired); err != nil {
+				return authn.Account{}, out, err
+			}
+			if out.RolesChanged {
+				actor.ID, actor.Name = a.ID, a.Username
+				if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "account.roles_synced", TargetType: "account",
+					TargetID: itoa(a.ID), Details: map[string]any{"identity_source": p.Source, "system_role": desired.SystemRole,
+						"departments": departmentRoles(desired)}}); err != nil {
+					return authn.Account{}, out, err
+				}
+			}
+		}
+		a, _, err = authn.GetAccount(ctx, tx, a.ID)
+		return a, out, err
+	}
+	if !rules.Create {
+		return authn.Account{}, out, authn.ErrNoAccount
+	}
+	if _, taken, err := authn.FindAccount(ctx, tx, p.Username); err != nil {
+		return authn.Account{}, out, err
+	} else if taken {
+		return authn.Account{}, out, authn.ErrCollision
+	}
+	n := authn.NewAccount{
+		Username: p.Username, Profile: authn.Profile{Email: email, FirstName: first, LastName: last},
+		IdentitySource: p.Source, IdentityProviderID: p.ProviderID, ExternalID: p.ExternalID,
+	}
+	id, err := authn.CreateAccount(ctx, tx, n, now)
+	if errors.Is(err, authn.ErrUsername) {
+		return authn.Account{}, out, ErrUnusableName
+	}
+	if errors.Is(err, authn.ErrUsernameTaken) {
+		return authn.Account{}, out, authn.ErrCollision
+	}
+	if err != nil {
+		return authn.Account{}, out, err
+	}
+	a, _, err = authn.GetAccount(ctx, tx, id)
+	if err != nil {
+		return authn.Account{}, out, err
+	}
+	if _, err := apply(ctx, tx, a, desired); err != nil {
+		return authn.Account{}, out, err
+	}
+	out.Created = true
+	actor.ID, actor.Name = a.ID, a.Username
+	var dept int64
+	for id := range desired.Departments {
+		dept = id
+	}
+	if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "account.created_at_sign_in", TargetType: "account", TargetID: itoa(a.ID),
+		DepartmentID: dept, Details: map[string]any{"identity_source": p.Source, "provider_id": itoa(p.ProviderID),
+			"system_role": desired.SystemRole, "departments": departmentRoles(desired)}}); err != nil {
+		return authn.Account{}, out, err
+	}
+	a, _, err = authn.GetAccount(ctx, tx, a.ID)
+	return a, out, err
+}
+
+func departmentRoles(d Desired) map[string]string {
+	out := map[string]string{}
+	for id, role := range d.Departments {
+		out[itoa(id)] = role
+	}
+	return out
+}
