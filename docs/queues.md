@@ -102,7 +102,7 @@ number are not offered a callback.
 ### Agents
 
 - Feature codes: `*62` logs the calling extension into every queue it is an agent of, `*63` out of
-  every one; `*62800` and `*63800` change queue 800 alone. The caller hears a confirmation tone (or
+  every one; `*62700` and `*63700` change queue 700 alone. The caller hears a confirmation tone (or
   prompt) and the change is written with an audit entry.
 - In the console: My queues (`/my-queues`) for one's own queues, logins and break; the live view of
   a queue for supervisors with `queue.agents`.

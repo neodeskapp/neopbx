@@ -8,7 +8,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/contract"
 )
 
-// Call queues. The seed gives Fernhill IT the queues 800, 810 and 820
+// Call queues. The seed gives Fernhill IT the queues 700, 710 and 720
 // with agents; Ben Schulz (e2e_user, extension 301) is an agent of 810
 // and of 820, where he is logged out. Each turn makes a queue, reads and
 // changes it, logs an agent out and in, and removes it again. The stack
@@ -17,7 +17,7 @@ func init() {
 	owner := contract.Role("owner")
 	contract.Group("queues",
 		contract.Case{
-			Name: "seed-queue", Path: "/api/queues", Query: url.Values{"q": {"820"}}, As: owner,
+			Name: "seed-queue", Path: "/api/queues", Query: url.Values{"q": {"720"}}, As: owner,
 			Capture: map[string]string{"q820": "data.items[0].id"},
 		},
 		contract.Case{

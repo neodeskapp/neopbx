@@ -1,6 +1,6 @@
 /**
  * Queues and My queues against a seeded server: Fernhill IT has the
- * queues 800 (Support line), 810 (Sales) and 820 (Billing questions), and
+ * queues 700 (Support line), 710 (Sales) and 720 (Billing questions), and
  * Ben Schulz (e2e_user) is an agent of 810 and 820. The test stack runs
  * without Asterisk, so the pages say that there are no live numbers, and
  * a supervisor logs agents in and out from the stored list.
@@ -22,7 +22,7 @@ test.describe('Queues', () => {
 	test('lists the queues with their strategy and their live numbers as sentences', async ({ page }) => {
 		await openQueues(page);
 		const row = page.getByRole('row', { name: /Support line/ });
-		await expect(row.getByText('Number 800')).toBeVisible();
+		await expect(row.getByText('Number 700')).toBeVisible();
 		await expect(row.getByText('Round robin')).toBeVisible();
 		await expect(row.getByText('No live numbers while the link to Asterisk is off.')).toBeVisible();
 		await expect(
@@ -90,7 +90,7 @@ test.describe('Queues', () => {
 
 		test('a number that is taken is refused, and the sheet says so', async ({ page }) => {
 			await openQueues(page);
-			await addQueue(page, { name: 'Second support', number: '800' });
+			await addQueue(page, { name: 'Second support', number: '700' });
 			await expect(sheet(page, 'Add a queue').getByText(TAKEN)).toBeVisible();
 		});
 	});
