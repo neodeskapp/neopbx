@@ -174,8 +174,8 @@ the step-ups; the contract group `supervision` records every route's answers.
 
 ## Not built yet
 
-Parking and call pickup by drag and drop wait for the parking part on main; the switchboard
-offers transfer, divert and pick up. A queue supervisor without queue.view sees the queue monitor
+Parking a call from the switchboard is not built yet (#496), although parking itself is on main;
+the switchboard offers transfer, divert and pick up. A queue supervisor without queue.view sees the queue monitor
 and the wallboards through their routes but not in the navigation, which names pages by one
 permission. The kiosk page polls instead of a socket. Mails to supervisors and live SLA alerts
 are separate rows (QUE-21, QUE-35).
