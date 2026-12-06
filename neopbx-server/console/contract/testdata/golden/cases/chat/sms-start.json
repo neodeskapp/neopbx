@@ -1,0 +1,319 @@
+{
+ "id": "chat/sms-start",
+ "request": {
+  "method": "POST",
+  "path": "/api/chat/conversations",
+  "body": {
+   "body": "Your repair is ready.",
+   "channel": "sms",
+   "kind": "external",
+   "number_id": "{number}",
+   "to": "0176 23125009"
+  },
+  "notes": [
+   "sent as owner in every role's turn"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out",
+    "group_admin"
+   ],
+   "status": 404,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "chat_sms_number_not_found",
+     "error": "api_errors.chat_sms_number_not_found",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user"
+   ],
+   "status": 201,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "assignee": {
+       "id": "{file}",
+       "name": "Clara Fernhill",
+       "username": "e2e_owner"
+      },
+      "can": {
+       "close": true,
+       "delete": true,
+       "leave": false,
+       "manage": false,
+       "reopen": false,
+       "take": false,
+       "transfer": true,
+       "write": true
+      },
+      "channel": "sms",
+      "channel_address": "+493023125005",
+      "closed_at": null,
+      "contact": {
+       "address": "+4917623125009",
+       "channel": "sms",
+       "created_at": "<time>",
+       "department_id": "<id>",
+       "id": "<id>",
+       "name": "",
+       "opted_out": false,
+       "opted_out_at": null,
+       "updated_at": "<time>"
+      },
+      "created_at": "<time>",
+      "department_id": "<id>",
+      "destination": {
+       "id": "{file}",
+       "kind": "ring_group"
+      },
+      "destination_name": "600 Support line",
+      "id": "{sms}",
+      "kind": "external",
+      "last_message": {
+       "author_name": "Clara Fernhill",
+       "created_at": "<time>",
+       "deleted": false,
+       "files": 0,
+       "id": "<id>",
+       "system": null,
+       "text": "Your repair is ready."
+      },
+      "last_message_at": "<time>",
+      "last_read_id": "<id>",
+      "member_count": 0,
+      "muted": false,
+      "peer": null,
+      "role": "",
+      "state": "active",
+      "title": "+4917623125009",
+      "unread_count": 0,
+      "updated_at": "<time>"
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "receptionist"
+   ],
+   "status": 201,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "assignee": {
+       "id": "{number}",
+       "name": "Clara Fernhill",
+       "username": "e2e_owner"
+      },
+      "can": {
+       "close": true,
+       "delete": true,
+       "leave": false,
+       "manage": false,
+       "reopen": false,
+       "take": false,
+       "transfer": true,
+       "write": true
+      },
+      "channel": "sms",
+      "channel_address": "+493023125005",
+      "closed_at": null,
+      "contact": {
+       "address": "+4917623125009",
+       "channel": "sms",
+       "created_at": "<time>",
+       "department_id": "{file}",
+       "id": "<id>",
+       "name": "",
+       "opted_out": false,
+       "opted_out_at": null,
+       "updated_at": "<time>"
+      },
+      "created_at": "<time>",
+      "department_id": "{file}",
+      "destination": {
+       "id": "{number}",
+       "kind": "ring_group"
+      },
+      "destination_name": "600 Support line",
+      "id": "{sms}",
+      "kind": "external",
+      "last_message": {
+       "author_name": "Clara Fernhill",
+       "created_at": "<time>",
+       "deleted": false,
+       "files": 0,
+       "id": "<id>",
+       "system": null,
+       "text": "Your repair is ready."
+      },
+      "last_message_at": "<time>",
+      "last_read_id": "<id>",
+      "member_count": 0,
+      "muted": false,
+      "peer": null,
+      "role": "",
+      "state": "active",
+      "title": "+4917623125009",
+      "unread_count": 0,
+      "updated_at": "<time>"
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+   "status": 201,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "assignee": {
+       "id": "{number}",
+       "name": "Clara Fernhill",
+       "username": "e2e_owner"
+      },
+      "can": {
+       "close": true,
+       "delete": true,
+       "leave": false,
+       "manage": false,
+       "reopen": false,
+       "take": false,
+       "transfer": true,
+       "write": true
+      },
+      "channel": "sms",
+      "channel_address": "+493023125005",
+      "closed_at": null,
+      "contact": {
+       "address": "+4917623125009",
+       "channel": "sms",
+       "created_at": "<time>",
+       "department_id": "<id>",
+       "id": "{contact}",
+       "name": "",
+       "opted_out": false,
+       "opted_out_at": null,
+       "updated_at": "<time>"
+      },
+      "created_at": "<time>",
+      "department_id": "<id>",
+      "destination": {
+       "id": "{number}",
+       "kind": "ring_group"
+      },
+      "destination_name": "600 Support line",
+      "id": "{sms}",
+      "kind": "external",
+      "last_message": {
+       "author_name": "Clara Fernhill",
+       "created_at": "<time>",
+       "deleted": false,
+       "files": 0,
+       "id": "<id>",
+       "system": null,
+       "text": "Your repair is ready."
+      },
+      "last_message_at": "<time>",
+      "last_read_id": "<id>",
+      "member_count": 0,
+      "muted": false,
+      "peer": null,
+      "role": "",
+      "state": "active",
+      "title": "+4917623125009",
+      "unread_count": 0,
+      "updated_at": "<time>"
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

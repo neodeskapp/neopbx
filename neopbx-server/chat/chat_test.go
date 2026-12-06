@@ -596,6 +596,9 @@ func TestAnSMSWaitsForTheRingGroupAndTheFirstAnswerTakesIt(t *testing.T) {
 			t.Errorf("dan, outside the ring group, sees %v", ids(got))
 		}
 		id := mustID(w.only(bv, "waiting")[0].ID)
+		if _, err := w.s.Get(w.ctx, dv, id); !errors.Is(err, ErrNotFound) {
+			t.Errorf("dan reads it: %v", err)
+		}
 		// A second message of the same person goes into the same conversation.
 		w.inbound("+49176231250001", "Order 4711")
 		if got := must(w.s.Get(w.ctx, cv, id)); got.UnreadCount != 2 {
@@ -893,4 +896,80 @@ func TestMentionedNames(t *testing.T) {
 	if strings.Join(got, ",") != "ben,carl.test" {
 		t.Errorf("mentions %v", got)
 	}
+}
+
+func TestAnSMSBelongsToTheDepartmentThatAnswersIt(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		w := newSMSWorld(t, db)
+		// The support line moves to Support with a new member, eva.
+		eva := w.account("eva", w.support, "user")
+		evaExt := w.extension("301", w.support, eva)
+		w.tx(func(tx *store.Tx) error {
+			if _, err := tx.Exec(w.ctx, `UPDATE ring_groups SET department_id = ? WHERE id = ?`, w.support, w.ringGroup); err != nil {
+				return err
+			}
+			_, err := tx.Exec(w.ctx, `INSERT INTO ring_group_members (ring_group_id, extension_id, position) VALUES (?, ?, 5)`, w.ringGroup, evaExt)
+			return err
+		})
+		w.inbound("+49176231250007", "Hello Support")
+		list := w.only(w.viewer(eva), "waiting")
+		if len(list) != 1 || list[0].DepartmentID == nil || *list[0].DepartmentID != idText(w.support) {
+			t.Fatalf("eva's waiting list %+v", list)
+		}
+		// Ben is in the ring group but holds chat.view only in the main
+		// department: the conversation is not offered to him.
+		if got := w.only(w.viewer(w.ben), "waiting"); len(got) != 0 {
+			t.Errorf("ben sees %v", ids(got))
+		}
+		// Eva sees the number she answers on.
+		nums := must2n(t, w.s, w.viewer(eva))
+		if len(nums) != 1 || nums[0].Number != ourNumber {
+			t.Errorf("eva's SMS numbers %+v", nums)
+		}
+	})
+}
+
+func must2n(t *testing.T, s *Service, v Viewer) []SMSNumber {
+	t.Helper()
+	out, _, err := s.SMSNumbers(context.Background(), v, 50, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func TestQuickRepliesFollowChatEditInTheirDepartment(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		w := newWorld(t, db)
+		mia, mira, ben := w.account("mia", w.main, "manager"), w.account("mira", w.support, "manager"), w.account("ben", w.main, "user")
+		boss := w.account("boss", w.main, "user")
+		if _, err := db.Exec(w.ctx, `UPDATE accounts SET system_role = 'system_admin' WHERE id = ?`, boss); err != nil {
+			t.Fatal(err)
+		}
+		title, body := "Order ready", "Your order is ready."
+		r := must(w.s.CreateQuickReply(w.ctx, w.viewer(mia), act, QuickReplyInput{Title: &title, Body: &body}))
+		if r.DepartmentID == nil || *r.DepartmentID != idText(w.main) || !r.CanEdit {
+			t.Errorf("mia's reply %+v", r)
+		}
+		everyone := ""
+		_, err := w.s.CreateQuickReply(w.ctx, w.viewer(mia), act, QuickReplyInput{DepartmentID: &everyone, Title: &title, Body: &body})
+		wantErr(t, "a manager's reply for every department", err, ErrForbidden)
+		all := must(w.s.CreateQuickReply(w.ctx, w.viewer(boss), act, QuickReplyInput{DepartmentID: &everyone, Title: &title, Body: &body}))
+		if all.DepartmentID != nil {
+			t.Errorf("the system admin's reply %+v", all)
+		}
+		_, err = w.s.CreateQuickReply(w.ctx, w.viewer(ben), act, QuickReplyInput{Title: &title, Body: &body})
+		wantErr(t, "a user adds a reply", err, ErrForbidden)
+		list, _, err := w.s.QuickReplies(w.ctx, w.viewer(ben), QuickReplyFilter{}, 50, 0)
+		if err != nil || len(list) != 2 || list[0].CanEdit {
+			t.Errorf("ben's replies %+v %v", list, err)
+		}
+		// Mira manages Support only: she neither sees nor changes main's.
+		list, _, _ = w.s.QuickReplies(w.ctx, w.viewer(mira), QuickReplyFilter{}, 50, 0)
+		if len(list) != 1 || list[0].DepartmentID != nil {
+			t.Errorf("mira's replies %+v", list)
+		}
+		_, err = w.s.UpdateQuickReply(w.ctx, w.viewer(mira), act, mustID(r.ID), QuickReplyInput{Title: &title})
+		wantErr(t, "mira changes main's reply", err, ErrQuickReplyNotFound)
+	})
 }

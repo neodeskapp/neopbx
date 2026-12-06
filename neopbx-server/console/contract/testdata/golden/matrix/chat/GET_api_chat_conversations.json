@@ -1,0 +1,1201 @@
+{
+ "id": "GET /api/chat/conversations",
+ "request": {
+  "method": "GET",
+  "path": "/api/chat/conversations"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "assignee": null,
+        "can": {
+         "close": false,
+         "delete": false,
+         "leave": false,
+         "manage": false,
+         "reopen": false,
+         "take": false,
+         "transfer": false,
+         "write": true
+        },
+        "channel": "",
+        "channel_address": "",
+        "closed_at": null,
+        "contact": null,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "destination": null,
+        "destination_name": "",
+        "id": "<id>",
+        "kind": "department",
+        "last_message": null,
+        "last_message_at": null,
+        "last_read_id": "<id>",
+        "member_count": 5,
+        "muted": false,
+        "peer": null,
+        "role": "",
+        "state": "open",
+        "title": "Support",
+        "unread_count": 0,
+        "updated_at": "<time>"
+       },
+       {
+        "assignee": null,
+        "can": {
+         "close": false,
+         "delete": false,
+         "leave": false,
+         "manage": false,
+         "reopen": false,
+         "take": true,
+         "transfer": false,
+         "write": true
+        },
+        "channel": "sms",
+        "channel_address": "+493023125005",
+        "closed_at": null,
+        "contact": {
+         "address": "+4917623125001",
+         "channel": "sms",
+         "created_at": "<time>",
+         "department_id": "<id>",
+         "id": "<id>",
+         "name": "",
+         "opted_out": false,
+         "opted_out_at": null,
+         "updated_at": "<time>"
+        },
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "destination": {
+         "id": "<id>",
+         "kind": "ring_group"
+        },
+        "destination_name": "600 Support line",
+        "id": "<id>",
+        "kind": "external",
+        "last_message": {
+         "author_name": "+4917623125001",
+         "created_at": "<time>",
+         "deleted": false,
+         "files": 0,
+         "id": "<id>",
+         "system": null,
+         "text": "Hello, is my laptop repair ready? Order 4711."
+        },
+        "last_message_at": "<time>",
+        "last_read_id": "<id>",
+        "member_count": 0,
+        "muted": false,
+        "peer": null,
+        "role": "",
+        "state": "waiting",
+        "title": "+4917623125001",
+        "unread_count": 1,
+        "updated_at": "<time>"
+       },
+       {
+        "assignee": null,
+        "can": {
+         "close": false,
+         "delete": false,
+         "leave": true,
+         "manage": false,
+         "reopen": false,
+         "take": false,
+         "transfer": false,
+         "write": true
+        },
+        "channel": "",
+        "channel_address": "",
+        "closed_at": null,
+        "contact": null,
+        "created_at": "<time>",
+        "department_id": null,
+        "destination": null,
+        "destination_name": "",
+        "id": "<id>",
+        "kind": "group",
+        "last_message": {
+         "author_name": "Jonas Weber",
+         "created_at": "<time>",
+         "deleted": false,
+         "files": 0,
+         "id": "<id>",
+         "system": null,
+         "text": "Thanks. The floor plan with the desks is in the shared folder."
+        },
+        "last_message_at": "<time>",
+        "last_read_id": "<id>",
+        "member_count": 4,
+        "muted": false,
+        "peer": null,
+        "role": "member",
+        "state": "open",
+        "title": "Project Elbe",
+        "unread_count": 4,
+        "updated_at": "<time>"
+       },
+       {
+        "assignee": {
+         "id": "<id>",
+         "name": "Ben Schulz",
+         "username": "e2e_user"
+        },
+        "can": {
+         "close": true,
+         "delete": false,
+         "leave": false,
+         "manage": false,
+         "reopen": false,
+         "take": false,
+         "transfer": true,
+         "write": true
+        },
+        "channel": "sms",
+        "channel_address": "+493023125005",
+        "closed_at": null,
+        "contact": {
+         "address": "+4917623125002",
+         "channel": "sms",
+         "created_at": "<time>",
+         "department_id": "<id>",
+         "id": "<id>",
+         "name": "Frieda Lorenz",
+         "opted_out": false,
+         "opted_out_at": null,
+         "updated_at": "<time>"
+        },
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "destination": {
+         "id": "<id>",
+         "kind": "ring_group"
+        },
+        "destination_name": "600 Support line",
+        "id": "<id>",
+        "kind": "external",
+        "last_message": {
+         "author_name": "Ben Schulz",
+         "created_at": "<time>",
+         "deleted": false,
+         "files": 0,
+         "id": "<id>",
+         "system": null,
+         "text": "Then open Bluetooth on the phone and look for Fernhill H2."
+        },
+        "last_message_at": "<time>",
+        "last_read_id": "<id>",
+        "member_count": 0,
+        "muted": false,
+        "peer": null,
+        "role": "",
+        "state": "active",
+        "title": "Frieda Lorenz",
+        "unread_count": 2,
+        "updated_at": "<time>"
+       },
+       {
+        "assignee": null,
+        "can": {
+         "close": false,
+         "delete": false,
+         "leave": false,
+         "manage": false,
+         "reopen": false,
+         "take": false,
+         "transfer": false,
+         "write": true
+        },
+        "channel": "",
+        "channel_address": "",
+        "closed_at": null,
+        "contact": null,
+        "created_at": "<time>",
+        "department_id": null,
+        "destination": null,
+        "destination_name": "",
+        "id": "<id>",
+        "kind": "direct",
+        "last_message": {
+         "author_name": "Ben Schulz",
+         "created_at": "<time>",
+         "deleted": false,
+         "files": 0,
+         "id": "<id>",
+         "system": null,
+         "text": "Done, it prints again."
+        },
+        "last_message_at": "<time>",
+        "last_read_id": "<id>",
+        "member_count": 2,
+        "muted": false,
+        "peer": {
+         "id": "<id>",
+         "name": "Clara Fernhill",
+         "username": "e2e_owner"
+        },
+        "role": "member",
+        "state": "open",
+        "title": "Clara Fernhill",
+        "unread_count": 0,
+        "updated_at": "<time>"
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 5
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "receptionist"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "assignee": null,
+        "can": {
+         "close": false,
+         "delete": false,
+         "leave": false,
+         "manage": false,
+         "reopen": false,
+         "take": false,
+         "transfer": false,
+         "write": true
+        },
+        "channel": "",
+        "channel_address": "",
+        "closed_at": null,
+        "contact": null,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "destination": null,
+        "destination_name": "",
+        "id": "<id>",
+        "kind": "department",
+        "last_message": {
+         "author_name": "Lea Brandt",
+         "created_at": "<time>",
+         "deleted": false,
+         "files": 0,
+         "id": "<id>",
+         "system": null,
+         "text": "The lunch delivery comes at 12:30 today, in the kitchen on the second floor."
+        },
+        "last_message_at": "<time>",
+        "last_read_id": "<id>",
+        "member_count": 4,
+        "muted": false,
+        "peer": null,
+        "role": "",
+        "state": "open",
+        "title": "Fernhill IT",
+        "unread_count": 0,
+        "updated_at": "<time>"
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 1
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "assignee": null,
+        "can": {
+         "close": false,
+         "delete": false,
+         "leave": false,
+         "manage": false,
+         "reopen": false,
+         "take": false,
+         "transfer": false,
+         "write": true
+        },
+        "channel": "",
+        "channel_address": "",
+        "closed_at": null,
+        "contact": null,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "destination": null,
+        "destination_name": "",
+        "id": "<id>",
+        "kind": "department",
+        "last_message": null,
+        "last_message_at": null,
+        "last_read_id": "<id>",
+        "member_count": 3,
+        "muted": false,
+        "peer": null,
+        "role": "",
+        "state": "open",
+        "title": "Sales",
+        "unread_count": 0,
+        "updated_at": "<time>"
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 1
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "assignee": null,
+        "can": {
+         "close": false,
+         "delete": false,
+         "leave": false,
+         "manage": false,
+         "reopen": false,
+         "take": false,
+         "transfer": false,
+         "write": true
+        },
+        "channel": "",
+        "channel_address": "",
+        "closed_at": null,
+        "contact": null,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "destination": null,
+        "destination_name": "",
+        "id": "<id>",
+        "kind": "department",
+        "last_message": null,
+        "last_message_at": null,
+        "last_read_id": "<id>",
+        "member_count": 5,
+        "muted": false,
+        "peer": null,
+        "role": "",
+        "state": "open",
+        "title": "Support",
+        "unread_count": 0,
+        "updated_at": "<time>"
+       },
+       {
+        "assignee": null,
+        "can": {
+         "close": true,
+         "delete": true,
+         "leave": false,
+         "manage": false,
+         "reopen": false,
+         "take": true,
+         "transfer": true,
+         "write": true
+        },
+        "channel": "sms",
+        "channel_address": "+493023125005",
+        "closed_at": null,
+        "contact": {
+         "address": "+4917623125001",
+         "channel": "sms",
+         "created_at": "<time>",
+         "department_id": "<id>",
+         "id": "<id>",
+         "name": "",
+         "opted_out": false,
+         "opted_out_at": null,
+         "updated_at": "<time>"
+        },
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "destination": {
+         "id": "<id>",
+         "kind": "ring_group"
+        },
+        "destination_name": "600 Support line",
+        "id": "<id>",
+        "kind": "external",
+        "last_message": {
+         "author_name": "+4917623125001",
+         "created_at": "<time>",
+         "deleted": false,
+         "files": 0,
+         "id": "<id>",
+         "system": null,
+         "text": "Hello, is my laptop repair ready? Order 4711."
+        },
+        "last_message_at": "<time>",
+        "last_read_id": "<id>",
+        "member_count": 0,
+        "muted": false,
+        "peer": null,
+        "role": "",
+        "state": "waiting",
+        "title": "+4917623125001",
+        "unread_count": 1,
+        "updated_at": "<time>"
+       },
+       {
+        "assignee": null,
+        "can": {
+         "close": false,
+         "delete": false,
+         "leave": true,
+         "manage": false,
+         "reopen": false,
+         "take": false,
+         "transfer": false,
+         "write": true
+        },
+        "channel": "",
+        "channel_address": "",
+        "closed_at": null,
+        "contact": null,
+        "created_at": "<time>",
+        "department_id": null,
+        "destination": null,
+        "destination_name": "",
+        "id": "<id>",
+        "kind": "group",
+        "last_message": {
+         "author_name": "Jonas Weber",
+         "created_at": "<time>",
+         "deleted": false,
+         "files": 0,
+         "id": "<id>",
+         "system": null,
+         "text": "Thanks. The floor plan with the desks is in the shared folder."
+        },
+        "last_message_at": "<time>",
+        "last_read_id": "<id>",
+        "member_count": 4,
+        "muted": false,
+        "peer": null,
+        "role": "member",
+        "state": "open",
+        "title": "Project Elbe",
+        "unread_count": 4,
+        "updated_at": "<time>"
+       },
+       {
+        "assignee": {
+         "id": "<id>",
+         "name": "Ben Schulz",
+         "username": "e2e_user"
+        },
+        "can": {
+         "close": true,
+         "delete": true,
+         "leave": false,
+         "manage": false,
+         "reopen": false,
+         "take": true,
+         "transfer": true,
+         "write": true
+        },
+        "channel": "sms",
+        "channel_address": "+493023125005",
+        "closed_at": null,
+        "contact": {
+         "address": "+4917623125002",
+         "channel": "sms",
+         "created_at": "<time>",
+         "department_id": "<id>",
+         "id": "<id>",
+         "name": "Frieda Lorenz",
+         "opted_out": false,
+         "opted_out_at": null,
+         "updated_at": "<time>"
+        },
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "destination": {
+         "id": "<id>",
+         "kind": "ring_group"
+        },
+        "destination_name": "600 Support line",
+        "id": "<id>",
+        "kind": "external",
+        "last_message": {
+         "author_name": "Ben Schulz",
+         "created_at": "<time>",
+         "deleted": false,
+         "files": 0,
+         "id": "<id>",
+         "system": null,
+         "text": "Then open Bluetooth on the phone and look for Fernhill H2."
+        },
+        "last_message_at": "<time>",
+        "last_read_id": "<id>",
+        "member_count": 0,
+        "muted": false,
+        "peer": null,
+        "role": "",
+        "state": "active",
+        "title": "Frieda Lorenz",
+        "unread_count": 4,
+        "updated_at": "<time>"
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 4
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "assignee": null,
+        "can": {
+         "close": true,
+         "delete": true,
+         "leave": false,
+         "manage": false,
+         "reopen": false,
+         "take": true,
+         "transfer": true,
+         "write": true
+        },
+        "channel": "sms",
+        "channel_address": "+493023125005",
+        "closed_at": null,
+        "contact": {
+         "address": "+4917623125001",
+         "channel": "sms",
+         "created_at": "<time>",
+         "department_id": "<id>",
+         "id": "<id>",
+         "name": "",
+         "opted_out": false,
+         "opted_out_at": null,
+         "updated_at": "<time>"
+        },
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "destination": {
+         "id": "<id>",
+         "kind": "ring_group"
+        },
+        "destination_name": "600 Support line",
+        "id": "<id>",
+        "kind": "external",
+        "last_message": {
+         "author_name": "+4917623125001",
+         "created_at": "<time>",
+         "deleted": false,
+         "files": 0,
+         "id": "<id>",
+         "system": null,
+         "text": "Hello, is my laptop repair ready? Order 4711."
+        },
+        "last_message_at": "<time>",
+        "last_read_id": "<id>",
+        "member_count": 0,
+        "muted": false,
+        "peer": null,
+        "role": "",
+        "state": "waiting",
+        "title": "+4917623125001",
+        "unread_count": 1,
+        "updated_at": "<time>"
+       },
+       {
+        "assignee": null,
+        "can": {
+         "close": false,
+         "delete": false,
+         "leave": true,
+         "manage": true,
+         "reopen": false,
+         "take": false,
+         "transfer": false,
+         "write": true
+        },
+        "channel": "",
+        "channel_address": "",
+        "closed_at": null,
+        "contact": null,
+        "created_at": "<time>",
+        "department_id": null,
+        "destination": null,
+        "destination_name": "",
+        "id": "<id>",
+        "kind": "group",
+        "last_message": {
+         "author_name": "Jonas Weber",
+         "created_at": "<time>",
+         "deleted": false,
+         "files": 0,
+         "id": "<id>",
+         "system": null,
+         "text": "Thanks. The floor plan with the desks is in the shared folder."
+        },
+        "last_message_at": "<time>",
+        "last_read_id": "<id>",
+        "member_count": 4,
+        "muted": false,
+        "peer": null,
+        "role": "admin",
+        "state": "open",
+        "title": "Project Elbe",
+        "unread_count": 0,
+        "updated_at": "<time>"
+       },
+       {
+        "assignee": null,
+        "can": {
+         "close": false,
+         "delete": false,
+         "leave": false,
+         "manage": false,
+         "reopen": false,
+         "take": false,
+         "transfer": false,
+         "write": true
+        },
+        "channel": "",
+        "channel_address": "",
+        "closed_at": null,
+        "contact": null,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "destination": null,
+        "destination_name": "",
+        "id": "<id>",
+        "kind": "department",
+        "last_message": {
+         "author_name": "Lea Brandt",
+         "created_at": "<time>",
+         "deleted": false,
+         "files": 0,
+         "id": "<id>",
+         "system": null,
+         "text": "The lunch delivery comes at 12:30 today, in the kitchen on the second floor."
+        },
+        "last_message_at": "<time>",
+        "last_read_id": "<id>",
+        "member_count": 4,
+        "muted": false,
+        "peer": null,
+        "role": "",
+        "state": "open",
+        "title": "Fernhill IT",
+        "unread_count": 1,
+        "updated_at": "<time>"
+       },
+       {
+        "assignee": {
+         "id": "<id>",
+         "name": "Ben Schulz",
+         "username": "e2e_user"
+        },
+        "can": {
+         "close": true,
+         "delete": true,
+         "leave": false,
+         "manage": false,
+         "reopen": false,
+         "take": true,
+         "transfer": true,
+         "write": true
+        },
+        "channel": "sms",
+        "channel_address": "+493023125005",
+        "closed_at": null,
+        "contact": {
+         "address": "+4917623125002",
+         "channel": "sms",
+         "created_at": "<time>",
+         "department_id": "<id>",
+         "id": "<id>",
+         "name": "Frieda Lorenz",
+         "opted_out": false,
+         "opted_out_at": null,
+         "updated_at": "<time>"
+        },
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "destination": {
+         "id": "<id>",
+         "kind": "ring_group"
+        },
+        "destination_name": "600 Support line",
+        "id": "<id>",
+        "kind": "external",
+        "last_message": {
+         "author_name": "Ben Schulz",
+         "created_at": "<time>",
+         "deleted": false,
+         "files": 0,
+         "id": "<id>",
+         "system": null,
+         "text": "Then open Bluetooth on the phone and look for Fernhill H2."
+        },
+        "last_message_at": "<time>",
+        "last_read_id": "<id>",
+        "member_count": 0,
+        "muted": false,
+        "peer": null,
+        "role": "",
+        "state": "active",
+        "title": "Frieda Lorenz",
+        "unread_count": 4,
+        "updated_at": "<time>"
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 4
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "assignee": null,
+        "can": {
+         "close": true,
+         "delete": true,
+         "leave": false,
+         "manage": false,
+         "reopen": false,
+         "take": true,
+         "transfer": true,
+         "write": true
+        },
+        "channel": "sms",
+        "channel_address": "+493023125005",
+        "closed_at": null,
+        "contact": {
+         "address": "+4917623125001",
+         "channel": "sms",
+         "created_at": "<time>",
+         "department_id": "<id>",
+         "id": "<id>",
+         "name": "",
+         "opted_out": false,
+         "opted_out_at": null,
+         "updated_at": "<time>"
+        },
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "destination": {
+         "id": "<id>",
+         "kind": "ring_group"
+        },
+        "destination_name": "600 Support line",
+        "id": "<id>",
+        "kind": "external",
+        "last_message": {
+         "author_name": "+4917623125001",
+         "created_at": "<time>",
+         "deleted": false,
+         "files": 0,
+         "id": "<id>",
+         "system": null,
+         "text": "Hello, is my laptop repair ready? Order 4711."
+        },
+        "last_message_at": "<time>",
+        "last_read_id": "<id>",
+        "member_count": 0,
+        "muted": false,
+        "peer": null,
+        "role": "",
+        "state": "waiting",
+        "title": "+4917623125001",
+        "unread_count": 1,
+        "updated_at": "<time>"
+       },
+       {
+        "assignee": null,
+        "can": {
+         "close": false,
+         "delete": true,
+         "leave": true,
+         "manage": true,
+         "reopen": false,
+         "take": false,
+         "transfer": false,
+         "write": true
+        },
+        "channel": "",
+        "channel_address": "",
+        "closed_at": null,
+        "contact": null,
+        "created_at": "<time>",
+        "department_id": null,
+        "destination": null,
+        "destination_name": "",
+        "id": "<id>",
+        "kind": "group",
+        "last_message": {
+         "author_name": "Jonas Weber",
+         "created_at": "<time>",
+         "deleted": false,
+         "files": 0,
+         "id": "<id>",
+         "system": null,
+         "text": "Thanks. The floor plan with the desks is in the shared folder."
+        },
+        "last_message_at": "<time>",
+        "last_read_id": "<id>",
+        "member_count": 4,
+        "muted": false,
+        "peer": null,
+        "role": "owner",
+        "state": "open",
+        "title": "Project Elbe",
+        "unread_count": 4,
+        "updated_at": "<time>"
+       },
+       {
+        "assignee": null,
+        "can": {
+         "close": false,
+         "delete": false,
+         "leave": false,
+         "manage": false,
+         "reopen": false,
+         "take": false,
+         "transfer": false,
+         "write": true
+        },
+        "channel": "",
+        "channel_address": "",
+        "closed_at": null,
+        "contact": null,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "destination": null,
+        "destination_name": "",
+        "id": "<id>",
+        "kind": "department",
+        "last_message": {
+         "author_name": "Lea Brandt",
+         "created_at": "<time>",
+         "deleted": false,
+         "files": 0,
+         "id": "<id>",
+         "system": null,
+         "text": "The lunch delivery comes at 12:30 today, in the kitchen on the second floor."
+        },
+        "last_message_at": "<time>",
+        "last_read_id": "<id>",
+        "member_count": 4,
+        "muted": false,
+        "peer": null,
+        "role": "",
+        "state": "open",
+        "title": "Fernhill IT",
+        "unread_count": 1,
+        "updated_at": "<time>"
+       },
+       {
+        "assignee": {
+         "id": "<id>",
+         "name": "Ben Schulz",
+         "username": "e2e_user"
+        },
+        "can": {
+         "close": true,
+         "delete": true,
+         "leave": false,
+         "manage": false,
+         "reopen": false,
+         "take": true,
+         "transfer": true,
+         "write": true
+        },
+        "channel": "sms",
+        "channel_address": "+493023125005",
+        "closed_at": null,
+        "contact": {
+         "address": "+4917623125002",
+         "channel": "sms",
+         "created_at": "<time>",
+         "department_id": "<id>",
+         "id": "<id>",
+         "name": "Frieda Lorenz",
+         "opted_out": false,
+         "opted_out_at": null,
+         "updated_at": "<time>"
+        },
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "destination": {
+         "id": "<id>",
+         "kind": "ring_group"
+        },
+        "destination_name": "600 Support line",
+        "id": "<id>",
+        "kind": "external",
+        "last_message": {
+         "author_name": "Ben Schulz",
+         "created_at": "<time>",
+         "deleted": false,
+         "files": 0,
+         "id": "<id>",
+         "system": null,
+         "text": "Then open Bluetooth on the phone and look for Fernhill H2."
+        },
+        "last_message_at": "<time>",
+        "last_read_id": "<id>",
+        "member_count": 0,
+        "muted": false,
+        "peer": null,
+        "role": "",
+        "state": "active",
+        "title": "Frieda Lorenz",
+        "unread_count": 4,
+        "updated_at": "<time>"
+       },
+       {
+        "assignee": null,
+        "can": {
+         "close": false,
+         "delete": false,
+         "leave": false,
+         "manage": false,
+         "reopen": false,
+         "take": false,
+         "transfer": false,
+         "write": true
+        },
+        "channel": "",
+        "channel_address": "",
+        "closed_at": null,
+        "contact": null,
+        "created_at": "<time>",
+        "department_id": null,
+        "destination": null,
+        "destination_name": "",
+        "id": "<id>",
+        "kind": "direct",
+        "last_message": {
+         "author_name": "Ben Schulz",
+         "created_at": "<time>",
+         "deleted": false,
+         "files": 0,
+         "id": "<id>",
+         "system": null,
+         "text": "Done, it prints again."
+        },
+        "last_message_at": "<time>",
+        "last_read_id": "<id>",
+        "member_count": 2,
+        "muted": false,
+        "peer": {
+         "id": "<id>",
+         "name": "Ben Schulz",
+         "username": "e2e_user"
+        },
+        "role": "member",
+        "state": "open",
+        "title": "Ben Schulz",
+        "unread_count": 0,
+        "updated_at": "<time>"
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 5
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

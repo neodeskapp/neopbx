@@ -37,6 +37,8 @@ var matrixVolatile = map[string][]string{
 	"GET /metrics": {"$"},
 	// The CSV holds the seed's times, which move with the day of the seed
 	"GET /api/calls/export": {"$"},
+	// The webhook's address holds a token each server makes for itself
+	"GET /api/chat/sms": {"data.webhook_path", "data.webhook_url"},
 	// The address of the texts carries their revision, which changes with
 	// every change of a language file; the boot script holds that address
 	"GET /api/console/bootstrap": {"data.lang.strings_url"},

@@ -245,15 +245,20 @@ func (s *Service) Transfer(ctx context.Context, v Viewer, act auditlog.Actor, id
 			if !slices.Contains(destinationKinds, d.Kind) {
 				return ErrDestinationInvalid
 			}
+			if err := calling.CheckDestination(ctx, tx, &d, dept); err != nil {
+				return ErrDestinationInvalid
+			}
+			// The conversation moves to the department that answers it.
 			dd, err := calling.DestinationDepartment(ctx, tx, d)
-			if err != nil || dd != dept {
+			if err != nil {
 				return ErrDestinationInvalid
 			}
 			if _, err := tx.Exec(ctx, `UPDATE chat_conversations SET assignee_id = NULL, state = 'waiting', destination_kind = ?,
-				destination_id = ?, updated_at = ? WHERE id = ?`, d.Kind, d.ID, store.TimeValue(now), c.ID); err != nil {
+				destination_id = ?, department_id = ?, updated_at = ? WHERE id = ?`, d.Kind, d.ID, dd, store.TimeValue(now), c.ID); err != nil {
 				return err
 			}
 			c.AssigneeID, c.State, c.DestinationKind, c.DestinationID = sql.NullInt64{}, StateWaiting, d.Kind, d.ID
+			c.DepartmentID = sql.NullInt64{Int64: dd, Valid: true}
 			code, vars["to"] = "transferred_to_destination", destinationName(ctx, tx, d.Kind, d.ID)
 			details["destination_kind"], details["destination_id"] = d.Kind, d.ID
 		}
@@ -425,14 +430,18 @@ func (s *Service) createExternal(ctx context.Context, v Viewer, act auditlog.Act
 		if err != nil {
 			return err
 		}
-		if !v.Grants.HasIn(PermAgent, n.DepartmentID) {
+		dept := handlingDepartment(ctx, tx, n)
+		if !v.Grants.HasIn(PermAgent, n.DepartmentID) && !v.Grants.HasIn(PermAgent, dept) {
 			return ErrSMSNumberNotFound
 		}
 		if !n.Enabled {
 			return ErrChannelOff
 		}
+		if !v.Grants.HasIn(PermAgent, dept) {
+			dept = n.DepartmentID
+		}
 		now := s.now()
-		contact, err := contactFor(ctx, tx, n.DepartmentID, ChannelSMS, to, "", now)
+		contact, err := contactFor(ctx, tx, dept, ChannelSMS, to, "", now)
 		if err != nil {
 			return err
 		}
@@ -446,7 +455,7 @@ func (s *Service) createExternal(ctx context.Context, v Viewer, act auditlog.Act
 		}
 		if id, err = tx.Insert(ctx, `INSERT INTO chat_conversations (kind, department_id, created_by, channel, channel_address, contact_id,
 			state, assignee_id, destination_kind, destination_id, created_at, updated_at)
-			VALUES ('external', ?, ?, 'sms', ?, ?, 'active', ?, ?, ?, ?, ?)`, n.DepartmentID, v.AccountID, n.Number, contact, v.AccountID,
+			VALUES ('external', ?, ?, 'sms', ?, ?, 'active', ?, ?, ?, ?, ?)`, dept, v.AccountID, n.Number, contact, v.AccountID,
 			n.DestinationKind, n.DestinationID, store.TimeValue(now), store.TimeValue(now)); err != nil {
 			return err
 		}
@@ -456,7 +465,7 @@ func (s *Service) createExternal(ctx context.Context, v Viewer, act auditlog.Act
 		}
 		evs = append(evs, conversationEvent(c))
 		return auditlog.Write(ctx, tx, act, auditlog.Entry{Action: "chat.conversation_created", TargetType: "chat_conversation",
-			TargetID: idText(id), DepartmentID: n.DepartmentID, Details: map[string]any{"kind": KindExternal, "channel": ChannelSMS}})
+			TargetID: idText(id), DepartmentID: dept, Details: map[string]any{"kind": KindExternal, "channel": ChannelSMS}})
 	})
 	if err != nil {
 		return Conversation{}, err
@@ -497,7 +506,8 @@ func (s *Service) Receive(ctx context.Context, in channel.Inbound) error {
 	var conv conversationRow
 	err = s.o.DB.InTx(ctx, func(tx *store.Tx) error {
 		now := s.now()
-		contact, err := contactFor(ctx, tx, n.DepartmentID, ChannelSMS, from, in.From.Name, now)
+		dept := handlingDepartment(ctx, tx, n)
+		contact, err := contactFor(ctx, tx, dept, ChannelSMS, from, in.From.Name, now)
 		if err != nil {
 			return err
 		}
@@ -509,13 +519,13 @@ func (s *Service) Receive(ctx context.Context, in channel.Inbound) error {
 			// A number that goes to one person's extension gives them the
 			// conversation at once.
 			if n.DestinationKind == calling.KindExtension {
-				if acc, ok := s.extensionAgent(ctx, tx, n.DestinationID, n.DepartmentID); ok {
+				if acc, ok := s.extensionAgent(ctx, tx, n.DestinationID, dept); ok {
 					state, assignee = StateActive, acc
 				}
 			}
 			id, err = tx.Insert(ctx, `INSERT INTO chat_conversations (kind, department_id, channel, channel_address, contact_id, state,
 				assignee_id, destination_kind, destination_id, created_at, updated_at) VALUES ('external', ?, 'sms', ?, ?, ?, ?, ?, ?, ?, ?)`,
-				n.DepartmentID, n.Number, contact, state, assignee, n.DestinationKind, n.DestinationID, store.TimeValue(now), store.TimeValue(now))
+				dept, n.Number, contact, state, assignee, n.DestinationKind, n.DestinationID, store.TimeValue(now), store.TimeValue(now))
 		}
 		if err != nil {
 			return err
@@ -556,7 +566,7 @@ func (s *Service) Receive(ctx context.Context, in channel.Inbound) error {
 			}
 			evs = append(evs, messageEvent(c, l))
 			if err := auditlog.Write(ctx, tx, auditlog.Actor{Via: "system"}, auditlog.Entry{Action: "chat.contact_opted_out", TargetType: "chat_contact",
-				TargetID: idText(contact), DepartmentID: n.DepartmentID, Details: map[string]any{"channel": ChannelSMS}}); err != nil {
+				TargetID: idText(contact), DepartmentID: dept, Details: map[string]any{"channel": ChannelSMS}}); err != nil {
 				return err
 			}
 		case IsOptIn(text) && ct.OptedOut:
@@ -569,7 +579,7 @@ func (s *Service) Receive(ctx context.Context, in channel.Inbound) error {
 			}
 			evs = append(evs, messageEvent(c, l))
 			if err := auditlog.Write(ctx, tx, auditlog.Actor{Via: "system"}, auditlog.Entry{Action: "chat.contact_opted_in", TargetType: "chat_contact",
-				TargetID: idText(contact), DepartmentID: n.DepartmentID, Details: map[string]any{"channel": ChannelSMS}}); err != nil {
+				TargetID: idText(contact), DepartmentID: dept, Details: map[string]any{"channel": ChannelSMS}}); err != nil {
 				return err
 			}
 		}
@@ -948,40 +958,50 @@ func smsNumberOf(ctx context.Context, q store.Querier, number string) (smsNumber
 	return getSMSNumber(ctx, q, id)
 }
 
-// SMSNumbers lists the SMS numbers of the departments where the viewer
-// may take conversations (chat.view), for starting a conversation and for
-// the settings.
+// SMSNumbers lists the SMS numbers the viewer may text from or answer
+// on: those of a department, or with a destination in a department,
+// where it holds chat.view. They are few, so they are read whole.
 func (s *Service) SMSNumbers(ctx context.Context, v Viewer, limit, offset int) ([]SMSNumber, int, error) {
-	cond, args := v.Grants.Scope(PermAgent).SQL("n.department_id")
-	var total int
-	if err := s.o.DB.QueryRow(ctx, `SELECT COUNT(*) FROM chat_sms_numbers n WHERE `+cond, args...).Scan(&total); err != nil {
-		return nil, 0, err
-	}
-	rows, err := s.o.DB.Query(ctx, `SELECT `+smsNumberColumns+` FROM chat_sms_numbers n JOIN dids d ON d.id = n.did_id WHERE `+cond+
-		` ORDER BY d.number LIMIT ? OFFSET ?`, append(args, limit, offset)...)
+	rows, err := s.o.DB.Query(ctx, `SELECT `+smsNumberColumns+` FROM chat_sms_numbers n JOIN dids d ON d.id = n.did_id ORDER BY d.number`)
 	if err != nil {
 		return nil, 0, err
 	}
-	var list []SMSNumber
+	var all []SMSNumber
 	for rows.Next() {
 		n, err := scanSMSNumber(rows)
 		if err != nil {
 			rows.Close()
 			return nil, 0, err
 		}
-		list = append(list, n)
+		all = append(all, n)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
 	}
-	for i := range list {
-		if list[i].Destination != nil {
-			list[i].DestinationName = destinationName(ctx, s.o.DB, list[i].Destination.Kind, list[i].Destination.ID)
+	list := []SMSNumber{}
+	for _, n := range all {
+		dept, _ := parseID(n.DepartmentID)
+		ok := v.Grants.HasIn(PermAgent, dept)
+		if !ok && n.Destination != nil {
+			if dd, err := calling.DestinationDepartment(ctx, s.o.DB, *n.Destination); err == nil {
+				ok = v.Grants.HasIn(PermAgent, dd)
+			}
+		}
+		if ok {
+			if n.Destination != nil {
+				n.DestinationName = destinationName(ctx, s.o.DB, n.Destination.Kind, n.Destination.ID)
+			}
+			list = append(list, n)
 		}
 	}
-	if list == nil {
-		list = []SMSNumber{}
+	total := len(list)
+	if offset >= len(list) {
+		return []SMSNumber{}, total, nil
+	}
+	list = list[offset:]
+	if len(list) > limit {
+		list = list[:limit]
 	}
 	return list, total, nil
 }
@@ -1000,11 +1020,25 @@ func checkSMSDestination(ctx context.Context, q store.Querier, d *calling.Destin
 	if !slices.Contains(destinationKinds, d.Kind) {
 		return ErrDestinationInvalid
 	}
-	dd, err := calling.DestinationDepartment(ctx, q, *d)
-	if err != nil || dd != dept {
+	// In multi-company mode the destination lies in the number's company.
+	if err := calling.CheckDestination(ctx, q, d, dept); err != nil {
 		return ErrDestinationInvalid
 	}
 	return nil
+}
+
+// handlingDepartment is the department of the conversations of an SMS
+// number: its destination's (the team that answers them), else the
+// number's own.
+func handlingDepartment(ctx context.Context, q store.Querier, n smsNumber) int64 {
+	if n.DestinationKind == "" {
+		return n.DepartmentID
+	}
+	d, err := calling.DestinationDepartment(ctx, q, calling.Destination{Kind: n.DestinationKind, ID: n.DestinationID})
+	if err != nil {
+		return n.DepartmentID
+	}
+	return d
 }
 
 func (s *Service) readSMSNumber(ctx context.Context, q store.Querier, id int64) (SMSNumber, error) {

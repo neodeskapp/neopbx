@@ -146,6 +146,13 @@ func (s *Service) CreateQuickReply(ctx context.Context, v Viewer, act auditlog.A
 	if err := f.apply(in); err != nil {
 		return QuickReply{}, err
 	}
+	// Without a department, a department role's reply goes into the one
+	// department where it holds chat.edit.
+	if in.DepartmentID == nil && !v.Grants.HasSystem(PermSupervisor) {
+		if sc := v.Grants.Scope(PermSupervisor); len(sc.IDs) == 1 {
+			f.dept = sql.NullInt64{Int64: sc.IDs[0], Valid: true}
+		}
+	}
 	if !s.mayEditQuickReplies(v, f.dept) {
 		return QuickReply{}, ErrForbidden
 	}
