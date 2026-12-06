@@ -363,3 +363,20 @@ describe('the service worker', () => {
 		expect(readPush('nonsense')).toBeNull();
 	});
 });
+
+describe('a chat push', () => {
+	test('names no sender, opens the conversation in the phone and keeps one notification per conversation', () => {
+		const m = readPush({
+			type: 'chat',
+			conversation_id: '42',
+			at: '2026-12-06T09:00:00.000Z',
+			from_name: 'never shown'
+		});
+		expect(m?.type).toBe('chat');
+		const spec = notificationFor(m!, ENGLISH_TEXTS, '/', '/icon.png');
+		expect(spec.title).toBe('New chat message');
+		expect(spec.options.body).toBe('Open NeoPBX to read it.');
+		expect(spec.options.tag).toBe('push-chat-42');
+		expect((spec.options.data as { url: string }).url).toBe('/phone/chat?c=42');
+	});
+});

@@ -389,15 +389,15 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| CHAT-01 | Internal chat | planned | 8 |  |  |
-| CHAT-02 | Unified inbox | planned | 8 |  |  |
-| CHAT-03 | Routing to queue or user | planned | 8 |  |  |
-| CHAT-04 | Take ownership | planned | 8 |  |  |
-| CHAT-05 | Chat transfer | planned | 8 |  |  |
-| CHAT-06 | Dealt with and archive | planned | 8 |  |  |
-| CHAT-07 | Quick reply templates | planned | 8 |  |  |
-| CHAT-08 | Unknown contact handling | planned | 8 |  |  |
-| CHAT-09 | Files and images | planned | 8 |  |  |
+| CHAT-01 | Internal chat | planned | 8 | `go:TestTeamConversationsArePrivateToTheirMembers`<br>`go:TestGroupRolesDecideWhoManagesTheGroup`<br>`go:TestChatRoutesThroughThePipeline`<br>`web:Enter sends the text and empties the field; Shift+Enter does not send`<br>`e2e:two people chat through the server and see each other type and write` | Direct, group and department conversations with roles, replies, mentions, edits, read marks and search; docs/chat.md. Texts English outside de until translated. |
+| CHAT-02 | Unified inbox | planned | 8 | `go:TestAnSMSWaitsForTheRingGroupAndTheFirstAnswerTakesIt`<br>`e2e:an SMS comes in live, Ben takes it and answers through the provider` | Team and SMS conversations share one list with filters; live chat comes with the widget part, WhatsApp, Facebook and RCS are deferred. |
+| CHAT-03 | Routing to queue or user | planned | 8 | `go:TestAnSMSBelongsToTheDepartmentThatAnswersIt` | SMS numbers route to an extension, ring group or queue; following department hours is open. |
+| CHAT-04 | Take ownership | planned | 8 | `go:TestAReaderWhoLostAConversationIsToldItIsGone` | The first answer or Take gives an agent the conversation; the others lose it at once. |
+| CHAT-05 | Chat transfer | planned | 8 |  | Hand on to an agent or back to a destination (POST .../transfer, Hand on in the console). |
+| CHAT-06 | Dealt with and archive | planned | 8 | `go:TestCloseIdleClosesOnlyQuietExternalConversations` | Close, reopen, delete; the next message of the person opens a new conversation; transcript by mail. |
+| CHAT-07 | Quick reply templates | planned | 8 | `go:TestQuickRepliesFollowChatEditInTheirDepartment` | By category and language, per department or for all; picked in the composer. |
+| CHAT-08 | Unknown contact handling | planned | 8 |  | Contacts are named through the API and opt-outs lifted under Chat settings; adding to the phonebook from the chat is open. |
+| CHAT-09 | Files and images | planned | 8 | `go:TestTypeOfTakesOnlyFilesWhoseContentMatchesTheirName`<br>`go:TestUploadsAreCheckedKeptAndOnlyTheirReadersOpenThem`<br>`go:TestClamdSpeaksINSTREAM` | PDF, Office, OpenDocument, text, CSV and pictures checked by content, with an optional clamd. |
 | CHAT-10 | Block and end session | planned | 8 |  |  |
 | CHAT-11 | Website chat widget | planned | 8 |  |  |
 | CHAT-12 | Widget styling | planned | 8 |  |  |
@@ -407,9 +407,9 @@ it names exist and pass.
 | CHAT-16 | WordPress plugin and embed code | planned | 8 |  |  |
 | CHAT-17 | WhatsApp messaging | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
 | CHAT-18 | Facebook Messenger | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
-| CHAT-19 | SMS/MMS | planned | 8 |  |  |
-| CHAT-20 | Chat retention | planned | 8 |  |  |
-| CHAT-21 | Chat notifications | planned | 8 |  |  |
+| CHAT-19 | SMS/MMS | planned | 8 | `go:TestSevenSendsTheFormAndReadsTheMessageID`<br>`go:TestSevenWebhooksAreSignedFreshAndOnce`<br>`go:TestStopEndsTheMessagesToAContactUntilStart`<br>`go:TestChatRoutesThroughThePipeline` | Two-way SMS through seven.io (untested with an account) or the test provider; STOP and START; MMS is open. |
+| CHAT-20 | Chat retention | planned | 8 |  | Retention by days and closing quiet conversations; a remote archive is open. |
+| CHAT-21 | Chat notifications | planned | 8 | `go:TestNotificationsGoToReadersWithoutATabUnlessTheyMuted`<br>`go:TestAChatMessageIsPushedWithItsConversationAndNoText`<br>`go:TestDigestsMailUnreadMessagesOnceAfterTheWait`<br>`web:a message of another conversation counts as unread and tells the reader` | Toast, sound and browser notification in the app, Web Push without a tab, mail digests. |
 | CHAT-22 | RCS channel | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
 
 ## Video meetings (MEET)

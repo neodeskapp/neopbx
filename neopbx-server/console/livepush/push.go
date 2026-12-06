@@ -120,8 +120,11 @@ func New(o Options) *Service {
 // Sees reports whether an account with these grants and this extension
 // may get a message for the audience.
 func Sees(a live.Audience, g *access.Grants, extension string) bool {
-	if a.Permission == "" {
+	if g != nil && slices.Contains(a.Accounts, g.AccountID) {
 		return true
+	}
+	if a.Permission == "" {
+		return len(a.Accounts) == 0
 	}
 	if extension != "" && slices.Contains(a.Extensions, extension) {
 		return true
@@ -274,6 +277,18 @@ func (s *Service) remove(c *client) {
 	s.mu.Lock()
 	delete(s.clients, c)
 	s.mu.Unlock()
+}
+
+// Connected reports whether the account holds an open socket: a tab of
+// the console or the web caller that gets its live messages (the chat
+// pushes to browsers only when none is open).
+func (s *Service) Connected(accountID int64) bool {
+	for _, c := range s.list() {
+		if g, _ := c.who(); g != nil && g.AccountID == accountID {
+			return true
+		}
+	}
+	return false
 }
 
 // Clients counts the open sockets.
