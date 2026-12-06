@@ -440,6 +440,13 @@ func (h *handlers) listDIDs(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if dest, ok, valid := didDestinationFilter(r); !valid {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+		return
+	} else if ok {
+		h.listDIDsTo(w, r, dest, limit, offset)
+		return
+	}
 	items, total, err := calling.ListDIDs(r.Context(), h.d.Store, authn.Grants(r).Scope("number.view"), trunk, limit, offset)
 	if err != nil {
 		routeutil.Internal(w, r, "list", err)

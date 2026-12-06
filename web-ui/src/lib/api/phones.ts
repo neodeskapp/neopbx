@@ -5,12 +5,14 @@
  * the whole fetch log) and, for the add sheet's device picker,
  * /api/extensions and /api/devices. Shapes as in openapi.json (Phone,
  * PhoneProvisioning, PhoneConfig, PhoneFetch, PhoneVendor, PhoneModel,
- * ProvisioningSettings, Extension, Device, DeviceSecret);
+ * ProvisioningSettings; Extension, Device and DeviceSecret come from
+ * extensions.ts);
  * docs/provisioning.md describes the model.
  */
 
 import * as v from 'valibot';
 import { api, wrapped } from './client.ts';
+import { Device, DevicePage, DeviceSecret, Extension, ExtensionPage } from './extensions.ts';
 import { pageOf } from './users.ts';
 
 const Ok = v.object({ success: v.literal(true) });
@@ -207,43 +209,9 @@ export const ProvisioningSettings = v.object({
 });
 export type ProvisioningSettings = v.InferOutput<typeof ProvisioningSettings>;
 
-/** The extension as the device picker reads it */
-export const Extension = v.object({
-	id: v.string(),
-	number: v.string(),
-	department_id: v.string(),
-	account_id: v.nullable(v.string()),
-	name: v.string(),
-	enabled: v.boolean(),
-	outbound_caller_id: v.string(),
-	emergency_caller_id: v.string(),
-	outbound_calls: v.picklist(['all', 'national', 'internal']),
-	ring_seconds: v.number(),
-	devices: v.number(),
-	created_at: v.string(),
-	updated_at: v.string()
-});
-export type Extension = v.InferOutput<typeof Extension>;
-export const ExtensionPage = pageOf(Extension);
-
-const deviceEntries = {
-	id: v.string(),
-	extension_id: v.string(),
-	department_id: v.string(),
-	name: v.string(),
-	kind: v.picklist(['desk_phone', 'web', 'app', 'adapter', 'sip']),
-	transport: v.picklist(['udp', 'tcp', 'tls', 'ws']),
-	sip_username: v.string(),
-	emergency_caller_id: v.string(),
-	enabled: v.boolean(),
-	credential_expires_at: v.nullable(v.string()),
-	created_at: v.string(),
-	updated_at: v.string()
-};
-export const Device = v.object(deviceEntries);
-export type Device = v.InferOutput<typeof Device>;
-export const DevicePage = pageOf(Device);
-export const DeviceSecret = v.object({ ...deviceEntries, sip_password: v.string() });
+// The device picker reads extensions and devices with the shapes of the
+// extension pages
+export { Device, DeviceSecret, Extension };
 
 const enc = encodeURIComponent;
 

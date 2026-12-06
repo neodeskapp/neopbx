@@ -42,6 +42,7 @@
       "items": [
        {
         "account_id": "<id>",
+        "account_name": "Lea Brandt",
         "created_at": "<time>",
         "department_id": "{depext200}",
         "devices": 3,
@@ -50,7 +51,7 @@
         "id": "{ext202}",
         "name": "Lea Brandt",
         "number": "202",
-        "outbound_caller_id": "",
+        "outbound_caller_id": "<id>",
         "outbound_calls": "all",
         "ring_seconds": 0,
         "updated_at": "<time>"
