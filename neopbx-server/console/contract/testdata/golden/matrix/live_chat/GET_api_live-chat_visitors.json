@@ -99,7 +99,7 @@
      "data": {
       "items": [
        {
-        "active": false,
+        "active": true,
         "address": "192.0.2.41",
         "conversation_id": "",
         "created_at": "<time>",

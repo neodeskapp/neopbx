@@ -132,7 +132,7 @@
          "name": "optional",
          "phone": "off"
         },
-        "public_key": "4I6qFrt7jSSSLM5VgxcLkNK_",
+        "public_key": "aB6_Cy9qavPXoqwlXN66f4yB",
         "ratings_enabled": true,
         "schedule_id": "",
         "texts": {
@@ -258,7 +258,7 @@
          "name": "optional",
          "phone": "off"
         },
-        "public_key": "4I6qFrt7jSSSLM5VgxcLkNK_",
+        "public_key": "aB6_Cy9qavPXoqwlXN66f4yB",
         "ratings_enabled": true,
         "schedule_id": "",
         "texts": {
@@ -316,7 +316,7 @@
          "name": "required",
          "phone": "off"
         },
-        "public_key": "VH7NQuI2PbbM6rMnGJu6lnrf",
+        "public_key": "dZeuA8cQRe6_6_vi5l14CpNJ",
         "ratings_enabled": true,
         "schedule_id": "<id>",
         "texts": {

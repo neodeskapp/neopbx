@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/users/{id}/sessions",
+ "id": "GET /api/live-chat/widgets/{id}",
  "request": {
-  "method": "HEAD",
-  "path": "/api/users/999999999/sessions"
+  "method": "GET",
+  "path": "/api/live-chat/widgets/999999999"
  },
  "answers": [
   {
@@ -27,7 +27,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -53,7 +58,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission chat.edit.",
+     "success": false
+    }
    }
   },
   {
@@ -81,7 +91,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "widget_not_found",
+     "error": "This chat widget does not exist or is switched off.",
+     "success": false
+    }
    }
   }
  ]

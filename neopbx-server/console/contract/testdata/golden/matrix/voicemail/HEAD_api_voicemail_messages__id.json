@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/supervisor/queues/{id}",
+ "id": "HEAD /api/voicemail/messages/{id}",
  "request": {
   "method": "HEAD",
-  "path": "/api/supervisor/queues/999999999"
+  "path": "/api/voicemail/messages/999999999"
  },
  "answers": [
   {
