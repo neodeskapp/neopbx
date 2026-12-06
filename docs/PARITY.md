@@ -73,7 +73,7 @@ it names exist and pass.
 | EXT-29 | View rights per user | planned | 3 | `go:TestAnExtensionSeesItsDepartmentThePublishedAndTheSharedOnes` | Presence visibility follows presence.view, published departments and per-department shares. |
 | EXT-30 | Hide in phonebook | planned | 2 |  |  |
 | EXT-31 | Enable/disable extension | planned | 1 |  |  |
-| EXT-32 | SRTP mode per extension | planned | 1 |  |  |
+| EXT-32 | SRTP mode per extension | planned | 1 | `go:TestPartHoldsADeviceThatCannotMeetARequiredSettingToEmergencyCalls`<br>`go:TestMediaSettingsThroughTheAPI` | SRTP per device kind and per device is built (docs/media.md). |
 | EXT-33 | Network restrictions per extension | planned | 1 |  |  |
 | EXT-34 | E911 location per user | planned | 1 |  |  |
 | EXT-35 | Allow hot desking | planned | 3 |  |  |
@@ -164,7 +164,7 @@ it names exist and pass.
 | TRK-09 | Simultaneous call limit | planned | 1 | `go:TestTrunkCallLimit`<br>`go:TestTrunkCallLimitSendsTheNextCallToTheNextTrunk` | Per trunk and per department, in the engine; inbound over the limit is refused busy. |
 | TRK-10 | Allow inbound/outbound | planned | 1 |  |  |
 | TRK-11 | Trunk media options | planned | 1 |  |  |
-| TRK-12 | Trunk transport and SRTP | planned | 1 |  |  |
+| TRK-12 | Trunk transport and SRTP | planned | 1 | `go:TestApplyDeviceFollowsTheProfileOrHoldsTheDevice`<br>`go:TestRestrictionsKeepHeldTrunksAndDevicesForEmergencyCallsOnly`<br>`e2e:a trunk gets settings of its own and the defaults again` | SRTP and TLS off, optional or required for trunks and per trunk are built (docs/media.md); a trunk that cannot meet a required setting keeps emergency calls only. |
 | TRK-13 | Header mapping | planned | 1 |  |  |
 | TRK-14 | Limit trunk to department | planned | 1 | `go:TestDepartmentRulesAndTrunkAssignments` | Trunks belong to the server with a per-department assignment and limit. |
 | TRK-15 | Call source identification | planned | 1 |  |  |
@@ -175,8 +175,8 @@ it names exist and pass.
 | TRK-20 | SMS/MMS over trunk | planned | 8 |  |  |
 | TRK-21 | WhatsApp voice trunk | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
 | TRK-22 | VoIP gateways | planned | 5 |  |  |
-| TRK-23 | Bridges between two servers | planned | 1 |  |  |
-| TRK-24 | Presence over bridges | planned | 1 |  | Not built: presence stays on one server until bridges exist. |
+| TRK-23 | Bridges between two servers | planned | 1 | `go:TestPairingTwoServersInTwoSteps`<br>`go:TestBridgePrefixDialsTheOtherServer`<br>`go:TestBridgeRefusesACallThatCameBack`<br>`go:TestBridgeCarriesCallsBothWaysBetweenTwoServers`<br>`go:TestBridgePairsTwoServersThroughTheAPI`<br>`e2e:pairs with the code of another server` | Bridges with pairing codes, prefixes, exposed numbers, caller ID, loop protection and limits are built (docs/bridges.md); outbound rules naming a bridge and the dry run are open. |
+| TRK-24 | Presence over bridges | planned | 1 |  | Not built: bridges carry calls, but BLF and presence of the other side are not shared yet (docs/bridges.md). |
 | TRK-25 | Inbound DID routing | planned | 1 | `go:TestInboundCallToADIDRingsTheExtensionsDevices`<br>`go:TestDIDCallFromTheSimulatorRingsTheExtension`<br>`go:TestATrunkCannotReachTheDIDOfAnotherTrunk` | DIDs to typed destinations in the engine, only through their own trunk; console page to come. |
 | TRK-26 | Inbound rules with hours | planned | 3 |  |  |
 | TRK-27 | Caller ID rules | planned | 1 | `go:TestInboundRulesPickByTheCallersNumber` | Inbound rules by caller pattern per DID; office hours in phase 3. |
@@ -204,12 +204,12 @@ it names exist and pass.
 | CALL-02 | Attended transfer | planned | 1 | `go:TestAttendedTransferByThePhone`<br>`go:TestJoinCallsThroughTheAPI`<br>`go:TestJoinWithARingingCallTransfersBlind`<br>`go:TestAttendedTransferByAPhone` | Engine, API (transfer with call_id), CLI and audit done (docs/transfers.md); console actions wait for the live call list page. |
 | CALL-03 | Transfer back on busy | planned | 1 | `go:TestBlindTransferRingsTheTransferrerBack`<br>`go:TestBlindTransferWithoutRingBackEndsTheCall`<br>`go:TestCallHandlingSettings` | Ring back after no answer, busy or unavailable, with the transfer ring time in the call handling settings; settings page not built. |
 | CALL-04 | Divert | planned | 1 |  |  |
-| CALL-05 | Hold and music on hold | planned | 1 | `go:TestPhoneHoldIsJournalledAsSegments`<br>`go:TestHoldThroughTheAPI`<br>`go:TestHoldPlaysMusicToTheOtherSide`<br>`go:TestMusicPartSetsTheDevicesClass` | Hold from phones and the API with the settings' class; department and queue classes and MOH management belong to CALL-22 and CALL-10. |
+| CALL-05 | Hold and music on hold | planned | 1 | `go:TestPhoneHoldIsJournalledAsSegments`<br>`go:TestHoldThroughTheAPI`<br>`go:TestHoldPlaysMusicToTheOtherSide`<br>`go:TestMusicPartSetsTheDevicesClass`<br>`go:TestDepartmentClassReachesItsDevicesAndKeepsTheClass`<br>`go:TestHoldPlaysTheUploadedClassOfTheHoldingPhone` | Hold from phones and the API plays the department's class, else the default class (docs/media.md). |
 | CALL-06 | New call / second line | planned | 1 | `go:TestCallWaitingAndSwitchingBetweenCalls` | A device takes several calls and switches with hold; the web caller's second line is phase 2. |
 | CALL-07 | Park orbits | planned | 3 |  |  |
 | CALL-08 | Shared parking | planned | 3 |  |  |
 | CALL-09 | Park auto-pickup | planned | 3 |  |  |
-| CALL-10 | Parking MOH per department | planned | 3 |  |  |
+| CALL-10 | Parking MOH per department | planned | 3 |  | A class per department is built (docs/media.md); parking itself is open. |
 | CALL-11 | Max parked calls | planned | 3 |  |  |
 | CALL-12 | Directed and group pickup | done | 3 | `go:TestDirectedPickupTakesTheCallThatRingsAtTheExtension`<br>`go:TestGroupPickupTakesTheCallThatRangLongest`<br>`go:TestDirectedPickupAcrossDepartmentsIsRefused`<br>`go:TestPickupFollowsTheDepartmentsRuleAndCallControl`<br>`go:TestDirectedPickupFromABLFKeyConnectsTheCaller`<br>`go:TestGroupPickupByCodeConnectsTheCaller`<br>`go:TestPickupFromAnotherDepartmentIsRefused`<br>`web:saves the pickup rule, and the shares only when they changed`<br>`e2e:Support’s pickup rule changes and goes back, and axe finds nothing` | *20*&lt;ext> and *20* in the engine; who may pick up is a rule per department (presence.md). |
 | CALL-13 | Intercom | planned | 3 | `go:TestIntercomCodeCallsTheExtensionWithAutoAnswerAndTalksBothWays`<br>`go:TestIntercomFollowsTheScope`<br>`go:TestIntercomToAnExtensionInAnEmergencyCallIsBusy`<br>`go:TestIntercomAsksThePhoneToAnswerAndTalksBothWays`<br>`e2e:changes the intercom code and who may call whom, then back` | Intercom code (*9 by default) and an extension, auto-answer headers per vendor from ringgroups/autoanswer.json, scope off, department or everyone; never reaches an emergency call. |
@@ -221,7 +221,7 @@ it names exist and pass.
 | CALL-19 | Conference DTMF relay | planned | 3 |  |  |
 | CALL-20 | On-demand recording | planned | 4 |  |  |
 | CALL-21 | Stereo recording | planned | 4 |  |  |
-| CALL-22 | Music on hold files and playlists | planned | 1 | `go:TestMusicOnHoldLinksTheMusicPack` | A default music pack (CC0) and a chime fallback are in place (docs/prompts.md); uploads and playlists are open. |
+| CALL-22 | Music on hold files and playlists | planned | 1 | `go:TestMusicOnHoldLinksTheMusicPack`<br>`go:TestUploadedClassPlaysItsFilesInOrder`<br>`go:TestUploadsThatAreNoMusicAreRefused`<br>`go:TestMusicOnHoldThroughTheAPI`<br>`e2e:a class made with its order of play takes an uploaded file` | Uploaded classes through the converter, shuffled or in order, with their files reordered, are built (docs/media.md). |
 | CALL-23 | Dial codes | planned | 3 | `go:TestFeatureCodesRunTheirHandler`<br>`go:TestStatusDialCodeSetsDoNotDisturb` | Feature code table and engine.Features; status codes *30 to *35 done; park, pickup and the rest add their codes. |
 | CALL-24 | Call control by dial codes from the mobile | planned | 3 |  |  |
 | CALL-25 | Echo test | planned | 1 |  |  |
@@ -230,7 +230,7 @@ it names exist and pass.
 | CALL-28 | Call takeover | planned | 1 |  |  |
 | CALL-29 | Max call duration | planned | 1 |  |  |
 | CALL-30 | Loop protection | done | 1 | `go:TestForwardLoopsEnd`<br>`go:TestForwardChainsEndAfterTheLimit`<br>`go:TestForwardRefusesLoopsAndEndsAfterMaxForwards` | Forwards refuse a destination the call was at and end after 5 (engine.MaxForwards); queues use the same count later. |
-| CALL-31 | Codec priority for apps | planned | 12 |  |  |
+| CALL-31 | Codec priority for apps | planned | 12 |  | Apps have their own codec order on Settings › Media (docs/media.md); the app itself is a later phase. |
 | CALL-32 | Video calls | planned | 2 |  |  |
 
 ## Queues, ring groups and call centre (QUE)
@@ -244,7 +244,7 @@ it names exist and pass.
 | QUE-05 | Skill-based routing | done | 3 | `go:TestSkillsRingTheBestLevelThatIsFree`<br>`go:TestSkillsEscalateToTheNextLevelWhenTheBestIsBusy`<br>`web:split lists and tell skill strategies apart`<br>`e2e:a new queue is made with its agent, changed and deleted` |  |
 | QUE-06 | Escalation modes | done | 3 | `go:TestEscalationPicksTheLevels`<br>`go:TestTimeDrivenEscalationAddsTheNextLevel` |  |
 | QUE-07 | Intro prompt | planned | 3 |  | Plays through the prompt resolver (queues.PromptPlayer); the call tests hear it as a tone, a call test with the sound packs is open. |
-| QUE-08 | Queue MOH and language | planned | 3 |  | Music on hold class and prompt language per queue are built; a call test with the sound packs is open. |
+| QUE-08 | Queue MOH and language | planned | 3 | `go:TestMusicOnHoldKeepsTheClassAQueuePlays` | Music on hold class and prompt language per queue are built, and a class a queue plays is not deleted; a class picker on the queue sheet and a call test with the sound packs are open. |
 | QUE-09 | Comfort prompts | planned | 3 |  | Plays through the prompt resolver; the console takes the order as a comma list for now. |
 | QUE-10 | Position announcement | planned | 3 |  | Plays through the prompt resolver; heard as a tone in calls/queues_test.go. |
 | QUE-11 | Estimated wait time | planned | 3 |  | Built (queues.estimatedWait), said through the prompt resolver. |
@@ -548,8 +548,8 @@ it names exist and pass.
 | SEC-07 | Password policy | planned | 7 |  |  |
 | SEC-08 | Credential reset | planned | 7 |  |  |
 | SEC-09 | Certificates | planned | 1 |  |  |
-| SEC-10 | Secure SIP | planned | 1 |  |  |
-| SEC-11 | SRTP | planned | 1 |  |  |
+| SEC-10 | Secure SIP | planned | 1 | `go:TestApplyDeviceFollowsTheProfileOrHoldsTheDevice`<br>`go:TestDeviceHeldToEmergencyCallsStillReachesTheEmergencySink` | TLS off, optional or required per device kind and trunk is built (docs/media.md); a device that cannot meet it keeps emergency calls only. |
+| SEC-11 | SRTP | planned | 1 | `go:TestApplyDeviceFollowsTheProfileOrHoldsTheDevice`<br>`go:TestProfilesThatNoDeviceCouldFollowAreRefused` | SDES SRTP off, optional or required per device kind, trunk and device is built (docs/media.md). |
 | SEC-12 | Encrypted tunnel | planned | 14 |  |  |
 | SEC-13 | Session tokens | planned | 0 |  |  |
 | SEC-14 | OAuth clients | planned | 9 |  |  |
@@ -582,10 +582,10 @@ it names exist and pass.
 | SYS-18 | Email templates | planned | 7 |  |  |
 | SYS-19 | Language and time zone | planned | 0 |  |  |
 | SYS-20 | Prompt sets | planned | 7 | `go:TestPromptsFromInstalledPacks` | Installed packs and prompt sets are in the API and command line (docs/prompts.md); switching the set per department and the console page are open. |
-| SYS-21 | Music on hold settings | planned | 1 |  |  |
+| SYS-21 | Music on hold settings | planned | 1 | `go:TestUploadedClassPlaysItsFilesInOrder`<br>`go:TestMusicOnHoldThroughTheAPI`<br>`go:TestHoldPlaysTheUploadedClassOfTheHoldingPhone`<br>`e2e:a class made with its order of play takes an uploaded file` | Classes from packs and uploads, shuffled or in order, the default class and a class per department are built (docs/media.md). |
 | SYS-22 | Parameters | planned | 7 |  |  |
-| SYS-23 | Network settings | planned | 1 |  |  |
-| SYS-24 | Codecs | planned | 1 |  |  |
+| SYS-23 | Network settings | planned | 1 |  | STUN, TURN and the ICE host candidates for web and app callers are on Settings › Media (docs/media.md); the server's NAT settings are on Settings › Network. |
+| SYS-24 | Codecs | planned | 1 | `go:TestMediaSettingsThroughTheAPI`<br>`e2e:a codec order and a STUN server save and stay after a reload` | Codec order per device kind, trunks and per device or trunk, with G.722 and Opus, is built (docs/media.md). |
 | SYS-25 | Dial code settings | planned | 3 | `go:TestFeatureCodesAreDataAndStayUnique` | Codes are changed and switched off through the API and CLI (PATCH /api/feature-codes); a console page is to come. |
 | SYS-26 | Phonebook options | planned | 2 |  |  |
 | SYS-27 | Company and department phonebooks | planned | 2 |  |  |
