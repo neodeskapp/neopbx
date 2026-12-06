@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/music/HEAD_api_music_departments.json
  "id": "HEAD /api/music/departments",
  "request": {
   "method": "HEAD",
   "path": "/api/music/departments"
+========
+ "id": "HEAD /api/security/weak-passwords",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/security/weak-passwords"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/security/HEAD_api_security_weak-passwords.json
  },
  "answers": [
   {

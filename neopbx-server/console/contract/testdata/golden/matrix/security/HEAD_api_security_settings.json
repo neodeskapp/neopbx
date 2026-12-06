@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/security/HEAD_api_security_settings.json
  "id": "HEAD /api/security/settings",
  "request": {
   "method": "HEAD",
   "path": "/api/security/settings"
+========
+ "id": "HEAD /api/voicemail/settings",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/voicemail/settings"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/voicemail/HEAD_api_voicemail_settings.json
  },
  "answers": [
   {

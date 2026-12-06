@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/office_hours/HEAD_api_holiday-sets__id.json
  "id": "HEAD /api/holiday-sets/{id}",
  "request": {
   "method": "HEAD",
   "path": "/api/holiday-sets/999999999"
+========
+ "id": "HEAD /api/departments/{id}",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/departments/999999999"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/departments/HEAD_api_departments__id.json
  },
  "answers": [
   {

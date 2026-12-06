@@ -78,6 +78,10 @@
 //	                                                 there and the server blocks the addresses they come from
 //	                                                 (docs/security.md). Its one user may read security events and
 //	                                                 send no command. 0 turns it off.
+//	NEOPBX_ASTERISK_LOG_FILES    off                 On makes Asterisk write messages.log and security.log into its
+//	                                                 log folder besides its output. Off, it logs to its output only,
+//	                                                 which the journal or Docker's log driver keeps within a limit:
+//	                                                 a SIP flood writes a line or two per packet (docs/install.md).
 //	NEOPBX_ASTERISK_SIMULATED    off                 On runs the call engine against an Asterisk simulated in memory
 //	                                                 (asterisk/simulated): every device and trunk is a phone that
 //	                                                 answers after a few seconds, nothing reaches the network. For

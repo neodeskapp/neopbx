@@ -80,6 +80,7 @@ var Settings = []Setting{
 	{Env: "NEOPBX_ASTERISK_SPOOL_DIR", Default: "/var/spool/asterisk", About: "Asterisk's spool folder (recordings, fax), shared with the server."},
 	{Env: "NEOPBX_ASTERISK_CONTROL", Default: "/run/asterisk/asterisk.ctl", About: "Asterisk's control socket, for reloads and restarts."},
 	{Env: "NEOPBX_ASTERISK_AMI_PORT", Default: "5038", About: "Port of Asterisk's manager interface on the ARI address, which reports SIP attacks to the server; 0 turns it off."},
+	{Env: "NEOPBX_ASTERISK_LOG_FILES", Default: "off", About: "On makes Asterisk write messages.log and security.log into its log folder too; off it logs to its output only."},
 	{Env: "NEOPBX_ASTERISK_SIMULATED", Default: "off", About: "On runs the call engine against an Asterisk simulated in memory, for the test stack and demos; never for real calls."},
 	{Env: "NEOPBX_MEDIA_DIR", Default: "DATA_DIR/media", About: "Folder of sound packs, custom prompts and music on hold, which Asterisk reads."},
 	{Env: "NEOPBX_SOUND_PACKS_DIR", Default: "/usr/share/neopbx/sounds", About: "Folder of sound pack archives the server installs at the start."},
@@ -183,6 +184,9 @@ type Config struct {
 	// AsteriskAMIPort is the port of Asterisk's manager interface on
 	// ARIHost, which reports security events; 0 is off.
 	AsteriskAMIPort int
+	// AsteriskLogFiles makes Asterisk write its own log files besides its
+	// output (NEOPBX_ASTERISK_LOG_FILES).
+	AsteriskLogFiles bool
 	// MediaDir is where the sound packs are installed and custom prompts
 	// and music on hold are kept; Asterisk reads it. SoundPacksDir holds
 	// the pack archives to install.
@@ -518,6 +522,7 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		AsteriskSpoolDir:  r.absPath("NEOPBX_ASTERISK_SPOOL_DIR"),
 		AsteriskControl:   r.absPath("NEOPBX_ASTERISK_CONTROL"),
 		AsteriskAMIPort:   int(r.number("NEOPBX_ASTERISK_AMI_PORT", 0, 65535)),
+		AsteriskLogFiles:  r.on("NEOPBX_ASTERISK_LOG_FILES"),
 		MediaDir:          r.text("NEOPBX_MEDIA_DIR"),
 		SoundPacksDir:     r.absPath("NEOPBX_SOUND_PACKS_DIR"),
 		SIPPort:           int(r.number("NEOPBX_SIP_PORT", 1, 65535)),

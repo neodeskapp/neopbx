@@ -273,6 +273,25 @@ func TestControlSendDoesNotWaitForTheCommand(t *testing.T) {
 	}
 }
 
+// NEOPBX_ASTERISK_LOG_FILES turns Asterisk's own log files on; without it
+// Asterisk logs to its output only (#576).
+func TestAsteriskLogFilesFollowTheSetting(t *testing.T) {
+	for _, tc := range []struct {
+		value string
+		want  bool
+	}{{"", false}, {"off", false}, {"on", true}} {
+		cfg, err := config.Load(func(k string) string {
+			return map[string]string{"NEOPBX_DATA_DIR": "/srv/neopbx", "NEOPBX_ASTERISK_LOG_FILES": tc.value}[k]
+		}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := SystemConfig(cfg, "test-only-ari-password-0123456789", Modules()).System.LogFiles; got != tc.want {
+			t.Errorf("NEOPBX_ASTERISK_LOG_FILES=%q: %v, want %v", tc.value, got, tc.want)
+		}
+	}
+}
+
 // NEOPBX_SIP_IPV6 turns the IPv6 transports on and off; auto follows
 // whether the machine has a public IPv6 address (#154). Without the
 // setting they stay off, also on a machine with a public address (#256).

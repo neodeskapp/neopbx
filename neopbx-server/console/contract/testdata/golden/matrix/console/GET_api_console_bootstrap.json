@@ -319,6 +319,10 @@
          "section": "queues"
         },
         {
+         "prefix": "/queue-monitor",
+         "section": "queues"
+        },
+        {
          "prefix": "/users",
          "section": "users"
         },
@@ -767,6 +771,17 @@
           "keywords": "",
           "page": "fax",
           "text": "Fax"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/switchboard",
+          "icon": "swap_horiz",
+          "keywords": "",
+          "page": "switchboard",
+          "text": "Switchboard"
          }
         ],
         "text": "Calls"
@@ -775,6 +790,17 @@
         "icon": "settings",
         "id": "<id>",
         "pages": [
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/developer",
+          "icon": "code",
+          "keywords": "",
+          "page": "api",
+          "text": "API"
+         },
          {
           "bottom": false,
           "core": false,
@@ -1152,6 +1178,10 @@
         },
         {
          "prefix": "/wallboard",
+         "section": "queues"
+        },
+        {
+         "prefix": "/queue-monitor",
          "section": "queues"
         },
         {
@@ -1669,6 +1699,28 @@
           "keywords": "",
           "page": "wallboard",
           "text": "Wallboard"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/queue-monitor",
+          "icon": "dashboard",
+          "keywords": "",
+          "page": "queue-monitor",
+          "text": "Queue monitor"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/switchboard",
+          "icon": "swap_horiz",
+          "keywords": "",
+          "page": "switchboard",
+          "text": "Switchboard"
          }
         ],
         "text": "Calls"
@@ -1706,6 +1758,17 @@
         "icon": "settings",
         "id": "<id>",
         "pages": [
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/developer",
+          "icon": "code",
+          "keywords": "",
+          "page": "api",
+          "text": "API"
+         },
          {
           "bottom": false,
           "core": false,
@@ -2100,6 +2163,10 @@
          "section": "queues"
         },
         {
+         "prefix": "/queue-monitor",
+         "section": "queues"
+        },
+        {
          "prefix": "/users",
          "section": "users"
         },
@@ -2153,7 +2220,7 @@
         "conferences": "write",
         "departments": "write",
         "extensions": "write",
-        "fax": "read",
+        "fax": "write",
         "integrations": "none",
         "live_calls": "read",
         "logs": "none",
@@ -2775,6 +2842,28 @@
           "keywords": "",
           "page": "wallboard",
           "text": "Wallboard"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/queue-monitor",
+          "icon": "dashboard",
+          "keywords": "",
+          "page": "queue-monitor",
+          "text": "Queue monitor"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/switchboard",
+          "icon": "swap_horiz",
+          "keywords": "",
+          "page": "switchboard",
+          "text": "Switchboard"
          }
         ],
         "text": "Calls"
@@ -2833,6 +2922,17 @@
           "keywords": "",
           "page": "tokens",
           "text": "API tokens"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/developer",
+          "icon": "code",
+          "keywords": "",
+          "page": "api",
+          "text": "API"
          },
          {
           "bottom": false,
@@ -2935,6 +3035,8 @@
        "extension.delete",
        "extension.edit",
        "extension.view",
+       "fax.edit",
+       "fax.send",
        "fax.view",
        "ivr.edit",
        "ivr.view",
@@ -3265,6 +3367,10 @@
         },
         {
          "prefix": "/wallboard",
+         "section": "queues"
+        },
+        {
+         "prefix": "/queue-monitor",
          "section": "queues"
         },
         {
@@ -3976,6 +4082,28 @@
           "keywords": "",
           "page": "wallboard",
           "text": "Wallboard"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/queue-monitor",
+          "icon": "dashboard",
+          "keywords": "",
+          "page": "queue-monitor",
+          "text": "Queue monitor"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/switchboard",
+          "icon": "swap_horiz",
+          "keywords": "",
+          "page": "switchboard",
+          "text": "Switchboard"
          }
         ],
         "text": "Calls"
@@ -4034,6 +4162,17 @@
           "keywords": "",
           "page": "tokens",
           "text": "API tokens"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/developer",
+          "icon": "code",
+          "keywords": "",
+          "page": "api",
+          "text": "API"
          },
          {
           "bottom": false,
@@ -4137,6 +4276,7 @@
        "extension.delete",
        "extension.edit",
        "extension.view",
+       "fax.edit",
        "fax.send",
        "fax.view",
        "ivr.edit",
@@ -4477,6 +4617,10 @@
         },
         {
          "prefix": "/wallboard",
+         "section": "queues"
+        },
+        {
+         "prefix": "/queue-monitor",
          "section": "queues"
         },
         {
@@ -5166,6 +5310,28 @@
           "keywords": "",
           "page": "wallboard",
           "text": "Wallboard"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/queue-monitor",
+          "icon": "dashboard",
+          "keywords": "",
+          "page": "queue-monitor",
+          "text": "Queue monitor"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/switchboard",
+          "icon": "swap_horiz",
+          "keywords": "",
+          "page": "switchboard",
+          "text": "Switchboard"
          }
         ],
         "text": "Calls"
@@ -5268,6 +5434,17 @@
           "keywords": "",
           "page": "tokens",
           "text": "API tokens"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/developer",
+          "icon": "code",
+          "keywords": "",
+          "page": "api",
+          "text": "API"
          },
          {
           "bottom": false,
@@ -5398,6 +5575,7 @@
        "extension.delete",
        "extension.edit",
        "extension.view",
+       "fax.edit",
        "fax.send",
        "fax.view",
        "integration.edit",
@@ -6128,6 +6306,28 @@
           "keywords": "",
           "page": "wallboard",
           "text": "Wallboard"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/queue-monitor",
+          "icon": "dashboard",
+          "keywords": "",
+          "page": "queue-monitor",
+          "text": "Queue monitor"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/switchboard",
+          "icon": "swap_horiz",
+          "keywords": "",
+          "page": "switchboard",
+          "text": "Switchboard"
          }
         ],
         "text": "Calls"
@@ -6230,6 +6430,17 @@
           "keywords": "",
           "page": "tokens",
           "text": "API tokens"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/developer",
+          "icon": "code",
+          "keywords": "",
+          "page": "api",
+          "text": "API"
          },
          {
           "bottom": false,
@@ -6362,6 +6573,7 @@
        "extension.delete",
        "extension.edit",
        "extension.view",
+       "fax.edit",
        "fax.send",
        "fax.view",
        "integration.edit",

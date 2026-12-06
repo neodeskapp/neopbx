@@ -8585,6 +8585,91 @@
       "summary": "The call journal, the calls up now, and making, holding, transferring, merging and ending calls.",
       "commands": [
         {
+          "name": "calls divert",
+          "action": "divert",
+          "summary": "Send a call that rings or waits in a queue to another number.",
+          "description": "A divert to your own number picks the call up. A call ringing at your extension needs no permission; any other needs call.control.",
+          "usage": "neopbx calls divert \u003cid\u003e --number NUMBER [flags]",
+          "method": "POST",
+          "path": "/api/calls/{id}/divert",
+          "args": [
+            {
+              "name": "id",
+              "help": "the call's id, from neopbx calls live"
+            }
+          ],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "where the call goes",
+              "required": true
+            },
+            {
+              "name": "extension",
+              "in": "body",
+              "type": "string",
+              "help": "the extension whose rights the number is dialled with; yours when left out",
+              "field": "extension_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx calls divert 3f2a9c1e0b7d4a55 --number 201"
+          ]
+        },
+        {
+          "name": "calls dtmf",
+          "action": "dtmf",
+          "summary": "Send DTMF digits into a call: the other parties hear them.",
+          "usage": "neopbx calls dtmf \u003cid\u003e --digits DIGITS [flags]",
+          "method": "POST",
+          "path": "/api/calls/{id}/dtmf",
+          "args": [
+            {
+              "name": "id",
+              "help": "the call's id, from neopbx calls live"
+            }
+          ],
+          "flags": [
+            {
+              "name": "digits",
+              "in": "body",
+              "type": "string",
+              "help": "0-9, A-D, * and #",
+              "required": true
+            },
+            {
+              "name": "extension",
+              "in": "body",
+              "type": "string",
+              "help": "the extension whose part of the call sends them; your own when left out",
+              "field": "extension_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx calls dtmf 3f2a9c1e0b7d4a55 --digits 1#"
+          ]
+        },
+        {
           "name": "calls export",
           "action": "export",
           "summary": "Export the call journal as a CSV file, newest first.",
@@ -9099,6 +9184,28 @@
           "asks_first": false,
           "examples": [
             "neopbx calls show 3f2a9c1e0b7d4a55"
+          ]
+        },
+        {
+          "name": "calls state",
+          "action": "state",
+          "summary": "Show the calls, devices and extensions you may see, as the events socket sends them.",
+          "usage": "neopbx calls state [flags]",
+          "method": "GET",
+          "path": "/api/call-control/state",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx calls state --json"
           ]
         },
         {
@@ -9771,6 +9878,69 @@
           "asks_first": false,
           "examples": [
             "neopbx queues set-agent-state --on-break=true"
+          ]
+        },
+        {
+          "name": "queues set-supervisors",
+          "action": "set-supervisors",
+          "summary": "Replace a queue's supervisors.",
+          "usage": "neopbx queues set-supervisors \u003cid\u003e --extensions A,B [flags]",
+          "method": "PUT",
+          "path": "/api/queues/{id}/supervisors",
+          "args": [
+            {
+              "name": "id",
+              "help": "the queue's id, from neopbx queues list or neopbx supervisor queues"
+            }
+          ],
+          "flags": [
+            {
+              "name": "extensions",
+              "in": "body",
+              "type": "list",
+              "help": "the supervisors' extension ids, comma-separated; empty for none",
+              "required": true,
+              "field": "extension_ids"
+            }
+          ],
+          "permission": "queue.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx queues set-supervisors 3 --extensions 4,9"
+          ]
+        },
+        {
+          "name": "queues supervisors",
+          "action": "supervisors",
+          "summary": "List a queue's supervisors.",
+          "usage": "neopbx queues supervisors \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/queues/{id}/supervisors",
+          "args": [
+            {
+              "name": "id",
+              "help": "the queue's id, from neopbx queues list or neopbx supervisor queues"
+            }
+          ],
+          "flags": [],
+          "permission": "queue.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx queues supervisors 3"
           ]
         },
         {
@@ -19298,6 +19468,3136 @@
           ]
         }
       ]
+    },
+    {
+      "name": "webhooks",
+      "summary": "Webhooks: signed HTTP deliveries of events to other systems, and their delivery log.",
+      "commands": [
+        {
+          "name": "webhooks create",
+          "action": "create",
+          "summary": "Add a webhook and show its signing secret once.",
+          "description": "Keep the secret: the receiver checks the X-NeoPBX-Signature header with it. neopbx webhooks rotate-secret makes a new one.",
+          "usage": "neopbx webhooks create --name NAME --target TARGET --events A,B [flags]",
+          "method": "POST",
+          "path": "/api/webhooks",
+          "args": [],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name people know it by",
+              "required": true
+            },
+            {
+              "name": "target",
+              "in": "body",
+              "type": "string",
+              "help": "where the deliveries go, an http or https URL",
+              "required": true,
+              "field": "url"
+            },
+            {
+              "name": "events",
+              "in": "body",
+              "type": "list",
+              "help": "event types, from neopbx events types",
+              "required": true
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "only the events of this department; empty for all",
+              "field": "department_id"
+            },
+            {
+              "name": "allowed-networks",
+              "in": "body",
+              "type": "list",
+              "help": "private networks the address may lie in, like 10.20.0.0/16",
+              "field": "allowed_networks"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "on or off"
+            }
+          ],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": true,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx webhooks create --name 'Ticket system' --target https://tickets.example.com/neopbx --events call.record,call.ended"
+          ]
+        },
+        {
+          "name": "webhooks delete",
+          "action": "delete",
+          "summary": "Delete a webhook with its delivery log.",
+          "usage": "neopbx webhooks delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/webhooks/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the webhook's id"
+            }
+          ],
+          "flags": [],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx webhooks delete 2 --yes"
+          ]
+        },
+        {
+          "name": "webhooks deliveries",
+          "action": "deliveries",
+          "summary": "List a webhook's deliveries, newest first.",
+          "usage": "neopbx webhooks deliveries \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/webhooks/{id}/deliveries",
+          "args": [
+            {
+              "name": "id",
+              "help": "the webhook's id"
+            }
+          ],
+          "flags": [
+            {
+              "name": "status",
+              "in": "query",
+              "type": "string",
+              "help": "only this state",
+              "enum": [
+                "pending",
+                "succeeded",
+                "failed",
+                "cancelled"
+              ]
+            }
+          ],
+          "permission": "integration.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx webhooks deliveries 2 --status failed"
+          ]
+        },
+        {
+          "name": "webhooks delivery",
+          "action": "delivery",
+          "summary": "Show a delivery with its request and the receiver's answer.",
+          "usage": "neopbx webhooks delivery \u003cid\u003e \u003cdelivery_id\u003e [flags]",
+          "method": "GET",
+          "path": "/api/webhooks/{id}/deliveries/{delivery_id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the webhook's id"
+            },
+            {
+              "name": "delivery_id",
+              "help": "the delivery's id, from neopbx webhooks deliveries"
+            }
+          ],
+          "flags": [],
+          "permission": "integration.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx webhooks delivery 2 381 --json"
+          ]
+        },
+        {
+          "name": "webhooks list",
+          "action": "list",
+          "summary": "List the webhooks.",
+          "usage": "neopbx webhooks list [flags]",
+          "method": "GET",
+          "path": "/api/webhooks",
+          "args": [],
+          "flags": [],
+          "permission": "integration.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx webhooks list"
+          ]
+        },
+        {
+          "name": "webhooks redeliver",
+          "action": "redeliver",
+          "summary": "Send a delivery again now.",
+          "usage": "neopbx webhooks redeliver \u003cid\u003e \u003cdelivery_id\u003e [flags]",
+          "method": "POST",
+          "path": "/api/webhooks/{id}/deliveries/{delivery_id}/redeliver",
+          "args": [
+            {
+              "name": "id",
+              "help": "the webhook's id"
+            },
+            {
+              "name": "delivery_id",
+              "help": "the delivery's id"
+            }
+          ],
+          "flags": [],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx webhooks redeliver 2 381"
+          ]
+        },
+        {
+          "name": "webhooks rotate-secret",
+          "action": "rotate-secret",
+          "summary": "Make a new signing secret and show it once; the old one stops working at once.",
+          "usage": "neopbx webhooks rotate-secret \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/webhooks/{id}/secret",
+          "args": [
+            {
+              "name": "id",
+              "help": "the webhook's id"
+            }
+          ],
+          "flags": [],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": true,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx webhooks rotate-secret 2 --yes"
+          ]
+        },
+        {
+          "name": "webhooks show",
+          "action": "show",
+          "summary": "Show a webhook.",
+          "usage": "neopbx webhooks show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/webhooks/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the webhook's id, from neopbx webhooks list"
+            }
+          ],
+          "flags": [],
+          "permission": "integration.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx webhooks show 2"
+          ]
+        },
+        {
+          "name": "webhooks test",
+          "action": "test",
+          "summary": "Send a test delivery now and show the receiver's answer.",
+          "usage": "neopbx webhooks test \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/webhooks/{id}/test",
+          "args": [
+            {
+              "name": "id",
+              "help": "the webhook's id"
+            }
+          ],
+          "flags": [],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx webhooks test 2"
+          ]
+        },
+        {
+          "name": "webhooks update",
+          "action": "update",
+          "summary": "Change a webhook. Give only what changes.",
+          "usage": "neopbx webhooks update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/webhooks/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the webhook's id"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name people know it by"
+            },
+            {
+              "name": "target",
+              "in": "body",
+              "type": "string",
+              "help": "where the deliveries go, an http or https URL",
+              "field": "url"
+            },
+            {
+              "name": "events",
+              "in": "body",
+              "type": "list",
+              "help": "event types, from neopbx events types"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "only the events of this department; empty for all",
+              "field": "department_id"
+            },
+            {
+              "name": "allowed-networks",
+              "in": "body",
+              "type": "list",
+              "help": "private networks the address may lie in, like 10.20.0.0/16",
+              "field": "allowed_networks"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "on or off"
+            }
+          ],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx webhooks update 2 --events call.record,signin.failed",
+            "neopbx webhooks update 2 --enabled=true"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "events",
+      "summary": "The catalogue of events that webhooks and the API's events socket send.",
+      "commands": [
+        {
+          "name": "events types",
+          "action": "types",
+          "summary": "List the event types with a description and an example of their data.",
+          "usage": "neopbx events types [flags]",
+          "method": "GET",
+          "path": "/api/event-types",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx events types",
+            "neopbx events types --value type"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "route-points",
+      "summary": "Route points: numbers whose calls an application decides through the call control API.",
+      "commands": [
+        {
+          "name": "route-points calls",
+          "action": "calls",
+          "summary": "List the calls that wait at a route point.",
+          "usage": "neopbx route-points calls \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/route-points/{id}/calls",
+          "args": [
+            {
+              "name": "id",
+              "help": "the route point's id, from neopbx route-points list"
+            }
+          ],
+          "flags": [],
+          "permission": "call.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx route-points calls 1"
+          ]
+        },
+        {
+          "name": "route-points create",
+          "action": "create",
+          "summary": "Add a route point.",
+          "usage": "neopbx route-points create --number NUMBER --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/route-points",
+          "args": [],
+          "flags": [
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department; the default department when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "a free internal number",
+              "required": true
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name people know it by",
+              "required": true
+            },
+            {
+              "name": "timeout-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how long a call waits for an application, 1 to 300",
+              "field": "timeout_seconds"
+            },
+            {
+              "name": "fallback",
+              "in": "body",
+              "type": "json",
+              "help": "where a call nobody routed goes, like {\"kind\":\"extension\",\"id\":\"6\"}; null for none"
+            }
+          ],
+          "permission": "route.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx route-points create --number 250 --name Hotline --timeout-seconds 8 --fallback '{\"kind\":\"ring_group\",\"id\":\"2\"}'"
+          ]
+        },
+        {
+          "name": "route-points delete",
+          "action": "delete",
+          "summary": "Delete a route point and free its number.",
+          "usage": "neopbx route-points delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/route-points/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the route point's id, from neopbx route-points list"
+            }
+          ],
+          "flags": [],
+          "permission": "route.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx route-points delete 1 --yes"
+          ]
+        },
+        {
+          "name": "route-points list",
+          "action": "list",
+          "summary": "List the route points.",
+          "usage": "neopbx route-points list [flags]",
+          "method": "GET",
+          "path": "/api/route-points",
+          "args": [],
+          "flags": [],
+          "permission": "route.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx route-points list"
+          ]
+        },
+        {
+          "name": "route-points reject",
+          "action": "reject",
+          "summary": "End a waiting call as refused.",
+          "usage": "neopbx route-points reject \u003cid\u003e \u003ccall_id\u003e [flags]",
+          "method": "POST",
+          "path": "/api/route-points/{id}/calls/{call_id}/reject",
+          "args": [
+            {
+              "name": "id",
+              "help": "the route point's id, from neopbx route-points list"
+            },
+            {
+              "name": "call_id",
+              "help": "the waiting call's id"
+            }
+          ],
+          "flags": [],
+          "permission": "call.control",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx route-points reject 1 8b77f6ec61610162 --yes"
+          ]
+        },
+        {
+          "name": "route-points route",
+          "action": "route",
+          "summary": "Send a waiting call to a destination or a number.",
+          "description": "Give --number (an internal number, or an outside number in E.164) or --destination. Needs call.control in the route point's department.",
+          "usage": "neopbx route-points route \u003cid\u003e \u003ccall_id\u003e [flags]",
+          "method": "POST",
+          "path": "/api/route-points/{id}/calls/{call_id}/route",
+          "args": [
+            {
+              "name": "id",
+              "help": "the route point's id, from neopbx route-points list"
+            },
+            {
+              "name": "call_id",
+              "help": "the waiting call's id, from neopbx route-points calls"
+            }
+          ],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "where the call goes"
+            },
+            {
+              "name": "destination",
+              "in": "body",
+              "type": "json",
+              "help": "where the call goes, like {\"kind\":\"queue\",\"id\":\"3\"}"
+            }
+          ],
+          "permission": "call.control",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx route-points route 1 8b77f6ec61610162 --number 301"
+          ]
+        },
+        {
+          "name": "route-points show",
+          "action": "show",
+          "summary": "Show a route point.",
+          "usage": "neopbx route-points show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/route-points/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the route point's id, from neopbx route-points list"
+            }
+          ],
+          "flags": [],
+          "permission": "route.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx route-points show 1"
+          ]
+        },
+        {
+          "name": "route-points update",
+          "action": "update",
+          "summary": "Change a route point. Give only what changes.",
+          "usage": "neopbx route-points update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/route-points/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the route point's id, from neopbx route-points list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department; the default department when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "a free internal number"
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name people know it by"
+            },
+            {
+              "name": "timeout-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how long a call waits for an application, 1 to 300",
+              "field": "timeout_seconds"
+            },
+            {
+              "name": "fallback",
+              "in": "body",
+              "type": "json",
+              "help": "where a call nobody routed goes, like {\"kind\":\"extension\",\"id\":\"6\"}; null for none"
+            }
+          ],
+          "permission": "route.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx route-points update 1 --timeout-seconds 15"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "monitor",
+      "summary": "Listen, whisper and barge: a supervisor joins a live call.",
+      "commands": [
+        {
+          "name": "monitor sessions",
+          "action": "sessions",
+          "summary": "List the listen-in sessions you may see.",
+          "usage": "neopbx monitor sessions [flags]",
+          "method": "GET",
+          "path": "/api/monitor/sessions",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx monitor sessions"
+          ]
+        },
+        {
+          "name": "monitor set-mode",
+          "action": "set-mode",
+          "summary": "Change a listen-in session's mode.",
+          "usage": "neopbx monitor set-mode \u003cid\u003e --mode listen|whisper|barge [flags]",
+          "method": "PATCH",
+          "path": "/api/monitor/sessions/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the supervisor's call, from neopbx monitor sessions"
+            }
+          ],
+          "flags": [
+            {
+              "name": "mode",
+              "in": "body",
+              "type": "string",
+              "help": "how the supervisor takes part",
+              "required": true,
+              "enum": [
+                "listen",
+                "whisper",
+                "barge"
+              ]
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx monitor set-mode 9d0c2b7a11e4f350 --mode barge"
+          ]
+        },
+        {
+          "name": "monitor settings",
+          "action": "settings",
+          "summary": "Show the listen-in settings.",
+          "usage": "neopbx monitor settings [flags]",
+          "method": "GET",
+          "path": "/api/settings/monitor",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx monitor settings"
+          ]
+        },
+        {
+          "name": "monitor start",
+          "action": "start",
+          "summary": "Listen, whisper or barge into a live call; your device rings first.",
+          "description": "Needs call.listen in the department of the party's extension, or being a supervisor of a queue the call went through. Never on an emergency call. Without --extension it listens to the party that answered.",
+          "usage": "neopbx monitor start \u003cid\u003e --mode listen|whisper|barge [flags]",
+          "method": "POST",
+          "path": "/api/calls/{id}/monitor",
+          "args": [
+            {
+              "name": "id",
+              "help": "the call's id, from neopbx calls live"
+            }
+          ],
+          "flags": [
+            {
+              "name": "mode",
+              "in": "body",
+              "type": "string",
+              "help": "how you take part",
+              "required": true,
+              "enum": [
+                "listen",
+                "whisper",
+                "barge"
+              ]
+            },
+            {
+              "name": "extension",
+              "in": "body",
+              "type": "string",
+              "help": "the party's extension id",
+              "field": "extension_id"
+            },
+            {
+              "name": "device",
+              "in": "body",
+              "type": "string",
+              "help": "your device that rings; every device of your extension when left out",
+              "field": "device_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx monitor start 3f2a9c1e0b7d4a55 --mode listen",
+            "neopbx monitor start 3f2a9c1e0b7d4a55 --mode whisper --extension 6"
+          ]
+        },
+        {
+          "name": "monitor stop",
+          "action": "stop",
+          "summary": "End a listen-in session; the call listened to goes on.",
+          "usage": "neopbx monitor stop \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/monitor/sessions/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the supervisor's call, from neopbx monitor sessions"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx monitor stop 9d0c2b7a11e4f350 --yes"
+          ]
+        },
+        {
+          "name": "monitor update-settings",
+          "action": "update-settings",
+          "summary": "Change the listen-in settings.",
+          "usage": "neopbx monitor update-settings --tone [flags]",
+          "method": "PATCH",
+          "path": "/api/settings/monitor",
+          "args": [],
+          "flags": [
+            {
+              "name": "tone",
+              "in": "body",
+              "type": "bool",
+              "help": "true plays a short tone into the call when someone starts to listen in",
+              "required": true
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx monitor update-settings --tone true"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "supervisor",
+      "summary": "The live queue monitor: queues, their agents and who waits.",
+      "commands": [
+        {
+          "name": "supervisor queue",
+          "action": "queue",
+          "summary": "Show a queue's callers and agents with their calls.",
+          "usage": "neopbx supervisor queue \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/supervisor/queues/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the queue's id, from neopbx queues list or neopbx supervisor queues"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx supervisor queue 3",
+            "neopbx supervisor queue 3 --json"
+          ]
+        },
+        {
+          "name": "supervisor queues",
+          "action": "queues",
+          "summary": "List the queues you may watch, with what you may do in each.",
+          "usage": "neopbx supervisor queues [flags]",
+          "method": "GET",
+          "path": "/api/supervisor/queues",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx supervisor queues"
+          ]
+        },
+        {
+          "name": "supervisor set-agent",
+          "action": "set-agent",
+          "summary": "Log an agent into or out of a queue, or start or end their break.",
+          "usage": "neopbx supervisor set-agent \u003cid\u003e \u003cextension_id\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/supervisor/queues/{id}/agents/{extension_id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the queue's id, from neopbx queues list or neopbx supervisor queues"
+            },
+            {
+              "name": "extension_id",
+              "help": "the agent's extension id, from neopbx supervisor queue"
+            }
+          ],
+          "flags": [
+            {
+              "name": "logged-in",
+              "in": "body",
+              "type": "bool",
+              "help": "true logs the agent into this queue, false out",
+              "field": "logged_in"
+            },
+            {
+              "name": "on-break",
+              "in": "body",
+              "type": "bool",
+              "help": "true starts the agent's break in every queue, false ends it",
+              "field": "on_break"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx supervisor set-agent 3 6 --logged-in false",
+            "neopbx supervisor set-agent 3 6 --on-break true"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wallboards",
+      "summary": "Wallboards of queues and their kiosk links.",
+      "commands": [
+        {
+          "name": "wallboards create",
+          "action": "create",
+          "summary": "Make a wallboard of queues of one department.",
+          "usage": "neopbx wallboards create --name NAME --department DEPARTMENT --queues A,B [flags]",
+          "method": "POST",
+          "path": "/api/wallboards",
+          "args": [],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the board's name",
+              "required": true
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department the queues belong to",
+              "required": true,
+              "field": "department_id"
+            },
+            {
+              "name": "queues",
+              "in": "body",
+              "type": "list",
+              "help": "the queue ids, comma-separated, at most 20",
+              "required": true,
+              "field": "queue_ids"
+            }
+          ],
+          "permission": "queue.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx wallboards create --name \"Support floor\" --department 1 --queues 3,4"
+          ]
+        },
+        {
+          "name": "wallboards delete",
+          "action": "delete",
+          "summary": "Delete a wallboard; its kiosk link stops working.",
+          "usage": "neopbx wallboards delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/wallboards/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the wallboard's id, from neopbx wallboards list"
+            }
+          ],
+          "flags": [],
+          "permission": "queue.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx wallboards delete 1 --yes"
+          ]
+        },
+        {
+          "name": "wallboards get",
+          "action": "get",
+          "summary": "Show a wallboard.",
+          "usage": "neopbx wallboards get \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/wallboards/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the wallboard's id, from neopbx wallboards list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx wallboards get 1"
+          ]
+        },
+        {
+          "name": "wallboards kiosk-link",
+          "action": "kiosk-link",
+          "summary": "Make a new kiosk link for a wallboard; the old one stops working.",
+          "description": "The token is shown once. Open the console address with /kiosk#\u003ctoken\u003e on the screen that shows the board.",
+          "usage": "neopbx wallboards kiosk-link \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/wallboards/{id}/kiosk-link",
+          "args": [
+            {
+              "name": "id",
+              "help": "the wallboard's id, from neopbx wallboards list"
+            }
+          ],
+          "flags": [],
+          "permission": "queue.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": true,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx wallboards kiosk-link 1 --yes --value path"
+          ]
+        },
+        {
+          "name": "wallboards kiosk-revoke",
+          "action": "kiosk-revoke",
+          "summary": "End a wallboard's kiosk link.",
+          "usage": "neopbx wallboards kiosk-revoke \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/wallboards/{id}/kiosk-link",
+          "args": [
+            {
+              "name": "id",
+              "help": "the wallboard's id, from neopbx wallboards list"
+            }
+          ],
+          "flags": [],
+          "permission": "queue.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx wallboards kiosk-revoke 1 --yes"
+          ]
+        },
+        {
+          "name": "wallboards list",
+          "action": "list",
+          "summary": "List the wallboards you may see.",
+          "usage": "neopbx wallboards list [flags]",
+          "method": "GET",
+          "path": "/api/wallboards",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx wallboards list"
+          ]
+        },
+        {
+          "name": "wallboards live",
+          "action": "live",
+          "summary": "Show a wallboard's numbers now, per queue.",
+          "usage": "neopbx wallboards live \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/wallboards/{id}/live",
+          "args": [
+            {
+              "name": "id",
+              "help": "the wallboard's id, from neopbx wallboards list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx wallboards live 1",
+            "neopbx wallboards live 1 --json"
+          ]
+        },
+        {
+          "name": "wallboards update",
+          "action": "update",
+          "summary": "Change a wallboard's name or queues.",
+          "usage": "neopbx wallboards update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/wallboards/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the wallboard's id, from neopbx wallboards list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the board's name"
+            },
+            {
+              "name": "queues",
+              "in": "body",
+              "type": "list",
+              "help": "the queue ids, comma-separated",
+              "field": "queue_ids"
+            }
+          ],
+          "permission": "queue.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx wallboards update 1 --queues 3,4,5"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "switchboard",
+      "summary": "The receptionist's view: extensions, their calls and the calls that wait.",
+      "commands": [
+        {
+          "name": "switchboard show",
+          "action": "show",
+          "summary": "Show every extension you may see with its presence and calls.",
+          "usage": "neopbx switchboard show [flags]",
+          "method": "GET",
+          "path": "/api/switchboard",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx switchboard show",
+            "neopbx switchboard show --json"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "fax",
+      "summary": "Fax: boxes, faxes received and sent, fax detection and the settings.",
+      "commands": [
+        {
+          "name": "fax box-create",
+          "action": "box-create",
+          "summary": "Add a fax box.",
+          "description": "A user's box needs the extension of its owner. The internal number is reserved in the number space; point a DID at the box with neopbx dids update --destination '{\"kind\":\"fax\",\"id\":\"\u003cbox\u003e\"}'.",
+          "usage": "neopbx fax box-create --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/fax/boxes",
+          "args": [],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the box's name",
+              "required": true
+            },
+            {
+              "name": "kind",
+              "in": "body",
+              "type": "string",
+              "help": "who reads it",
+              "enum": [
+                "user",
+                "department",
+                "shared"
+              ]
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department it belongs to",
+              "field": "department_id"
+            },
+            {
+              "name": "extension",
+              "in": "body",
+              "type": "string",
+              "help": "the owner's extension, for a user's box",
+              "field": "extension_id"
+            },
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "its internal number, empty for none"
+            },
+            {
+              "name": "fax-number",
+              "in": "body",
+              "type": "string",
+              "help": "its outside number in E.164, the caller ID of faxes sent from it",
+              "field": "fax_number"
+            },
+            {
+              "name": "station-id",
+              "in": "body",
+              "type": "string",
+              "help": "the number sent as its own, up to 20 of digits, + and spaces",
+              "field": "station_id"
+            },
+            {
+              "name": "header",
+              "in": "body",
+              "type": "string",
+              "help": "the line at the top of each page sent"
+            },
+            {
+              "name": "mail-to",
+              "in": "body",
+              "type": "list",
+              "help": "addresses that get every received fax as a PDF, comma separated",
+              "field": "mail_to"
+            },
+            {
+              "name": "mail-members",
+              "in": "body",
+              "type": "bool",
+              "help": "mail received faxes to the people who read the box too",
+              "field": "mail_members"
+            },
+            {
+              "name": "members",
+              "in": "body",
+              "type": "list",
+              "help": "the accounts that read a shared box, comma separated ids",
+              "field": "member_ids"
+            }
+          ],
+          "permission": "fax.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx fax box-create --name Office --kind department --number 888 --fax-number +493023125088 --mail-to office@example.com"
+          ]
+        },
+        {
+          "name": "fax box-delete",
+          "action": "box-delete",
+          "summary": "Delete a fax box with its faxes.",
+          "usage": "neopbx fax box-delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/fax/boxes/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the box's id, from neopbx fax box-list"
+            }
+          ],
+          "flags": [],
+          "permission": "fax.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx fax box-delete 3 --yes"
+          ]
+        },
+        {
+          "name": "fax box-list",
+          "action": "box-list",
+          "summary": "List the fax boxes you see.",
+          "usage": "neopbx fax box-list [flags]",
+          "method": "GET",
+          "path": "/api/fax/boxes",
+          "args": [],
+          "flags": [
+            {
+              "name": "kind",
+              "in": "query",
+              "type": "string",
+              "help": "only boxes of this kind",
+              "enum": [
+                "user",
+                "department",
+                "shared"
+              ]
+            },
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "only this department's boxes",
+              "field": "department_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx fax box-list",
+            "neopbx fax box-list --kind shared"
+          ]
+        },
+        {
+          "name": "fax box-show",
+          "action": "box-show",
+          "summary": "Show one fax box.",
+          "usage": "neopbx fax box-show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/fax/boxes/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the box's id, from neopbx fax box-list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx fax box-show 3"
+          ]
+        },
+        {
+          "name": "fax box-update",
+          "action": "box-update",
+          "summary": "Change a fax box. Give only what changes.",
+          "usage": "neopbx fax box-update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/fax/boxes/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the box's id, from neopbx fax box-list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the box's name"
+            },
+            {
+              "name": "kind",
+              "in": "body",
+              "type": "string",
+              "help": "who reads it",
+              "enum": [
+                "user",
+                "department",
+                "shared"
+              ]
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department it belongs to",
+              "field": "department_id"
+            },
+            {
+              "name": "extension",
+              "in": "body",
+              "type": "string",
+              "help": "the owner's extension, for a user's box",
+              "field": "extension_id"
+            },
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "its internal number, empty for none"
+            },
+            {
+              "name": "fax-number",
+              "in": "body",
+              "type": "string",
+              "help": "its outside number in E.164, the caller ID of faxes sent from it",
+              "field": "fax_number"
+            },
+            {
+              "name": "station-id",
+              "in": "body",
+              "type": "string",
+              "help": "the number sent as its own, up to 20 of digits, + and spaces",
+              "field": "station_id"
+            },
+            {
+              "name": "header",
+              "in": "body",
+              "type": "string",
+              "help": "the line at the top of each page sent"
+            },
+            {
+              "name": "mail-to",
+              "in": "body",
+              "type": "list",
+              "help": "addresses that get every received fax as a PDF, comma separated",
+              "field": "mail_to"
+            },
+            {
+              "name": "mail-members",
+              "in": "body",
+              "type": "bool",
+              "help": "mail received faxes to the people who read the box too",
+              "field": "mail_members"
+            },
+            {
+              "name": "members",
+              "in": "body",
+              "type": "list",
+              "help": "the accounts that read a shared box, comma separated ids",
+              "field": "member_ids"
+            }
+          ],
+          "permission": "fax.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx fax box-update 3 --header \"Fernhill IT\""
+          ]
+        },
+        {
+          "name": "fax cancel",
+          "action": "cancel",
+          "summary": "Cancel a fax that waits to be sent.",
+          "usage": "neopbx fax cancel \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/faxes/{id}/cancel",
+          "args": [
+            {
+              "name": "id",
+              "help": "the fax's id, from neopbx fax list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx fax cancel 18 --yes"
+          ]
+        },
+        {
+          "name": "fax delete",
+          "action": "delete",
+          "summary": "Delete a fax with its PDF.",
+          "usage": "neopbx fax delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/faxes/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the fax's id, from neopbx fax list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx fax delete 17 --yes"
+          ]
+        },
+        {
+          "name": "fax delete-many",
+          "action": "delete-many",
+          "summary": "Delete several faxes at once, all or none.",
+          "usage": "neopbx fax delete-many --ids A,B [flags]",
+          "method": "POST",
+          "path": "/api/faxes/delete",
+          "args": [],
+          "flags": [
+            {
+              "name": "ids",
+              "in": "body",
+              "type": "list",
+              "help": "the faxes' ids, comma separated",
+              "required": true
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx fax delete-many --ids 17,18,19 --yes"
+          ]
+        },
+        {
+          "name": "fax detection-list",
+          "action": "detection-list",
+          "summary": "List the DIDs that listen for fax machines.",
+          "usage": "neopbx fax detection-list [flags]",
+          "method": "GET",
+          "path": "/api/fax/detection",
+          "args": [],
+          "flags": [],
+          "permission": "number.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx fax detection-list"
+          ]
+        },
+        {
+          "name": "fax detection-remove",
+          "action": "detection-remove",
+          "summary": "Stop a DID listening for fax machines.",
+          "usage": "neopbx fax detection-remove \u003cdid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/fax/detection/{did}",
+          "args": [
+            {
+              "name": "did",
+              "help": "the DID's id, from neopbx dids list"
+            }
+          ],
+          "flags": [],
+          "permission": "number.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx fax detection-remove 4 --yes"
+          ]
+        },
+        {
+          "name": "fax detection-set",
+          "action": "detection-set",
+          "summary": "Let a DID listen for fax machines and send them to a box.",
+          "description": "Calls to the DID are answered and checked for a fax machine's calling tone first; everything else goes to the DID's own destination.",
+          "usage": "neopbx fax detection-set \u003cdid\u003e --box BOX [flags]",
+          "method": "PUT",
+          "path": "/api/fax/detection/{did}",
+          "args": [
+            {
+              "name": "did",
+              "help": "the DID's id, from neopbx dids list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "box",
+              "in": "body",
+              "type": "string",
+              "help": "the box faxes go to",
+              "required": true,
+              "field": "box_id"
+            }
+          ],
+          "permission": "number.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx fax detection-set 4 --box 3"
+          ]
+        },
+        {
+          "name": "fax download",
+          "action": "download",
+          "summary": "Save a fax as PDF.",
+          "description": "Opening a received fax marks it read for the people who read its box. Write it to a file with -o.",
+          "usage": "neopbx fax download \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/faxes/{id}/document",
+          "args": [
+            {
+              "name": "id",
+              "help": "the fax's id, from neopbx fax list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "download",
+              "in": "query",
+              "type": "string",
+              "help": "1 asks for the file as an attachment"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx fax download 17 -o fax-17.pdf"
+          ]
+        },
+        {
+          "name": "fax limits",
+          "action": "limits",
+          "summary": "Show what a file to send may be.",
+          "usage": "neopbx fax limits [flags]",
+          "method": "GET",
+          "path": "/api/fax/limits",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx fax limits"
+          ]
+        },
+        {
+          "name": "fax list",
+          "action": "list",
+          "summary": "List the faxes of the boxes you see, newest first.",
+          "usage": "neopbx fax list [flags]",
+          "method": "GET",
+          "path": "/api/faxes",
+          "args": [],
+          "flags": [
+            {
+              "name": "box",
+              "in": "query",
+              "type": "string",
+              "help": "only this box's faxes",
+              "field": "box_id"
+            },
+            {
+              "name": "direction",
+              "in": "query",
+              "type": "string",
+              "help": "received or sent faxes",
+              "enum": [
+                "in",
+                "out"
+              ]
+            },
+            {
+              "name": "status",
+              "in": "query",
+              "type": "string",
+              "help": "only faxes in this state",
+              "enum": [
+                "receiving",
+                "received",
+                "queued",
+                "sending",
+                "sent",
+                "failed",
+                "cancelled"
+              ]
+            },
+            {
+              "name": "unread",
+              "in": "query",
+              "type": "bool",
+              "help": "only received faxes nobody opened"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx fax list --box 3 --direction in",
+            "neopbx fax list --status failed --all"
+          ]
+        },
+        {
+          "name": "fax mark-read",
+          "action": "mark-read",
+          "summary": "Mark a received fax read.",
+          "usage": "neopbx fax mark-read \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/faxes/{id}/read",
+          "args": [
+            {
+              "name": "id",
+              "help": "the fax's id, from neopbx fax list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx fax mark-read 17"
+          ]
+        },
+        {
+          "name": "fax retry",
+          "action": "retry",
+          "summary": "Send a fax that failed or was cancelled again.",
+          "usage": "neopbx fax retry \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/faxes/{id}/retry",
+          "args": [
+            {
+              "name": "id",
+              "help": "the fax's id, from neopbx fax list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx fax retry 18"
+          ]
+        },
+        {
+          "name": "fax send",
+          "action": "send",
+          "summary": "Send a PDF or an image as a fax.",
+          "description": "The file becomes fax pages on the server before anything is stored. The fax goes out through the outbound rules with your extension's rights and the box's number, and is tried again as the fax settings say; to a fax box of this server it arrives at once.",
+          "usage": "neopbx fax send --box BOX --number NUMBER --file PATH [flags]",
+          "method": "POST",
+          "path": "/api/faxes",
+          "args": [],
+          "flags": [
+            {
+              "name": "box",
+              "in": "body",
+              "type": "string",
+              "help": "the box it goes out from",
+              "required": true,
+              "field": "box_id"
+            },
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the recipient's number, or the internal number of a fax box",
+              "required": true
+            },
+            {
+              "name": "recipient-name",
+              "in": "body",
+              "type": "string",
+              "help": "the recipient's name, for the cover page",
+              "field": "recipient_name"
+            },
+            {
+              "name": "subject",
+              "in": "body",
+              "type": "string",
+              "help": "the subject"
+            },
+            {
+              "name": "note",
+              "in": "body",
+              "type": "string",
+              "help": "a note on the cover page"
+            },
+            {
+              "name": "cover",
+              "in": "body",
+              "type": "bool",
+              "help": "put a cover page first"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "upload": "file",
+          "examples": [
+            "neopbx fax send --box 3 --number 030 23125950 --file invoice.pdf",
+            "neopbx fax send --box 3 --number +493023125950 --cover --subject Offer --file offer.png"
+          ]
+        },
+        {
+          "name": "fax settings",
+          "action": "settings",
+          "summary": "Show the fax settings.",
+          "usage": "neopbx fax settings [flags]",
+          "method": "GET",
+          "path": "/api/fax/settings",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx fax settings"
+          ]
+        },
+        {
+          "name": "fax settings-set",
+          "action": "settings-set",
+          "summary": "Change the fax settings. Give only what changes.",
+          "usage": "neopbx fax settings-set [flags]",
+          "method": "PATCH",
+          "path": "/api/fax/settings",
+          "args": [],
+          "flags": [
+            {
+              "name": "ecm",
+              "in": "body",
+              "type": "bool",
+              "help": "error correction"
+            },
+            {
+              "name": "min-rate",
+              "in": "body",
+              "type": "int",
+              "help": "the lowest speed in bit/s",
+              "enum": [
+                "2400",
+                "4800",
+                "7200",
+                "9600",
+                "12000",
+                "14400"
+              ],
+              "field": "min_rate_bps"
+            },
+            {
+              "name": "max-rate",
+              "in": "body",
+              "type": "int",
+              "help": "the highest speed in bit/s",
+              "enum": [
+                "2400",
+                "4800",
+                "7200",
+                "9600",
+                "12000",
+                "14400"
+              ],
+              "field": "max_rate_bps"
+            },
+            {
+              "name": "t38",
+              "in": "body",
+              "type": "bool",
+              "help": "use T.38 where the trunk and the other end offer it"
+            },
+            {
+              "name": "adapter-t38",
+              "in": "body",
+              "type": "bool",
+              "help": "T.38 on analogue adapters",
+              "field": "adapter_t38"
+            },
+            {
+              "name": "resolution",
+              "in": "body",
+              "type": "string",
+              "help": "the resolution of pages sent",
+              "enum": [
+                "fine",
+                "normal"
+              ]
+            },
+            {
+              "name": "retention-days",
+              "in": "body",
+              "type": "int",
+              "help": "delete faxes older than this, 0 keeps them",
+              "field": "retention_days"
+            },
+            {
+              "name": "max-upload-bytes",
+              "in": "body",
+              "type": "int",
+              "help": "the largest file to send",
+              "field": "max_upload_bytes"
+            },
+            {
+              "name": "max-pages",
+              "in": "body",
+              "type": "int",
+              "help": "the most pages of a file to send",
+              "field": "max_pages"
+            },
+            {
+              "name": "attempts",
+              "in": "body",
+              "type": "int",
+              "help": "how often a fax is tried"
+            },
+            {
+              "name": "retry-minutes",
+              "in": "body",
+              "type": "int",
+              "help": "the pause between tries",
+              "field": "retry_minutes"
+            },
+            {
+              "name": "detect-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how long fax detection listens",
+              "field": "detect_seconds"
+            },
+            {
+              "name": "cover-template",
+              "in": "body",
+              "type": "string",
+              "help": "the cover page's text with placeholders; empty for the built-in one",
+              "field": "cover_template"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx fax settings-set --attempts 5 --retry-minutes 10",
+            "neopbx fax settings-set --t38=false"
+          ]
+        },
+        {
+          "name": "fax show",
+          "action": "show",
+          "summary": "Show one fax.",
+          "usage": "neopbx fax show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/faxes/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the fax's id, from neopbx fax list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx fax show 17"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "reports",
+      "summary": "Reports over the calls, queues, agents, groups, trunks and the audit log, as tables, CSV and PDF.",
+      "commands": [
+        {
+          "name": "reports export",
+          "action": "export",
+          "summary": "Export a report as a CSV or PDF file.",
+          "description": "Takes the parameters of neopbx reports run and writes at most 100000 rows (5000 in a PDF) with the totals. Use -o to save the file. The export is written to the audit log.",
+          "usage": "neopbx reports export \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/reports/{id}/export",
+          "args": [
+            {
+              "name": "id",
+              "help": "the report's id, from neopbx reports list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "format",
+              "in": "query",
+              "type": "string",
+              "help": "csv (the default) or pdf",
+              "enum": [
+                "csv",
+                "pdf"
+              ]
+            },
+            {
+              "name": "from",
+              "in": "query",
+              "type": "string",
+              "help": "the first day, YYYY-MM-DD; default six days before --to"
+            },
+            {
+              "name": "to",
+              "in": "query",
+              "type": "string",
+              "help": "the last day, YYYY-MM-DD; default today"
+            },
+            {
+              "name": "time-zone",
+              "in": "query",
+              "type": "string",
+              "help": "an IANA time zone for days, hours and weekdays",
+              "field": "time_zone"
+            },
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "only this department",
+              "field": "department_id"
+            },
+            {
+              "name": "extension",
+              "in": "query",
+              "type": "string",
+              "help": "only this extension",
+              "field": "extension_id"
+            },
+            {
+              "name": "queue",
+              "in": "query",
+              "type": "string",
+              "help": "only this queue",
+              "field": "queue_id"
+            },
+            {
+              "name": "trunk",
+              "in": "query",
+              "type": "string",
+              "help": "only this trunk",
+              "field": "trunk_id"
+            },
+            {
+              "name": "ring-group",
+              "in": "query",
+              "type": "string",
+              "help": "only this ring group",
+              "field": "ring_group_id"
+            },
+            {
+              "name": "ivr-menu",
+              "in": "query",
+              "type": "string",
+              "help": "only this IVR menu",
+              "field": "ivr_menu_id"
+            },
+            {
+              "name": "direction",
+              "in": "query",
+              "type": "string",
+              "help": "only calls of this direction",
+              "enum": [
+                "internal",
+                "inbound",
+                "outbound",
+                "emergency"
+              ]
+            },
+            {
+              "name": "outcome",
+              "in": "query",
+              "type": "string",
+              "help": "only calls of this class",
+              "enum": [
+                "answered",
+                "missed",
+                "abandoned",
+                "failed"
+              ]
+            },
+            {
+              "name": "group-by",
+              "in": "query",
+              "type": "string",
+              "help": "how rows group; neopbx reports list names the choices",
+              "field": "group_by"
+            },
+            {
+              "name": "sla-seconds",
+              "in": "query",
+              "type": "int",
+              "help": "the SLA time for every queue, 1 to 3600",
+              "field": "sla_seconds"
+            },
+            {
+              "name": "short-abandon-seconds",
+              "in": "query",
+              "type": "int",
+              "help": "callers who hang up within this time leave the SLA count",
+              "field": "short_abandon_seconds"
+            },
+            {
+              "name": "action",
+              "in": "query",
+              "type": "string",
+              "help": "audit entries of this action or area"
+            }
+          ],
+          "permission": "report.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx reports export calls_by_hour --from 2026-12-01 --to 2026-12-31 -o december.csv",
+            "neopbx reports export queue_performance --format pdf -o queues.pdf"
+          ]
+        },
+        {
+          "name": "reports filters",
+          "action": "filters",
+          "summary": "Show the departments, extensions, queues, trunks, ring groups and IVR menus the reports can filter by.",
+          "usage": "neopbx reports filters [flags]",
+          "method": "GET",
+          "path": "/api/reports/filters",
+          "args": [],
+          "flags": [],
+          "permission": "report.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx reports filters --json"
+          ]
+        },
+        {
+          "name": "reports list",
+          "action": "list",
+          "summary": "List the reports you may run, with their parameters and columns.",
+          "usage": "neopbx reports list [flags]",
+          "method": "GET",
+          "path": "/api/reports",
+          "args": [],
+          "flags": [],
+          "permission": "report.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx reports list",
+            "neopbx reports list --all --value id"
+          ]
+        },
+        {
+          "name": "reports run",
+          "action": "run",
+          "summary": "Run a report and show its rows.",
+          "description": "Shows one page of rows and says how many there are; --json has the columns, the totals and the period. Durations are milliseconds in the answer.",
+          "usage": "neopbx reports run \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/reports/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the report's id, from neopbx reports list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "from",
+              "in": "query",
+              "type": "string",
+              "help": "the first day, YYYY-MM-DD; default six days before --to"
+            },
+            {
+              "name": "to",
+              "in": "query",
+              "type": "string",
+              "help": "the last day, YYYY-MM-DD; default today"
+            },
+            {
+              "name": "time-zone",
+              "in": "query",
+              "type": "string",
+              "help": "an IANA time zone for days, hours and weekdays",
+              "field": "time_zone"
+            },
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "only this department",
+              "field": "department_id"
+            },
+            {
+              "name": "extension",
+              "in": "query",
+              "type": "string",
+              "help": "only this extension",
+              "field": "extension_id"
+            },
+            {
+              "name": "queue",
+              "in": "query",
+              "type": "string",
+              "help": "only this queue",
+              "field": "queue_id"
+            },
+            {
+              "name": "trunk",
+              "in": "query",
+              "type": "string",
+              "help": "only this trunk",
+              "field": "trunk_id"
+            },
+            {
+              "name": "ring-group",
+              "in": "query",
+              "type": "string",
+              "help": "only this ring group",
+              "field": "ring_group_id"
+            },
+            {
+              "name": "ivr-menu",
+              "in": "query",
+              "type": "string",
+              "help": "only this IVR menu",
+              "field": "ivr_menu_id"
+            },
+            {
+              "name": "direction",
+              "in": "query",
+              "type": "string",
+              "help": "only calls of this direction",
+              "enum": [
+                "internal",
+                "inbound",
+                "outbound",
+                "emergency"
+              ]
+            },
+            {
+              "name": "outcome",
+              "in": "query",
+              "type": "string",
+              "help": "only calls of this class",
+              "enum": [
+                "answered",
+                "missed",
+                "abandoned",
+                "failed"
+              ]
+            },
+            {
+              "name": "group-by",
+              "in": "query",
+              "type": "string",
+              "help": "how rows group; neopbx reports list names the choices",
+              "field": "group_by"
+            },
+            {
+              "name": "sla-seconds",
+              "in": "query",
+              "type": "int",
+              "help": "the SLA time for every queue, 1 to 3600",
+              "field": "sla_seconds"
+            },
+            {
+              "name": "short-abandon-seconds",
+              "in": "query",
+              "type": "int",
+              "help": "callers who hang up within this time leave the SLA count",
+              "field": "short_abandon_seconds"
+            },
+            {
+              "name": "action",
+              "in": "query",
+              "type": "string",
+              "help": "audit entries of this action or area"
+            }
+          ],
+          "permission": "report.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx reports run calls_by_extension --from 2026-12-01 --to 2026-12-07",
+            "neopbx reports run queue_sla --queue 3 --sla-seconds 30 --json"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "report-schedules",
+      "summary": "Reports mailed on a schedule as CSV or PDF, and their runs.",
+      "commands": [
+        {
+          "name": "report-schedules create",
+          "action": "create",
+          "summary": "Schedule a report by mail.",
+          "description": "Each run covers the day, week or month before it in each recipient's time zone and goes to each recipient in their language. The report runs with what you may see.",
+          "usage": "neopbx report-schedules create --name NAME --report REPORT --frequency daily|weekly|monthly --recipients A,B [flags]",
+          "method": "POST",
+          "path": "/api/report-schedules",
+          "args": [],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the schedule's name",
+              "required": true
+            },
+            {
+              "name": "report",
+              "in": "body",
+              "type": "string",
+              "help": "the report's id, from neopbx reports list",
+              "required": true,
+              "field": "report_id"
+            },
+            {
+              "name": "params",
+              "in": "body",
+              "type": "json",
+              "help": "the report's parameters as a JSON object of query names, such as {\"department_id\":\"2\"}"
+            },
+            {
+              "name": "format",
+              "in": "body",
+              "type": "string",
+              "help": "the file the mail carries",
+              "enum": [
+                "csv",
+                "pdf"
+              ]
+            },
+            {
+              "name": "frequency",
+              "in": "body",
+              "type": "string",
+              "help": "how often it goes out",
+              "required": true,
+              "enum": [
+                "daily",
+                "weekly",
+                "monthly"
+              ]
+            },
+            {
+              "name": "hour",
+              "in": "body",
+              "type": "int",
+              "help": "the hour it goes out, 0 to 23"
+            },
+            {
+              "name": "weekday",
+              "in": "body",
+              "type": "int",
+              "help": "for weekly: 1 is Monday, 7 Sunday"
+            },
+            {
+              "name": "month-day",
+              "in": "body",
+              "type": "int",
+              "help": "for monthly: the day, 1 to 28",
+              "field": "month_day"
+            },
+            {
+              "name": "time-zone",
+              "in": "body",
+              "type": "string",
+              "help": "the time zone of the hour; empty is the server's",
+              "field": "time_zone"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "whether it goes out"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department the schedule belongs to",
+              "field": "department_id"
+            },
+            {
+              "name": "recipients",
+              "in": "body",
+              "type": "list",
+              "help": "the accounts that get it, comma-separated ids",
+              "required": true,
+              "field": "recipient_ids"
+            }
+          ],
+          "permission": "report.schedule",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx report-schedules create --name 'Queues weekly' --report queue_performance --frequency weekly --weekday 1 --hour 7 --format pdf --recipients 4,7"
+          ]
+        },
+        {
+          "name": "report-schedules delete",
+          "action": "delete",
+          "summary": "Delete a scheduled report with its runs.",
+          "usage": "neopbx report-schedules delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/report-schedules/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the schedule's id, from neopbx report-schedules list"
+            }
+          ],
+          "flags": [],
+          "permission": "report.schedule",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx report-schedules delete 3 --yes"
+          ]
+        },
+        {
+          "name": "report-schedules get",
+          "action": "get",
+          "summary": "Show a scheduled report.",
+          "usage": "neopbx report-schedules get \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/report-schedules/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the schedule's id, from neopbx report-schedules list"
+            }
+          ],
+          "flags": [],
+          "permission": "report.schedule",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx report-schedules get 3"
+          ]
+        },
+        {
+          "name": "report-schedules list",
+          "action": "list",
+          "summary": "List the scheduled reports.",
+          "usage": "neopbx report-schedules list [flags]",
+          "method": "GET",
+          "path": "/api/report-schedules",
+          "args": [],
+          "flags": [],
+          "permission": "report.schedule",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx report-schedules list"
+          ]
+        },
+        {
+          "name": "report-schedules runs",
+          "action": "runs",
+          "summary": "List the runs of a scheduled report, newest first.",
+          "usage": "neopbx report-schedules runs \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/report-schedules/{id}/runs",
+          "args": [
+            {
+              "name": "id",
+              "help": "the schedule's id, from neopbx report-schedules list"
+            }
+          ],
+          "flags": [],
+          "permission": "report.schedule",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx report-schedules runs 3"
+          ]
+        },
+        {
+          "name": "report-schedules send",
+          "action": "send",
+          "summary": "Send a scheduled report now.",
+          "description": "Covers the period the next run would cover and queues the mails; shows the run, with why it sent nothing when it did not.",
+          "usage": "neopbx report-schedules send \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/report-schedules/{id}/send",
+          "args": [
+            {
+              "name": "id",
+              "help": "the schedule's id, from neopbx report-schedules list"
+            }
+          ],
+          "flags": [],
+          "permission": "report.schedule",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx report-schedules send 3"
+          ]
+        },
+        {
+          "name": "report-schedules update",
+          "action": "update",
+          "summary": "Change a scheduled report. Give only what changes.",
+          "usage": "neopbx report-schedules update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/report-schedules/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the schedule's id, from neopbx report-schedules list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the schedule's name"
+            },
+            {
+              "name": "report",
+              "in": "body",
+              "type": "string",
+              "help": "the report's id, from neopbx reports list",
+              "field": "report_id"
+            },
+            {
+              "name": "params",
+              "in": "body",
+              "type": "json",
+              "help": "the report's parameters as a JSON object of query names, such as {\"department_id\":\"2\"}"
+            },
+            {
+              "name": "format",
+              "in": "body",
+              "type": "string",
+              "help": "the file the mail carries",
+              "enum": [
+                "csv",
+                "pdf"
+              ]
+            },
+            {
+              "name": "frequency",
+              "in": "body",
+              "type": "string",
+              "help": "how often it goes out",
+              "enum": [
+                "daily",
+                "weekly",
+                "monthly"
+              ]
+            },
+            {
+              "name": "hour",
+              "in": "body",
+              "type": "int",
+              "help": "the hour it goes out, 0 to 23"
+            },
+            {
+              "name": "weekday",
+              "in": "body",
+              "type": "int",
+              "help": "for weekly: 1 is Monday, 7 Sunday"
+            },
+            {
+              "name": "month-day",
+              "in": "body",
+              "type": "int",
+              "help": "for monthly: the day, 1 to 28",
+              "field": "month_day"
+            },
+            {
+              "name": "time-zone",
+              "in": "body",
+              "type": "string",
+              "help": "the time zone of the hour; empty is the server's",
+              "field": "time_zone"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "whether it goes out"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department the schedule belongs to",
+              "field": "department_id"
+            },
+            {
+              "name": "recipients",
+              "in": "body",
+              "type": "list",
+              "help": "the accounts that get it, comma-separated ids",
+              "field": "recipient_ids"
+            }
+          ],
+          "permission": "report.schedule",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx report-schedules update 3 --enabled=false",
+            "neopbx report-schedules update 3 --recipients 4,7,9"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "event-log",
+      "summary": "The server's event log and how long the logs are kept.",
+      "commands": [
+        {
+          "name": "event-log export",
+          "action": "export",
+          "summary": "Export the server's events as a CSV file.",
+          "usage": "neopbx event-log export [flags]",
+          "method": "GET",
+          "path": "/api/event-log/export",
+          "args": [],
+          "flags": [
+            {
+              "name": "level",
+              "in": "query",
+              "type": "string",
+              "help": "only this level",
+              "enum": [
+                "error",
+                "warning",
+                "info"
+              ]
+            },
+            {
+              "name": "source",
+              "in": "query",
+              "type": "string",
+              "help": "only this source",
+              "enum": [
+                "server",
+                "asterisk",
+                "trunk",
+                "certificate",
+                "backup",
+                "security",
+                "reports"
+              ]
+            },
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "part of the code or of a value"
+            },
+            {
+              "name": "from",
+              "in": "query",
+              "type": "string",
+              "help": "at or after, RFC 3339"
+            },
+            {
+              "name": "to",
+              "in": "query",
+              "type": "string",
+              "help": "before, RFC 3339"
+            }
+          ],
+          "permission": "log.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx event-log export --level error -o errors.csv"
+          ]
+        },
+        {
+          "name": "event-log list",
+          "action": "list",
+          "summary": "List the server's events, newest first.",
+          "usage": "neopbx event-log list [flags]",
+          "method": "GET",
+          "path": "/api/event-log",
+          "args": [],
+          "flags": [
+            {
+              "name": "level",
+              "in": "query",
+              "type": "string",
+              "help": "only this level",
+              "enum": [
+                "error",
+                "warning",
+                "info"
+              ]
+            },
+            {
+              "name": "source",
+              "in": "query",
+              "type": "string",
+              "help": "only this source",
+              "enum": [
+                "server",
+                "asterisk",
+                "trunk",
+                "certificate",
+                "backup",
+                "security",
+                "reports"
+              ]
+            },
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "part of the code or of a value"
+            },
+            {
+              "name": "from",
+              "in": "query",
+              "type": "string",
+              "help": "at or after, RFC 3339"
+            },
+            {
+              "name": "to",
+              "in": "query",
+              "type": "string",
+              "help": "before, RFC 3339"
+            }
+          ],
+          "permission": "log.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx event-log list --level error",
+            "neopbx event-log list --source trunk --limit 20"
+          ]
+        },
+        {
+          "name": "event-log purge",
+          "action": "purge",
+          "summary": "Delete every event of the event log.",
+          "usage": "neopbx event-log purge [flags]",
+          "method": "DELETE",
+          "path": "/api/event-log",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx event-log purge --yes"
+          ]
+        },
+        {
+          "name": "event-log retention",
+          "action": "retention",
+          "summary": "Show how many days the event log, the agents' states and the report runs are kept.",
+          "usage": "neopbx event-log retention [flags]",
+          "method": "GET",
+          "path": "/api/settings/logs",
+          "args": [],
+          "flags": [],
+          "permission": "log.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx event-log retention"
+          ]
+        },
+        {
+          "name": "event-log set-retention",
+          "action": "set-retention",
+          "summary": "Change how many days the logs are kept. Give only what changes.",
+          "usage": "neopbx event-log set-retention [flags]",
+          "method": "PUT",
+          "path": "/api/settings/logs",
+          "args": [],
+          "flags": [
+            {
+              "name": "events",
+              "in": "body",
+              "type": "int",
+              "help": "days the event log keeps an event, 1 to 3650",
+              "field": "event_retention_days"
+            },
+            {
+              "name": "agent-states",
+              "in": "body",
+              "type": "int",
+              "help": "days the agents' states are kept",
+              "field": "agent_state_retention_days"
+            },
+            {
+              "name": "report-runs",
+              "in": "body",
+              "type": "int",
+              "help": "days the runs of scheduled reports are kept",
+              "field": "report_run_retention_days"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx event-log set-retention --events 30"
+          ]
+        }
+      ]
     }
   ],
   "excluded": [
@@ -19520,11 +22820,19 @@
     {
       "route": "POST /api/chat/sms/webhook/{token}",
       "reason": "The SMS provider calls it with incoming messages and delivery reports; nobody calls it by hand."
+    },
+    {
+      "route": "POST /api/mcp",
+      "reason": "The MCP endpoint for AI agents: an MCP client talks to it, and neopbx mcp offers the same tools on standard input and output."
+    },
+    {
+      "route": "GET /api/kiosk/wallboard",
+      "reason": "The board of a kiosk link, for the kiosk screen in a browser; neopbx wallboards live shows the same numbers with an API token."
     }
   ],
   "counts": {
-    "commands": 443,
-    "excluded": 55,
-    "groups": 50
+    "commands": 521,
+    "excluded": 57,
+    "groups": 61
   }
 }

@@ -40,8 +40,8 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [dids](dids.md) | DIDs: the providers' numbers that reach the server, and where their calls go. | 6 |
 | [call-rules](call-rules.md) | Inbound and outbound rules, blocked numbers and refused ranges, with the dry run of a number. | 19 |
 | [emergency](emergency.md) | The emergency route and the calling settings: country, area code, journal retention. | 7 |
-| [calls](calls.md) | The call journal, the calls up now, and making, holding, transferring, merging and ending calls. | 15 |
-| [queues](queues.md) | Call queues: callers wait with music while agents are offered their calls. | 12 |
+| [calls](calls.md) | The call journal, the calls up now, and making, holding, transferring, merging and ending calls. | 18 |
+| [queues](queues.md) | Call queues: callers wait with music while agents are offered their calls. | 14 |
 | [security](security.md) | Attack protection: blocked and allowed addresses, the thresholds of automatic blocks, address feeds, the security events, the password rules and the limits of outside calls. | 22 |
 | [ring-groups](ring-groups.md) | Ring groups: a number that rings its members by a strategy. | 5 |
 | [paging-groups](paging-groups.md) | Paging groups: a number that speaks through its members' phones, one way. | 5 |
@@ -64,6 +64,17 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [recording-rules](recording-rules.md) | Recording rules: which calls are recorded, with announcement, control and retention. | 5 |
 | [voicemail](voicemail.md) | Voicemail: boxes, messages, greetings and the settings. | 23 |
 | [chat](chat.md) | Team chat, conversations with people outside the company, SMS numbers, quick replies and the chat settings. | 40 |
+| [webhooks](webhooks.md) | Webhooks: signed HTTP deliveries of events to other systems, and their delivery log. | 10 |
+| [events](events.md) | The catalogue of events that webhooks and the API's events socket send. | 1 |
+| [route-points](route-points.md) | Route points: numbers whose calls an application decides through the call control API. | 8 |
+| [monitor](monitor.md) | Listen, whisper and barge: a supervisor joins a live call. | 6 |
+| [supervisor](supervisor.md) | The live queue monitor: queues, their agents and who waits. | 3 |
+| [wallboards](wallboards.md) | Wallboards of queues and their kiosk links. | 8 |
+| [switchboard](switchboard.md) | The receptionist's view: extensions, their calls and the calls that wait. | 1 |
+| [fax](fax.md) | Fax: boxes, faxes received and sent, fax detection and the settings. | 20 |
+| [reports](reports.md) | Reports over the calls, queues, agents, groups, trunks and the audit log, as tables, CSV and PDF. | 4 |
+| [report-schedules](report-schedules.md) | Reports mailed on a schedule as CSV or PDF, and their runs. | 7 |
+| [event-log](event-log.md) | The server's event log and how long the logs are kept. | 5 |
 
 ## Commands of the command line itself
 

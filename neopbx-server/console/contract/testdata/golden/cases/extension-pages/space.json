@@ -125,7 +125,7 @@
      "data": {
       "department_id": "{account200}",
       "end": "999",
-      "free": 868,
+      "free": 864,
       "own_range": false,
       "ranges": [
        {
@@ -149,9 +149,14 @@
         "start": "204"
        },
        {
-        "count": 77,
-        "end": "289",
+        "count": 52,
+        "end": "264",
         "start": "213"
+       },
+       {
+        "count": 23,
+        "end": "289",
+        "start": "267"
        },
        {
         "count": 9,
@@ -224,14 +229,19 @@
         "start": "803"
        },
        {
-        "count": 147,
-        "end": "999",
+        "count": 34,
+        "end": "886",
         "start": "853"
+       },
+       {
+        "count": 111,
+        "end": "999",
+        "start": "889"
        }
       ],
       "reserved": 2,
       "start": "100",
-      "taken": 30
+      "taken": 34
      },
      "success": true
     }

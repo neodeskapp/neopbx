@@ -67,6 +67,16 @@ import {
 	NumberPage,
 	NumberSpace
 } from '../../src/lib/api/extensions.ts';
+import {
+	Fax,
+	FaxBox,
+	FaxBoxPage,
+	FaxDetection,
+	FaxDetectionPage,
+	FaxLimits,
+	FaxPage,
+	FaxSettings
+} from '../../src/lib/api/fax.ts';
 import { HotDeskDevice, HotDeskDevicePage, HotDeskSettings, HotDeskUser } from '../../src/lib/api/hotdesk.ts';
 import { ImpersonationStatus } from '../../src/lib/api/impersonation.ts';
 import { Me, PasswordChanged, RecoveryCodes, StepUp, TotpStart } from '../../src/lib/api/me.ts';
@@ -223,6 +233,31 @@ import {
 	TrunkDepartment,
 	TrunkStatus
 } from '../../src/lib/api/trunks.ts';
+import {
+	KioskLink,
+	MonitorAgent,
+	MonitorCaller,
+	MonitorParty,
+	MonitorQueue,
+	MonitorQueueItem,
+	MonitorQueuePage,
+	MonitorSession,
+	MonitorSessionPage,
+	MonitorSettings,
+	MonitorStarted,
+	QueueSupervisor,
+	QueueSupervisorPage,
+	Switchboard,
+	SwitchboardAgent,
+	SwitchboardCall,
+	SwitchboardExtension,
+	SwitchboardParty,
+	SwitchboardWaiting,
+	Wallboard,
+	WallboardBoard,
+	WallboardNumbers,
+	WallboardPage
+} from '../../src/lib/api/supervisor.ts';
 import { component, flatObject, resolved, type Schema } from './helpers/openapi.ts';
 
 type Valibot = {
@@ -471,6 +506,29 @@ const PAIRS: [string, unknown, string][] = [
 	['CallingSettings', CallingSettings, 'CallingSettings'],
 	['CountryPlan', CountryPlan, 'CountryPlan'],
 	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials'],
+	['MonitorParty', MonitorParty, 'MonitorParty'],
+	['MonitorSession', MonitorSession, 'MonitorSession'],
+	['MonitorSessionPage', MonitorSessionPage, 'MonitorSessionPage'],
+	['MonitorStarted', MonitorStarted, 'MonitorStarted'],
+	['MonitorSettings', MonitorSettings, 'MonitorSettings'],
+	['QueueSupervisor', QueueSupervisor, 'QueueSupervisor'],
+	['QueueSupervisorPage', QueueSupervisorPage, 'QueueSupervisorPage'],
+	['MonitorQueueItem', MonitorQueueItem, 'MonitorQueueItem'],
+	['MonitorQueuePage', MonitorQueuePage, 'MonitorQueuePage'],
+	['MonitorCaller', MonitorCaller, 'MonitorCaller'],
+	['MonitorAgent', MonitorAgent, 'MonitorAgent'],
+	['MonitorQueue', MonitorQueue, 'MonitorQueue'],
+	['Wallboard', Wallboard, 'Wallboard'],
+	['WallboardPage', WallboardPage, 'WallboardPage'],
+	['WallboardNumbers', WallboardNumbers, 'WallboardNumbers'],
+	['WallboardBoard', WallboardBoard, 'WallboardBoard'],
+	['KioskLink', KioskLink, 'KioskLink'],
+	['SwitchboardParty', SwitchboardParty, 'SwitchboardParty'],
+	['SwitchboardCall', SwitchboardCall, 'SwitchboardCall'],
+	['SwitchboardExtension', SwitchboardExtension, 'SwitchboardExtension'],
+	['SwitchboardWaiting', SwitchboardWaiting, 'SwitchboardWaiting'],
+	['SwitchboardAgent', SwitchboardAgent, 'SwitchboardAgent'],
+	['Switchboard', Switchboard, 'Switchboard'],
 	['Phone', Phone, 'Phone'],
 	['PhonePage', PhonePage, 'PhonePage'],
 	['PhoneProvisioning', PhoneProvisioning, 'PhoneProvisioning'],
@@ -514,7 +572,15 @@ const PAIRS: [string, unknown, string][] = [
 	['HotDeskDevice', HotDeskDevice, 'HotDeskDevice'],
 	['HotDeskDevicePage', HotDeskDevicePage, 'HotDeskDevicePage'],
 	['HotDeskSettings', HotDeskSettings, 'HotDeskSettings'],
-	['HotDeskUser', HotDeskUser, 'HotDeskUser']
+	['HotDeskUser', HotDeskUser, 'HotDeskUser'],
+	['FaxBox', FaxBox, 'FaxBox'],
+	['FaxBoxPage', FaxBoxPage, 'FaxBoxPage'],
+	['Fax', Fax, 'Fax'],
+	['FaxPage', FaxPage, 'FaxPage'],
+	['FaxLimits', FaxLimits, 'FaxLimits'],
+	['FaxDetection', FaxDetection, 'FaxDetection'],
+	['FaxDetectionPage', FaxDetectionPage, 'FaxDetectionPage'],
+	['FaxSettings', FaxSettings, 'FaxSettings']
 ];
 
 describe('the console schemas against openapi.json', () => {

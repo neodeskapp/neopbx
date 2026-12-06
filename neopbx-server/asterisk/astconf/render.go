@@ -223,9 +223,14 @@ func renderLogger(cfg Config) *confWriter {
 	w.setBool("appendhostname", false)
 	w.setBool("queue_log", false)
 	w.section("logfiles")
+	// The console is the output Asterisk runs with (-f): the journal or
+	// the container log, which keep it within a limit. The files only on
+	// request (System.LogFiles).
 	w.obj("console", "notice,warning,error")
-	w.obj("messages.log", "notice,warning,error")
-	w.obj("security.log", "security")
+	if cfg.System.LogFiles {
+		w.obj("messages.log", "notice,warning,error")
+		w.obj("security.log", "security")
+	}
 	w.blank()
 	w.comment("Lines in these files continue the [logfiles] section above.")
 	w.directive("tryinclude", CustomDir+"/logger*.conf")
@@ -421,6 +426,11 @@ func renderDevices(cfg Config) *confWriter {
 		if d.SRTP || d.SRTPOptional {
 			w.set("media_encryption", "sdes")
 			w.setBool("media_encryption_optimistic", d.SRTPOptional)
+		}
+		if d.T38 {
+			w.setBool("t38_udptl", true)
+			w.set("t38_udptl_ec", "redundancy")
+			w.setBool("t38_udptl_nat", !d.WebRTC)
 		}
 		w.set("moh_suggest", orDefault(d.MusicOnHold, "default"))
 		// After a transfer the engine tells the phone who it talks to now

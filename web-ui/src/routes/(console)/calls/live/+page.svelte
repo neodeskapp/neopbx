@@ -8,7 +8,9 @@
 
   End call (call.control) asks first and ends the call for every side
   (POST /api/calls/{id}/hangup). The server decides which calls a person
-  may end; a refusal says why in a toast.
+  may end; a refusal says why in a toast. Listen, Whisper and Barge in
+  (call.listen, docs/supervisor.md) ring the person's own phone, which
+  then joins an answered call; never an emergency call.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
@@ -46,9 +48,15 @@
 	import type { Column } from '#lib/ui/table.ts';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import { ICONS } from '#lib/util/display.ts';
+	import { MODES } from '#lib/api/supervisor.ts';
+	import { MODE_ACTION_KEY, MODE_ICON } from '#lib/supervisor/forms.ts';
+	import { listenIn } from '#lib/supervisor/listen.ts';
+	import MenuDivider from '#lib/ui/MenuDivider.svelte';
 
 	const allowed = can('call.view');
 	const canEnd = canWrite('call.control');
+	const canListen = can('call.listen');
+	const mayListen = (c: LiveCall) => canListen && c.state === 'talking' && !c.emergency;
 
 	let calls = $state.raw<Map<string, LiveCall>>(new Map());
 	let loading = $state(true);
@@ -164,7 +172,7 @@
 			align: 'num',
 			class: 'col-nowrap'
 		},
-		...(canEnd
+		...(canEnd || canListen
 			? [
 					{
 						id: 'actions',
@@ -200,14 +208,27 @@
 {#snippet runningCell(c: LiveCall)}<bdi class="timer" dir="ltr">{formatClock(runningSeconds(c, now))}</bdi
 	>{/snippet}
 {#snippet actionsCell(c: LiveCall)}
-	<MenuButton
-		label={t('live_calls.actions_for', { name: sideText(c.from).name || t('calls.anonymous') })}
-		kebab
-	>
-		<MenuItem icon={ICONS.stop} danger disabled={ending === c.id} onselect={() => void end(c)}
-			>{t('live_calls.end')}</MenuItem
+	{#if canEnd || mayListen(c)}<MenuButton
+			label={t('live_calls.actions_for', { name: sideText(c.from).name || t('calls.anonymous') })}
+			kebab
 		>
-	</MenuButton>
+			{#if mayListen(c)}
+				{#each MODES as m (m)}
+					<MenuItem
+						class="act-{m}"
+						icon={MODE_ICON[m]}
+						onselect={() => void listenIn(c.id, m, sideText(c.answered_by ?? c.to).name)}
+						>{t(MODE_ACTION_KEY[m])}</MenuItem
+					>
+				{/each}
+				{#if canEnd}<MenuDivider />{/if}
+			{/if}
+			{#if canEnd}
+				<MenuItem icon={ICONS.stop} danger disabled={ending === c.id} onselect={() => void end(c)}
+					>{t('live_calls.end')}</MenuItem
+				>
+			{/if}
+		</MenuButton>{/if}
 {/snippet}
 
 {#if !allowed}

@@ -172,6 +172,22 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
+        "name": "Fax script",
+        "permissions": [
+         "server.config"
+        ],
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_system_admin"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
         "name": "Certificate script",
         "permissions": [
          "server.config"
@@ -217,7 +233,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 7
+      "total": 8
      },
      "success": true
     }
@@ -323,6 +339,22 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
+        "name": "MCP agent",
+        "permissions": [
+         "extension.view"
+        ],
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_owner"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
         "name": "Restore script",
         "permissions": [
          "backup.restore",
@@ -337,7 +369,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 5
+      "total": 6
      },
      "success": true
     }

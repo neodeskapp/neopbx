@@ -1,0 +1,10 @@
+{
+	"success": true,
+	"data": {
+		"event_retention_days": 120,
+		"agent_state_retention_days": 365,
+		"report_run_retention_days": 400,
+		"min_days": 1,
+		"max_days": 3650
+	}
+}

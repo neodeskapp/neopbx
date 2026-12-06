@@ -116,6 +116,7 @@
        {
         "contents": [
          "database",
+         "fax",
          "keys",
          "voicemail"
         ],
@@ -134,13 +135,14 @@
         ],
         "name": "Before the phone rollout",
         "product_version": "<version>",
-        "schema_version": 23,
+        "schema_version": 26,
         "secret_matches": true,
         "size_bytes": 0
        },
        {
         "contents": [
          "database",
+         "fax",
          "voicemail"
         ],
         "created_at": "<time>",
@@ -162,7 +164,7 @@
         ],
         "name": "",
         "product_version": "<version>",
-        "schema_version": 23,
+        "schema_version": 26,
         "secret_matches": true,
         "size_bytes": 0
        }

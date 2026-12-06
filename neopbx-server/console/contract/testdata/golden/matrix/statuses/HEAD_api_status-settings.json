@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/chat/HEAD_api_chat_people.json
+ "id": "HEAD /api/chat/people",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/chat/people"
+========
  "id": "HEAD /api/status-settings",
  "request": {
   "method": "HEAD",
   "path": "/api/status-settings"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/statuses/HEAD_api_status-settings.json
  },
  "answers": [
   {

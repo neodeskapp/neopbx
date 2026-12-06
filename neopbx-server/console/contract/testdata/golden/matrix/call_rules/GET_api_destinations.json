@@ -144,6 +144,13 @@
        {
         "department_id": "<id>",
         "id": "<id>",
+        "kind": "route_point",
+        "name": "Order status line",
+        "number": "266"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
         "kind": "extension",
         "name": "Mira Novak",
         "number": "300"
@@ -193,7 +200,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 7
+      "total": 8
      },
      "success": true
     }
@@ -276,6 +283,20 @@
         "kind": "extension",
         "name": "Warehouse",
         "number": "212"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "route_point",
+        "name": "Hotline router",
+        "number": "265"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "route_point",
+        "name": "Order status line",
+        "number": "266"
        },
        {
         "department_id": "<id>",
@@ -416,11 +437,25 @@
         "kind": "conference_room",
         "name": "Customer workshop",
         "number": "852"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "fax",
+        "name": "Invoices",
+        "number": "887"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "fax",
+        "name": "Office fax",
+        "number": "888"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 27
+      "total": 31
      },
      "success": true
     }

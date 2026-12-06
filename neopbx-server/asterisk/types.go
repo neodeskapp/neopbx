@@ -174,6 +174,15 @@ type OriginateRequest struct {
 	AppArgs []string
 	// Variables are set on the channel before it dials.
 	Variables map[string]string
+	// Dialplan, when set, keeps the channel out of the application: once
+	// answered it runs the dialplan there, as a channel Asterisk
+	// originates does. Its events still reach the application through the
+	// endpoint subscription of PJSIP channels, and it joins the
+	// application when that dialplan runs Stasis(). A channel the
+	// application made itself cannot continue into the dialplan, so this
+	// is how a call that has to run a dialplan application on the far
+	// end's channel (SendFAX) starts.
+	Dialplan *DialplanTarget
 }
 
 // BridgeType says how a bridge treats audio.
