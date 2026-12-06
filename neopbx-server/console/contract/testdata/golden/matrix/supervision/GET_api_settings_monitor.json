@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/supervision/GET_api_settings_monitor.json
  "id": "GET /api/settings/monitor",
  "request": {
   "method": "GET",
   "path": "/api/settings/monitor"
-========
- "id": "HEAD /api/security/feeds",
- "request": {
-  "method": "HEAD",
-  "path": "/api/security/feeds"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/security/HEAD_api_security_feeds.json
  },
  "answers": [
   {

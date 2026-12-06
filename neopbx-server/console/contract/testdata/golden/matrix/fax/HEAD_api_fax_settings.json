@@ -1,16 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/supervision/PATCH_api_settings_monitor.json
- "id": "PATCH /api/settings/monitor",
- "request": {
-  "method": "PATCH",
-  "path": "/api/settings/monitor",
-  "body": {}
-========
  "id": "HEAD /api/fax/settings",
  "request": {
   "method": "HEAD",
   "path": "/api/fax/settings"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/fax/HEAD_api_fax_settings.json
  },
  "answers": [
   {
@@ -35,12 +27,7 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "json",
-    "json": {
-     "code": "session_required",
-     "error": "Sign in to continue.",
-     "success": false
-    }
+    "kind": "empty"
    }
   },
   {
@@ -68,12 +55,7 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "json",
-    "json": {
-     "code": "permission_denied",
-     "error": "You do not have the permission server.config.",
-     "success": false
-    }
+    "kind": "empty"
    }
   },
   {
@@ -81,7 +63,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 403,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -99,12 +81,7 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "json",
-    "json": {
-     "code": "step_up_required",
-     "error": "Confirm your password first.",
-     "success": false
-    }
+    "kind": "empty"
    }
   }
  ]

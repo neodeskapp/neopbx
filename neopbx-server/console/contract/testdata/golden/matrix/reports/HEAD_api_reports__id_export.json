@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/users/HEAD_api_users__id_sessions.json
- "id": "HEAD /api/users/{id}/sessions",
+ "id": "HEAD /api/reports/{id}/export",
  "request": {
   "method": "HEAD",
-  "path": "/api/users/999999999/sessions"
-========
- "id": "HEAD /api/voicemail/settings",
- "request": {
-  "method": "HEAD",
-  "path": "/api/voicemail/settings"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/voicemail/HEAD_api_voicemail_settings.json
+  "path": "/api/reports/999999999/export"
  },
  "answers": [
   {
@@ -42,7 +35,7 @@
     "user",
     "receptionist",
     "group_admin",
-    "manager"
+    "system_admin"
    ],
    "status": 403,
    "headers": {
@@ -67,7 +60,7 @@
   },
   {
    "roles": [
-    "system_admin",
+    "manager",
     "owner"
    ],
    "status": 404,

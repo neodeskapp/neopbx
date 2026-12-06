@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/supervision/settings.json
- "id": "supervision/settings",
- "request": {
-  "method": "GET",
-  "path": "/api/settings/monitor"
-========
- "id": "HEAD /api/settings/network",
+ "id": "HEAD /api/settings/logs",
  "request": {
   "method": "HEAD",
-  "path": "/api/settings/network"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/settings/HEAD_api_settings_network.json
+  "path": "/api/settings/logs"
  },
  "answers": [
   {
@@ -34,12 +27,7 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "json",
-    "json": {
-     "code": "session_required",
-     "error": "Sign in to continue.",
-     "success": false
-    }
+    "kind": "empty"
    }
   },
   {
@@ -67,12 +55,7 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "json",
-    "json": {
-     "code": "permission_denied",
-     "error": "You do not have the permission server.config.",
-     "success": false
-    }
+    "kind": "empty"
    }
   },
   {
@@ -98,13 +81,7 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "json",
-    "json": {
-     "data": {
-      "tone": false
-     },
-     "success": true
-    }
+    "kind": "empty"
    }
   }
  ]
