@@ -21,6 +21,8 @@ func testBuild() fstest.MapFS {
 		"favicon.svg":                             {Data: []byte("<svg/>"), ModTime: built},
 		"version.json":                            {Data: []byte(`{"v":1}`), ModTime: built},
 		"other.html":                              {Data: []byte("x"), ModTime: built},
+		"service-worker.js":                       {Data: []byte("self.x=1"), ModTime: built},
+		"manifest.webmanifest":                    {Data: []byte(`{"name":"NeoPBX"}`), ModTime: built},
 	}
 }
 
@@ -102,6 +104,22 @@ func TestFilesAreCachedAndRevalidated(t *testing.T) {
 	other, _ := serve(h, "GET", "/favicon.svg", nil)
 	if other.Header.Get("Cache-Control") != "public, max-age=3600" || other.Header.Get("Content-Type") != "image/svg+xml" {
 		t.Errorf("plain file headers %v", other.Header)
+	}
+}
+
+func TestTheServiceWorkerAndManifestAreRevalidatedEveryTime(t *testing.T) {
+	h := NewFS(testBuild(), false)
+	for target, ctype := range map[string]string{"/service-worker.js": "text/javascript; charset=utf-8", "/manifest.webmanifest": "application/manifest+json; charset=utf-8"} {
+		res, ok := serve(h, "GET", target, nil)
+		if !ok || res.StatusCode != 200 || res.Header.Get("Cache-Control") != "no-cache" || res.Header.Get("Content-Type") != ctype {
+			t.Errorf("%s: %v %d %v", target, ok, res.StatusCode, res.Header)
+		}
+	}
+	// The worker fetches the app's files to cache them: its policy lets it
+	// reach its own origin and nothing more.
+	res, _ := serve(h, "GET", "/service-worker.js", nil)
+	if got := res.Header.Get("Content-Security-Policy"); got != "default-src 'none'; connect-src 'self'" {
+		t.Errorf("the worker's policy %q", got)
 	}
 }
 

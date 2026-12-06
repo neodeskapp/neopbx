@@ -29,6 +29,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"github.com/neodeskapp/neopbx/neopbx-server/ringgroups"
 	"github.com/neodeskapp/neopbx/neopbx-server/schedules"
+	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 )
 
 // startPBX starts the link to Asterisk (package pbx) in the background:
@@ -38,7 +39,7 @@ import (
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
 	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, pres *presence.Service, registry *jobs.Registry,
-	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub) (*pbx.Service, error) {
+	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub, push *webpush.Notifier) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -132,9 +133,9 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		Control:      control,
 		Bus:          bus,
 		Metrics:      mc.Asterisk(),
-		// The console's live events and presence both follow the
-		// engine's live state.
-		Sink:    sinks{hub, pres},
+		// The console's live events, presence and the web caller's push
+		// all follow the engine's live state.
+		Sink:    sinks{hub, pres, push},
 		Live:    hub,
 		Observe: pres.Observe,
 		Pickup:  engine.Pickup{Code: presence.PickupCode, Allowed: pres.MayPickUp},

@@ -215,6 +215,13 @@ func (h *Host) Handle(w http.ResponseWriter, r *http.Request) bool {
 	return h.sendPage(w, r)
 }
 
+// ServiceWorker is the web caller's service worker, and
+// ServiceWorkerPolicy the Content-Security-Policy it runs under.
+const (
+	ServiceWorker       = "service-worker.js"
+	ServiceWorkerPolicy = "default-src 'none'; connect-src 'self'"
+)
+
 // immutable reports a file whose name holds its hash: <_dir>/immutable/...
 func immutable(rel string) bool {
 	first, rest, ok := strings.Cut(rel, "/")
@@ -229,9 +236,19 @@ func fileETag(size int64, mod time.Time) string {
 
 func (h *Host) sendFile(w http.ResponseWriter, r *http.Request, rel string, info fs.FileInfo) {
 	head := w.Header()
-	if immutable(rel) {
+	switch {
+	case immutable(rel):
 		head.Set("Cache-Control", "public, max-age=31536000, immutable")
-	} else {
+	case rel == ServiceWorker || rel == "manifest.webmanifest":
+		// The web caller's service worker and manifest: a new build must
+		// reach installed apps at their next start, not an hour later.
+		head.Set("Cache-Control", "no-cache")
+		if rel == ServiceWorker {
+			// A worker runs under its own script's policy: it fetches the
+			// app's files from this origin to cache them, and nothing else.
+			head.Set("Content-Security-Policy", ServiceWorkerPolicy)
+		}
+	default:
 		head.Set("Cache-Control", "public, max-age=3600")
 	}
 	if ctype := contentType(rel); ctype != "" {

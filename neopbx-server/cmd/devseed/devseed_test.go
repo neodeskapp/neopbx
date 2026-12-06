@@ -228,8 +228,17 @@ func TestSeedFillsFernhillIT(t *testing.T) {
 		}
 		// BLF keys on two desk phones and the presence rules.
 		var keys, blf, shares int
-		if err := db.QueryRow(ctx, `SELECT COUNT(*), COALESCE(SUM(CASE WHEN kind = 'blf' AND extension_id IS NOT NULL THEN 1 ELSE 0 END), 0) FROM device_keys`).Scan(&keys, &blf); err != nil || keys != 15 || blf != 5 {
+		if err := db.QueryRow(ctx, `SELECT COUNT(*), COALESCE(SUM(CASE WHEN kind = 'blf' AND extension_id IS NOT NULL THEN 1 ELSE 0 END), 0) FROM device_keys
+			WHERE device_id IN (SELECT id FROM devices WHERE kind = 'desk_phone')`).Scan(&keys, &blf); err != nil || keys != 15 || blf != 5 {
 			t.Errorf("%d keys, %d with a BLF target; want 15 and 5 (%v)", keys, blf, err)
+		}
+		// The web caller's data: phonebooks and the owner's favourites.
+		var entries, personal, favs int
+		if err := db.QueryRow(ctx, `SELECT COUNT(*), COALESCE(SUM(CASE WHEN scope = 'personal' THEN 1 ELSE 0 END), 0) FROM phonebook_entries`).Scan(&entries, &personal); err != nil || entries != 11 || personal != 3 {
+			t.Errorf("%d phonebook entries, %d personal; want 11 and 3 (%v)", entries, personal, err)
+		}
+		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM device_keys WHERE kind = 'blf' AND device_id IN (SELECT id FROM devices WHERE kind = 'web')`).Scan(&favs); err != nil || favs != 4 {
+			t.Errorf("%d favourites on web callers, want 4 (%v)", favs, err)
 		}
 		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM presence_shares`).Scan(&shares); err != nil || shares != 1 {
 			t.Errorf("%d presence shares, want 1 (%v)", shares, err)
