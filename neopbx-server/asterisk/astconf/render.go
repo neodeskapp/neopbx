@@ -408,6 +408,12 @@ func renderDevices(cfg Config) *confWriter {
 			w.setBool("rtp_symmetric", true)
 			w.setBool("force_rport", true)
 			w.setBool("rewrite_contact", true)
+			if cfg.System.ExternalAddress != "" {
+				// Contact and Via carry the external address (res_pjsip_nat),
+				// From would carry the machine's own: phones show it and
+				// call it back (#277).
+				w.set("from_domain", cfg.System.ExternalAddress)
+			}
 		}
 		if d.SRTP {
 			w.set("media_encryption", "sdes")

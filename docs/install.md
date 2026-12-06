@@ -216,7 +216,7 @@ change touches.
 | `NEOPBX_SIP_PORT`, `NEOPBX_SIP_TLS_PORT` | `5060`, `5061` | SIP ports. |
 | `NEOPBX_SIP_IPV6` | `off` | SIP and audio over IPv6 next to IPv4: `on`, `off`, or `auto`, which is on when the machine has a public IPv6 address. |
 | `NEOPBX_RTP_PORT_START`, `NEOPBX_RTP_PORT_END` | `10000`, `10999` | The RTP range. |
-| `NEOPBX_EXTERNAL_ADDRESS`, `NEOPBX_LOCAL_NETWORKS` | none | NAT: the public address and the local networks. |
+| `NEOPBX_EXTERNAL_ADDRESS`, `NEOPBX_LOCAL_NETWORKS` | none | NAT: the public address and the local networks. With an external address, Contact, Via and the SDP name it, and so does the From of what Asterisk sends a desk phone (also a phone in a local network, because From is set per device and not per contact). |
 | `NEOPBX_TRUST_PROXY` | `off` | Which proxies may name the client. |
 | `NEOPBX_TIMEZONE` | `UTC` | The server's time zone. Asterisk always runs in UTC. |
 
