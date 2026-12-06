@@ -259,6 +259,84 @@ func TestACallerWithTooManyWrongPINsIsRefusedWithoutBeingAsked(t *testing.T) {
 	}
 }
 
+// A caller from outside chooses the number it sends, so a new number per
+// call would start a fresh count. The room counts the wrong PINs of all
+// callers too: once they reach the room's limit, nobody is asked for the
+// PIN until the window has passed, and the lockout is reported once (#483).
+func TestWrongPINsFromManyCallersHoldTheRoomsPINPrompt(t *testing.T) {
+	room := openRoom()
+	room.AskPIN = true
+	room.Moderators = []string{"bob"}
+	w := newConfWorld(t, room, [2]string{"1234", ""}, false)
+	var lockouts []int
+	w.eng.cfg.Conferences.OnPINLockout = func(r ConferenceRoom, failures int) {
+		if r.ID != "r1" {
+			t.Errorf("lockout of room %q", r.ID)
+		}
+		lockouts = append(lockouts, failures)
+	}
+	wrong := func(p *fake.Phone, calls int) {
+		for call := 0; call < calls; call++ {
+			p.Dial("800")
+			w.settle()
+			for i := 0; i < 3 && p.Calls() > 0; i++ {
+				p.SendDTMF("0000#")
+				w.settle()
+			}
+			w.advance(time.Second)
+		}
+	}
+	// Three callers stay under the limit of one caller (10): 3 x 6 = 18.
+	wrong(w.c1, 2)
+	wrong(w.d1, 2)
+	wrong(w.a1, 2)
+	if len(lockouts) != 0 {
+		t.Fatalf("the room locked after %d wrong PINs", lockouts[0])
+	}
+	// Two more reach the room's limit of 20.
+	w.c1.Dial("800")
+	w.settle()
+	w.c1.SendDTMF("0000#")
+	w.settle()
+	w.c1.SendDTMF("0000#")
+	w.advance(time.Second)
+	if len(lockouts) != 1 || lockouts[0] != conferenceRoomPINFailures {
+		t.Fatalf("lockouts %v, want one at %d", lockouts, conferenceRoomPINFailures)
+	}
+	w.c1.HangUp()
+	w.settle()
+	// Alice gave 6 wrong PINs, under her own limit, and is still not asked.
+	checks := w.src.pinChecks
+	w.a1.Dial("800")
+	w.settle()
+	w.a1.SendDTMF("1234#")
+	w.advance(time.Second)
+	if w.src.pinChecks != checks {
+		t.Error("the PIN was checked while the room's prompt is held")
+	}
+	if _, in := member(w.room("r1"), "201"); in {
+		t.Fatal("a caller got in while the room's PIN prompt is held")
+	}
+	// A moderator the room knows by the extension still gets in.
+	w.b1.Dial("800")
+	w.settle()
+	if m, in := member(w.room("r1"), "202"); !in || m.Role != ConferenceModerator {
+		t.Fatal("the room's moderator was held out too")
+	}
+	// After the window the prompt comes back.
+	w.advance(16 * time.Minute)
+	w.a1.Dial("800")
+	w.settle()
+	w.a1.SendDTMF("1234#")
+	w.settle()
+	if _, in := member(w.room("r1"), "201"); !in {
+		t.Fatal("the room's lockout did not end")
+	}
+	if len(lockouts) != 1 {
+		t.Errorf("lockouts %v, want one", lockouts)
+	}
+}
+
 func TestParticipantsWaitWithMusicUntilAModeratorJoins(t *testing.T) {
 	room := openRoom()
 	room.MusicWhenAlone = false

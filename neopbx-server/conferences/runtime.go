@@ -3,6 +3,11 @@ package conferences
 import (
 	"context"
 	"strconv"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
@@ -16,12 +21,17 @@ import (
 // by commas).
 const EventChanged events.Type = "conference_changed"
 
+// lockoutActor is the audit actor of a room's PIN lockout, which the
+// engine sets by itself.
+var lockoutActor = auditlog.Actor{Via: auditlog.ViaSystem, Name: "conference room"}
+
 // Engine is the engine's conference rooms: the rooms, the PIN check, the
-// prompts and the bus event.
+// prompts, the bus event and the audit entry of a room's PIN lockout.
 func (s *Store) Engine(bus *events.Bus, speak engine.Speaker) *engine.Conferences {
 	return &engine.Conferences{
-		Source: s,
-		Speak:  speak,
+		Source:       s,
+		Speak:        speak,
+		OnPINLockout: s.pinLockout,
 		OnChange: func(st engine.ConferenceState) {
 			if bus == nil {
 				return
@@ -75,4 +85,22 @@ func (s *Store) moderators(roomID string) []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.rooms[roomID].ModeratorExtensionIDs
+}
+
+// pinLockout writes the audit entry when the wrong PINs of all callers of
+// a room hold its PIN prompt. It runs in the engine's loop, so the write
+// goes on in the background.
+func (s *Store) pinLockout(room engine.ConferenceRoom, failures int) {
+	dept, _ := strconv.ParseInt(room.DepartmentID, 10, 64)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		err := s.db.InTx(ctx, func(tx *store.Tx) error {
+			return auditlog.Write(ctx, tx, lockoutActor, auditlog.Entry{Action: "conference.pin_locked", TargetType: "conference_room",
+				TargetID: room.ID, DepartmentID: dept, Details: map[string]any{"failures": failures}})
+		})
+		if err != nil {
+			logging.Logf("conferences", "ERROR: the PIN lockout of room %s was not written to the audit log: %v", room.ID, err)
+		}
+	}()
 }

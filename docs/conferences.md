@@ -48,7 +48,11 @@ Each caller is a call of its own whose application is the room:
    everyone else as a participant. Otherwise the caller hears `conference.enter_pin` and dials the
    PIN and #; after 15 seconds without a key the digits so far count. Three wrong PINs end the call
    (`conference_refused`). Ten wrong PINs from one caller within 15 minutes refuse that caller in
-   the room without asking until the window has passed; other callers are not affected.
+   the room without asking until the window has passed. A caller from outside chooses the number
+   it sends, so the room also counts the wrong PINs of all callers together: twenty within 15
+   minutes hold the room's PIN prompt for everyone until the window has passed, and the audit log
+   gets `conference.pin_locked` with the count. Moderators the room knows by their extension still
+   get in.
 3. In a room that announces names the caller says their name after the tone (at most 3 seconds,
    # ends it). The recordings are files `neopbx-conference/<room>-<nn>` in Asterisk's recording
    folder, a hundred per room, used in turn.
@@ -101,7 +105,8 @@ each one.
 Every change writes an audit entry: `conference_room.created`, `conference_room.updated` (with
 `participant_pin_changed` when a PIN changed, never the PIN), `conference_room.deleted`,
 `conference.invited`, `conference.participant_muted`, `conference.participant_removed`,
-`conference.locked`, `conference.muted_all`, `conference.ended`. The command line has the group
+`conference.locked`, `conference.muted_all`, `conference.ended`, and the engine writes
+`conference.pin_locked` when a room holds its PIN prompt. The command line has the group
 `neopbx conferences`.
 
 ## The console

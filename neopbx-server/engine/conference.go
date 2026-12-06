@@ -66,13 +66,18 @@ var (
 const DefaultConferenceSize = 50
 
 // The PIN lockout: this many wrong PINs from one caller within the window
-// refuse that caller in the room until the window has passed.
+// refuse that caller in the room until the window has passed. A caller
+// from outside chooses the number it sends, so the room counts the wrong
+// PINs of all callers as well: conferenceRoomPINFailures of them within
+// the window hold the room's PIN prompt for every caller until the window
+// has passed. Moderators the room knows by their extension still get in.
 const (
-	conferencePINFailures = 10
-	conferencePINWindow   = 15 * time.Minute
-	conferencePINTries    = 3
-	conferencePINWait     = 15 * time.Second
-	conferenceNameLength  = 3 * time.Second
+	conferencePINFailures     = 10
+	conferenceRoomPINFailures = 20
+	conferencePINWindow       = 15 * time.Minute
+	conferencePINTries        = 3
+	conferencePINWait         = 15 * time.Second
+	conferenceNameLength      = 3 * time.Second
 )
 
 // ConferenceRoom is a room as the engine sees it.
@@ -140,6 +145,10 @@ type Conferences struct {
 	// started or stopped talking, or a moderator changed the room. It
 	// must not block.
 	OnChange func(ConferenceState)
+	// OnPINLockout runs in the engine's loop when the wrong PINs of all
+	// callers of a room reach the room's limit, once per lockout, with
+	// how many came in within the window. It must not block.
+	OnPINLockout func(room ConferenceRoom, failures int)
 }
 
 // ConferenceMember is a person in a room.
@@ -166,7 +175,10 @@ type confState struct {
 	rooms    map[string]*confRoom
 	bridges  map[asterisk.BridgeID]*confRoom
 	failures map[string][]time.Time
-	seq      int
+	// roomLocked holds the rooms whose PIN prompt is held, so the lockout
+	// is reported once.
+	roomLocked map[string]bool
+	seq        int
 }
 
 // confRoom is a room with people in it.
@@ -182,7 +194,8 @@ type confRoom struct {
 
 func (e *Engine) confs() *confState {
 	if e.conf == nil {
-		e.conf = &confState{rooms: map[string]*confRoom{}, bridges: map[asterisk.BridgeID]*confRoom{}, failures: map[string][]time.Time{}}
+		e.conf = &confState{rooms: map[string]*confRoom{}, bridges: map[asterisk.BridgeID]*confRoom{}, failures: map[string][]time.Time{},
+			roomLocked: map[string]bool{}}
 	}
 	return e.conf
 }
@@ -322,11 +335,12 @@ func (a *confApp) failureKey(c *Call) string {
 	return a.room.ID + "|" + who
 }
 
-// lockedOut reports whether the caller gave too many wrong PINs lately.
-func (a *confApp) lockedOut(c *Call) bool {
-	st := c.e.confs()
-	key := a.failureKey(c)
-	now := c.e.now()
+// roomKey counts the wrong PINs of every caller of the room.
+func (a *confApp) roomKey() string { return a.room.ID }
+
+// recent drops the failures under key that are older than the window and
+// answers how many are left.
+func (st *confState) recent(key string, now time.Time) int {
 	var keep []time.Time
 	for _, t := range st.failures[key] {
 		if now.Sub(t) < conferencePINWindow {
@@ -338,7 +352,40 @@ func (a *confApp) lockedOut(c *Call) bool {
 	} else {
 		st.failures[key] = keep
 	}
-	return len(keep) >= conferencePINFailures
+	return len(keep)
+}
+
+// lockedOut reports whether the caller gave too many wrong PINs lately,
+// or the room got too many from all callers together.
+func (a *confApp) lockedOut(c *Call) bool {
+	st := c.e.confs()
+	now := c.e.now()
+	if st.recent(a.roomKey(), now) >= conferenceRoomPINFailures {
+		return true
+	}
+	delete(st.roomLocked, a.room.ID)
+	return st.recent(a.failureKey(c), now) >= conferencePINFailures
+}
+
+// failed counts a wrong PIN for the caller and the room and reports the
+// room's lockout when this one reached it.
+func (a *confApp) failed(c *Call) {
+	st := c.e.confs()
+	now := c.e.now()
+	st.failures[a.failureKey(c)] = append(st.failures[a.failureKey(c)], now)
+	st.failures[a.roomKey()] = append(st.failures[a.roomKey()], now)
+	n := st.recent(a.roomKey(), now)
+	if n < conferenceRoomPINFailures {
+		delete(st.roomLocked, a.room.ID)
+		return
+	}
+	if st.roomLocked[a.room.ID] {
+		return
+	}
+	st.roomLocked[a.room.ID] = true
+	if cf := c.e.cfg.Conferences; cf != nil && cf.OnPINLockout != nil {
+		cf.OnPINLockout(a.room, n)
+	}
 }
 
 func (a *confApp) askPIN(c *Call) {
@@ -359,9 +406,7 @@ func (a *confApp) checkPIN(c *Call) {
 		return
 	}
 	a.tries++
-	st := c.e.confs()
-	key := a.failureKey(c)
-	st.failures[key] = append(st.failures[key], c.e.now())
+	a.failed(c)
 	if a.tries >= conferencePINTries || a.lockedOut(c) {
 		a.refuse(c, "conference.wrong_pin")
 		return
