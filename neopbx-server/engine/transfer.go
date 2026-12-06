@@ -427,6 +427,7 @@ func (c *Call) transferred(old *Leg, ev asterisk.StasisStart) {
 	// stays in the record.
 	old.Result = LegTransferUnsupported
 	c.syncLeg(old)
+	c.publish(LiveCallTransferred)
 	c.closeSegment(string(LegTransferUnsupported))
 	by := EndedByCallee
 	if old == c.caller {

@@ -1,0 +1,183 @@
+# Live events
+
+The console learns what changes on the phone system as it happens: calls, the registrations of
+devices, the state of trunks, the presence of extensions and the link to Asterisk. This page is
+the contract between the server and the pages that show live state: the live calls, the
+overview, and later the web caller, the BLF panel and the wallboard.
+
+## Where the events come from
+
+```
+Asterisk --ARI--> call engine --live events--> live.Hub --bus "live"--> livepush --/ws/console-events--> browsers
+         \                                     ^
+          +--endpoint events, registrations----+ (pbx.Service)
+```
+
+- The call engine (`engine`) publishes a live event for each change of a call: started, ringing,
+  answered, held, resumed, transferred, ended, and the loss and return of the link to Asterisk.
+- The link to Asterisk (`pbx`) passes on each device's registration (ARI's endpoint events, and
+  every device's state after a connect) and each trunk's registration (the poll of
+  `pjsip show registrations` every 15 seconds) and reachability (the trunk endpoint's events).
+- `live.Hub` keeps the current state, works out each extension's presence from the calls and the
+  registrations, and publishes every change on the event bus as a `live.Message` (bus type
+  `live`). It publishes only what changed: the same registration twice is one message.
+- `console/livepush` sends each message to the sockets whose account may see it.
+
+## The socket
+
+`GET /ws/console-events` is a websocket, one per browser tab. The console's shell opens it
+(`web-ui/src/lib/shell/live-events.svelte.ts`); pages listen with `onConsoleEvents()`.
+
+Opening it takes a session cookie of an active session of an active account, from an address the
+console's allow list takes. It answers 401 without one, 403 outside the allow list or from a page
+of another origin, and 503 when the store does not answer. API tokens do not open it. A session
+that must enrol a second factor first gets the socket but no message that needs a permission.
+
+While it is open, the server checks its holder again every 10 seconds, and at once after a change
+of the sign-in settings: the allow list, the session (signed out, ended, idle), the account's
+status and the start or end of "sign in as". The check reads the session without ending it, so
+the browser's next request still learns why it ended (idle, expired). A check that fails closes the socket with 1008 and
+the reason `session ended`. The same check reloads the account's permissions and extension, so a
+changed role changes what the socket gets from then on. The browser ignores what it sends.
+
+## Frames
+
+The server sends at most one frame per 250 ms to each socket. A frame is one of:
+
+- a message (below);
+- `{"type": "batch", "events": [message, ...]}`: several messages in the order they happened. The
+  shell hands them to the listeners one by one;
+- `{"type": "resync"}`: messages were left out, because more than 200 things changed in one
+  frame or the server dropped messages under load. A page that shows live state loads it again
+  from its route (`GET /api/calls/live`, `GET /api/overview`).
+
+Within a frame the newest message about a thing replaces the older ones: a call that started and
+started ringing within 250 ms arrives once, as `call.ringing`. Each message carries the whole
+thing it is about, so a page never needs an older message to show the newest state. The stream is
+bounded by the number of things that change, not by the number of events: 200 calls set up at
+once make about two messages per call for a browser that sees them all
+(`TestTwoHundredCallsMakeABoundedStream`, `BenchmarkLivePushOf200Calls`).
+
+## Messages
+
+Every message has `type`, `at` (RFC 3339 UTC with milliseconds) and one member named after what it
+is about.
+
+| Type | Member | Who gets it |
+|---|---|---|
+| `call.started`, `call.ringing`, `call.answered`, `call.held`, `call.resumed`, `call.changed`, `call.transferred`, `call.ended` | `call` | `call.view` in the call's department, and the people whose extension takes part |
+| `device.registration` | `device` | `device.view` in the device's department, and the owner of its extension |
+| `trunk.state` | `trunk` | `trunk.view` in a department the trunk is assigned to, as `GET /api/trunks` lists it; a trunk without departments only for system roles |
+| `extension.presence` | `extension` | `presence.view` in the extension's department, and its owner |
+| `pbx.link` | `link` | everyone signed in |
+
+A call's department is its caller's extension's, or the DID's for a call from outside.
+
+### call
+
+The shape of `GET /api/calls/live` (`LiveCall` in openapi.json):
+
+```json
+{
+  "type": "call.answered",
+  "at": "2026-12-05T09:14:03.120Z",
+  "call": {
+    "id": "8b77f6ec61610162",
+    "state": "talking",
+    "direction": "internal",
+    "department_id": "1",
+    "trunk_id": "",
+    "trunk_name": "",
+    "emergency": false,
+    "on_hold": false,
+    "from": {"extension_id": "1", "extension": "200", "name": "Clara Fernhill", "device_id": "1", "number": "", "trunk_id": ""},
+    "to": {"extension_id": "6", "extension": "301", "name": "Ben Schulz", "device_id": "", "number": "301", "trunk_id": ""},
+    "answered_by": {"extension_id": "6", "extension": "301", "name": "Ben Schulz", "device_id": "9", "number": "", "trunk_id": ""},
+    "ringing_device_ids": [],
+    "started_at": "2026-12-05T09:13:57.002Z",
+    "answered_at": "2026-12-05T09:14:03.118Z",
+    "ended_at": null,
+    "outcome": "",
+    "ended_by": "",
+    "parties": [
+      {"extension_id": "1", "extension": "200", "name": "Clara Fernhill", "device_id": "1", "number": "", "trunk_id": ""},
+      {"extension_id": "6", "extension": "301", "name": "Ben Schulz", "device_id": "9", "number": "", "trunk_id": ""}
+    ],
+    "held_by": null
+  }
+}
+```
+
+- `state` is `routing`, `ringing`, `talking` or `ended`; `on_hold` is set while a party holds
+  the call, from its phone or through the API, and `held_by` names it (`call.held`, `call.resumed`).
+- `call.changed`: the parties changed (`parties`): a transfer, a merge into a call of three, or a
+  party that left a conference ([transfers.md](transfers.md)).
+- `call.transferred`: Asterisk carried out a phone's transfer itself (a leg without the engine's
+  transfer handling), so `call.ended` follows at once.
+- `call.ended` carries `outcome` (as in the call journal), `ended_by` (`caller`, `callee`,
+  `system`) and `ended_at`. The call then leaves the live list; the journal has its record.
+
+### device
+
+```json
+{"type": "device.registration", "at": "…", "device": {"id": "9", "extension_id": "6", "department_id": "2", "registered": true}}
+```
+
+### trunk
+
+```json
+{"type": "trunk.state", "at": "…", "trunk": {"id": "1", "name": "Plusnet main line", "state": "up", "registration": "Registered", "reachable": true}}
+```
+
+`state` is `up` (the registration holds, or Asterisk reaches a provider that takes no
+registration), `down` (the registration was refused or lapsed, or the provider is not reached) or
+`unknown` (Asterisk has said nothing yet). `registration` is Asterisk's word, empty for a trunk
+that does not register; `reachable` is null when Asterisk does not check the provider.
+
+### extension
+
+```json
+{"type": "extension.presence", "at": "…", "extension": {"id": "6", "extension": "301", "department_id": "2", "state": "on_call", "registered_devices": 1, "calls": 1}}
+```
+
+`state` is what the engine knows:
+
+| State | When |
+|---|---|
+| `offline` | none of the extension's devices is registered and it has no call |
+| `idle` | a device is registered and there is no call |
+| `ringing` | a call for the extension rings |
+| `on_call` | the extension calls out or talks |
+| `on_hold` | its only calls are held |
+
+Statuses people set (away, do not disturb) come with the statuses part and will be a member of
+their own; they do not change these states.
+
+### link
+
+```json
+{"type": "pbx.link", "at": "…", "link": {"connected": false}}
+```
+
+Sent when the link to Asterisk is lost or comes back. A page that shows calls loads them again.
+
+## For the parts that build on it
+
+- **Web caller and apps**: listen for the calls of the person's own extension; they come without
+  a permission. The softphone's own call state stays the SIP stack's; these events tell about the
+  other devices of the extension.
+- **BLF panel**: `extension.presence` reaches everyone with `presence.view` in the extension's
+  department, which every built-in role has. A panel across departments needs that permission
+  there.
+- **Wallboard and queues**: add their own message types and a member each, with an audience, in
+  package `live`; the socket, the coalescing and the checks stay as they are. A new type needs a
+  `Key()` so that newer messages replace older ones.
+
+## Testing without Asterisk
+
+`NEOPBX_ASTERISK_SIMULATED=on` (with `NEOPBX_ASTERISK=on`) runs the real call engine against an
+Asterisk simulated in memory (`asterisk/simulated`): every device that is on is a phone, registered
+except web callers, that answers after three seconds and hangs up after 15 minutes; every trunk
+that is on is a provider that answers. Calls made with `POST /api/calls` then go through the
+engine, the journal and the live events as on a real server. The browser tests use it
+(`web-ui/e2e/call-pages/live.spec.ts`, [test-stack.md](test-stack.md)); never use it for real calls.

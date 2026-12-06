@@ -282,25 +282,15 @@ func (s *Service) CSRFBinding(r *http.Request) string {
 }
 
 // SocketSubject names who opens a socket: socket upgrades skip the
-// pipeline, so it reads the session itself.
+// pipeline, so it runs the checks of a console socket itself (the allow
+// list, the session, the account's status, a second factor to enrol
+// first). It is "" when any of them refuses.
 func (s *Service) SocketSubject(r *http.Request) string {
-	cookie := session.FromRequest(r)
-	if cookie == "" {
+	cs, _, ok := s.OpenConsoleSocket(r)
+	if !ok {
 		return ""
 	}
-	set, err := s.Settings(r.Context())
-	if err != nil {
-		return ""
-	}
-	sess, state, err := s.sessions.Lookup(r.Context(), cookie, set.Session)
-	if err != nil || state != session.Active {
-		return ""
-	}
-	id := sess.AccountID
-	if sess.Impersonating != 0 && s.now().Before(sess.ImpersonateEnd) {
-		id = sess.Impersonating
-	}
-	return "account:" + itoa(id)
+	return "account:" + itoa(cs.AccountID)
 }
 
 // SessionOnly is a guard for routes that change the signed-in person's own

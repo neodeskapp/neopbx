@@ -132,7 +132,8 @@
     {"name": "ring_groups", "x-displayName": "Ring groups and paging", "description": "Ring groups with their strategies and no-answer destination, paging groups, and the intercom settings."},
     {"name": "office_hours", "x-displayName": "Office hours", "description": "Schedules with weekly hours, breaks, holidays and public holiday sets, which DIDs, inbound rules and IVR menus follow, and the override that opens or closes them by hand."},
     {"name": "ivr", "x-displayName": "IVR menus", "description": "The digital receptionist: menus with a number, greetings per language, what each key does, direct dialling, timeouts and office hours."},
-    {"name": "queues", "x-displayName": "Queues", "description": "Call queues: their settings and agents, the live state and counters, supervisors logging agents in and out, and an agent's own queues and break."}
+    {"name": "queues", "x-displayName": "Queues", "description": "Call queues: their settings and agents, the live state and counters, supervisors logging agents in and out, and an agent's own queues and break."},
+    {"name": "overview", "x-displayName": "Overview", "description": "The console's start page: the state of the phone system as far as the person's permissions reach."}
   ],
   "paths": {
     "/api/health": {
@@ -13228,75 +13229,117 @@
     "/api/calls": {
       "get": {
         "operationId": "listCalls",
-        "tags": ["calls"],
+        "tags": [
+          "calls"
+        ],
         "summary": "List the call journal",
         "description": "Newest first: the calls of one's own extension, and those of the departments call.view reaches.",
         "security": [
-          { "session": [] },
-          { "apiToken": [] }
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
         ],
         "parameters": [
           {
             "name": "extension_id",
             "in": "query",
             "required": false,
-            "schema": { "type": "string" },
+            "schema": {
+              "type": "string"
+            },
             "description": "Calls from, to or answered by this extension."
           },
           {
             "name": "direction",
             "in": "query",
             "required": false,
-            "schema": { "type": "string" },
+            "schema": {
+              "type": "string"
+            },
             "description": "internal, inbound, outbound or emergency."
           },
           {
             "name": "outcome",
             "in": "query",
             "required": false,
-            "schema": { "type": "string" },
+            "schema": {
+              "type": "string"
+            },
             "description": "answered, no_answer, busy and so on."
           },
           {
             "name": "trunk_id",
             "in": "query",
             "required": false,
-            "schema": { "type": "string" },
+            "schema": {
+              "type": "string"
+            },
             "description": ""
           },
           {
             "name": "number",
             "in": "query",
             "required": false,
-            "schema": { "type": "string" },
+            "schema": {
+              "type": "string"
+            },
             "description": "Part of the caller's or the called number."
           },
           {
             "name": "from",
             "in": "query",
             "required": false,
-            "schema": { "type": "string" },
+            "schema": {
+              "type": "string"
+            },
             "description": "Started at or after; RFC 3339."
           },
           {
             "name": "to",
             "in": "query",
             "required": false,
-            "schema": { "type": "string" },
+            "schema": {
+              "type": "string"
+            },
             "description": "Started before; RFC 3339."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Calls of this department."
+          },
+          {
+            "name": "ended_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "caller, callee or system."
           },
           {
             "name": "limit",
             "in": "query",
             "required": false,
-            "schema": { "type": "integer" },
+            "schema": {
+              "type": "integer"
+            },
             "description": "How many items, 1 to the route's maximum."
           },
           {
             "name": "offset",
             "in": "query",
             "required": false,
-            "schema": { "type": "integer" },
+            "schema": {
+              "type": "integer"
+            },
             "description": "How many to skip."
           }
         ],
@@ -13307,30 +13350,51 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["success", "data"],
+                  "required": [
+                    "success",
+                    "data"
+                  ],
                   "additionalProperties": false,
                   "properties": {
-                    "success": { "const": true },
-                    "data": { "$ref": "#/components/schemas/CallPage" }
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallPage"
+                    }
                   }
                 }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/SignInRequired" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "429": { "$ref": "#/components/responses/RateLimited" }
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
         }
       },
       "post": {
         "operationId": "makeCall",
-        "tags": ["calls"],
+        "tags": [
+          "calls"
+        ],
         "summary": "Make a call for an extension",
         "description": "Rings the extension's device (or all of them); once one answers, the number is dialled from it with every rule of a dialled call. One's own extension needs no permission; another's needs call.control.",
         "security": [
-          { "session": [] },
-          { "apiToken": [] }
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
         ],
         "requestBody": {
           "required": true,
@@ -13338,13 +13402,24 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["number"],
+                "required": [
+                  "number"
+                ],
                 "additionalProperties": false,
                 "properties": {
-                  "extension_id": { "type": "string", "description": "Empty: one's own." },
-                  "device_id": { "type": "string" },
-                  "number": { "type": "string" },
-                  "anonymous": { "type": "boolean" }
+                  "extension_id": {
+                    "type": "string",
+                    "description": "Empty: one's own."
+                  },
+                  "device_id": {
+                    "type": "string"
+                  },
+                  "number": {
+                    "type": "string"
+                  },
+                  "anonymous": {
+                    "type": "boolean"
+                  }
                 }
               }
             }
@@ -13357,25 +13432,50 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["success", "data"],
+                  "required": [
+                    "success",
+                    "data"
+                  ],
                   "additionalProperties": false,
                   "properties": {
-                    "success": { "const": true },
-                    "data": { "$ref": "#/components/schemas/CallStarted" }
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallStarted"
+                    }
                   }
                 }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/SignInRequired" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "404": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" },
-          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
-          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
-          "429": { "$ref": "#/components/responses/RateLimited" },
-          "503": { "$ref": "#/components/responses/Error" }
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
         }
       }
     },
@@ -19379,6 +19479,235 @@
           }
         }
       }
+    },
+    "/api/calls/export": {
+      "get": {
+        "operationId": "exportCalls",
+        "tags": [
+          "calls"
+        ],
+        "summary": "Export the call journal as CSV",
+        "description": "The calls GET /api/calls lists with the same filters, newest first, at most 100000, as a CSV file (UTF-8 with a byte order mark, times in UTC). The export is written to the audit log.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "extension_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Calls from, to or answered by this extension."
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "internal, inbound, outbound or emergency."
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "answered, no_answer, busy and so on."
+          },
+          {
+            "name": "trunk_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Calls on this trunk."
+          },
+          {
+            "name": "number",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of the caller's or the called number."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Calls of this department."
+          },
+          {
+            "name": "ended_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "caller, callee or system."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Started at or after; RFC 3339."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Started before; RFC 3339."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/calls/filters": {
+      "get": {
+        "operationId": "callFilters",
+        "tags": [
+          "calls"
+        ],
+        "summary": "List what the call log filters by",
+        "description": "The departments call.view reaches, their extensions and one's own, and the trunks for anyone who sees calls of a department.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallFilters"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/overview": {
+      "get": {
+        "operationId": "getOverview",
+        "tags": [
+          "overview"
+        ],
+        "summary": "Read the state of the phone system",
+        "description": "The link to Asterisk, the calls up now, the devices with their registration and the trunks with their state, each as far as the person's permissions reach: devices by device.view and one's own extension's, trunks by trunk.view, calls by call.view and one's own.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Overview"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -24654,27 +24983,59 @@
           "answered_at",
           "parties",
           "on_hold",
-          "held_by"
+          "held_by",
+          "trunk_name",
+          "ended_at",
+          "outcome",
+          "ended_by"
         ],
         "additionalProperties": false,
         "properties": {
-          "id": { "type": "string" },
-          "state": { "type": "string", "enum": ["routing", "ringing", "talking", "ended"] },
-          "direction": { "type": "string" },
-          "department_id": { "type": "string" },
-          "trunk_id": { "type": "string" },
-          "emergency": { "type": "boolean" },
-          "from": { "$ref": "#/components/schemas/LiveParty" },
-          "to": { "$ref": "#/components/schemas/LiveParty" },
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "routing",
+              "ringing",
+              "talking",
+              "ended"
+            ]
+          },
+          "direction": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string"
+          },
+          "trunk_id": {
+            "type": "string"
+          },
+          "emergency": {
+            "type": "boolean"
+          },
+          "from": {
+            "$ref": "#/components/schemas/LiveParty"
+          },
+          "to": {
+            "$ref": "#/components/schemas/LiveParty"
+          },
           "answered_by": {
-            "anyOf": [
-              { "$ref": "#/components/schemas/LiveParty" },
-              { "type": "null" }
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LiveParty"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "ringing_device_ids": {
             "type": "array",
-            "items": { "type": "string" }
+            "items": {
+              "type": "string"
+            }
           },
           "started_at": {
             "type": "string",
@@ -24682,13 +25043,18 @@
             "description": "RFC 3339 in UTC with milliseconds."
           },
           "answered_at": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
           },
           "parties": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/LiveParty" },
+            "items": {
+              "$ref": "#/components/schemas/LiveParty"
+            },
             "description": "Who talks in the answered call now: two, or three in a conference of three. A transfer changes them; empty while the call rings."
           },
           "on_hold": {
@@ -24697,9 +25063,33 @@
           },
           "held_by": {
             "anyOf": [
-              { "$ref": "#/components/schemas/LiveParty" },
-              { "type": "null" }
+              {
+                "$ref": "#/components/schemas/LiveParty"
+              },
+              {
+                "type": "null"
+              }
             ]
+          },
+          "trunk_name": {
+            "type": "string",
+            "description": "The trunk's name, empty without a trunk."
+          },
+          "ended_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "outcome": {
+            "type": "string",
+            "description": "How the call ended, empty while it is up."
+          },
+          "ended_by": {
+            "type": "string",
+            "description": "caller, callee or system once the call ended, empty while it is up."
           }
         }
       },
@@ -27207,6 +27597,198 @@
             ],
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          }
+        }
+      },
+      "CallFilterChoice": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "number"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string",
+            "description": "An extension's number, empty for the others."
+          }
+        }
+      },
+      "CallFilters": {
+        "type": "object",
+        "description": "What the call log can filter by and names in its rows.",
+        "required": [
+          "departments",
+          "extensions",
+          "trunks"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "departments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CallFilterChoice"
+            }
+          },
+          "extensions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CallFilterChoice"
+            }
+          },
+          "trunks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CallFilterChoice"
+            }
+          }
+        }
+      },
+      "Overview": {
+        "type": "object",
+        "required": [
+          "asterisk",
+          "calls_now",
+          "devices_registered",
+          "devices_on",
+          "devices",
+          "trunks"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "asterisk": {
+            "type": "string",
+            "enum": [
+              "off",
+              "connected",
+              "disconnected"
+            ]
+          },
+          "calls_now": {
+            "type": "integer",
+            "description": "The calls up now the person may see."
+          },
+          "devices_registered": {
+            "type": "integer",
+            "description": "Devices that are on and registered, of those the person may see."
+          },
+          "devices_on": {
+            "type": "integer",
+            "description": "Devices that are on, of those the person may see."
+          },
+          "devices": {
+            "oneOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OverviewDevice"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Every device the person may see, at most 500; null when the person may see no device."
+          },
+          "trunks": {
+            "oneOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OverviewTrunk"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null without trunk.view."
+          }
+        }
+      },
+      "OverviewDevice": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "enabled",
+          "extension_id",
+          "extension",
+          "extension_name",
+          "registered"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "extension_id": {
+            "type": "string"
+          },
+          "extension": {
+            "type": "string"
+          },
+          "extension_name": {
+            "type": "string"
+          },
+          "registered": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OverviewTrunk": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "enabled",
+          "state",
+          "registration",
+          "calls_up"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down",
+              "unknown",
+              "off"
+            ]
+          },
+          "registration": {
+            "type": "string",
+            "description": "Asterisk's word for the registration, empty for a trunk that does not register."
+          },
+          "calls_up": {
+            "type": "integer"
           }
         }
       }

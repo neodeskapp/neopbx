@@ -45,6 +45,8 @@ type CallSnapshot struct {
 	AnsweredAt time.Time
 	EndedAt    time.Time
 	Outcome    Outcome
+	// EndedBy says who ended the call, once it ended.
+	EndedBy EndedBy
 }
 
 // LiveEventType names a live event.
@@ -62,6 +64,10 @@ const (
 	LiveCallHeld    LiveEventType = "call.held"
 	LiveCallResumed LiveEventType = "call.resumed"
 	LiveCallChanged LiveEventType = "call.changed"
+	// LiveCallTransferred: Asterisk carried out a phone's transfer itself
+	// (a leg without the engine's transfer handling), so call.ended
+	// follows at once.
+	LiveCallTransferred LiveEventType = "call.transferred"
 	// LiveAsteriskLost and LiveAsteriskRestored carry no call.
 	LiveAsteriskLost     LiveEventType = "asterisk.lost"
 	LiveAsteriskRestored LiveEventType = "asterisk.restored"
