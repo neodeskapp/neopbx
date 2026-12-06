@@ -256,6 +256,10 @@ func TestLiveChatPublicRoutesRefuseOtherOrigins(t *testing.T) {
 				a.header.Get("X-Content-Type-Options") != "nosniff" {
 				t.Errorf("%s: %d %v", path, a.status, a.header)
 			}
+			// The widget fetches its texts from the company's page.
+			if strings.HasSuffix(path, ".json") && a.header.Get("Access-Control-Allow-Origin") != "*" {
+				t.Errorf("%s cannot be read by another site: %v", path, a.header)
+			}
 		}
 		if a := lc.client("198.51.100.23").send("GET", "/widget/v1/lang/../../etc.json", nil, ""); a.status == 200 {
 			t.Errorf("a path out of the texts: %d", a.status)

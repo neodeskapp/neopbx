@@ -126,6 +126,7 @@
 		'.cb{display:flex;align-items:center;gap:8px;padding:8px 16px;border-top:1px solid var(--bd)}',
 		'.cb .st{flex:1}',
 		'@media (prefers-reduced-motion:no-preference){.p{transition:opacity .15s}}',
+		'[hidden]{display:none!important}',
 		'.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}'
 	].join('');
 

@@ -397,6 +397,9 @@ func (p *public) serve(w http.ResponseWriter, r *http.Request, name string) {
 	h := w.Header()
 	h.Del("Set-Cookie")
 	h.Set("Cross-Origin-Resource-Policy", "cross-origin")
+	// The texts are fetched by the widget on the company's page; nothing
+	// in them depends on who asks, and the fetch carries no credentials.
+	h.Set("Access-Control-Allow-Origin", "*")
 	h.Set("Cache-Control", "public, max-age=300")
 	h.Set("ETag", a.etag)
 	h.Set("Content-Type", a.ctype)
