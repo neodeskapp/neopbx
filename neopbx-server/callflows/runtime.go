@@ -109,6 +109,12 @@ type Runtime struct {
 	// Trace gets each step of a call in a flow, for the debugger. It is
 	// called in the engine's loop and must not block.
 	Trace func(callID string, ev TraceEvent)
+	// Finished gets how a call's flow ended and its variables at the end,
+	// for the debugger. It is called in the engine's loop.
+	Finished func(callID, result string, vars map[string]expr.Value)
+	// DryCalls only traces the calls make_call would place; the debugger
+	// sets it.
+	DryCalls bool
 	// RecordingPrefix is the folder of recordings below Asterisk's
 	// recording folder; "" is "callflows".
 	RecordingPrefix string

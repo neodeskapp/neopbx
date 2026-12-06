@@ -772,6 +772,13 @@ func (a *app) Leave(c *engine.Call) {
 }
 
 func (a *app) closeSegment(c *engine.Call, result string) {
+	if a.r.Finished != nil && a.vars != nil {
+		out := make(map[string]expr.Value, len(a.vars))
+		for k, v := range a.vars {
+			out[k] = v
+		}
+		a.r.Finished(c.ID, result, out)
+	}
 	detail := strings.Join(a.path, ",")
 	if len(detail) > 1000 {
 		detail = detail[:1000]
@@ -1047,10 +1054,21 @@ func (a *app) http(c *engine.Call, cfg *HTTPConfig) {
 		a.leave(c, "error", "no requests")
 		return
 	}
-	requests := a.r.Requests
-	a.async2(c, req.Timeout, func(ctx context.Context) any { return requests.Do(ctx, req) }, func(c *engine.Call, res any) {
+	requests, node := a.r.Requests, a.node.ID
+	a.async2(c, req.Timeout, func(ctx context.Context) any {
+		return requests.Do(context.WithValue(ctx, nodeKey{}, node), req)
+	}, func(c *engine.Call, res any) {
 		a.httpDone(c, cfg, res.(Response))
 	})
+}
+
+type nodeKey struct{}
+
+// NodeOf returns the id of the node a request belongs to, from the
+// request's context.
+func NodeOf(ctx context.Context) string {
+	s, _ := ctx.Value(nodeKey{}).(string)
+	return s
 }
 
 func (a *app) httpDone(c *engine.Call, cfg *HTTPConfig, res Response) {
@@ -1201,6 +1219,11 @@ func (a *app) makeCall(c *engine.Call, cfg *MakeCallConfig) {
 		return
 	}
 	req := engine.CallRequest{ExtensionID: cfg.ExtensionID, Number: number}
+	if a.r.DryCalls {
+		a.trace(c, "request", "", cfg.When+": "+cfg.ExtensionID+" "+number)
+		a.leave(c, "next", number)
+		return
+	}
 	if cfg.When == "now" {
 		if _, err := c.Engine().Place(req, nil); err != nil {
 			c.Logger().Warn("the flow could not place a call", "flow", a.ref.ID, "err", err)
