@@ -79,6 +79,7 @@ var Settings = []Setting{
 	{Env: "NEOPBX_ASTERISK_ARI_URL", Default: "http://127.0.0.1:8088", About: "Asterisk's HTTP server for ARI; Asterisk is set to listen there."},
 	{Env: "NEOPBX_ASTERISK_SPOOL_DIR", Default: "/var/spool/asterisk", About: "Asterisk's spool folder (recordings, fax), shared with the server."},
 	{Env: "NEOPBX_ASTERISK_CONTROL", Default: "/run/asterisk/asterisk.ctl", About: "Asterisk's control socket, for reloads and restarts."},
+	{Env: "NEOPBX_ASTERISK_AMI_PORT", Default: "5038", About: "Port of Asterisk's manager interface on the ARI address, which reports SIP attacks to the server; 0 turns it off."},
 	{Env: "NEOPBX_ASTERISK_SIMULATED", Default: "off", About: "On runs the call engine against an Asterisk simulated in memory, for the test stack and demos; never for real calls."},
 	{Env: "NEOPBX_MEDIA_DIR", Default: "DATA_DIR/media", About: "Folder of sound packs, custom prompts and music on hold, which Asterisk reads."},
 	{Env: "NEOPBX_SOUND_PACKS_DIR", Default: "/usr/share/neopbx/sounds", About: "Folder of sound pack archives the server installs at the start."},
@@ -94,6 +95,8 @@ var Settings = []Setting{
 	{Env: "NEOPBX_HTTPS", Default: "off", About: "On serves the console, the API and the web caller over HTTPS with the server's certificate."},
 	{Env: "NEOPBX_HTTPS_PORT", Default: "443", About: "Port of the HTTPS listener."},
 	{Env: "NEOPBX_HTTP_PORT", Default: "80", About: "Port that answers ACME's challenges and sends the rest to HTTPS; 0 for none."},
+	{Env: "NEOPBX_PROVISIONING_PORT", Default: "0", About: "HTTPS port for desk phones only, which asks for their device certificates; 0 for none."},
+	{Env: "NEOPBX_PROVISIONING_HTTP_PORT", Default: "0", About: "Plain HTTP port for desk phones only, for the files without secrets; 0 for none."},
 	{Env: "NEOPBX_CERT_SOURCE", Default: "self_signed", About: "Where the certificate comes from: acme, uploaded, files or self_signed.", Saved: "certs.source"},
 	{Env: "NEOPBX_CERT_FILE", About: "Certificate file (PEM, with its chain) of the source files.", Saved: "certs.cert_file"},
 	{Env: "NEOPBX_CERT_KEY_FILE", About: "Private key file (PEM) of the source files.", Saved: "certs.key_file"},
@@ -177,6 +180,9 @@ type Config struct {
 	AsteriskConfigDir string
 	AsteriskSpoolDir  string
 	AsteriskControl   string
+	// AsteriskAMIPort is the port of Asterisk's manager interface on
+	// ARIHost, which reports security events; 0 is off.
+	AsteriskAMIPort int
 	// MediaDir is where the sound packs are installed and custom prompts
 	// and music on hold are kept; Asterisk reads it. SoundPacksDir holds
 	// the pack archives to install.
@@ -201,18 +207,22 @@ type Config struct {
 
 	// Certificates and HTTPS (package certs). PublicHost is "" or a
 	// checked host name in lower case; ACMEDirectory is a URL.
-	PublicHost    string
-	HTTPS         bool
-	HTTPSPort     int
-	HTTPPort      int
-	CertSource    string
-	CertFile      string
-	CertKeyFile   string
-	CertWarnDays  int
-	ACMEDirectory string
-	ACMEEmail     string
-	ACMEChallenge string
-	ACMECAFile    string
+	PublicHost string
+	HTTPS      bool
+	HTTPSPort  int
+	HTTPPort   int
+	// ProvisioningPort and ProvisioningHTTPPort are the listeners for
+	// desk phones only, 0 for none.
+	ProvisioningPort     int
+	ProvisioningHTTPPort int
+	CertSource           string
+	CertFile             string
+	CertKeyFile          string
+	CertWarnDays         int
+	ACMEDirectory        string
+	ACMEEmail            string
+	ACMEChallenge        string
+	ACMECAFile           string
 	// Sign-in and sessions (console/authn reads the saved values again
 	// at use, so a change in the console applies at once).
 	SessionIdleSeconds      int64
@@ -507,6 +517,7 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		AsteriskConfigDir: r.absPath("NEOPBX_ASTERISK_CONFIG_DIR"),
 		AsteriskSpoolDir:  r.absPath("NEOPBX_ASTERISK_SPOOL_DIR"),
 		AsteriskControl:   r.absPath("NEOPBX_ASTERISK_CONTROL"),
+		AsteriskAMIPort:   int(r.number("NEOPBX_ASTERISK_AMI_PORT", 0, 65535)),
 		MediaDir:          r.text("NEOPBX_MEDIA_DIR"),
 		SoundPacksDir:     r.absPath("NEOPBX_SOUND_PACKS_DIR"),
 		SIPPort:           int(r.number("NEOPBX_SIP_PORT", 1, 65535)),
@@ -518,12 +529,15 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		LocalNetworks:     r.networks("NEOPBX_LOCAL_NETWORKS"),
 		SIPTLS:            r.on("NEOPBX_SIP_TLS"),
 
-		HTTPS:        r.on("NEOPBX_HTTPS"),
-		HTTPSPort:    int(r.number("NEOPBX_HTTPS_PORT", 1, 65535)),
-		HTTPPort:     int(r.number("NEOPBX_HTTP_PORT", 0, 65535)),
-		CertWarnDays: int(r.number("NEOPBX_CERT_WARN_DAYS", 0, 365)),
-		ACMEEmail:    r.text("NEOPBX_ACME_EMAIL"),
-		ACMECAFile:   r.text("NEOPBX_ACME_CA_FILE"),
+		HTTPS:     r.on("NEOPBX_HTTPS"),
+		HTTPSPort: int(r.number("NEOPBX_HTTPS_PORT", 1, 65535)),
+		HTTPPort:  int(r.number("NEOPBX_HTTP_PORT", 0, 65535)),
+
+		ProvisioningPort:     int(r.number("NEOPBX_PROVISIONING_PORT", 0, 65535)),
+		ProvisioningHTTPPort: int(r.number("NEOPBX_PROVISIONING_HTTP_PORT", 0, 65535)),
+		CertWarnDays:         int(r.number("NEOPBX_CERT_WARN_DAYS", 0, 365)),
+		ACMEEmail:            r.text("NEOPBX_ACME_EMAIL"),
+		ACMECAFile:           r.text("NEOPBX_ACME_CA_FILE"),
 
 		SessionIdleSeconds:      r.number("NEOPBX_SESSION_IDLE_SECONDS", 0, 366*86400),
 		SessionMaxAgeSeconds:    r.number("NEOPBX_SESSION_MAX_SECONDS", 0, 366*86400),

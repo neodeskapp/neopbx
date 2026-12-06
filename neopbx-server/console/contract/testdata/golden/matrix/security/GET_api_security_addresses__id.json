@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/settings/general",
+ "id": "GET /api/security/addresses/{id}",
  "request": {
-  "method": "HEAD",
-  "path": "/api/settings/general"
+  "method": "GET",
+  "path": "/api/security/addresses/999999999"
  },
  "answers": [
   {
@@ -27,7 +27,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -55,7 +60,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
    }
   },
   {
@@ -63,7 +73,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -81,7 +91,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "security_entry_not_found",
+     "error": "This entry of the address list does not exist.",
+     "success": false
+    }
    }
   }
  ]

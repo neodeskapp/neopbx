@@ -265,6 +265,10 @@ type Call struct {
 	// pickedUp is set when a pickup code took the call while it rang: the
 	// devices that still ring stop as answered elsewhere.
 	pickedUp bool
+	// limitFor is the longest the call may last once answered, from the
+	// call guard (CallGuard.MaxDuration); limit is its timer.
+	limitFor time.Duration
+	limit    *timer
 
 	// parties are the legs that talk once the call is answered: the
 	// caller's (or whoever took its place) and one other, or three in a
@@ -402,10 +406,18 @@ func (e *Engine) routeNumber(c *Call, dev Device, from Extension, number string,
 	case DecideOutbound:
 		c.rec.Direction, c.rec.OutboundRuleID = DirectionOutbound, d.RuleID
 		c.rec.To = Party{Number: d.Number}
+		if reason := e.guardRefusal(routing, c, from, d.Number); reason != "" {
+			e.log.Warn("outside call refused by a call limit", "call", c.ID, "extension", from.Number, "reason", reason)
+			c.End(OutcomeLimited, EndedBySystem, asterisk.CauseRejected)
+			return
+		}
+		if routing.Guard != nil {
+			c.limitFor = routing.Guard.MaxDuration(from)
+		}
 		c.save()
 		c.Enter(newOutboundDial(d, false))
 		return
-	case DecideBlocked, DecideRefused:
+	case DecideBlocked, DecideRefused, DecideCountry:
 		c.rec.Direction, c.rec.To = DirectionOutbound, Party{Number: d.Number}
 		c.Refuse(OutcomeBlocked, asterisk.CauseRejected, PromptBarred)
 		return
@@ -849,6 +861,7 @@ func (c *Call) Connect(leg *Leg) {
 		c.showEachOther()
 	}
 	c.publish(LiveCallAnswered)
+	c.startDurationLimit()
 	c.app = &Talk{Callee: leg}
 	c.app.Enter(c)
 	if !c.ended {
@@ -927,6 +940,7 @@ func (c *Call) End(outcome Outcome, by EndedBy, cause asterisk.Cause) {
 	}
 	c.ended = true
 	c.cancelTimers()
+	c.stopDurationLimit()
 	now := c.e.now()
 	c.closeSegment(string(outcome))
 	if !c.rec.AnsweredAt.IsZero() {

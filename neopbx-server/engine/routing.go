@@ -165,6 +165,9 @@ type Routing struct {
 	// multi-company mode (Reaches).
 	Departments     map[Ref]string
 	DepartmentKinds map[DestinationKind]bool
+	// Guard holds the limits against toll fraud (CallGuard); nil allows
+	// every call.
+	Guard CallGuard
 }
 
 // RoutingSource gives the current Routing.

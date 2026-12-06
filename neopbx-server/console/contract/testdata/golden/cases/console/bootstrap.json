@@ -301,6 +301,10 @@
          "section": "settings"
         },
         {
+         "prefix": "/security",
+         "section": "settings"
+        },
+        {
          "prefix": "/integrations",
          "section": "integrations"
         },
@@ -1079,6 +1083,10 @@
         },
         {
          "prefix": "/phone-system",
+         "section": "settings"
+        },
+        {
+         "prefix": "/security",
          "section": "settings"
         },
         {
@@ -1944,6 +1952,10 @@
         },
         {
          "prefix": "/phone-system",
+         "section": "settings"
+        },
+        {
+         "prefix": "/security",
          "section": "settings"
         },
         {
@@ -2986,6 +2998,10 @@
         },
         {
          "prefix": "/phone-system",
+         "section": "settings"
+        },
+        {
+         "prefix": "/security",
          "section": "settings"
         },
         {
@@ -4063,6 +4079,10 @@
          "section": "settings"
         },
         {
+         "prefix": "/security",
+         "section": "settings"
+        },
+        {
          "prefix": "/integrations",
          "section": "integrations"
         },
@@ -4704,6 +4724,17 @@
           "keywords": "",
           "page": "phone-system",
           "text": "Asterisk"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/security",
+          "icon": "shield",
+          "keywords": "",
+          "page": "security",
+          "text": "Security"
          },
          {
           "bottom": false,
@@ -5561,6 +5592,17 @@
           "keywords": "",
           "page": "phone-system",
           "text": "Asterisk"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/security",
+          "icon": "shield",
+          "keywords": "",
+          "page": "security",
+          "text": "Security"
          },
          {
           "bottom": false,

@@ -1,0 +1,94 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"id": "fanvil-x303",
+				"vendor": "fanvil",
+				"name": "X303",
+				"family": "X300",
+				"lines": 4,
+				"line_keys": 3,
+				"expansion": null,
+				"key_capacity": 3,
+				"codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+				"tls_versions": ["1.2", "1.3"],
+				"srtp": true,
+				"files": ["{mac}.cfg"]
+			},
+			{
+				"id": "fanvil-x303p",
+				"vendor": "fanvil",
+				"name": "X303P",
+				"family": "X300",
+				"lines": 4,
+				"line_keys": 3,
+				"expansion": null,
+				"key_capacity": 3,
+				"codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+				"tls_versions": ["1.2", "1.3"],
+				"srtp": true,
+				"files": ["{mac}.cfg"]
+			},
+			{
+				"id": "fanvil-x4uv2",
+				"vendor": "fanvil",
+				"name": "X4U-V2",
+				"family": "XU",
+				"lines": 12,
+				"line_keys": 33,
+				"expansion": null,
+				"key_capacity": 33,
+				"codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+				"tls_versions": ["1.2"],
+				"srtp": true,
+				"files": ["{mac}.cfg"]
+			},
+			{
+				"id": "fanvil-x6uv2",
+				"vendor": "fanvil",
+				"name": "X6U-V2",
+				"family": "XU",
+				"lines": 20,
+				"line_keys": 65,
+				"expansion": null,
+				"key_capacity": 65,
+				"codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+				"tls_versions": ["1.2"],
+				"srtp": true,
+				"files": ["{mac}.cfg"]
+			},
+			{
+				"id": "fanvil-v62g",
+				"vendor": "fanvil",
+				"name": "V62G",
+				"family": "V",
+				"lines": 12,
+				"line_keys": 21,
+				"expansion": null,
+				"key_capacity": 21,
+				"codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+				"tls_versions": ["1.2"],
+				"srtp": true,
+				"files": ["{mac}.cfg"]
+			},
+			{
+				"id": "fanvil-v64",
+				"vendor": "fanvil",
+				"name": "V64",
+				"family": "V",
+				"lines": 12,
+				"line_keys": 21,
+				"expansion": null,
+				"key_capacity": 21,
+				"codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+				"tls_versions": ["1.2"],
+				"srtp": true,
+				"files": ["{mac}.cfg"]
+			}
+		],
+		"total": 6,
+		"limit": 200,
+		"offset": 0
+	}
+}

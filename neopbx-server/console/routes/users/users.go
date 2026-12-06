@@ -20,6 +20,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/passkeys"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/passwordlinks"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	secroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/security"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/signin"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/securitymail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/session"
@@ -271,6 +272,9 @@ func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
 				key, code = "api_errors.password_too_long", "password_too_long"
 			}
 			routeutil.Fail(w, r, http.StatusBadRequest, key, code)
+			return
+		}
+		if !secroutes.PasswordAllowed(w, r, h.d.Store, in.Password, in.Username) {
 			return
 		}
 		if hash, err = auth.HashPassword(in.Password); err != nil {
