@@ -277,8 +277,7 @@
 	/* Names and texts may run either way: each line takes its own direction */
 	.chat-view :global(.row-title),
 	.chat-view :global(.row-sub),
-	.chat-view :global(.msg .text),
-	.chat-view :global(h2) {
+	.chat-view :global(.msg .text) {
 		unicode-bidi: plaintext;
 	}
 	.side {
