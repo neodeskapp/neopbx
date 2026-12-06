@@ -22,11 +22,11 @@ func TestPhonebookRoutesKeepPersonalBooksPrivateAndCompanyBooksToTheirPermission
 
 		// Ben's own entry: no permission needed, numbers as he dials them.
 		own := ben.do("POST", "/api/phonebook", map[string]any{"scope": "personal", "first_name": "Lena", "last_name": "Vogt",
-			"numbers": []any{map[string]any{"kind": "mobile", "number": "0151 23125001"}}}).want(t, 201, "ben's entry").data()
+			"numbers": []any{map[string]any{"kind": "mobile", "number": "030 23125501"}}}).want(t, 201, "ben's entry").data()
 		if own["display_name"] != "Lena Vogt" || own["department_id"] != nil || own["can_edit"] != true {
 			t.Errorf("ben's entry %v", own)
 		}
-		if n := own["numbers"].([]any)[0].(map[string]any); n["number"] != "+4915123125001" {
+		if n := own["numbers"].([]any)[0].(map[string]any); n["number"] != "+493023125501" {
 			t.Errorf("the number was stored as %v", n)
 		}
 		ownID := own["id"].(string)
@@ -70,7 +70,7 @@ func TestPhonebookRoutesKeepPersonalBooksPrivateAndCompanyBooksToTheirPermission
 			t.Errorf("mia sees %d entries", got)
 		}
 		// The lookup of an incoming number: the personal book wins for Ben.
-		look := ben.do("GET", "/api/phonebook/lookup?number=%2B4915123125001", nil).want(t, 200, "lookup").data()
+		look := ben.do("GET", "/api/phonebook/lookup?number=%2B493023125501", nil).want(t, 200, "lookup").data()
 		if look["source"] != "personal" || look["name"] != "Lena Vogt" || look["kind"] != "mobile" {
 			t.Errorf("lookup %v", look)
 		}
@@ -97,7 +97,7 @@ func TestPhonebookImportSkipsWhatDoesNotCheckOutAndExportsWhatItHas(t *testing.T
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		s := newServer(t, db, nil)
 		owner := s.setup()
-		csv := "FirstName;LastName;Company;Mobile;Business\nAda;Lang;;0151 23125001;\n;;;;\nBen;Kohl;;not a number;\n;;Fernhill Supplies;;030 23125200\nCopy;Of Ada;;+4915123125001;\n"
+		csv := "FirstName;LastName;Company;Mobile;Business\nAda;Lang;;030 23125501;\n;;;;\nBen;Kohl;;not a number;\n;;Fernhill Supplies;;030 23125200\nCopy;Of Ada;;+493023125501;\n"
 		ans := owner.uploadWith("POST", "/api/phonebook/import?scope=company", "file", "contacts.csv", []byte(csv)).want(t, 200, "import").data()
 		if ans["format"] != "csv" || ans["read"] != float64(4) || ans["created"] != float64(2) {
 			t.Errorf("import %v", ans)
@@ -112,7 +112,7 @@ func TestPhonebookImportSkipsWhatDoesNotCheckOutAndExportsWhatItHas(t *testing.T
 		}
 		vcf := owner.send("GET", "/api/phonebook/export?scope=company&format=vcard", nil, "")
 		if vcf.status != 200 || !strings.HasPrefix(vcf.header.Get("Content-Type"), "text/vcard") ||
-			strings.Count(string(vcf.raw), "BEGIN:VCARD") != 2 || !strings.Contains(string(vcf.raw), "TEL;TYPE=CELL,VOICE:+4915123125001") {
+			strings.Count(string(vcf.raw), "BEGIN:VCARD") != 2 || !strings.Contains(string(vcf.raw), "TEL;TYPE=CELL,VOICE:+493023125501") {
 			t.Errorf("vCard export %d %s: %s", vcf.status, vcf.header.Get("Content-Type"), vcf.raw)
 		}
 		// What went out comes back in, all of it a duplicate now.

@@ -13,13 +13,13 @@ import (
 // looks a number up, changes and deletes, then imports a CSV file and
 // exports the book. Numbers are of the range made up for examples.
 func init() {
-	csv := []byte("FirstName;LastName;Company;Mobile;Business\nLena;Vogt;;0151 23125011;\n;;Fernhill Supplies;;030 23125210\nBen;Kohl;;not a number;\n")
+	csv := []byte("FirstName;LastName;Company;Mobile;Business\nLena;Vogt;;030 23125511;\n;;Fernhill Supplies;;030 23125210\nBen;Kohl;;not a number;\n")
 	contract.Group("phonebook",
 		contract.Case{Name: "list", Path: "/api/phonebook", Query: url.Values{"limit": {"10"}}},
 		contract.Case{
 			Name: "add-own", Method: "POST", Path: "/api/phonebook",
 			Body: map[string]any{"scope": "personal", "first_name": "Lena", "last_name": "Vogt",
-				"numbers": []any{map[string]any{"kind": "mobile", "number": "0151 23125001"}}},
+				"numbers": []any{map[string]any{"kind": "mobile", "number": "030 23125501"}}},
 			Capture: map[string]string{"own": "data.id"},
 		},
 		contract.Case{
@@ -39,7 +39,7 @@ func init() {
 			Roles: contract.Roles("owner"),
 		},
 		contract.Case{Name: "search", Path: "/api/phonebook", Query: url.Values{"search": {"030 231252"}}},
-		contract.Case{Name: "lookup", Path: "/api/phonebook/lookup", Query: url.Values{"number": {"+4915123125001"}}},
+		contract.Case{Name: "lookup", Path: "/api/phonebook/lookup", Query: url.Values{"number": {"+493023125501"}}},
 		contract.Case{Name: "lookup-unknown", Path: "/api/phonebook/lookup", Query: url.Values{"number": {"030 23125999"}}, Roles: contract.Roles("owner")},
 		contract.Case{Name: "read", Path: "/api/phonebook/{own}"},
 		contract.Case{Name: "update", Method: "PATCH", Path: "/api/phonebook/{own}", Body: map[string]any{"company": "Vogt Consulting"}},

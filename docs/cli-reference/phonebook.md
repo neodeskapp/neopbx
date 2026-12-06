@@ -167,7 +167,7 @@ neopbx phonebook update <id> [flags]
 | `--last-name LAST_NAME` | the last name |
 | `--company COMPANY` | the company |
 | `--email EMAIL` | the mail address |
-| `--numbers JSON` | all numbers, as JSON: [{"kind":"mobile","number":"+4915123125001"}] |
+| `--numbers JSON` | all numbers, as JSON: [{"kind":"mobile","number":"+493023125501"}] |
 
 Needs a signed-in account; changes something, so the token needs read and write access. Calls `PATCH /api/phonebook/{id}`.
 

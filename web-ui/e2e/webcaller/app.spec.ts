@@ -35,7 +35,7 @@ test('the phone shows the dial pad and the favourites, and finds contacts as you
 	const results = page.getByRole('list', { name: 'Matches' });
 	// Her mobile and her home number
 	await expect(results.getByRole('button', { name: /Paula Fernhill/ })).toHaveCount(2);
-	await expect(results).toContainText('+4915123125280');
+	await expect(results).toContainText('+493023125780');
 	await expectNoAxeViolations(page);
 });
 
@@ -57,20 +57,20 @@ test('a pasted number loses its formatting', async ({ page, context }) => {
 test('adds a contact to the personal phonebook, finds it and deletes it', async ({ page }) => {
 	// A number of its own on every run, so a run that stopped half way leaves no duplicate behind
 	const tail = String(900 + Math.floor(Math.random() * 100));
-	const row = () => page.getByRole('listitem').filter({ hasText: '+4915123125' + tail });
+	const row = () => page.getByRole('listitem').filter({ hasText: '+493023125' + tail });
 	await open(page, '/phone/contacts?tab=personal', 'Contacts');
 	await expect(page.getByText('Paula Fernhill')).toBeVisible();
 	await page.getByRole('button', { name: 'Add contact' }).click();
 	const sheet = dialog(page, 'Add contact');
 	await sheet.getByRole('textbox', { name: 'First name' }).fill('Ella');
 	await sheet.getByRole('textbox', { name: 'Last name' }).fill('Ziegler');
-	await sheet.getByRole('textbox', { name: 'Mobile' }).fill('0151 23125' + tail);
+	await sheet.getByRole('textbox', { name: 'Mobile' }).fill('030 23125' + tail);
 	const created = nextRequest(page, 'POST', /^\/api\/phonebook$/);
 	await sheet.getByRole('button', { name: 'Add contact' }).click();
 	expect(bodyOf(await created)).toMatchObject({
 		scope: 'personal',
 		first_name: 'Ella',
-		numbers: [{ kind: 'mobile', number: '0151 23125' + tail }]
+		numbers: [{ kind: 'mobile', number: '030 23125' + tail }]
 	});
 	await expect(page.getByText('Ella Ziegler was added.')).toBeVisible();
 	await expect(row()).toContainText('Ella Ziegler');

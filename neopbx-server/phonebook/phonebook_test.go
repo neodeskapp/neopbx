@@ -25,7 +25,7 @@ func plan(t *testing.T) *numbering.Plan {
 func TestCheckTurnsNumbersIntoE164AndRefusesWhatIsNoEntry(t *testing.T) {
 	p := plan(t)
 	e, err := Check(Input{FirstName: " Ada ", LastName: "Lang", Numbers: []Number{
-		{Kind: "mobile", Number: "0151 23125001"}, {Kind: "work", Number: "23125000"}, {Kind: "fax", Number: ""},
+		{Kind: "mobile", Number: "030 23125501"}, {Kind: "work", Number: "23125000"}, {Kind: "fax", Number: ""},
 	}}, p, "30")
 	if err != nil {
 		t.Fatal(err)
@@ -34,7 +34,7 @@ func TestCheckTurnsNumbersIntoE164AndRefusesWhatIsNoEntry(t *testing.T) {
 		t.Errorf("names %q %q", e.FirstName, e.DisplayName)
 	}
 	// Numbers come in the order of Kinds; the local one got the area code.
-	if len(e.Numbers) != 2 || e.Numbers[0] != (Number{"work", "+493023125000"}) || e.Numbers[1] != (Number{"mobile", "+4915123125001"}) {
+	if len(e.Numbers) != 2 || e.Numbers[0] != (Number{"work", "+493023125000"}) || e.Numbers[1] != (Number{"mobile", "+493023125501"}) {
 		t.Errorf("numbers %v", e.Numbers)
 	}
 	for name, c := range map[string]struct {
@@ -68,13 +68,13 @@ func TestCSVReadsOwnAnd3CXHeadersWithEitherSeparator(t *testing.T) {
 	if len(rows[1].Input.Numbers) != 2 || rows[1].Input.Numbers[1].Kind != "fax" {
 		t.Errorf("numbers of the company %v", rows[1].Input.Numbers)
 	}
-	tcx := "FirstName;LastName;Company;Mobile;Mobile2;Home;Business;Email;Pager\nBen;Kohl;;0151 23125002;0151 23125003;;;;\n"
+	tcx := "FirstName;LastName;Company;Mobile;Mobile2;Home;Business;Email;Pager\nBen;Kohl;;030 23125502;030 23125503;;;;\n"
 	rows, err = ParseCSV([]byte(tcx))
 	if err != nil {
 		t.Fatal(err)
 	}
 	// The second mobile becomes other.
-	if len(rows) != 1 || len(rows[0].Input.Numbers) != 2 || rows[0].Input.Numbers[1] != (Number{"other", "0151 23125003"}) {
+	if len(rows) != 1 || len(rows[0].Input.Numbers) != 2 || rows[0].Input.Numbers[1] != (Number{"other", "030 23125503"}) {
 		t.Fatalf("3CX rows %+v", rows)
 	}
 	if _, err := ParseCSV([]byte("colour,size\nred,big\n")); !errors.Is(err, ErrImportInvalid) {
@@ -89,7 +89,7 @@ func TestCSVReadsOwnAnd3CXHeadersWithEitherSeparator(t *testing.T) {
 func TestVCardReadsFoldedCardsOfEveryVersion(t *testing.T) {
 	cards := strings.Join([]string{
 		"BEGIN:VCARD", "VERSION:3.0", "N:Lang;Ada;;;", "FN:Ada Lang", "ORG:Fernhill IT;Support",
-		"EMAIL;TYPE=INTERNET:ada@fernhill.example", "TEL;TYPE=CELL,VOICE:+49 151 2312", " 5001",
+		"EMAIL;TYPE=INTERNET:ada@fernhill.example", "TEL;TYPE=CELL,VOICE:+49 30 2312", " 5501",
 		"TEL;TYPE=WORK,FAX:030 23125099", "END:VCARD",
 		"BEGIN:VCARD", "VERSION:2.1", "FN:Ben Kohl", "TEL;HOME:030 23125002", "END:VCARD",
 		"BEGIN:VCARD", "VERSION:4.0", "FN:Cleo Brandt", `item1.TEL;VALUE=uri;TYPE="work,voice":tel:+49-30-23125003;ext=12`, "END:VCARD",
@@ -105,7 +105,7 @@ func TestVCardReadsFoldedCardsOfEveryVersion(t *testing.T) {
 	if a.FirstName != "Ada" || a.LastName != "Lang" || a.Company != "Fernhill IT" || a.Email != "ada@fernhill.example" {
 		t.Errorf("Ada %+v", a)
 	}
-	if len(a.Numbers) != 2 || a.Numbers[0] != (Number{"mobile", "+49 151 23125001"}) || a.Numbers[1].Kind != "fax" {
+	if len(a.Numbers) != 2 || a.Numbers[0] != (Number{"mobile", "+49 30 23125501"}) || a.Numbers[1].Kind != "fax" {
 		t.Errorf("Ada's numbers %v", a.Numbers)
 	}
 	if b := rows[1].Input; b.FirstName != "Ben" || b.LastName != "Kohl" || b.Numbers[0].Kind != "home" || rows[1].Line != 11 {
@@ -145,7 +145,7 @@ func TestVCardUnfoldsAFileOfTinyFoldsQuickly(t *testing.T) {
 func TestExportsReadBackAsTheSameEntries(t *testing.T) {
 	p := plan(t)
 	in := []Entry{
-		{FirstName: "Ada", LastName: "Lang, Jr.", Company: "=Fernhill; IT", Email: "ada@fernhill.example", Numbers: []Number{{"work", "+493023125010"}, {"mobile", "+4915123125001"}}},
+		{FirstName: "Ada", LastName: "Lang, Jr.", Company: "=Fernhill; IT", Email: "ada@fernhill.example", Numbers: []Number{{"work", "+493023125010"}, {"mobile", "+493023125501"}}},
 		{Company: "Fernhill IT", Numbers: []Number{{"fax", "+493023125099"}}},
 	}
 	csvData, err := WriteCSV(in)

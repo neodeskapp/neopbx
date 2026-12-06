@@ -16,27 +16,27 @@ import (
 // P24) and mobile numbers of the same digits.
 var companyBook = []phonebook.Input{
 	{Company: "Fernhill Supplies", Email: "orders@supplies.fernhill.example", Numbers: []phonebook.Number{{Kind: "work", Number: "030 23125200"}, {Kind: "fax", Number: "030 23125209"}}},
-	{FirstName: "Lena", LastName: "Vogt", Company: "Vogt Consulting", Numbers: []phonebook.Number{{Kind: "work", Number: "030 23125210"}, {Kind: "mobile", Number: "0151 23125210"}}},
+	{FirstName: "Lena", LastName: "Vogt", Company: "Vogt Consulting", Numbers: []phonebook.Number{{Kind: "work", Number: "030 23125210"}, {Kind: "mobile", Number: "030 23125710"}}},
 	{FirstName: "Malte", LastName: "Brenner", Company: "Brenner Elektro", Numbers: []phonebook.Number{{Kind: "work", Number: "030 23125220"}}},
-	{FirstName: "Sophie", LastName: "Albers", Company: "Albers & Partner", Email: "sophie.albers@albers.example", Numbers: []phonebook.Number{{Kind: "work", Number: "030 23125230"}, {Kind: "mobile", Number: "0160 23125230"}}},
+	{FirstName: "Sophie", LastName: "Albers", Company: "Albers & Partner", Email: "sophie.albers@albers.example", Numbers: []phonebook.Number{{Kind: "work", Number: "030 23125230"}, {Kind: "mobile", Number: "030 23125730"}}},
 	{Company: "Hausverwaltung Kiefer", Numbers: []phonebook.Number{{Kind: "work", Number: "030 23125240"}}},
-	{FirstName: "Yusuf", LastName: "Demir", Company: "Demir IT-Service", Numbers: []phonebook.Number{{Kind: "mobile", Number: "0171 23125250"}}},
+	{FirstName: "Yusuf", LastName: "Demir", Company: "Demir IT-Service", Numbers: []phonebook.Number{{Kind: "mobile", Number: "030 23125750"}}},
 }
 
 // Support's own book: a few suppliers only Support needs.
 var supportBook = []phonebook.Input{
 	{Company: "Druckerdienst Nord", Numbers: []phonebook.Number{{Kind: "work", Number: "030 23125260"}}},
-	{FirstName: "Ines", LastName: "Hartwig", Company: "Netzwerkservice Hartwig", Numbers: []phonebook.Number{{Kind: "mobile", Number: "0152 23125270"}}},
+	{FirstName: "Ines", LastName: "Hartwig", Company: "Netzwerkservice Hartwig", Numbers: []phonebook.Number{{Kind: "mobile", Number: "030 23125770"}}},
 }
 
 // Personal books of two e2e accounts.
 var personalBooks = map[string][]phonebook.Input{
 	"e2e_owner": {
-		{FirstName: "Paula", LastName: "Fernhill", Numbers: []phonebook.Number{{Kind: "mobile", Number: "0151 23125280"}, {Kind: "home", Number: "030 23125281"}}},
+		{FirstName: "Paula", LastName: "Fernhill", Numbers: []phonebook.Number{{Kind: "mobile", Number: "030 23125780"}, {Kind: "home", Number: "030 23125281"}}},
 		{FirstName: "Theo", LastName: "Lindner", Company: "Steuerbüro Lindner", Numbers: []phonebook.Number{{Kind: "work", Number: "030 23125290"}}},
 	},
 	"e2e_user": {
-		{FirstName: "Mara", LastName: "Kessler", Numbers: []phonebook.Number{{Kind: "mobile", Number: "0176 23125295"}}},
+		{FirstName: "Mara", LastName: "Kessler", Numbers: []phonebook.Number{{Kind: "mobile", Number: "030 23125795"}}},
 	},
 }
 

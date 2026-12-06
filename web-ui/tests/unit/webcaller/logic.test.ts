@@ -100,7 +100,7 @@ describe('search as you type', () => {
 			company: '',
 			display_name: 'Lena Vogt',
 			numbers: [
-				{ kind: 'mobile', number: '+4915123125001' },
+				{ kind: 'mobile', number: '+493023125501' },
 				{ kind: 'fax', number: '+493023125299' }
 			]
 		})
