@@ -1,0 +1,17 @@
+console:
+  trustProxy: 203.0.113.0/28
+ingress:
+  enabled: true
+  className: nginx
+  tlsSecretName: console-tls
+certificate:
+  source: files
+  secretName: console-tls
+database:
+  secretName: postgres-url
+persistence:
+  existingClaim: pbx-data
+imagePullSecrets:
+  - registry
+networkPolicy:
+  enabled: true
