@@ -190,6 +190,7 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	refused_range: 'audit.area_refused_range',
 	ring_group: 'audit.area_ring_group',
 	role: 'audit.area_role',
+	route_point: 'audit.area_route_point',
 	schedule: 'audit.area_schedule',
 	session: 'audit.area_session',
 	settings: 'audit.area_settings',
@@ -197,7 +198,8 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	token: 'audit.area_token',
 	trunk: 'audit.area_trunk',
 	voicemail: 'audit.area_voicemail',
-	webcaller: 'audit.area_webcaller'
+	webcaller: 'audit.area_webcaller',
+	webhook: 'audit.area_webhook'
 };
 
 /** How an audit entry came in */
@@ -320,11 +322,13 @@ export const TARGET_KEY: Readonly<Record<string, string>> = {
 	refused_range: 'audit.target_refused_range',
 	ring_group: 'audit.target_ring_group',
 	role: 'audit.target_role',
+	route_point: 'audit.target_route_point',
 	schedule: 'audit.target_schedule',
 	session: 'audit.target_session',
 	settings: 'audit.target_settings',
 	theme: 'audit.target_theme',
 	token: 'audit.target_token',
 	trunk: 'audit.target_trunk',
-	voicemail_box: 'audit.target_voicemail_box'
+	voicemail_box: 'audit.target_voicemail_box',
+	webhook: 'audit.target_webhook'
 };
