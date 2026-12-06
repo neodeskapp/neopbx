@@ -274,3 +274,30 @@ annotations say whether it only reads and whether it destroys something.
   the server then asks the person with an `elicitation/create` request in the middle of the call.
 - The server checks each call against the token's permissions and its read-only setting as for
   any other client. Give an agent a token of its own with only the permissions it needs.
+
+### Over HTTP
+
+`POST /api/mcp` serves the same tools from the server itself, for agents that reach it over the
+network (`console/routes/mcp`, `pbxcli/mcphttp.go`):
+
+- Signed in with an API token as `Authorization: Bearer npt_...`; a browser session gets 403
+  `mcp_token_required`, and a page of another origin is refused.
+- One JSON-RPC message per POST, answered as JSON (`Content-Type: application/json`); a
+  notification gets 202 without a body. No session: a client of the revision 2026-07-28 sends its
+  version and capabilities in `_meta` with each request, and the person's yes comes back with the
+  signed `requestState`, which holds while the server process runs. An `MCP-Protocol-Version`
+  header the server does not speak, or a body that is no JSON-RPC message, answers 400.
+- A client of a handshake revision may send `initialize` and then its requests; it gets no tool that
+  needs the person's yes, because the server cannot ask in the middle of a POST, unless the address
+  asks for `agent_confirm`.
+- The address chooses the tools as the flags do: `?writes=1`, `&exec=1`, `&secrets=1`,
+  `&agent_confirm=1`, `&groups=calls,webhooks`, `&compact=1`. Without them only the commands that
+  read are offered.
+- Each tool runs as a request of the same token through the whole request pipeline, so the token's
+  permissions, its read-only setting, the allow list and the rate limits hold.
+
+```json
+{"mcpServers": {"neopbx": {"type": "http", "url": "https://pbx.example.com/api/mcp?writes=1&groups=calls",
+  "headers": {"Authorization": "Bearer npt_..."}}}}
+```
+

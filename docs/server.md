@@ -63,6 +63,9 @@ migration, a setting or an environment variable.
 | `webpush`, `console/routes/webcaller` | Web Push for incoming calls: VAPID keys, encryption, subscriptions, the notifier; the web caller app's profile ([web-push.md](web-push.md)) |
 | `presence`, `console/routes/presence` | BLF and presence: what each extension is doing, who may see whom, hints and subscribe scopes, pickup rules, device keys, message lamps ([presence.md](presence.md)) |
 | `queues`, `queues/queuestore`, `console/routes/queues` | Call queues: the state machine inside the call engine, the tables and the API ([queues.md](queues.md)) |
+| `webhooks`, `console/routes/webhooks` | Webhooks: the event catalogue, the queue of deliveries, signing, retries and pausing, the bridge from the event bus ([webhooks.md](webhooks.md)) |
+| `routepoints`, `console/routes/callcontrol`, `console/apievents` | The call control API: route points, DTMF, the live state, the events socket for API tokens ([call-control.md](call-control.md)) |
+| `console/routes/mcp` | The MCP endpoint over HTTP, `POST /api/mcp` ([cli.md](cli.md)) |
 
 Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit and what changed.
 
