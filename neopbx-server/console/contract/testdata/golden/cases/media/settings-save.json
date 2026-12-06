@@ -1,0 +1,532 @@
+{
+ "id": "media/settings-save",
+ "request": {
+  "method": "PATCH",
+  "path": "/api/media/settings",
+  "body": {
+   "kinds": {
+    "web": {
+     "codecs": [
+      "opus",
+      "alaw"
+     ],
+     "dtmf": "rfc4733",
+     "nat": "ice",
+     "srtp": "required",
+     "tls": "required"
+    }
+   },
+   "stun_server": "stun.example.net:3479",
+   "tone_zone": "at"
+  },
+  "notes": [
+   "header Authorization: Bearer {secret:media_token}",
+   "no cookies"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "codecs": [
+       {
+        "browsers": true,
+        "name": "opus",
+        "transcoded": true,
+        "wideband": true
+       },
+       {
+        "browsers": true,
+        "name": "g722",
+        "transcoded": true,
+        "wideband": true
+       },
+       {
+        "browsers": true,
+        "name": "alaw",
+        "transcoded": true,
+        "wideband": false
+       },
+       {
+        "browsers": true,
+        "name": "ulaw",
+        "transcoded": true,
+        "wideband": false
+       },
+       {
+        "browsers": false,
+        "name": "gsm",
+        "transcoded": true,
+        "wideband": false
+       },
+       {
+        "browsers": false,
+        "name": "g729",
+        "transcoded": false,
+        "wideband": false
+       }
+      ],
+      "defaults": {
+       "adapter": {
+        "codecs": [
+         "alaw",
+         "ulaw"
+        ],
+        "dtmf": "rfc4733",
+        "nat": "auto",
+        "srtp": "off",
+        "tls": "optional"
+       },
+       "app": {
+        "codecs": [
+         "opus",
+         "g722",
+         "alaw",
+         "ulaw"
+        ],
+        "dtmf": "rfc4733",
+        "nat": "auto",
+        "srtp": "optional",
+        "tls": "optional"
+       },
+       "desk_phone": {
+        "codecs": [
+         "g722",
+         "alaw",
+         "ulaw"
+        ],
+        "dtmf": "rfc4733",
+        "nat": "auto",
+        "srtp": "off",
+        "tls": "optional"
+       },
+       "sip": {
+        "codecs": [
+         "g722",
+         "alaw",
+         "ulaw"
+        ],
+        "dtmf": "rfc4733",
+        "nat": "auto",
+        "srtp": "off",
+        "tls": "optional"
+       },
+       "trunk": {
+        "codecs": [
+         "alaw",
+         "ulaw"
+        ],
+        "dtmf": "",
+        "nat": "",
+        "srtp": "",
+        "tls": "optional"
+       },
+       "web": {
+        "codecs": [
+         "opus",
+         "g722",
+         "alaw",
+         "ulaw"
+        ],
+        "dtmf": "rfc4733",
+        "nat": "ice",
+        "srtp": "required",
+        "tls": "required"
+       }
+      },
+      "dtmf_modes": [
+       "rfc4733",
+       "inband",
+       "info",
+       "auto",
+       "auto_info"
+      ],
+      "has_turn_password": false,
+      "has_turn_secret": false,
+      "held": [],
+      "ice_host_candidates": [],
+      "kinds": {
+       "adapter": {
+        "codecs": [
+         "alaw",
+         "ulaw"
+        ],
+        "dtmf": "rfc4733",
+        "nat": "auto",
+        "srtp": "off",
+        "tls": "optional"
+       },
+       "app": {
+        "codecs": [
+         "opus",
+         "g722",
+         "alaw",
+         "ulaw"
+        ],
+        "dtmf": "rfc4733",
+        "nat": "auto",
+        "srtp": "optional",
+        "tls": "optional"
+       },
+       "desk_phone": {
+        "codecs": [
+         "g722",
+         "alaw",
+         "ulaw"
+        ],
+        "dtmf": "rfc4733",
+        "nat": "auto",
+        "srtp": "optional",
+        "tls": "optional"
+       },
+       "sip": {
+        "codecs": [
+         "g722",
+         "alaw",
+         "ulaw"
+        ],
+        "dtmf": "rfc4733",
+        "nat": "auto",
+        "srtp": "off",
+        "tls": "optional"
+       },
+       "trunk": {
+        "codecs": [
+         "alaw",
+         "ulaw"
+        ],
+        "dtmf": "",
+        "nat": "",
+        "srtp": "",
+        "tls": "optional"
+       },
+       "web": {
+        "codecs": [
+         "opus",
+         "alaw"
+        ],
+        "dtmf": "rfc4733",
+        "nat": "ice",
+        "srtp": "required",
+        "tls": "required"
+       }
+      },
+      "stun_server": "stun.example.net:3479",
+      "tone_zone": "at",
+      "tone_zone_in_use": "at",
+      "tone_zones": [
+       {
+        "busy": "420/400,0/400",
+        "description": "Austria",
+        "dial": "420",
+        "ring": "420/1000,0/5000",
+        "zone": "at"
+       },
+       {
+        "busy": "425/375,0/375",
+        "description": "Australia",
+        "dial": "413+438",
+        "ring": "413+438/400,0/200,413+438/400,0/2000",
+        "zone": "au"
+       },
+       {
+        "busy": "425/500,0/500",
+        "description": "Belgium",
+        "dial": "425",
+        "ring": "425/1000,0/3000",
+        "zone": "be"
+       },
+       {
+        "busy": "425/500,0/500",
+        "description": "Bulgaria",
+        "dial": "425",
+        "ring": "425/1000,0/4000",
+        "zone": "bg"
+       },
+       {
+        "busy": "425/250,0/250",
+        "description": "Brazil",
+        "dial": "425",
+        "ring": "425/1000,0/4000",
+        "zone": "br"
+       },
+       {
+        "busy": "425/500,0/500",
+        "description": "Switzerland",
+        "dial": "425",
+        "ring": "425/1000,0/4000",
+        "zone": "ch"
+       },
+       {
+        "busy": "400/500,0/500",
+        "description": "Chile",
+        "dial": "400",
+        "ring": "400/1000,0/3000",
+        "zone": "cl"
+       },
+       {
+        "busy": "450/350,0/350",
+        "description": "China",
+        "dial": "450",
+        "ring": "450/1000,0/4000",
+        "zone": "cn"
+       },
+       {
+        "busy": "425/330,0/330",
+        "description": "Czech Republic",
+        "dial": "425/330,0/330,425/660,0/660",
+        "ring": "425/1000,0/4000",
+        "zone": "cz"
+       },
+       {
+        "busy": "425/480,0/480",
+        "description": "Germany",
+        "dial": "425",
+        "ring": "425/1000,0/4000",
+        "zone": "de"
+       },
+       {
+        "busy": "425/500,0/500",
+        "description": "Denmark",
+        "dial": "425",
+        "ring": "425/1000,0/4000",
+        "zone": "dk"
+       },
+       {
+        "busy": "425/300,0/300",
+        "description": "Estonia",
+        "dial": "425",
+        "ring": "425/1000,0/4000",
+        "zone": "ee"
+       },
+       {
+        "busy": "425/200,0/200",
+        "description": "Spain",
+        "dial": "425",
+        "ring": "425/1500,0/3000",
+        "zone": "es"
+       },
+       {
+        "busy": "425/300,0/300",
+        "description": "Finland",
+        "dial": "425",
+        "ring": "425/1000,0/4000",
+        "zone": "fi"
+       },
+       {
+        "busy": "440/500,0/500",
+        "description": "France",
+        "dial": "440",
+        "ring": "440/1500,0/3500",
+        "zone": "fr"
+       },
+       {
+        "busy": "425/300,0/300",
+        "description": "Greece",
+        "dial": "425/200,0/300,425/700,0/800",
+        "ring": "425/1000,0/4000",
+        "zone": "gr"
+       },
+       {
+        "busy": "425/300,0/300",
+        "description": "Hungary",
+        "dial": "425",
+        "ring": "425/1250,0/3750",
+        "zone": "hu"
+       },
+       {
+        "busy": "425/500,0/500",
+        "description": "Indonesia",
+        "dial": "425",
+        "ring": "425/1000,0/4000",
+        "zone": "id"
+       },
+       {
+        "busy": "414/500,0/500",
+        "description": "Israel",
+        "dial": "414",
+        "ring": "414/1000,0/3000",
+        "zone": "il"
+       },
+       {
+        "busy": "400/750,0/750",
+        "description": "India",
+        "dial": "400*25",
+        "ring": "400*25/400,0/200,400*25/400,0/2000",
+        "zone": "in"
+       },
+       {
+        "busy": "425/500,0/500",
+        "description": "Italy",
+        "dial": "425/200,0/200,425/600,0/1000",
+        "ring": "425/1000,0/4000",
+        "zone": "it"
+       },
+       {
+        "busy": "400/500,0/500",
+        "description": "Japan",
+        "dial": "400",
+        "ring": "400+15/1000,0/2000",
+        "zone": "jp"
+       },
+       {
+        "busy": "425/350,0/350",
+        "description": "Lithuania",
+        "dial": "425",
+        "ring": "425/1000,0/4000",
+        "zone": "lt"
+       },
+       {
+        "busy": "425/250,0/250",
+        "description": "Mexico",
+        "dial": "425",
+        "ring": "425/1000,0/4000",
+        "zone": "mx"
+       },
+       {
+        "busy": "425/500,0/500",
+        "description": "Malaysia",
+        "dial": "425",
+        "ring": "425/400,0/200,425/400,0/2000",
+        "zone": "my"
+       },
+       {
+        "busy": "425/500,0/500",
+        "description": "Netherlands",
+        "dial": "425",
+        "ring": "425/1000,0/4000",
+        "zone": "nl"
+       },
+       {
+        "busy": "425/500,0/500",
+        "description": "Norway",
+        "dial": "425",
+        "ring": "425/1000,0/4000",
+        "zone": "no"
+       },
+       {
+        "busy": "400/500,0/500",
+        "description": "New Zealand",
+        "dial": "400",
+        "ring": "400+450/400,0/200,400+450/400,0/2000",
+        "zone": "nz"
+       },
+       {
+        "busy": "480+620/500,0/500",
+        "description": "Philippines",
+        "dial": "425",
+        "ring": "425+480/1000,0/4000",
+        "zone": "ph"
+       },
+       {
+        "busy": "425/500,0/500",
+        "description": "Poland",
+        "dial": "425",
+        "ring": "425/1000,0/4000",
+        "zone": "pl"
+       },
+       {
+        "busy": "425/500,0/500",
+        "description": "Portugal",
+        "dial": "425",
+        "ring": "425/1000,0/5000",
+        "zone": "pt"
+       },
+       {
+        "busy": "425/350,0/350",
+        "description": "Russian Federation",
+        "dial": "425",
+        "ring": "425/1000,0/4000",
+        "zone": "ru"
+       },
+       {
+        "busy": "425/250,0/250",
+        "description": "Sweden",
+        "dial": "425",
+        "ring": "425/1000,0/5000",
+        "zone": "se"
+       },
+       {
+        "busy": "425/750,0/750",
+        "description": "Singapore",
+        "dial": "425",
+        "ring": "425*24/400,0/200,425*24/400,0/2000",
+        "zone": "sg"
+       },
+       {
+        "busy": "400/500,0/500",
+        "description": "Thailand",
+        "dial": "400*50",
+        "ring": "420/1000,0/5000",
+        "zone": "th"
+       },
+       {
+        "busy": "480+620/500,0/500",
+        "description": "Taiwan",
+        "dial": "350+440",
+        "ring": "440+480/1000,0/2000",
+        "zone": "tw"
+       },
+       {
+        "busy": "400/375,0/375",
+        "description": "United Kingdom",
+        "dial": "350+440",
+        "ring": "400+450/400,0/200,400+450/400,0/2000",
+        "zone": "uk"
+       },
+       {
+        "busy": "480+620/500,0/500",
+        "description": "United States",
+        "dial": "350+440",
+        "ring": "440+480/2000,0/4000",
+        "zone": "us"
+       },
+       {
+        "busy": "425/500,0/500",
+        "description": "Venezuela",
+        "dial": "425",
+        "ring": "425/1000,0/4000",
+        "zone": "ve"
+       },
+       {
+        "busy": "400/500,0/500",
+        "description": "South Africa",
+        "dial": "400*33",
+        "ring": "400*33/400,0/200,400*33/400,0/2000",
+        "zone": "za"
+       }
+      ],
+      "turn_server": "",
+      "turn_username": "",
+      "warnings": []
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

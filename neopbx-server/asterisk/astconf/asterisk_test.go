@@ -217,8 +217,15 @@ func TestRealAsterisk(t *testing.T) {
 			tr.OutboundProxy, tr.OutboundProxyPort = provB.String(), 5099
 			tr.ClientDomain, tr.ClientPort = "", 0
 			tr.SRTPOptional = false
+		case "b6":
+			// A bridge that registers at another system: provider B
+			// plays it.
+			tr.Host, tr.Port, tr.Transport = provB.String(), 5099, TransportUDP
 		}
 	}
+	// The sandbox has no DNS: Asterisk would warn that it cannot look the
+	// STUN and TURN servers up.
+	cfg.System.STUNServer, cfg.System.TURNServer, cfg.System.TURNUsername, cfg.System.TURNPassword = "", "", "", ""
 	// t3 is TLS to a server with a self-signed certificate for another
 	// name: someone posing as a provider. Asterisk must not talk to it.
 	// It is qualified only by hand below: Asterisk's own first qualify
@@ -378,8 +385,13 @@ func TestRealAsterisk(t *testing.T) {
 		}
 	}
 	mustContain(t, "endpoints", c.cli("pjsip show endpoints"),
-		"dev-d1a2", "dev-d2b3", "dev-w9c8", "trk-t1", "trk-t2", "trk-t3", "trk-t4")
-	mustContain(t, "registrations", c.cli("pjsip show registrations"), "trk-t1", "trk-t4")
+		"dev-d1a2", "dev-d2b3", "dev-s4c5", "dev-w9c8", "trk-b5", "trk-b6", "trk-t1", "trk-t2", "trk-t3", "trk-t4")
+	mustContain(t, "registrations", c.cli("pjsip show registrations"), "trk-t1", "trk-t4", "trk-b6")
+	// A bridge's other system registers at the peer endpoint with its
+	// name and password, like a device.
+	mustContain(t, "endpoint trk-b5", c.cli("pjsip show endpoint trk-b5"), "identify_by", "username", "trk-b5")
+	mustContain(t, "endpoint dev-s4c5", c.cli("pjsip show endpoint dev-s4c5"), "ice_support", "media_encryption_optimistic")
+	mustContain(t, "endpoint dev-d1a2 dtmf", c.cli("pjsip show endpoint dev-d1a2"), "info")
 	proxy := "sip:" + provB.String() + ":5099;lr"
 	mustContain(t, "endpoint trk-t4", c.cli("pjsip show endpoint trk-t4"),
 		"t38_udptl", "redundancy", "timers_sess_expires", proxy, "dtmf_mode")

@@ -1,0 +1,124 @@
+/**
+ * Settings › Media against a seeded server (.github/test-stack/up.sh):
+ * what the seed set shows, a codec order and a STUN server that save and
+ * stay after a reload, a server that is no address named at its field, a
+ * trunk with settings of its own and back to the defaults, and the
+ * warning for SRTP without TLS. Each test puts the server back as it
+ * found it. A change from a browser session needs a step-up: the owner's
+ * kept session proves its password before each test.
+ *
+ *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test media
+ */
+import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
+import { UI } from '../roles.ts';
+import { bodyOf, confirm, dialog, nextRequest, rowMenu } from '../people/actions.ts';
+import { expectToast } from '../ringgroups/actions.ts';
+import { keepSettings, ownerSteppedUp, saveChanges } from './actions.ts';
+
+test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
+test.describe.configure({ mode: 'serial' });
+
+interface Profile {
+	codecs: string[];
+	srtp: string;
+	tls: string;
+	dtmf: string;
+	nat: string;
+}
+interface Settings {
+	kinds: { desk_phone: Profile } & Record<string, Profile>;
+	stun_server: string;
+}
+
+async function openMedia(page: import('@playwright/test').Page): Promise<void> {
+	await page.goto(`${UI}/settings?tab=media`);
+	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+	await expect(page.getByRole('tab', { name: 'Media', selected: true })).toBeVisible();
+	await expect(page.locator('#media-desk_phone')).toBeVisible();
+}
+
+test.beforeEach(async ({ baseURL }) => {
+	await ownerSteppedUp(baseURL!);
+});
+
+test('shows the seeded desk phone settings, the STUN server and the desk phone of its own; axe finds nothing', async ({
+	page
+}) => {
+	await openMedia(page);
+	const desk = page.locator('#media-desk_phone');
+	await expect(desk.getByRole('combobox', { name: 'Encrypted audio (SRTP)' })).toHaveValue('optional');
+	await expect(desk.getByRole('combobox', { name: 'TLS' })).toHaveValue('optional');
+	await expect(page.getByRole('textbox', { name: 'STUN server' })).toHaveValue('stun.example.net:3478');
+	await expect(page.getByText(/Web callers always use HTTPS/)).toBeVisible();
+	const own = page.getByRole('table', { name: 'Devices and trunks with their own settings' });
+	await expect(own.getByRole('row').filter({ hasText: 'Desk phones' })).toContainText('DTMF: SIP INFO');
+	await expectNoAxeViolations(page);
+});
+
+test('a codec order and a STUN server save and stay after a reload', async ({ page, baseURL }) => {
+	await keepSettings(
+		baseURL!,
+		'/api/media/settings',
+		(s: Settings) => ({ stun_server: s.stun_server, kinds: { desk_phone: s.kinds.desk_phone } }),
+		async () => {
+			await openMedia(page);
+			const desk = page.locator('#media-desk_phone');
+			await desk.getByRole('button', { name: 'Move G.722 (wideband) down' }).click();
+			await page.getByRole('textbox', { name: 'STUN server' }).fill('stun server');
+			await expect(page.getByText(/Use a host name or address with an optional port/)).toBeVisible();
+			await page.getByRole('textbox', { name: 'STUN server' }).fill('stun2.example.net:3478');
+			const sent = nextRequest(page, 'PATCH', /^\/api\/media\/settings$/);
+			await saveChanges(page);
+			const body = bodyOf(await sent);
+			expect(body.stun_server).toBe('stun2.example.net:3478');
+			expect((body.kinds as Settings['kinds']).desk_phone.codecs).toEqual(['alaw', 'g722', 'ulaw']);
+			await page.reload();
+			await expect(page.getByRole('textbox', { name: 'STUN server' })).toHaveValue('stun2.example.net:3478');
+		}
+	);
+});
+
+test.describe('a refusal', () => {
+	test.use({ allowProblems: /http 400: PATCH .*\/api\/media\/settings$|status of 400/ });
+	test('SRTP without TLS on desk phones is refused and named', async ({ page }) => {
+		await openMedia(page);
+		const desk = page.locator('#media-desk_phone');
+		await desk.getByRole('combobox', { name: 'Encrypted audio (SRTP)' }).selectOption('required');
+		await desk.getByRole('combobox', { name: 'TLS' }).selectOption('off');
+		await page
+			.getByRole('region', { name: 'Unsaved changes' })
+			.getByRole('button', { name: 'Save changes' })
+			.click();
+		await expect(page.getByText(/SRTP needs TLS: the keys travel in the signalling/).first()).toBeVisible();
+		await page.reload();
+		await expect(desk.getByRole('combobox', { name: 'Encrypted audio (SRTP)' })).toHaveValue('optional');
+	});
+});
+
+test('a trunk gets settings of its own and the defaults again', async ({ page }) => {
+	await openMedia(page);
+	await page.getByRole('button', { name: 'Add device or trunk…' }).click();
+	const s = dialog(page, 'Settings of a device or trunk');
+	await s.getByRole('radio', { name: /^Trunk/ }).check();
+	await s.getByRole('combobox', { name: /^Trunk/ }).selectOption({ label: 'Plusnet main line' });
+	await s.getByRole('combobox', { name: 'DTMF' }).selectOption('inband');
+	await expectNoAxeViolations(page);
+	const sent = nextRequest(page, 'PUT', /^\/api\/media\/trunks\/\d+$/);
+	await s.getByRole('button', { name: 'Save' }).click();
+	expect(bodyOf(await sent)).toMatchObject({ dtmf: 'inband' });
+	await expectToast(page, 'Saved for Plusnet main line.');
+	const own = page.getByRole('table', { name: 'Devices and trunks with their own settings' });
+	await expect(own.getByRole('row', { name: /Plusnet main line/ })).toContainText('DTMF: In the audio');
+	await rowMenu(page, 'Actions for Plusnet main line', 'Use the defaults…');
+	await confirm(page, 'Use the defaults', 'Use the defaults');
+	await expectToast(page, 'Plusnet main line uses the defaults again.');
+	await expect(own.getByRole('row', { name: /Plusnet main line/ })).toHaveCount(0);
+});
+
+test.describe('as a manager', () => {
+	test.use({ role: 'manager' });
+	test('the media settings say no access', async ({ page }) => {
+		await page.goto(`${UI}/settings?tab=media`);
+		await expect(page.getByRole('heading', { level: 1, name: /permission|access/i })).toBeVisible();
+	});
+});
