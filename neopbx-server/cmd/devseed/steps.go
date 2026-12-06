@@ -83,8 +83,8 @@ type seeder struct {
 	// of their own (webhooks).
 	serverSecret string
 	secrets      string
-	sealer  *auth.Sealer
-	now     time.Time
+	sealer       *auth.Sealer
+	now          time.Time
 	// password is the e2e password, hash its stored form.
 	password, hash string
 	// departments by name, as the departments step made them.
