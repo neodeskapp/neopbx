@@ -11,8 +11,9 @@
 //	devseed mark          mark the database of the server's settings as a test database
 //	devseed seed DIR      run every seed step; passwords and second-factor secrets go into DIR
 //	devseed steps         list the seed steps
-//	devseed fake-idp DIR IDP_ADDR LDAP_ADDR
-//	                      run a fake identity provider and LDAP directory for the test stack
+//	devseed fake-idp DIR IDP_ADDR LDAP_ADDR [NEODESK_ADDR]
+//	                      run a fake identity provider and LDAP directory for the test stack,
+//	                      and with NEODESK_ADDR a fake NeoDesk for the lookup providers
 //
 // devseed reads the server's settings from the environment, as the server
 // does: the database, the data folder and the secret. The passwords and
@@ -47,9 +48,9 @@ const usage = `usage:
   devseed mark          mark the database of the server's settings as a test database
   devseed seed DIR      run every seed step; passwords and secrets go into DIR
   devseed steps         list the seed steps
-  devseed fake-idp DIR IDP_ADDR LDAP_ADDR
-                        run a fake OpenID Connect provider and LDAP directory until stopped;
-                        their secrets go into DIR
+  devseed fake-idp DIR IDP_ADDR LDAP_ADDR [NEODESK_ADDR]
+                        run a fake OpenID Connect provider and LDAP directory until stopped,
+                        and with NEODESK_ADDR a fake NeoDesk; their secrets go into DIR
 `
 
 func main() {
@@ -68,11 +69,15 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 		return 0
 	case "fake-idp":
-		if len(args) != 4 {
+		if len(args) != 4 && len(args) != 5 {
 			fmt.Fprint(stderr, usage)
 			return 2
 		}
-		if err := fakeIdP(args[1], args[2], args[3]); err != nil {
+		neodesk := ""
+		if len(args) == 5 {
+			neodesk = args[4]
+		}
+		if err := fakeIdP(args[1], args[2], args[3], neodesk); err != nil {
 			fmt.Fprintf(stderr, "devseed: %v\n", err)
 			return 1
 		}

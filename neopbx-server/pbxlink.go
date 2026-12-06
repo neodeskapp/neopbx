@@ -26,6 +26,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/ivr"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
+	"github.com/neodeskapp/neopbx/neopbx-server/lookup"
 	"github.com/neodeskapp/neopbx/neopbx-server/mediaconf"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/music"
@@ -51,7 +52,8 @@ import (
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
 	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, pres *presence.Service, sec *security.Service, registry *jobs.Registry,
 	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub, vm *voicemail.Service, push *webpush.Notifier, rec *recording.Service,
-	feats *callFeatures, folder *media.Service, faxes *fax.Service, sup *supervisor.Service, points *routepoints.Runtime) (*pbx.Service, error) {
+	feats *callFeatures, folder *media.Service, faxes *fax.Service, sup *supervisor.Service, points *routepoints.Runtime,
+	lookups *lookup.Service) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -187,9 +189,10 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		Next:          vm.Next,
 		Directory:     vm.Directory(qs.Manager.Directory(groups.Directory(held.Directory(calls.Directory())))),
 		// Fax detection marks the DIDs that listen for fax machines.
-		Routing:   faxes.Routing(routing),
-		Features:  calls.Features(),
-		Journal:   journal,
+		Routing:  faxes.Routing(routing),
+		Features: calls.Features(),
+		// Lookup providers get a record of each call when it ends.
+		Journal:   lookups.Journal(journal),
 		ConfigDir: configDir,
 		Source:    source,
 		Link:      link,
@@ -209,8 +212,12 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		Companions: rec.Companions,
 		// The recording's dial codes during a call need the digits.
 		BridgeDTMF: true,
-		// Parking, conference rooms and hot desking.
-		Tune: feats.tune,
+		// Parking, conference rooms and hot desking; the names of outside
+		// callers from the phonebooks and the lookup providers.
+		Tune: func(c *engine.Config) {
+			feats.tune(c)
+			c.CallerNames = lookups.EngineNames()
+		},
 	})
 	if err != nil {
 		return nil, err

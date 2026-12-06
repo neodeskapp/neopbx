@@ -428,6 +428,7 @@ func (e *Engine) routeNumber(c *Call, dev Device, from Extension, number string,
 			c.Refuse(OutcomeLimited, asterisk.CauseRejected, PromptCallLimit)
 			return
 		}
+		c.lookUpName(d.Number, false)
 		c.save()
 		c.Enter(newOutboundDial(d, false))
 		return

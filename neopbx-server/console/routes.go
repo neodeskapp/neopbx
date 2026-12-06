@@ -19,6 +19,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/ivrmenus"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/languages"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/logs"
+	lookuproutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/lookup"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/mailsettings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/me"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/mediasettings"
@@ -88,6 +89,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	tokens.Register(d, a)
 	me.Register(d, a)
 	identity.Register(d, a)
+	lookuproutes.Register(d, a)
 	mailsettings.Register(d, a)
 	backups.Register(d, a)
 	prompts.Register(d, d.Media)

@@ -21178,6 +21178,543 @@
           ]
         }
       ]
+    },
+    {
+      "name": "lookup",
+      "summary": "Lookup providers: the systems the server asks who a number belongs to, NeoDesk first.",
+      "commands": [
+        {
+          "name": "lookup add",
+          "action": "add",
+          "summary": "Add a lookup provider.",
+          "description": "A provider from a template takes its mapping and sign-in unless flags name them. The secret is bound to the address's host.",
+          "usage": "neopbx lookup add --name NAME --base-url BASE_URL [flags]",
+          "method": "POST",
+          "path": "/api/lookup/providers",
+          "args": [],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "what people see next to a contact the provider found",
+              "required": true
+            },
+            {
+              "name": "template",
+              "in": "body",
+              "type": "string",
+              "help": "the template to start from: neodesk, rest_json or custom"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "whether calls are looked up there"
+            },
+            {
+              "name": "base-url",
+              "in": "body",
+              "type": "string",
+              "help": "the provider's address; https, or http when private networks are allowed",
+              "required": true,
+              "field": "base_url"
+            },
+            {
+              "name": "auth-kind",
+              "in": "body",
+              "type": "string",
+              "help": "how the server signs in",
+              "enum": [
+                "none",
+                "api_key",
+                "bearer",
+                "basic"
+              ],
+              "field": "auth_kind"
+            },
+            {
+              "name": "auth-header",
+              "in": "body",
+              "type": "string",
+              "help": "the header that carries an API key",
+              "field": "auth_header"
+            },
+            {
+              "name": "auth-query",
+              "in": "body",
+              "type": "string",
+              "help": "the query parameter that carries an API key, instead of a header",
+              "field": "auth_query"
+            },
+            {
+              "name": "auth-username",
+              "in": "body",
+              "type": "string",
+              "help": "the user name of basic authentication",
+              "field": "auth_username"
+            },
+            {
+              "name": "secret",
+              "in": "body",
+              "type": "string",
+              "help": "the API key, token or password; \"\" removes it",
+              "secret": true
+            },
+            {
+              "name": "allowed-networks",
+              "in": "body",
+              "type": "list",
+              "help": "private addresses and networks the provider may be in",
+              "field": "allowed_networks"
+            },
+            {
+              "name": "departments",
+              "in": "body",
+              "type": "list",
+              "help": "department ids whose calls use the provider; none for all",
+              "field": "department_ids"
+            },
+            {
+              "name": "timeout-ms",
+              "in": "body",
+              "type": "int",
+              "help": "how long one request may take, 200 to 10000",
+              "field": "timeout_ms"
+            },
+            {
+              "name": "cache-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how long an answer is kept, 0 to 3600",
+              "field": "cache_seconds"
+            },
+            {
+              "name": "log-calls",
+              "in": "body",
+              "type": "bool",
+              "help": "send the journal request when a call ends",
+              "field": "log_calls"
+            },
+            {
+              "name": "mapping",
+              "in": "body",
+              "type": "json",
+              "help": "the requests and paths as JSON (docs/lookup.md)"
+            }
+          ],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "printf '%s' \"$NEODESK_TOKEN\" | neopbx lookup add --name NeoDesk --template neodesk --base-url https://desk.example.com --secret-stdin"
+          ]
+        },
+        {
+          "name": "lookup change",
+          "action": "change",
+          "summary": "Change a lookup provider; only the flags given change.",
+          "description": "A new address needs the secret again.",
+          "usage": "neopbx lookup change \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/lookup/providers/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the provider's id, from neopbx lookup list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "what people see next to a contact the provider found"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "whether calls are looked up there"
+            },
+            {
+              "name": "base-url",
+              "in": "body",
+              "type": "string",
+              "help": "the provider's address; https, or http when private networks are allowed",
+              "field": "base_url"
+            },
+            {
+              "name": "auth-kind",
+              "in": "body",
+              "type": "string",
+              "help": "how the server signs in",
+              "enum": [
+                "none",
+                "api_key",
+                "bearer",
+                "basic"
+              ],
+              "field": "auth_kind"
+            },
+            {
+              "name": "auth-header",
+              "in": "body",
+              "type": "string",
+              "help": "the header that carries an API key",
+              "field": "auth_header"
+            },
+            {
+              "name": "auth-query",
+              "in": "body",
+              "type": "string",
+              "help": "the query parameter that carries an API key, instead of a header",
+              "field": "auth_query"
+            },
+            {
+              "name": "auth-username",
+              "in": "body",
+              "type": "string",
+              "help": "the user name of basic authentication",
+              "field": "auth_username"
+            },
+            {
+              "name": "secret",
+              "in": "body",
+              "type": "string",
+              "help": "the API key, token or password; \"\" removes it",
+              "secret": true
+            },
+            {
+              "name": "allowed-networks",
+              "in": "body",
+              "type": "list",
+              "help": "private addresses and networks the provider may be in",
+              "field": "allowed_networks"
+            },
+            {
+              "name": "departments",
+              "in": "body",
+              "type": "list",
+              "help": "department ids whose calls use the provider; none for all",
+              "field": "department_ids"
+            },
+            {
+              "name": "timeout-ms",
+              "in": "body",
+              "type": "int",
+              "help": "how long one request may take, 200 to 10000",
+              "field": "timeout_ms"
+            },
+            {
+              "name": "cache-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how long an answer is kept, 0 to 3600",
+              "field": "cache_seconds"
+            },
+            {
+              "name": "log-calls",
+              "in": "body",
+              "type": "bool",
+              "help": "send the journal request when a call ends",
+              "field": "log_calls"
+            },
+            {
+              "name": "mapping",
+              "in": "body",
+              "type": "json",
+              "help": "the requests and paths as JSON (docs/lookup.md)"
+            }
+          ],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx lookup change 1 --enabled false",
+            "neopbx lookup change 2 --log-calls true --departments 1,3"
+          ]
+        },
+        {
+          "name": "lookup create-contact",
+          "action": "create-contact",
+          "summary": "Make a contact at a lookup provider for a number nobody knows.",
+          "usage": "neopbx lookup create-contact \u003cid\u003e --number NUMBER [flags]",
+          "method": "POST",
+          "path": "/api/lookup/providers/{id}/contacts",
+          "args": [
+            {
+              "name": "id",
+              "help": "the provider's id, from neopbx lookup list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the contact's number as people dial it",
+              "required": true
+            },
+            {
+              "name": "first-name",
+              "in": "body",
+              "type": "string",
+              "help": "the first name",
+              "field": "first_name"
+            },
+            {
+              "name": "last-name",
+              "in": "body",
+              "type": "string",
+              "help": "the last name",
+              "field": "last_name"
+            },
+            {
+              "name": "company",
+              "in": "body",
+              "type": "string",
+              "help": "the company"
+            },
+            {
+              "name": "email",
+              "in": "body",
+              "type": "string",
+              "help": "the e-mail address"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx lookup create-contact 2 --number 03023125799 --first-name Pia --last-name Krause --company 'Krause Bau'"
+          ]
+        },
+        {
+          "name": "lookup get",
+          "action": "get",
+          "summary": "Show one lookup provider with its mapping and what it did lately.",
+          "usage": "neopbx lookup get \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/lookup/providers/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the provider's id, from neopbx lookup list"
+            }
+          ],
+          "flags": [],
+          "permission": "integration.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx lookup get 1",
+            "neopbx lookup get 1 --value status"
+          ]
+        },
+        {
+          "name": "lookup list",
+          "action": "list",
+          "summary": "List the lookup providers in their order.",
+          "description": "Secrets are never shown, only whether one is set.",
+          "usage": "neopbx lookup list [flags]",
+          "method": "GET",
+          "path": "/api/lookup/providers",
+          "args": [],
+          "flags": [],
+          "permission": "integration.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx lookup list"
+          ]
+        },
+        {
+          "name": "lookup order",
+          "action": "order",
+          "summary": "Put the lookup providers in an order; the first that knows a number names it.",
+          "usage": "neopbx lookup order --ids A,B [flags]",
+          "method": "PUT",
+          "path": "/api/lookup/providers/order",
+          "args": [],
+          "flags": [
+            {
+              "name": "ids",
+              "in": "body",
+              "type": "list",
+              "help": "every provider's id, in the new order",
+              "required": true
+            }
+          ],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx lookup order --ids 2,1"
+          ]
+        },
+        {
+          "name": "lookup remove",
+          "action": "remove",
+          "summary": "Remove a lookup provider.",
+          "usage": "neopbx lookup remove \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/lookup/providers/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the provider's id, from neopbx lookup list"
+            }
+          ],
+          "flags": [],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx lookup remove 2 --yes"
+          ]
+        },
+        {
+          "name": "lookup search",
+          "action": "search",
+          "summary": "Search the lookup providers of your departments for contacts.",
+          "usage": "neopbx lookup search --q Q [flags]",
+          "method": "GET",
+          "path": "/api/lookup/search",
+          "args": [],
+          "flags": [
+            {
+              "name": "q",
+              "in": "query",
+              "type": "string",
+              "help": "two to 100 characters of a name or company",
+              "required": true
+            },
+            {
+              "name": "per-provider",
+              "in": "query",
+              "type": "int",
+              "help": "how many contacts each provider may answer, up to 25",
+              "field": "limit"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx lookup search --q vogel",
+            "neopbx lookup search --q vogel --per-provider 5"
+          ]
+        },
+        {
+          "name": "lookup templates",
+          "action": "templates",
+          "summary": "List the shipped lookup templates with their mapping.",
+          "usage": "neopbx lookup templates [flags]",
+          "method": "GET",
+          "path": "/api/lookup/templates",
+          "args": [],
+          "flags": [],
+          "permission": "integration.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx lookup templates",
+            "neopbx lookup templates --value mapping"
+          ]
+        },
+        {
+          "name": "lookup test",
+          "action": "test",
+          "summary": "Ask a lookup provider about a number, with every request it took.",
+          "description": "Skips the cache and works on a provider that is off.",
+          "usage": "neopbx lookup test \u003cid\u003e --number NUMBER [flags]",
+          "method": "POST",
+          "path": "/api/lookup/providers/{id}/test",
+          "args": [
+            {
+              "name": "id",
+              "help": "the provider's id, from neopbx lookup list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the number as people dial it",
+              "required": true
+            }
+          ],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx lookup test 1 --number '+49 30 23125700'",
+            "neopbx lookup test 1 --number 03023125700 --value requests"
+          ]
+        }
+      ]
     }
   ],
   "excluded": [
@@ -21403,8 +21940,8 @@
     }
   ],
   "counts": {
-    "commands": 481,
+    "commands": 491,
     "excluded": 55,
-    "groups": 60
+    "groups": 61
   }
 }

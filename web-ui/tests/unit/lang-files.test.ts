@@ -219,9 +219,21 @@ describe('the language files', () => {
 		expect(raw).toBe(JSON.stringify(sorted(JSON.parse(raw) as Tree), null, 2) + '\n');
 	});
 
+	// The lookup providers ship a template for NeoDesk, the other product,
+	// and say so (docs/lookup.md); every other text is NeoPBX's own.
+	const namesNeoDesk = new Set([
+		'lookup.base_url_hint',
+		'lookup.description',
+		'lookup.empty',
+		'lookup.secret_hint',
+		'lookup.template_neodesk'
+	]);
+
 	test('the product is NeoPBX: no text names NeoDesk', () => {
 		const named = languages.flatMap((file) =>
-			[...textsOf(read(file))].filter(([, text]) => /NeoDesk/i.test(text)).map(([key]) => `${file}: ${key}`)
+			[...textsOf(read(file))]
+				.filter(([key, text]) => /NeoDesk/i.test(text) && !namesNeoDesk.has(key))
+				.map(([key]) => `${file}: ${key}`)
 		);
 		expect(named).toEqual([]);
 	});

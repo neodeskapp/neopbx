@@ -17,6 +17,7 @@
 import * as v from 'valibot';
 import { link } from '#lib/nav.ts';
 import { api, Ok, wrapped } from './client.ts';
+import { LookupContact } from './lookup.ts';
 import { pageOf } from './users.ts';
 
 export const NUMBER_KINDS = ['work', 'mobile', 'home', 'fax', 'other'] as const;
@@ -51,12 +52,14 @@ export type PhonebookEntryPage = v.InferOutput<typeof PhonebookEntryPage>;
 
 export const PhonebookLookup = v.object({
 	number: v.string(),
-	source: v.picklist(['', 'extension', 'personal', 'company']),
+	/** provider: a lookup provider knows it, with contact (docs/lookup.md) */
+	source: v.picklist(['', 'extension', 'personal', 'company', 'provider']),
 	name: v.string(),
 	company: v.string(),
 	kind: v.string(),
 	entry_id: v.nullable(v.string()),
-	extension_id: v.nullable(v.string())
+	extension_id: v.nullable(v.string()),
+	contact: v.nullable(LookupContact)
 });
 export type PhonebookLookup = v.InferOutput<typeof PhonebookLookup>;
 

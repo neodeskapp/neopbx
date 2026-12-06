@@ -20,6 +20,7 @@
     }
   ],
   "tags": [
+    {"name": "lookup", "x-displayName": "Lookup providers", "description": "Other systems the server asks who a number belongs to, NeoDesk first: contacts, their devices, search, new contacts and the call journal."},
     {"name": "parking", "x-displayName": "Call parking", "description": "Shared parking slots: park calls by transfer, by code or through the API, retrieve them by dialling the slot, and the calls that wait on each slot."},
     {"name": "conferences", "x-displayName": "Conference rooms", "description": "Audio conference rooms with PINs, moderators, live participants and the moderator's actions."},
     {"name": "hotdesk", "x-displayName": "Hot desking", "description": "Shared desk phones people log in at with a dial code and their PIN, and who may."},
@@ -169,6 +170,926 @@
     {"name": "fax", "x-displayName": "Fax", "description": "Fax boxes, the faxes received and sent with their PDF, sending a fax from a file, fax detection on voice numbers and the fax settings."}
   ],
   "paths": {
+    "/api/lookup/templates": {
+      "get": {
+        "operationId": "listLookupTemplates",
+        "tags": [
+          "lookup"
+        ],
+        "summary": "List the shipped lookup templates",
+        "description": "NeoDesk and a generic REST example, with their mapping, to start a provider from.",
+        "x-permission": "integration.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LookupTemplatePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/lookup/providers": {
+      "get": {
+        "operationId": "listLookupProviders",
+        "tags": [
+          "lookup"
+        ],
+        "summary": "List the lookup providers in their order",
+        "x-permission": "integration.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LookupProviderPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createLookupProvider",
+        "tags": [
+          "lookup"
+        ],
+        "summary": "Add a lookup provider",
+        "description": "A browser session needs a step-up; an API token with the permission does not. A provider from a template takes its mapping and authentication unless the body names them. It goes to the end of the order. The mapping's checks answer 400 with `lookup_*` codes.",
+        "x-permission": "integration.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "base_url"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "What people see next to a contact the provider found, 1 to 80 characters."
+                  },
+                  "template": {
+                    "type": "string",
+                    "description": "The shipped template to start from (neodesk, rest_json) or custom. Only on create; a change keeps it."
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "base_url": {
+                    "type": "string",
+                    "description": "The provider's address. https, or http when allowed_networks names a network. Every request goes to its host."
+                  },
+                  "auth_kind": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "api_key",
+                      "bearer",
+                      "basic"
+                    ]
+                  },
+                  "auth_header": {
+                    "type": "string",
+                    "description": "The header that carries the API key."
+                  },
+                  "auth_query": {
+                    "type": "string",
+                    "description": "The query parameter that carries the API key, instead of a header."
+                  },
+                  "auth_username": {
+                    "type": "string",
+                    "description": "The user name of basic authentication."
+                  },
+                  "secret": {
+                    "type": "string",
+                    "description": "The API key, token or password. Write-only: left out keeps it, \"\" removes it. It is sealed bound to the host of base_url; a new host needs it again (400 `lookup_secret_host`)."
+                  },
+                  "allowed_networks": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Private addresses and networks the provider may be in. Empty: public addresses only."
+                  },
+                  "department_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The departments whose calls use the provider. Empty: every department, and none in multi-company mode."
+                  },
+                  "timeout_ms": {
+                    "type": "integer",
+                    "minimum": 200,
+                    "maximum": 10000,
+                    "description": "How long one request may take."
+                  },
+                  "cache_seconds": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3600,
+                    "description": "How long an answer is kept. A number nobody knows is kept a minute at most."
+                  },
+                  "log_calls": {
+                    "type": "boolean",
+                    "description": "Send the mapping's journal request when a call with a contact of the provider ends."
+                  },
+                  "mapping": {
+                    "$ref": "#/components/schemas/LookupMapping"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LookupProvider"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/lookup/providers/order": {
+      "put": {
+        "operationId": "orderLookupProviders",
+        "tags": [
+          "lookup"
+        ],
+        "summary": "Put the lookup providers in an order",
+        "description": "A browser session needs a step-up; an API token with the permission does not. The first provider in the order that knows a number names it. ids must name every provider once (400 `lookup_order_invalid`). Answers the first page of the list.",
+        "x-permission": "integration.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "ids"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LookupProviderPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/lookup/providers/{id}": {
+      "get": {
+        "operationId": "getLookupProvider",
+        "tags": [
+          "lookup"
+        ],
+        "summary": "Show a lookup provider",
+        "x-permission": "integration.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The provider's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LookupProvider"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateLookupProvider",
+        "tags": [
+          "lookup"
+        ],
+        "summary": "Change a lookup provider",
+        "description": "A browser session needs a step-up; an API token with the permission does not. Give only what changes.",
+        "x-permission": "integration.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The provider's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "What people see next to a contact the provider found, 1 to 80 characters."
+                  },
+                  "template": {
+                    "type": "string",
+                    "description": "The shipped template to start from (neodesk, rest_json) or custom. Only on create; a change keeps it."
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "base_url": {
+                    "type": "string",
+                    "description": "The provider's address. https, or http when allowed_networks names a network. Every request goes to its host."
+                  },
+                  "auth_kind": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "api_key",
+                      "bearer",
+                      "basic"
+                    ]
+                  },
+                  "auth_header": {
+                    "type": "string",
+                    "description": "The header that carries the API key."
+                  },
+                  "auth_query": {
+                    "type": "string",
+                    "description": "The query parameter that carries the API key, instead of a header."
+                  },
+                  "auth_username": {
+                    "type": "string",
+                    "description": "The user name of basic authentication."
+                  },
+                  "secret": {
+                    "type": "string",
+                    "description": "The API key, token or password. Write-only: left out keeps it, \"\" removes it. It is sealed bound to the host of base_url; a new host needs it again (400 `lookup_secret_host`)."
+                  },
+                  "allowed_networks": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Private addresses and networks the provider may be in. Empty: public addresses only."
+                  },
+                  "department_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The departments whose calls use the provider. Empty: every department, and none in multi-company mode."
+                  },
+                  "timeout_ms": {
+                    "type": "integer",
+                    "minimum": 200,
+                    "maximum": 10000,
+                    "description": "How long one request may take."
+                  },
+                  "cache_seconds": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3600,
+                    "description": "How long an answer is kept. A number nobody knows is kept a minute at most."
+                  },
+                  "log_calls": {
+                    "type": "boolean",
+                    "description": "Send the mapping's journal request when a call with a contact of the provider ends."
+                  },
+                  "mapping": {
+                    "$ref": "#/components/schemas/LookupMapping"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LookupProvider"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteLookupProvider",
+        "tags": [
+          "lookup"
+        ],
+        "summary": "Remove a lookup provider",
+        "description": "A browser session needs a step-up; an API token with the permission does not.",
+        "x-permission": "integration.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The provider's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "deleted"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "deleted": {
+                          "const": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/lookup/providers/{id}/test": {
+      "post": {
+        "operationId": "testLookupProvider",
+        "tags": [
+          "lookup"
+        ],
+        "summary": "Ask a lookup provider about a number",
+        "description": "Asks without the cache, also when the provider is off, and answers every request it took (without the secret) and what it found. 400 `lookup_number_invalid`.",
+        "x-permission": "integration.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The provider's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "description": "As people dial it: E.164 or a national number."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LookupTest"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/lookup/search": {
+      "get": {
+        "operationId": "searchLookupContacts",
+        "tags": [
+          "lookup"
+        ],
+        "summary": "Search the lookup providers for contacts",
+        "description": "Asks the providers of the person's departments that can search. Every signed-in person may. 400 `lookup_query_invalid` for fewer than two characters.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Two to 100 characters."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 25,
+              "default": 10
+            },
+            "description": "How many contacts each provider may answer."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LookupContactPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/lookup/providers/{id}/contacts": {
+      "post": {
+        "operationId": "createLookupContact",
+        "tags": [
+          "lookup"
+        ],
+        "summary": "Make a contact at a lookup provider",
+        "description": "For a caller nobody knows. The provider must serve one of the person's departments (else 404) and its mapping must have a create request (409 `lookup_no_create`). A first name, last name or company is required (400 `lookup_contact_name_required`). A provider that fails answers 502 `lookup_provider_failed`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The provider's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "number": {
+                    "type": "string"
+                  },
+                  "first_name": {
+                    "type": "string"
+                  },
+                  "last_name": {
+                    "type": "string"
+                  },
+                  "company": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LookupContact"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/park-slots": {
       "get": {
         "operationId": "listParkSlots",
@@ -26861,7 +27782,7 @@
           "phonebook"
         ],
         "summary": "Look up who a number belongs to",
-        "description": "What the web caller shows for an incoming call. An internal number names its extension when the account sees the extension's department in directories. Any other number is read as people dial it, turned into E.164 and looked up in the account's own book first, then in the company book. Nothing found answers with an empty source. 400 `phonebook_number_invalid`.",
+        "description": "What the web caller shows for an incoming call. An internal number names its extension when the account sees the extension's department in directories. Any other number is read as people dial it, turned into E.164 and looked up in the account's own book first, then in the company book, then at the lookup providers of the account's departments (they have four seconds; `providers=off` skips them). Nothing found answers with an empty source. 400 `phonebook_number_invalid`.",
         "security": [
           {
             "session": []
@@ -26879,6 +27800,13 @@
               "type": "string"
             },
             "description": "The number as the call shows it: an internal number, E.164 or a national number."
+          },
+          {
+            "name": "providers",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["off"] },
+            "description": "off asks the phonebooks only, without the lookup providers."
           }
         ],
         "responses": {
@@ -37984,6 +38912,615 @@
       }
     },
     "schemas": {
+      "LookupRequest": {
+        "description": "One request to the provider.",
+        "type": "object",
+        "required": [
+          "method",
+          "path",
+          "headers",
+          "content_type",
+          "body",
+          "answer",
+          "items"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "description": "Follows the provider's address; starts with / and may hold a query. Placeholders such as {number} are filled in, escaped for where they stand."
+          },
+          "headers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "value"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "content_type": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string",
+            "description": "Sent with POST, PUT and PATCH; a template like path."
+          },
+          "answer": {
+            "type": "string",
+            "enum": [
+              "json",
+              "xml"
+            ]
+          },
+          "items": {
+            "type": "string",
+            "description": "The path of the list of contacts in the answer; empty when the answer is one contact."
+          }
+        }
+      },
+      "LookupMapping": {
+        "description": "How a provider is asked and how its answers read (docs/lookup.md).",
+        "type": "object",
+        "required": [
+          "number_formats",
+          "lookup",
+          "contact",
+          "search",
+          "create",
+          "journal"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "number_formats": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "e164",
+                "e164_no_plus",
+                "national",
+                "international_00"
+              ]
+            },
+            "description": "The forms of the number a lookup tries in turn."
+          },
+          "lookup": {
+            "$ref": "#/components/schemas/LookupRequest"
+          },
+          "contact": {
+            "description": "Paths of a contact's values in an element of the answer's items.",
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "first_name",
+              "last_name",
+              "company",
+              "email",
+              "open_url",
+              "open_url_template",
+              "fields",
+              "devices"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "first_name": {
+                "type": "string"
+              },
+              "last_name": {
+                "type": "string"
+              },
+              "company": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              },
+              "open_url": {
+                "type": "string",
+                "description": "The path of a link that opens the contact."
+              },
+              "open_url_template": {
+                "type": "string",
+                "description": "A link made from {base_url} and {contact.id} instead."
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "label",
+                    "path"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "devices": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "items",
+                      "id",
+                      "name",
+                      "online",
+                      "open_url"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "online": {
+                        "type": "string"
+                      },
+                      "open_url": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "search": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LookupRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "create": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LookupRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "journal": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LookupRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "LookupTemplate": {
+        "type": "object",
+        "required": [
+          "id",
+          "auth_kind",
+          "auth_header",
+          "mapping"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "auth_kind": {
+            "type": "string"
+          },
+          "auth_header": {
+            "type": "string"
+          },
+          "mapping": {
+            "$ref": "#/components/schemas/LookupMapping"
+          }
+        }
+      },
+      "LookupTemplatePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LookupTemplate"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "LookupProvider": {
+        "description": "A lookup provider.",
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "template",
+          "enabled",
+          "position",
+          "base_url",
+          "auth_kind",
+          "auth_header",
+          "auth_query",
+          "auth_username",
+          "secret_set",
+          "allowed_networks",
+          "department_ids",
+          "timeout_ms",
+          "cache_seconds",
+          "log_calls",
+          "mapping",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "template": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "base_url": {
+            "type": "string"
+          },
+          "auth_kind": {
+            "type": "string",
+            "enum": [
+              "none",
+              "api_key",
+              "bearer",
+              "basic"
+            ]
+          },
+          "auth_header": {
+            "type": "string"
+          },
+          "auth_query": {
+            "type": "string"
+          },
+          "auth_username": {
+            "type": "string"
+          },
+          "secret_set": {
+            "type": "boolean",
+            "description": "Whether a secret is stored; the secret itself is never answered."
+          },
+          "allowed_networks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "department_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "timeout_ms": {
+            "type": "integer"
+          },
+          "cache_seconds": {
+            "type": "integer"
+          },
+          "log_calls": {
+            "type": "boolean"
+          },
+          "mapping": {
+            "$ref": "#/components/schemas/LookupMapping"
+          },
+          "status": {
+            "description": "What the provider did since the server started. Errors are codes: timeout, address_refused, unreachable, bad_status, answer_invalid, answer_too_large, secret_host, redirect_refused.",
+            "type": "object",
+            "required": [
+              "last_lookup_at",
+              "last_error",
+              "last_error_at",
+              "last_journal_at",
+              "last_journal_error",
+              "last_journal_error_at"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "last_lookup_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "last_error": {
+                "type": "string"
+              },
+              "last_error_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "last_journal_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "last_journal_error": {
+                "type": "string"
+              },
+              "last_journal_error_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LookupProviderPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LookupProvider"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "LookupContact": {
+        "description": "What a lookup provider knows about a number.",
+        "type": "object",
+        "required": [
+          "provider_id",
+          "provider_name",
+          "id",
+          "name",
+          "company",
+          "email",
+          "open_url",
+          "fields",
+          "devices"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "provider_id": {
+            "type": "string"
+          },
+          "provider_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "company": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "open_url": {
+            "type": "string",
+            "description": "An http or https link that opens the contact at the provider, or empty."
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "online",
+                "open_url"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "online": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "open_url": {
+                  "type": "string",
+                  "description": "An http or https link that opens the device, such as a NeoDesk remote session, or empty."
+                }
+              }
+            }
+          }
+        }
+      },
+      "LookupContactPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LookupContact"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "LookupTest": {
+        "type": "object",
+        "required": [
+          "number",
+          "found",
+          "contact",
+          "requests",
+          "duration_ms",
+          "error"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "number": {
+            "type": "string",
+            "description": "The number in E.164."
+          },
+          "found": {
+            "type": "boolean"
+          },
+          "contact": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LookupContact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "method",
+                "url",
+                "status",
+                "duration_ms",
+                "error"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "method": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string",
+                  "description": "Without a secret in the query."
+                },
+                "status": {
+                  "type": "integer",
+                  "description": "0 when no answer came."
+                },
+                "duration_ms": {
+                  "type": "integer"
+                },
+                "error": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string",
+            "description": "A failure code, empty when the provider answered."
+          }
+        }
+      },
       "ParkedParty": {
         "type": "object",
         "required": [
@@ -47605,7 +49142,8 @@
           "company",
           "kind",
           "entry_id",
-          "extension_id"
+          "extension_id",
+          "contact"
         ],
         "additionalProperties": false,
         "properties": {
@@ -47619,9 +49157,17 @@
               "",
               "extension",
               "personal",
-              "company"
+              "company",
+              "provider"
             ],
-            "description": "Where the name comes from; empty when nothing has the number."
+            "description": "Where the name comes from: the phonebooks first, then the lookup providers of the account's departments; empty when nothing has the number."
+          },
+          "contact": {
+            "oneOf": [
+              { "$ref": "#/components/schemas/LookupContact" },
+              { "type": "null" }
+            ],
+            "description": "What the lookup provider knows, with the contact's devices; null unless source is provider."
           },
           "name": {
             "type": "string"
