@@ -97,6 +97,17 @@ let serverSession: Session;
 const updater: Updater = new NoUpdater();
 void updater;
 
+/** The repository's version the build wrote; the packaged app's own version otherwise */
+function version(): string {
+	try {
+		const v = (JSON.parse(fs.readFileSync(path.join(__dirname, 'version.json'), 'utf8')) as { version?: unknown }).version;
+		if (typeof v === 'string' && v) return v;
+	} catch {
+		/* no build file */
+	}
+	return app.getVersion();
+}
+
 const appUrl = (page: string, query = '') => `${APP_SCHEME}://pages/${page}.html${query}`;
 const icon = (size: 16 | 32 | 64) => nativeImage.createFromPath(path.join(PAGES, `app-icon-${size}.png`));
 
@@ -439,7 +450,7 @@ function handleIpc(): void {
 			hotkey: settings.hotkey,
 			callPage: settings.callPage,
 			selection: process.platform === 'linux',
-			version: app.getVersion()
+			version: version()
 		}))
 	);
 	ipcMain.handle(

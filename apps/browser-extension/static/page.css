@@ -41,6 +41,8 @@ body {
 	margin: 0;
 	background: var(--bg);
 	color: var(--text);
+	/* The browser's own pages may set a smaller size on body: name it */
+	font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 h1 {
 	font-size: 18px;
