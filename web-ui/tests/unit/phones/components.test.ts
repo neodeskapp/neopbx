@@ -40,6 +40,7 @@ const extension = {
 	number: '203',
 	department_id: '1',
 	account_id: null,
+	account_name: '',
 	name: 'Lena Meyer',
 	enabled: true,
 	outbound_caller_id: '',
@@ -81,7 +82,18 @@ describe('PhoneSheet', () => {
 					const body = JSON.parse(String(init.body)) as Record<string, unknown>;
 					sent.push({ url, body });
 					if (url.includes('/api/devices'))
-						return json({ success: true, data: { ...device('41'), sip_password: 'x' } }, 201);
+						return json(
+							{
+								success: true,
+								data: {
+									...device('41'),
+									sip_password: 'x',
+									sip_server: 'pbx.fernhill.example',
+									sip_port: 5060
+								}
+							},
+							201
+						);
 					return json(phone, 201);
 				}
 				if (url.includes('/api/extensions')) return json(page([extension]));
