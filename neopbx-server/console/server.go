@@ -311,7 +311,8 @@ func New(o Options) (*Server, error) {
 		}
 	}
 	registerRoutes(d, auth, phones, o.Push)
-	if err := startWebhooks(d, auth, &o); err != nil {
+	bindMCP, err := startWebhooks(d, auth, &o)
+	if err != nil {
 		return nil, err
 	}
 	if auth != nil {
@@ -326,6 +327,7 @@ func New(o Options) (*Server, error) {
 		s.webCaller = sipws.Register(d, auth, o.WebCaller)
 	}
 	s.pipeline = s.buildPipeline(o, protector)
+	bindMCP(s)
 	s.handler = s.measured(o.Metrics)
 	return s, nil
 }

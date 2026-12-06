@@ -144,6 +144,11 @@
       "name": "call_control",
       "x-displayName": "Call control",
       "description": "Route points that hand calls to an application, DTMF into a call, and the state of the calls, devices and extensions a token may see. A program follows the same events as webhooks over the websocket `/ws/api-events`, opened with an API token in the Authorization header (docs/call-control.md). Making, ending, holding, transferring and merging calls are under calls."
+    },
+    {
+      "name": "mcp",
+      "x-displayName": "MCP",
+      "description": "The tools of the command line for AI agents over the Model Context Protocol (issue #47), next to `neopbx mcp` on standard input and output (docs/cli.md)."
     }
   ],
   "paths": {
@@ -22790,6 +22795,98 @@
           "401": { "$ref": "#/components/responses/SignInRequired" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/mcp": {
+      "post": {
+        "operationId": "mcp",
+        "tags": ["mcp"],
+        "summary": "Talk to the MCP server",
+        "description": "One JSON-RPC 2.0 message per POST, answered as JSON; a notification gets 202 without a body. API tokens only (403 mcp_token_required for a browser session). Speaks the revision 2026-07-28 without a session, and answers clients of 2025-11-25, 2025-06-18 and 2025-03-26 after initialize, without tools that need the person's yes. A request with an MCP-Protocol-Version header the server does not speak, or that is no JSON-RPC message, answers 400. Each tool runs as a request of the same token, so its permissions and read-only setting hold. Query parameters choose the tools, as the flags of neopbx mcp do: writes, exec, secrets, agent_confirm (each 1 or true), groups (comma-separated) and compact. Without them only the commands that read are offered.",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [
+          {
+            "name": "writes",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "1 or true offers the commands that change something."
+          },
+          {
+            "name": "exec",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "1 or true, with writes, offers the commands that run something."
+          },
+          {
+            "name": "secrets",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "1 or true offers the commands whose answer holds secrets."
+          },
+          {
+            "name": "agent_confirm",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "1 or true, with writes: tools that ask first take confirm: true."
+          },
+          {
+            "name": "groups",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Only the commands of these groups, comma-separated."
+          },
+          {
+            "name": "compact",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "1 or true offers two tools, neopbx_commands and neopbx_run."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "One JSON-RPC 2.0 request or notification."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The JSON-RPC answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "A JSON-RPC 2.0 response: jsonrpc, id, and result or error."
+                }
+              }
+            }
+          },
+          "202": { "description": "A notification or an answer was taken; no body." },
+          "400": {
+            "description": "No JSON-RPC message, or an MCP-Protocol-Version the server does not speak.",
+            "content": {
+              "application/json": {
+                "schema": { "type": "object", "description": "A JSON-RPC 2.0 error response." }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "503": { "$ref": "#/components/responses/Error" }
         }
       }
     }

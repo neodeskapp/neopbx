@@ -13741,11 +13741,15 @@
     {
       "route": "POST /api/webcaller/push/subscriptions",
       "reason": "A browser subscribes itself with the keys of its push service; only the web caller in that browser can do it, with its session."
+    },
+    {
+      "route": "POST /api/mcp",
+      "reason": "The MCP endpoint for AI agents: an MCP client talks to it, and neopbx mcp offers the same tools on standard input and output."
     }
   ],
   "counts": {
     "commands": 306,
-    "excluded": 53,
+    "excluded": 54,
     "groups": 42
   }
 }

@@ -2,6 +2,7 @@ package console
 
 import (
 	"context"
+	"net/http"
 	"strconv"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/callcontrol"
+	mcproutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/mcp"
 	webhookroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/webhooks"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/serversettings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
@@ -48,14 +50,14 @@ var apiEventsCheckEvery time.Duration
 
 // startWebhooks makes the webhooks' service when the start did not hand
 // one over, registers its routes and runs its jobs.
-func startWebhooks(d *kit.Deps, a *authn.Service, o *Options) error {
+func startWebhooks(d *kit.Deps, a *authn.Service, o *Options) (bind func(http.Handler), err error) {
+	bind = func(http.Handler) {}
 	if o.Store == nil || a == nil {
-		return nil
+		return bind, nil
 	}
 	if o.Webhooks == nil {
-		var err error
 		if o.Webhooks, err = NewWebhooks(o.Store, o.Secret, o.Config); err != nil {
-			return err
+			return bind, err
 		}
 	}
 	webhookroutes.Register(d, a, o.Webhooks)
@@ -80,7 +82,8 @@ func startWebhooks(d *kit.Deps, a *authn.Service, o *Options) error {
 			o.Jobs.Add("api events", sock.Run)
 		}
 	}
-	return nil
+	// The MCP endpoint over HTTP runs its tools through the whole handler.
+	return mcproutes.Register(d).Bind, nil
 }
 
 // webhookJobs runs the deliveries and the bridge that turns what the
