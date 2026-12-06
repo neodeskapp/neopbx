@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/numbers",
+ "id": "extension-pages/extension-of-account",
  "request": {
-  "method": "HEAD",
-  "path": "/api/numbers"
+  "method": "GET",
+  "path": "/api/extensions?account_id=%7Baccount200%7D"
  },
  "answers": [
   {
@@ -27,7 +27,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -53,7 +58,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission extension.view.",
+     "success": false
+    }
    }
   },
   {
@@ -79,7 +89,16 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [],
+      "limit": 50,
+      "offset": 0,
+      "total": 0
+     },
+     "success": true
+    }
    }
   },
   {
@@ -90,7 +109,6 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
-    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -102,12 +120,37 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "account_id": "{account200}",
+        "account_name": "Clara Fernhill",
+        "created_at": "<time>",
+        "department_id": "{account200}",
+        "devices": 2,
+        "emergency_caller_id": "",
+        "enabled": true,
+        "id": "{account200}",
+        "name": "Clara Fernhill",
+        "number": "200",
+        "outbound_caller_id": "<id>",
+        "outbound_calls": "all",
+        "ring_seconds": 0,
+        "updated_at": "<time>"
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 1
+     },
+     "success": true
+    }
    }
   }
  ]

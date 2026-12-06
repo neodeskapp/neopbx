@@ -72,8 +72,8 @@ func (s *Service) liveTrunks() {
 	}
 }
 
-// Registered lists the devices' endpoints that are registered now.
-func (s *Service) Registered() map[string]bool {
+// RegisteredEndpoints lists the devices' endpoints that are registered now.
+func (s *Service) RegisteredEndpoints() map[string]bool {
 	out := map[string]bool{}
 	if s == nil {
 		return out

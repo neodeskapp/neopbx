@@ -1,0 +1,256 @@
+{{- include "neopbx.validate" . -}}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "neopbx.name" . }}
+  labels:
+    {{- include "neopbx.labels" . | nindent 4 }}
+spec:
+  serviceName: {{ include "neopbx.name" . }}-headless
+  replicas: 1
+  updateStrategy:
+    type: OnDelete
+  selector:
+    matchLabels:
+      {{- include "neopbx.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "neopbx.selector" . | nindent 8 }}
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      nodeSelector:
+        kubernetes.io/os: linux
+        kubernetes.io/hostname: {{ .Values.nodeHostname | quote }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- range . }}
+        - name: {{ . | quote }}
+        {{- end }}
+      {{- end }}
+      initContainers:
+        # The startup probe gates Asterisk on the first start. The kubelet
+        # keeps this container running as a sidecar after the probe succeeds.
+        - name: server
+          restartPolicy: Always
+          image: {{ printf "%s:%s" .Values.serverImage.repository (default .Chart.AppVersion .Values.serverImage.tag) | quote }}
+          imagePullPolicy: {{ .Values.serverImage.pullPolicy }}
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+              add:
+                - CHOWN
+                - FOWNER
+                - FSETID
+                - SETUID
+                - SETGID
+                {{- if or .Values.console.https (lt (int .Values.console.port) 1024) }}
+                - NET_BIND_SERVICE
+                {{- end }}
+          env:
+            - name: NEOPBX_HOST
+              value: "0.0.0.0"
+            - name: NEOPBX_PORT
+              value: {{ .Values.console.port | quote }}
+            - name: NEOPBX_HTTPS
+              value: {{ ternary "on" "off" .Values.console.https | quote }}
+            - name: NEOPBX_HTTPS_PORT
+              value: {{ .Values.console.httpsPort | quote }}
+            - name: NEOPBX_HTTP_PORT
+              value: {{ .Values.console.httpPort | quote }}
+            - name: NEOPBX_HSTS
+              value: {{ ternary "on" "off" .Values.console.hsts | quote }}
+            - name: NEOPBX_TRUST_PROXY
+              value: {{ .Values.console.trustProxy | quote }}
+            - name: NEOPBX_PUBLIC_URL
+              value: {{ default (ternary (printf "https://%s" .Values.ingress.host) "" .Values.ingress.enabled) .Values.console.publicURL | quote }}
+            - name: NEOPBX_PUBLIC_HOST
+              value: {{ .Values.console.publicHost | quote }}
+            - name: NEOPBX_CERT_SOURCE
+              value: {{ .Values.certificate.source | quote }}
+            - name: NEOPBX_ACME_DIRECTORY
+              value: {{ .Values.certificate.acmeDirectory | quote }}
+            - name: NEOPBX_ACME_EMAIL
+              value: {{ .Values.certificate.acmeEmail | quote }}
+            {{- if eq .Values.certificate.source "files" }}
+            - name: NEOPBX_CERT_FILE
+              value: /etc/neopbx/tls/tls.crt
+            - name: NEOPBX_CERT_KEY_FILE
+              value: /etc/neopbx/tls/tls.key
+            {{- end }}
+            {{- with .Values.database.secretName }}
+            - name: NEOPBX_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . | quote }}
+                  key: {{ $.Values.database.secretKey | quote }}
+            {{- end }}
+            - name: NEOPBX_ASTERISK_ARI_URL
+              value: "http://127.0.0.1:8088"
+            - name: NEOPBX_EXTERNAL_ADDRESS
+              {{- with .Values.sip.externalAddress }}
+              value: {{ . | quote }}
+              {{- else }}
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+              {{- end }}
+            - name: NEOPBX_LOCAL_NETWORKS
+              value: {{ join "," .Values.sip.localNetworks | quote }}
+            - name: NEOPBX_SIP_PORT
+              value: {{ .Values.sip.port | quote }}
+            - name: NEOPBX_SIP_TLS
+              value: {{ ternary "on" "off" .Values.sip.tls | quote }}
+            - name: NEOPBX_SIP_TLS_PORT
+              value: {{ .Values.sip.tlsPort | quote }}
+            - name: NEOPBX_RTP_PORT_START
+              value: {{ .Values.sip.rtpStart | quote }}
+            - name: NEOPBX_RTP_PORT_END
+              value: {{ .Values.sip.rtpEnd | quote }}
+            - name: OWNER_USERNAME
+              value: {{ .Values.owner.username | quote }}
+          ports:
+            - name: console
+              containerPort: {{ .Values.console.port }}
+            {{- if .Values.console.https }}
+            - name: https
+              containerPort: {{ .Values.console.httpsPort }}
+            {{- if .Values.console.httpPort }}
+            - name: http
+              containerPort: {{ .Values.console.httpPort }}
+            {{- end }}
+            {{- end }}
+          startupProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  {{- .Files.Get "scripts/bootstrap.sh" | trim | nindent 18 }}
+            periodSeconds: 5
+            timeoutSeconds: 20
+            failureThreshold: 60
+          readinessProbe:
+            exec:
+              command: ["/usr/local/bin/neopbx-health"]
+            periodSeconds: 5
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["/usr/local/bin/neopbx-health"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            {{- toYaml .Values.resources.server | nindent 12 }}
+          volumeMounts:
+            {{- include "neopbx.asteriskMounts" (dict "readOnly" false) | nindent 12 }}
+            - name: data
+              mountPath: /var/lib/neopbx
+              subPath: neopbx
+            - name: owner
+              mountPath: /etc/neopbx/owner
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+            {{- if eq .Values.certificate.source "files" }}
+            - name: tls
+              mountPath: /etc/neopbx/tls
+              readOnly: true
+            {{- end }}
+      containers:
+        - name: asterisk
+          image: {{ printf "%s:%s" .Values.asteriskImage.repository .Values.asteriskImage.tag | quote }}
+          imagePullPolicy: {{ .Values.asteriskImage.pullPolicy }}
+          securityContext:
+            runAsUser: 5060
+            runAsGroup: 5060
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: TZ
+              value: UTC
+          ports:
+            - name: sip-udp
+              protocol: UDP
+              containerPort: {{ .Values.sip.port }}
+            - name: sip-tcp
+              containerPort: {{ .Values.sip.port }}
+            {{- if .Values.sip.tls }}
+            - name: sip-tls
+              containerPort: {{ .Values.sip.tlsPort }}
+            {{- end }}
+          startupProbe:
+            exec:
+              command: ["/usr/local/bin/neopbx-asterisk-health"]
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            exec:
+              command: ["/usr/local/bin/neopbx-asterisk-health"]
+            periodSeconds: 5
+            timeoutSeconds: 5
+          resources:
+            {{- toYaml .Values.resources.asterisk | nindent 12 }}
+          volumeMounts:
+            {{- include "neopbx.asteriskMounts" (dict "readOnly" true) | nindent 12 }}
+            - name: data
+              mountPath: /var/lib/neopbx/media
+              subPath: neopbx/media
+              readOnly: true
+      volumes:
+        - name: run
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
+        - name: owner
+          secret:
+            secretName: {{ .Values.owner.secretName | quote }}
+            optional: true
+            defaultMode: 0400
+            items:
+              - key: {{ .Values.owner.secretKey | quote }}
+                path: password
+        {{- if eq .Values.certificate.source "files" }}
+        - name: tls
+          secret:
+            secretName: {{ .Values.certificate.secretName | quote }}
+        {{- end }}
+        {{- with .Values.persistence.existingClaim }}
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ . | quote }}
+        {{- end }}
+  {{- if not .Values.persistence.existingClaim }}
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with .Values.persistence.storageClassName }}
+        storageClassName: {{ . | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.persistence.size | quote }}
+  {{- end }}

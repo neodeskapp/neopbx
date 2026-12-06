@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/tokens/current",
+ "id": "HEAD /api/devices/{id}/keys",
  "request": {
   "method": "HEAD",
-  "path": "/api/tokens/current"
+  "path": "/api/devices/999999999/keys"
  },
  "answers": [
   {

@@ -116,7 +116,7 @@ func (h *handlers) get(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	registered := h.d.PBX.Registered()
+	registered := h.d.PBX.RegisteredEndpoints()
 	scope := g.Scope("device.view")
 	if !scope.None() || hasOwn {
 		list := []calling.Device{}
