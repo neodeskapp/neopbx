@@ -140,9 +140,10 @@
 	);
 
 	function choose(name: ParamName): { value: string; label: string }[] {
-		if (RECORD_PARAMS[name]) return [{ value: '', label: t('reports.any') }, ...recordChoices(filters, name)];
+		const any = { value: '', label: t('reports.filter_any', { name: labelOf(name) }) };
+		if (RECORD_PARAMS[name]) return [any, ...recordChoices(filters, name)];
 		const p = def?.params.find((x) => x.name === name);
-		const first = name === 'group_by' ? [] : [{ value: '', label: t('reports.any') }];
+		const first = name === 'group_by' ? [] : [any];
 		return [...first, ...(p?.choices ?? []).map((c) => ({ value: c.value, label: c.label }))];
 	}
 
@@ -236,6 +237,7 @@
 		<div class="report-head">
 			<Select
 				aria-label={t('reports.report')}
+				width="medium"
 				options={reportOptions}
 				value={def?.id}
 				onchange={(e) =>

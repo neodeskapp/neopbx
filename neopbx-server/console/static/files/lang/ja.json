@@ -3093,7 +3093,6 @@
     "zero_no_limit": "0は上限なしです。"
   },
   "reports": {
-    "any": "All",
     "catalogue_empty": "No reports are open to you.",
     "catalogue_failed": "The list of reports could not be loaded.",
     "catalogue_loading": "Loading the reports…",
@@ -3121,6 +3120,7 @@
     "export_csv_started": "The CSV file is being downloaded.",
     "export_pdf": "Export PDF",
     "export_pdf_started": "The PDF file is being downloaded.",
+    "filter_any": "{name}: all",
     "format": "File",
     "format_csv": "CSV",
     "format_csv_hint": "For a spreadsheet: numbers as numbers, times in seconds.",

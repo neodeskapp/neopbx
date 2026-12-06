@@ -1,0 +1,135 @@
+{
+	"success": true,
+	"data": {
+		"report": "queue_performance",
+		"name": "Queue performance",
+		"from": "2026-11-30",
+		"to": "2026-12-06",
+		"time_zone": "Europe/Berlin",
+		"note": "",
+		"columns": [
+			{
+				"key": "queue_id",
+				"label": "Queue",
+				"type": "text"
+			},
+			{
+				"key": "queue",
+				"label": "Queue",
+				"type": "text"
+			},
+			{
+				"key": "name",
+				"label": "Name",
+				"type": "text"
+			},
+			{
+				"key": "received",
+				"label": "Received",
+				"type": "count"
+			},
+			{
+				"key": "handled",
+				"label": "Handled",
+				"type": "count"
+			},
+			{
+				"key": "not_handled",
+				"label": "Not handled",
+				"type": "count"
+			},
+			{
+				"key": "handled_percent",
+				"label": "Handled %",
+				"type": "percent"
+			},
+			{
+				"key": "abandoned",
+				"label": "Abandoned",
+				"type": "count"
+			},
+			{
+				"key": "timed_out",
+				"label": "Timed out",
+				"type": "count"
+			},
+			{
+				"key": "turned_away",
+				"label": "Queue full",
+				"type": "count"
+			},
+			{
+				"key": "no_agents",
+				"label": "No agents",
+				"type": "count"
+			},
+			{
+				"key": "callbacks_booked",
+				"label": "Callbacks booked",
+				"type": "count"
+			}
+		],
+		"items": [
+			{
+				"abandoned": 12,
+				"callbacks_booked": 6,
+				"handled": 30,
+				"handled_percent": 62.5,
+				"name": "Support line",
+				"no_agents": 0,
+				"not_handled": 18,
+				"queue": "700",
+				"queue_id": "1",
+				"received": 48,
+				"timed_out": 0,
+				"turned_away": 0
+			},
+			{
+				"abandoned": 0,
+				"callbacks_booked": 0,
+				"handled": 0,
+				"handled_percent": null,
+				"name": "Sales",
+				"no_agents": 0,
+				"not_handled": 0,
+				"queue": "710",
+				"queue_id": "2",
+				"received": 0,
+				"timed_out": 0,
+				"turned_away": 0
+			},
+			{
+				"abandoned": 0,
+				"callbacks_booked": 0,
+				"handled": 0,
+				"handled_percent": null,
+				"name": "Billing questions",
+				"no_agents": 0,
+				"not_handled": 0,
+				"queue": "720",
+				"queue_id": "3",
+				"received": 0,
+				"timed_out": 0,
+				"turned_away": 0
+			}
+		],
+		"totals": {
+			"abandoned": 12,
+			"callbacks_booked": 6,
+			"handled": 30,
+			"handled_percent": 62.5,
+			"name": null,
+			"no_agents": 0,
+			"not_handled": 18,
+			"queue": null,
+			"queue_id": null,
+			"received": 48,
+			"timed_out": 0,
+			"turned_away": 0
+		},
+		"words": {},
+		"total": 3,
+		"limit": 100,
+		"offset": 0
+	}
+}
