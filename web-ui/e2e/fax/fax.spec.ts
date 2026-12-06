@@ -200,7 +200,8 @@ test.describe('fax as a user', () => {
 			'Ben Schulz'
 		]);
 		await page.getByRole('tab', { name: 'Boxes' }).click();
-		await expect(page.getByRole('row', { name: /Ben Schulz/ })).toBeVisible();
+		// The box's own row; the rows of the sent list start with "Select fax"
+		await expect(page.getByRole('row', { name: /^Ben Schulz/ })).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Add a box' })).toHaveCount(0);
 		await expectNoAxeViolations(page);
 	});
