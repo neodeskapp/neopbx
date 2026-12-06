@@ -180,7 +180,9 @@ names an id (order, invoice, IBAN, customer, ticket, ...) unless a phone word (T
 mobile, ...) stands there too. Links, form fields, code, editable text and hidden text keep their
 numbers; a page gets at most 500 links. The links are `tel:` links with a dotted line in the page's
 own colour; a click calls through the extension, and so does a click on a `tel:` link the page has
-itself. The server's own pages never get links.
+itself. Only a click the person makes calls: a click a page's script makes calls nothing, and
+neither does a link of the page that copies the extension's marking. The server's own pages never
+get links.
 
 Where links appear:
 

@@ -7,7 +7,7 @@
  */
 
 import { numberInSelection } from './detect.ts';
-import { Linkifier, MARK } from './linkify.ts';
+import { clickedNumber, Linkifier } from './linkify.ts';
 import { homePlan, PLANS } from './plans.ts';
 import { t } from './texts.ts';
 import { showToast } from './toast.ts';
@@ -30,12 +30,7 @@ async function start(): Promise<void> {
 	document.addEventListener(
 		'click',
 		(e) => {
-			if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-			const a = (e.target as Element | null)?.closest?.('a');
-			if (!a) return;
-			const href = a.getAttribute('href') ?? '';
-			const number =
-				a.getAttribute(MARK) ?? (/^tel:/i.test(href) ? numberInSelection(href, plan, PLANS) : null);
+			const number = clickedNumber(e, links, (href) => numberInSelection(href, plan, PLANS));
 			if (!number) return;
 			e.preventDefault();
 			call(number);
