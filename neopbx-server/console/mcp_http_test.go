@@ -60,7 +60,7 @@ func TestMCPOverHTTP(t *testing.T) {
 		agent.bearer = tok
 
 		tools := toolNames(t, mcpCall(agent, "", modern("tools/list", nil), nil).want(t, 200, "list"))
-		if !tools["server_health"] || !tools["webhooks_list"] || tools["webhooks_create"] || tools["extensions_delete"] {
+		if !tools["server_health"] || !tools["webhooks_list"] || tools["webhooks_update"] || tools["extensions_delete"] {
 			t.Errorf("default tools: %v", tools)
 		}
 		writes := toolNames(t, mcpCall(agent, "?writes=1&groups=webhooks", modern("tools/list", nil), nil).want(t, 200, "writes"))
