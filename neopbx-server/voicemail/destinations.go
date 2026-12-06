@@ -18,7 +18,7 @@ func init() {
 			return 0, calling.ErrDestinationInvalid
 		}
 		return dept, err
-	}})
+	}, Departments: calling.DepartmentsIn("voicemail_boxes")})
 	calling.RegisterDestinationKind(calling.DestinationKind{Name: KindMenu, Department: func(ctx context.Context, q store.Querier, id int64) (int64, error) {
 		var dept int64
 		err := q.QueryRow(ctx, `SELECT id FROM departments WHERE id = ?`, id).Scan(&dept)
@@ -26,7 +26,26 @@ func init() {
 			return 0, calling.ErrDestinationInvalid
 		}
 		return dept, err
-	}})
+	}, Departments: menuDepartments})
 	calling.RegisterDestinationColumns(calling.DestinationColumns{Table: "voicemail_boxes", KindColumn: "operator_kind", IDColumn: "operator_id",
-		OnRelease: calling.ReleaseClear})
+		OnRelease: calling.ReleaseClear, Department: "department_id"})
+}
+
+// menuDepartments lists the dial-in menus: one per department, by the
+// department's id (the reach rule of multi-company mode, #368).
+func menuDepartments(ctx context.Context, q store.Querier) (map[int64]int64, error) {
+	rows, err := q.Query(ctx, `SELECT id FROM departments`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64]int64{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out[id] = id
+	}
+	return out, rows.Err()
 }

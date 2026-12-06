@@ -47,9 +47,9 @@ func init() {
 	// forwards nowhere then (the status rule) or no longer exists (the
 	// exception).
 	calling.RegisterDestinationColumns(calling.DestinationColumns{Table: "status_forwards", KindColumn: "target_kind",
-		IDColumn: "target_id", OnRelease: calling.ReleaseDelete})
+		IDColumn: "target_id", OnRelease: calling.ReleaseDelete, Department: calling.ExtensionDepartment("status_forwards")})
 	calling.RegisterDestinationColumns(calling.DestinationColumns{Table: "forward_exceptions", KindColumn: "target_kind",
-		IDColumn: "target_id", OnRelease: calling.ReleaseDelete})
+		IDColumn: "target_id", OnRelease: calling.ReleaseDelete, Department: calling.ExtensionDepartment("forward_exceptions")})
 }
 
 // Refusals lists every refusal above, so a test can check each has its

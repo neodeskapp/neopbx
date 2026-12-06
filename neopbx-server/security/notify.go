@@ -3,6 +3,7 @@ package security
 import (
 	"context"
 	"net/mail"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -23,6 +24,9 @@ type Notice struct {
 	Username  string
 	At        time.Time
 	ExpiresAt time.Time
+	// seq numbers the notices in the order they were made, so a send
+	// drops exactly what it sent.
+	seq uint64
 }
 
 // SourceKeys are the language keys of the sources' names.
@@ -71,8 +75,11 @@ func (s *Service) SendNotices(ctx context.Context) error {
 	if err := notifier.Notify(ctx, set, pending); err != nil {
 		return err
 	}
+	// Drop what went out. New blocks may have come in during the send and
+	// pushed old ones out of the list; those that were not sent stay.
+	sent := pending[len(pending)-1].seq
 	s.mu.Lock()
-	s.notices = s.notices[min(len(pending), len(s.notices)):]
+	s.notices = slices.DeleteFunc(s.notices, func(n Notice) bool { return n.seq <= sent })
 	s.mu.Unlock()
 	return s.o.DB.SetConfig(ctx, keyNotifyLastAt, httpx.ISOTime(now))
 }

@@ -211,6 +211,7 @@ func TestDIDsAndRegistrationsKeepToTheDepartment(t *testing.T) {
 		head := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Anna"}).want(t, 201, "head").data()["id"].(string)
 		own := owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Sales desk", "department_id": sales}).
 			want(t, 201, "sales").data()["id"].(string)
+		owner.stepUp(ownerPassword) // adding a device hands out a SIP login (#372)
 		owner.do("POST", "/api/devices", map[string]any{"extension_id": head, "name": "Desk"}).want(t, 201, "head desk")
 		salesDesk := owner.do("POST", "/api/devices", map[string]any{"extension_id": own, "name": "Desk"}).want(t, 201, "sales desk").data()["id"].(string)
 		owner.do("POST", "/api/dids", map[string]any{"number": "+493023125001", "trunk_id": trunk,
@@ -235,6 +236,7 @@ func TestNewDeviceSaysWhereToRegister(t *testing.T) {
 		owner := s.setup()
 		ext := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Anna"}).want(t, 201, "extension").data()["id"].(string)
 		for transport, port := range map[string]float64{"udp": 5070, "tcp": 5070, "tls": 5071} {
+			owner.stepUp(ownerPassword) // adding a device hands out a SIP login (#372)
 			dev := owner.do("POST", "/api/devices", map[string]any{"extension_id": ext, "name": "Phone " + transport, "transport": transport}).
 				want(t, 201, transport).data()
 			if dev["sip_port"] != port || dev["sip_server"] == "" || strings.Contains(dev["sip_server"].(string), ":") {
@@ -253,6 +255,7 @@ func TestDeviceRegistrationsFollowTheEndpointEvents(t *testing.T) {
 	off := newServer(t, storetest.Migrated(t), nil)
 	o := off.setup()
 	ext := o.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Anna"}).want(t, 201, "extension").data()["id"].(string)
+	o.stepUp(ownerPassword) // adding a device hands out a SIP login (#372)
 	o.do("POST", "/api/devices", map[string]any{"extension_id": ext, "name": "Desk"}).want(t, 201, "device")
 	got := o.do("GET", "/api/devices/registrations", nil).want(t, 200, "off").data()
 	if got["asterisk"] != "off" || len(got["items"].([]any)) != 1 || got["items"].([]any)[0].(map[string]any)["state"] != "unknown" {
@@ -270,6 +273,7 @@ func TestDeviceRegistrationsFollowTheEndpointEvents(t *testing.T) {
 	s := newPBXServer(t, svc)
 	owner := s.setup()
 	ext = owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Anna"}).want(t, 201, "extension").data()["id"].(string)
+	owner.stepUp(ownerPassword) // adding a device hands out a SIP login (#372)
 	desk := owner.do("POST", "/api/devices", map[string]any{"extension_id": ext, "name": "Desk"}).want(t, 201, "desk").data()
 	app := owner.do("POST", "/api/devices", map[string]any{"extension_id": ext, "name": "App", "kind": "app"}).want(t, 201, "app").data()
 	other := owner.do("POST", "/api/extensions", map[string]any{"number": "202", "name": "Ben"}).want(t, 201, "other").data()["id"].(string)

@@ -41,7 +41,7 @@ type harness struct {
 	agentDev  map[string]*fake.Phone
 }
 
-func newHarness(t *testing.T) *harness {
+func newHarness(t *testing.T, change ...func(*engine.Config)) *harness {
 	t.Helper()
 	h := &harness{t: t, breaks: map[string]bool{}, agentDev: map[string]*fake.Phone{}}
 	h.clk = clock.NewManual(start)
@@ -64,7 +64,7 @@ func newHarness(t *testing.T) *harness {
 	})
 	h.dests = engine.NewDestinations(30 * time.Second)
 	h.m.Register(h.dests)
-	eng, err := engine.New(engine.Config{
+	cfg := engine.Config{
 		Asterisk:     h.ast,
 		Directory:    h.m.Directory(h.dir),
 		Journal:      h.journal,
@@ -76,7 +76,11 @@ func newHarness(t *testing.T) *harness {
 			h.ids++
 			return fmt.Sprintf("c%d", h.ids)
 		},
-	})
+	}
+	for _, fn := range change {
+		fn(&cfg)
+	}
+	eng, err := engine.New(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}

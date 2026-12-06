@@ -28,7 +28,7 @@ func init() {
 			return 0, calling.ErrDestinationInvalid
 		}
 		return dept, err
-	}})
+	}, Departments: calling.DepartmentsIn("fax_boxes")})
 	// The number space and the destination lists name a box by its name.
 	calling.RegisterNumberNames(NumberKind, "fax_boxes")
 }

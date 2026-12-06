@@ -17,16 +17,19 @@ func init() {
 	// with the tables of core calling, because they exist in every store
 	// whether or not the package is linked in.
 	RegisterDestinationColumns(DestinationColumns{Table: "ring_groups",
-		KindColumn: "no_answer_destination_kind", IDColumn: "no_answer_destination_id", OnRelease: ReleaseClear})
+		KindColumn: "no_answer_destination_kind", IDColumn: "no_answer_destination_id", OnRelease: ReleaseClear,
+		Department: "department_id"})
 	// A route point whose fallback goes ends the calls nobody routed
 	// (package routepoints).
 	RegisterDestinationColumns(DestinationColumns{Table: "route_points",
-		KindColumn: "fallback_destination_kind", IDColumn: "fallback_destination_id", OnRelease: ReleaseClear})
+		KindColumn: "fallback_destination_kind", IDColumn: "fallback_destination_id", OnRelease: ReleaseClear,
+		Department: "department_id"})
 	// The chat's SMS numbers and the external conversations that wait for
 	// a destination (package chat): a destination that goes clears them,
 	// and their messages reach the chat's supervisors only.
 	for _, table := range []string{"chat_sms_numbers", "chat_conversations"} {
-		RegisterDestinationColumns(DestinationColumns{Table: table, KindColumn: "destination_kind", IDColumn: "destination_id", OnRelease: ReleaseClear})
+		RegisterDestinationColumns(DestinationColumns{Table: table, KindColumn: "destination_kind", IDColumn: "destination_id",
+			OnRelease: ReleaseClear, Department: "department_id"})
 	}
 }
 

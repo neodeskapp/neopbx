@@ -282,18 +282,21 @@ func scanSub(sc interface{ Scan(...any) error }) (Subscription, error) {
 	return sub, nil
 }
 
-// Save stores a checked subscription for an account. An endpoint that is
-// known already moves to the account with its new keys (a browser that
-// another person signs in to). Beyond MaxSubscriptions the oldest go.
-func (s *Service) Save(ctx context.Context, tx *store.Tx, accountID int64, sub Subscription) (Subscription, bool, error) {
+// Save stores a checked subscription for an account and the session that
+// made it; the subscription goes with that session (a sign-out, the end
+// of the session), so a browser never shows the calls of someone who left
+// it (#464). An endpoint that is known already moves to the account and
+// session with its new keys (a browser that another person signs in to).
+// Beyond MaxSubscriptions the oldest go.
+func (s *Service) Save(ctx context.Context, tx *store.Tx, accountID, sessionID int64, sub Subscription) (Subscription, bool, error) {
 	now := s.o.Now()
 	var id int64
 	err := tx.QueryRow(ctx, `SELECT id FROM push_subscriptions WHERE endpoint = ?`, sub.Endpoint).Scan(&id)
 	created := false
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
-		id, err = tx.Insert(ctx, `INSERT INTO push_subscriptions (account_id, endpoint, p256dh, auth, label, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
-			accountID, sub.Endpoint, b64.EncodeToString(sub.p256dh), b64.EncodeToString(sub.auth), sub.Label, store.TimeValue(now))
+		id, err = tx.Insert(ctx, `INSERT INTO push_subscriptions (account_id, session_id, endpoint, p256dh, auth, label, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+			accountID, sessionID, sub.Endpoint, b64.EncodeToString(sub.p256dh), b64.EncodeToString(sub.auth), sub.Label, store.TimeValue(now))
 		if err != nil {
 			return sub, false, err
 		}
@@ -301,8 +304,8 @@ func (s *Service) Save(ctx context.Context, tx *store.Tx, accountID int64, sub S
 	case err != nil:
 		return sub, false, err
 	default:
-		if _, err := tx.Exec(ctx, `UPDATE push_subscriptions SET account_id = ?, p256dh = ?, auth = ?, label = ?, last_error = '' WHERE id = ?`,
-			accountID, b64.EncodeToString(sub.p256dh), b64.EncodeToString(sub.auth), sub.Label, id); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE push_subscriptions SET account_id = ?, session_id = ?, p256dh = ?, auth = ?, label = ?, last_error = '' WHERE id = ?`,
+			accountID, sessionID, b64.EncodeToString(sub.p256dh), b64.EncodeToString(sub.auth), sub.Label, id); err != nil {
 			return sub, false, err
 		}
 	}
@@ -401,8 +404,12 @@ func (s *Service) SendTo(ctx context.Context, accounts []int64, m Message) (sent
 	for i, a := range accounts {
 		args[i] = a
 	}
+	// Only subscriptions whose session has not ended: a session past its
+	// end stays in the table until the housekeeping removes it.
+	args = append(args, store.TimeValue(s.o.Now()))
 	rows, err := s.o.DB.Query(ctx, `SELECT `+subColumns+` FROM push_subscriptions WHERE account_id IN (`+
-		strings.TrimSuffix(strings.Repeat("?,", len(args)), ",")+`) ORDER BY id`, args...)
+		strings.TrimSuffix(strings.Repeat("?,", len(accounts)), ",")+`) AND EXISTS (SELECT 1 FROM sessions se
+		WHERE se.id = push_subscriptions.session_id AND se.expires_at > ?) ORDER BY id`, args...)
 	if err != nil {
 		return 0, 0, err
 	}

@@ -198,8 +198,9 @@ func TestApplyReloadsOnlyWhatChanged(t *testing.T) {
 			[]string{FileMusicOnHold}, []string{"res_musiconhold.so"}, false},
 		{"the HTTP port", func(c *Config) { c.System.HTTP.Port = 8089 },
 			[]string{FileHTTP}, []string{"http"}, false},
+		// The devices' From carries the external address too (#277).
 		{"the NAT address", func(c *Config) { c.System.ExternalAddress = "203.0.113.11" },
-			[]string{FilePJSIPTransport}, []string{}, true},
+			[]string{FilePJSIPDevices, FilePJSIPTransport}, []string{"res_pjsip.so"}, true},
 		{"a module", func(c *Config) { c.Modules = append(c.Modules, "codec_gsm") },
 			[]string{FileModules}, []string{}, true},
 		{"a device and the dialplan", func(c *Config) {

@@ -10471,7 +10471,7 @@
         "operationId": "createPhone",
         "tags": ["phones"],
         "summary": "Add a desk phone",
-        "description": "Assigns a MAC address and a model to a device, with keys and settings, makes the phone's admin password and opens its provisioning window. 400 `mac_invalid`, `model_unknown`, `device_not_found` (also for a device the permission does not reach) or `phone_invalid` (a key or setting the model cannot carry; the text names the field); 409 `mac_taken` or `device_taken`.",
+        "description": "Assigns a MAC address and a model to a device, with keys and settings, makes the phone's admin password and opens its provisioning window. 400 `mac_invalid`, `model_unknown`, `device_not_found` (also for a device the permission does not reach), `device_kind` (a web caller or app device; a phone needs a desk phone, adapter or SIP device), `device_choice` (both device_id and new_device) or `phone_invalid` (a key or setting the model cannot carry; the text names the field); 409 `mac_taken` or `device_taken`. A phone with a device (device_id or new_device) needs a step-up from a browser session (403 `step_up_required`), because its open window hands out the SIP password; an API token with the permission does not (decision P26, #579).",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -10493,6 +10493,16 @@
                   "device_id": {
                     "type": "string",
                     "description": "The device whose SIP identity the phone uses; empty for none (system roles only)."
+                  },
+                  "new_device": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["extension_id"],
+                    "description": "Makes a desk phone device on this extension for the phone, in place of device_id, in the same request; a refused phone leaves no device behind. Its SIP password goes to the phone only, so no step-up is asked.",
+                    "properties": {
+                      "extension_id": { "type": "string" },
+                      "name": { "type": "string", "description": "The device's name; empty takes the model's name." }
+                    }
                   },
                   "keys": {
                     "type": "array",
@@ -10579,7 +10589,7 @@
         "operationId": "updatePhone",
         "tags": ["phones"],
         "summary": "Change a desk phone",
-        "description": "Members left out keep their value. Moving the phone to another device gives it a new URL. The errors of POST /api/phones, and 404 `phone_not_found`.",
+        "description": "Members left out keep their value. Moving the phone to another device gives it a new URL and needs a step-up from a browser session (403 `step_up_required`, #579). The errors of POST /api/phones, and 404 `phone_not_found`.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -10831,7 +10841,7 @@
         "operationId": "openPhoneWindow",
         "tags": ["phones"],
         "summary": "Open the phone's provisioning window",
-        "description": "For the window time of the settings the phone gets its files from any address, and the addresses it uses are remembered.",
+        "description": "For the window time of the settings the phone gets its files from any address, and the addresses it uses are remembered. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (#579).",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -12378,7 +12388,7 @@
         "operationId": "createDevice",
         "tags": ["extensions"],
         "summary": "Add a device",
-        "description": "The server makes the SIP password (40 hex digits) and answers it this once.",
+        "description": "The server makes the SIP password (40 hex digits) and answers it this once. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26).",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -12592,7 +12602,7 @@
         "operationId": "regenerateDevicePassword",
         "tags": ["extensions"],
         "summary": "Make a new SIP password",
-        "description": "The old one stops working when Asterisk's configuration is applied, within seconds.",
+        "description": "The old one stops working when Asterisk's configuration is applied, within seconds. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26).",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -18443,7 +18453,7 @@
           "statuses"
         ],
         "summary": "Change a dial code",
-        "description": "Codes: feature_code_invalid (the form, or a code that starts another one), feature_code_taken.",
+        "description": "Codes: feature_code_invalid (the form, or a code that starts another one), feature_code_taken. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26).",
         "x-permission": "server.config",
         "security": [
           {
@@ -18586,7 +18596,7 @@
           "statuses"
         ],
         "summary": "Change the server's names of the custom statuses",
-        "description": "Up to 40 characters each; empty for the default words.",
+        "description": "Up to 40 characters each; empty for the default words. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26).",
         "x-permission": "server.config",
         "security": [
           {
@@ -27662,7 +27672,7 @@
           "webcaller"
         ],
         "summary": "Send a test notification to your browsers",
-        "description": "A push of the type test to each of your subscriptions. A subscription the push service no longer knows is deleted; another failure is kept in its last_error. 409 `push_off`.",
+        "description": "A push of the type test to each of your subscriptions. A subscription the push service no longer knows is deleted; another failure is kept in its last_error. 409 `push_off`. At most 3 a minute per person: 429 `push_test_rate_limited` with Retry-After.",
         "security": [
           {
             "session": []
@@ -46814,7 +46824,7 @@
             "description": "Whether the registration holds; null for a trunk that does not register or while Asterisk cannot be asked."
           },
           "registration": { "type": "string", "description": "The registration's state as Asterisk names it." },
-          "reachable": { "type": ["boolean", "null"], "description": "Whether Asterisk reaches the provider." },
+          "reachable": { "type": ["boolean", "null"], "description": "Whether Asterisk reaches the provider; null when nothing measures it, as for a trunk Asterisk does not qualify with OPTIONS (its contact shows NonQual)." },
           "calls_up": { "type": "integer" },
           "last_error": {
             "type": "string",
