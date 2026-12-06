@@ -361,10 +361,14 @@ func (s *Service) Delete(ctx context.Context, tx *store.Tx, id int64) error {
 // a message names no caller.
 type Message struct {
 	// Type is "call" (a call rings), "missed" (it stopped ringing and
-	// nobody took it) or "test".
+	// nobody took it), "chat" (a conversation has a new message; package
+	// chat) or "test".
 	Type   string `json:"type"`
 	CallID string `json:"call_id,omitempty"`
-	At     string `json:"at"`
+	// ConversationID is the chat conversation of a "chat" message. Such a
+	// message names no sender and no text.
+	ConversationID string `json:"conversation_id,omitempty"`
+	At             string `json:"at"`
 	// FromName and FromNumber are set only with SettingShowCaller on.
 	FromName   string `json:"from_name,omitempty"`
 	FromNumber string `json:"from_number,omitempty"`
@@ -466,6 +470,9 @@ func (s *Service) send(ctx context.Context, keys *Keys, sub Subscription, payloa
 		// A newer message about the same call replaces one still waiting
 		// at the push service.
 		req.Header.Set("Topic", topic(m.CallID))
+	} else if m.ConversationID != "" {
+		// One waiting message per conversation is enough.
+		req.Header.Set("Topic", topic("chat"+m.ConversationID))
 	}
 	req.Header.Set("Authorization", auth)
 	resp, err := s.o.Client.Do(req)

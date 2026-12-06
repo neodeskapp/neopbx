@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/live-chat/delete.json
  "id": "live-chat/delete",
  "request": {
   "method": "DELETE",
   "path": "/api/live-chat/widgets/{second}"
+========
+ "id": "chat/sms",
+ "request": {
+  "method": "GET",
+  "path": "/api/chat/sms"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/chat/sms.json
  },
  "answers": [
   {
@@ -26,6 +33,10 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.webhook_path",
+    "data.webhook_url"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -57,6 +68,10 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.webhook_path",
+    "data.webhook_url"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -88,12 +103,32 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.webhook_path",
+    "data.webhook_url"
+   ],
    "body": {
     "kind": "json",
     "json": {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/live-chat/delete.json
      "code": "widget_not_found",
      "error": "This chat widget does not exist or is switched off.",
      "success": false
+========
+     "data": {
+      "api_key_set": false,
+      "can_edit": false,
+      "provider": "test",
+      "providers": [
+       "seven",
+       "test"
+      ],
+      "signing_key_set": false,
+      "webhook_path": "<volatile>",
+      "webhook_url": "<volatile>"
+     },
+     "success": true
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/chat/sms.json
     }
    }
   },
@@ -119,9 +154,28 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.webhook_path",
+    "data.webhook_url"
+   ],
    "body": {
     "kind": "json",
     "json": {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/live-chat/delete.json
+========
+     "data": {
+      "api_key_set": false,
+      "can_edit": true,
+      "provider": "test",
+      "providers": [
+       "seven",
+       "test"
+      ],
+      "signing_key_set": false,
+      "webhook_path": "<volatile>",
+      "webhook_url": "<volatile>"
+     },
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/chat/sms.json
      "success": true
     }
    }

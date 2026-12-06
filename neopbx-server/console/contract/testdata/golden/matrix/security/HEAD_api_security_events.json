@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/security/HEAD_api_security_events.json
  "id": "HEAD /api/security/events",
  "request": {
   "method": "HEAD",
   "path": "/api/security/events"
+========
+ "id": "HEAD /api/security/settings",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/security/settings"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/security/HEAD_api_security_settings.json
  },
  "answers": [
   {

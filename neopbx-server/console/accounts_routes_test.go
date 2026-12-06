@@ -63,6 +63,9 @@ var publicRoutes = map[string]bool{
 	"POST /widget/v1/w/{key}/transcript": true,
 	"POST /widget/v1/w/{key}/offline":    true,
 	"POST /widget/v1/w/{key}/call":       true,
+	// SMS providers prove themselves with the token in the address and
+	// their signature (docs/chat.md)
+	"POST /api/chat/sms/webhook/{token}": true,
 	// The meeting page knows a participant by its key, guests have no
 	// account (docs/meetings.md)
 	"GET /api/meet/{link}":                             true,

@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/extensions",
+ "id": "chat/sms-numbers",
  "request": {
-  "method": "HEAD",
-  "path": "/api/extensions"
+  "method": "GET",
+  "path": "/api/chat/sms/numbers"
  },
  "answers": [
   {
@@ -27,15 +27,19 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "user",
-    "receptionist"
+    "user"
    ],
-   "status": 403,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -53,7 +57,82 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "created_at": "<time>",
+        "department_id": "{file}",
+        "destination": {
+         "id": "{file}",
+         "kind": "ring_group"
+        },
+        "destination_name": "600 Support line",
+        "did_id": "<id>",
+        "did_name": "Support hotline",
+        "enabled": true,
+        "id": "{file}",
+        "number": "+493023125005",
+        "updated_at": "<time>"
+       }
+      ],
+      "limit": 100,
+      "offset": 0,
+      "total": 1
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "receptionist"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "created_at": "<time>",
+        "department_id": "{number}",
+        "destination": {
+         "id": "{number}",
+         "kind": "ring_group"
+        },
+        "destination_name": "600 Support line",
+        "did_id": "{conversation}",
+        "did_name": "Support hotline",
+        "enabled": true,
+        "id": "{number}",
+        "number": "+493023125005",
+        "updated_at": "<time>"
+       }
+      ],
+      "limit": 100,
+      "offset": 0,
+      "total": 1
+     },
+     "success": true
+    }
    }
   },
   {
@@ -78,7 +157,16 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [],
+      "limit": 100,
+      "offset": 0,
+      "total": 0
+     },
+     "success": true
+    }
    }
   },
   {
@@ -90,7 +178,6 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
-    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -102,12 +189,36 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "created_at": "<time>",
+        "department_id": "{number}",
+        "destination": {
+         "id": "{number}",
+         "kind": "ring_group"
+        },
+        "destination_name": "600 Support line",
+        "did_id": "<id>",
+        "did_name": "Support hotline",
+        "enabled": true,
+        "id": "{number}",
+        "number": "+493023125005",
+        "updated_at": "<time>"
+       }
+      ],
+      "limit": 100,
+      "offset": 0,
+      "total": 1
+     },
+     "success": true
+    }
    }
   }
  ]

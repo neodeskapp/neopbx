@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/prompts/HEAD_api_prompts_packs.json
  "id": "HEAD /api/prompts/packs",
  "request": {
   "method": "HEAD",
   "path": "/api/prompts/packs"
+========
+ "id": "HEAD /api/hotdesk/settings",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/hotdesk/settings"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/hotdesk/HEAD_api_hotdesk_settings.json
  },
  "answers": [
   {

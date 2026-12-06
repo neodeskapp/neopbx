@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/roles/HEAD_api_roles__key_panel-access.json
  "id": "HEAD /api/roles/{key}/panel-access",
  "request": {
   "method": "HEAD",
   "path": "/api/roles/999999999/panel-access"
+========
+ "id": "HEAD /api/route-points/{id}/calls",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/route-points/999999999/calls"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/call_control/HEAD_api_route-points__id_calls.json
  },
  "answers": [
   {

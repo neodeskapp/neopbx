@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/mail/HEAD_api_settings_mail_outbox.json
  "id": "HEAD /api/settings/mail/outbox",
  "request": {
   "method": "HEAD",
   "path": "/api/settings/mail/outbox"
+========
+ "id": "HEAD /api/webhooks/{id}",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/webhooks/999999999"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/webhooks/HEAD_api_webhooks__id.json
  },
  "answers": [
   {
@@ -63,7 +70,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",

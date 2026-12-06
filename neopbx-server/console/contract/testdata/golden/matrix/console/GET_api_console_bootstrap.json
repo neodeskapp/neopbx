@@ -303,7 +303,7 @@
          "section": "conferences"
         },
         {
-         "prefix": "/live-chat",
+         "prefix": "/chat/settings",
          "section": "chat"
         },
         {
@@ -1165,7 +1165,7 @@
          "section": "conferences"
         },
         {
-         "prefix": "/live-chat",
+         "prefix": "/chat/settings",
          "section": "chat"
         },
         {
@@ -2147,7 +2147,7 @@
          "section": "conferences"
         },
         {
-         "prefix": "/live-chat",
+         "prefix": "/chat/settings",
          "section": "chat"
         },
         {
@@ -2792,12 +2792,12 @@
           "bottom": false,
           "core": false,
           "external": false,
-          "group": "",
-          "href": "/live-chat",
+          "group": "Records",
+          "href": "/chat/settings",
           "icon": "forum",
           "keywords": "",
-          "page": "live-chat",
-          "text": "Live chat"
+          "page": "chat-settings",
+          "text": "Chat settings"
          },
          {
           "bottom": false,
@@ -3354,7 +3354,7 @@
          "section": "conferences"
         },
         {
-         "prefix": "/live-chat",
+         "prefix": "/chat/settings",
          "section": "chat"
         },
         {
@@ -4010,12 +4010,12 @@
           "bottom": false,
           "core": false,
           "external": false,
-          "group": "",
-          "href": "/live-chat",
+          "group": "Records",
+          "href": "/chat/settings",
           "icon": "forum",
           "keywords": "",
-          "page": "live-chat",
-          "text": "Live chat"
+          "page": "chat-settings",
+          "text": "Chat settings"
          },
          {
           "bottom": false,
@@ -4604,7 +4604,7 @@
          "section": "conferences"
         },
         {
-         "prefix": "/live-chat",
+         "prefix": "/chat/settings",
          "section": "chat"
         },
         {
@@ -5260,12 +5260,12 @@
           "bottom": false,
           "core": false,
           "external": false,
-          "group": "",
-          "href": "/live-chat",
+          "group": "Records",
+          "href": "/chat/settings",
           "icon": "forum",
           "keywords": "",
-          "page": "live-chat",
-          "text": "Live chat"
+          "page": "chat-settings",
+          "text": "Chat settings"
          },
          {
           "bottom": false,
@@ -6234,12 +6234,12 @@
           "bottom": false,
           "core": false,
           "external": false,
-          "group": "",
-          "href": "/live-chat",
+          "group": "Records",
+          "href": "/chat/settings",
           "icon": "forum",
           "keywords": "",
-          "page": "live-chat",
-          "text": "Live chat"
+          "page": "chat-settings",
+          "text": "Chat settings"
          },
          {
           "bottom": false,

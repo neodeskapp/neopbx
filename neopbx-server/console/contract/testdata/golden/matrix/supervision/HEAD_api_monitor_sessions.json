@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/supervision/HEAD_api_monitor_sessions.json
  "id": "HEAD /api/monitor/sessions",
  "request": {
   "method": "HEAD",
   "path": "/api/monitor/sessions"
+========
+ "id": "HEAD /api/me/passkeys",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/me/passkeys"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/me/HEAD_api_me_passkeys.json
  },
  "answers": [
   {

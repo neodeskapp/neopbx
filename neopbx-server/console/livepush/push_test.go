@@ -22,6 +22,7 @@ func callIn(id string, dept int64, exts ...string) *live.Message {
 
 func TestSeesByPermissionDepartmentOrOwnExtension(t *testing.T) {
 	g := grants(t)
+	g.AccountID = 42
 	cases := []struct {
 		name string
 		a    live.Audience
@@ -37,6 +38,10 @@ func TestSeesByPermissionDepartmentOrOwnExtension(t *testing.T) {
 		{"none of the departments", live.Audience{Permission: "call.view", Department: 7, Departments: []int64{8, 9}}, "", false},
 		{"one of the departments, not held", live.Audience{Permission: "trunk.view", Departments: []int64{7}}, "", false},
 		{"everyone", live.Audience{}, "", true},
+		{"one of the accounts", live.Audience{Accounts: []int64{3, 42}}, "", true},
+		{"none of the accounts", live.Audience{Accounts: []int64{3, 4}}, "", false},
+		{"not one of the accounts, but the permission", live.Audience{Permission: "call.view", Department: 7, Accounts: []int64{3}}, "", true},
+		{"one of the accounts, without the permission", live.Audience{Permission: "chat.edit", Department: 7, Accounts: []int64{42}}, "", true},
 	}
 	for _, c := range cases {
 		if got := Sees(c.a, g, c.ext); got != c.want {
@@ -133,5 +138,19 @@ func TestAChangedPermissionChangesWhatTheSocketGets(t *testing.T) {
 	s.Flush()
 	if len(out.frames) != 1 || s.Clients() != 0 {
 		t.Errorf("a closed socket still gets messages: %v", out.frames)
+	}
+}
+
+func TestConnectedNamesTheAccountsWithASocket(t *testing.T) {
+	s := New(Options{})
+	c, _ := newClient(t, "")
+	c.grants.AccountID = 42
+	s.add(c)
+	if !s.Connected(42) || s.Connected(43) {
+		t.Errorf("connected: 42 %v, 43 %v", s.Connected(42), s.Connected(43))
+	}
+	s.remove(c)
+	if s.Connected(42) {
+		t.Error("an account whose socket closed is still connected")
 	}
 }

@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/webcaller/HEAD_api_webcaller_push_subscriptions.json
  "id": "HEAD /api/webcaller/push/subscriptions",
  "request": {
   "method": "HEAD",
   "path": "/api/webcaller/push/subscriptions"
+========
+ "id": "HEAD /api/voicemail/messages/{id}/audio",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/voicemail/messages/999999999/audio"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/voicemail/HEAD_api_voicemail_messages__id_audio.json
  },
  "answers": [
   {
@@ -39,7 +46,11 @@
     "system_admin",
     "owner"
    ],
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/webcaller/HEAD_api_webcaller_push_subscriptions.json
    "status": 200,
+========
+   "status": 404,
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/voicemail/HEAD_api_voicemail_messages__id_audio.json
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",

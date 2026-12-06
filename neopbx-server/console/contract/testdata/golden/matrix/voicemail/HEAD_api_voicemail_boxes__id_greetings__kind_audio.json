@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/voicemail/HEAD_api_voicemail_boxes__id_greetings__kind_audio.json
  "id": "HEAD /api/voicemail/boxes/{id}/greetings/{kind}/audio",
  "request": {
   "method": "HEAD",
   "path": "/api/voicemail/boxes/999999999/greetings/999999999/audio"
+========
+ "id": "chat/delete",
+ "request": {
+  "method": "DELETE",
+  "path": "/api/chat/conversations/{conversation}"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/chat/delete.json
  },
  "answers": [
   {
@@ -27,7 +34,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -57,7 +69,13 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "deleted": true
+     },
+     "success": true
+    }
    }
   }
  ]
