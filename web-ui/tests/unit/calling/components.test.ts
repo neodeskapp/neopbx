@@ -80,16 +80,16 @@ describe('DestinationPicker', () => {
 	});
 
 	test('a kind the console has no word for still shows, with its own word', async () => {
-		const queue = { kind: 'queue', id: '9', number: '600', name: 'Hotline', department_id: '1' };
+		const queue = { kind: 'voicemail_box', id: '9', number: '600', name: 'Hotline', department_id: '1' };
 		serve(
 			at('GET', '/api/destinations', () => ({
 				...destinations,
 				data: { ...destinations.data, items: [queue] }
 			}))
 		);
-		render(DestinationPicker, { value: { kind: 'queue', id: '9' } });
-		expect(await screen.findByRole('option', { name: 'queue 600, Hotline' })).toBeInTheDocument();
-		expect(screen.getByRole('combobox')).toHaveValue('queue:9');
+		render(DestinationPicker, { value: { kind: 'voicemail_box', id: '9' } });
+		expect(await screen.findByRole('option', { name: 'voicemail_box 600, Hotline' })).toBeInTheDocument();
+		expect(screen.getByRole('combobox')).toHaveValue('voicemail_box:9');
 	});
 });
 

@@ -64,6 +64,8 @@ export default defineConfig({
 				}
 			},
 			version: { pollInterval: 0 },
+			// The web caller registers its service worker itself (lib/webcaller/install.svelte.ts)
+			serviceWorker: { register: false },
 			compilerOptions: { runes: true }
 		})
 	],

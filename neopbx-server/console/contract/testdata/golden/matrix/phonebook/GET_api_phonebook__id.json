@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/presence/{extension_id}",
+ "id": "GET /api/phonebook/{id}",
  "request": {
-  "method": "HEAD",
-  "path": "/api/presence/999999999"
+  "method": "GET",
+  "path": "/api/phonebook/999999999"
  },
  "answers": [
   {
@@ -27,7 +27,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -57,7 +62,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "phonebook_entry_not_found",
+     "error": "This phonebook entry does not exist.",
+     "success": false
+    }
    }
   }
  ]

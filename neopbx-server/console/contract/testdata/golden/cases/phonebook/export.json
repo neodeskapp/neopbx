@@ -1,0 +1,129 @@
+{
+ "id": "phonebook/export",
+ "request": {
+  "method": "GET",
+  "path": "/api/phonebook/export?format=vcard"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-disposition": "attachment; filename=\"phonebook-personal-2026-12-06.vcf\"",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "text/vcard; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "bytes",
+    "type": "text/vcard",
+    "length": 335,
+    "sha256": "13f6c0ee4298eb585da6e297f12346d89d9ec47ba88de1e9b91154dd4691fa51",
+    "head": "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Kessler;Mara;;;\r\nFN:Mara Kessler\r\nTEL;TYPE=CELL,VOICE:+493023125795\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:3.0\r\nN:Vogt;Lena;;;\r\nFN:Lena Vogt\r\nTEL;TYPE=CELL,VOICE:+493023125511\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:3.0\r\nN:;;;;\r\nFN:Fernhill Supplies\r\nORG:Fernhill Supplies\r\nTEL;TYPE=WO"
+   }
+  },
+  {
+   "roles": [
+    "receptionist",
+    "group_admin",
+    "manager",
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-disposition": "attachment; filename=\"phonebook-personal-2026-12-06.vcf\"",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "text/vcard; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "bytes",
+    "type": "text/vcard",
+    "length": 227,
+    "sha256": "8c9c6eff60d3484a346f2b2698c51e079648ce02fe66f56172fe9ccde2b5ee96",
+    "head": "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Vogt;Lena;;;\r\nFN:Lena Vogt\r\nTEL;TYPE=CELL,VOICE:+493023125511\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:3.0\r\nN:;;;;\r\nFN:Fernhill Supplies\r\nORG:Fernhill Supplies\r\nTEL;TYPE=WORK,VOICE:+493023125210\r\nEND:VCARD\r\n"
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-disposition": "attachment; filename=\"phonebook-personal-2026-12-06.vcf\"",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "text/vcard; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "bytes",
+    "type": "text/vcard",
+    "length": 507,
+    "sha256": "af75c86ca6a11b190202dd441527d05c3778e2f1e3f4b2337a0a63fb17829a04",
+    "head": "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Fernhill;Paula;;;\r\nFN:Paula Fernhill\r\nTEL;TYPE=CELL,VOICE:+493023125780\r\nTEL;TYPE=HOME,VOICE:+493023125281\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:3.0\r\nN:Lindner;Theo;;;\r\nFN:Theo Lindner\r\nORG:Steuerbüro Lindner\r\nTEL;TYPE=WORK,VOICE:+493023125290\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION"
+   }
+  }
+ ]
+}
