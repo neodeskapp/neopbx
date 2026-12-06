@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/statuses/HEAD_api_feature-codes.json
- "id": "HEAD /api/feature-codes",
+ "id": "HEAD /api/extensions/{id}/status",
  "request": {
   "method": "HEAD",
-  "path": "/api/feature-codes"
-========
- "id": "HEAD /api/devices/{id}/keys/targets",
- "request": {
-  "method": "HEAD",
-  "path": "/api/devices/999999999/keys/targets"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/presence/HEAD_api_devices__id_keys_targets.json
+  "path": "/api/extensions/999999999/status"
  },
  "answers": [
   {

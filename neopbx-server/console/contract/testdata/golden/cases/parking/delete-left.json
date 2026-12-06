@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/parking/delete-left.json
  "id": "parking/delete-left",
  "request": {
   "method": "DELETE",
   "path": "/api/park-slots/{made}",
-========
- "id": "callingpages/trunk-left",
- "request": {
-  "method": "DELETE",
-  "path": "/api/trunks/{trunk}",
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/callingpages/trunk-left.json
   "notes": [
    "sent as owner in every role's turn"
   ]
@@ -45,13 +38,9 @@
    "body": {
     "kind": "json",
     "json": {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/parking/delete-left.json
      "code": "park_slot_not_found",
      "error": "This parking slot does not exist.",
      "success": false
-========
-     "success": true
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/callingpages/trunk-left.json
     }
    }
   }
