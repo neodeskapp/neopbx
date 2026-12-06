@@ -228,12 +228,12 @@ type Field struct {
 
 // The kinds of fields.
 const (
-	FieldPrompts     = "prompts"     // a list of Items
-	FieldBool        = "boolean"     // true or false
-	FieldInteger     = "integer"     // a whole number between Min and Max
-	FieldText        = "text"        // plain text
-	FieldExpression  = "expression"  // one expression of the language
-	FieldTemplate    = "template"    // text with {{expressions}}
+	FieldPrompts     = "prompts"    // a list of Items
+	FieldBool        = "boolean"    // true or false
+	FieldInteger     = "integer"    // a whole number between Min and Max
+	FieldText        = "text"       // plain text
+	FieldExpression  = "expression" // one expression of the language
+	FieldTemplate    = "template"   // text with {{expressions}}
 	FieldSecretTpl   = "secret_template"
 	FieldVariable    = "variable"    // the name of one of the flow's variables
 	FieldChoice      = "choice"      // one of Options

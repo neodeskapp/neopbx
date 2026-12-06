@@ -560,4 +560,3 @@ func sortedTargets(m map[string]string) []string {
 	slices.Sort(out)
 	return out
 }
-

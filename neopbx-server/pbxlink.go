@@ -11,6 +11,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/ari"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/simulated"
+	"github.com/neodeskapp/neopbx/neopbx-server/callflows"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
@@ -39,7 +40,7 @@ import (
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
 	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, pres *presence.Service, registry *jobs.Registry,
-	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub, push *webpush.Notifier) (*pbx.Service, error) {
+	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub, push *webpush.Notifier, flows *callflows.Runtime) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -116,6 +117,11 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		Extensions:      calls.Directory().Extensions,
 		DefaultLanguage: menus.DepartmentLanguage,
 	})
+	// Call flows are a destination kind of their own (docs/call-flows.md).
+	if flows != nil {
+		flows.DefaultLanguage = menus.DepartmentLanguage
+		dests.Register(callflows.Kind, flows)
+	}
 	dests.Register(schedules.KindOverride, &schedules.OverrideResolver{DB: db, Store: calls.Schedules(), Changed: calls.Changed})
 	// Queues add their destination kinds and numbers, and run inside the
 	// engine.

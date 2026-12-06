@@ -66,7 +66,7 @@ func Schemas(ref func(name string) string) map[string]any {
 			"recording": str("An expression that names a recording a record component made."),
 		})
 	out["CallFlowBranch"] = object("A branch of a condition.", map[string]any{
-		"id": map[string]any{"type": "string", "pattern": `^[a-z][a-z0-9_]{0,29}$`, "description": "The branch's port."},
+		"id":    map[string]any{"type": "string", "pattern": `^[a-z][a-z0-9_]{0,29}$`, "description": "The branch's port."},
 		"label": str("What the designer shows."),
 		"when":  str("An expression that is true or false."),
 	}, "id", "when")
@@ -182,7 +182,7 @@ func DocumentSchema() map[string]any {
 	defs := Schemas(func(name string) string { return "#/$defs/" + name })
 	defs["Destination"] = map[string]any{"type": "object", "additionalProperties": false, "required": []string{"kind", "id"},
 		"description": "Where a call goes: a kind and the id of a record of that kind.",
-		"properties": map[string]any{"kind": map[string]any{"type": "string"}, "id": map[string]any{"type": "string"}}}
+		"properties":  map[string]any{"kind": map[string]any{"type": "string"}, "id": map[string]any{"type": "string"}}}
 	doc := defs["CallFlowDocument"].(map[string]any)
 	out := map[string]any{"$schema": "https://json-schema.org/draft/2020-12/schema", "$id": SchemaID,
 		"title": "NeoPBX call flow", "$defs": defs}

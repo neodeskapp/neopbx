@@ -101,7 +101,7 @@ const (
 	MaxNodes     = 300
 	MaxVariables = 100
 	// MaxDocumentBytes is the largest document the server takes.
-	MaxDocumentBytes = 1 << 20
+	MaxDocumentBytes = 512 << 10
 	// MaxQuickSteps is how many components a call may pass through one
 	// after the other without waiting for the caller, a playback, a timer
 	// or a request. More means a loop that would hold the engine.
@@ -261,8 +261,11 @@ var (
 	ErrScriptInvalid    = &Problem{http.StatusBadRequest, "call_flow_test_script_invalid"}
 	ErrSettingsInvalid  = &Problem{http.StatusBadRequest, "call_flow_settings_invalid"}
 	ErrNotPublished     = &Problem{http.StatusConflict, "call_flow_not_published"}
+	ErrTemplateNotFound = &Problem{http.StatusBadRequest, "call_flow_template_not_found"}
+	ErrNoteInvalid      = &Problem{http.StatusBadRequest, "call_flow_note_invalid"}
 )
 
 // Refusals lists every refusal, so a test can check each has its text.
 var Refusals = []*Problem{ErrNotFound, ErrVersionNotFound, ErrDocumentInvalid, ErrDocumentTooLarge, ErrNotPublishable,
-	ErrSecretInvalid, ErrSecretNotFound, ErrTooManySecrets, ErrScriptInvalid, ErrSettingsInvalid, ErrNotPublished}
+	ErrSecretInvalid, ErrSecretNotFound, ErrTooManySecrets, ErrScriptInvalid, ErrSettingsInvalid, ErrNotPublished,
+	ErrTemplateNotFound, ErrNoteInvalid}

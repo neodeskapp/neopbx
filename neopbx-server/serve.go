@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/neodeskapp/neopbx/neopbx-server/callflows"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"io"
 	"log"
@@ -292,7 +293,15 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	}
 	notifier := webpush.NewNotifier(push)
 	registry.Add("web push", notifier.Run)
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, registry, mediaFolder.Library(), queueService, hub, notifier)
+	// Call flows run in the engine as the destination kind call_flow.
+	flowRuntime, flows, err := newFlowRuntime(db, secret, mediaFolder.Library(), hub)
+	if err != nil {
+		log.Printf("FATAL: call flows: %v", err)
+		return exitFailed
+	}
+	calls.OnChange(flows.Invalidate)
+	addFlowRecordingsJob(registry, cfg.AsteriskSpoolDir)
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, registry, mediaFolder.Library(), queueService, hub, notifier, flowRuntime)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
@@ -316,6 +325,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		return exitFailed
 	}
 	notifier.SetConnected(srv.WebCaller().Connected)
+	flowRuntime.SetMailer(callflows.MailQueue{Service: srv.Deps().Mail, DB: db})
 	ln, err := net.Listen("tcp", cfg.Addr())
 	if err != nil {
 		log.Printf("FATAL: listen on %s (NEOPBX_HOST, NEOPBX_PORT): %v", cfg.Addr(), err)

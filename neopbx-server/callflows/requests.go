@@ -7,7 +7,9 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ssrfguard"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
@@ -45,6 +47,22 @@ func LoadSettings(ctx context.Context, q store.Querier) (Settings, error) {
 		s.AllowedNetworks = []string{}
 	}
 	return s, nil
+}
+
+// SaveSettings writes checked settings.
+func SaveSettings(ctx context.Context, q store.Querier, s Settings, now time.Time) error {
+	nets, err := json.Marshal(s.AllowedNetworks)
+	if err != nil {
+		return err
+	}
+	for _, kv := range [][2]string{{KeyAllowedNetworks, string(nets)}, {KeyAllowHTTP, strconv.FormatBool(s.AllowHTTP)}} {
+		if _, err := q.Exec(ctx, `INSERT INTO server_config (key, value, updated_at) VALUES (?, ?, ?)
+			ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+			kv[0], kv[1], store.TimeValue(now)); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // CheckSettings checks settings before they are saved.
