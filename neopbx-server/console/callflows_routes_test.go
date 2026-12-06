@@ -47,7 +47,7 @@ func TestCallFlowRoutesKeepDraftsVersionsAndSecrets(t *testing.T) {
 		}
 		f := fs[0].(map[string]any)
 		if f["code"] != "unreachable" || f["node_id"] != "lost" || f["severity"] != "error" || f["message"] == "" ||
-			strings.HasPrefix(f["message"].(string), "callflows.") {
+			strings.HasPrefix(f["message"].(string), "server.") {
 			t.Fatalf("finding %v", f)
 		}
 		if a := owner.do("POST", "/api/call-flows/"+id+"/publish", map[string]any{}); a.status != 422 || a.code() != "call_flow_has_problems" {
@@ -206,9 +206,11 @@ func TestEveryCallFlowRefusalAndFindingHasAText(t *testing.T) {
 	}
 	var en struct {
 		APIErrors map[string]string `json:"api_errors"`
-		CallFlows struct {
-			Problem map[string]string `json:"problem"`
-		} `json:"callflows"`
+		Server    struct {
+			CallFlows struct {
+				Problem map[string]string `json:"problem"`
+			} `json:"callflows"`
+		} `json:"server"`
 	}
 	if err := json.Unmarshal(raw, &en); err != nil {
 		t.Fatal(err)
@@ -219,8 +221,8 @@ func TestEveryCallFlowRefusalAndFindingHasAText(t *testing.T) {
 		}
 	}
 	for _, code := range append(append([]string{}, callflows.FindingCodes...), expr.Codes...) {
-		if en.CallFlows.Problem[code] == "" {
-			t.Errorf("callflows.problem.%s has no English text", code)
+		if en.Server.CallFlows.Problem[code] == "" {
+			t.Errorf("server.callflows.problem.%s has no English text", code)
 		}
 	}
 }

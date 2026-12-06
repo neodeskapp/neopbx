@@ -153,7 +153,7 @@ func findings(r *http.Request, fs []callflows.Finding) []Finding {
 		for k, v := range f.Params {
 			vars[k] = v
 		}
-		out[i] = Finding{Finding: f, Message: kit.T(r, "callflows.problem."+f.Code, vars)}
+		out[i] = Finding{Finding: f, Message: kit.T(r, "server.callflows.problem."+f.Code, vars)}
 	}
 	return out
 }

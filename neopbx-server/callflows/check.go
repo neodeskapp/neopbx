@@ -34,7 +34,7 @@ const (
 )
 
 // The codes of findings. The console has a sentence for each
-// (callflows.problem.<code>), and so does the API (api_errors is not
+// (server.callflows.problem.<code>), which the API sends (api_errors is not
 // used: findings are no refusals).
 const (
 	FindFormat          = "format_unsupported"

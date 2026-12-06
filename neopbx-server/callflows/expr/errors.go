@@ -6,7 +6,7 @@ import (
 )
 
 // The codes of errors. The API names them, and the console has a sentence
-// for each (callflows.problem.<code>).
+// for each (server.callflows.problem.<code>).
 const (
 	CodeEmpty           = "expr_empty"
 	CodeUnexpected      = "expr_unexpected"
