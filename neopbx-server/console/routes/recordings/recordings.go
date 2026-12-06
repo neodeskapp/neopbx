@@ -20,6 +20,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/backup"
+	"github.com/neodeskapp/neopbx/neopbx-server/backup/target"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
@@ -64,6 +66,19 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Post("/api/calls/{id}/recording", h.control, d.RequireAuth)
 
 	h.svc.SetAlert(alert(d))
+	// The archive goes to a backup target, whose settings and sealed
+	// secrets the backup part keeps.
+	targets := backup.NewService(backup.Options{Env: backup.Env{Config: d.Config, Store: d.Store, Version: d.Version}, Sealer: a.Sealer()})
+	h.svc.SetTarget(func(ctx context.Context, id int64) (target.Settings, error) {
+		t, err := targets.Target(ctx, id)
+		if err != nil {
+			return target.Settings{}, err
+		}
+		if t.LastError == "secrets_unreadable" {
+			return target.Settings{}, errors.New("recording: the archive target's secrets do not open with this server's secret")
+		}
+		return t.Settings, nil
+	}, target.Options{})
 	if d.Jobs != nil {
 		d.Job("recording jobs", func(ctx context.Context) { h.svc.RunJobs(ctx, h.systemAudit) })
 	}

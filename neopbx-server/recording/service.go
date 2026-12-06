@@ -238,6 +238,13 @@ func (s *Service) recordings() asterisk.Recordings {
 	return nil
 }
 
+// SetTarget sets how the archive opens a backup target's settings (the
+// backup part's store); it replaces Options.Target. Call it before Run and
+// RunJobs.
+func (s *Service) SetTarget(fn func(ctx context.Context, id int64) (target.Settings, error), o target.Options) {
+	s.o.Target, s.o.TargetOptions = fn, o
+}
+
 // SetTranscriber sets the speech part's transcriber.
 func (s *Service) SetTranscriber(t Transcriber) {
 	if t == nil {

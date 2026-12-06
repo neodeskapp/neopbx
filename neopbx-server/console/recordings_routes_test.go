@@ -245,3 +245,38 @@ func TestRecordingSettingsAreCheckedAndAudited(t *testing.T) {
 		}
 	})
 }
+
+// The archive reaches the backup targets of a running server: a recording
+// moved to a folder target leaves the server and still plays.
+func TestArchiveMovesRecordingsToABackupTarget(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		main := defaultDepartment(t, owner)
+		folder := t.TempDir()
+		tgt := owner.do("POST", "/api/backup-targets", map[string]any{"name": "Archive", "kind": "folder", "path": folder}).
+			want(t, 201, "target").data()["id"].(string)
+		owner.do("PATCH", "/api/recordings/settings", map[string]any{"archive_target_id": tgt, "archive_after_days": 1, "archive_mode": "move"}).
+			want(t, 200, "settings")
+		local := addRecording(t, s, "00000000000000d1", main)
+		want, _ := os.ReadFile(local)
+		ctx := context.Background()
+		if _, err := db.Exec(ctx, `UPDATE recordings SET started_at = '2020-01-01T00:00:00.000Z' WHERE id = '00000000000000d1'`); err != nil {
+			t.Fatal(err)
+		}
+		n, err := s.srv.deps.Recording.RunArchive(ctx, nil)
+		if err != nil || n != 1 {
+			t.Fatalf("archived %d: %v", n, err)
+		}
+		if _, err := os.Stat(local); !os.IsNotExist(err) {
+			t.Error("the moved recording is still on the server")
+		}
+		if _, err := os.Stat(filepath.Join(folder, recording.Dir, "00000000000000d1.wav")); err != nil {
+			t.Errorf("not in the archive: %v", err)
+		}
+		got := owner.do("GET", "/api/recordings/00000000000000d1/audio", nil).want(t, 200, "play from the archive")
+		if !bytes.Equal(got.raw, want) {
+			t.Error("the archive played other bytes")
+		}
+	})
+}
