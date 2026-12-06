@@ -97,15 +97,15 @@
       "items": [
        {
         "code": "en",
-        "missing_sounds": 410,
+        "missing_sounds": 406,
         "pack": null,
-        "sounds": 410
+        "sounds": 406
        },
        {
         "code": "de",
-        "missing_sounds": 443,
+        "missing_sounds": 439,
         "pack": null,
-        "sounds": 443
+        "sounds": 439
        }
       ],
       "limit": 50,

@@ -697,6 +697,25 @@
         "via": "system"
        },
        {
+        "action": "devseed.parking_conferences_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "rooms": 3,
+         "shared_phones": 2,
+         "slots": 3
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "park_slot",
+        "via": "local"
+       },
+       {
         "action": "devseed.recordings_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -1842,6 +1861,25 @@
         "via": "system"
        },
        {
+        "action": "devseed.parking_conferences_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "rooms": 3,
+         "shared_phones": 2,
+         "slots": 3
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "park_slot",
+        "via": "local"
+       },
+       {
         "action": "devseed.recordings_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -1910,24 +1948,6 @@
         "ip": "",
         "target_id": "",
         "target_type": "phone",
-        "via": "local"
-       },
-       {
-        "action": "devseed.webcaller_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "entries": 11,
-         "favourites": 4
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "phonebook",
         "via": "local"
        }
       ],

@@ -1,12 +1,14 @@
 <!--
   My status and forwarding (/status, every signed-in account): the status
   and forwarding rules of the account's own extension (GET /api/me/status
-  finds it). An account without an extension reads one sentence that
+  finds it), and the PIN the person logs in with at shared desk phones
+  (MyDeskPin). An account without an extension reads one sentence that
   says so.
 -->
 <script lang="ts">
 	import { ApiError } from '#lib/api/client.ts';
 	import { getMyStatus } from '#lib/api/forwarding.ts';
+	import MyDeskPin from '#lib/callfeatures/MyDeskPin.svelte';
 	import ForwardingEditor from '#lib/forwarding/ForwardingEditor.svelte';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import States from '#lib/ui/States.svelte';
@@ -43,5 +45,6 @@
 		<States kind="loading" message={t('forwarding.loading')} />
 	{:else}
 		<ForwardingEditor {extensionId} writable />
+		<MyDeskPin {extensionId} />
 	{/if}
 </div>

@@ -9,6 +9,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/branding"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/backups"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/callfeatures"
 	callflowroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/callflows"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/certificates"
@@ -67,6 +68,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	officehours.Register(d, a)
 	ivrmenus.Register(d, a)
 	callflowroutes.Register(d, a, flows)
+	callfeatures.Register(d, a)
 	presence.Register(d, a)
 	ringgroups.Register(d, a)
 	queues.Register(d, a)
