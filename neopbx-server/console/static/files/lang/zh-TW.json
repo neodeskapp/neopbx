@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "定時報表需要 1 到 120 個字元的名稱。",
     "report_schedule_not_found": "此定時報表不存在。",
     "report_schedule_recipients_invalid": "請從你負責的活躍帳戶中選擇 1 到 50 個收件人。",
+    "report_send_rate_limited": "這份排程報表剛剛手動傳送太多次了。請等幾分鐘後再試一次。",
     "restore_pending": "A restore waits for the server's restart. Restart the server first.",
     "retention_invalid": "每種日誌保留 {min} 到 {max} 天。",
     "ring_group_not_found": "此響鈴群組不存在。",

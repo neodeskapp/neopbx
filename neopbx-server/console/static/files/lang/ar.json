@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "يحتاج التقرير المجدول إلى اسم من 1 إلى 120 حرفًا.",
     "report_schedule_not_found": "هذا التقرير المجدول غير موجود.",
     "report_schedule_recipients_invalid": "اختر من 1 إلى 50 مستلمًا من الحسابات النشطة التي تتولاها.",
+    "report_send_rate_limited": "أُرسل هذا التقرير المجدول يدويًا عدة مرات مؤخرًا. انتظر بضع دقائق ثم حاول مرة أخرى.",
     "restore_pending": "A restore waits for the server's restart. Restart the server first.",
     "retention_invalid": "احتفظ بكل سجل من {min} إلى {max} يومًا.",
     "ring_group_not_found": "مجموعة الرنين هذه غير موجودة.",

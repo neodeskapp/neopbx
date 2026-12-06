@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "Un rapport planifié a besoin d'un nom de 1 à 120 caractères.",
     "report_schedule_not_found": "Ce rapport planifié n'existe pas.",
     "report_schedule_recipients_invalid": "Choisis 1 à 50 destinataires parmi les comptes actifs dont tu t'occupes.",
+    "report_send_rate_limited": "Ce rapport planifié a été envoyé à la main trop souvent ces derniers instants. Attendez quelques minutes et réessayez.",
     "restore_pending": "A restore waits for the server's restart. Restart the server first.",
     "retention_invalid": "Garde chaque journal de {min} à {max} jours.",
     "ring_group_not_found": "Ce groupe d'appel n'existe pas.",

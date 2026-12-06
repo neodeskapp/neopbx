@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "Zaplanowany raport potrzebuje nazwy od 1 do 120 znaków.",
     "report_schedule_not_found": "Ten zaplanowany raport nie istnieje.",
     "report_schedule_recipients_invalid": "Wybierz od 1 do 50 odbiorców spośród aktywnych kont, którymi się zajmujesz.",
+    "report_send_rate_limited": "Ten zaplanowany raport został niedawno wysłany ręcznie zbyt wiele razy. Odczekaj kilka minut i spróbuj ponownie.",
     "restore_pending": "A restore waits for the server's restart. Restart the server first.",
     "retention_invalid": "Przechowuj każdy dziennik od {min} do {max} dni.",
     "ring_group_not_found": "Ta grupa dzwonienia nie istnieje.",

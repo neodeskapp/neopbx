@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "Plánovaný přehled potřebuje název o 1 až 120 znacích.",
     "report_schedule_not_found": "Tento plánovaný přehled neexistuje.",
     "report_schedule_recipients_invalid": "Vyber 1 až 50 příjemců z aktivních účtů, které spravuješ.",
+    "report_send_rate_limited": "Tento plánovaný přehled byl v poslední době odeslán ručně příliš často. Počkej několik minut a zkus to znovu.",
     "restore_pending": "A restore waits for the server's restart. Restart the server first.",
     "retention_invalid": "Uchovávej každý záznam {min} až {max} dní.",
     "ring_group_not_found": "Tato vyzváněcí skupina neexistuje.",

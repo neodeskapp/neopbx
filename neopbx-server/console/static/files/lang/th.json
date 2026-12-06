@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "รายงานตามกำหนดการต้องมีชื่อยาว 1 ถึง 120 ตัวอักษร",
     "report_schedule_not_found": "ไม่มีรายงานตามกำหนดการนี้",
     "report_schedule_recipients_invalid": "เลือกผู้รับ 1 ถึง 50 คนจากบัญชีที่ใช้งานอยู่ซึ่งคุณดูแล",
+    "report_send_rate_limited": "รายงานตามกำหนดเวลานี้ถูกส่งด้วยตนเองบ่อยเกินไปเมื่อสักครู่ รอสักครู่แล้วลองอีกครั้ง",
     "restore_pending": "A restore waits for the server's restart. Restart the server first.",
     "retention_invalid": "เก็บบันทึกแต่ละรายการไว้ {min} ถึง {max} วัน",
     "ring_group_not_found": "ไม่มีกลุ่มเรียกสายนี้",

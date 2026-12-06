@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "Báo cáo theo lịch cần tên từ 1 đến 120 ký tự.",
     "report_schedule_not_found": "Báo cáo theo lịch này không tồn tại.",
     "report_schedule_recipients_invalid": "Chọn từ 1 đến 50 người nhận trong các tài khoản đang hoạt động mà bạn phụ trách.",
+    "report_send_rate_limited": "Báo cáo theo lịch này vừa được gửi thủ công quá nhiều lần. Hãy đợi vài phút rồi thử lại.",
     "restore_pending": "A restore waits for the server's restart. Restart the server first.",
     "retention_invalid": "Giữ mỗi nhật ký từ {min} đến {max} ngày.",
     "ring_group_not_found": "Nhóm đổ chuông này không tồn tại.",

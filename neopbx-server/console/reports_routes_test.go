@@ -222,6 +222,41 @@ func TestScheduledReportsStayInTheirDepartmentAndKeepARunHistory(t *testing.T) {
 	})
 }
 
+// A schedule is sent by hand at most reports.ManualSendMax times in
+// reports.ManualSendWindow, so nobody fills the mail queue with it.
+func TestAScheduleIsSentByHandOnlyAFewTimesInAWindow(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		w := newJournalWorld(t, db)
+		miraID := w.mira.do("GET", "/api/me", nil).want(t, 200, "me").data()["id"].(string)
+		create := func(name string) string {
+			return w.mira.do("POST", "/api/report-schedules", map[string]any{"name": name, "report_id": "calls_by_extension",
+				"frequency": "daily", "recipient_ids": []string{miraID}}).want(t, 201, "create").data()["id"].(string)
+		}
+		id, other := create("Sales daily"), create("Sales again")
+		for i := 0; i < reports.ManualSendMax; i++ {
+			w.mira.do("POST", "/api/report-schedules/"+id+"/send", nil).want(t, 200, "send")
+		}
+		a := w.mira.do("POST", "/api/report-schedules/"+id+"/send", nil)
+		if a.status != 429 || a.code() != "report_send_rate_limited" {
+			t.Fatalf("send %d: %d %s", reports.ManualSendMax+1, a.status, a.raw)
+		}
+		if wait, err := strconv.Atoi(a.header.Get("Retry-After")); err != nil || wait < 1 || wait > int(reports.ManualSendWindow.Seconds()) {
+			t.Errorf("Retry-After %q", a.header.Get("Retry-After"))
+		}
+		if n := len(w.mira.do("GET", "/api/report-schedules/"+id+"/runs", nil).want(t, 200, "runs").items()); n != reports.ManualSendMax {
+			t.Errorf("the refused send left a run: %d runs", n)
+		}
+		// Another schedule has its own count.
+		w.mira.do("POST", "/api/report-schedules/"+other+"/send", nil).want(t, 200, "the other schedule")
+		// Once the runs are older than the window, it may be sent again.
+		old := store.TimeValue(time.Now().Add(-reports.ManualSendWindow - time.Minute))
+		if _, err := db.Exec(context.Background(), `UPDATE report_runs SET started_at = ?`, old); err != nil {
+			t.Fatal(err)
+		}
+		w.mira.do("POST", "/api/report-schedules/"+id+"/send", nil).want(t, 200, "send after the window")
+	})
+}
+
 func TestTheEventLogIsForSystemRolesAndItsPurgeNeedsAStepUp(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		w := newJournalWorld(t, db)

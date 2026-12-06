@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "Een gepland rapport heeft een naam van 1 tot 120 tekens nodig.",
     "report_schedule_not_found": "Dit geplande rapport bestaat niet.",
     "report_schedule_recipients_invalid": "Kies 1 tot 50 ontvangers uit de actieve accounts die je beheert.",
+    "report_send_rate_limited": "Dit geplande rapport is net te vaak met de hand verstuurd. Wacht een paar minuten en probeer het opnieuw.",
     "restore_pending": "A restore waits for the server's restart. Restart the server first.",
     "retention_invalid": "Bewaar elk logboek {min} tot {max} dagen.",
     "ring_group_not_found": "Deze belgroep bestaat niet.",

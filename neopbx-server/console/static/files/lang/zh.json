@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "定时报表需要 1 到 120 个字符的名称。",
     "report_schedule_not_found": "此定时报表不存在。",
     "report_schedule_recipients_invalid": "请从你负责的活跃账户中选择 1 到 50 个收件人。",
+    "report_send_rate_limited": "这份定时报告刚刚手动发送次数过多。请等几分钟后再试。",
     "restore_pending": "A restore waits for the server's restart. Restart the server first.",
     "retention_invalid": "每种日志保留 {min} 到 {max} 天。",
     "ring_group_not_found": "此振铃组不存在。",

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
@@ -313,10 +314,24 @@ func (h *handlers) deleteSchedule(w http.ResponseWriter, r *http.Request) {
 }
 
 // sendSchedule runs a schedule now, for the period its next run would
-// cover, and answers the run.
+// cover, and answers the run. A schedule sent by hand too often in a
+// short time gets 429 (reports.ManualSendMax).
 func (h *handlers) sendSchedule(w http.ResponseWriter, r *http.Request) {
 	s, ok := h.scheduleOf(w, r)
 	if !ok {
+		return
+	}
+	// One manual send at a time, so two at once cannot both pass the count.
+	h.sendMu.Lock()
+	defer h.sendMu.Unlock()
+	wait, err := reports.ManualSendWait(r.Context(), h.d.Store, s.ID, h.now())
+	if err != nil {
+		routeutil.Internal(w, r, "count manual sends", err)
+		return
+	}
+	if wait > 0 {
+		w.Header().Set("Retry-After", strconv.Itoa(int(wait.Round(time.Second).Seconds())))
+		routeutil.Fail(w, r, http.StatusTooManyRequests, "api_errors.report_send_rate_limited", "report_send_rate_limited")
 		return
 	}
 	run, err := h.scheduler().Send(r.Context(), s, "manual")

@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "Un informe programado necesita un nombre de 1 a 120 caracteres.",
     "report_schedule_not_found": "Este informe programado no existe.",
     "report_schedule_recipients_invalid": "Elige de 1 a 50 destinatarios entre las cuentas activas que gestionas.",
+    "report_send_rate_limited": "Este informe programado se ha enviado a mano demasiadas veces en poco tiempo. Espera unos minutos y vuelve a intentarlo.",
     "restore_pending": "A restore waits for the server's restart. Restart the server first.",
     "retention_invalid": "Conserva cada registro de {min} a {max} días.",
     "ring_group_not_found": "Este grupo de timbrado no existe.",

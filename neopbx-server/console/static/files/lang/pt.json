@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "Um relatório agendado precisa de um nome de 1 a 120 caracteres.",
     "report_schedule_not_found": "Este relatório agendado não existe.",
     "report_schedule_recipients_invalid": "Escolha de 1 a 50 destinatários entre as contas ativas que você gerencia.",
+    "report_send_rate_limited": "Este relatório agendado foi enviado manualmente vezes demais há pouco. Espere alguns minutos e tente de novo.",
     "restore_pending": "A restore waits for the server's restart. Restart the server first.",
     "retention_invalid": "Guarde cada registro de {min} a {max} dias.",
     "ring_group_not_found": "Este grupo de toque não existe.",

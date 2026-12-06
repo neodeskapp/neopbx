@@ -32916,7 +32916,7 @@
           "reports"
         ],
         "summary": "Send a scheduled report now",
-        "description": "Runs the schedule now for the period its next run covers and queues the mails; answers the run. A run that cannot send says why in its error: owner_gone, owner_no_permission, mail_not_configured, no_recipients or report_failed.",
+        "description": "Runs the schedule now for the period its next run covers and queues the mails; answers the run. A run that cannot send says why in its error: owner_gone, owner_no_permission, mail_not_configured, no_recipients or report_failed. A schedule is sent by hand at most 3 times in 10 minutes; one more answers 429 with the code report_send_rate_limited.",
         "x-permission": "report.schedule",
         "security": [
           {
@@ -35204,7 +35204,7 @@
         }
       },
       "RateLimited": {
-        "description": "Too many requests. Every /api route counts against the limit per address (signed out) or per person (signed in); sign-in, codes and password changes have limits of their own. The codes: rate_limited, login_rate_limited, second_factor_rate_limited, password_change_rate_limited, address_blocked, account_locked, and acme_rate_limited when the ACME directory limits certificate orders.",
+        "description": "Too many requests. Every /api route counts against the limit per address (signed out) or per person (signed in); sign-in, codes and password changes have limits of their own. The codes: rate_limited, login_rate_limited, second_factor_rate_limited, password_change_rate_limited, address_blocked, account_locked, acme_rate_limited when the ACME directory limits certificate orders, and report_send_rate_limited when a scheduled report was sent by hand too often.",
         "headers": {
           "Retry-After": {
             "description": "Seconds until a request may be sent again.",

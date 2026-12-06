@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "Un raport programat are nevoie de un nume de 1 până la 120 de caractere.",
     "report_schedule_not_found": "Acest raport programat nu există.",
     "report_schedule_recipients_invalid": "Alege între 1 și 50 de destinatari dintre conturile active de care te ocupi.",
+    "report_send_rate_limited": "Acest raport programat a fost trimis manual de prea multe ori în ultimul timp. Așteaptă câteva minute și încearcă din nou.",
     "restore_pending": "A restore waits for the server's restart. Restart the server first.",
     "retention_invalid": "Păstrează fiecare jurnal între {min} și {max} zile.",
     "ring_group_not_found": "Acest grup de apel nu există.",

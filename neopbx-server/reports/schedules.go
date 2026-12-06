@@ -373,6 +373,36 @@ func DeleteSchedule(ctx context.Context, tx *store.Tx, id int64) error {
 }
 
 // ListRuns lists a schedule's runs, newest first.
+// A schedule is sent by hand at most ManualSendMax times in
+// ManualSendWindow, so nobody can keep filling the mail queue with it.
+const (
+	ManualSendMax    = 3
+	ManualSendWindow = 10 * time.Minute
+)
+
+// ManualSendWait is how long the schedule has to wait before it may be
+// sent by hand again: 0 when it may now.
+func ManualSendWait(ctx context.Context, q store.Querier, schedule int64, now time.Time) (time.Duration, error) {
+	rows, err := q.Query(ctx, `SELECT started_at FROM report_runs WHERE schedule_id = ? AND kind = 'manual' AND started_at > ?
+		ORDER BY started_at DESC LIMIT ?`, schedule, store.TimeValue(now.Add(-ManualSendWindow)), ManualSendMax)
+	if err != nil {
+		return 0, err
+	}
+	defer rows.Close()
+	var started []httpx.Time
+	for rows.Next() {
+		var t httpx.Time
+		if err := rows.Scan(&t); err != nil {
+			return 0, err
+		}
+		started = append(started, t)
+	}
+	if err := rows.Err(); err != nil || len(started) < ManualSendMax {
+		return 0, err
+	}
+	return max(started[len(started)-1].Add(ManualSendWindow).Sub(now), time.Second), nil
+}
+
 func ListRuns(ctx context.Context, q store.Querier, schedule int64, limit, offset int) ([]ScheduleRun, int, error) {
 	var total int
 	if err := q.QueryRow(ctx, `SELECT COUNT(*) FROM report_runs WHERE schedule_id = ?`, schedule).Scan(&total); err != nil {

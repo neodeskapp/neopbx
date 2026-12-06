@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "Ein geplanter Bericht braucht einen Namen mit 1 bis 120 Zeichen.",
     "report_schedule_not_found": "Diesen geplanten Bericht gibt es nicht.",
     "report_schedule_recipients_invalid": "Wähle 1 bis 50 Empfänger unter den aktiven Konten, die du betreust.",
+    "report_send_rate_limited": "Dieser geplante Bericht wurde gerade zu oft von Hand gesendet. Warte ein paar Minuten und versuch es noch einmal.",
     "restore_pending": "Eine Wiederherstellung wartet auf den Neustart des Servers. Starte den Server zuerst neu.",
     "retention_invalid": "Bewahre jedes Protokoll {min} bis {max} Tage auf.",
     "ring_group_not_found": "Diese Ringgruppe gibt es nicht.",

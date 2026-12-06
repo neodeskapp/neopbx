@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
@@ -31,6 +32,8 @@ type handlers struct {
 	a *authn.Service
 	// now is the clock; tests set it.
 	now func() time.Time
+	// sendMu holds manual sends of schedules one after the other.
+	sendMu sync.Mutex
 }
 
 // Register adds the routes, the scheduler and the agent state tracker.

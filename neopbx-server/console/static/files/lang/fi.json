@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "Ajastettu raportti tarvitsee 1–120 merkin nimen.",
     "report_schedule_not_found": "Tätä ajastettua raporttia ei ole.",
     "report_schedule_recipients_invalid": "Valitse 1–50 vastaanottajaa hoitamiesi aktiivisten tilien joukosta.",
+    "report_send_rate_limited": "Tämä ajastettu raportti on lähetetty käsin liian monta kertaa äskettäin. Odota muutama minuutti ja yritä uudelleen.",
     "restore_pending": "A restore waits for the server's restart. Restart the server first.",
     "retention_invalid": "Säilytä kutakin lokia {min}–{max} päivää.",
     "ring_group_not_found": "Tätä soittoryhmää ei ole.",

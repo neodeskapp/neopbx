@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "Az ütemezett jelentésnek 1–120 karakteres név kell.",
     "report_schedule_not_found": "Ez az ütemezett jelentés nem létezik.",
     "report_schedule_recipients_invalid": "Válassz 1–50 címzettet az általad kezelt aktív fiókok közül.",
+    "report_send_rate_limited": "Ezt az ütemezett jelentést az utóbbi időben túl sokszor küldték el kézzel. Várj néhány percet, és próbáld újra.",
     "restore_pending": "A restore waits for the server's restart. Restart the server first.",
     "retention_invalid": "Minden naplót {min}–{max} napig tarts meg.",
     "ring_group_not_found": "Ez a csengetési csoport nem létezik.",

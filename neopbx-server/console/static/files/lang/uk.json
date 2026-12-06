@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "Запланованому звіту потрібна назва від 1 до 120 символів.",
     "report_schedule_not_found": "Цього запланованого звіту немає.",
     "report_schedule_recipients_invalid": "Виберіть від 1 до 50 одержувачів серед активних облікових записів, за які ви відповідаєте.",
+    "report_send_rate_limited": "Цей запланований звіт щойно надто часто надсилали вручну. Зачекай кілька хвилин і спробуй ще раз.",
     "restore_pending": "A restore waits for the server's restart. Restart the server first.",
     "retention_invalid": "Зберігайте кожен журнал від {min} до {max} днів.",
     "ring_group_not_found": "Такої групи дзвінків немає.",

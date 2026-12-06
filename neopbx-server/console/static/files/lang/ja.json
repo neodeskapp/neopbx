@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "スケジュールレポートには 1〜120 文字の名前が必要です。",
     "report_schedule_not_found": "このスケジュールレポートは存在しません。",
     "report_schedule_recipients_invalid": "担当している有効なアカウントから受信者を 1〜50 人選んでください。",
+    "report_send_rate_limited": "このスケジュールレポートは短時間に手動で送信されすぎました。数分待ってからもう一度お試しください。",
     "restore_pending": "A restore waits for the server's restart. Restart the server first.",
     "retention_invalid": "各ログの保存期間は {min}〜{max} 日にしてください。",
     "ring_group_not_found": "この着信グループはありません。",

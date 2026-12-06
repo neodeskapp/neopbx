@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "A scheduled report needs a name of 1 to 120 characters.",
     "report_schedule_not_found": "This scheduled report does not exist.",
     "report_schedule_recipients_invalid": "Pick 1 to 50 recipients among the active accounts you look after.",
+    "report_send_rate_limited": "This scheduled report was sent by hand too often just now. Wait a few minutes and try again.",
     "restore_pending": "A restore waits for the server's restart. Restart the server first.",
     "retention_invalid": "Keep each log from {min} to {max} days.",
     "ring_group_not_found": "This ring group does not exist.",

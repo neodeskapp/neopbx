@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "En schemalagd rapport behöver ett namn på 1 till 120 tecken.",
     "report_schedule_not_found": "Den här schemalagda rapporten finns inte.",
     "report_schedule_recipients_invalid": "Välj 1 till 50 mottagare bland de aktiva konton du ansvarar för.",
+    "report_send_rate_limited": "Den här schemalagda rapporten har skickats manuellt för många gånger nyss. Vänta några minuter och försök igen.",
     "restore_pending": "A restore waits for the server's restart. Restart the server first.",
     "retention_invalid": "Spara varje logg i {min} till {max} dagar.",
     "ring_group_not_found": "Den här ringgruppen finns inte.",

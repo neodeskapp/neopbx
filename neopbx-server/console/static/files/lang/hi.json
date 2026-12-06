@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "शेड्यूल की गई रिपोर्ट को 1 से 120 अक्षरों का नाम चाहिए।",
     "report_schedule_not_found": "यह शेड्यूल की गई रिपोर्ट मौजूद नहीं है।",
     "report_schedule_recipients_invalid": "जिन सक्रिय खातों की आप देखरेख करते हैं, उनमें से 1 से 50 प्राप्तकर्ता चुनें।",
+    "report_send_rate_limited": "यह निर्धारित रिपोर्ट अभी-अभी हाथ से बहुत बार भेजी गई है। कुछ मिनट रुकें और फिर से कोशिश करें।",
     "restore_pending": "A restore waits for the server's restart. Restart the server first.",
     "retention_invalid": "हर लॉग को {min} से {max} दिन तक रखें।",
     "ring_group_not_found": "यह रिंग समूह मौजूद नहीं है।",

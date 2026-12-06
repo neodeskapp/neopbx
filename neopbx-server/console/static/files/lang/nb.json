@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "En planlagt rapport trenger et navn på 1 til 120 tegn.",
     "report_schedule_not_found": "Denne planlagte rapporten finnes ikke.",
     "report_schedule_recipients_invalid": "Velg 1 til 50 mottakere blant de aktive kontoene du har ansvar for.",
+    "report_send_rate_limited": "Denne planlagte rapporten er sendt manuelt for mange ganger nylig. Vent noen minutter og prøv igjen.",
     "restore_pending": "A restore waits for the server's restart. Restart the server first.",
     "retention_invalid": "Behold hver logg i {min} til {max} dager.",
     "ring_group_not_found": "Denne ringegruppen finnes ikke.",

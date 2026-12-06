@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "Laporan terjadwal membutuhkan nama 1 sampai 120 karakter.",
     "report_schedule_not_found": "Laporan terjadwal ini tidak ada.",
     "report_schedule_recipients_invalid": "Pilih 1 sampai 50 penerima dari akun aktif yang kamu kelola.",
+    "report_send_rate_limited": "Laporan terjadwal ini baru saja dikirim manual terlalu sering. Tunggu beberapa menit lalu coba lagi.",
     "restore_pending": "A restore waits for the server's restart. Restart the server first.",
     "retention_invalid": "Simpan setiap log selama {min} sampai {max} hari.",
     "ring_group_not_found": "Grup dering ini tidak ada.",

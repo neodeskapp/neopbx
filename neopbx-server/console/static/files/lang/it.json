@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "Un report pianificato ha bisogno di un nome da 1 a 120 caratteri.",
     "report_schedule_not_found": "Questo report pianificato non esiste.",
     "report_schedule_recipients_invalid": "Scegli da 1 a 50 destinatari tra gli account attivi che gestisci.",
+    "report_send_rate_limited": "Questo report pianificato è stato inviato a mano troppe volte poco fa. Aspetta qualche minuto e riprova.",
     "restore_pending": "A restore waits for the server's restart. Restart the server first.",
     "retention_invalid": "Conserva ogni registro da {min} a {max} giorni.",
     "ring_group_not_found": "Questo gruppo di squillo non esiste.",

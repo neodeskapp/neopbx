@@ -603,6 +603,7 @@
     "report_schedule_name_invalid": "예약 보고서 이름은 1~120자여야 합니다.",
     "report_schedule_not_found": "이 예약 보고서가 없습니다.",
     "report_schedule_recipients_invalid": "담당하는 활성 계정 중에서 수신자를 1~50명 고르세요.",
+    "report_send_rate_limited": "이 예약 보고서를 최근에 수동으로 너무 자주 보냈습니다. 몇 분 기다린 후 다시 시도하세요.",
     "restore_pending": "A restore waits for the server's restart. Restart the server first.",
     "retention_invalid": "각 로그는 {min}~{max}일 동안 보관하세요.",
     "ring_group_not_found": "이 링 그룹은 없습니다.",
