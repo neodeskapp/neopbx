@@ -389,7 +389,7 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 	snap := &snapshot{extensions: map[string]engine.Extension{}, devices: map[string]engine.Device{}, byNumber: map[string]string{},
 		others: map[string]engine.Ref{}}
 	r := &engine.Routing{Plan: plan, AreaCode: areaCode, MultiCompany: multi, Trunks: map[string]engine.Trunk{},
-		DIDs: map[string]engine.DID{}, DepartmentEmergency: map[string]engine.EmergencyRoute{}, Hours: s.schedules}
+		DIDs: map[string]engine.DID{}, DepartmentEmergency: map[string]engine.EmergencyRoute{}, Hours: s.schedules, Guard: s.Guard()}
 	snap.routing = r
 
 	// The numbers of other kinds resolve to their destination; the

@@ -162,6 +162,7 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	account: 'audit.area_account',
 	auth: 'audit.area_auth',
 	blocked_number: 'audit.area_blocked_number',
+	security: 'audit.area_security',
 	call: 'audit.area_call',
 	calling: 'audit.area_calling',
 	clicktocall: 'audit.area_clicktocall',
@@ -196,6 +197,7 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	setup: 'audit.area_setup',
 	token: 'audit.area_token',
 	trunk: 'audit.area_trunk',
+	voicemail: 'audit.area_voicemail',
 	webcaller: 'audit.area_webcaller'
 };
 
@@ -293,6 +295,8 @@ export const TARGET_KEY: Readonly<Record<string, string>> = {
 	address: 'audit.target_address',
 	asterisk: 'audit.target_asterisk',
 	blocked_number: 'audit.target_blocked_number',
+	security_address: 'audit.target_security_address',
+	security_feed: 'audit.target_security_feed',
 	call: 'audit.target_call',
 	click_to_call_pairing: 'audit.target_click_to_call_pairing',
 	certificate: 'audit.target_certificate',
@@ -323,5 +327,6 @@ export const TARGET_KEY: Readonly<Record<string, string>> = {
 	settings: 'audit.target_settings',
 	theme: 'audit.target_theme',
 	token: 'audit.target_token',
-	trunk: 'audit.target_trunk'
+	trunk: 'audit.target_trunk',
+	voicemail_box: 'audit.target_voicemail_box'
 };

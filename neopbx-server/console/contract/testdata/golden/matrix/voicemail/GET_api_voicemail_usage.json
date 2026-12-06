@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/phones/{id}",
+ "id": "GET /api/voicemail/usage",
  "request": {
-  "method": "HEAD",
-  "path": "/api/phones/999999999"
+  "method": "GET",
+  "path": "/api/voicemail/usage"
  },
  "answers": [
   {
@@ -27,13 +27,20 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
     "user",
-    "receptionist"
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -53,17 +60,20 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -81,7 +91,16 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "messages": 8,
+      "quota_bytes": 0,
+      "size_bytes": 1552352,
+      "used_percent": 0
+     },
+     "success": true
+    }
    }
   }
  ]

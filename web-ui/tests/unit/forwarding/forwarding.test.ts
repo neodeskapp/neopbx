@@ -65,6 +65,7 @@ describe('targets', () => {
 		for (const target of [
 			{ kind: 'extension', id: '7' },
 			{ kind: 'external_number', id: '+493023125001' },
+			{ kind: 'voicemail', id: '12' },
 			{ kind: 'my_mobile', id: '' },
 			{ kind: 'busy', id: '' }
 		]) {
@@ -79,6 +80,25 @@ describe('targets', () => {
 		expect(targetOf(f)).toBeNull();
 		expect(targetIncomplete({ kind: 'external_number', extension: '', number: '  ' })).toBe(true);
 		expect(targetIncomplete({ kind: 'my_mobile', extension: '', number: '' })).toBe(false);
+	});
+
+	test('a voicemail target needs its mailbox and keeps it through the form', () => {
+		const empty = { kind: 'voicemail' as const, extension: '', number: '' };
+		expect(targetIncomplete(empty)).toBe(true);
+		expect(targetOf(empty)).toBeNull();
+		const f = targetForm({ kind: 'voicemail', id: '12' });
+		expect(f.box).toBe('12');
+		expect(targetIncomplete(f)).toBe(false);
+		const p = profile({
+			forward: {
+				no_answer: { internal: { kind: 'voicemail', id: '12' }, external: { kind: 'voicemail', id: '13' } },
+				busy: { internal: null, external: null },
+				unregistered: { internal: null, external: null }
+			}
+		});
+		const form = profileForm(p);
+		expect(form.same.no_answer).toBe(false);
+		expect(profileOf(form).forward.no_answer).toEqual(p.forward.no_answer);
 	});
 
 	test('"same for all callers" copies the internal target to external callers', () => {

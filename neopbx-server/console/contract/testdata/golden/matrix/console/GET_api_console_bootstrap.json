@@ -265,6 +265,10 @@
          "section": "call_rules"
         },
         {
+         "prefix": "/voicemail/boxes",
+         "section": "voicemail"
+        },
+        {
          "prefix": "/calls/live",
          "section": "live_calls"
         },
@@ -298,6 +302,10 @@
         },
         {
          "prefix": "/phone-system",
+         "section": "settings"
+        },
+        {
+         "prefix": "/security",
          "section": "settings"
         },
         {
@@ -1057,6 +1065,10 @@
          "section": "call_rules"
         },
         {
+         "prefix": "/voicemail/boxes",
+         "section": "voicemail"
+        },
+        {
          "prefix": "/calls/live",
          "section": "live_calls"
         },
@@ -1090,6 +1102,10 @@
         },
         {
          "prefix": "/phone-system",
+         "section": "settings"
+        },
+        {
+         "prefix": "/security",
          "section": "settings"
         },
         {
@@ -1933,6 +1949,10 @@
          "section": "call_rules"
         },
         {
+         "prefix": "/voicemail/boxes",
+         "section": "voicemail"
+        },
+        {
          "prefix": "/calls/live",
          "section": "live_calls"
         },
@@ -1966,6 +1986,10 @@
         },
         {
          "prefix": "/phone-system",
+         "section": "settings"
+        },
+        {
+         "prefix": "/security",
          "section": "settings"
         },
         {
@@ -2986,6 +3010,10 @@
          "section": "call_rules"
         },
         {
+         "prefix": "/voicemail/boxes",
+         "section": "voicemail"
+        },
+        {
          "prefix": "/calls/live",
          "section": "live_calls"
         },
@@ -3019,6 +3047,10 @@
         },
         {
          "prefix": "/phone-system",
+         "section": "settings"
+        },
+        {
+         "prefix": "/security",
          "section": "settings"
         },
         {
@@ -3553,6 +3585,17 @@
          },
          {
           "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/voicemail/boxes",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail-boxes",
+          "text": "Mailboxes"
+         },
+         {
+          "bottom": false,
           "core": true,
           "external": false,
           "group": "",
@@ -4071,6 +4114,10 @@
          "section": "call_rules"
         },
         {
+         "prefix": "/voicemail/boxes",
+         "section": "voicemail"
+        },
+        {
          "prefix": "/calls/live",
          "section": "live_calls"
         },
@@ -4104,6 +4151,10 @@
         },
         {
          "prefix": "/phone-system",
+         "section": "settings"
+        },
+        {
+         "prefix": "/security",
          "section": "settings"
         },
         {
@@ -4638,6 +4689,17 @@
          },
          {
           "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/voicemail/boxes",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail-boxes",
+          "text": "Mailboxes"
+         },
+         {
+          "bottom": false,
           "core": true,
           "external": false,
           "group": "",
@@ -4759,6 +4821,17 @@
           "keywords": "",
           "page": "phone-system",
           "text": "Asterisk"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/security",
+          "icon": "shield",
+          "keywords": "",
+          "page": "security",
+          "text": "Security"
          },
          {
           "bottom": false,
@@ -5484,6 +5557,17 @@
          },
          {
           "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/voicemail/boxes",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail-boxes",
+          "text": "Mailboxes"
+         },
+         {
+          "bottom": false,
           "core": true,
           "external": false,
           "group": "",
@@ -5627,6 +5711,17 @@
           "keywords": "",
           "page": "phone-system",
           "text": "Asterisk"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/security",
+          "icon": "shield",
+          "keywords": "",
+          "page": "security",
+          "text": "Security"
          },
          {
           "bottom": false,

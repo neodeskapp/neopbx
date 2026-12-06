@@ -2,7 +2,11 @@
  "id": "phones/provisioning-no-address",
  "request": {
   "method": "GET",
-  "path": "/api/phones/{phone}/provisioning"
+  "path": "/api/phones/{phone}/provisioning",
+  "notes": [
+   "header Authorization: Bearer {secret:phones_token}",
+   "no cookies"
+  ]
  },
  "answers": [
   {

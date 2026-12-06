@@ -1,0 +1,17 @@
+{
+	"success": true,
+	"data": {
+		"sip_password_failures": 10,
+		"sip_unknown_users": 5,
+		"sip_bad_requests": 20,
+		"sip_window_seconds": 600,
+		"sip_block_seconds": 86400,
+		"web_failures": 20,
+		"web_window_seconds": 900,
+		"web_block_seconds": 3600,
+		"trust_known_addresses": true,
+		"notify_mail": true,
+		"notify_interval_seconds": 3600,
+		"notify_to": []
+	}
+}

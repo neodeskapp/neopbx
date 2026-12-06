@@ -78,7 +78,8 @@ const TAB_DESC: Readonly<Record<TabId, string>> = {
  * permission, or 'owner'
  */
 export const PAGES = {
-	account: { href: '/account', title: 'account.title', section: '', need: '' }
+	account: { href: '/account', title: 'account.title', section: '', need: '' },
+	security: { href: '/security', title: 'server.nav.security', section: 'system', need: 'server.config' }
 } as const satisfies Record<string, { href: string; title: string; section: string; need: string }>;
 export type PageId = keyof typeof PAGES;
 

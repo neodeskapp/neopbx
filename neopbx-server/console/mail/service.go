@@ -107,11 +107,14 @@ type Mail struct {
 	Subject   string
 	Text      string
 	HTML      string
+	// Attachments go along sealed with the body while the mail waits.
+	Attachments []Attachment
 }
 
 type sealedBody struct {
-	Text string `json:"text"`
-	HTML string `json:"html"`
+	Text        string       `json:"text"`
+	HTML        string       `json:"html"`
+	Attachments []Attachment `json:"attachments,omitempty"`
 }
 
 // Enqueue writes a mail into the queue on q, usually the transaction of
@@ -120,7 +123,7 @@ func (s *Service) Enqueue(ctx context.Context, q store.Querier, m Mail) error {
 	if a, err := mail.ParseAddress(m.To); err != nil || a.Address != m.To {
 		return ErrAddress
 	}
-	raw, err := json.Marshal(sealedBody{Text: m.Text, HTML: m.HTML})
+	raw, err := json.Marshal(sealedBody{Text: m.Text, HTML: m.HTML, Attachments: m.Attachments})
 	if err != nil {
 		return err
 	}
@@ -149,7 +152,7 @@ func (s *Service) Wake() {
 // message is the Message of a mail with the settings' sender.
 func (s *Service) message(set Settings, m Mail) Message {
 	return Message{Kind: m.Kind, From: mail.Address{Name: set.FromName, Address: set.FromAddress}, To: m.To, Lang: m.Lang,
-		Subject: m.Subject, Text: m.Text, HTML: m.HTML, Inline: s.inline}
+		Subject: m.Subject, Text: m.Text, HTML: m.HTML, Inline: s.inline, Attachments: m.Attachments}
 }
 
 // ErrNotConfigured is a send without SMTP settings.
@@ -243,7 +246,7 @@ func (s *Service) deliver(ctx context.Context, set Settings, d due) {
 	} else if !set.Configured() {
 		sendErr = ErrNotConfigured
 	} else {
-		sendErr = s.SendNow(ctx, set, Mail{Kind: d.kind, To: d.to, Lang: d.lang, Subject: d.subject, Text: body.Text, HTML: body.HTML})
+		sendErr = s.SendNow(ctx, set, Mail{Kind: d.kind, To: d.to, Lang: d.lang, Subject: d.subject, Text: body.Text, HTML: body.HTML, Attachments: body.Attachments})
 	}
 	now := s.now()
 	if sendErr == nil {

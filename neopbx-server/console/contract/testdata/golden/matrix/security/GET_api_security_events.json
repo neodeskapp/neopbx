@@ -1,0 +1,168 @@
+{
+ "id": "GET /api/security/events",
+ "request": {
+  "method": "GET",
+  "path": "/api/security/events"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "address": "198.51.100.140",
+        "at": "<time>",
+        "attempts": 20,
+        "detail": "web_sign_in",
+        "entry_id": "<id>",
+        "feed_id": null,
+        "id": "<id>",
+        "kind": "blocked",
+        "service": "web",
+        "username": "admin"
+       },
+       {
+        "address": "192.0.2.44",
+        "at": "<time>",
+        "attempts": 10,
+        "detail": "sip_password",
+        "entry_id": null,
+        "feed_id": null,
+        "id": "<id>",
+        "kind": "spared",
+        "service": "sip",
+        "username": "dev-202"
+       },
+       {
+        "address": "2001:db8:bad:1::/64",
+        "at": "<time>",
+        "attempts": 5,
+        "detail": "sip_unknown_user",
+        "entry_id": "<id>",
+        "feed_id": null,
+        "id": "<id>",
+        "kind": "blocked",
+        "service": "sip",
+        "username": "1001"
+       },
+       {
+        "address": "198.51.100.23",
+        "at": "<time>",
+        "attempts": 10,
+        "detail": "sip_password",
+        "entry_id": "<id>",
+        "feed_id": null,
+        "id": "<id>",
+        "kind": "blocked",
+        "service": "sip",
+        "username": "dev-200"
+       },
+       {
+        "address": "198.51.100.77",
+        "at": "<time>",
+        "attempts": 0,
+        "detail": "block",
+        "entry_id": null,
+        "feed_id": null,
+        "id": "<id>",
+        "kind": "expired",
+        "service": "",
+        "username": ""
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 5
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}
