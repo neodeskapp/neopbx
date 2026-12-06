@@ -18,3 +18,10 @@ web-ui/boot/console-boot.js
 # The server's copy of web-ui/boot/console-boot.js, embedded in the binary;
 # console/accounts_routes_test.go keeps it the same as the web app's file.
 neopbx-server/console/routes/shell/console-boot.js
+
+# The live chat widget and its call script: the server hands them to
+# companies' websites as they are (docs/live-chat.md). They stay plain
+# JavaScript without a build, so what a website runs is the reviewed source
+# and its size is checked as written (widget/assets_test.go); the web app's
+# tests run them in tests/unit/widget.
+neopbx-server/widget/assets/*.js
