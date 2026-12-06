@@ -9,6 +9,7 @@
 package live
 
 import (
+	"encoding/json"
 	"strconv"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
@@ -33,6 +34,11 @@ const (
 	TypeTrunk           = "trunk.state"
 	TypePresence        = "extension.presence"
 	TypeLink            = "pbx.link"
+	// The chat's messages (package chat, docs/chat.md).
+	TypeChatMessage      = "chat.message"
+	TypeChatConversation = "chat.conversation"
+	TypeChatRead         = "chat.read"
+	TypeChatTyping       = "chat.typing"
 )
 
 // Message is one change of the live state, as the browsers get it. Only
@@ -45,6 +51,7 @@ type Message struct {
 	Trunk     *Trunk     `json:"trunk,omitempty"`
 	Extension *Presence  `json:"extension,omitempty"`
 	Link      *LinkState `json:"link,omitempty"`
+	Chat      *Chat      `json:"chat,omitempty"`
 	Audience  Audience   `json:"-"`
 }
 
@@ -60,14 +67,17 @@ func (m *Message) Key() string {
 		return "trunk:" + m.Trunk.ID
 	case m.Extension != nil:
 		return "extension:" + m.Extension.ID
+	case m.Chat != nil:
+		return m.Type + ":" + m.Chat.ConversationID + ":" + m.Chat.MessageID + ":" + m.Chat.AccountID
 	}
 	return m.Type
 }
 
 // Audience says who may get a message. A person gets it when they hold
-// Permission in Department (in one of Departments when that is set), or
-// their own extension is one of Extensions. An empty Permission is for
-// everyone signed in.
+// Permission in Department (in one of Departments when that is set), when
+// their own extension is one of Extensions, or when their account is one
+// of Accounts. An empty Permission is for everyone signed in, unless
+// Accounts is set: then only those accounts get it.
 type Audience struct {
 	Permission string
 	// Department 0 is reached only by a permission of a system role.
@@ -76,6 +86,21 @@ type Audience struct {
 	// of them is enough (a trunk's departments).
 	Departments []int64
 	Extensions  []string
+	Accounts    []int64
+}
+
+// Chat is a change in a conversation. A message carries the whole message
+// (chat.message); a change of the conversation itself only its id, and
+// the page loads it as the viewer sees it (chat.conversation); a read mark
+// names the account and the newest message it read (chat.read); typing
+// names who types (chat.typing).
+type Chat struct {
+	ConversationID string          `json:"conversation_id"`
+	MessageID      string          `json:"message_id,omitempty"`
+	AccountID      string          `json:"account_id,omitempty"`
+	Name           string          `json:"name,omitempty"`
+	LastReadID     string          `json:"last_read_id,omitempty"`
+	Message        json.RawMessage `json:"message,omitempty"`
 }
 
 // Party is one side of a live call.

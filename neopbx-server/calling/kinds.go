@@ -18,6 +18,12 @@ func init() {
 	// whether or not the package is linked in.
 	RegisterDestinationColumns(DestinationColumns{Table: "ring_groups",
 		KindColumn: "no_answer_destination_kind", IDColumn: "no_answer_destination_id", OnRelease: ReleaseClear})
+	// The chat's SMS numbers and the external conversations that wait for
+	// a destination (package chat): a destination that goes clears them,
+	// and their messages reach the chat's supervisors only.
+	for _, table := range []string{"chat_sms_numbers", "chat_conversations"} {
+		RegisterDestinationColumns(DestinationColumns{Table: table, KindColumn: "destination_kind", IDColumn: "destination_id", OnRelease: ReleaseClear})
+	}
 }
 
 var numberNames = struct {
