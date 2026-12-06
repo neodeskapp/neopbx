@@ -40,7 +40,7 @@ var (
 )
 
 func init() {
-	calling.RegisterDestinationKind(calling.DestinationKind{Name: Kind, Department: departmentOf})
+	calling.RegisterDestinationKind(calling.DestinationKind{Name: Kind, Department: departmentOf, Departments: calling.DepartmentsIn("route_points")})
 	calling.RegisterNumberNames(Kind, "route_points")
 }
 

@@ -66,6 +66,7 @@ func TestWebCallerProfileNamesTheExtensionAndOnlyControlsTheServerHas(t *testing
 			t.Errorf("push %v", p)
 		}
 		ext := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Ben Kohl", "account_id": ben}).want(t, 201, "extension").data()["id"].(string)
+		owner.stepUp(ownerPassword) // adding a device hands out a SIP login (#372)
 		web := owner.do("POST", "/api/devices", map[string]any{"extension_id": ext, "name": "Web caller", "kind": "web"}).want(t, 201, "web device").data()["id"].(string)
 		me = b.do("GET", "/api/webcaller/me", nil).want(t, 200, "with an extension").data()
 		if x := me["extension"].(map[string]any); x["id"] != ext || x["number"] != "201" || me["web_device_id"] != web {
@@ -91,7 +92,7 @@ func TestPushSubscriptionsBelongToTheirPersonAndFollowTheSettings(t *testing.T) 
 			if err != nil {
 				t.Fatal(err)
 			}
-			o.Push = webpush.New(webpush.Options{DB: db, Sealer: sealer, Client: svc.Client(),
+			o.Push = webpush.New(webpush.Options{DB: db, Sealer: sealer, Client: svc.Client(), Now: o.Now,
 				AllowEndpoint: func(u string) bool { return strings.HasPrefix(u, svc.URL+"/") }})
 		})
 		owner := s.setup()

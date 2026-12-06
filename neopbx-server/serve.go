@@ -329,6 +329,9 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	queueService := queuestore.NewService(db, bus, serverzone.Location(),
 		queues.PromptPlayer{Library: mediaFolder.Library(), Language: cfg.DefaultLanguage})
 	registry.Add("queues", queueService.Run)
+	// The queues follow core calling's changes too: a deleted agent's
+	// extension, a cleared destination (#361).
+	queueService.Follow(calls)
 	// Listen, whisper and barge, queue supervisors and wallboards
 	// (docs/supervisor.md); the queues' live numbers go to the console.
 	sup := supervisor.New(db, mediaFolder.Library(), cfg.DefaultLanguage)

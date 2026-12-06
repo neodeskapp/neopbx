@@ -31,7 +31,7 @@ func init() {
 				return 0, calling.ErrDestinationInvalid
 			}
 			return f.DepartmentID, err
-		}})
+		}, Departments: calling.DepartmentsIn("call_flows")})
 	// The number space names a call flow's number by the flow.
 	calling.RegisterNumberNames(Kind, "call_flows")
 }

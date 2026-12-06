@@ -44,13 +44,17 @@ var (
 	ErrCodeTaken       = &Problem{http.StatusConflict, "schedule_code_taken"}
 	ErrOverrideInvalid = &Problem{http.StatusBadRequest, "schedule_override_invalid"}
 	ErrInUse           = &Problem{http.StatusConflict, "schedule_in_use"}
-	ErrDepartment      = &Problem{http.StatusBadRequest, "department_invalid"}
-	ErrSetNotFound     = &Problem{http.StatusNotFound, "holiday_set_not_found"}
+	// ErrUsedElsewhere refuses to move a schedule to another department
+	// in multi-company mode while records of the department it leaves
+	// follow it (#384).
+	ErrUsedElsewhere = &Problem{http.StatusConflict, "used_by_another_company"}
+	ErrDepartment    = &Problem{http.StatusBadRequest, "department_invalid"}
+	ErrSetNotFound   = &Problem{http.StatusNotFound, "holiday_set_not_found"}
 )
 
 // Refusals lists every refusal, so a test can check each has its text.
 var Refusals = []*Problem{ErrNotFound, ErrNameInvalid, ErrRangeInvalid, ErrHolidayInvalid, ErrSetUnknown,
-	ErrTimeZoneInvalid, ErrCodeInvalid, ErrCodeTaken, ErrOverrideInvalid, ErrInUse, ErrDepartment, ErrSetNotFound}
+	ErrTimeZoneInvalid, ErrCodeInvalid, ErrCodeTaken, ErrOverrideInvalid, ErrInUse, ErrDepartment, ErrSetNotFound, ErrUsedElsewhere}
 
 // Days are the weekdays in the order a week has them in the console,
 // Monday first.

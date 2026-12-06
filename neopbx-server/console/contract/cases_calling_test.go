@@ -43,12 +43,29 @@ func init() {
 			Name: "extension-update", Method: "PATCH", Path: "/api/extensions/{ext}",
 			Body: map[string]any{"name": "Contract desk 2", "outbound_caller_id": "+493023125001"},
 		},
+		// A new device hands out a SIP login: a browser session needs a
+		// step-up (#372), an API token with device.edit does not. No step-up
+		// here, so later groups do not lean on one: each role shows what
+		// its session gets, and the owner's token makes the device the
+		// cases after it read.
 		contract.Case{
 			Name: "device-create", Method: "POST", Path: "/api/devices",
-			Body:     map[string]any{"extension_id": "{ext}", "name": "Desk phone", "kind": "desk_phone"},
+			Body: map[string]any{"extension_id": "{ext}", "name": "Desk phone", "kind": "desk_phone"},
+		},
+		contract.Case{
+			Name: "device-token", Method: "POST", Path: "/api/tokens",
+			Body: map[string]any{"name": "Calling script", "permissions": []string{"device.view", "device.edit"}},
+			As:   owner, Capture: map[string]string{"device_token_id": "data.item.id"},
+			CaptureSecret: map[string]string{"device_token": "data.token"},
+		},
+		contract.Case{
+			Name: "device-create-by-token", Method: "POST", Path: "/api/devices",
+			Body: map[string]any{"extension_id": "{ext}", "name": "Desk phone", "kind": "desk_phone"},
+			As:   owner, Headers: map[string]string{"Authorization": "Bearer {secret:device_token}"}, NoCookies: true,
 			Capture:  map[string]string{"device": "data.id"},
 			Volatile: []string{"data.sip_password"},
 		},
+		contract.Case{Name: "device-token-revoke", Method: "DELETE", Path: "/api/tokens/{device_token_id}", As: owner},
 		contract.Case{Name: "device-read", Path: "/api/devices/{device}"},
 		contract.Case{Name: "devices", Path: "/api/devices", Query: url.Values{"extension_id": {"{ext}"}}},
 		contract.Case{Name: "device-update", Method: "PATCH", Path: "/api/devices/{device}", Body: map[string]any{"name": "Front desk"}},
