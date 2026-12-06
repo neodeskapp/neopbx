@@ -48365,7 +48365,7 @@
       },
       "NetworkSettings": {
         "type": "object",
-        "required": ["sip_port", "sip_tls_port", "rtp_port_start", "rtp_port_end", "external_address", "local_networks"],
+        "required": ["sip_port", "sip_tls_port", "rtp_port_start", "rtp_port_end", "external_address", "local_networks", "automatic_local_networks"],
         "additionalProperties": false,
         "properties": {
           "sip_port": { "type": "integer", "description": "SIP over UDP and TCP. Needs a restart of Asterisk." },
@@ -48380,7 +48380,12 @@
           },
           "external_address": {
             "type": "string",
-            "description": "The public IP address or host name for phones outside the local networks; \"\" for none. Needs a restart of Asterisk."
+            "description": "The public IPv4 address or host name with an IPv4 address for peers outside the local networks. An empty value disables rewriting. Needs a restart of Asterisk."
+          },
+          "automatic_local_networks": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Read-only IPv4 host routes the server adds so Asterisk can rewrite its own private SDP addresses when a call goes outside the local networks."
           },
           "local_networks": {
             "type": "array",
@@ -48588,7 +48593,7 @@
               {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["folder", "revision", "applied_at", "matches_disk", "drift", "last_error", "reload_pending"],
+                "required": ["folder", "revision", "applied_at", "matches_disk", "drift", "last_error", "reload_pending", "nat_media_warning"],
                 "properties": {
                   "folder": {
                     "type": "string",
@@ -48651,6 +48656,10 @@
                       }
                     ],
                     "description": "The last failed apply; null when the last apply worked."
+                  },
+                  "nat_media_warning": {
+                    "type": ["string", "null"],
+                    "description": "Localized warning when calls outside the local networks may still advertise a private audio address with NAT configured."
                   },
                   "reload_pending": {
                     "type": "array",

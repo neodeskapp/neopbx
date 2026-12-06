@@ -547,6 +547,7 @@
     "name_invalid": "Tên có từ 1 đến 80 ký tự, không có dấu ngoặc kép, ngoặc nhọn, dấu gạch chéo ngược hoặc dấu chấm phẩy.",
     "name_too_long": "Tên dài tối đa 100 ký tự.",
     "network_external_invalid": "Địa chỉ bên ngoài phải là địa chỉ IP hoặc tên máy chủ.",
+    "network_external_ipv4": "Địa chỉ bên ngoài phải là địa chỉ IPv4 hoặc tên máy chủ có địa chỉ IPv4, và Asterisk phải lắng nghe trên IPv4.",
     "network_invalid": "Các cài đặt mạng này không tạo ra cấu hình Asterisk hợp lệ. Chưa lưu gì.",
     "network_local_invalid": "{value} không phải mạng dạng 192.168.1.0/24.",
     "network_port_in_rtp": "Cổng {port} nằm trong dải cổng âm thanh.",
@@ -6728,6 +6729,9 @@
       "voicemail_boxes": "Hộp thư thoại",
       "wallboard": "Bảng hiển thị"
     },
+    "pbx": {
+      "nat_media_warning": "Cuộc gọi bên ngoài mạng cục bộ của bạn vẫn có thể thông báo địa chỉ âm thanh riêng."
+    },
     "reports": {
       "col": {
         "abandoned": "Bỏ dở",
@@ -7286,6 +7290,7 @@
       "after_restart": "Có hiệu lực sau khi khởi động lại Asterisk.",
       "apply_failed": "Đã lưu, nhưng cấu hình Asterisk chưa được áp dụng",
       "asterisk_off": "Máy chủ này chạy không có Asterisk. Các giá trị được lưu và có hiệu lực khi Asterisk chạy ở đây.",
+      "automatic_local_networks": "Máy chủ đã thêm các mạng {networks} để Asterisk có thể viết lại địa chỉ âm thanh riêng của mình cho các cuộc gọi bên ngoài mạng cục bộ của bạn.",
       "external": "Địa chỉ bên ngoài",
       "external_help": "Địa chỉ IP công khai hoặc tên máy chủ. Để trống nếu máy chủ tự có địa chỉ công khai.",
       "local": "Mạng nội bộ",

@@ -547,6 +547,7 @@
     "name_invalid": "Ett namn har 1 till 80 tecken utan citattecken, vinkelparenteser, omvända snedstreck eller semikolon.",
     "name_too_long": "Ett namn har högst 100 tecken.",
     "network_external_invalid": "Den externa adressen måste vara en IP-adress eller ett värdnamn.",
+    "network_external_ipv4": "Den externa adressen måste vara en IPv4-adress eller ett värdnamn med en IPv4-adress, och Asterisk måste lyssna på IPv4.",
     "network_invalid": "De här nätverksinställningarna ger ingen giltig Asterisk-konfiguration. Inget sparades.",
     "network_local_invalid": "{value} är inte ett nät som 192.168.1.0/24.",
     "network_port_in_rtp": "Port {port} ligger inom intervallet för ljudportarna.",
@@ -6728,6 +6729,9 @@
       "voicemail_boxes": "Röstbrevlådor",
       "wallboard": "Väggtavla"
     },
+    "pbx": {
+      "nat_media_warning": "Samtal utanför dina lokala nätverk kan fortfarande ange en privat ljudadress."
+    },
     "reports": {
       "col": {
         "abandoned": "Avbrutna",
@@ -7286,6 +7290,7 @@
       "after_restart": "Gäller efter en omstart av Asterisk.",
       "apply_failed": "Sparat, men Asterisks konfiguration tillämpades inte",
       "asterisk_off": "Den här servern kör utan Asterisk. Värdena sparas och gäller när Asterisk körs här.",
+      "automatic_local_networks": "Servern lade till nätverken {networks} så att Asterisk kan skriva om sina privata ljudadresser vid samtal utanför dina lokala nätverk.",
       "external": "Extern adress",
       "external_help": "Serverns publika IP-adress eller värdnamn. Tomt om den själv har en publik adress.",
       "local": "Lokala nätverk",

@@ -547,6 +547,7 @@
     "name_invalid": "名称为 1 到 80 个字符，不含引号、尖括号、反斜杠或分号。",
     "name_too_long": "名字最多 100 个字符。",
     "network_external_invalid": "外部地址必须是 IP 地址或主机名。",
+    "network_external_ipv4": "外部地址必须是 IPv4 地址或具有 IPv4 地址的主机名，且 Asterisk 必须在 IPv4 上侦听。",
     "network_invalid": "这些网络设置无法生成有效的 Asterisk 配置。未保存任何内容。",
     "network_local_invalid": "{value} 不是像 192.168.1.0/24 这样的网络。",
     "network_port_in_rtp": "端口 {port} 位于音频端口范围内。",
@@ -6728,6 +6729,9 @@
       "voicemail_boxes": "语音信箱",
       "wallboard": "看板"
     },
+    "pbx": {
+      "nat_media_warning": "与你的本地网络之外通话时，仍可能通告私有音频地址。"
+    },
     "reports": {
       "col": {
         "abandoned": "放弃",
@@ -7286,6 +7290,7 @@
       "after_restart": "重启 Asterisk 后生效。",
       "apply_failed": "已保存，但未应用 Asterisk 的配置",
       "asterisk_off": "此服务器在没有 Asterisk 的情况下运行。这些值会被保存，在 Asterisk 运行后生效。",
+      "automatic_local_networks": "服务器已添加网络 {networks}，让 Asterisk 在与你的本地网络之外通话时能够改写自己的私有音频地址。",
       "external": "外部地址",
       "external_help": "服务器的公网 IP 地址或主机名。服务器本身有公网地址时留空。",
       "local": "本地网络",

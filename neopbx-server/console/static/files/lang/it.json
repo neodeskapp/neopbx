@@ -547,6 +547,7 @@
     "name_invalid": "Un nome ha da 1 a 80 caratteri, senza virgolette, parentesi angolari, barre rovesciate o punti e virgola.",
     "name_too_long": "Un nome ha al massimo 100 caratteri.",
     "network_external_invalid": "L'indirizzo esterno deve essere un indirizzo IP o un nome host.",
+    "network_external_ipv4": "L’indirizzo esterno deve essere un indirizzo IPv4 o un nome host associato a un indirizzo IPv4, e Asterisk deve essere in ascolto su IPv4.",
     "network_invalid": "Queste impostazioni di rete non danno una configurazione Asterisk valida. Non è stato salvato nulla.",
     "network_local_invalid": "{value} non è una rete come 192.168.1.0/24.",
     "network_port_in_rtp": "La porta {port} rientra nell'intervallo delle porte audio.",
@@ -6728,6 +6729,9 @@
       "voicemail_boxes": "Caselle vocali",
       "wallboard": "Wallboard"
     },
+    "pbx": {
+      "nat_media_warning": "Le chiamate al di fuori delle tue reti locali possono ancora annunciare un indirizzo audio privato."
+    },
     "reports": {
       "col": {
         "abandoned": "Abbandonate",
@@ -7286,6 +7290,7 @@
       "after_restart": "Vale dopo un riavvio di Asterisk.",
       "apply_failed": "Salvato, ma la configurazione di Asterisk non è stata applicata",
       "asterisk_off": "Questo server funziona senza Asterisk. I valori vengono salvati e valgono quando Asterisk sarà in esecuzione qui.",
+      "automatic_local_networks": "Il server ha aggiunto le reti {networks} affinché Asterisk possa riscrivere i propri indirizzi audio privati per le chiamate al di fuori delle tue reti locali.",
       "external": "Indirizzo esterno",
       "external_help": "L'indirizzo IP pubblico o il nome host del server. Vuoto se ha già un indirizzo pubblico.",
       "local": "Reti locali",

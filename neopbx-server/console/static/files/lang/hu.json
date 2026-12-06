@@ -547,6 +547,7 @@
     "name_invalid": "Egy név 1–80 karakter, idézőjel, csúcsos zárójel, fordított perjel és pontosvessző nélkül.",
     "name_too_long": "Egy név legfeljebb 100 karakter.",
     "network_external_invalid": "A külső cím IP-cím vagy gépnév legyen.",
+    "network_external_ipv4": "A külső címnek IPv4-címnek vagy IPv4-címmel rendelkező állomásnévnek kell lennie, és az Asterisknek IPv4-en kell figyelnie.",
     "network_invalid": "Ezekből a hálózati beállításokból nem lesz érvényes Asterisk-konfiguráció. Semmi sem lett mentve.",
     "network_local_invalid": "A(z) {value} nem olyan hálózat, mint a 192.168.1.0/24.",
     "network_port_in_rtp": "A(z) {port} port a hangportok tartományába esik.",
@@ -6728,6 +6729,9 @@
       "voicemail_boxes": "Hangposták",
       "wallboard": "Faltábla"
     },
+    "pbx": {
+      "nat_media_warning": "A helyi hálózatokon kívüli hívások továbbra is privát hangcímet hirdethetnek."
+    },
     "reports": {
       "col": {
         "abandoned": "Feladott",
@@ -7286,6 +7290,7 @@
       "after_restart": "Az Asterisk újraindítása után lép életbe.",
       "apply_failed": "Mentve, de az Asterisk konfigurációja nem lett alkalmazva",
       "asterisk_off": "Ez a szerver Asterisk nélkül fut. Az értékek mentődnek, és akkor lépnek életbe, amikor itt fut az Asterisk.",
+      "automatic_local_networks": "A kiszolgáló hozzáadta a következő hálózatokat, hogy az Asterisk átírhassa a saját privát hangcímeit a helyi hálózatokon kívüli hívásokhoz: {networks}.",
       "external": "Külső cím",
       "external_help": "A szerver nyilvános IP-címe vagy gépneve. Üres, ha magának is nyilvános címe van.",
       "local": "Helyi hálózatok",

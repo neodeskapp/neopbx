@@ -547,6 +547,7 @@
     "name_invalid": "Nimessä on 1–80 merkkiä ilman lainausmerkkejä, kulmasulkeita, kenoviivoja tai puolipisteitä.",
     "name_too_long": "Nimessä on enintään 100 merkkiä.",
     "network_external_invalid": "Ulkoisen osoitteen on oltava IP-osoite tai isäntänimi.",
+    "network_external_ipv4": "Ulkoisen osoitteen on oltava IPv4-osoite tai isäntänimi, jolla on IPv4-osoite, ja Asteriskin on kuunneltava IPv4:ssä.",
     "network_invalid": "Nämä verkkoasetukset eivät tuota kelvollista Asterisk-määritystä. Mitään ei tallennettu.",
     "network_local_invalid": "{value} ei ole verkko kuten 192.168.1.0/24.",
     "network_port_in_rtp": "Portti {port} on ääniporttien alueella.",
@@ -6728,6 +6729,9 @@
       "voicemail_boxes": "Vastaajat",
       "wallboard": "Seinätaulu"
     },
+    "pbx": {
+      "nat_media_warning": "Paikallisverkkojesi ulkopuoliset puhelut voivat yhä ilmoittaa yksityisen ääniliikenteen osoitteen."
+    },
     "reports": {
       "col": {
         "abandoned": "Keskeytetyt",
@@ -7286,6 +7290,7 @@
       "after_restart": "Tulee voimaan Asteriskin uudelleenkäynnistyksen jälkeen.",
       "apply_failed": "Tallennettu, mutta Asteriskin määritystä ei otettu käyttöön",
       "asterisk_off": "Tämä palvelin toimii ilman Asteriskia. Arvot tallennetaan ja tulevat voimaan, kun Asterisk toimii täällä.",
+      "automatic_local_networks": "Palvelin lisäsi verkot {networks}, jotta Asterisk voi kirjoittaa yksityiset ääniliikenteen osoitteensa uudelleen paikallisverkkojesi ulkopuolisissa puheluissa.",
       "external": "Ulkoinen osoite",
       "external_help": "Palvelimen julkinen IP-osoite tai isäntänimi. Tyhjä, jos sillä on itsellään julkinen osoite.",
       "local": "Paikalliset verkot",

@@ -547,6 +547,7 @@
     "name_invalid": "Een naam heeft 1 tot 80 tekens, zonder aanhalingstekens, punthaken, backslashes of puntkomma's.",
     "name_too_long": "Een naam heeft hoogstens 100 tekens.",
     "network_external_invalid": "Het externe adres moet een IP-adres of een hostnaam zijn.",
+    "network_external_ipv4": "Het externe adres moet een IPv4-adres zijn of een hostnaam met een IPv4-adres, en Asterisk moet op IPv4 luisteren.",
     "network_invalid": "Deze netwerkinstellingen geven geen geldige Asterisk-configuratie. Er is niets opgeslagen.",
     "network_local_invalid": "{value} is geen netwerk zoals 192.168.1.0/24.",
     "network_port_in_rtp": "Poort {port} ligt in het bereik van de audiopoorten.",
@@ -6728,6 +6729,9 @@
       "voicemail_boxes": "Voicemailboxen",
       "wallboard": "Wallboard"
     },
+    "pbx": {
+      "nat_media_warning": "Gesprekken buiten je lokale netwerken kunnen nog steeds een privé-adres voor audio aankondigen."
+    },
     "reports": {
       "col": {
         "abandoned": "Opgehangen",
@@ -7286,6 +7290,7 @@
       "after_restart": "Werkt na een herstart van Asterisk.",
       "apply_failed": "Opgeslagen, maar de configuratie van Asterisk is niet toegepast",
       "asterisk_off": "Deze server draait zonder Asterisk. De waarden worden opgeslagen en werken zodra Asterisk hier draait.",
+      "automatic_local_networks": "De server heeft de netwerken {networks} toegevoegd zodat Asterisk zijn privé-adressen voor audio kan herschrijven bij gesprekken buiten je lokale netwerken.",
       "external": "Extern adres",
       "external_help": "Het openbare IP-adres of de hostnaam van de server. Leeg als hij zelf een openbaar adres heeft.",
       "local": "Lokale netwerken",

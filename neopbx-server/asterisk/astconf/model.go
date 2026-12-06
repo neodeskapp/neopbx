@@ -13,6 +13,8 @@
 // ARI application and user are both "neopbx".
 package astconf
 
+import "net/netip"
+
 // Names shared with the call engine and the tests (decision P8).
 const (
 	// ARIApplication is the Stasis application every call enters.
@@ -193,6 +195,8 @@ type System struct {
 	// networks that need no address rewriting.
 	ExternalAddress string
 	LocalNetworks   []string
+	// InterfaceAddresses are the addresses in Asterisk's network namespace.
+	InterfaceAddresses []netip.Addr
 
 	// TLSCiphers are the TLS 1.2 cipher suites of the TLS transport in
 	// OpenSSL's names, comma separated; empty means DefaultTLSCiphers.

@@ -547,6 +547,7 @@
     "name_invalid": "Et navn har 1 til 80 tegn uden anførselstegn, vinkelparenteser, omvendte skråstreger eller semikoloner.",
     "name_too_long": "Et navn har højst 100 tegn.",
     "network_external_invalid": "Den eksterne adresse skal være en IP-adresse eller et værtsnavn.",
+    "network_external_ipv4": "Den eksterne adresse skal være en IPv4-adresse eller et værtsnavn med en IPv4-adresse, og Asterisk skal lytte på IPv4.",
     "network_invalid": "Disse netværksindstillinger giver ikke en gyldig Asterisk-konfiguration. Intet blev gemt.",
     "network_local_invalid": "{value} er ikke et netværk som 192.168.1.0/24.",
     "network_port_in_rtp": "Port {port} ligger i området for lydportene.",
@@ -6728,6 +6729,9 @@
       "voicemail_boxes": "Telefonsvarere",
       "wallboard": "Vægtavle"
     },
+    "pbx": {
+      "nat_media_warning": "Opkald uden for dine lokale netværk kan stadig annoncere en privat lydadresse."
+    },
     "reports": {
       "col": {
         "abandoned": "Opgivet",
@@ -7286,6 +7290,7 @@
       "after_restart": "Virker efter en genstart af Asterisk.",
       "apply_failed": "Gemt, men Asterisks konfiguration blev ikke anvendt",
       "asterisk_off": "Denne server kører uden Asterisk. Værdierne gemmes og virker, når Asterisk kører her.",
+      "automatic_local_networks": "Serveren tilføjede netværkene {networks}, så Asterisk kan omskrive sine private lydadresser for opkald uden for dine lokale netværk.",
       "external": "Ekstern adresse",
       "external_help": "Serverens offentlige IP-adresse eller værtsnavn. Tom, når den selv har en offentlig adresse.",
       "local": "Lokale netværk",
