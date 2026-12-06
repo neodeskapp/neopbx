@@ -124,6 +124,9 @@ type Config struct {
 	// the generated files need are written as "require", so Asterisk stops
 	// at start when one of them cannot load.
 	Modules []string
+	// Meetings is LiveKit SIP for phone callers in video meetings; nil
+	// when meetings take no phone calls (meetings.go).
+	Meetings *MeetingsSFU
 }
 
 // System holds the server-wide settings.

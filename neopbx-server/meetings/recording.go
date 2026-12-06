@@ -1,0 +1,230 @@
+package meetings
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+// Recordings are made by the SFU's egress as one MP4 file per recording
+// (the meeting's grid with its audio) in Settings.RecordingsDir, which
+// the egress and the server see under the same path. The rows keep who
+// started a recording, its state and the file's size and length; the
+// recording follows the meeting's department for who may play and delete
+// it (recording.view, recording.delete) and the retention setting.
+
+// recordingFile is the file name of a recording.
+func recordingFile(meetingID, recordingID int64, now time.Time) string {
+	return fmt.Sprintf("meeting-%d-%d-%s.mp4", meetingID, recordingID, now.UTC().Format("20060102T150405Z"))
+}
+
+// StartRecording starts recording a live meeting.
+func (s *Service) StartRecording(ctx context.Context, m *Meeting, actor auditlog.Actor, startedBy string) (*Recording, error) {
+	if s.sfu == nil {
+		return nil, ErrSFUOff
+	}
+	if !s.settings.Recording {
+		return nil, ErrRecordingOff
+	}
+	if !m.Live() {
+		return nil, ErrNotLive
+	}
+	running, err := runningRecording(ctx, s.db, m.id)
+	if err != nil {
+		return nil, err
+	}
+	if running != nil {
+		return nil, ErrRecordingRunning
+	}
+	now := s.now()
+	r := &Recording{State: RecordingStarting, StartedBy: startedBy, meetingID: m.id, department: m.department}
+	err = s.db.InTx(ctx, func(tx *store.Tx) error {
+		id, err := tx.Insert(ctx, `INSERT INTO meeting_recordings (meeting_id, department_id, session, state, started_by, started_at) VALUES (?, ?, ?, ?, ?, ?)`,
+			m.id, m.department, m.session, RecordingStarting, startedBy, store.TimeValue(now))
+		if err != nil {
+			return fmt.Errorf("insert recording: %w", err)
+		}
+		r.id, r.ID = id, idText(id)
+		r.file = recordingFile(m.id, id, now)
+		if _, err := tx.Exec(ctx, `UPDATE meeting_recordings SET file = ? WHERE id = ?`, r.file, id); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "meeting.recording_started", TargetType: "meeting", TargetID: m.ID,
+			DepartmentID: m.department, Details: map[string]any{"recording_id": r.ID}})
+	})
+	if err != nil {
+		return nil, err
+	}
+	egress, err := s.sfu.StartRecording(ctx, RoomName(m.id, m.session), filepath.Join(s.settings.RecordingsDir, r.file), false)
+	if err != nil {
+		s.log.Warn("the egress did not start a recording", "meeting", m.ID, "err", err)
+		_, _ = s.db.Exec(ctx, `UPDATE meeting_recordings SET state = 'failed', error = ?, ended_at = ? WHERE id = ?`, "start", store.TimeValue(s.now()), r.id)
+		return nil, ErrSFUUnavailable
+	}
+	if _, err := s.db.Exec(ctx, `UPDATE meeting_recordings SET egress_id = ? WHERE id = ?`, egress, r.id); err != nil {
+		return nil, err
+	}
+	r.egressID = egress
+	s.notify(ctx, m, Update{Kind: UpdateRecording})
+	return r, nil
+}
+
+// StopRecording stops the running recording of a meeting.
+func (s *Service) StopRecording(ctx context.Context, m *Meeting, actor auditlog.Actor) error {
+	r, err := runningRecording(ctx, s.db, m.id)
+	if err != nil {
+		return err
+	}
+	if r == nil {
+		return ErrRecordingNotRunning
+	}
+	if s.sfu != nil && r.egressID != "" {
+		if err := s.sfu.StopRecording(ctx, r.egressID); err != nil {
+			return ErrSFUUnavailable
+		}
+	}
+	err = s.db.InTx(ctx, func(tx *store.Tx) error {
+		return auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "meeting.recording_stopped", TargetType: "meeting", TargetID: m.ID,
+			DepartmentID: m.department, Details: map[string]any{"recording_id": r.ID}})
+	})
+	if err != nil {
+		return err
+	}
+	s.notify(ctx, m, Update{Kind: UpdateRecording})
+	return nil
+}
+
+func (s *Service) stopRunningRecording(ctx context.Context, m *Meeting) error {
+	r, err := runningRecording(ctx, s.db, m.id)
+	if err != nil || r == nil || s.sfu == nil || r.egressID == "" {
+		return err
+	}
+	return s.sfu.StopRecording(ctx, r.egressID)
+}
+
+// egressEvent follows a recording through the egress's events.
+func (s *Service) egressEvent(ctx context.Context, e *EgressInfo) error {
+	var id int64
+	err := s.db.QueryRow(ctx, `SELECT id FROM meeting_recordings WHERE egress_id = ?`, e.EgressID).Scan(&id)
+	if err != nil {
+		return nil
+	}
+	now := store.TimeValue(s.now())
+	switch e.Status {
+	case "EGRESS_ACTIVE":
+		_, err = s.db.Exec(ctx, `UPDATE meeting_recordings SET state = 'recording' WHERE id = ? AND state = 'starting'`, id)
+	case "EGRESS_COMPLETE":
+		var size, durNs int64
+		file := ""
+		if e.File != nil {
+			size, _ = e.File.Size.Int64()
+			durNs, _ = e.File.Duration.Int64()
+			file = e.File.Filename
+		}
+		for _, f := range e.FileResults {
+			size, _ = f.Size.Int64()
+			durNs, _ = f.Duration.Int64()
+			file = f.Filename
+		}
+		_ = file
+		_, err = s.db.Exec(ctx, `UPDATE meeting_recordings SET state = 'done', size_bytes = ?, duration_ms = ?, ended_at = ? WHERE id = ?`,
+			size, durNs/int64(time.Millisecond), now, id)
+	case "EGRESS_FAILED", "EGRESS_ABORTED", "EGRESS_LIMIT_REACHED":
+		msg := e.Error
+		if len(msg) > 300 {
+			msg = msg[:300]
+		}
+		_, err = s.db.Exec(ctx, `UPDATE meeting_recordings SET state = 'failed', error = ?, ended_at = ? WHERE id = ?`, msg, now, id)
+	}
+	return err
+}
+
+// RecordingPath is the file of a finished recording, after a check that
+// its name stays inside the recordings folder.
+func (s *Service) RecordingPath(r *Recording) (string, error) {
+	if r.file == "" || r.State != RecordingDone || strings.ContainsAny(r.file, `/\`) || strings.HasPrefix(r.file, ".") {
+		return "", ErrRecordingNotFound
+	}
+	return filepath.Join(s.settings.RecordingsDir, r.file), nil
+}
+
+// DeleteRecording removes a recording and its file.
+func (s *Service) DeleteRecording(ctx context.Context, r *Recording, actor auditlog.Actor) error {
+	if r.State == RecordingStarting || r.State == RecordingRecording {
+		return ErrRecordingRunning
+	}
+	if r.file != "" && !strings.ContainsAny(r.file, `/\`) {
+		if err := os.Remove(filepath.Join(s.settings.RecordingsDir, r.file)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
+	return s.db.InTx(ctx, func(tx *store.Tx) error {
+		if _, err := tx.Exec(ctx, `DELETE FROM meeting_recordings WHERE id = ?`, r.id); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "meeting.recording_deleted", TargetType: "meeting", TargetID: idText(r.meetingID),
+			DepartmentID: r.department, Details: map[string]any{"recording_id": r.ID}})
+	})
+}
+
+// ExpireRecordings deletes recordings older than the retention setting
+// with their files; it returns how many went.
+func (s *Service) ExpireRecordings(ctx context.Context) (int, error) {
+	days := s.RetentionDays(ctx)
+	if days <= 0 {
+		return 0, nil
+	}
+	cutoff := s.now().Add(-time.Duration(days) * 24 * time.Hour)
+	rows, err := s.db.Query(ctx, `SELECT id, file FROM meeting_recordings WHERE state IN ('done', 'failed') AND started_at < ? ORDER BY id LIMIT 500`,
+		store.TimeValue(cutoff))
+	if err != nil {
+		return 0, err
+	}
+	type old struct {
+		id   int64
+		file string
+	}
+	var list []old
+	for rows.Next() {
+		var o old
+		if err := rows.Scan(&o.id, &o.file); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		list = append(list, o)
+	}
+	rows.Close()
+	n := 0
+	for _, o := range list {
+		if o.file != "" && !strings.ContainsAny(o.file, `/\`) {
+			if err := os.Remove(filepath.Join(s.settings.RecordingsDir, o.file)); err != nil && !errors.Is(err, os.ErrNotExist) {
+				s.log.Warn("an expired recording's file could not be removed", "recording", o.id, "err", err)
+				continue
+			}
+		}
+		if _, err := s.db.Exec(ctx, `DELETE FROM meeting_recordings WHERE id = ?`, o.id); err != nil {
+			return n, err
+		}
+		n++
+	}
+	return n, nil
+}
+
+// MeetingOfRecording reads the meeting a recording belongs to.
+func MeetingOfRecording(ctx context.Context, q store.Querier, r *Recording) (*Meeting, error) {
+	return Get(ctx, q, r.meetingID)
+}
+
+// ParseID reads an id from a path.
+func ParseID(s string) (int64, bool) {
+	id, err := strconv.ParseInt(s, 10, 64)
+	return id, err == nil && id > 0
+}
