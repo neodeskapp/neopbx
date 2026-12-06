@@ -24,8 +24,21 @@ type Result struct {
 // MaxGroups bounds the rows of a group report.
 const MaxGroups = 20000
 
-// ExportMax is the most rows an export or a mail holds.
+// ExportMax is the most rows a CSV export or mail holds.
 const ExportMax = 100_000
+
+// PDFMax is the most rows a PDF holds: a PDF of 100,000 rows takes more
+// than a minute and gigabytes of memory to write. The PDF says how many
+// rows it shows of how many. A variable so tests can lower it.
+var PDFMax = 5_000
+
+// MaxRows is the most rows an export or a mail holds in a format.
+func MaxRows(format string) int {
+	if format == FormatPDF {
+		return PDFMax
+	}
+	return ExportMax
+}
 
 // Run runs a report for the departments scope reaches and answers the
 // rows from offset, at most limit of them.

@@ -130,14 +130,15 @@ server's number plan: the country's refused ranges are special numbers, its mobi
 ## Exports
 
 `GET /api/reports/{id}/export?format=csv|pdf` writes the report's rows over the period, at most
-100,000, with the totals:
+100,000 in a CSV and 5,000 in a PDF, with the totals over all rows. Scheduled reports keep the same
+limits:
 
 - CSV: UTF-8 with a byte order mark, column names and words in the request language, durations in
   seconds (the column name says "(s)"), percents with one decimal, times in RFC 3339 with the
   reader's offset, cells guarded against spreadsheet formulas, the ids left out;
 - PDF: the report's name, the period with the time zone, the filters by name, when it was made,
   the table with the totals (paper on its side for wide reports, A4 or Letter by the reader's
-  formats, right to left for Arabic), and how many rows it holds.
+  formats, right to left for Arabic), and how many rows it shows of how many.
 
 Every export is written to the audit log (`report.exported`, with the report, the format, the
 rows and the parameters).

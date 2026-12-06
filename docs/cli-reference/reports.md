@@ -6,7 +6,7 @@ Reports over the calls, queues, agents, groups, trunks and the audit log, as tab
 
 Export a report as a CSV or PDF file.
 
-Takes the parameters of neopbx reports run and writes at most 100000 rows with the totals. Use -o to save the file. The export is written to the audit log.
+Takes the parameters of neopbx reports run and writes at most 100000 rows (5000 in a PDF) with the totals. Use -o to save the file. The export is written to the audit log.
 
 ```sh
 neopbx reports export <id> [flags]

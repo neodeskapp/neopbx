@@ -297,7 +297,7 @@ func (s *Scheduler) render(ctx context.Context, sched Schedule, def *Definition,
 	if err != nil {
 		return pbxmail.Mail{}, 0, err
 	}
-	res, err := Run(ctx, s.DB, def, p, scope, ExportMax, 0, now)
+	res, err := Run(ctx, s.DB, def, p, scope, MaxRows(sched.Format), 0, now)
 	if err != nil {
 		return pbxmail.Mail{}, 0, err
 	}

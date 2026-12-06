@@ -29713,7 +29713,7 @@
           "reports"
         ],
         "summary": "Export a report as CSV or PDF",
-        "description": "The report's rows over the period, at most 100000, with the totals, as a CSV file (column names and words in the request language, durations in seconds) or a PDF document. The export is written to the audit log.",
+        "description": "The report's rows over the period, at most 100000 in a CSV and 5000 in a PDF, with the totals over all rows, as a CSV file (column names and words in the request language, durations in seconds) or a PDF document. The export is written to the audit log.",
         "x-permission": "report.view",
         "security": [
           {

@@ -3,6 +3,7 @@ package console
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +14,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/eventlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/pdfdoc/pdftest"
+	"github.com/neodeskapp/neopbx/neopbx-server/reports"
 )
 
 // reportRows runs a report over the journal world's day (2026-12-04) and
@@ -421,6 +423,37 @@ func TestAReportPDFNamesOnlyTheFiltersTheReaderReaches(t *testing.T) {
 		}
 		if got := texts(w.mira, w.miraX); !strings.Contains(got, "302 Mira Novak") {
 			t.Errorf("the manager's PDF does not name her own extension:\n%s", got)
+		}
+	})
+}
+
+// A PDF holds at most reports.PDFMax rows and says so; a CSV holds them all.
+func TestAReportPDFHoldsAtMostItsRowLimit(t *testing.T) {
+	limit := reports.PDFMax
+	reports.PDFMax = 20
+	t.Cleanup(func() { reports.PDFMax = limit })
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		w := newJournalWorld(t, db)
+		ctx := context.Background()
+		at := time.Date(2026, 12, 3, 8, 0, 0, 0, time.UTC)
+		n := reports.PDFMax + 10
+		recs := make([]engine.CallRecord, n)
+		for i := range recs {
+			start := at.Add(time.Duration(i) * time.Second)
+			recs[i] = engine.CallRecord{ID: "gone" + strconv.Itoa(i), Direction: engine.DirectionInbound, DepartmentID: w.sales, StartedAt: start,
+				EndedAt: start.Add(time.Second), From: engine.Party{Number: "+493023125000"}, To: engine.Party{Number: "302"},
+				Outcome: engine.OutcomeCancelled, EndedBy: engine.EndedByCaller}
+		}
+		if err := db.InTx(ctx, func(tx *store.Tx) error { return calling.WriteCalls(ctx, tx, recs) }); err != nil {
+			t.Fatal(err)
+		}
+		path := "/api/reports/abandoned_calls/export?from=2026-12-03&to=2026-12-03&time_zone=UTC&format="
+		if got := w.owner.do("GET", path+"csv", nil).header.Get("X-Report-Rows"); got != strconv.Itoa(n) {
+			t.Errorf("the CSV holds %s rows, want %d", got, n)
+		}
+		pdf := w.owner.do("GET", path+"pdf", nil)
+		if got := pdf.header.Get("X-Report-Rows"); got != strconv.Itoa(reports.PDFMax) {
+			t.Errorf("the PDF holds %s rows, want %d", got, reports.PDFMax)
 		}
 	})
 }

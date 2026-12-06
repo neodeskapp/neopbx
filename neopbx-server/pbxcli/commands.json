@@ -12578,7 +12578,7 @@
     {
       "name": "reports export",
       "summary": "Export a report as a CSV or PDF file.",
-      "description": "Takes the parameters of neopbx reports run and writes at most 100000 rows with the totals. Use -o to save the file. The export is written to the audit log.",
+      "description": "Takes the parameters of neopbx reports run and writes at most 100000 rows (5000 in a PDF) with the totals. Use -o to save the file. The export is written to the audit log.",
       "route": "GET /api/reports/{id}/export",
       "permission": "report.view",
       "args": [

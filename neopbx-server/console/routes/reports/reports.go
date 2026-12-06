@@ -286,7 +286,7 @@ func words(x reports.Texts, def *reports.Definition, res *reports.Result) map[st
 }
 
 // export answers a report as a CSV or PDF file, with at most
-// reports.ExportMax rows, and writes the export to the audit log.
+// reports.MaxRows rows, and writes the export to the audit log.
 func (h *handlers) export(w http.ResponseWriter, r *http.Request) {
 	format := r.URL.Query().Get("format")
 	if format == "" {
@@ -302,7 +302,7 @@ func (h *handlers) export(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	now := h.now()
-	res, err := reports.Run(ctx, h.d.Store, def, p, scope, reports.ExportMax, 0, now)
+	res, err := reports.Run(ctx, h.d.Store, def, p, scope, reports.MaxRows(format), 0, now)
 	if err != nil {
 		routeutil.Internal(w, r, "export report", err)
 		return
