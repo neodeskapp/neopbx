@@ -85,6 +85,7 @@ var Permissions = []Permission{
 	{"voicemail.edit", "voicemail", false, "Change voicemail boxes and greetings of others."},
 	{"fax.view", "fax", false, "See received and sent faxes of others."},
 	{"fax.send", "fax", false, "Send faxes from the console."},
+	{"fax.edit", "fax", false, "Change fax boxes of a department."},
 	{"report.view", "reports", false, "Run call, queue and chat reports."},
 	{"report.schedule", "reports", false, "Schedule reports by mail."},
 	{"chat.view", "chat", false, "See shared chats and conversations of the department."},

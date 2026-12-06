@@ -61,6 +61,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [hot-desking](hot-desking.md) | Shared desk phones people log in at with a dial code and their PIN. | 10 |
 | [phonebook](phonebook.md) | The personal and the company phonebooks: people and companies outside the phone system. | 8 |
 | [webcaller](webcaller.md) | The web caller: what it offers you, the browsers that get your calls by push, and the push settings. | 7 |
+| [fax](fax.md) | Fax: boxes, faxes received and sent, fax detection and the settings. | 20 |
 | [recordings](recordings.md) | Call recordings: list, play, download and delete them, and the recording settings. | 7 |
 | [recording-rules](recording-rules.md) | Recording rules: which calls are recorded, with announcement, control and retention. | 5 |
 | [voicemail](voicemail.md) | Voicemail: boxes, messages, greetings and the settings. | 23 |

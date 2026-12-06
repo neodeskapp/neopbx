@@ -59,6 +59,7 @@
 	import CertificatesTab from '#lib/settings/tabs/CertificatesTab.svelte';
 	import CallingTab from '#lib/settings/tabs/CallingTab.svelte';
 	import BackupsTab from '#lib/settings/tabs/BackupsTab.svelte';
+	import FaxTab from '#lib/settings/tabs/FaxTab.svelte';
 	import RecordingsTab from '#lib/settings/tabs/RecordingsTab.svelte';
 
 	const PARTS: Record<TabId, Component> = {
@@ -72,6 +73,7 @@
 		sso: SsoTab,
 		directory: DirectoryTab,
 		mail: MailTab,
+		fax: FaxTab,
 		backups: BackupsTab,
 		recordings: RecordingsTab
 	};

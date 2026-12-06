@@ -178,6 +178,12 @@ func (e *Engine) routeTrunkCall(c *Call, ch asterisk.Channel) {
 		c.End(OutcomeUnknownNumber, EndedBySystem, refuse)
 		return
 	}
+	if hasDID && !did.FaxDetect.IsZero() && dest.Kind != DestinationFax {
+		// One number for voice and fax: listen first.
+		c.save()
+		c.Enter(NewFaxDetect(dest, did.FaxDetect, did.FaxDetectSeconds))
+		return
+	}
 	c.sendTo(dest)
 }
 

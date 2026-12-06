@@ -179,13 +179,6 @@
        {
         "department_id": "<id>",
         "id": "<id>",
-        "kind": "call_flow",
-        "name": "Support triage",
-        "number": "682"
-       },
-       {
-        "department_id": "<id>",
-        "id": "<id>",
         "kind": "voicemail",
         "name": "",
         "number": "690"
@@ -200,7 +193,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 8
+      "total": 7
      },
      "success": true
     }
@@ -357,27 +350,6 @@
        {
         "department_id": "<id>",
         "id": "<id>",
-        "kind": "call_flow",
-        "name": "Order line",
-        "number": "680"
-       },
-       {
-        "department_id": "<id>",
-        "id": "<id>",
-        "kind": "call_flow",
-        "name": "After hours messages",
-        "number": "681"
-       },
-       {
-        "department_id": "<id>",
-        "id": "<id>",
-        "kind": "call_flow",
-        "name": "Support triage",
-        "number": "682"
-       },
-       {
-        "department_id": "<id>",
-        "id": "<id>",
         "kind": "voicemail",
         "name": "",
         "number": "690"
@@ -444,11 +416,25 @@
         "kind": "conference_room",
         "name": "Customer workshop",
         "number": "852"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "fax",
+        "name": "Invoices",
+        "number": "887"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "fax",
+        "name": "Office fax",
+        "number": "888"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 30
+      "total": 29
      },
      "success": true
     }

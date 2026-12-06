@@ -249,6 +249,7 @@ describe('the tabs of Settings', () => {
 			'calling',
 			'signin',
 			'mail',
+			'fax',
 			'recordings'
 		]);
 	});

@@ -11,6 +11,7 @@ import {
 	SKIPPED,
 	asDialled,
 	decision,
+	destinationParts,
 	emergencyGap,
 	extensionsOk,
 	moved,
@@ -83,9 +84,13 @@ describe('a rule in words', () => {
 			paging_group: 'Paging group',
 			queue: 'Queue',
 			ivr_menu: 'IVR menu',
-			conference_room: 'Conference room'
+			conference_room: 'Conference room',
+			fax: 'Fax box'
 		};
 		for (const [kind, name] of Object.entries(names)) expect(t(KIND_KEY[kind]!)).toBe(name);
+		expect(destinationParts({ kind: 'fax', number: '888', name: 'Office fax' }).kindKey).toBe(
+			'callrules.kind_fax'
+		);
 	});
 });
 
