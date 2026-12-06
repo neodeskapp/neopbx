@@ -133,3 +133,19 @@ func (t ToneSpeaker) Frequencies() []float64 {
 	sort.Float64s(out)
 	return out
 }
+
+// PromptsOf is the check's question about prompts, answered from a
+// catalogue: a prompt's placeholders and their types.
+func PromptsOf(c *prompts.Catalogue) func(key string) (map[string]string, bool) {
+	return func(key string) (map[string]string, bool) {
+		p := c.Prompt(key)
+		if p == nil {
+			return nil, false
+		}
+		out := map[string]string{}
+		for k, v := range p.Vars {
+			out[k] = v
+		}
+		return out, true
+	}
+}
