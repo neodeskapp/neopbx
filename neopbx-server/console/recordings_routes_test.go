@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -57,6 +58,23 @@ func TestRecordingRulesKeepDepartmentsApart(t *testing.T) {
 		}
 		if a := mara.do("POST", "/api/recording-rules", map[string]any{"name": "Bad", "applies_to": "extension", "target_id": "999", "mode": "always"}); a.code() != "recording_rule_target_invalid" {
 			t.Errorf("an unknown extension: %d %s", a.status, a.raw)
+		}
+		// A queue rule belongs to the queue's department: the Sales manager
+		// cannot reach a queue of the head office, whatever department_id
+		// the body names.
+		queue, err := db.Insert(context.Background(), `INSERT INTO queues (number, department_id, name, strategy, created_at, updated_at) VALUES ('801', ?, 'Head office queue', 'ring_all', '2026-12-05T08:00:00.000Z', '2026-12-05T08:00:00.000Z')`, main)
+		if err != nil {
+			t.Fatal(err)
+		}
+		qid := strconv.FormatInt(queue, 10)
+		if a := mara.do("POST", "/api/recording-rules", map[string]any{"name": "Not mine", "applies_to": "queue", "department_id": sales,
+			"target_id": qid, "mode": "never"}); a.status != 403 {
+			t.Errorf("a manager made a rule for another department's queue: %d %s", a.status, a.raw)
+		}
+		qr := owner.do("POST", "/api/recording-rules", map[string]any{"name": "Queue", "applies_to": "queue", "target_id": qid,
+			"mode": "always"}).want(t, 201, "queue rule").data()
+		if qr["department_id"] != main || qr["target_id"] != qid {
+			t.Errorf("queue rule %v", qr)
 		}
 		mara.do("PATCH", "/api/recording-rules/"+own, map[string]any{"retention_days": 30}).want(t, 200, "update")
 		mara.do("DELETE", "/api/recording-rules/"+own, nil).want(t, 200, "delete")

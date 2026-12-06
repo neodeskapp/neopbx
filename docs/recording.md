@@ -88,7 +88,7 @@ has room again). The service measures every minute and after each file.
 |---|---|
 | `applies_to` | `extension`, `queue`, `trunk`, `department`, `server` |
 | `target_id` | the extension, trunk or queue; empty for department and server rules |
-| `department_id` | the department of a department or queue rule, the extension's for an extension rule, empty for server and trunk rules |
+| `department_id` | the department of a department rule, the queue's for a queue rule, the extension's for an extension rule, empty for server and trunk rules |
 | `direction` | `all`, `external` (inbound and outbound), `inbound`, `outbound`, `internal`, `emergency` |
 | `mode` | `always`, `on_demand`, `never` |
 | `announcement` | `none`, `notice`, `notice_key` with `objection_key` (5 when empty) |

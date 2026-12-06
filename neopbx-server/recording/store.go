@@ -265,7 +265,23 @@ func CheckRule(ctx context.Context, q store.Querier, r *RuleRow) error {
 			return err
 		}
 		r.DepartmentID = idText(dept)
-	case AppliesDepartment, AppliesQueue:
+	case AppliesQueue:
+		// A queue rule belongs to the queue's department, so a department's
+		// admin cannot reach the queues of another one.
+		n, ok := parseID(r.TargetID)
+		if !ok {
+			return ErrRuleTarget
+		}
+		var dept int64
+		err := q.QueryRow(ctx, `SELECT department_id FROM queues WHERE id = ?`, n).Scan(&dept)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrRuleTarget
+		}
+		if err != nil {
+			return err
+		}
+		r.DepartmentID, r.TargetID = idText(dept), idText(n)
+	case AppliesDepartment:
 		n, ok := parseID(r.DepartmentID)
 		if !ok {
 			return ErrRuleTarget
@@ -273,11 +289,7 @@ func CheckRule(ctx context.Context, q store.Querier, r *RuleRow) error {
 		if found, err := exists(`SELECT 1 FROM departments WHERE id = ?`, n); err != nil || !found {
 			return firstErr(err, ErrRuleTarget)
 		}
-		if r.AppliesTo == AppliesDepartment {
-			r.TargetID = ""
-		} else if strings.TrimSpace(r.TargetID) == "" || len(r.TargetID) > 64 {
-			return ErrRuleTarget
-		}
+		r.TargetID = ""
 	default:
 		return &RuleField{"applies_to"}
 	}
