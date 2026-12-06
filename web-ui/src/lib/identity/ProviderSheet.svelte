@@ -93,13 +93,13 @@
 
 	let iconURL = $state(editing?.icon_url ?? '');
 	let iconBusy = $state(false);
-	let iconMessage = $state<{ text: string; tone: 'ok' | 'error' }>({ text: '', tone: 'ok' });
+	let imageStatus = $state<{ text: string; tone: 'ok' | 'error' }>({ text: '', tone: 'ok' });
 
 	async function changeIcon(file?: File) {
 		if (!editing || iconBusy) return;
 		const id = editing.id;
 		iconBusy = true;
-		iconMessage = { text: '', tone: 'ok' };
+		imageStatus = { text: '', tone: 'ok' };
 		try {
 			const icon = await withStepUp(async () => {
 				if (file) return setOidcProviderIcon(id, file);
@@ -108,9 +108,9 @@
 			});
 			iconURL = icon.icon_url;
 			oniconchange?.(id, icon);
-			iconMessage = { text: t(file ? 'identity.icon_saved' : 'identity.icon_removed'), tone: 'ok' };
+			imageStatus = { text: t(file ? 'identity.icon_saved' : 'identity.icon_removed'), tone: 'ok' };
 		} catch (err) {
-			iconMessage = { text: failureText(err, t('identity.icon_failed')) ?? '', tone: 'error' };
+			imageStatus = { text: failureText(err, t('identity.icon_failed')) ?? '', tone: 'error' };
 		} finally {
 			iconBusy = false;
 		}
@@ -233,7 +233,7 @@
 								>
 							{/if}
 						</div>
-						<FormStatus message={iconMessage.text} tone={iconMessage.tone} />
+						<FormStatus message={imageStatus.text} tone={imageStatus.tone} />
 					{/snippet}
 				</Field>
 			{/if}
