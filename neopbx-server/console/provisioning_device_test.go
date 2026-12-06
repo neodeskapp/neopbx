@@ -32,7 +32,8 @@ func TestAPhoneRefusesAWebOrAppDevice(t *testing.T) {
 
 // A phone can bring its own new desk phone device in one request, and a
 // refused phone leaves no device behind (#469). Its SIP password goes to
-// the phone only, so no step-up is asked.
+// the phone only, but the phone's open window hands out its files, so a
+// browser session steps up first (#579).
 func TestANewPhoneMakesItsDeviceAndLeavesNoneWhenRefused(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		s := newServerWith(t, db, nil, nil)
@@ -43,6 +44,7 @@ func TestANewPhoneMakesItsDeviceAndLeavesNoneWhenRefused(t *testing.T) {
 		own := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Lena Hartmann", "department_id": sales}).want(t, 201, "own").data()["id"]
 		other := owner.do("POST", "/api/extensions", map[string]any{"number": "202", "name": "Jonas Weber", "department_id": support}).want(t, 201, "other").data()["id"]
 		mia := s.login("mia", "mia-password", "192.0.2.61")
+		mia.stepUp("mia-password")
 		devices := func(ext any) int {
 			return len(owner.do("GET", "/api/devices?extension_id="+ext.(string), nil).want(t, 200, "devices").items())
 		}
@@ -88,5 +90,56 @@ func TestANewPhoneMakesItsDeviceAndLeavesNoneWhenRefused(t *testing.T) {
 				t.Errorf("no audit entry %s", action)
 			}
 		}
+	})
+}
+
+// A phone with a device opens its window, and the MAC path then hands out
+// the files with the SIP password: a browser session needs a step-up to
+// add one, to move one to another device and to open the window again,
+// like for a new device; an API token with device.edit does not (#579,
+// decision P26).
+func TestAPhoneThatGetsASIPLoginNeedsAStepUpFromSessions(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServerWith(t, db, nil, nil)
+		owner := s.setup()
+		head := defaultDepartment(t, owner)
+		desk, _ := storeDevice(t, owner, head, "201")
+		other, _ := storeDevice(t, owner, head, "202")
+		ext := owner.do("GET", "/api/devices/"+desk, nil).want(t, 200, "device").data()["extension_id"]
+		tok := owner.do("POST", "/api/tokens", map[string]any{"name": "phone script", "permissions": []string{"device.edit", "device.view"}}).
+			want(t, 201, "token").data()["token"].(string)
+		// storeDevice may have stepped up: start from a fresh session
+		owner = s.login("olivia", ownerPassword, "192.0.2.187")
+
+		refused := func(what string, a answer) {
+			t.Helper()
+			if a.status != 403 || a.code() != "step_up_required" {
+				t.Errorf("%s without a step-up: %d %s", what, a.status, a.raw)
+			}
+		}
+		refused("a phone on a device", owner.do("POST", "/api/phones", map[string]any{"mac": "001565aabb30", "model": "yealink-t54w", "device_id": desk}))
+		refused("a phone with a new device", owner.do("POST", "/api/phones", map[string]any{"mac": "001565aabb30", "model": "yealink-t54w",
+			"new_device": map[string]any{"extension_id": ext}}))
+		if n := len(owner.do("GET", "/api/phones", nil).want(t, 200, "phones").items()); n != 0 {
+			t.Fatalf("%d phones after the refusals", n)
+		}
+
+		script := s.client("192.0.2.188")
+		script.bearer = tok
+		id := script.do("POST", "/api/phones", map[string]any{"mac": "001565aabb30", "model": "yealink-t54w", "device_id": desk}).
+			want(t, 201, "a token adds a phone").data()["id"].(string)
+
+		refused("another device", owner.do("PATCH", "/api/phones/"+id, map[string]any{"device_id": other}))
+		refused("the window", owner.do("POST", "/api/phones/"+id+"/provisioning/window", nil))
+		owner.do("PATCH", "/api/phones/"+id, map[string]any{"device_id": desk, "keys": []map[string]any{}}).
+			want(t, 200, "the same device and other keys need no step-up")
+		script.do("PATCH", "/api/phones/"+id, map[string]any{"device_id": other}).want(t, 200, "a token moves the phone")
+		script.do("POST", "/api/phones/"+id+"/provisioning/window", nil).want(t, 200, "a token opens the window")
+
+		owner.stepUp(ownerPassword)
+		owner.do("PATCH", "/api/phones/"+id, map[string]any{"device_id": desk}).want(t, 200, "another device after a step-up")
+		owner.do("POST", "/api/phones/"+id+"/provisioning/window", nil).want(t, 200, "the window after a step-up")
+		owner.do("POST", "/api/phones", map[string]any{"mac": "001565aabb31", "model": "yealink-t54w",
+			"new_device": map[string]any{"extension_id": ext}}).want(t, 201, "a phone with a new device after a step-up")
 	})
 }

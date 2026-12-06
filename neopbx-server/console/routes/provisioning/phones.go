@@ -176,6 +176,15 @@ type newDeviceInput struct {
 	Name        string `json:"name"`
 }
 
+// steppedUp asks a browser session for a step-up where only some
+// requests of a route need one, and answers the refusal itself. An API
+// token passes (decision P26).
+func (h *handlers) steppedUp(w http.ResponseWriter, r *http.Request) bool {
+	ok := false
+	h.a.StepUpForSessions(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { ok = true })).ServeHTTP(w, r)
+	return ok
+}
+
 // phoneKinds are the kinds of device a phone may use. A web caller or app
 // device has credentials the web caller issues, which end after 12 hours
 // (decision P42), and a second endpoint on one SIP identity (#468).
@@ -248,6 +257,12 @@ func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, http.StatusBadRequest, "api_errors.phone_mac_invalid", "mac_invalid", nil)
 		return
 	}
+	// A new phone with a device opens its window, and the MAC path then
+	// hands out the files with the SIP password: a browser session proves
+	// the password first, as for a new device (#372, #579).
+	if (in.NewDevice != nil || (in.DeviceID != nil && *in.DeviceID != "")) && !h.steppedUp(w, r) {
+		return
+	}
 	ctx := r.Context()
 	set, err := h.svc.Settings(ctx)
 	if err != nil {
@@ -314,6 +329,10 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 	}
 	var in phoneInput
 	if !kit.Bind(w, r, &in) {
+		return
+	}
+	// Another device puts its SIP password into the phone's files (#579)
+	if in.DeviceID != nil && *in.DeviceID != "" && *in.DeviceID != ph.DeviceID && !h.steppedUp(w, r) {
 		return
 	}
 	before := ph

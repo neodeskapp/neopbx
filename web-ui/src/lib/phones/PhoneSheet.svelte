@@ -8,6 +8,9 @@
   (POST /api/phones with new_device), so a refused phone leaves no device
   behind. Editing changes the model, the MAC address, the device and
   the phone's own language, time zone and VLAN (PATCH /api/phones/{id}).
+  A phone with a device and a move to another device open the window that
+  hands out the SIP password, so a browser session proves the password
+  first (withStepUp, StepUpHost on the page; #579).
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
@@ -22,6 +25,7 @@
 		type PhoneModel,
 		type PhoneVendor
 	} from '#lib/api/phones.ts';
+	import { StepUpCancelled, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import { formatNumber, timeZones } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { session } from '#lib/state/session.svelte.ts';
@@ -102,19 +106,33 @@
 								}
 							}
 						: { device_id: v.device };
-				const created = await createPhone({ mac, model: v.model, ...device, settings });
+				let created: Phone;
+				try {
+					created = await withStepUp(() => createPhone({ mac, model: v.model, ...device, settings }));
+				} catch (err) {
+					if (err instanceof StepUpCancelled) return;
+					throw err;
+				}
 				toast.success(t('phones.added_done', { mac: created.mac }));
 				onsaved(created);
 				onclose();
 				return;
 			}
 			if (!phone) return;
-			const saved = await updatePhone(phone.id, {
+			const id = phone.id;
+			const input = {
 				mac,
 				model: v.model,
 				...(v.device && v.device !== phone.device_id ? { device_id: v.device } : {}),
 				settings
-			});
+			};
+			let saved: Phone;
+			try {
+				saved = await withStepUp(() => updatePhone(id, input));
+			} catch (err) {
+				if (err instanceof StepUpCancelled) return;
+				throw err;
+			}
 			if (saved.redirect_error) toast.error(t('phones.redirect_out_of_step'));
 			else toast.success(t('phones.saved_done', { mac: saved.mac }));
 			onsaved(saved);
