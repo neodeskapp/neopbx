@@ -3,6 +3,7 @@ package voicemail
 import (
 	"context"
 	"fmt"
+	"io"
 	"log/slog"
 	"math"
 	"os"
@@ -65,7 +66,7 @@ type recordings struct {
 	fetched []string
 }
 
-func (r *recordings) StoredRecording(ctx context.Context, name string) ([]byte, error) {
+func (r *recordings) StoredRecording(ctx context.Context, name string, w io.Writer) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.fetched = append(r.fetched, name)
@@ -73,7 +74,8 @@ func (r *recordings) StoredRecording(ctx context.Context, name string) ([]byte, 
 	if l, ok := r.lengths[name]; ok {
 		d = l
 	}
-	return toneWAV(d), nil
+	_, err := w.Write(toneWAV(d))
+	return err
 }
 
 func (r *recordings) DeleteStoredRecording(ctx context.Context, name string) error {

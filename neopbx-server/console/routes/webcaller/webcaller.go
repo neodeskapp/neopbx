@@ -30,8 +30,9 @@ import (
 const (
 	// RouteStatus is the statuses part's own status.
 	RouteStatus = "GET /api/me/status"
-	// RouteRecord starts and stops the recording of a call on demand.
-	RouteRecord = "POST /api/calls/{id}/record"
+	// RouteRecord starts and stops the recording of a call on demand: the
+	// recording part's control of a live call.
+	RouteRecord = "POST /api/calls/{id}/recording"
 	// RouteMerge joins two calls into a call of three.
 	RouteMerge = "POST /api/calls/{id}/merge"
 )

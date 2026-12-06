@@ -117,6 +117,14 @@ type Config struct {
 	// Announcements resolves the prompts a refused call plays to its
 	// caller before it ends (Call.Refuse). Nil refuses calls without one.
 	Announcements Announcements
+	// Companions picks what runs next to an answered call, such as call
+	// recording (Companion). Nil means nothing.
+	Companions Companions
+	// BridgeDTMF makes the calls' bridges pass the parties' DTMF to the
+	// engine, for dial codes during a call (recording's). It keeps media
+	// out of native RTP bridging, which would carry the digits past
+	// Asterisk's core unseen.
+	BridgeDTMF bool
 }
 
 // Engine is the call engine. Make one with New and start it with Run.
@@ -138,6 +146,7 @@ type Engine struct {
 	legs      map[asterisk.ChannelID]*Leg
 	bridges   map[asterisk.BridgeID]*Call
 	media     map[string]*mediaRef
+	snoops    map[asterisk.ChannelID]*snoopRef
 	timers    map[*timer]struct{}
 	connected bool
 	// replaced is set when another client took the application over
@@ -155,6 +164,9 @@ type Engine struct {
 type mediaRef struct {
 	call *Call
 	leg  *Leg
+	// comp is the companion that started it; its events go there instead
+	// of to the application.
+	comp Companion
 }
 
 // ErrStopped is returned by Sync and Calls when the engine does not run.
@@ -221,6 +233,7 @@ func New(cfg Config) (*Engine, error) {
 		legs:          map[asterisk.ChannelID]*Leg{},
 		bridges:       map[asterisk.BridgeID]*Call{},
 		media:         map[string]*mediaRef{},
+		snoops:        map[asterisk.ChannelID]*snoopRef{},
 		timers:        map[*timer]struct{}{},
 		connected:     true,
 		runCtx:        context.Background(),
@@ -255,8 +268,10 @@ func (e *Engine) Run(ctx context.Context) error {
 				return errors.New("engine: the Asterisk event stream closed")
 			}
 			e.handle(ev)
+			e.stepDone()
 		case fn := <-e.inbox:
 			fn()
+			e.stepDone()
 		}
 	}
 }
@@ -304,8 +319,10 @@ func (e *Engine) drain() {
 				return
 			}
 			e.handle(ev)
+			e.stepDone()
 		case fn := <-e.inbox:
 			fn()
+			e.stepDone()
 		default:
 			return
 		}
@@ -343,13 +360,14 @@ type Stats struct {
 	Bridges int
 	Media   int // playbacks and recordings that run
 	Timers  int
+	Snoops  int // snoop channels of companions
 }
 
 // Stats returns what the engine holds now.
 func (e *Engine) Stats(ctx context.Context) (Stats, error) {
 	out := make(chan Stats, 1)
 	if !e.post(func() {
-		out <- Stats{Calls: len(e.calls), Legs: len(e.legs), Bridges: len(e.bridges), Media: len(e.media), Timers: len(e.timers)}
+		out <- Stats{Calls: len(e.calls), Legs: len(e.legs), Bridges: len(e.bridges), Media: len(e.media), Timers: len(e.timers), Snoops: len(e.snoops)}
 	}) {
 		return Stats{}, ErrStopped
 	}
@@ -431,6 +449,9 @@ func (e *Engine) handle(ev asterisk.Event) {
 		e.phoneTransfer(ev)
 		return
 	case asterisk.StasisStart:
+		if e.snoopEvent(ev.Channel.ID, ev) {
+			return
+		}
 		if leg, ok := e.legs[ev.Channel.ID]; ok {
 			e.dispatch(leg, ev)
 			return
@@ -467,7 +488,9 @@ func (e *Engine) handle(ev asterisk.Event) {
 	if ch, ok := asterisk.ChannelOf(ev); ok {
 		if leg, ok := e.legs[ch.ID]; ok {
 			e.dispatch(leg, ev)
+			return
 		}
+		e.snoopEvent(ch.ID, ev)
 	}
 }
 
@@ -490,6 +513,9 @@ func (e *Engine) dispatch(leg *Leg, ev asterisk.Event) {
 	}
 	if c.app != nil {
 		c.app.Event(c, leg, ev)
+	}
+	if !c.ended {
+		c.companionEvent(leg, ev)
 	}
 	if !c.ended && !c.precall && c.caller.Gone {
 		// The application did not end the call although the caller is
@@ -519,6 +545,17 @@ func (e *Engine) mediaEvent(key string, final bool, ev asterisk.Event) {
 		delete(e.media, key)
 	}
 	c := ref.call
+	if ref.comp != nil {
+		// A companion hears about its media also after the call ended,
+		// while the engine still knows the call.
+		if _, known := e.calls[c.ID]; known {
+			ref.comp.Event(c, nil, ev)
+			if c.dirty {
+				c.save()
+			}
+		}
+		return
+	}
 	if c.ended || c.app == nil {
 		return
 	}
@@ -606,6 +643,7 @@ func (e *Engine) forgetCall(c *Call) {
 			delete(e.media, key)
 		}
 	}
+	e.forgetSnoops(c)
 }
 
 // reconcile compares what the engine knows with Asterisk after a
@@ -662,7 +700,8 @@ func (e *Engine) findOrphans() {
 	var chans []asterisk.ChannelID
 	var bridges []asterisk.BridgeID
 	for _, id := range app.Channels {
-		if _, ok := e.legs[id]; !ok {
+		_, snoop := e.snoops[id]
+		if _, ok := e.legs[id]; !ok && !snoop {
 			chans = append(chans, id)
 		}
 	}
@@ -677,6 +716,9 @@ func (e *Engine) findOrphans() {
 	e.after(e.cfg.OrphanGrace, func() {
 		for _, id := range chans {
 			if _, ok := e.legs[id]; ok {
+				continue
+			}
+			if _, ok := e.snoops[id]; ok {
 				continue
 			}
 			ctx, cancel := e.command()

@@ -265,6 +265,12 @@ type Call struct {
 	// pickedUp is set when a pickup code took the call while it rang: the
 	// devices that still ring stop as answered elsewhere.
 	pickedUp bool
+	// companions run next to the application once the call is answered
+	// (Companion); companionsDue asks for their Changed after this step,
+	// companionsAsked says Config.Companions was asked.
+	companions      []Companion
+	companionsDue   bool
+	companionsAsked bool
 	// limitFor is the longest the call may last once answered, from the
 	// call guard (CallGuard.MaxDuration); limit is its timer.
 	limitFor time.Duration
@@ -877,7 +883,7 @@ func (c *Call) ensureBridge() error {
 	}
 	id := asterisk.BridgeID(c.ID)
 	err := c.Do("create bridge", func(ctx context.Context, p asterisk.Port) error {
-		_, err := p.CreateBridge(ctx, asterisk.BridgeRequest{ID: id, Type: asterisk.BridgeMixing, Name: "call " + c.ID})
+		_, err := p.CreateBridge(ctx, asterisk.BridgeRequest{ID: id, Type: asterisk.BridgeMixing, Name: "call " + c.ID, DTMFEvents: c.e.cfg.BridgeDTMF})
 		return err
 	})
 	if err != nil {
@@ -939,6 +945,7 @@ func (c *Call) End(outcome Outcome, by EndedBy, cause asterisk.Cause) {
 		c.app = nil
 		old.Leave(c)
 	}
+	c.endCompanions()
 	c.ended = true
 	c.cancelTimers()
 	c.stopDurationLimit()
@@ -984,6 +991,7 @@ func callerResult(o Outcome) LegResult {
 // cleanup hangs up what is left of an ended call and destroys its bridge.
 // After a lost connection it runs again on reconnect.
 func (c *Call) cleanup() {
+	c.cleanupSnoops()
 	for _, l := range c.legs {
 		if l.Gone {
 			continue
@@ -1065,6 +1073,7 @@ func (c *Call) retryCleanup() {
 // that is not the caller (its extension, device or trunk), or
 // "conference" for three parties.
 func (c *Call) openTalk() {
+	c.partiesChanged()
 	if len(c.parties) > 2 {
 		c.openSegment("conference", "", "")
 		return

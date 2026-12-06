@@ -28,6 +28,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
+	"github.com/neodeskapp/neopbx/neopbx-server/recording"
 	"github.com/neodeskapp/neopbx/neopbx-server/ringgroups"
 	"github.com/neodeskapp/neopbx/neopbx-server/schedules"
 	"github.com/neodeskapp/neopbx/neopbx-server/security"
@@ -42,7 +43,7 @@ import (
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
 	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, pres *presence.Service, sec *security.Service, registry *jobs.Registry,
-	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub, vm *voicemail.Service, push *webpush.Notifier) (*pbx.Service, error) {
+	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub, vm *voicemail.Service, push *webpush.Notifier, rec *recording.Service) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -165,8 +166,12 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		Observe: func(ev asterisk.Event) {
 			pres.Observe(ev)
 			vm.Observe(ev)
+			rec.Observe(ev)
 		},
-		Pickup: engine.Pickup{Code: presence.PickupCode, Allowed: pres.MayPickUp},
+		Pickup:     engine.Pickup{Code: presence.PickupCode, Allowed: pres.MayPickUp},
+		Companions: rec.Companions,
+		// The recording's dial codes during a call need the digits.
+		BridgeDTMF: true,
 	})
 	if err != nil {
 		return nil, err
@@ -174,6 +179,11 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	calls.OnChange(svc.Changed)
 	if sec != nil {
 		sec.OnChange(svc.Changed)
+	}
+	// The recorders mute recordings and the service fetches their files
+	// over the same ARI connection; the simulated Asterisk keeps none.
+	if r, ok := link.(asterisk.Recordings); ok {
+		rec.SetPort(r)
 	}
 	pres.Attach(svc)
 	// Voicemail reads its recordings over ARI and lights the lamps

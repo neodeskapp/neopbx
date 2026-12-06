@@ -96,6 +96,12 @@ type Options struct {
 	// does, ConnectionRestored and EndpointStateChange included. It must
 	// not block.
 	Observe func(asterisk.Event)
+	// Companions picks what runs next to an answered call (call
+	// recording); nil means nothing.
+	Companions engine.Companions
+	// BridgeDTMF passes the parties' DTMF of a call to the engine
+	// (engine.Config.BridgeDTMF).
+	BridgeDTMF bool
 	// Resolvers are the destination kinds of later features (IVR menus,
 	// ring groups, queues) besides the extension, by kind.
 	Resolvers map[engine.DestinationKind]engine.Resolver
@@ -386,6 +392,8 @@ func New(o Options) (*Service, error) {
 		// A refused call says why before it ends (#276).
 		Announcements: o.Announcements,
 		Next:          o.Next,
+		Companions:    o.Companions,
+		BridgeDTMF:    o.BridgeDTMF,
 	})
 	if err != nil {
 		return nil, err

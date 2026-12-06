@@ -386,6 +386,12 @@
         "system": false
        },
        {
+        "about": "Change recording rules: which calls are recorded and how.",
+        "name": "recording.edit",
+        "section": "recordings",
+        "system": false
+       },
+       {
         "about": "Listen to the voicemail of others and shared boxes.",
         "name": "voicemail.view",
         "section": "voicemail",
