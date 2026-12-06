@@ -175,11 +175,18 @@
         "kind": "ring_group",
         "name": "Support line",
         "number": "600"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "call_flow",
+        "name": "Support triage",
+        "number": "872"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 5
+      "total": 6
      },
      "success": true
     }
@@ -367,11 +374,32 @@
         "kind": "ivr_menu",
         "name": "After hours",
         "number": "802"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "call_flow",
+        "name": "Order line",
+        "number": "870"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "call_flow",
+        "name": "After hours messages",
+        "number": "871"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "call_flow",
+        "name": "Support triage",
+        "number": "872"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 22
+      "total": 25
      },
      "success": true
     }

@@ -83,7 +83,22 @@ func Templates() []Template {
 			{From: "open", Port: "no_match", To: "record"}, {From: "record", Port: "recorded", To: "mail"},
 			{From: "record", Port: "empty", To: "thanks"}, {From: "mail", Port: "sent", To: "thanks"}, {From: "mail", Port: "failed", To: "thanks"}},
 	}
-	return []Template{{ID: "menu", Document: menu}, {ID: "order_status", Document: orders}, {ID: "after_hours", Document: night}}
+	out := []Template{{ID: "menu", Document: menu}, {ID: "order_status", Document: orders}, {ID: "after_hours", Document: night}}
+	for i := range out {
+		out[i].Document = canonical(out[i].Document)
+	}
+	return out
+}
+
+// canonical is a document as the server writes it: every config in its
+// canonical form, lists empty and never null.
+func canonical(d Document) Document {
+	var out Document
+	if err := json.Unmarshal(d.JSON(), &out); err != nil {
+		return d
+	}
+	out.normalize()
+	return out
 }
 
 // TemplateByID returns a ready-made flow.

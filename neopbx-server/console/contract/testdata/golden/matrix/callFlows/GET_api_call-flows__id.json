@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/trunks/{id}",
+ "id": "GET /api/call-flows/{id}",
  "request": {
-  "method": "HEAD",
-  "path": "/api/trunks/999999999"
+  "method": "GET",
+  "path": "/api/call-flows/999999999"
  },
  "answers": [
   {
@@ -27,7 +27,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -53,7 +58,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission callflow.view.",
+     "success": false
+    }
    }
   },
   {
@@ -81,7 +91,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "call_flow_not_found",
+     "error": "This call flow does not exist.",
+     "success": false
+    }
    }
   }
  ]

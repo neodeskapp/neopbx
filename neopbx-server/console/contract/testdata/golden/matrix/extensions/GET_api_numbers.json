@@ -182,11 +182,19 @@
         "name": "Support line",
         "number": "600",
         "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "call_flow",
+        "name": "Support triage",
+        "number": "872",
+        "owner_id": "<id>"
        }
       ],
       "limit": 100,
       "offset": 0,
-      "total": 5
+      "total": 6
      },
      "success": true
     }
@@ -396,11 +404,35 @@
         "name": "After hours",
         "number": "802",
         "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "call_flow",
+        "name": "Order line",
+        "number": "870",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "call_flow",
+        "name": "After hours messages",
+        "number": "871",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "call_flow",
+        "name": "Support triage",
+        "number": "872",
+        "owner_id": "<id>"
        }
       ],
       "limit": 100,
       "offset": 0,
-      "total": 22
+      "total": 25
      },
      "success": true
     }

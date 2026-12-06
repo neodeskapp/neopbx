@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/holiday-sets",
+ "id": "HEAD /api/roles",
  "request": {
   "method": "HEAD",
-  "path": "/api/holiday-sets"
+  "path": "/api/roles"
  },
  "answers": [
   {
@@ -32,7 +32,8 @@
   },
   {
    "roles": [
-    "user"
+    "user",
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -57,7 +58,6 @@
   },
   {
    "roles": [
-    "receptionist",
     "group_admin",
     "manager",
     "system_admin",

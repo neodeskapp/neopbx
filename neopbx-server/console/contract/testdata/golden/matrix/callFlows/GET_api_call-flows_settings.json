@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/settings/general",
+ "id": "GET /api/call-flows/settings",
  "request": {
-  "method": "HEAD",
-  "path": "/api/settings/general"
+  "method": "GET",
+  "path": "/api/call-flows/settings"
  },
  "answers": [
   {
@@ -27,7 +27,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -55,7 +60,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
    }
   },
   {
@@ -81,7 +91,14 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "allow_http": false,
+      "allowed_networks": []
+     },
+     "success": true
+    }
    }
   }
  ]

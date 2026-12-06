@@ -1,8 +1,22 @@
 {
- "id": "HEAD /api/certificates",
+ "id": "callflows/check",
  "request": {
-  "method": "HEAD",
-  "path": "/api/certificates"
+  "method": "POST",
+  "path": "/api/call-flows/check",
+  "body": {
+   "document": {
+    "edges": [],
+    "format": "neopbx.call_flow",
+    "nodes": [
+     {
+      "config": {},
+      "id": "start",
+      "type": "start"
+     }
+    ],
+    "version": 1
+   }
+  }
  },
  "answers": [
   {
@@ -26,20 +40,19 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.active",
-    "data.sources"
-   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
     "user",
-    "receptionist",
-    "group_admin",
-    "manager"
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -58,23 +71,25 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.active",
-    "data.sources"
-   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission callflow.view.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
+    "group_admin",
+    "manager",
     "system_admin",
     "owner"
    ],
    "status": 200,
    "headers": {
     "cache-control": "no-store",
-    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -86,16 +101,28 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.active",
-    "data.sources"
-   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "findings": [
+       {
+        "code": "port_unconnected",
+        "field": "",
+        "message": "The output next leads nowhere.",
+        "node_id": "<id>",
+        "params": {
+         "port": "next"
+        },
+        "severity": "error"
+       }
+      ]
+     },
+     "success": true
+    }
    }
   }
  ]

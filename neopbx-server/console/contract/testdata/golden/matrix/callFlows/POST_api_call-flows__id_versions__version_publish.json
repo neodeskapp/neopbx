@@ -1,8 +1,9 @@
 {
- "id": "HEAD /api/phones/{id}/fetches",
+ "id": "POST /api/call-flows/{id}/versions/{version}/publish",
  "request": {
-  "method": "HEAD",
-  "path": "/api/phones/999999999/fetches"
+  "method": "POST",
+  "path": "/api/call-flows/999999999/versions/999999999/publish",
+  "body": {}
  },
  "answers": [
   {
@@ -27,7 +28,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -53,7 +59,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission callflow.edit.",
+     "success": false
+    }
    }
   },
   {
@@ -81,7 +92,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "call_flow_not_found",
+     "error": "This call flow does not exist.",
+     "success": false
+    }
    }
   }
  ]

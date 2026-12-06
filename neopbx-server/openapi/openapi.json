@@ -33079,19 +33079,69 @@
         "type": "object"
       },
       "CallFlowDetail": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/CallFlow"
-          }
-        ],
         "type": "object",
-        "description": "A call flow with its draft.",
+        "additionalProperties": false,
+        "description": "A call flow with its draft, the draft's findings and the names of its secrets.",
         "required": [
+          "id",
+          "number",
+          "department_id",
+          "name",
+          "description",
+          "published_version",
+          "draft_changed",
+          "draft_updated_at",
+          "draft_updated_by",
+          "created_at",
+          "updated_at",
           "draft",
           "findings",
           "secret_names"
         ],
         "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string",
+            "description": "The flow's internal number."
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "published_version": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The version calls run; 0 while none is published."
+          },
+          "draft_changed": {
+            "type": "boolean",
+            "description": "The draft differs from the published version."
+          },
+          "draft_updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "draft_updated_by": {
+            "type": "string",
+            "description": "Who saved the draft last."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
           "draft": {
             "$ref": "#/components/schemas/CallFlowDocument"
           },
@@ -33108,8 +33158,7 @@
             },
             "description": "The names of the flow's secrets."
           }
-        },
-        "unevaluatedProperties": false
+        }
       },
       "CallFlowDocument": {
         "additionalProperties": false,
@@ -34472,22 +34521,36 @@
         }
       },
       "CallFlowVersionDetail": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/CallFlowVersion"
-          }
-        ],
         "type": "object",
+        "additionalProperties": false,
         "description": "A published version with its document.",
         "required": [
+          "version",
+          "note",
+          "published_at",
+          "published_by",
           "document"
         ],
         "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "note": {
+            "type": "string"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "published_by": {
+            "type": "string",
+            "description": "Who published it."
+          },
           "document": {
             "$ref": "#/components/schemas/CallFlowDocument"
           }
-        },
-        "unevaluatedProperties": false
+        }
       },
       "CallFlowVersionPage": {
         "allOf": [
