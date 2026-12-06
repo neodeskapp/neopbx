@@ -54,7 +54,7 @@ Raspberry Pi carries a site's calls.
 | Code we own | Little for the tunnel, but SIP and SDP rewriting stays, plus interface and route management on both ends with root on both | A B2BUA with WebRTC media | Frames, SIP and SDP rewriting, a UDP relay: about the size of the bridge part |
 | Licences | wireguard-go MIT, gVisor netstack Apache-2.0 | pion MIT | quic-go MIT, coder/websocket ISC (already used) |
 | Pi CPU | Low | High (DTLS-SRTP per call) | Low: one TLS connection, no per-call crypto |
-| Root | Yes on both ends | No | No on the server; on the gateway only to bind port 5060 (the unit gives it CAP_NET_BIND_SERVICE) |
+| Root | Yes on both ends | No | No on either end; the gateway's unit gives it CAP_NET_BIND_SERVICE for a plain HTTP port below 1024 |
 
 **Decision: our own tunnel.** One QUIC connection from the gateway to the server's UDP port
 (443 by default, `NEOPBX_SITES_TUNNEL_PORT`), with TLS 1.3 and the server's certificate. SIP and
@@ -341,16 +341,28 @@ trip, phones, calls, packets and bytes each way, the last error. `/metrics` has
 
 ### Install
 
+The console's **Pair a gateway** shows the whole line, with the server's version and address:
+
 ```sh
-curl -fsSL https://pbx.example.com/sbc/install.sh | sudo sh -s -- --code KQ7M-2XJD-...
+curl -fsSL https://raw.githubusercontent.com/neodeskapp/neopbx/main/install/sbc/install.sh |
+  sudo sh -s -- --version 0.0.80 --server https://pbx.example.com --code KQ7M-2XJD-...
 ```
 
 `install/sbc/install.sh` runs on Debian 12 and 13, Ubuntu 22.04 and 24.04 and Raspberry Pi OS
-(64-bit and 32-bit). It installs the binary for the machine's architecture (amd64, arm64, armv7)
-to `/usr/local/bin`, makes the user `neopbx-sbc`, installs `neopbx-sbc.service`, pairs and starts
-the service. The unit runs as that user with `AmbientCapabilities=CAP_NET_BIND_SERVICE` (port
-5060), a private `/tmp`, a read-only system and `StateDirectory=neopbx-sbc` (mode 0700). CI builds
-the three binaries as artifacts of every run.
+(64-bit and 32-bit). It downloads the gateway of that version for the machine's architecture
+(amd64, arm64, armv7) from `ghcr.io/neodeskapp/neopbx:<version>-sbc-linux-<arch>` and checks it
+against the digest the registry names, or takes a binary with `--from FILE`. It installs it to
+`/usr/local/bin`, makes the system user `neopbx-sbc`, writes `neopbx-sbc.service`, pairs and
+starts the service. Run again, it replaces the binary and the unit and keeps the pairing.
+`--uninstall` removes the gateway and keeps the pairing; `--uninstall --purge` removes both.
+
+The unit (`install/sbc/neopbx-sbc.service`) starts only once `state.json` exists. It runs as
+that user with `AmbientCapabilities=CAP_NET_BIND_SERVICE` (for a plain HTTP port below 1024, such
+as 80), a private `/tmp`, a read-only system and `StateDirectory=neopbx-sbc` (mode 0700).
+
+`install/sbc/build.sh` builds the three binaries. CI's job "gateway" keeps them as artifacts of
+every run and runs `install/sbc/test.sh` on Debian and Ubuntu, on x86 and on ARM; the publish
+workflow pushes them to the registry for each version.
 
 ### What it runs on
 

@@ -9,6 +9,7 @@ import (
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/productversion"
 	"github.com/neodeskapp/neopbx/neopbx-server/sites"
 )
 
@@ -56,6 +57,7 @@ func TestSitePairsAGatewayThroughTheAPI(t *testing.T) {
 		code := owner.do("POST", "/api/sites/"+id+"/code", nil).want(t, 200, "code").data()
 		c := code["code"].(string)
 		if len(c) != 24 || !strings.Contains(code["install_command"].(string), "--code "+c) ||
+			!strings.Contains(code["install_command"].(string), "sh -s -- --version "+productversion.Product()+" --server https://") ||
 			!strings.HasPrefix(code["server"].(string), "https://") {
 			t.Fatalf("code %v", code)
 		}

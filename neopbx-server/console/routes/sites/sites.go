@@ -30,6 +30,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/productversion"
 	"github.com/neodeskapp/neopbx/neopbx-server/sbc"
 	"github.com/neodeskapp/neopbx/neopbx-server/sites"
 )
@@ -391,7 +392,9 @@ func (h *handlers) code(w http.ResponseWriter, r *http.Request) {
 		args += " --pin " + out.Pin
 	}
 	out.PairCommand = "sudo neopbx-sbc pair " + args + " && sudo systemctl restart neopbx-sbc"
-	out.InstallCommand = "curl -fsSL " + InstallScript + " | sudo sh -s -- " + args
+	// The gateway of the server's own version, from the registry the
+	// publish workflow puts it in (install/sbc/install.sh)
+	out.InstallCommand = "curl -fsSL " + InstallScript + " | sudo sh -s -- --version " + productversion.Product() + " " + args
 	kit.OK(w, r, out)
 }
 
