@@ -265,11 +265,15 @@
          "section": "call_rules"
         },
         {
+         "prefix": "/voicemail/boxes",
+         "section": "voicemail"
+        },
+        {
          "prefix": "/calls/live",
          "section": "live_calls"
         },
         {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -298,6 +302,10 @@
         },
         {
          "prefix": "/phone-system",
+         "section": "settings"
+        },
+        {
+         "prefix": "/security",
          "section": "settings"
         },
         {
@@ -707,6 +715,17 @@
           "core": false,
           "external": false,
           "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -1046,11 +1065,15 @@
          "section": "call_rules"
         },
         {
+         "prefix": "/voicemail/boxes",
+         "section": "voicemail"
+        },
+        {
          "prefix": "/calls/live",
          "section": "live_calls"
         },
         {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -1079,6 +1102,10 @@
         },
         {
          "prefix": "/phone-system",
+         "section": "settings"
+        },
+        {
+         "prefix": "/security",
          "section": "settings"
         },
         {
@@ -1521,6 +1548,17 @@
           "core": false,
           "external": false,
           "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -1911,11 +1949,15 @@
          "section": "call_rules"
         },
         {
+         "prefix": "/voicemail/boxes",
+         "section": "voicemail"
+        },
+        {
          "prefix": "/calls/live",
          "section": "live_calls"
         },
         {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -1944,6 +1986,10 @@
         },
         {
          "prefix": "/phone-system",
+         "section": "settings"
+        },
+        {
+         "prefix": "/security",
          "section": "settings"
         },
         {
@@ -2503,6 +2549,17 @@
           "core": false,
           "external": false,
           "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -2953,11 +3010,15 @@
          "section": "call_rules"
         },
         {
+         "prefix": "/voicemail/boxes",
+         "section": "voicemail"
+        },
+        {
          "prefix": "/calls/live",
          "section": "live_calls"
         },
         {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -2986,6 +3047,10 @@
         },
         {
          "prefix": "/phone-system",
+         "section": "settings"
+        },
+        {
+         "prefix": "/security",
          "section": "settings"
         },
         {
@@ -3509,6 +3574,17 @@
          },
          {
           "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/voicemail/boxes",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail-boxes",
+          "text": "Mailboxes"
+         },
+         {
+          "bottom": false,
           "core": true,
           "external": false,
           "group": "",
@@ -3550,6 +3626,17 @@
           "keywords": "",
           "page": "recordings",
           "text": "Recordings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/recording-rules",
+          "icon": "fact_check",
+          "keywords": "",
+          "page": "recording-rules",
+          "text": "Recording rules"
          },
          {
           "bottom": false,
@@ -3760,6 +3847,7 @@
        "queue.edit",
        "queue.view",
        "recording.delete",
+       "recording.edit",
        "recording.view",
        "report.schedule",
        "report.view",
@@ -4027,11 +4115,15 @@
          "section": "call_rules"
         },
         {
+         "prefix": "/voicemail/boxes",
+         "section": "voicemail"
+        },
+        {
          "prefix": "/calls/live",
          "section": "live_calls"
         },
         {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -4060,6 +4152,10 @@
         },
         {
          "prefix": "/phone-system",
+         "section": "settings"
+        },
+        {
+         "prefix": "/security",
          "section": "settings"
         },
         {
@@ -4583,6 +4679,17 @@
          },
          {
           "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/voicemail/boxes",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail-boxes",
+          "text": "Mailboxes"
+         },
+         {
+          "bottom": false,
           "core": true,
           "external": false,
           "group": "",
@@ -4613,6 +4720,17 @@
           "keywords": "",
           "page": "meetings",
           "text": "Meetings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
          },
          {
           "bottom": false,
@@ -4704,6 +4822,17 @@
           "keywords": "",
           "page": "phone-system",
           "text": "Asterisk"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/security",
+          "icon": "shield",
+          "keywords": "",
+          "page": "security",
+          "text": "Security"
          },
          {
           "bottom": false,
@@ -4876,6 +5005,7 @@
        "queue.agents",
        "queue.edit",
        "queue.view",
+       "recording.edit",
        "ringgroup.edit",
        "ringgroup.view",
        "role.assign",
@@ -5418,6 +5548,17 @@
          },
          {
           "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/voicemail/boxes",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail-boxes",
+          "text": "Mailboxes"
+         },
+         {
+          "bottom": false,
           "core": true,
           "external": false,
           "group": "",
@@ -5459,6 +5600,17 @@
           "keywords": "",
           "page": "recordings",
           "text": "Recordings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/recording-rules",
+          "icon": "fact_check",
+          "keywords": "",
+          "page": "recording-rules",
+          "text": "Recording rules"
          },
          {
           "bottom": false,
@@ -5561,6 +5713,17 @@
           "keywords": "",
           "page": "phone-system",
           "text": "Asterisk"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/security",
+          "icon": "shield",
+          "keywords": "",
+          "page": "security",
+          "text": "Security"
          },
          {
           "bottom": false,
@@ -5736,6 +5899,7 @@
        "queue.edit",
        "queue.view",
        "recording.delete",
+       "recording.edit",
        "recording.view",
        "report.schedule",
        "report.view",

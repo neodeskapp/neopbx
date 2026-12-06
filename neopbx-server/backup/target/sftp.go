@@ -11,6 +11,7 @@ import (
 	"net/netip"
 	"os"
 	"path"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -47,6 +48,7 @@ type sftpTarget struct {
 	conn   *ssh.Client
 	client *sftp.Client
 	dir    string
+	names  *regexp.Regexp
 }
 
 func openSFTP(ctx context.Context, s Settings, o Options) (Target, error) {
@@ -115,8 +117,8 @@ func openSFTP(ctx context.Context, s Settings, o Options) (Target, error) {
 }
 
 func (t *sftpTarget) Put(ctx context.Context, name, local string) error {
-	if !IsBackupName(name) {
-		return fmt.Errorf("target: %q is not a backup's name", name)
+	if !validName(t.names, name) {
+		return fmt.Errorf("target: %q is not a name this target takes", name)
 	}
 	if err := t.client.MkdirAll(t.dir); err != nil {
 		return err
@@ -162,7 +164,7 @@ func (t *sftpTarget) List(ctx context.Context) ([]Object, error) {
 	}
 	out := []Object{}
 	for _, e := range entries {
-		if !e.Mode().IsRegular() || !IsBackupName(e.Name()) {
+		if !e.Mode().IsRegular() || !validName(t.names, e.Name()) {
 			continue
 		}
 		out = append(out, Object{Name: e.Name(), SizeBytes: e.Size(), ModifiedAt: e.ModTime().UTC()})
@@ -172,8 +174,8 @@ func (t *sftpTarget) List(ctx context.Context) ([]Object, error) {
 }
 
 func (t *sftpTarget) Get(ctx context.Context, name string, w io.Writer) error {
-	if !IsBackupName(name) {
-		return fmt.Errorf("target: %q is not a backup's name", name)
+	if !validName(t.names, name) {
+		return fmt.Errorf("target: %q is not a name this target takes", name)
 	}
 	f, err := t.client.Open(path.Join(t.dir, name))
 	if err != nil {
@@ -185,8 +187,8 @@ func (t *sftpTarget) Get(ctx context.Context, name string, w io.Writer) error {
 }
 
 func (t *sftpTarget) Delete(ctx context.Context, name string) error {
-	if !IsBackupName(name) {
-		return fmt.Errorf("target: %q is not a backup's name", name)
+	if !validName(t.names, name) {
+		return fmt.Errorf("target: %q is not a name this target takes", name)
 	}
 	return t.client.Remove(path.Join(t.dir, name))
 }

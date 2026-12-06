@@ -100,7 +100,11 @@ the seed), and extension 200 has forwarding rules, a mobile number from +49 30 2
 exceptions and a status schedule (forwarding.md). The step `extension-pages`
 adds extensions of rooms and things without a person (210 Meeting room, 211 Door phone switched
 off, 212 Warehouse, 310 Support hotline desk) with call barring and devices of every kind, and gives
-200, 202 and 400 an outbound caller ID from their DIDs.
+200, 202 and 400 an outbound caller ID from their DIDs. Desk phones (provisioning.md): a Yealink T54W on
+Lea's desk phone and a Snom D385 on Clara's that fetched their files, a Fanvil X303 on Lukas's
+waiting for its first fetch with its window open, and a Grandstream GRP2624 without a device; the
+fetch log has their requests, one refusal and a scanner's guess, and the address for phones is
+`https://pbx.fernhill.example`.
 
 Ring groups (ring-groups.md): 600 "Support line" rings 300 to 302 at once and sends unanswered
 calls to 202; 601 "Front desk" hunts 202, 203 and 200 in that order and then goes to the support
@@ -167,7 +171,7 @@ sudo groupadd --system --gid 5060 neopbx-asterisk
 sudo usermod -aG neopbx-asterisk "$USER"
 mkdir -p "$a"
 sudo install -d -m 2750 -o "$USER" -g 5060 "$a/etc"
-sudo install -d -m 0750 -o 5060 -g 5060 "$a/spool" "$a/lib" "$a/run"
+sudo install -d -m 0750 -o 5060 -g 5060 "$a/spool" "$a/spool/recording" "$a/lib" "$a/run"
 sg neopbx-asterisk -c ".github/test-stack/up.sh start main /tmp/neopbx-bin NEOPBX_ASTERISK=on \
   NEOPBX_ASTERISK_CONFIG_DIR=$a/etc NEOPBX_ASTERISK_SPOOL_DIR=$a/spool \
   NEOPBX_ASTERISK_CONTROL=$a/run/asterisk.ctl \

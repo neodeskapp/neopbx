@@ -33,6 +33,9 @@
       "created_at": "<time>",
       "department_id": null,
       "device_id": null,
+      "device_name": "",
+      "extension_name": "",
+      "extension_number": "",
       "id": "{phone}",
       "keys": [
        {
@@ -47,6 +50,7 @@
       "mac": "00:15:65:aa:bb:01",
       "model": "yealink-t54w",
       "redirect": "",
+      "redirect_error": null,
       "settings": {
        "auto_answer": false,
        "codecs": [],
@@ -66,6 +70,7 @@
       },
       "updated_at": "<time>",
       "vendor": "yealink",
+      "window_address": null,
       "window_until": "<time>"
      },
      "success": true

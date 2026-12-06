@@ -114,11 +114,25 @@
         "feature": "status.dnd_toggle",
         "id": "<id>",
         "updated_at": "<time>"
+       },
+       {
+        "code": "*4",
+        "enabled": true,
+        "feature": "voicemail.leave",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*97",
+        "enabled": true,
+        "feature": "voicemail.menu",
+        "id": "<id>",
+        "updated_at": "<time>"
        }
       ],
-      "limit": 7,
+      "limit": 9,
       "offset": 0,
-      "total": 7
+      "total": 9
      },
      "success": true
     }

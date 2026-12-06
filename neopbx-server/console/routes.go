@@ -27,6 +27,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/prompts"
 	provroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/provisioning"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/queues"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/recordings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/ringgroups"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/roles"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/settings"
@@ -35,6 +36,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/system"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/tokens"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/users"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/voicemail"
 	webcallerroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/webcaller"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/static"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
@@ -78,7 +80,9 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	mailsettings.Register(d, a)
 	backups.Register(d, a)
 	prompts.Register(d, d.Media)
+	recordings.Register(d, a)
 	provroutes.Register(d, a, phones)
+	voicemail.Register(d, a)
 }
 
 // newBranding is the console's appearance over the store, with the

@@ -19,6 +19,8 @@ import {
 } from '../../../src/lib/api/calls.ts';
 import {
 	OUTCOME_KEY,
+	RESULT_KEY,
+	SEGMENT_KEY,
 	callLogQuery,
 	callLogViewFromParams,
 	callLogViewSearch,
@@ -91,6 +93,22 @@ describe('the words of a call', () => {
 		expect(outcomeTone('no_answer')).toBe('warning');
 		expect(outcomeTone('trunks_failed')).toBe('danger');
 		expect(OUTCOME_KEY.trunks_failed).toBe('calls.outcome_trunks_failed');
+	});
+
+	test('a call voicemail took has its outcome, segment and results in English', () => {
+		const en = JSON.parse(
+			fs.readFileSync(
+				path.resolve(__dirname, '../../../../neopbx-server/console/static/files/lang/en.json'),
+				'utf8'
+			)
+		) as { calls: Record<string, string> };
+		const text = (key: string | undefined) => en.calls[(key ?? '').replace(/^calls\./, '')];
+		expect(outcomeTone('voicemail')).toBe('warning');
+		expect(text(OUTCOME_KEY.voicemail)).toBe('Voicemail');
+		expect(text(SEGMENT_KEY.voicemail)).toBe('Voicemail');
+		expect(text(RESULT_KEY.message)).toBe('left a message');
+		for (const result of ['box_full', 'operator', 'call_back', 'call_back_refused'])
+			expect(text(RESULT_KEY[result])).toBeTruthy();
 	});
 
 	test('names come from the filter choices and stay empty for the rest', () => {

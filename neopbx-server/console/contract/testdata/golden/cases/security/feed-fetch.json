@@ -1,0 +1,59 @@
+{
+ "id": "security/feed-fetch",
+ "request": {
+  "method": "POST",
+  "path": "/api/security/feeds/{feed_id}/fetch",
+  "notes": [
+   "header Authorization: Bearer {secret:security_token}",
+   "no cookies"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "created_at": "<time>",
+      "enabled": false,
+      "entry_count": 0,
+      "fetch": {
+       "entries": 0,
+       "skipped": 0,
+       "spared": 0
+      },
+      "fetch_error": "Get \"https://<client-ip>/sip-list.txt\": dial tcp <client-ip>:443: ssrfguard: <client-ip>: private or local address",
+      "fetched_at": "<time>",
+      "id": "{feed_id}",
+      "last_error": "Get \"https://<client-ip>/sip-list.txt\": dial tcp <client-ip>:443: ssrfguard: <client-ip>: private or local address",
+      "name": "Test list of scanners",
+      "refresh_seconds": 3600,
+      "updated_at": "<time>",
+      "url": "https://<client-ip>/sip-list.txt"
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

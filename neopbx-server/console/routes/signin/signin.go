@@ -22,6 +22,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/lifecycle"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/passwordlinks"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	secroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/security"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/securitymail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/session"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
@@ -135,7 +136,7 @@ func (h *handlers) setup(w http.ResponseWriter, r *http.Request) {
 		routeutil.Fail(w, r, http.StatusConflict, "api_errors.setup_done", "setup_done")
 		return
 	}
-	if !passwordOK(w, r, in.Password) {
+	if !passwordOK(w, r, in.Password) || !secroutes.PasswordAllowed(w, r, h.d.Store, in.Password, in.Username) {
 		return
 	}
 	hash, err := auth.HashPassword(in.Password)
@@ -577,6 +578,17 @@ func (h *handlers) useLink(w http.ResponseWriter, r *http.Request) {
 		Password string `json:"password"`
 	}
 	if !kit.Bind(w, r, &in) || !passwordOK(w, r, in.Password) {
+		return
+	}
+	// The password rules look at the account's name; a link that does not
+	// read fails below as before.
+	username := ""
+	if id, _, err := passwordlinks.PeekEnd(r.Context(), h.d.Store, r.PathValue("token"), h.a.Now()); err == nil {
+		if a, found, err := authn.GetAccount(r.Context(), h.d.Store, id); err == nil && found {
+			username = a.Username
+		}
+	}
+	if !secroutes.PasswordAllowed(w, r, h.d.Store, in.Password, username) {
 		return
 	}
 	hash, err := auth.HashPassword(in.Password)

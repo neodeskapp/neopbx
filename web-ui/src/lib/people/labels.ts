@@ -134,6 +134,7 @@ export const PERMISSION_KEY: Readonly<Record<string, string>> = {
 	'call.listen': 'perm.call_listen',
 	'recording.view': 'perm.recording_view',
 	'recording.delete': 'perm.recording_delete',
+	'recording.edit': 'perm.recording_edit',
 	'voicemail.view': 'perm.voicemail_view',
 	'voicemail.edit': 'perm.voicemail_edit',
 	'fax.view': 'perm.fax_view',
@@ -162,6 +163,7 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	account: 'audit.area_account',
 	auth: 'audit.area_auth',
 	blocked_number: 'audit.area_blocked_number',
+	security: 'audit.area_security',
 	call: 'audit.area_call',
 	calling: 'audit.area_calling',
 	certificate: 'audit.area_certificate',
@@ -188,6 +190,8 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	queue: 'audit.area_queue',
 	refused_range: 'audit.area_refused_range',
 	ring_group: 'audit.area_ring_group',
+	recording: 'audit.area_recording',
+	recording_rule: 'audit.area_recording_rule',
 	role: 'audit.area_role',
 	schedule: 'audit.area_schedule',
 	session: 'audit.area_session',
@@ -195,6 +199,7 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	setup: 'audit.area_setup',
 	token: 'audit.area_token',
 	trunk: 'audit.area_trunk',
+	voicemail: 'audit.area_voicemail',
 	webcaller: 'audit.area_webcaller'
 };
 
@@ -263,6 +268,7 @@ export const PERMISSION_SECTION: Readonly<Record<string, string>> = {
 	'call.listen': 'live_calls',
 	'recording.view': 'recordings',
 	'recording.delete': 'recordings',
+	'recording.edit': 'recordings',
 	'voicemail.view': 'voicemail',
 	'voicemail.edit': 'voicemail',
 	'fax.view': 'fax',
@@ -292,6 +298,8 @@ export const TARGET_KEY: Readonly<Record<string, string>> = {
 	address: 'audit.target_address',
 	asterisk: 'audit.target_asterisk',
 	blocked_number: 'audit.target_blocked_number',
+	security_address: 'audit.target_security_address',
+	security_feed: 'audit.target_security_feed',
 	call: 'audit.target_call',
 	certificate: 'audit.target_certificate',
 	backup: 'audit.target_backup',
@@ -315,11 +323,14 @@ export const TARGET_KEY: Readonly<Record<string, string>> = {
 	queue: 'audit.target_queue',
 	refused_range: 'audit.target_refused_range',
 	ring_group: 'audit.target_ring_group',
+	recording: 'audit.target_recording',
+	recording_rule: 'audit.target_recording_rule',
 	role: 'audit.target_role',
 	schedule: 'audit.target_schedule',
 	session: 'audit.target_session',
 	settings: 'audit.target_settings',
 	theme: 'audit.target_theme',
 	token: 'audit.target_token',
-	trunk: 'audit.target_trunk'
+	trunk: 'audit.target_trunk',
+	voicemail_box: 'audit.target_voicemail_box'
 };

@@ -46,6 +46,7 @@
        "pcmu"
       ],
       "country": "DE",
+      "default_base_url": "",
       "first_contact": "window",
       "mac_url": "https://pbx.example.com/provisioning/mac/",
       "pnp": false,
@@ -56,6 +57,7 @@
       "srtp": "optional",
       "tls_min_version": "1.2",
       "transport": "tls",
+      "untrusted_proxy_seen_at": "<time>",
       "window_seconds": 86400,
       "yealink_rps": {
        "access_key_id": "",

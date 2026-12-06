@@ -384,6 +384,12 @@ control API is phase 9.
   from `call_segments`.
 - **Office hours**: a feature with office hours keeps `calling.OfficeHours` and asks
   `Call.Hours(hours.Engine())` ([office-hours.md](office-hours.md)).
+- **A journal segment**: open one with the kind's name while the application runs (`ring`, `talk`
+  exist; a queue adds `queue`, voicemail `voicemail`). The journal stores any kind; reports read
+  them from `call_segments`.
+- **A limit on outside calls**: the engine asks `Routing.Guard` (an `engine.CallGuard`) before every
+  outside call and when one is answered; `calling.Store.SetGuard` sets it for every reading, so the
+  dry runs see it too ([security.md](security.md)).
 - **Data Asterisk needs**: a `pbx.Part` added after `calling.Part`, and `Store.Changed` (or the
   link's `Changed`) after each write.
 

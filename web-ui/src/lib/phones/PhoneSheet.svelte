@@ -1,0 +1,332 @@
+<!--
+  Add a desk phone or change one. Adding: the vendor, then the model with
+  what it can do (lines, keys, expansion modules, codecs, TLS, SRTP, the
+  device certificate), the MAC address typed or from a barcode scanner
+  (readMAC takes the address out of what the scanner sends), and the
+  extension whose device the phone uses: one of its desk phone devices, or
+  a new desk phone device made for it (POST /api/devices, then POST
+  /api/phones). Editing changes the model, the MAC address, the device and
+  the phone's own language, time zone and VLAN (PATCH /api/phones/{id}).
+-->
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import {
+		createDeskDevice,
+		createPhone,
+		listDevices,
+		listExtensions,
+		updatePhone,
+		type Device,
+		type Extension,
+		type Phone,
+		type PhoneModel,
+		type PhoneVendor
+	} from '#lib/api/phones.ts';
+	import { formatNumber, timeZones } from '#lib/i18n/format.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { session } from '#lib/state/session.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import ChoiceList from '#lib/ui/ChoiceList.svelte';
+	import Facts, { type Fact } from '#lib/ui/Facts.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import FormSection from '#lib/ui/FormSection.svelte';
+	import Input from '#lib/ui/Input.svelte';
+	import Select from '#lib/ui/Select.svelte';
+	import Sheet from '#lib/ui/Sheet.svelte';
+	import { createForm } from '#lib/ui/form.svelte.ts';
+	import { toast } from '#lib/ui/toasts.svelte.ts';
+	import { readMAC } from './phones.ts';
+
+	interface Props {
+		/** null adds a phone */
+		phone: Phone | null;
+		models: readonly PhoneModel[];
+		vendors: readonly PhoneVendor[];
+		onclose: () => void;
+		onsaved: (phone: Phone) => void;
+	}
+
+	let { phone, models, vendors, onclose, onsaved }: Props = $props();
+	const adding = untrack(() => phone === null);
+
+	let extensions = $state.raw<Extension[]>([]);
+	let devices = $state.raw<Device[]>([]);
+	let extensionsError = $state(false);
+
+	$effect(() => {
+		const ctrl = new AbortController();
+		listExtensions(ctrl.signal).then(
+			(list) => (extensions = list),
+			() => (extensionsError = true)
+		);
+		return () => ctrl.abort();
+	});
+
+	const form = createForm({
+		initial: untrack(() => ({
+			vendor: phone?.vendor ?? vendors[0]?.id ?? '',
+			model: phone?.model ?? '',
+			mac: phone?.mac ?? '',
+			extension: '',
+			device_choice: 'existing' as 'existing' | 'new',
+			device: phone?.device_id ?? '',
+			language: phone?.settings.language ?? '',
+			time_zone: phone?.settings.time_zone ?? '',
+			vlan_id: phone ? String(phone.settings.vlan_id || '') : ''
+		})),
+		validate: (v) => ({
+			model: v.model ? undefined : t('phones.model_required'),
+			mac: readMAC(v.mac) ? undefined : t('phones.mac_invalid'),
+			extension: adding && !v.extension ? t('phones.extension_required') : undefined,
+			device: adding && v.device_choice === 'existing' && !v.device ? t('phones.device_required') : undefined,
+			vlan_id:
+				v.vlan_id && !(/^\d{1,4}$/.test(v.vlan_id) && Number(v.vlan_id) <= 4094)
+					? t('phones.vlan_invalid')
+					: undefined
+		}),
+		submit: async (v) => {
+			const mac = readMAC(v.mac) ?? '';
+			const settings = {
+				...(phone?.settings ?? {}),
+				language: v.language,
+				time_zone: v.time_zone,
+				vlan_id: v.vlan_id ? Number(v.vlan_id) : 0
+			};
+			if (adding) {
+				let deviceId = v.device;
+				if (v.device_choice === 'new') {
+					const name = t('phones.new_device_name', { model: selectedModel?.name ?? v.model });
+					deviceId = (await createDeskDevice(v.extension, name)).id;
+				}
+				const created = await createPhone({ mac, model: v.model, device_id: deviceId, settings });
+				toast.success(t('phones.added_done', { mac: created.mac }));
+				onsaved(created);
+				onclose();
+				return;
+			}
+			if (!phone) return;
+			const saved = await updatePhone(phone.id, {
+				mac,
+				model: v.model,
+				...(v.device && v.device !== phone.device_id ? { device_id: v.device } : {}),
+				settings
+			});
+			if (saved.redirect_error) toast.error(t('phones.redirect_out_of_step'));
+			else toast.success(t('phones.saved_done', { mac: saved.mac }));
+			onsaved(saved);
+			onclose();
+		}
+	});
+
+	// The extension's devices, for picking one
+	$effect(() => {
+		const ext = form.values.extension;
+		if (!ext) {
+			devices = [];
+			return;
+		}
+		const ctrl = new AbortController();
+		listDevices(ext, ctrl.signal).then(
+			(list) => {
+				devices = list.filter((d) => d.kind === 'desk_phone' || d.kind === 'adapter' || d.kind === 'sip');
+				untrack(() => {
+					if (!devices.some((d) => d.id === form.values.device)) form.values.device = devices[0]?.id ?? '';
+					if (!devices.length) form.values.device_choice = 'new';
+				});
+			},
+			() => (devices = [])
+		);
+		return () => ctrl.abort();
+	});
+
+	const vendorOptions = $derived(vendors.map((v) => ({ value: v.id, label: v.name })));
+	const modelOptions = $derived([
+		{ value: '', label: t('phones.model_pick') },
+		...models.filter((m) => m.vendor === form.values.vendor).map((m) => ({ value: m.id, label: m.name }))
+	]);
+	const selectedModel = $derived(models.find((m) => m.id === form.values.model) ?? null);
+	const selectedVendor = $derived(vendors.find((v) => v.id === form.values.vendor) ?? null);
+	const extensionOptions = $derived([
+		{ value: '', label: t('phones.extension_pick') },
+		...extensions.map((e) => ({
+			value: e.id,
+			label: t('phones.extension_line', { number: e.number, name: e.name })
+		}))
+	]);
+	const deviceOptions = $derived(devices.map((d) => ({ value: d.id, label: d.name })));
+	const languageOptions = $derived([
+		{ value: '', label: t('phones.language_default') },
+		...(session.raw?.lang.available ?? []).map((l) => ({ value: l.code, label: l.native }))
+	]);
+	const zoneOptions = $derived(
+		timeZones({ none: t('phones.zone_default'), current: phone?.settings.time_zone })
+	);
+	const macPreview = $derived(readMAC(form.values.mac));
+
+	const capabilities = $derived<Fact[]>(
+		selectedModel
+			? [
+					{ label: t('phones.cap_lines'), value: formatNumber(selectedModel.lines) },
+					{ label: t('phones.cap_keys'), value: formatNumber(selectedModel.line_keys) },
+					{
+						label: t('phones.cap_expansion'),
+						value: selectedModel.expansion
+							? t('phones.cap_expansion_value', {
+									name: selectedModel.expansion.name,
+									modules: formatNumber(selectedModel.expansion.modules),
+									keys: formatNumber(selectedModel.expansion.keys)
+								})
+							: '',
+						empty: t('phones.cap_none')
+					},
+					{ label: t('phones.cap_codecs'), value: selectedModel.codecs.join(', ') },
+					{ label: t('phones.cap_tls'), value: selectedModel.tls_versions.join(', ') },
+					{ label: t('phones.cap_srtp'), value: selectedModel.srtp ? t('phones.yes') : t('phones.no') },
+					{
+						label: t('phones.cap_certificate'),
+						value: selectedVendor?.client_certificate
+							? t('phones.cap_certificate_checked')
+							: t('phones.cap_certificate_none')
+					}
+				]
+			: []
+	);
+
+	const deviceChoices = $derived([
+		{
+			value: 'existing' as const,
+			title: t('phones.device_existing'),
+			description: t('phones.device_existing_hint')
+		},
+		{ value: 'new' as const, title: t('phones.device_new'), description: t('phones.device_new_hint') }
+	]);
+</script>
+
+<Sheet
+	class="phone-sheet"
+	title={adding ? t('phones.add_title') : t('phones.edit_title', { mac: phone?.mac ?? '' })}
+	status={form.status.message}
+	statusTone={form.status.state === 'error' ? 'error' : 'neutral'}
+	beforeclose={() => !form.busy}
+	{onclose}
+>
+	<form id={form.id} onsubmit={form.onsubmit} novalidate>
+		<FormSection title={t('phones.section_model')}>
+			<Field label={t('phones.vendor')} width="medium">
+				{#snippet children(f)}<Select
+						{...f}
+						options={vendorOptions}
+						bind:value={form.values.vendor}
+						onchange={() => (form.values.model = '')}
+					/>{/snippet}
+			</Field>
+			<Field label={t('phones.model')} error={form.errors.model} width="medium" required>
+				{#snippet children(f)}<Select
+						{...f}
+						options={modelOptions}
+						bind:value={form.values.model}
+					/>{/snippet}
+			</Field>
+			{#if selectedModel}
+				<div class="capabilities">
+					<Facts items={capabilities} label={t('phones.capabilities', { model: selectedModel.name })} />
+				</div>
+			{/if}
+		</FormSection>
+		<FormSection title={t('phones.section_mac')}>
+			<Field
+				label={t('phones.mac')}
+				hint={t('phones.mac_hint')}
+				error={form.errors.mac}
+				width="medium"
+				required
+			>
+				{#snippet children(f)}<Input
+						{...f}
+						class="mono"
+						autocomplete="off"
+						spellcheck="false"
+						data-autofocus
+						bind:value={form.values.mac}
+					/>{/snippet}
+			</Field>
+			{#if macPreview && macPreview !== form.values.mac.trim().toLowerCase()}
+				<p class="mac-read">{t('phones.mac_read', { mac: macPreview })}</p>
+			{/if}
+		</FormSection>
+		<FormSection title={t('phones.section_device')}>
+			{#if extensionsError}
+				<p class="mac-read">{t('phones.extensions_failed')}</p>
+			{/if}
+			<Field label={t('phones.extension')} error={form.errors.extension} required={adding}>
+				{#snippet children(f)}<Select
+						{...f}
+						options={extensionOptions}
+						bind:value={form.values.extension}
+					/>{/snippet}
+			</Field>
+			{#if adding && form.values.extension}
+				<ChoiceList
+					type="radio"
+					label={t('phones.section_device')}
+					name="phone-device-choice"
+					choices={deviceChoices}
+					bind:value={form.values.device_choice}
+				/>
+			{/if}
+			{#if form.values.extension && form.values.device_choice === 'existing' && deviceOptions.length}
+				<Field label={t('phones.device')} error={form.errors.device}>
+					{#snippet children(f)}<Select
+							{...f}
+							options={deviceOptions}
+							bind:value={form.values.device}
+						/>{/snippet}
+				</Field>
+			{:else if !adding && phone?.device_id}
+				<p class="mac-read">
+					{t('phones.device_now', {
+						number: phone.extension_number,
+						name: phone.extension_name,
+						device: phone.device_name
+					})}
+				</p>
+			{/if}
+		</FormSection>
+		<FormSection title={t('phones.section_own')}>
+			<Field label={t('phones.language')} width="medium">
+				{#snippet children(f)}<Select
+						{...f}
+						options={languageOptions}
+						bind:value={form.values.language}
+					/>{/snippet}
+			</Field>
+			<Field label={t('phones.time_zone')} width="host">
+				{#snippet children(f)}<Select
+						{...f}
+						options={zoneOptions}
+						bind:value={form.values.time_zone}
+					/>{/snippet}
+			</Field>
+			<Field label={t('phones.vlan')} hint={t('phones.vlan_hint')} error={form.errors.vlan_id} width="short">
+				{#snippet children(f)}<Input {...f} inputmode="numeric" bind:value={form.values.vlan_id} />{/snippet}
+			</Field>
+		</FormSection>
+	</form>
+	{#snippet footer()}
+		<Button class="sheet-footer-start" onclick={onclose}>{t('common.cancel')}</Button>
+		<Button variant="primary" type="submit" form={form.id} busy={form.busy}
+			>{adding ? t('phones.add') : t('phones.save')}</Button
+		>
+	{/snippet}
+</Sheet>
+
+<style>
+	.capabilities {
+		margin-block-start: var(--space-2);
+	}
+	.mac-read {
+		margin: 0;
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+	}
+</style>

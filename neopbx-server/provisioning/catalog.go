@@ -38,6 +38,10 @@ type Vendor struct {
 	Redirect string `json:"redirect"`
 	// PnP says whether the phones ask for their address with SIP PnP.
 	PnP bool `json:"pnp"`
+	// Unconfirmed are codes of what the vendor's documents leave open and a
+	// real phone has to confirm (docs/provisioning.md, "What is not
+	// confirmed"); the console says each in the person's language.
+	Unconfirmed []string `json:"unconfirmed"`
 	// Maps turn generic values into the vendor's: "language" ("de" to
 	// "German"), "tones" (country to the vendor's tone set), and the
 	// driver's own maps such as time zones.
@@ -121,6 +125,16 @@ type Catalog struct {
 
 var modelIDPattern = regexp.MustCompile(`^[a-z0-9]+-[a-z0-9]+$`)
 
+// UnconfirmedCodes are the codes a vendor's "unconfirmed" may list. The
+// console has a sentence for each (web-ui/src/lib/phones/phones.ts), so a
+// new code needs a sentence there in every language.
+var UnconfirmedCodes = []string{
+	"user_agent_mac", "bootstrap_reboot", "device_ca_missing", "self_signed_trust", "redirect_answers",
+	"pnp_next_to_asterisk", "user_agent_firmware", "device_certificate_mac", "phonebook_paging",
+	"sha1_certificates", "redirect_not_built", "user_agent_form", "common_files", "notify_events",
+	"first_contact_switch", "notify_auth", "redirect_partner",
+}
+
 // LoadCatalog reads every vendors/<id>/vendor.json.
 func LoadCatalog() (*Catalog, error) { return loadCatalog(vendorFiles) }
 
@@ -149,6 +163,11 @@ func loadCatalog(fsys fs.FS) (*Catalog, error) {
 		}
 		if len(v.Sources) == 0 {
 			return nil, fmt.Errorf("vendor %s names no source", v.ID)
+		}
+		for _, code := range v.Unconfirmed {
+			if !contains(UnconfirmedCodes, code) {
+				return nil, fmt.Errorf("vendor %s: %q is not an unconfirmed code the console knows (UnconfirmedCodes)", v.ID, code)
+			}
 		}
 		for _, name := range v.ClientCA {
 			pemBytes, err := fs.ReadFile(fsys, path.Join("vendors", v.ID, "ca", name))
@@ -228,6 +247,11 @@ func (c *Catalog) Model(id string) *Model { return c.models[id] }
 
 // HasClientCA reports whether the vendor's phones can prove who they are
 // with a certificate NeoPBX can check.
+// UseClientCA replaces the vendor's certificate authority for device
+// certificates. The end-to-end tests use it to let a test CA stand in for
+// the vendor's, which signs real phones only.
+func (v *Vendor) UseClientCA(pool *x509.CertPool) { v.pool = pool }
+
 func (v *Vendor) HasClientCA() bool { return v.pool != nil }
 
 // Map looks a generic value up in one of the vendor's maps.

@@ -133,6 +133,7 @@
        "queue.agents",
        "queue.edit",
        "queue.view",
+       "recording.edit",
        "recording.view",
        "report.schedule",
        "report.view",
