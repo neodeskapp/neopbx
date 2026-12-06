@@ -1,0 +1,217 @@
+/**
+ * Remote sites and their gateways (docs/sbc.md). Shapes as in openapi.json
+ * (Site, SitePage, SiteSettings, SiteCode, SiteStatus, SiteRefusal,
+ * SiteDevicePage, SitePhonePage, SiteDiscoveredPage).
+ *
+ *   GET    /api/sites                      the list
+ *   POST   /api/sites                      a new site
+ *   GET    /api/sites/{id}, PATCH, DELETE
+ *   POST   /api/sites/{id}/code            a one-time pairing code (step-up in the browser)
+ *   POST   /api/sites/{id}/unpair          forget the gateway
+ *   GET    /api/sites/{id}/status          the tunnel's state
+ *   GET    /api/sites/{id}/devices, PUT    the devices that may come through
+ *   GET    /api/sites/{id}/phones          the phones seen there
+ *   GET    /api/sites/{id}/discovered      the phones found by plug and play
+ *   GET    /api/devices                    every device, for the chooser
+ */
+
+import * as v from 'valibot';
+import { Ok, api, wrapped } from './client.ts';
+import { DevicePage, type Device } from './extensions.ts';
+import { pageOf } from './users.ts';
+
+export const SITE_STATES = ['connected', 'disconnected', 'not_paired', 'off'] as const;
+export type SiteState = (typeof SITE_STATES)[number];
+export const LOG_LEVELS = ['', 'error', 'info', 'debug'] as const;
+export const REFUSAL_REASONS = [
+	'device_not_of_site',
+	'no_device',
+	'auth_user_mismatch',
+	'device_disabled',
+	'malformed'
+] as const;
+export type RefusalReason = (typeof REFUSAL_REASONS)[number];
+
+export const SiteSettings = v.object({
+	sip_port: v.number(),
+	media_ports: v.string(),
+	provisioning_port: v.number(),
+	provisioning_http_port: v.number(),
+	pnp: v.boolean(),
+	log_level: v.picklist(LOG_LEVELS)
+});
+export type SiteSettings = v.InferOutput<typeof SiteSettings>;
+
+const TRANSPORT = v.picklist(['', 'quic', 'websocket']);
+
+export const Site = v.object({
+	id: v.string(),
+	name: v.string(),
+	department_id: v.nullable(v.string()),
+	enabled: v.boolean(),
+	settings: SiteSettings,
+	paired: v.boolean(),
+	gateway_host: v.string(),
+	gateway_version: v.string(),
+	gateway_arch: v.string(),
+	paired_at: v.nullable(v.string()),
+	last_seen_at: v.nullable(v.string()),
+	last_address: v.string(),
+	code_expires_at: v.nullable(v.string()),
+	device_count: v.number(),
+	phone_count: v.number(),
+	state: v.picklist(SITE_STATES),
+	transport: TRANSPORT,
+	connected_since: v.nullable(v.string()),
+	created_at: v.string(),
+	updated_at: v.string()
+});
+export type Site = v.InferOutput<typeof Site>;
+export const SitePage = pageOf(Site);
+
+export const SiteCode = v.object({
+	site_id: v.string(),
+	code: v.string(),
+	expires_at: v.string(),
+	server: v.string(),
+	pin: v.string(),
+	pair_command: v.string(),
+	install_command: v.string()
+});
+export type SiteCode = v.InferOutput<typeof SiteCode>;
+
+export const SiteRefusal = v.object({
+	at: v.string(),
+	address: v.string(),
+	user: v.string(),
+	reason: v.picklist(REFUSAL_REASONS)
+});
+
+export const SiteStatus = v.object({
+	site_id: v.string(),
+	state: v.picklist(SITE_STATES),
+	connected: v.boolean(),
+	transport: TRANSPORT,
+	connected_since: v.nullable(v.string()),
+	remote_address: v.string(),
+	rtt_ms: v.number(),
+	phones: v.number(),
+	media_sessions: v.number(),
+	packets_in: v.number(),
+	packets_out: v.number(),
+	bytes_in: v.number(),
+	bytes_out: v.number(),
+	refusals: v.number(),
+	last_refusal: v.nullable(SiteRefusal)
+});
+export type SiteStatus = v.InferOutput<typeof SiteStatus>;
+
+export const SiteDevice = v.object({
+	device_id: v.string(),
+	name: v.string(),
+	kind: v.picklist(['desk_phone', 'web', 'app', 'adapter', 'sip']),
+	extension_id: v.string(),
+	extension_number: v.string(),
+	extension_name: v.string(),
+	department_id: v.string(),
+	enabled: v.boolean()
+});
+export type SiteDevice = v.InferOutput<typeof SiteDevice>;
+export const SiteDevicePage = pageOf(SiteDevice);
+
+export const SitePhone = v.object({
+	device_id: v.string(),
+	name: v.string(),
+	extension_number: v.string(),
+	lan_address: v.string(),
+	user_agent: v.string(),
+	last_seen_at: v.string()
+});
+export type SitePhone = v.InferOutput<typeof SitePhone>;
+export const SitePhonePage = pageOf(SitePhone);
+
+export const SiteDiscovered = v.object({
+	mac: v.string(),
+	vendor: v.string(),
+	model: v.string(),
+	firmware: v.string(),
+	lan_address: v.string(),
+	last_seen_at: v.string()
+});
+export type SiteDiscovered = v.InferOutput<typeof SiteDiscovered>;
+export const SiteDiscoveredPage = pageOf(SiteDiscovered);
+
+/** What a create or an update may send */
+export interface SiteFields {
+	name?: string;
+	/** '' for every department */
+	department_id?: string;
+	enabled?: boolean;
+	settings?: SiteSettings;
+}
+
+const path = (id: string, rest = '') => `/api/sites/${encodeURIComponent(id)}${rest}`;
+
+export async function listSites(signal?: AbortSignal): Promise<Site[]> {
+	return (await api(wrapped(SitePage), '/api/sites', { query: { limit: 1000 }, signal })).items;
+}
+
+export function getSite(id: string, signal?: AbortSignal): Promise<Site> {
+	return api(wrapped(Site), path(id), { signal });
+}
+
+export function createSite(fields: SiteFields): Promise<Site> {
+	return api(wrapped(Site), '/api/sites', { method: 'POST', body: fields });
+}
+
+export function updateSite(id: string, fields: SiteFields): Promise<Site> {
+	return api(wrapped(Site), path(id), { method: 'PATCH', body: fields });
+}
+
+export async function deleteSite(id: string): Promise<void> {
+	await api(Ok, path(id), { method: 'DELETE' });
+}
+
+export function makeSiteCode(id: string): Promise<SiteCode> {
+	return api(wrapped(SiteCode), path(id, '/code'), { method: 'POST' });
+}
+
+export function unpairSite(id: string): Promise<Site> {
+	return api(wrapped(Site), path(id, '/unpair'), { method: 'POST' });
+}
+
+export function getSiteStatus(id: string, signal?: AbortSignal): Promise<SiteStatus> {
+	return api(wrapped(SiteStatus), path(id, '/status'), { signal });
+}
+
+export async function listSiteDevices(id: string, signal?: AbortSignal): Promise<SiteDevice[]> {
+	return (await api(wrapped(SiteDevicePage), path(id, '/devices'), { query: { limit: 1000 }, signal })).items;
+}
+
+export async function setSiteDevices(id: string, deviceIds: string[]): Promise<SiteDevice[]> {
+	return (
+		await api(wrapped(SiteDevicePage), path(id, '/devices'), {
+			method: 'PUT',
+			body: { device_ids: deviceIds }
+		})
+	).items;
+}
+
+export async function listSitePhones(id: string, signal?: AbortSignal): Promise<SitePhone[]> {
+	return (await api(wrapped(SitePhonePage), path(id, '/phones'), { query: { limit: 1000 }, signal })).items;
+}
+
+export async function listSiteDiscovered(id: string, signal?: AbortSignal): Promise<SiteDiscovered[]> {
+	return (await api(wrapped(SiteDiscoveredPage), path(id, '/discovered'), { query: { limit: 1000 }, signal }))
+		.items;
+}
+
+/** Every device the account may see, page after page, for the chooser of a site's devices */
+export async function allDevices(signal?: AbortSignal): Promise<Device[]> {
+	const out: Device[] = [];
+	for (let offset = 0; ; offset += 500) {
+		const page = await api(wrapped(DevicePage), '/api/devices', { query: { limit: 500, offset }, signal });
+		out.push(...page.items);
+		if (!page.items.length || out.length >= page.total) return out;
+	}
+}

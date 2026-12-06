@@ -1,0 +1,135 @@
+/**
+ * The logic of the remote sites pages, without DOM: the words and tone of a
+ * gateway's state, the words of a refusal, the checks of the gateway's
+ * settings before they go to the server, and which devices a site may
+ * take.
+ */
+
+import type { Device } from '#lib/api/extensions.ts';
+import type { Extension } from '#lib/api/extensions.ts';
+import type { RefusalReason, Site, SiteState } from '#lib/api/sites.ts';
+
+export const STATE_KEY: Readonly<Record<SiteState, string>> = {
+	connected: 'sites.state_connected',
+	disconnected: 'sites.state_disconnected',
+	not_paired: 'sites.state_not_paired',
+	off: 'sites.state_off'
+};
+
+export const STATE_TONE: Readonly<Record<SiteState, 'good' | 'danger' | 'waiting' | 'neutral'>> = {
+	connected: 'good',
+	disconnected: 'danger',
+	not_paired: 'waiting',
+	off: 'neutral'
+};
+
+export const TRANSPORT_KEY: Readonly<Record<'quic' | 'websocket', string>> = {
+	quic: 'sites.via_quic',
+	websocket: 'sites.via_websocket'
+};
+
+export const REASON_KEY: Readonly<Record<RefusalReason, string>> = {
+	device_not_of_site: 'sites.reason_device_not_of_site',
+	no_device: 'sites.reason_no_device',
+	auth_user_mismatch: 'sites.reason_auth_user_mismatch',
+	device_disabled: 'sites.reason_device_disabled',
+	malformed: 'sites.reason_malformed'
+};
+
+export const KIND_KEY: Readonly<Record<string, string>> = {
+	desk_phone: 'extensions.kind_desk_phone',
+	adapter: 'extensions.kind_adapter',
+	sip: 'extensions.kind_sip',
+	web: 'extensions.kind_web',
+	app: 'extensions.kind_app'
+};
+
+export const LOG_LEVEL_KEY: Readonly<Record<'error' | 'info' | 'debug', string>> = {
+	error: 'sites.log_error',
+	info: 'sites.log_info',
+	debug: 'sites.log_debug'
+};
+
+/** A port as typed: 1 to 65535, or 0 when the port may be off */
+export function portOk(text: string, zeroOff = false): boolean {
+	const s = text.trim();
+	if (!/^\d{1,5}$/.test(s)) return false;
+	const n = Number(s);
+	return (zeroOff && n === 0) || (n >= 1 && n <= 65535);
+}
+
+/** The audio ports as typed: "20000-20999", above 1023, at least four ports */
+export function rangeOk(text: string): boolean {
+	const m = /^\s*(\d{1,5})\s*-\s*(\d{1,5})\s*$/.exec(text);
+	if (!m) return false;
+	const lo = Number(m[1]);
+	const hi = Number(m[2]);
+	return lo >= 1024 && hi <= 65535 && hi - lo >= 3;
+}
+
+export interface SettingsForm {
+	sip_port: string;
+	media_ports: string;
+	provisioning_port: string;
+	provisioning_http_port: string;
+}
+
+/** The language key of each setting that does not hold, as the server checks them */
+export function settingsErrors(f: SettingsForm): Partial<Record<keyof SettingsForm, string>> {
+	const out: Partial<Record<keyof SettingsForm, string>> = {};
+	if (!portOk(f.sip_port)) out.sip_port = 'sites.port_invalid';
+	if (!rangeOk(f.media_ports)) out.media_ports = 'sites.range_invalid';
+	if (!portOk(f.provisioning_port, true)) out.provisioning_port = 'sites.port_off_invalid';
+	if (!portOk(f.provisioning_http_port, true)) out.provisioning_http_port = 'sites.port_off_invalid';
+	if (Object.keys(out).length) return out;
+	const sip = Number(f.sip_port);
+	const prov = Number(f.provisioning_port);
+	const http = Number(f.provisioning_http_port);
+	if (prov && prov === sip) out.provisioning_port = 'sites.ports_clash';
+	if (http && (http === sip || http === prov)) out.provisioning_http_port = 'sites.ports_clash';
+	return out;
+}
+
+/** A device a site may take, with what the chooser shows */
+export interface DeviceChoice {
+	id: string;
+	number: string;
+	label: string;
+	kind: string;
+}
+
+/**
+ * The devices a site may take: desk phones, adapters and SIP devices of
+ * the site's department (every department for a site without one), by
+ * extension number. Web callers and apps connect on their own.
+ */
+export function deviceChoices(
+	devices: readonly Pick<Device, 'id' | 'name' | 'kind' | 'extension_id' | 'department_id'>[],
+	extensions: readonly Pick<Extension, 'id' | 'number' | 'name'>[],
+	site: Pick<Site, 'department_id'>
+): DeviceChoice[] {
+	const ext = new Map(extensions.map((e) => [e.id, e]));
+	return devices
+		.filter((d) => d.kind !== 'web' && d.kind !== 'app')
+		.filter((d) => !site.department_id || d.department_id === site.department_id)
+		.map((d) => {
+			const e = ext.get(d.extension_id);
+			return {
+				id: d.id,
+				number: e?.number ?? '',
+				label: e ? `${e.number} ${e.name}, ${d.name}` : d.name,
+				kind: d.kind
+			};
+		})
+		.sort(
+			(a, b) =>
+				a.number.localeCompare(b.number, undefined, { numeric: true }) || a.label.localeCompare(b.label)
+		);
+}
+
+/** The gateway machine in one line: host, version and architecture, as far as known */
+export function gatewayParts(
+	site: Pick<Site, 'gateway_host' | 'gateway_version' | 'gateway_arch'>
+): string[] {
+	return [site.gateway_host, site.gateway_version, site.gateway_arch].filter((s) => s !== '');
+}
