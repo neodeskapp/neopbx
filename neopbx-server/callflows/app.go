@@ -367,7 +367,7 @@ func (a *app) items(c *engine.Call, list []Item) ([]SayItem, error) {
 			if err != nil {
 				return nil, err
 			}
-			if name := v.Text(); name != "" && !strings.ContainsAny(name, ",") {
+			if name := v.Text(); a.ownRecording(name) {
 				out = append(out, SayItem{Media: "recording:" + name})
 			}
 		case it.Text != "":
@@ -525,13 +525,26 @@ func seconds(v, def int) time.Duration {
 	return time.Duration(v) * time.Second
 }
 
-func (a *app) startRecording(c *engine.Call, req asterisk.RecordRequest) {
-	a.recorded++
+// recordingPrefix is how the names of this flow's recordings start.
+func (a *app) recordingPrefix() string {
 	prefix := a.r.RecordingPrefix
 	if prefix == "" {
 		prefix = "callflows"
 	}
-	req.Name = fmt.Sprintf("%s/%s-%s-%d", prefix, a.ref.ID, safeName(c.ID), a.recorded)
+	return prefix + "/" + a.ref.ID + "-"
+}
+
+// ownRecording reports whether a name is one of this flow's recordings.
+// A flow plays back nothing else from Asterisk's recording folder: not
+// voicemail, not call recordings, not another flow's.
+func (a *app) ownRecording(name string) bool {
+	rest, ok := strings.CutPrefix(name, a.recordingPrefix())
+	return ok && rest != "" && safeName(rest) == rest
+}
+
+func (a *app) startRecording(c *engine.Call, req asterisk.RecordRequest) {
+	a.recorded++
+	req.Name = fmt.Sprintf("%s%s-%d", a.recordingPrefix(), safeName(c.ID), a.recorded)
 	req.IfExists = "overwrite"
 	if err := c.StartRecording(c.Caller(), req); err != nil {
 		c.Logger().Warn("the flow could not record", "flow", a.ref.ID, "err", err)

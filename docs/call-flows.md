@@ -160,7 +160,8 @@ loads the published version through a cache that a publish clears, and enters th
 - The call's journal gets a segment `call_flow` with the flow as target, the result (`transfer`,
   `disconnect`, `error`, `limit`, `loop_limit`, `not_published`, `left`) and the path of node ids as
   detail ([calling.md](calling.md)).
-- Recordings are kept in the media folder and removed after 30 days by a job.
+- Recordings are kept in Asterisk's recording folder under `callflows/` and removed after 30 days
+  by a job. A flow plays back only the recordings it made itself.
 
 HTTP requests go through the server's SSRF guard. By default they reach only public addresses over
 HTTPS. The settings `callflow.allowed_networks` (addresses or networks such as `10.20.0.0/16`, at

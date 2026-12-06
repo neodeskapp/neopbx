@@ -251,6 +251,26 @@ func TestARecordingRunsAfterThePromptAndCanBePlayedBack(t *testing.T) {
 	h.clean()
 }
 
+// A flow plays back only what it recorded itself: a name from a
+// variable, a request's answer or a literal cannot reach voicemail, call
+// recordings or another flow's recordings in Asterisk's folder.
+func TestAFlowPlaysOnlyItsOwnRecordings(t *testing.T) {
+	for _, name := range []string{"neopbx-vm-c7-1", "npr-c7-1", "callflows/2-c7-1", "callflows/1-../../npr-c7-1", "callflows/1"} {
+		d := newFlow().node("start", TypeStart, StartConfig{}).
+			node("play", TypePlay, PlayConfig{Prompts: []Item{{Recording: "'" + name + "'"}}}).
+			node("bye", TypeDisconnect, bye()).edge("start", "next", "play").edge("play", "next", "bye")
+		h := newHarness(t, d.Document)
+		h.callIn()
+		h.advance(5 * time.Second)
+		for _, p := range h.plays() {
+			if strings.HasPrefix(p, "recording:") {
+				t.Errorf("%s: the flow played %s", name, p)
+			}
+		}
+		h.clean()
+	}
+}
+
 func TestARecordingThatStopsAtItsMaximumIsKept(t *testing.T) {
 	h := newHarness(t, recordFlow().Document)
 	h.callIn()
