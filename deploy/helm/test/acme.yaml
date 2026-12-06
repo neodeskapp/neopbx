@@ -1,0 +1,20 @@
+sip:
+  externalAddress: 203.0.113.42
+  localNetworks: [192.0.2.0/24]
+  port: 5070
+  tlsPort: 5071
+  rtpStart: 12000
+  rtpEnd: 12999
+console:
+  https: true
+  publicHost: pbx.example.com
+  hsts: true
+certificate:
+  source: acme
+  acmeDirectory: letsencrypt-staging
+  acmeEmail: admin@example.com
+persistence:
+  storageClassName: local-path
+  size: 25Gi
+networkPolicy:
+  enabled: true

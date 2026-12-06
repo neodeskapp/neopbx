@@ -1,0 +1,39 @@
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "neopbx.name" . }}
+  labels:
+    {{- include "neopbx.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "neopbx.selector" . | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: {{ .Values.console.port }}
+        {{- if .Values.console.https }}
+        - protocol: TCP
+          port: {{ .Values.console.httpsPort }}
+        {{- if .Values.console.httpPort }}
+        - protocol: TCP
+          port: {{ .Values.console.httpPort }}
+        {{- end }}
+        {{- end }}
+        - protocol: TCP
+          port: {{ .Values.sip.port }}
+        {{- if .Values.sip.tls }}
+        - protocol: TCP
+          port: {{ .Values.sip.tlsPort }}
+        {{- end }}
+        - protocol: UDP
+          port: {{ .Values.sip.port }}
+        - protocol: UDP
+          port: {{ .Values.sip.rtpStart }}
+          endPort: {{ .Values.sip.rtpEnd }}
+        - protocol: UDP
+          port: 4000
+          endPort: 4999
+{{- end }}
