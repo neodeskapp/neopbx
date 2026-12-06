@@ -70,7 +70,8 @@
 				"result": "answered",
 				"target_kind": "",
 				"target_id": "",
-				"detail": ""
+				"detail": "",
+				"recording_id": ""
 			},
 			{
 				"kind": "talk",
@@ -83,7 +84,8 @@
 				"result": "answered",
 				"target_kind": "",
 				"target_id": "",
-				"detail": ""
+				"detail": "",
+				"recording_id": ""
 			}
 		]
 	}

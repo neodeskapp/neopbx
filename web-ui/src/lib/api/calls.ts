@@ -49,7 +49,9 @@ export const CallSegment = v.object({
 	duration_ms: v.number(),
 	result: v.string(),
 	/** What happened there, such as the keys pressed in a menu */
-	detail: v.string()
+	detail: v.string(),
+	/** The recording of a recorded span (recording, recording_paused), "" otherwise */
+	recording_id: v.string()
 });
 export type CallSegment = v.InferOutput<typeof CallSegment>;
 

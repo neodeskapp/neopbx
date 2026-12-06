@@ -43,6 +43,7 @@ import (
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	secroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/security"
+	"github.com/neodeskapp/neopbx/neopbx-server/recording"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 )
@@ -98,6 +99,10 @@ type Options struct {
 	// Media is the media folder with the prompts (media.Open). nil with a
 	// store gives one over cfg.MediaDir without sound packs.
 	Media *media.Service
+
+	// Recording records calls; nil with a store makes one over the media
+	// folder.
+	Recording *recording.Service
 
 	// MailTransport sends the mails; nil is SMTP, or the sink when
 	// NEOPBX_MAIL_SINK_DIR is set. Tests set their own.
@@ -312,6 +317,14 @@ func New(o Options) (*Server, error) {
 		}
 		mediaFolder = media.New(cfg.MediaDir, o.Store, prompts.NewLibrary(cat))
 	}
+	rec := o.Recording
+	if rec == nil && o.Store != nil {
+		if rec, err = recording.New(recording.Options{Store: o.Store, MediaDir: cfg.MediaDir, Secret: o.Secret,
+			Library: mediaFolder.Library(), Bus: o.Bus}); err != nil {
+			return nil, err
+		}
+		o.Jobs.Add("recording", rec.Run)
+	}
 	d := &kit.Deps{
 		Router:       kit.NewRouter(),
 		Config:       cfg,
@@ -334,6 +347,7 @@ func New(o Options) (*Server, error) {
 		Certs:        o.Certs,
 		HasPage:      o.WebUI.HasPage,
 		Media:        mediaFolder,
+		Recording:    rec,
 		Version:      o.Version,
 		Commit:       o.Commit,
 		BuildDate:    o.BuildDate,

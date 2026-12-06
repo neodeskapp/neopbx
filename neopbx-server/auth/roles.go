@@ -66,7 +66,7 @@ var Roles = []Role{
 		"ringgroup.view", "ringgroup.edit", "queue.view", "queue.edit", "queue.agents",
 		"ivr.view", "ivr.edit", "callflow.view", "callflow.edit", "prompt.view", "prompt.edit",
 		"phonebook.view", "phonebook.edit", "trunk.view", "number.view", "route.view",
-		"call.view", "call.control", "call.listen", "recording.view", "recording.delete",
+		"call.view", "call.control", "call.listen", "recording.view", "recording.delete", "recording.edit",
 		"voicemail.view", "voicemail.edit", "fax.view", "fax.send", "report.view", "report.schedule",
 		"chat.view", "chat.edit", "meeting.view", "meeting.edit", "token.create", "audit.view",
 	}},

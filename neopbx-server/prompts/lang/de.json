@@ -173,6 +173,7 @@
  "recording.started": "Dieses Gespräch wird ab jetzt aufgezeichnet.",
  "recording.stopped": "Die Aufzeichnung wurde beendet.",
  "recording.paused": "Die Aufzeichnung ist angehalten.",
+ "recording.resumed": "Die Aufzeichnung wird fortgesetzt.",
  "say.number.0": "null",
  "say.number.1": "eins",
  "say.number.2": "zwei",

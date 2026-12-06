@@ -277,7 +277,7 @@
          "section": "chat"
         },
         {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -671,6 +671,17 @@
           "text": "My queues"
          },
          {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/voicemail",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail",
+          "text": "Voicemail"
+         },
+         {
           "bottom": false,
           "core": true,
           "external": false,
@@ -1026,7 +1037,7 @@
          "section": "chat"
         },
         {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -1442,6 +1453,17 @@
           "text": "My queues"
          },
          {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/voicemail",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail",
+          "text": "Voicemail"
+         },
+         {
           "bottom": false,
           "core": true,
           "external": false,
@@ -1848,7 +1870,7 @@
          "section": "chat"
         },
         {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -2277,6 +2299,17 @@
           "keywords": "",
           "page": "office-hours",
           "text": "Office hours"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/phones",
+          "icon": "deskphone",
+          "keywords": "",
+          "page": "phones",
+          "text": "Phones"
          }
         ],
         "text": "Phone system"
@@ -2346,6 +2379,17 @@
           "keywords": "",
           "page": "my-queues",
           "text": "My queues"
+         },
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/voicemail",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail",
+          "text": "Voicemail"
          },
          {
           "bottom": false,
@@ -2825,7 +2869,7 @@
          "section": "chat"
         },
         {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -3254,6 +3298,17 @@
           "keywords": "",
           "page": "office-hours",
           "text": "Office hours"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/phones",
+          "icon": "deskphone",
+          "keywords": "",
+          "page": "phones",
+          "text": "Phones"
          }
         ],
         "text": "Phone system"
@@ -3323,6 +3378,28 @@
           "keywords": "",
           "page": "my-queues",
           "text": "My queues"
+         },
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/voicemail",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail",
+          "text": "Voicemail"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/voicemail/boxes",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail-boxes",
+          "text": "Mailboxes"
          },
          {
           "bottom": false,
@@ -3533,6 +3610,7 @@
        "queue.edit",
        "queue.view",
        "recording.delete",
+       "recording.edit",
        "recording.view",
        "report.schedule",
        "report.view",
@@ -3812,7 +3890,7 @@
          "section": "chat"
         },
         {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -4241,6 +4319,17 @@
           "keywords": "",
           "page": "office-hours",
           "text": "Office hours"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/phones",
+          "icon": "deskphone",
+          "keywords": "",
+          "page": "phones",
+          "text": "Phones"
          }
         ],
         "text": "Phone system"
@@ -4310,6 +4399,28 @@
           "keywords": "",
           "page": "my-queues",
           "text": "My queues"
+         },
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/voicemail",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail",
+          "text": "Voicemail"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/voicemail/boxes",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail-boxes",
+          "text": "Mailboxes"
          },
          {
           "bottom": false,
@@ -4412,6 +4523,17 @@
           "keywords": "",
           "page": "phone-system",
           "text": "Asterisk"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/security",
+          "icon": "shield",
+          "keywords": "",
+          "page": "security",
+          "text": "Security"
          },
          {
           "bottom": false,
@@ -4562,6 +4684,7 @@
        "queue.agents",
        "queue.edit",
        "queue.view",
+       "recording.edit",
        "ringgroup.edit",
        "ringgroup.view",
        "role.assign",
@@ -4977,6 +5100,17 @@
           "keywords": "",
           "page": "office-hours",
           "text": "Office hours"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/phones",
+          "icon": "deskphone",
+          "keywords": "",
+          "page": "phones",
+          "text": "Phones"
          }
         ],
         "text": "Phone system"
@@ -5046,6 +5180,28 @@
           "keywords": "",
           "page": "my-queues",
           "text": "My queues"
+         },
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/voicemail",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail",
+          "text": "Voicemail"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/voicemail/boxes",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail-boxes",
+          "text": "Mailboxes"
          },
          {
           "bottom": false,
@@ -5148,6 +5304,17 @@
           "keywords": "",
           "page": "phone-system",
           "text": "Asterisk"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/security",
+          "icon": "shield",
+          "keywords": "",
+          "page": "security",
+          "text": "Security"
          },
          {
           "bottom": false,
@@ -5301,6 +5468,7 @@
        "queue.edit",
        "queue.view",
        "recording.delete",
+       "recording.edit",
        "recording.view",
        "report.schedule",
        "report.view",

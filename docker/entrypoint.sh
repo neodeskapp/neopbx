@@ -55,7 +55,12 @@ if [ "$(id -u)" = 0 ]; then
 	fix "$data" "$me" 0700
 	if ! is_off "${NEOPBX_ASTERISK:-on}"; then
 		fix "${NEOPBX_ASTERISK_CONFIG_DIR:-/etc/asterisk}" "$(id -u neopbx):$ASTERISK_ID" 2750
-		fix "${NEOPBX_ASTERISK_SPOOL_DIR:-/var/spool/asterisk}" "$ASTERISK_ID:$ASTERISK_ID" 0750
+		spool=${NEOPBX_ASTERISK_SPOOL_DIR:-/var/spool/asterisk}
+		fix "$spool" "$ASTERISK_ID:$ASTERISK_ID" 0750
+		# Asterisk records calls into recording/ of its spool and does not
+		# make that folder itself; root cannot enter the spool without
+		# DAC_OVERRIDE, so Asterisk's user makes it
+		su-exec "$ASTERISK_ID:$ASTERISK_ID" mkdir -p "$spool/recording"
 		fix /var/lib/asterisk "$ASTERISK_ID:$ASTERISK_ID" 0750
 		# The media folder lies inside the data folder, which root cannot
 		# enter without DAC_OVERRIDE; neopbx makes it and gives it Asterisk's

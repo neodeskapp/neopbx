@@ -116,7 +116,10 @@ var navigation = []navSection{
 		{page: "chat", href: "/chat", icon: "chat", core: true},
 		{page: "chat-settings", href: "/chat/settings", icon: "forum", group: "records", permission: "chat.edit", panel: "chat"},
 		{page: "meetings", href: "/meetings", icon: "videocam"},
-		{page: "recordings", href: "/recordings", icon: "mic", group: "records", permission: "recording.view", panel: "recordings"},
+		// Everyone has the page: the recordings of their own calls need no
+		// permission; recording.view adds the departments it reaches.
+		{page: "recordings", href: "/recordings", icon: "mic", group: "records"},
+		{page: "recording-rules", href: "/recording-rules", icon: "fact_check", group: "records", permission: "recording.edit", panel: "recordings"},
 		{page: "fax", href: "/fax", icon: "fax", group: "records"},
 		{page: "reports", href: "/reports", icon: "bar_chart", group: "records", permission: "report.view", panel: "reports"},
 		{page: "wallboard", href: "/wallboard", icon: "monitoring", group: "records", permission: "queue.view", panel: "queues"},

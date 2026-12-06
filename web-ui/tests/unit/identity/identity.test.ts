@@ -247,7 +247,8 @@ describe('the tabs of Settings', () => {
 			'certificates',
 			'calling',
 			'signin',
-			'mail'
+			'mail',
+			'recordings'
 		]);
 	});
 });

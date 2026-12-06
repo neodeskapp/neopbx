@@ -224,8 +224,8 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 16,
-         "rows": 16
+         "matching": 19,
+         "rows": 19
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -347,8 +347,8 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 6,
-         "rows": 6
+         "matching": 7,
+         "rows": 7
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -470,8 +470,8 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 29,
-         "rows": 29
+         "matching": 30,
+         "rows": 30
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -593,8 +593,8 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 8,
-         "rows": 8
+         "matching": 9,
+         "rows": 9
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -711,6 +711,24 @@
         "ip": "",
         "target_id": "<id>",
         "target_type": "chat",
+        "via": "local"
+       },
+       {
+        "action": "devseed.recordings_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "recordings": 5,
+         "rules": 6
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "recording",
         "via": "local"
        },
        {
@@ -987,26 +1005,11 @@
         "target_id": "",
         "target_type": "call",
         "via": "local"
-       },
-       {
-        "action": "devseed.call_rules_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {},
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "outbound_rule",
-        "via": "local"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 60
+      "total": 61
      },
      "success": true
     }
@@ -1245,8 +1248,8 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 54,
-         "rows": 54
+         "matching": 59,
+         "rows": 59
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -1368,8 +1371,8 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 16,
-         "rows": 16
+         "matching": 19,
+         "rows": 19
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -1491,8 +1494,8 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 6,
-         "rows": 6
+         "matching": 7,
+         "rows": 7
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -1614,8 +1617,8 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 29,
-         "rows": 29
+         "matching": 30,
+         "rows": 30
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -1737,8 +1740,8 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 8,
-         "rows": 8
+         "matching": 9,
+         "rows": 9
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -1858,6 +1861,24 @@
         "via": "local"
        },
        {
+        "action": "devseed.recordings_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "recordings": 5,
+         "rules": 6
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "recording",
+        "via": "local"
+       },
+       {
         "action": "devseed.security_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -1909,29 +1930,11 @@
         "target_id": "",
         "target_type": "phone",
         "via": "local"
-       },
-       {
-        "action": "devseed.webcaller_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "entries": 11,
-         "favourites": 4
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "phonebook",
-        "via": "local"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 73
+      "total": 74
      },
      "success": true
     }

@@ -177,7 +177,7 @@ sudo groupadd --system --gid 5060 neopbx-asterisk
 sudo usermod -aG neopbx-asterisk "$USER"
 mkdir -p "$a"
 sudo install -d -m 2750 -o "$USER" -g 5060 "$a/etc"
-sudo install -d -m 0750 -o 5060 -g 5060 "$a/spool" "$a/lib" "$a/run"
+sudo install -d -m 0750 -o 5060 -g 5060 "$a/spool" "$a/spool/recording" "$a/lib" "$a/run"
 sg neopbx-asterisk -c ".github/test-stack/up.sh start main /tmp/neopbx-bin NEOPBX_ASTERISK=on \
   NEOPBX_ASTERISK_CONFIG_DIR=$a/etc NEOPBX_ASTERISK_SPOOL_DIR=$a/spool \
   NEOPBX_ASTERISK_CONTROL=$a/run/asterisk.ctl \

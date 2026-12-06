@@ -72,6 +72,17 @@ import {
 	RingGroup,
 	RingGroupPage
 } from '../../src/lib/api/ringgroups.ts';
+import {
+	CallRecordingState,
+	Recording,
+	RecordingPage,
+	RecordingParty,
+	RecordingPause,
+	RecordingRule,
+	RecordingRulePage,
+	RecordingSettings,
+	RecordingStorage
+} from '../../src/lib/api/recordings.ts';
 import { CatalogSection, PermissionCatalog, Role, RolePage } from '../../src/lib/api/roles.ts';
 import {
 	Box as VoicemailBox,
@@ -348,6 +359,15 @@ const PAIRS: [string, unknown, string][] = [
 	['RecoveryCodes', RecoveryCodes, 'RecoveryCodes'],
 	['StepUp', StepUp, 'StepUp'],
 	['TotpStart', TotpStart, 'TOTPStart'],
+	['Recording', Recording, 'Recording'],
+	['RecordingPage', RecordingPage, 'RecordingPage'],
+	['RecordingParty', RecordingParty, 'RecordingParty'],
+	['RecordingPause', RecordingPause, 'RecordingPause'],
+	['RecordingRule', RecordingRule, 'RecordingRule'],
+	['RecordingRulePage', RecordingRulePage, 'RecordingRulePage'],
+	['RecordingSettings', RecordingSettings, 'RecordingSettings'],
+	['RecordingStorage', RecordingStorage, 'RecordingStorage'],
+	['CallRecordingState', CallRecordingState, 'CallRecordingState'],
 	['CatalogSection', CatalogSection, 'CatalogEntry'],
 	['PermissionCatalog', PermissionCatalog, 'PermissionCatalog'],
 	['Role', Role, 'Role'],
