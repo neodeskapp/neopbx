@@ -98,6 +98,14 @@ func (s *Store) Schedules() *schedules.Store { return s.schedules }
 // DB is the database.
 func (s *Store) DB() *store.DB { return s.db }
 
+// Seal seals a secret with the key of the SIP passwords, for the parts
+// that keep SIP credentials of their own: bridges, the TURN server's
+// password.
+func (s *Store) Seal(plain string) (string, error) { return s.sealer.Seal(plain) }
+
+// Open opens a value Seal sealed.
+func (s *Store) Open(sealed string) (string, error) { return s.sealer.Open(sealed) }
+
 // OnChange adds a function Changed runs.
 func (s *Store) OnChange(fn func()) { s.onChange = append(s.onChange, fn) }
 

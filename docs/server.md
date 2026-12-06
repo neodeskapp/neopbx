@@ -59,6 +59,8 @@ migration, a setting or an environment variable.
 | `schedules`, `console/routes/officehours` | Office hours: schedules, public holiday sets as data, the override and its feature codes ([office-hours.md](office-hours.md)) |
 | `ivr`, `console/routes/ivrmenus` | The digital receptionist: IVR menus, their recordings and the engine application ([ivr.md](ivr.md)) |
 | `numbering` | Number plans per country as data: E.164 conversions, emergency numbers, refused ranges ([calling.md](calling.md)) |
+| `bridges`, `console/routes/bridges` | Bridges to other phone systems: the table, the pairing code, the trunks in Asterisk and the engine's routing source ([bridges.md](bridges.md)) |
+| `mediaconf`, `music`, `console/routes/mediasettings`, `console/routes/music` | Media settings per device kind, trunk and device, the restrictions for what cannot meet them, and music on hold classes ([media.md](media.md)) |
 | `recording`, `console/routes/recordings` | Call recording: rules, the recorder that runs next to each answered call, files, storage, retention, archive, encryption ([recording.md](recording.md)) |
 | `phonebook`, `console/routes/phonebook` | The personal and company phonebooks, CSV and vCard, the lookup of a caller ([phonebook.md](phonebook.md)) |
 | `webpush`, `console/routes/webcaller` | Web Push for incoming calls: VAPID keys, encryption, subscriptions, the notifier; the web caller app's profile ([web-push.md](web-push.md)) |

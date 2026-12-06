@@ -359,7 +359,13 @@ func renderDevices(cfg Config) *confWriter {
 
 		w.section(name)
 		w.set("type", "endpoint")
-		w.set("context", DeviceContext)
+		if d.EmergencyOnly {
+			// Calls from it never reach the engine: the failsafe passes
+			// emergency numbers and refuses the rest.
+			w.set("context", FailsafeDeviceContext)
+		} else {
+			w.set("context", DeviceContext)
+		}
 		// SIP MESSAGE would otherwise run the call dialplan of "context".
 		w.set("message_context", MessageContext)
 		if d.SubscribeScope != "" {
@@ -390,7 +396,7 @@ func renderDevices(cfg Config) *confWriter {
 		}
 		w.set("disallow", "all")
 		w.set("allow", strings.Join(d.Codecs, ","))
-		w.set("dtmf_mode", "rfc4733")
+		w.set("dtmf_mode", orDefault(d.DTMF, "rfc4733"))
 		// Media always runs through Asterisk, so the engine can record,
 		// listen in and move calls.
 		w.setBool("direct_media", false)
@@ -407,13 +413,16 @@ func renderDevices(cfg Config) *confWriter {
 			// no valid SIP host, and JsSIP drops the request unanswered.
 			w.set("from_domain", WebRTCFromDomain)
 		} else {
-			w.setBool("rtp_symmetric", true)
-			w.setBool("force_rport", true)
-			w.setBool("rewrite_contact", true)
+			w.setBool("rtp_symmetric", !d.NATOff)
+			w.setBool("force_rport", !d.NATOff)
+			w.setBool("rewrite_contact", !d.NATOff)
+			if d.ICE {
+				w.setBool("ice_support", true)
+			}
 		}
-		if d.SRTP {
+		if d.SRTP || d.SRTPOptional {
 			w.set("media_encryption", "sdes")
-			w.setBool("media_encryption_optimistic", false)
+			w.setBool("media_encryption_optimistic", d.SRTPOptional)
 		}
 		w.set("moh_suggest", orDefault(d.MusicOnHold, "default"))
 		// After a transfer the engine tells the phone who it talks to now
@@ -461,18 +470,28 @@ func renderTrunks(cfg Config) *confWriter {
 		name := TrunkEndpoint(t.ID)
 		hasAuth := t.Password != ""
 
+		peer := t.Mode == TrunkPeer
+
 		w.section(name)
 		w.set("type", "endpoint")
 		w.set("context", TrunkContext)
 		w.set("message_context", MessageContext)
 		w.set("transport", TransportName(t.Transport))
 		w.set("aors", name)
-		if hasAuth {
-			w.set("outbound_auth", name)
+		if peer {
+			// The other system registers and calls with the endpoint's
+			// name and the password, like a device: the From user finds
+			// the endpoint, and every request is challenged.
+			w.set("auth", name)
+			w.set("identify_by", "username")
+		} else {
+			if hasAuth {
+				w.set("outbound_auth", name)
+			}
+			// Only the address (or the registration's line) identifies a
+			// trunk. A From user that names the trunk is not enough.
+			w.set("identify_by", "ip")
 		}
-		// Only the address (or the registration's line) identifies a trunk.
-		// A From user that names the trunk is not enough.
-		w.set("identify_by", "ip")
 		w.set("disallow", "all")
 		w.set("allow", strings.Join(t.Codecs, ","))
 		w.set("dtmf_mode", orDefault(t.DTMF, "rfc4733"))
@@ -516,7 +535,14 @@ func renderTrunks(cfg Config) *confWriter {
 
 		w.section(name)
 		w.set("type", "aor")
-		w.set("contact", sipURI("", t.Host, t.Port, t.Transport))
+		if peer {
+			// Calls go to where the other system registered from.
+			w.setInt("max_contacts", 1)
+			w.setBool("remove_existing", true)
+			w.setBool("remove_unavailable", true)
+		} else {
+			w.set("contact", sipURI("", t.Host, t.Port, t.Transport))
+		}
 		switch {
 		case t.QualifySeconds < 0:
 			w.setInt("qualify_frequency", 0)
@@ -529,6 +555,15 @@ func renderTrunks(cfg Config) *confWriter {
 			w.set("outbound_proxy", proxyURI(t))
 		}
 
+		if peer {
+			w.section(name)
+			w.set("type", "auth")
+			w.set("auth_type", "digest")
+			w.set("username", name)
+			w.set("password", t.Password)
+			// A peer has no address to identify it by.
+			continue
+		}
 		if hasAuth {
 			w.section(name)
 			w.set("type", "auth")
@@ -627,6 +662,23 @@ func renderRTP(cfg Config) *confWriter {
 	w.setBool("icesupport", true)
 	if s.STUNServer != "" {
 		w.set("stunaddr", s.STUNServer)
+	}
+	if s.TURNServer != "" {
+		w.set("turnaddr", s.TURNServer)
+		w.set("turnusername", s.TURNUsername)
+		w.set("turnpassword", s.TURNPassword)
+	}
+	if len(s.ICEHostCandidates) > 0 {
+		// Asterisk offers the public address in place of the local one in
+		// its ICE candidates.
+		w.section("ice_host_candidates")
+		for _, h := range s.ICEHostCandidates {
+			v := h.Public
+			if h.KeepLocal {
+				v += ",include_local_address"
+			}
+			w.obj(h.Local, v)
+		}
 	}
 	return w
 }
@@ -748,6 +800,9 @@ func renderMusicOnHold(cfg Config) *confWriter {
 	sort.Slice(classes, func(i, j int) bool { return classes[i].Name < classes[j].Name })
 	for _, m := range classes {
 		w.section(m.Name)
+		if m.Revision != "" {
+			w.comment("files " + m.Revision)
+		}
 		w.set("mode", "files")
 		w.set("directory", m.Directory)
 		w.set("sort", orDefault(m.Sort, "random"))
