@@ -86,7 +86,7 @@ codec stack in the Go server that dial-in avoided.
 ```
 browsers ── HTTPS: /meet/<link>, /api/meet/<link>/... ──▶ neopbx-server ── HTTP on 127.0.0.1 ──▶ LiveKit (7880)
          ── WSS /sfu/rtc ─────────── passed on ─────────▶                                         ▲
-         ◀═════ UDP 50000-50999, TCP 7881 (media) ═══════════════════════════════════════════▶   │ webhooks to 127.0.0.1:3377
+         ◀═════ UDP 50000-50999, TCP 7881 (media) ═══════════════════════════════════════════▶   │ webhooks to 127.0.0.1:3378
 phones ── SIP/RTP ──▶ Asterisk ── engine: IVR, rules ──▶ SIP on 127.0.0.1:5070 ──▶ LiveKit SIP ──┘ (with Valkey)
                                                                          Egress (with Valkey) ── MP4 files ──▶ data folder
 ```
@@ -199,7 +199,7 @@ built yet.
 |---|---|---|
 | `NEOPBX_MEETINGS` | off | Runs meetings. Off, the console's meetings still work and everything that needs the SFU answers `meetings_off` |
 | `NEOPBX_MEETINGS_SFU_URL` | `http://127.0.0.1:7880` | LiveKit's HTTP address, always a loopback address |
-| `NEOPBX_MEETINGS_EVENTS_PORT` | 3377 | The server's listener on 127.0.0.1 for LiveKit's webhooks |
+| `NEOPBX_MEETINGS_EVENTS_PORT` | 3378 | The server's listener on 127.0.0.1 for LiveKit's webhooks |
 | `NEOPBX_MEETINGS_CONFIG_DIR` | `DATA_DIR/meetings` | Where the server writes `livekit.yaml`, `sip.yaml`, `egress.yaml` and `valkey.conf` |
 | `NEOPBX_MEETINGS_RTC_PORT_START`, `_END` | 50000, 50999 | The UDP media ports; must not overlap Asterisk's RTP ports |
 | `NEOPBX_MEETINGS_RTC_TCP_PORT` | 7881 | ICE over TCP for networks that block UDP |

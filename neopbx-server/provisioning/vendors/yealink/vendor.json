@@ -7,6 +7,7 @@
     {"title": "API for Yealink Management Cloud Service", "version": "38.10.0.2", "url": "https://support-cdn.yealink.com/attachment/document/20230424/e25e1e2a-1d55-48ee-ad4e-99ab1bef51ea.pdf"}
   ],
   "client_ca": [],
+  "unconfirmed": ["user_agent_mac", "bootstrap_reboot", "device_ca_missing", "self_signed_trust", "redirect_answers", "pnp_next_to_asterisk"],
   "check_sync": {"resync": "check-sync;reboot=false", "reboot": "check-sync;reboot=true"},
   "redirect": "yealink-rps",
   "pnp": true,

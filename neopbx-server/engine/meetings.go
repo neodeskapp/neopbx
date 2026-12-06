@@ -53,28 +53,6 @@ func (c *Call) DialEndpoint(endpoint, number string, shown asterisk.Party, timeo
 	return l, nil
 }
 
-// Background runs work outside the engine's loop, with the command
-// timeout, and hands its result to done inside the loop, unless the call
-// ended in between. An application uses it for what may wait on the
-// database or another service.
-func (c *Call) Background(work func(ctx context.Context) any, done func(c *Call, result any)) {
-	e := c.e
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), e.cfg.CommandTimeout)
-		v := work(ctx)
-		cancel()
-		e.post(func() {
-			if c.ended {
-				return
-			}
-			if cur, ok := e.calls[c.ID]; !ok || cur != c {
-				return
-			}
-			done(c, v)
-		})
-	}()
-}
-
 // EndpointCall asks the engine for a call that starts with a leg to an
 // endpoint and, once that leg answers, dials Number from there with every
 // rule an extension's own call has: its outbound rules, barring, caller

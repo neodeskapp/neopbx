@@ -67,11 +67,8 @@ func (r *reader) meetings(c *Config) {
 	if m.RTCPortStart >= m.RTCPortEnd {
 		r.fail("NEOPBX_MEETINGS_RTC_PORT_START", "%d is not below NEOPBX_MEETINGS_RTC_PORT_END (%d)", m.RTCPortStart, m.RTCPortEnd)
 	}
-	if m.RTCPortStart <= c.RTPPortEnd && c.RTPPortStart <= m.RTCPortEnd {
+	if m.On && m.RTCPortStart <= c.RTPPortEnd && c.RTPPortStart <= m.RTCPortEnd {
 		r.fail("NEOPBX_MEETINGS_RTC_PORT_START", "the meetings' media ports %d-%d overlap Asterisk's RTP ports %d-%d", m.RTCPortStart, m.RTCPortEnd, c.RTPPortStart, c.RTPPortEnd)
-	}
-	if m.EventsPort == c.Port {
-		r.fail("NEOPBX_MEETINGS_EVENTS_PORT", "%d is also NEOPBX_PORT", m.EventsPort)
 	}
 	if m.NodeIP != "" {
 		if _, err := netip.ParseAddr(m.NodeIP); err != nil {

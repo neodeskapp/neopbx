@@ -136,7 +136,7 @@ func (a *dialInApp) Enter(c *engine.Call) {
 	}
 	c.SetValue("meeting_dial_in", a.department)
 	a.busy = true
-	c.Background(func(ctx context.Context) any {
+	background(c, func(ctx context.Context) any {
 		if a.d.Languages == nil {
 			return []string{"en"}
 		}
@@ -256,7 +256,7 @@ func (a *dialInApp) submit(c *engine.Call) {
 	switch a.step {
 	case stepNumber:
 		a.busy = true
-		c.Background(func(ctx context.Context) any {
+		background(c, func(ctx context.Context) any {
 			m, err := ByNumber(ctx, svc.db, a.department, digits)
 			if err != nil {
 				return err
@@ -302,7 +302,7 @@ func (a *dialInApp) join(c *engine.Call) {
 	caller := c.From().Number
 	svc := a.d.Service
 	m := a.meeting
-	c.Background(func(ctx context.Context) any {
+	background(c, func(ctx context.Context) any {
 		p, room, err := svc.JoinByPhone(ctx, m, caller)
 		if err != nil {
 			return err
@@ -373,7 +373,7 @@ func (a *dialInApp) Timer(c *engine.Call, name string) {
 		c.End(engine.OutcomeNoAnswer, engine.EndedBySystem, asterisk.CauseNormal)
 	case "lobby":
 		svc, m, p := a.d.Service, a.meeting, a.part
-		c.Background(func(ctx context.Context) any {
+		background(c, func(ctx context.Context) any {
 			q, err := GetParticipant(ctx, svc.db, m.id, p.id)
 			if err != nil {
 				return ""
@@ -398,6 +398,16 @@ func (a *dialInApp) Timer(c *engine.Call, name string) {
 			}
 		})
 	}
+}
+
+// background runs work outside the engine's loop and hands its result to
+// done in the loop, unless the call ended in between.
+func background(c *engine.Call, work func(ctx context.Context) any, done func(c *engine.Call, v any)) {
+	var v any
+	c.Background(10*time.Second, func(ctx context.Context) error {
+		v = work(ctx)
+		return nil
+	}, func(c *engine.Call, _ error) { done(c, v) })
 }
 
 func (a *dialInApp) Leave(c *engine.Call) {

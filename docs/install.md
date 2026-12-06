@@ -48,6 +48,8 @@ through Docker's port mapping.
 | 443 | TCP | server | all addresses (`NEOPBX_HOST`) | `NEOPBX_HTTPS_PORT` | Console, API, web caller, provisioning over HTTPS (`NEOPBX_HTTPS`) |
 | 80 | TCP | server | all addresses | `NEOPBX_HTTP_PORT` | Let's Encrypt's HTTP-01 challenges; everything else is sent to HTTPS |
 | 3376 | TCP | server | all addresses | `NEOPBX_PORT` | The same over plain HTTP, for a reverse proxy |
+| 3377 | TCP | server | all addresses | `NEOPBX_PROVISIONING_PORT` | Desk phones only, over HTTPS: the server asks for their device certificates ([provisioning.md](provisioning.md)). The installers set it; the server's default is 0 (off) |
+| off | TCP | server | all addresses | `NEOPBX_PROVISIONING_HTTP_PORT` | Desk phones only, plain HTTP for the files without secrets; 0 (off) by default |
 | 5060 | UDP and TCP | Asterisk | all addresses | `NEOPBX_SIP_PORT` | SIP for phones and trunks |
 | 5061 | TCP | Asterisk | all addresses | `NEOPBX_SIP_TLS_PORT` | SIP over TLS with the server's certificate (`NEOPBX_SIP_TLS`) |
 | 10000 to 10999 | UDP | Asterisk | all addresses | `NEOPBX_RTP_PORT_START`, `NEOPBX_RTP_PORT_END` | Audio and video (RTP) |
@@ -56,12 +58,14 @@ through Docker's port mapping.
 | 50000 to 50999 | UDP | LiveKit | all addresses | `NEOPBX_MEETINGS_RTC_PORT_START`, `NEOPBX_MEETINGS_RTC_PORT_END` | Video meetings' audio and video, with `NEOPBX_MEETINGS` on ([meetings.md](meetings.md)) |
 | 7881 | TCP | LiveKit | all addresses | `NEOPBX_MEETINGS_RTC_TCP_PORT` | Video meetings' media over TCP for networks that block UDP |
 | 7880 | TCP | LiveKit | 127.0.0.1 only | `NEOPBX_MEETINGS_SFU_URL` | The SFU's API and signalling; browsers reach it through the server's `/sfu` socket |
-| 3377 | TCP | server | 127.0.0.1 only | `NEOPBX_MEETINGS_EVENTS_PORT` | The SFU's events (webhooks) |
+| 3378 | TCP | server | 127.0.0.1 only | `NEOPBX_MEETINGS_EVENTS_PORT` | The SFU's events (webhooks) |
 | 5070 | UDP | LiveKit SIP | 127.0.0.1 only | `NEOPBX_MEETINGS_SIP_PORT` | Phone callers in meetings, bridged by Asterisk (with `NEOPBX_MEETINGS_DIAL_IN`); its RTP on the 200 UDP ports after the media range, on 127.0.0.1 |
 | 6390 | TCP | Valkey | 127.0.0.1 only | `NEOPBX_MEETINGS_BUS_ADDRESS` | The bus of LiveKit SIP and Egress |
 
-Open 80, 443, 5060, 5061 and the RTP range in the firewall for phones, trunks and browsers. Keep
-3376 closed to the internet. SIP and RTP values saved in the console win over the settings file.
+Open 80, 443, 5060, 5061 and the RTP range in the firewall for phones, trunks and browsers, and
+3377 for desk phones that provision from outside the local network. Keep 3376 closed to the
+internet. An update leaves `NEOPBX_PROVISIONING_PORT` commented out in an existing settings file;
+set it to turn the phones' port on. SIP and RTP values saved in the console win over the settings file.
 
 ## Install
 
@@ -211,6 +215,7 @@ change touches.
 | `NEOPBX_PORT` | `3376` | The server's plain HTTP port. |
 | `NEOPBX_HTTPS` | `on` | HTTPS with the server's certificate; `off` behind your own proxy. |
 | `NEOPBX_HTTPS_PORT`, `NEOPBX_HTTP_PORT` | `443`, `80` | The HTTPS port and the port for Let's Encrypt and the redirect (`0`: none). |
+| `NEOPBX_PROVISIONING_PORT`, `NEOPBX_PROVISIONING_HTTP_PORT` | `3377`, `0` | The ports for desk phones only: HTTPS that asks for device certificates, and plain HTTP for files without secrets (`0`: none). |
 | `NEOPBX_PUBLIC_HOST` | none | The host name of the certificate. The console can save it too. |
 | `NEOPBX_CERT_SOURCE`, `NEOPBX_ACME_DIRECTORY`, `NEOPBX_ACME_EMAIL` | `self_signed`, `letsencrypt`, none | Where the certificate comes from, which ACME directory, and the account's mail address ([certificates.md](certificates.md)). |
 | `NEOPBX_HOST` | `0.0.0.0` (the image's) | The server's address; `127.0.0.1` behind a local proxy. |
@@ -234,10 +239,11 @@ Everything lives in `/opt/neopbx`:
   data/                    root 0700
     neopbx/                the server's data: database, secret, ARI password,
                            certs/ with the certificates and their keys (0600)
-    neopbx/media/          sound packs, uploaded prompts, music on hold
+    neopbx/media/          sound packs, uploaded prompts, music on hold, voicemail
     asterisk/etc/          Asterisk's configuration, written by the server, and
                            keys/neopbx-tls.pem, the certificate for SIP over TLS (0640)
-    asterisk/spool/        recordings and faxes
+    asterisk/spool/        recordings and faxes; recording/ is where Asterisk records
+                           voicemail before the server moves it into the media folder
     asterisk/lib/          Asterisk's own database
 ```
 
@@ -468,11 +474,11 @@ folders are fixed.
 | `/etc/logrotate.d/neopbx-asterisk` | root | 0644 | The rotation of Asterisk's own log files |
 | `/usr/local/bin/neopbx` | root | 0755 | The command line |
 | `/var/lib/neopbx/` | neopbx:neopbx | 0700 | The server's data: database, secret, ARI password, the first owner password, `before-update/` with the database copy of the last update |
-| `/var/lib/neopbx-media/` | neopbx:asterisk | 2750 | The media folder (`NEOPBX_MEDIA_DIR`): sound packs, uploaded prompts, music on hold. The server writes, Asterisk reads through its group; it lies outside `/var/lib/neopbx`, which only the server may enter |
+| `/var/lib/neopbx-media/` | neopbx:asterisk | 2750 | The media folder (`NEOPBX_MEDIA_DIR`): sound packs, uploaded prompts, music on hold, voicemail messages and greetings (`voicemail/`). The server writes, Asterisk reads through its group; it lies outside `/var/lib/neopbx`, which only the server may enter |
 | `/usr/share/neopbx/sounds/` | root | 0755 | The sound pack archives of the installed build (`NEOPBX_SOUND_PACKS_DIR`); the server installs them into the media folder at its start |
 | `/etc/asterisk/` | neopbx:asterisk | 2750 | Asterisk's configuration, written by the server; `custom/` for local additions |
 | `/var/lib/asterisk/` | asterisk:asterisk | 0750 | Asterisk's own database |
-| `/var/spool/asterisk/` | asterisk:asterisk | 0750 | Recordings and faxes |
+| `/var/spool/asterisk/` | asterisk:asterisk | 0750 | Recordings and faxes. `recording/` (asterisk, 0750) is where Asterisk records voicemail; Asterisk does not make it, the installer does. The server reads a recording over ARI and moves it into the media folder |
 | `/var/log/asterisk/` | asterisk:asterisk | 0750 | `messages.log` and `security.log` |
 | `/var/cache/asterisk/` | asterisk:asterisk | 0750 | Asterisk's cache |
 | `/run/asterisk/` | asterisk:asterisk | 0750 | The control socket (0660), made by systemd for the Asterisk unit and gone when it stops |

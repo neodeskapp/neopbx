@@ -1,0 +1,215 @@
+{
+ "id": "security/call-limits",
+ "request": {
+  "method": "GET",
+  "path": "/api/security/call-limits"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "departments": [
+       {
+        "department_id": "<id>",
+        "department_name": "Accounting",
+        "effective": {
+         "allowed_countries": [
+          "31",
+          "41",
+          "43"
+         ],
+         "daily_international_minutes": 120,
+         "daily_mobile_minutes": 0,
+         "daily_national_minutes": 0,
+         "max_call_seconds": 10800,
+         "max_outbound_calls": 3
+        },
+        "own": {
+         "allowed_countries": null,
+         "daily_international_minutes": null,
+         "daily_mobile_minutes": null,
+         "daily_national_minutes": null,
+         "department_id": "<id>",
+         "max_call_seconds": null,
+         "max_outbound_calls": null
+        }
+       },
+       {
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "effective": {
+         "allowed_countries": [
+          "31",
+          "41",
+          "43"
+         ],
+         "daily_international_minutes": 120,
+         "daily_mobile_minutes": 0,
+         "daily_national_minutes": 0,
+         "max_call_seconds": 10800,
+         "max_outbound_calls": 3
+        },
+        "own": {
+         "allowed_countries": null,
+         "daily_international_minutes": null,
+         "daily_mobile_minutes": null,
+         "daily_national_minutes": null,
+         "department_id": "<id>",
+         "max_call_seconds": null,
+         "max_outbound_calls": null
+        }
+       },
+       {
+        "department_id": "<id>",
+        "department_name": "Sales",
+        "effective": {
+         "allowed_countries": [
+          "31",
+          "41",
+          "43"
+         ],
+         "daily_international_minutes": 120,
+         "daily_mobile_minutes": 60,
+         "daily_national_minutes": 0,
+         "max_call_seconds": 10800,
+         "max_outbound_calls": 2
+        },
+        "own": {
+         "allowed_countries": null,
+         "daily_international_minutes": null,
+         "daily_mobile_minutes": 60,
+         "daily_national_minutes": null,
+         "department_id": "<id>",
+         "max_call_seconds": null,
+         "max_outbound_calls": 2
+        }
+       },
+       {
+        "department_id": "{feed_id}",
+        "department_name": "Support",
+        "effective": {
+         "allowed_countries": [
+          "31",
+          "41",
+          "43"
+         ],
+         "daily_international_minutes": 120,
+         "daily_mobile_minutes": 0,
+         "daily_national_minutes": 0,
+         "max_call_seconds": 10800,
+         "max_outbound_calls": 3
+        },
+        "own": {
+         "allowed_countries": null,
+         "daily_international_minutes": null,
+         "daily_mobile_minutes": null,
+         "daily_national_minutes": null,
+         "department_id": "{feed_id}",
+         "max_call_seconds": null,
+         "max_outbound_calls": null
+        }
+       }
+      ],
+      "server": {
+       "allowed_countries": [
+        "31",
+        "41",
+        "43"
+       ],
+       "daily_international_minutes": 120,
+       "daily_mobile_minutes": 0,
+       "daily_national_minutes": 0,
+       "max_call_seconds": 10800,
+       "max_outbound_calls": 3
+      }
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

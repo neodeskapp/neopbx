@@ -73,6 +73,11 @@
 //	                                                 must see it under this path.
 //	NEOPBX_ASTERISK_CONTROL      /run/asterisk/...   Asterisk's control socket (asterisk.ctl). The server restarts
 //	                                                 Asterisk through it when a change needs a restart.
+//	NEOPBX_ASTERISK_AMI_PORT     5038                Port of Asterisk's manager interface, on the address of
+//	                                                 NEOPBX_ASTERISK_ARI_URL. Asterisk reports failed SIP requests
+//	                                                 there and the server blocks the addresses they come from
+//	                                                 (docs/security.md). Its one user may read security events and
+//	                                                 send no command. 0 turns it off.
 //	NEOPBX_ASTERISK_SIMULATED    off                 On runs the call engine against an Asterisk simulated in memory
 //	                                                 (asterisk/simulated): every device and trunk is a phone that
 //	                                                 answers after a few seconds, nothing reaches the network. For
@@ -111,6 +116,13 @@
 //	NEOPBX_HTTPS_PORT            443                 Port of the HTTPS listener (TLS 1.2 and 1.3).
 //	NEOPBX_HTTP_PORT             80                  Port that answers ACME's HTTP-01 challenges and sends every other
 //	                                                 request to HTTPS, with NEOPBX_HTTPS on; 0 for none.
+//	NEOPBX_PROVISIONING_PORT     0                   HTTPS port for desk phones only (the paths under /provisioning/),
+//	                                                 with the server's certificate. It asks for the phone's device
+//	                                                 certificate, which a browser port must not do. The Docker and
+//	                                                 native installs set 3377. 0 for none.
+//	NEOPBX_PROVISIONING_HTTP_PORT 0                  Plain HTTP port for desk phones only; it serves the files
+//	                                                 without secrets (the vendors' empty probes), never a file with a
+//	                                                 password or a phone's URL. 0 for none.
 //	NEOPBX_CERT_SOURCE           self_signed         Where the certificate comes from: acme, uploaded, files or
 //	                                                 self_signed. Saved: certs.source.
 //	NEOPBX_CERT_FILE             (none)              The certificate (PEM, leaf first, with its chain) of the source
@@ -163,7 +175,7 @@
 //	NEOPBX_MEETINGS_SFU_URL      http://127.0.0...   The SFU's HTTP address, http://127.0.0.1:7880 by default. It must
 //	                                                 be a loopback address; browsers reach its signalling through the
 //	                                                 server's /sfu socket.
-//	NEOPBX_MEETINGS_EVENTS_PORT  3377                Port on 127.0.0.1 where the server takes the SFU's events
+//	NEOPBX_MEETINGS_EVENTS_PORT  3378                Port on 127.0.0.1 where the server takes the SFU's events
 //	                                                 (webhooks), outside the console.
 //	NEOPBX_MEETINGS_CONFIG_DIR   DATA_DIR/meetings   Folder the server writes the configuration of LiveKit, LiveKit
 //	                                                 SIP, Egress and Valkey to, which those processes read.

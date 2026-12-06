@@ -49,6 +49,8 @@ neopbx phones create --mac 000413aabb01 --model snom-d385 --device-id 18 --keys 
 
 Remove a desk phone; its URL stops working at once.
 
+A phone on a redirect service is taken off it first; when the service cannot be told, the delete is refused unless --keep-redirect is given.
+
 ```sh
 neopbx phones delete <id> [flags]
 ```
@@ -56,6 +58,10 @@ neopbx phones delete <id> [flags]
 | Argument | What it is |
 |---|---|
 | `<id>` | the phone's id, from neopbx phones list |
+
+| Flag | What it is |
+|---|---|
+| `--keep-redirect` | delete even when the redirect service cannot be told |
 
 Needs the permission device.edit; changes something, so the token needs read and write access; deletes or ends something for good, so it asks first unless --yes is given. Calls `DELETE /api/phones/{id}`.
 

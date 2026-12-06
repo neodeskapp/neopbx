@@ -162,6 +162,7 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	account: 'audit.area_account',
 	auth: 'audit.area_auth',
 	blocked_number: 'audit.area_blocked_number',
+	security: 'audit.area_security',
 	call: 'audit.area_call',
 	calling: 'audit.area_calling',
 	certificate: 'audit.area_certificate',
@@ -176,6 +177,7 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	inbound_rule: 'audit.area_inbound_rule',
 	intercom: 'audit.area_intercom',
 	ivr_menu: 'audit.area_ivr_menu',
+	meeting: 'audit.area_meeting',
 	oidc_provider: 'audit.area_oidc_provider',
 	outbound_rule: 'audit.area_outbound_rule',
 	paging_group: 'audit.area_paging_group',
@@ -195,6 +197,7 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	setup: 'audit.area_setup',
 	token: 'audit.area_token',
 	trunk: 'audit.area_trunk',
+	voicemail: 'audit.area_voicemail',
 	webcaller: 'audit.area_webcaller'
 };
 
@@ -292,6 +295,8 @@ export const TARGET_KEY: Readonly<Record<string, string>> = {
 	address: 'audit.target_address',
 	asterisk: 'audit.target_asterisk',
 	blocked_number: 'audit.target_blocked_number',
+	security_address: 'audit.target_security_address',
+	security_feed: 'audit.target_security_feed',
 	call: 'audit.target_call',
 	certificate: 'audit.target_certificate',
 	backup: 'audit.target_backup',
@@ -306,6 +311,7 @@ export const TARGET_KEY: Readonly<Record<string, string>> = {
 	extension: 'audit.target_extension',
 	inbound_rule: 'audit.target_inbound_rule',
 	ivr_menu: 'audit.target_ivr_menu',
+	meeting: 'audit.target_meeting',
 	oidc_provider: 'audit.target_oidc_provider',
 	outbound_rule: 'audit.target_outbound_rule',
 	paging_group: 'audit.target_paging_group',
@@ -321,5 +327,6 @@ export const TARGET_KEY: Readonly<Record<string, string>> = {
 	settings: 'audit.target_settings',
 	theme: 'audit.target_theme',
 	token: 'audit.target_token',
-	trunk: 'audit.target_trunk'
+	trunk: 'audit.target_trunk',
+	voicemail_box: 'audit.target_voicemail_box'
 };

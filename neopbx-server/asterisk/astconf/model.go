@@ -119,6 +119,9 @@ type Config struct {
 	// presence (Device.SubscribeScope).
 	SubscribeScopes []SubscribeScope
 	MusicOnHold     []MusicOnHoldClass
+	// ACL is the address list every SIP request passes before anything
+	// else (pjsip_acl.conf, docs/security.md).
+	ACL ACL
 	// Modules lists the Asterisk modules to load, with or without ".so".
 	// modules.conf turns autoload off and loads exactly these. The modules
 	// the generated files need are written as "require", so Asterisk stops
@@ -188,6 +191,10 @@ type System struct {
 
 	// ARIPassword is the password of the ARI user "neopbx".
 	ARIPassword string
+	// AMI is Asterisk's manager interface on HTTP.Address. NeoPBX only
+	// reads Asterisk's security events there (docs/security.md); it is
+	// off while AMI.Port is 0.
+	AMI AMIServer
 	// HTTP is Asterisk's own HTTP server that carries ARI and the
 	// WebSocket transport. It stays on the loopback address.
 	HTTP HTTPServer
@@ -227,6 +234,34 @@ type Listener struct {
 	Address string
 	Port    int
 }
+
+// AMIServer is the manager interface: one user, AMIUser, that may read
+// the security events and do nothing else.
+type AMIServer struct {
+	// Port is the TCP port; 0 turns the manager interface off.
+	Port int
+	// Secret is AMIUser's password.
+	Secret string
+}
+
+// AMIUser is the manager user of the server.
+const AMIUser = "neopbx-security"
+
+// ACL is the address list of every SIP request: Asterisk answers a
+// request from a network of Deny with 403 and goes no further, unless a
+// network of Permit holds the address too. Entries are networks in CIDR
+// form, IPv4 and IPv6.
+type ACL struct {
+	Deny   []string
+	Permit []string
+}
+
+// ACLName is the section of the address list in pjsip_acl.conf.
+const ACLName = "neopbx-addresses"
+
+// MaxACLEntries is the most networks Deny and Permit hold together.
+// Asterisk checks them one by one for every request.
+const MaxACLEntries = 20000
 
 // HTTPServer is Asterisk's HTTP server. It has no TLS and carries ARI,
 // which controls every call, so it listens on a loopback address.
