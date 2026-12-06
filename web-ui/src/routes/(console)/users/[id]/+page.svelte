@@ -4,6 +4,8 @@
   its sessions, and what can be done to it.
 
   - Edit (account.edit): name, contact, language, time zone (UserSheet).
+  - Extension (extension.view): the person's extension, or Add extension
+    (extension.edit) with the account filled in (ExtensionSection).
   - Departments (department.members): add to a department, change the
     role, remove; the server allows a role below one's own rank only, and
     nobody changes their own memberships.
@@ -74,6 +76,7 @@
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import { ICONS } from '#lib/util/display.ts';
 	import UserSheet from '../UserSheet.svelte';
+	import ExtensionSection from './ExtensionSection.svelte';
 	import MembershipDialog from './MembershipDialog.svelte';
 	import SignInAsDialog from './SignInAsDialog.svelte';
 
@@ -439,6 +442,10 @@
 					<h2 id="user-facts-title">{t('users.facts_title')}</h2>
 					<Facts items={facts} />
 				</section>
+
+				{#if can('extension.view')}
+					<ExtensionSection {user} {departments} />
+				{/if}
 
 				<section class="section" id="departments" aria-labelledby="user-departments-title">
 					<div class="section-head">

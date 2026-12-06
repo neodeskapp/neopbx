@@ -2,18 +2,33 @@ package main
 
 import (
 	"context"
-	"github.com/neodeskapp/neopbx/neopbx-server/calling"
-	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
 	"log"
 	"os"
+	"path/filepath"
+	"strconv"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/ari"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/simulated"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/ivrmenus"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
+	"github.com/neodeskapp/neopbx/neopbx-server/ivr"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+	"github.com/neodeskapp/neopbx/neopbx-server/presence"
+	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
+	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
+	"github.com/neodeskapp/neopbx/neopbx-server/ringgroups"
+	"github.com/neodeskapp/neopbx/neopbx-server/schedules"
 )
 
 // startPBX starts the link to Asterisk (package pbx) in the background:
@@ -22,7 +37,8 @@ import (
 // file that cannot be read or made stops the start; everything else is
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
-	tlsSource pbx.TLSSource, calls *calling.Store, registry *jobs.Registry) (*pbx.Service, error) {
+	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, pres *presence.Service, registry *jobs.Registry,
+	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -31,9 +47,22 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	if err != nil {
 		return nil, err
 	}
-	client, err := ari.New(ari.Config{URL: cfg.AsteriskARIURL + "/ari", Username: astconf.ARIUser, Password: password})
-	if err != nil {
-		return nil, err
+	var link pbx.Link
+	var control pbx.Controller = pbx.Control{Path: cfg.AsteriskControl}
+	configDir := cfg.AsteriskConfigDir
+	if cfg.AsteriskSimulated {
+		link, control = simulated.New(simulatedPhones(db)), nil
+		configDir = filepath.Join(cfg.DataDir, "asterisk-simulated")
+		if err := os.MkdirAll(configDir, 0o750); err != nil {
+			return nil, err
+		}
+		log.Printf("WARN: NEOPBX_ASTERISK_SIMULATED is on: calls run against an Asterisk simulated in memory, nothing reaches a phone")
+	} else {
+		client, err := ari.New(ari.Config{URL: cfg.AsteriskARIURL + "/ari", Username: astconf.ARIUser, Password: password})
+		if err != nil {
+			return nil, err
+		}
+		link = client
 	}
 	source := pbx.NewSettingsSource(func(ctx context.Context) (*config.Config, error) {
 		saved, err := db.AllConfig(ctx)
@@ -48,6 +77,9 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// Core calling writes its devices, trunks and failsafe into the
 	// configuration and gives the engine its directory and journal.
 	source.Add(calls.Part())
+	// Presence puts the hints into departments, adds the server's own
+	// extension state and gives each device its subscribe scope.
+	source.Add(pres.Part())
 	// Devices suggest the music on hold class of the call handling
 	// settings.
 	source.Add(calls.MusicPart())
@@ -56,28 +88,113 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// The directory reads the store again after each change in the
 	// background, so the engine never waits for the database.
 	registry.Add("call directory", calls.Directory().Run)
+	// An extension rings by its status and forwarding rules, forwards may
+	// reach outside numbers and "my mobile", and devices change their
+	// status with dial codes. The pickup code is a dial code too. Ring
+	// groups, paging groups and intercom are destination kinds of their
+	// own; the intercom code reaches the engine through the directory. An
+	// extension without a ring time of its own rings 30 seconds.
+	dests := engine.NewDestinations(30 * time.Second)
+	forwarding.Register(dests, forwarding.Options{Source: statuses})
+	groups := &ringgroups.Runtime{Source: ringgroups.For(calls), Bus: bus}
+	groups.Register(dests)
+	dialCodes := engine.NewDialCodes(statuses)
+	forwarding.RegisterFeatures(dialCodes, statuses, statuses.SetStatusByCode)
+	// IVR menus are a destination kind of their own. Their prompts play
+	// from the sound packs and prompt sets; without a library a menu plays
+	// its uploaded greeting and takes keys.
+	menus := ivr.New(db)
+	calls.OnChange(menus.Invalidate)
+	var speaker ivr.Speaker = ivr.RecordingsOnly
+	if voice != nil {
+		speaker = ivr.PromptSpeaker{Library: voice}
+	}
+	dests.Register(ivr.Kind, &ivr.Resolver{
+		Menus: menus, Speaker: speaker,
+		Recordings:      &ivr.Recordings{Dir: ivrmenus.GreetingsDir(cfg.AsteriskSpoolDir)},
+		Extensions:      calls.Directory().Extensions,
+		DefaultLanguage: menus.DepartmentLanguage,
+	})
+	dests.Register(schedules.KindOverride, &schedules.OverrideResolver{DB: db, Store: calls.Schedules(), Changed: calls.Changed})
+	// Queues add their destination kinds and numbers, and run inside the
+	// engine.
+	qs.Manager.Register(dests)
 	svc, err := pbx.New(pbx.Options{
-		Directory: calls.Directory(),
-		Routing:   calls.Directory(),
-		Features:  calls.Features(),
-		Journal:   journal,
-		ConfigDir: cfg.AsteriskConfigDir,
-		Source:    source,
-		Link:      client,
-		Control:   pbx.Control{Path: cfg.AsteriskControl},
-		Bus:       bus,
-		Metrics:   mc.Asterisk(),
+		Destinations: dests,
+		DialCodes:    dialCodes,
+		Directory:    qs.Manager.Directory(groups.Directory(calls.Directory())),
+		Routing:      calls.Directory(),
+		Features:     calls.Features(),
+		Journal:      journal,
+		ConfigDir:    configDir,
+		Source:       source,
+		Link:         link,
+		Control:      control,
+		Bus:          bus,
+		Metrics:      mc.Asterisk(),
+		// The console's live events and presence both follow the
+		// engine's live state.
+		Sink:    sinks{hub, pres},
+		Live:    hub,
+		Observe: pres.Observe,
+		Pickup:  engine.Pickup{Code: presence.PickupCode, Allowed: pres.MayPickUp},
 	})
 	if err != nil {
 		return nil, err
 	}
 	calls.OnChange(svc.Changed)
+	pres.Attach(svc)
 	// New web caller credentials work once Asterisk has them.
 	calls.SetApply(func(ctx context.Context) error {
 		_, err := svc.Apply(ctx)
 		return err
 	})
 	svc.Start(ctx)
-	log.Printf("Asterisk: configuration in %s, ARI at %s, control socket %s", cfg.AsteriskConfigDir, cfg.AsteriskARIURL, cfg.AsteriskControl)
+	if err := qs.Manager.Attach(ctx, svc.Engine()); err != nil {
+		log.Printf("WARN: the queues could not start in the call engine: %v", err)
+	}
+	if !cfg.AsteriskSimulated {
+		log.Printf("Asterisk: configuration in %s, ARI at %s, control socket %s", cfg.AsteriskConfigDir, cfg.AsteriskARIURL, cfg.AsteriskControl)
+	}
 	return svc, nil
+}
+
+// simulatedPhones lists the phones of the simulated Asterisk: every
+// device that is on (registered, except web callers, which register only
+// while a browser has them open) and every trunk that is on.
+func simulatedPhones(db *store.DB) simulated.Lister {
+	return func(ctx context.Context) ([]simulated.Endpoint, error) {
+		var out []simulated.Endpoint
+		devices, _, err := calling.ListDevices(ctx, db, access.Scope{All: true}, 0, 10000, 0)
+		if err != nil {
+			return nil, err
+		}
+		for _, d := range devices {
+			if d.Enabled {
+				out = append(out, simulated.Endpoint{Resource: engine.EndpointPrefix + idString(d.ID), Name: d.Name,
+					Online: d.Kind != calling.DeviceWeb})
+			}
+		}
+		trunks, _, err := calling.ListTrunks(ctx, db, access.Scope{All: true}, 1000, 0)
+		if err != nil {
+			return nil, err
+		}
+		for _, t := range trunks {
+			if t.Enabled {
+				out = append(out, simulated.Endpoint{Resource: engine.TrunkEndpointPrefix + idString(t.ID), Name: t.Name, Online: true})
+			}
+		}
+		return out, nil
+	}
+}
+
+func idString(id int64) string { return strconv.FormatInt(id, 10) }
+
+// sinks hands every live event of the engine to each sink in turn.
+type sinks []engine.Sink
+
+func (s sinks) Publish(ev engine.LiveEvent) {
+	for _, x := range s {
+		x.Publish(ev)
+	}
 }

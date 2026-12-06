@@ -123,15 +123,19 @@
     "kind": "json",
     "json": {
      "data": {
+      "break_destination": null,
+      "closed_destination": null,
       "created_at": "<time>",
       "department_id": "{ext200}",
       "destination": {
        "id": "{ext}",
        "kind": "extension"
       },
+      "holiday_destination": null,
       "id": "{did}",
       "name": "",
       "number": "+493023125200",
+      "schedule_id": "",
       "trunk_id": "{trunk}",
       "updated_at": "<time>"
      },

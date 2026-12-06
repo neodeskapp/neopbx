@@ -146,3 +146,68 @@ func TestDevicesWithTheirOwnEmergencyRouteSetIt(t *testing.T) {
 		t.Fatalf("dev-d2b3 set_var without a route: %v", got)
 	}
 }
+
+func TestHintsGoIntoTheirDepartmentAndScopesIncludeOnlyTheirs(t *testing.T) {
+	cfg := sampleConfig()
+	cfg.Hints = append(cfg.Hints, Hint{Extension: "300", DeviceIDs: []string{"d2b3"}, Department: "3"})
+	cfg.SubscribeScopes = append(cfg.SubscribeScopes, SubscribeScope{ID: "s2", Departments: []string{"3"}})
+	got := extensionsOf(t, cfg)
+	section := func(name string) string {
+		i := strings.Index(got, "["+name+"]\n")
+		if i < 0 {
+			t.Fatalf("no context %s in:\n%s", name, got)
+		}
+		rest := got[i+len(name)+3:]
+		if j := strings.Index(rest, "\n["); j >= 0 {
+			rest = rest[:j]
+		}
+		return rest
+	}
+	if s := section("neopbx-hints-d3"); !strings.Contains(s, "exten => 300,hint,PJSIP/dev-d2b3") || strings.Contains(s, "exten => 100,") {
+		t.Errorf("department 3 holds:\n%s", s)
+	}
+	if s := section("neopbx-hints-d2"); !strings.Contains(s, "exten => 100,hint,PJSIP/dev-d1a2&PJSIP/dev-w9c8&Stasis:ext-100,CustomPresence:100") {
+		t.Errorf("department 2 holds:\n%s", s)
+	}
+	if s := section("neopbx-blf-s2"); !strings.Contains(s, "include => neopbx-hints-d3") || strings.Contains(s, "neopbx-hints-d2") {
+		t.Errorf("scope s2 includes:\n%s", s)
+	}
+	if s := section("neopbx-blf-s1"); !strings.Contains(s, "include => neopbx-hints-d2") || !strings.Contains(s, "include => neopbx-hints-d3") {
+		t.Errorf("scope s1 includes:\n%s", s)
+	}
+	if s := section(HintContext); strings.Contains(s, "exten => 300,") || strings.Contains(s, "exten => 100,") {
+		t.Errorf("the general hint context holds department hints:\n%s", s)
+	}
+	files, err := Render(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	devs := string(files[FilePJSIPDevices])
+	if !strings.Contains(devs, "subscribe_context = neopbx-blf-s1") || !strings.Contains(devs, "subscribe_context = "+HintContext) {
+		t.Errorf("devices subscribe in the wrong contexts:\n%s", devs)
+	}
+}
+
+func TestADeviceNeedsAKnownSubscribeScope(t *testing.T) {
+	cfg := sampleConfig()
+	cfg.Devices[0].SubscribeScope = "nope"
+	cfg.SubscribeScopes = append(cfg.SubscribeScopes, SubscribeScope{ID: "s1"}, SubscribeScope{ID: "Bad", Departments: []string{"2", "2"}})
+	err := Validate(cfg)
+	for _, want := range []string{"devices[0].subscribe_scope", "subscribe_scopes[1].id", "subscribe_scopes[2].id", "subscribe_scopes[2].departments[1]"} {
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("Validate did not refuse %s: %v", want, err)
+		}
+	}
+}
+
+func TestAHintWithoutDevicesFollowsTheCustomState(t *testing.T) {
+	cfg := sampleConfig()
+	cfg.Hints = append(cfg.Hints, Hint{Extension: "205", CustomState: true, Presence: true, Department: "2"})
+	if got := extensionsOf(t, cfg); !strings.Contains(got, "exten => 205,hint,Stasis:ext-205,CustomPresence:205") {
+		t.Errorf("no hint for 205 in:\n%s", got)
+	}
+	cfg.Hints[len(cfg.Hints)-1].CustomState = false
+	if err := Validate(cfg); err == nil || !strings.Contains(err.Error(), "device_ids") {
+		t.Errorf("a hint without devices and custom state passed: %v", err)
+	}
+}

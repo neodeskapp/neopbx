@@ -1,0 +1,35 @@
+{
+	"success": true,
+	"data": {
+		"device_id": "1",
+		"device_name": "Desk phone",
+		"device_kind": "desk_phone",
+		"extension_id": "1",
+		"extension_number": "200",
+		"extension_name": "Clara Fernhill",
+		"can_edit": true,
+		"max_keys": 200,
+		"keys": [
+			{
+				"position": 1,
+				"kind": "blf",
+				"label": "Reception",
+				"extension_id": "3",
+				"number": "202",
+				"name": "Lea Brandt",
+				"value": "",
+				"line": 1
+			},
+			{
+				"position": 2,
+				"kind": "speed_dial",
+				"label": "Front door",
+				"extension_id": null,
+				"number": "",
+				"name": "",
+				"value": "+493023125099",
+				"line": 1
+			}
+		]
+	}
+}

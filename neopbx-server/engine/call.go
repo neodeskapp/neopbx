@@ -26,6 +26,9 @@ const (
 	// Asterisk put into the call in place of another leg when it carried
 	// out a phone's transfer itself (SIP REFER).
 	RoleTransfer LegRole = "transfer"
+	// RolePickup is a device's channel that picked up the call while it
+	// rang somewhere else (a pickup code).
+	RolePickup LegRole = "pickup"
 )
 
 // LegState is how far a leg got.
@@ -240,10 +243,28 @@ type Call struct {
 	// fired.
 	forget    *timer
 	forgetDue bool
+	// hold is the holding bridge a caller waits in (WaitWithMusic).
+	holdBridge      asterisk.BridgeID
+	holdBridgeAlive bool
+	// holds counts the holding bridges the call made, so each one gets an
+	// id of its own and a late BridgeDestroyed of the last one cannot be
+	// taken for the next.
+	holds int
+	// onEnd runs once when the call ends (OnEnd).
+	onEnd []func(*Call)
+	// values are what features and applications keep on the call (Value,
+	// SetValue): the caller's language, the menus it went through;
+	// visited and forwards are its forwards so far (Forward).
+	values   map[string]any
+	visited  map[Ref]bool
+	forwards int
 	// retry runs the clean-up again when a hang-up or the bridge's removal
 	// failed (see Call.retryCleanup); retries counts the runs.
 	retry   *timer
 	retries int
+	// pickedUp is set when a pickup code took the call while it rang: the
+	// devices that still ring stop as answered elsewhere.
+	pickedUp bool
 
 	// parties are the legs that talk once the call is answered: the
 	// caller's (or whoever took its place) and one other, or three in a
@@ -321,6 +342,13 @@ func (e *Engine) routeDeviceCall(c *Call, ch asterisk.Channel) {
 		from = Extension{ID: dev.ExtensionID}
 	}
 	c.setCaller(dev, from)
+	pctx, pcancel := e.command()
+	code := e.pickupCode(pctx)
+	pcancel()
+	if code != "" && strings.HasPrefix(ch.Dialplan.Extension, code) {
+		e.pickup(c, from, ch.Dialplan.Extension, strings.TrimPrefix(ch.Dialplan.Extension, code))
+		return
+	}
 	c.publish(LiveCallStarted)
 	e.routeNumber(c, dev, from, ch.Dialplan.Extension, false)
 }
@@ -343,6 +371,9 @@ func (c *Call) setCaller(dev Device, from Extension) {
 // number, an emergency number or an outside number, as Decide says.
 func (e *Engine) routeNumber(c *Call, dev Device, from Extension, number string, anonymous bool) {
 	c.rec.To = Party{Number: number}
+	if !anonymous && e.featureCall(c, dev, from, number) {
+		return
+	}
 	ctx, cancel := e.command()
 	routing, err := e.routing(ctx)
 	if err != nil {
@@ -510,8 +541,21 @@ func (c *Call) Do(op string, fn func(ctx context.Context, p asterisk.Port) error
 // application's timer. On error the leg is kept, gone, with the result
 // unavailable, so the journal shows the attempt.
 func (c *Call) Dial(dev Device, timeout time.Duration) (*Leg, error) {
+	return c.DialWith(dev, timeout, nil)
+}
+
+// DialWith is Dial with channel variables set before the dial, such as
+// the SIP headers that ask a phone to answer by itself
+// (PJSIP_HEADER(add,Call-Info)).
+func (c *Call) DialWith(dev Device, timeout time.Duration, vars map[string]string) (*Leg, error) {
 	c.seq++
 	now := c.e.now()
+	// The engine carries out the phone's transfers (REFER); the caller's
+	// variables come on top.
+	dialVars := map[string]string{asterisk.TransferHandlingVar: asterisk.TransferHandlingARI}
+	for k, v := range vars {
+		dialVars[k] = v
+	}
 	l := &Leg{
 		Channel:   asterisk.ChannelID(fmt.Sprintf("%s-%d", c.ID, c.seq)),
 		Role:      RoleCallee,
@@ -544,14 +588,13 @@ func (c *Call) Dial(dev Device, timeout time.Duration) (*Leg, error) {
 	}
 	err := c.Do("originate", func(ctx context.Context, p asterisk.Port) error {
 		_, err := p.Originate(ctx, asterisk.OriginateRequest{
-			ID:       l.Channel,
-			Endpoint: dev.Endpoint(),
-			Caller:   caller,
-			CallerID: shown,
-			Timeout:  backstop,
-			AppArgs:  []string{"leg", c.ID},
-			// The engine carries out the phone's transfers (REFER).
-			Variables: map[string]string{asterisk.TransferHandlingVar: asterisk.TransferHandlingARI},
+			ID:        l.Channel,
+			Endpoint:  dev.Endpoint(),
+			Caller:    caller,
+			CallerID:  shown,
+			Timeout:   backstop,
+			AppArgs:   []string{"leg", c.ID},
+			Variables: dialVars,
 		})
 		return err
 	})
@@ -755,7 +798,11 @@ func (c *Call) Connect(leg *Leg) {
 	now := c.e.now()
 	leg.Result = LegAnswered
 	c.syncLeg(leg)
-	c.closeSegment("answered")
+	if c.pickedUp {
+		c.closeSegment("picked_up")
+	} else {
+		c.closeSegment("answered")
+	}
 	if err := c.ensureBridge(); err != nil {
 		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
 		return
@@ -774,6 +821,8 @@ func (c *Call) Connect(leg *Leg) {
 		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
 		return
 	}
+	// A caller who waited with music has left the holding bridge.
+	c.ReleaseHold()
 	// A call answered before keeps its first answer: a transfer target
 	// that answers is a new talk segment, not a new answer.
 	again := !c.rec.AnsweredAt.IsZero()
@@ -841,8 +890,16 @@ func (c *Call) addToBridge(l *Leg) error {
 	return err
 }
 
-func (c *Call) bridgeGone() {
-	c.bridgeAlive = false
+func (c *Call) bridgeGone(id asterisk.BridgeID) {
+	switch id {
+	case c.bridge:
+		c.bridgeAlive = false
+	case c.holdBridge:
+		c.holdBridgeAlive = false
+	default:
+		// A holding bridge the call let go of before it made the next.
+		delete(c.e.bridges, id)
+	}
 	c.e.maybeRemove(c)
 }
 
@@ -890,6 +947,7 @@ func (c *Call) End(outcome Outcome, by EndedBy, cause asterisk.Cause) {
 	c.cleanup()
 	c.save()
 	c.publish(LiveCallEnded)
+	c.runOnEnd()
 	c.e.maybeRemove(c)
 	c.retryCleanup()
 }
@@ -934,6 +992,7 @@ func (c *Call) cleanup() {
 			c.bridgeAlive = false
 		}
 	}
+	c.ReleaseHold()
 }
 
 // cleanupTries is how often the engine tries the clean-up of an ended
@@ -1048,6 +1107,7 @@ func (c *Call) snapshot() CallSnapshot {
 		ID: c.ID, State: c.state, From: c.rec.From, To: c.rec.To, Direction: c.rec.Direction,
 		DepartmentID: c.rec.DepartmentID, TrunkID: c.rec.TrunkID, Emergency: c.rec.Emergency,
 		StartedAt: c.rec.StartedAt, AnsweredAt: c.rec.AnsweredAt, EndedAt: c.rec.EndedAt, Outcome: c.rec.Outcome,
+		EndedBy: c.rec.EndedBy,
 	}
 	if c.rec.AnsweredBy != nil {
 		p := *c.rec.AnsweredBy

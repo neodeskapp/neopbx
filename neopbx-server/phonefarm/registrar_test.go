@@ -32,6 +32,8 @@ type testRegistrar struct {
 	bindings map[string]string // user -> contact URI
 	nonce    int
 	closed   bool // set before cleanup waits for wg
+	lastUA   string
+	subTags  []string // the To tag of each SUBSCRIBE, "" for a new one
 }
 
 // NewTestRegistrar starts a registrar for the self-tests. The external
@@ -75,6 +77,21 @@ func NewTestRegistrar(t testing.TB, users map[string]string) *testRegistrar {
 		r.wg.Wait()
 	})
 	return r
+}
+
+// LastUserAgent is the User-Agent of the last SUBSCRIBE.
+func (r *testRegistrar) LastUserAgent() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.lastUA
+}
+
+// SubscribeTags lists the To tag of every authorized SUBSCRIBE in order;
+// "" is a new subscription, a tag is one inside a dialog.
+func (r *testRegistrar) SubscribeTags() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]string(nil), r.subTags...)
 }
 
 // authorized checks the request's digest credentials and sends a challenge
@@ -172,6 +189,13 @@ func (r *testRegistrar) handleSubscribe(req *sip.Request, tx sip.ServerTransacti
 	if _, ok := r.authorized(req, tx); !ok {
 		return
 	}
+	r.mu.Lock()
+	if h := req.GetHeader("User-Agent"); h != nil {
+		r.lastUA = h.Value()
+	}
+	toTag, _ := req.To().Params.Get("tag")
+	r.subTags = append(r.subTags, toTag)
+	r.mu.Unlock()
 	if ev := req.GetHeader("Event"); ev == nil || ev.Value() != "message-summary" {
 		respond(tx, req, 489, "Bad Event")
 		return

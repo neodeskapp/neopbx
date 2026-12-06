@@ -443,6 +443,13 @@ func (h *handlers) listDIDs(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	if dest, ok, valid := didDestinationFilter(r); !valid {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+		return
+	} else if ok {
+		h.listDIDsTo(w, r, dest, limit, offset)
+		return
+	}
 	items, total, err := calling.ListDIDsBy(r.Context(), h.d.Store, authn.Grants(r).Scope("number.view"), f, limit, offset)
 	if err != nil {
 		routeutil.Internal(w, r, "list", err)
@@ -457,9 +464,11 @@ type didFields struct {
 	DepartmentID *string               `json:"department_id"`
 	Name         *string               `json:"name"`
 	Destination  **calling.Destination `json:"destination"`
+	calling.HoursPatch
 }
 
 func (f didFields) apply(d *calling.DID) error {
+	f.HoursPatch.Apply(&d.OfficeHours)
 	if f.Number != nil {
 		d.Number = *f.Number
 	}

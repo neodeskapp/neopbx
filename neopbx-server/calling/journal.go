@@ -297,8 +297,9 @@ func writeCall(ctx context.Context, tx *store.Tx, r engine.CallRecord) error {
 			ms = s.EndedAt.Sub(s.StartedAt).Milliseconds()
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO call_segments (call_id, position, kind, extension_id, device_id, trunk_id,
-			started_at, ended_at, duration_ms, result) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			r.ID, i, s.Kind, s.ExtensionID, s.DeviceID, s.TrunkID, store.TimeValue(s.StartedAt), timeOrNil(s.EndedAt), ms, s.Result); err != nil {
+			target_kind, target_id, started_at, ended_at, duration_ms, result, detail) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			r.ID, i, s.Kind, s.ExtensionID, s.DeviceID, s.TrunkID, string(s.Target.Kind), s.Target.ID, store.TimeValue(s.StartedAt),
+			timeOrNil(s.EndedAt), ms, s.Result, s.Detail); err != nil {
 			return err
 		}
 	}
@@ -356,14 +357,20 @@ type CallLeg struct {
 
 // CallSegment is one stretch of a call.
 type CallSegment struct {
-	Kind        string      `json:"kind"`
-	ExtensionID string      `json:"extension_id"`
-	DeviceID    string      `json:"device_id"`
-	TrunkID     string      `json:"trunk_id"`
-	StartedAt   httpx.Time  `json:"started_at"`
-	EndedAt     *httpx.Time `json:"ended_at"`
-	DurationMS  int64       `json:"duration_ms"`
-	Result      string      `json:"result"`
+	Kind        string `json:"kind"`
+	ExtensionID string `json:"extension_id"`
+	DeviceID    string `json:"device_id"`
+	TrunkID     string `json:"trunk_id"`
+	// TargetKind and TargetID name what the stretch was about: the IVR
+	// menu, the schedule of an office hours check.
+	TargetKind string      `json:"target_kind"`
+	TargetID   string      `json:"target_id"`
+	StartedAt  httpx.Time  `json:"started_at"`
+	EndedAt    *httpx.Time `json:"ended_at"`
+	DurationMS int64       `json:"duration_ms"`
+	Result     string      `json:"result"`
+	// Detail is what happened there, such as the keys pressed in a menu.
+	Detail string `json:"detail"`
 }
 
 // CallFilter narrows the call journal.
@@ -375,8 +382,12 @@ type CallFilter struct {
 	TrunkID     string
 	// Number matches the caller's or the called number.
 	Number string
-	From   time.Time
-	To     time.Time
+	// DepartmentID matches the call's department; EndedBy who ended it
+	// (caller, callee, system).
+	DepartmentID string
+	EndedBy      string
+	From         time.Time
+	To           time.Time
 	// Own adds the calls of this extension to the scope: a person's own
 	// calls need no permission.
 	Own string
@@ -432,6 +443,12 @@ func ListCalls(ctx context.Context, q store.Querier, scope access.Scope, f CallF
 	}
 	if f.TrunkID != "" {
 		add("c.trunk_id = ?", f.TrunkID)
+	}
+	if f.DepartmentID != "" {
+		add("c.department_id = ?", deptID(f.DepartmentID))
+	}
+	if f.EndedBy != "" {
+		add("c.ended_by = ?", f.EndedBy)
 	}
 	if f.Number != "" {
 		like := "%" + store.EscapeLike(strings.TrimSpace(f.Number)) + "%"
@@ -494,8 +511,8 @@ func GetCall(ctx context.Context, q store.Querier, id string) (Call, bool, error
 	if err := rows.Err(); err != nil {
 		return c, false, err
 	}
-	rows, err = q.Query(ctx, `SELECT kind, extension_id, device_id, trunk_id, started_at, ended_at, duration_ms, result
-		FROM call_segments WHERE call_id = ? ORDER BY position`, id)
+	rows, err = q.Query(ctx, `SELECT kind, extension_id, device_id, trunk_id, target_kind, target_id, started_at, ended_at,
+		duration_ms, result, detail FROM call_segments WHERE call_id = ? ORDER BY position`, id)
 	if err != nil {
 		return c, false, err
 	}
@@ -504,7 +521,8 @@ func GetCall(ctx context.Context, q store.Querier, id string) (Call, bool, error
 	for rows.Next() {
 		var s CallSegment
 		var ended httpx.Time
-		if err := rows.Scan(&s.Kind, &s.ExtensionID, &s.DeviceID, &s.TrunkID, &s.StartedAt, &ended, &s.DurationMS, &s.Result); err != nil {
+		if err := rows.Scan(&s.Kind, &s.ExtensionID, &s.DeviceID, &s.TrunkID, &s.TargetKind, &s.TargetID, &s.StartedAt, &ended,
+			&s.DurationMS, &s.Result, &s.Detail); err != nil {
 			return c, false, err
 		}
 		s.EndedAt = optional(ended)

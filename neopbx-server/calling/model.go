@@ -75,6 +75,7 @@ var (
 	ErrCountryUnknown       = invalid("country_unknown")
 	ErrDIDRangeInvalid      = invalid("did_range_invalid")
 	ErrOrderStale           = conflict("rule_order_stale")
+	ErrScheduleInvalid      = invalid("schedule_invalid")
 )
 
 // Refusals lists every refusal above, so a test can check that each code
@@ -114,14 +115,17 @@ var Refusals = []error{
 	ErrCountryUnknown,
 	ErrDIDRangeInvalid,
 	ErrOrderStale,
+	ErrScheduleInvalid,
 }
 
 // Extension is a row of extensions.
 type Extension struct {
-	ID                int64      `json:"id,string"`
-	Number            string     `json:"number"`
-	DepartmentID      int64      `json:"department_id,string"`
-	AccountID         *int64     `json:"account_id,string"`
+	ID           int64  `json:"id,string"`
+	Number       string `json:"number"`
+	DepartmentID int64  `json:"department_id,string"`
+	AccountID    *int64 `json:"account_id,string"`
+	// AccountName is the linked account's name, "" without one.
+	AccountName       string     `json:"account_name"`
 	Name              string     `json:"name"`
 	Enabled           bool       `json:"enabled"`
 	OutboundCallerID  string     `json:"outbound_caller_id"`
@@ -233,6 +237,16 @@ type GenericSettings struct {
 	DTMF         string   `json:"dtmf_mode"`
 	SRTP         bool     `json:"srtp"`
 	T38          bool     `json:"t38"`
+	// OutboundProxy is a host every request of the trunk goes through,
+	// for a provider whose registrar is a SIP domain reached through a
+	// proxy; OutboundProxyPort zero leaves the port to DNS.
+	OutboundProxy     string `json:"outbound_proxy"`
+	OutboundProxyPort int    `json:"outbound_proxy_port"`
+	// InboundSource is where the provider puts the number a caller
+	// dialled: request_uri (empty), to, or header with InboundHeader
+	// naming it (such as P-Called-Party-ID).
+	InboundSource string `json:"inbound_source"`
+	InboundHeader string `json:"inbound_header"`
 }
 
 // TrunkDepartment says that a department may use a trunk, with how many
@@ -250,8 +264,20 @@ type DID struct {
 	DepartmentID int64        `json:"department_id,string"`
 	Name         string       `json:"name"`
 	Destination  *Destination `json:"destination"`
-	CreatedAt    httpx.Time   `json:"created_at"`
-	UpdatedAt    httpx.Time   `json:"updated_at"`
+	OfficeHours
+	CreatedAt httpx.Time `json:"created_at"`
+	UpdatedAt httpx.Time `json:"updated_at"`
+}
+
+// OfficeHours sends calls elsewhere while a schedule is not open: closed,
+// and on a break or a holiday when those have a destination of their
+// own (else the closed one). DIDs, inbound rules and IVR menus have it.
+type OfficeHours struct {
+	// ScheduleID is the schedule's id; "" for none.
+	ScheduleID         string       `json:"schedule_id"`
+	ClosedDestination  *Destination `json:"closed_destination"`
+	BreakDestination   *Destination `json:"break_destination"`
+	HolidayDestination *Destination `json:"holiday_destination"`
 }
 
 // InboundRule refines a DID by the caller's number.
@@ -262,10 +288,10 @@ type InboundRule struct {
 	Position      int         `json:"position"`
 	Name          string      `json:"name"`
 	CallerPattern string      `json:"caller_pattern"`
-	ScheduleID    string      `json:"schedule_id"`
 	Destination   Destination `json:"destination"`
-	CreatedAt     httpx.Time  `json:"created_at"`
-	UpdatedAt     httpx.Time  `json:"updated_at"`
+	OfficeHours
+	CreatedAt httpx.Time `json:"created_at"`
+	UpdatedAt httpx.Time `json:"updated_at"`
 }
 
 // OutboundRule picks trunks for a dialled number.

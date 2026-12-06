@@ -241,6 +241,28 @@ needs `server.config`, every write a step-up in a browser session):
 - `POST /api/certificates/upload` with the PEM texts the browser read from the chosen files.
 - `POST /api/certificates/self-signed` and `POST /api/certificates/acme/order` (202).
 
+## Extensions, devices and the number plan
+
+The extension pages (`src/lib/api/extensions.ts`; docs/calling.md and docs/extensions.md describe
+the model):
+
+- `GET /api/extensions?q=&department_id=&enabled=&linked=&account_id=&limit=&offset=`: the list,
+  and the person's extension on an account's page (`account_id`). Each item names the linked
+  account's name (`account_name`).
+- `POST /api/extensions`, `PATCH` and `DELETE /api/extensions/{id}`; `GET /api/numbers/free` fills
+  in the next free number.
+- `POST /api/extensions/bulk/check` answers what `POST /api/extensions/bulk` would do with each item;
+  Add several and Import CSV show it before they make anything.
+- `GET /api/devices?extension_id=`, `POST /api/devices`, `PATCH` and `DELETE /api/devices/{id}`,
+  `POST /api/devices/{id}/password` and `.../password/reveal` (step-up in a browser session). The
+  answers that carry the password also say where a device registers (`sip_server`, `sip_port`).
+- `GET /api/devices/registrations?extension_id=`: whether each device is registered; the page asks
+  every five seconds.
+- `GET /api/dids?destination_kind=extension&destination_id=` and `PATCH /api/dids/{id}` with a
+  `destination`: the DIDs of an extension.
+- `GET /api/numbers?q=&kind=&department_id=` and `GET /api/numbers/space?department_id=`: the
+  number plan.
+
 ## Live updates
 
 ### `GET /ws/console-events` (WebSocket)
@@ -289,3 +311,12 @@ the step-up dialog calls `POST /api/auth/step-up/passkey` and sends the passkey'
 /api/settings/mail/test` and `GET /api/settings/mail/outbox` (`src/lib/api/mail.ts`). The shapes
 are those of `openapi.json` (Passkey, PasskeyPage, PasskeyAdded, PasskeyOptions, MailSettings,
 OutboxPage); docs/accounts.md and docs/mail.md describe the server's side.
+
+## Ring groups and paging
+
+Ring groups and Paging groups (`src/lib/api/ringgroups.ts`) call `GET`, `POST /api/ring-groups`,
+`PATCH` and `DELETE /api/ring-groups/{id}`, the same for `/api/paging-groups`, `GET` and `PATCH
+/api/intercom/settings`, and for the pickers `GET /api/extensions` and `GET /api/departments`
+page by page. The shapes are those of `openapi.json` (RingGroup, RingGroupPage, PagingGroup,
+PagingGroupPage, GroupMember, IntercomSettings, Extension); docs/ring-groups.md describes the
+server's side.

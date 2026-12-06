@@ -11,6 +11,7 @@
 
 import * as v from 'valibot';
 import { Ok, api, wrapped } from './client.ts';
+import { DID, DIDPage } from './schedules.ts';
 import { pageOf } from './users.ts';
 
 /* ── Provider templates ── */
@@ -199,20 +200,8 @@ export function setTrunkDepartments(id: string, departments: TrunkDepartment[]):
 
 /* ── DIDs ── */
 
-export const DID = v.object({
-	id: v.string(),
-	number: v.string(),
-	trunk_id: v.string(),
-	department_id: v.string(),
-	name: v.string(),
-	destination: v.nullable(Destination),
-	created_at: v.string(),
-	updated_at: v.string()
-});
-export type DID = v.InferOutput<typeof DID>;
-
-export const DIDPage = pageOf(DID);
-export type DIDPage = v.InferOutput<typeof DIDPage>;
+/* DIDs have one schema, the office hours members included (schedules.ts) */
+export { DID, DIDPage } from './schedules.ts';
 
 export const DIDList = v.object({ items: v.array(DID) });
 

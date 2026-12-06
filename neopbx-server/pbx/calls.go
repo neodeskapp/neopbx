@@ -133,6 +133,7 @@ func (s *Service) watchRegistrations(ctx context.Context) {
 			if text, err := s.o.Control.Command(qctx, "pjsip show registrations"); err == nil {
 				m := ParseRegistrations(text)
 				s.regs.Store(&m)
+				s.liveTrunks()
 			}
 			cancel()
 		}
@@ -156,4 +157,20 @@ func (s *Service) trunkDown(trunkID string) bool {
 		return true
 	}
 	return false
+}
+
+// Registered answers, for each endpoint name (dev-<id>), whether Asterisk
+// reports it online, from the endpoint events the link follows. connected
+// is false while the link to Asterisk is down: then nothing is known.
+func (s *Service) Registered(resources []string) (online map[string]bool, connected bool, err error) {
+	if s == nil {
+		return nil, false, ErrOff
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	online = make(map[string]bool, len(resources))
+	for _, r := range resources {
+		online[r] = s.st.online[r]
+	}
+	return online, s.st.connected, nil
 }

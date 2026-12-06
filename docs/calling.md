@@ -83,7 +83,9 @@ department's range, else 100 to 999), `GET /api/numbers/{number}` says who owns 
 ### Destinations
 
 Where a call goes is a typed reference `{kind, id}`: `calling.Destination` in the store and the
-API, `engine.Ref` in the engine. Phase 1 has the kind `extension`. DIDs, inbound rules and a
+API, `engine.Ref` in the engine. Phase 1 has the kind `extension`; an extension rings by its status
+and forwarding rules, and forwards add the kinds `external_number` and `my_mobile`
+([forwarding.md](forwarding.md)). DIDs, inbound rules and a
 trunk's default destination point at destinations; forwarding, ring groups, queues and every
 later feature do the same.
 
@@ -130,6 +132,13 @@ dests.Register("queue", engine.ResolverFunc(func(c *engine.Call, ref engine.Ref)
 - A trunk is made from a provider template (`template_id`, `variant`, `transport`, the inputs the
   template's fields name) or by hand as `generic` (`settings`). Its password is sealed like a
   device's and never answered (`has_password`).
+- A generic trunk's `settings` hold what a provider without a template needs: the registrar or
+  peer (`mode`, `host`, `port`), an `outbound_proxy` (and `outbound_proxy_port`) for a registrar
+  that is a SIP domain reached through a proxy, the login (`username`, `auth_username`,
+  `from_user`, `from_domain`), how the caller's number goes out (`caller_id_mode`: `from`, `pai`
+  or `ppi`; `number_format`), and where the dialled number arrives (`inbound_source`:
+  `request_uri`, `to`, or `header` with `inbound_header`, such as `P-Called-Party-ID`).
+  [provider-templates.md](provider-templates.md) has the checklist for finding these values.
 - `calling.TrunkConfig` turns a trunk into Asterisk's trunk (`astconf.Trunk`) and the provider
   profile the engine follows (`providers.Profile`): which header carries the caller's number
   (From, P-Asserted-Identity or P-Preferred-Identity) and in which format, how dialled numbers go
@@ -247,10 +256,12 @@ A call from a trunk:
 4. A blocked caller (inbound or both, of the server or the DID's department) is refused.
 5. The DID's inbound rules are tried in order: the first whose caller pattern matches sends the
    call to its destination. Patterns are `anonymous`, `*`, or digits with a `*` at the start or the
-   end. A rule may name office hours (`schedule_id`); that comes in phase 3, and until then such a
-   rule is refused.
-6. Otherwise the DID's destination; a DID without one, or a number nobody owns, goes to the
-   trunk's default destination, or is refused with cause 1 (Asterisk sends 404).
+   end. A rule may follow office hours (`schedule_id`): while they are not open it sends the call
+   to the destination of the state, or does not apply when that state has none
+   ([office-hours.md](office-hours.md)).
+6. Otherwise the DID's destination, or the destination of the state of the DID's office hours
+   while they are not open; a DID without one, or a number nobody owns, goes to the trunk's
+   default destination, or is refused with cause 1 (Asterisk sends 404).
 
 A trunk brings calls only for its own DIDs. A call on one trunk for a DID of another is a number
 this trunk does not know: it goes to the trunk's default destination or is refused, and counts
@@ -286,8 +297,11 @@ The housekeeping rule "call journal" deletes calls older than `calling.journal_r
 (365 by default, 0 keeps every call) in batches of 500 (#24); legs and segments go with them.
 
 `GET /api/calls` lists the journal with filters (extension, direction, outcome, trunk, number,
-time). A person sees the calls of their own extension without a permission, and `call.view` adds
-the calls of the departments it reaches. `GET /api/calls/live` answers from the engine's state.
+department, who ended it, time); `GET /api/calls/export` writes the same as CSV. A person sees the
+calls of their own extension without a permission, and `call.view` adds the calls of the
+departments it reaches. `GET /api/calls/live` answers from the engine's state, and the console
+follows it over its events socket ([live-events.md](live-events.md)). The console's pages are in
+[calls.md](calls.md).
 
 ## The directory and Asterisk's configuration
 
@@ -314,9 +328,9 @@ the calls of the departments it reaches. `GET /api/calls/live` answers from the 
 
 | Area | Routes | Permissions |
 |---|---|---|
-| Extensions | `/api/extensions`, `/api/extensions/bulk`, `/api/extensions/{id}` | extension.view, extension.edit, extension.delete |
-| Devices | `/api/devices`, `/api/devices/{id}`, `/api/devices/{id}/password`, `/api/devices/{id}/password/reveal` | device.view, device.edit |
-| Number space | `/api/numbers`, `/api/numbers/free`, `/api/numbers/{number}` | extension.view |
+| Extensions | `/api/extensions`, `/api/extensions/bulk`, `/api/extensions/bulk/check`, `/api/extensions/{id}` | extension.view, extension.edit, extension.delete |
+| Devices | `/api/devices`, `/api/devices/registrations`, `/api/devices/{id}`, `/api/devices/{id}/password`, `/api/devices/{id}/password/reveal` | device.view, device.edit |
+| Number space | `/api/numbers`, `/api/numbers/free`, `/api/numbers/space`, `/api/numbers/{number}` | extension.view |
 | Provider templates | `/api/providers`, `/api/providers/{id}` | trunk.view |
 | Trunks | `/api/trunks`, `/api/trunks/{id}`, `/api/trunks/{id}/status`, `/api/trunks/{id}/register`, `/api/trunks/{id}/departments` | trunk.view, trunk.edit (system) |
 | DIDs | `/api/dids`, `/api/dids/range`, `/api/dids/{id}` | number.view, number.edit |
@@ -326,7 +340,8 @@ the calls of the departments it reaches. `GET /api/calls/live` answers from the 
 | Emergency | `/api/emergency`, `/api/emergency/departments/{id}`, `/api/emergency/dry-run` | route.view, route.edit, trunk.edit |
 | Settings | `/api/calling/settings`, `/api/calling/countries` | server.config |
 | Destinations | `/api/destinations` | any of number.view, route.view, trunk.view, extension.view |
-| Calls | `/api/calls`, `/api/calls/live`, `/api/calls/{id}`, `/api/calls/{id}/hangup` | own calls, call.view, call.control |
+| Calls | `/api/calls`, `/api/calls/live`, `/api/calls/{id}`, `/api/calls/{id}/hangup`, `/api/calls/export`, `/api/calls/filters` | own calls, call.view, call.control |
+| Overview | `/api/overview` | own devices and calls, device.view, trunk.view, call.view |
 | Call control | `/api/calls/{id}/hold`, `/resume`, `/transfer`, `/merge` ([transfers.md](transfers.md)) | own calls, call.control |
 | Call handling | `/api/calling/call-handling` | server.config |
 
@@ -357,26 +372,31 @@ control API is phase 9.
   with `calling.RegisterDestinationColumns` and the release that fits.
 - **An internal number**: reserve it with `calling.Reserve(ctx, tx, number, kind, ownerID,
   departmentID, now)` in the transaction that makes the owner, `calling.Move` when it changes,
-  `calling.Release` when the owner goes. Teach `Directory.ResolveNumber` the kind.
+  `calling.Release` when the owner goes. The directory resolves the numbers of every kind to
+  `{kind, owner id}`, and `calling.RegisterNumberNames` lets the number space show their names.
+  Ring groups and paging groups do this ([ring-groups.md](ring-groups.md)).
 - **An application** (engine.md, "Adding an application"): a type that implements
   `engine.Application`, entered through its resolver.
-- **A journal segment**: open one with the kind's name while the application runs (`ring`, `talk`
-  exist; a queue adds `queue`, voicemail `voicemail`). The journal stores any kind; reports read
-  them from `call_segments`.
+- **A journal segment**: open one with `Call.OpenSegment(kind, target)` while the application runs
+  and close it with `Call.CloseSegment(result, detail)` (`ring`, `talk`, `hours` and `ivr` exist;
+  a queue adds `queue`, voicemail `voicemail`). `target_kind`, `target_id` and `detail` say what
+  the stretch was about and what happened there. The journal stores any kind; reports read them
+  from `call_segments`.
+- **Office hours**: a feature with office hours keeps `calling.OfficeHours` and asks
+  `Call.Hours(hours.Engine())` ([office-hours.md](office-hours.md)).
 - **Data Asterisk needs**: a `pbx.Part` added after `calling.Part`, and `Store.Changed` (or the
   link's `Changed`) after each write.
 
 ## Left for the parts after this one
 
-Console pages for extensions, devices and calls (trunks, numbers, call rules and the calling
-settings have theirs: [trunks-and-call-rules.md](trunks-and-call-rules.md)); statuses and
-forwarding rules (they hook in as `engine.Next` and new applications); BLF and presence (the
-hints exist, the engine
-does not publish presence yet); music on hold management; codec and SRTP settings pages; bridges
-between servers; the Plusnet real-network test (the dry run is what it uses instead of dialling);
-provisioning; the web caller's routes on the short-lived credentials (#257); office hours for
-inbound rules; a second registrar and an alternative proxy for a trunk (#213); RFC 6140 bulk
-registration (Telekom's `bulk-registration` variant, which Asterisk cannot send).
+Console pages for the above except the call log and the live calls (calls.md), the pages for
+extensions, devices and the number plan (extensions.md), and the pages for trunks, numbers, call
+rules and the calling settings ([trunks-and-call-rules.md](trunks-and-call-rules.md)); BLF and
+presence are in [presence.md](presence.md); music on hold management; codec and SRTP settings
+pages; bridges between servers; the real-network test is in
+[real-network-test.md](real-network-test.md); provisioning; the web caller's routes on the
+short-lived credentials (#257); a second registrar and an alternative proxy for a trunk (#213);
+RFC 6140 bulk registration (Telekom's `bulk-registration` variant, which Asterisk cannot send).
 
 ## Tests
 

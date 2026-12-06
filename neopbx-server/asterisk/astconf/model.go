@@ -26,6 +26,19 @@ const (
 	// HintContext holds the hints that phones subscribe to for BLF and
 	// presence.
 	HintContext = "neopbx-hints"
+	// DepartmentHintPrefix starts the context that holds the hints of one
+	// department's extensions: "neopbx-hints-d<department id>".
+	DepartmentHintPrefix = "neopbx-hints-d"
+	// SubscribeScopePrefix starts a context a group of devices subscribes
+	// in: "neopbx-blf-<scope id>". It includes the hint contexts of the
+	// departments the devices' people may see, and nothing else, so a
+	// phone cannot subscribe to an extension it may not see.
+	SubscribeScopePrefix = "neopbx-blf-"
+	// CustomStatePrefix starts the name of the device state the server
+	// sets for an extension, "ext-<extension>". Asterisk knows it as
+	// "Stasis:ext-<extension>"; it adds to the state of the extension's
+	// devices what only the server knows, such as do not disturb.
+	CustomStatePrefix = "ext-"
 	// MessageContext is the message_context of every device and trunk
 	// endpoint. It is empty, so Asterisk answers every SIP MESSAGE with 404
 	// and no MESSAGE runs the call dialplan. Chat over SIP MESSAGE routes
@@ -102,6 +115,9 @@ type Config struct {
 	Emergency       Emergency
 	InboundFallback InboundFallback
 	Hints           []Hint
+	// SubscribeScopes are the contexts devices subscribe in for BLF and
+	// presence (Device.SubscribeScope).
+	SubscribeScopes []SubscribeScope
 	MusicOnHold     []MusicOnHoldClass
 	// Modules lists the Asterisk modules to load, with or without ".so".
 	// modules.conf turns autoload off and loads exactly these. The modules
@@ -258,6 +274,9 @@ type Device struct {
 	// MusicOnHold is the class callers hear when this device holds a call.
 	// Empty means "default".
 	MusicOnHold string
+	// SubscribeScope is the id of the SubscribeScope the device subscribes
+	// in for BLF and presence. Empty means HintContext.
+	SubscribeScope string
 }
 
 // TrunkMode says how a trunk finds the provider.
@@ -431,12 +450,44 @@ type InboundFallback struct {
 // Hint is a dialplan hint: the state of an extension for BLF keys.
 type Hint struct {
 	Extension string
-	// DeviceIDs whose state makes up the extension's state.
+	// DeviceIDs whose state makes up the extension's state. A hint with
+	// CustomState may have none: an extension without devices still has a
+	// state the server sets.
 	DeviceIDs []string
 	// Presence adds the custom presence state "CustomPresence:<extension>"
 	// that the call engine sets.
 	Presence bool
+	// CustomState adds the device state "Stasis:ext-<extension>" that the
+	// server sets (CustomStateName). Asterisk takes the busiest of all
+	// states in a hint, so the server can add a state, such as busy for
+	// do not disturb, but not hide one of the devices.
+	CustomState bool
+	// Department is the id of the extension's department. The hint goes
+	// into that department's hint context; empty puts it into
+	// HintContext.
+	Department string
 }
+
+// CustomStateName returns the name of the device state the server sets
+// for an extension, without Asterisk's "Stasis:" prefix.
+func CustomStateName(extension string) string { return CustomStatePrefix + extension }
+
+// SubscribeScope is a context devices subscribe in: it holds the hints of
+// the listed departments and no others.
+type SubscribeScope struct {
+	// ID is lowercase letters and digits; the context is
+	// "neopbx-blf-<ID>".
+	ID string
+	// Departments are the ids of the departments whose hints the scope
+	// holds.
+	Departments []string
+}
+
+// DepartmentHintContext returns the hint context of a department.
+func DepartmentHintContext(department string) string { return DepartmentHintPrefix + department }
+
+// SubscribeScopeContext returns the context of a subscribe scope.
+func SubscribeScopeContext(id string) string { return SubscribeScopePrefix + id }
 
 // MusicOnHoldClass is a music on hold class that plays files from a folder.
 type MusicOnHoldClass struct {

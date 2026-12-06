@@ -512,19 +512,23 @@ jobs:
         run: npx playwright test --project chromium
 
       # main: seeded, for every flow; fresh: no seed, for the first-run
-      # setup; idle: seeded, sessions end after 10 seconds without activity
+      # setup; idle: seeded, sessions end after 10 seconds without activity;
+      # live: seeded, with the simulated Asterisk, for the live calls
       - name: Start the test stack
         run: |
           s=.github/test-stack/up.sh
           STACK_SESSION_LIMIT=off $s start main "$RUNNER_TEMP/bin"
           STACK_SEED=0 $s start fresh "$RUNNER_TEMP/bin"
           $s start idle "$RUNNER_TEMP/bin" NEOPBX_SESSION_IDLE_SECONDS=10
+          STACK_SESSION_LIMIT=off $s start live "$RUNNER_TEMP/bin" NEOPBX_ASTERISK=on NEOPBX_ASTERISK_SIMULATED=on
           {
             echo "NEOPBX_URL=$($s url main)"
             echo "E2E_SECRETS_DIR=$($s secrets main)"
             echo "E2E_FRESH_URL=$($s url fresh)"
             echo "E2E_IDLE_URL=$($s url idle)"
             echo "E2E_IDLE_SECRETS_DIR=$($s secrets idle)"
+            echo "E2E_LIVE_URL=$($s url live)"
+            echo "E2E_LIVE_SECRETS_DIR=$($s secrets live)"
           } >> "$GITHUB_ENV"
 
       - name: Every flow against the seeded servers
@@ -534,7 +538,7 @@ jobs:
       - name: The servers' logs
         if: failure()
         run: |
-          for n in main fresh idle; do .github/test-stack/up.sh logs "$n"; done
+          for n in main fresh idle live; do .github/test-stack/up.sh logs "$n"; done
 
       # Screenshots and the page snapshots of the failed tests. The traces
       # stay out (they hold the requests, with the sign-ins' passwords), and
@@ -552,7 +556,7 @@ jobs:
       - name: Stop the test stack
         if: always()
         run: |
-          for n in main fresh idle; do .github/test-stack/up.sh stop "$n"; done
+          for n in main fresh idle live; do .github/test-stack/up.sh stop "$n"; done
 
   # The Docker install's scripts and files: ShellCheck, the scripts' own
   # tests, and the pins the image and the compose file must agree on
@@ -785,8 +789,59 @@ jobs:
       - name: Install, sign in, update, roll back, stop the server, update Asterisk, uninstall, purge
         run: install/test/native-container.sh "${{ matrix.system }}" dist/first dist/second
 
+  helm:
+    name: kubernetes chart and kind install
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - name: Install checked Helm, kubeconform, kind and kubectl
+        run: |
+          deploy/helm/test/tools.sh "$RUNNER_TEMP/helm-tools/bin"
+          echo "$RUNNER_TEMP/helm-tools/bin" >> "$GITHUB_PATH"
+
+      - name: Lint, render and check the chart
+        run: deploy/helm/test/render.sh "$RUNNER_TEMP/helm-tools/schemas"
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Get Asterisk and build the server for this checkout
+        id: images
+        run: |
+          df -h /
+          asterisk=$(docker/asterisk/get.sh)
+          server=neopbx-helm-server:$(cat VERSION)
+          docker build -f docker/Dockerfile --build-arg COMMIT="$(git rev-parse --short HEAD)" -t "$server" .
+          {
+            echo "asterisk=$asterisk"
+            echo "server=$server"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Install, update the server alone and uninstall
+        env:
+          SERVER: ${{ steps.images.outputs.server }}
+          ASTERISK: ${{ steps.images.outputs.asterisk }}
+        run: deploy/helm/test/kind.sh "$SERVER" "$ASTERISK"
+
   passed:
-    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install]
+    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest

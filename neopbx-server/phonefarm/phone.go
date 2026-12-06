@@ -103,6 +103,9 @@ type Config struct {
 	// Logf receives every log line of the phone as it is written, in
 	// addition to the phone's own log (see Log). It may be nil.
 	Logf func(line string)
+	// UserAgent is the User-Agent header of every request. Empty means
+	// "phonefarm". Asterisk adds vendor parts to presence bodies by it.
+	UserAgent string
 }
 
 // StatusError is a SIP request that ended with a failure response.
@@ -223,7 +226,7 @@ func (p *Phone) start() error {
 	cfg := p.cfg
 	logger := slog.New(logHandler{p: p})
 	uaOpts := []sipgo.UserAgentOption{
-		sipgo.WithUserAgent("phonefarm"),
+		sipgo.WithUserAgent(p.userAgent()),
 		sipgo.WithUserAgentTransportLayerOptions(sip.WithTransportLayerLogger(logger)),
 		sipgo.WithUserAgentTransactionLayerOptions(sip.WithTransactionLayerLogger(logger)),
 	}
@@ -579,10 +582,17 @@ func (p *Phone) targetURI(target string) (sip.Uri, error) {
 	return r, nil
 }
 
+func (p *Phone) userAgent() string {
+	if p.cfg.UserAgent != "" {
+		return p.cfg.UserAgent
+	}
+	return "phonefarm"
+}
+
 // prepare sets the transport and the outbound proxy of a new request.
 func (p *Phone) prepare(req *sip.Request) {
 	if req.GetHeader("User-Agent") == nil {
-		req.AppendHeader(sip.NewHeader("User-Agent", "phonefarm"))
+		req.AppendHeader(sip.NewHeader("User-Agent", p.userAgent()))
 	}
 	req.SetTransport(strings.ToUpper(p.network))
 	if p.cfg.Registrar != "" {

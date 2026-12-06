@@ -169,8 +169,8 @@ func (c *Call) blindTransfer(x *Leg, number string, phone bool) error {
 			return ErrTransferRefused
 		}
 		app = c.e.cfg.Route(c, d.Destination)
-		if rg, ok := app.(*RingExtension); ok && f.TransferRingTimeout > 0 {
-			rg.Timeout = f.TransferRingTimeout
+		if rg, ok := app.(TimedRing); ok && f.TransferRingTimeout > 0 {
+			rg.SetRingTimeout(f.TransferRingTimeout)
 		}
 	case DecideOutbound:
 		app = newOutboundDial(d, false)
@@ -427,6 +427,7 @@ func (c *Call) transferred(old *Leg, ev asterisk.StasisStart) {
 	// stays in the record.
 	old.Result = LegTransferUnsupported
 	c.syncLeg(old)
+	c.publish(LiveCallTransferred)
 	c.closeSegment(string(LegTransferUnsupported))
 	by := EndedByCallee
 	if old == c.caller {

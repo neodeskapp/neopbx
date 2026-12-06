@@ -1,0 +1,39 @@
+{
+  "id": "de-rp",
+  "country": "DE",
+  "region": "RP",
+  "name": {
+    "en": "Germany, Rheinland-Pfalz",
+    "de": "Deutschland, Rheinland-Pfalz"
+  },
+  "include": [
+    "de"
+  ],
+  "sources": [
+    "Landesgesetz über den Schutz der Sonn- und Feiertage (Feiertagsgesetz, LFtG) Rheinland-Pfalz, § 2",
+    "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+  ],
+  "holidays": [
+    {
+      "key": "corpus_christi",
+      "name": {
+        "en": "Corpus Christi",
+        "de": "Fronleichnam"
+      },
+      "rule": {
+        "easter": 60
+      }
+    },
+    {
+      "key": "all_saints",
+      "name": {
+        "en": "All Saints' Day",
+        "de": "Allerheiligen"
+      },
+      "rule": {
+        "month": 11,
+        "day": 1
+      }
+    }
+  ]
+}

@@ -17,6 +17,10 @@ neopbx dids create --number NUMBER --trunk TRUNK [flags]
 | `--department DEPARTMENT` | the department that owns it |
 | `--name NAME` | a name for the number |
 | `--destination JSON` | where its calls go, as JSON: {"kind":"extension","id":"5"} |
+| `--schedule SCHEDULE` | the office hours calls follow (a schedule's id); empty for none |
+| `--closed-destination JSON` | where calls go while the office hours are not open, as JSON: {"kind":"extension","id":"5"}, or null for none |
+| `--break-destination JSON` | where calls go during a break, as JSON: {"kind":"extension","id":"5"}, or null for none |
+| `--holiday-destination JSON` | where calls go on a holiday, as JSON: {"kind":"extension","id":"5"}, or null for none |
 
 Needs the permission number.edit; changes something, so the token needs read and write access. Calls `POST /api/dids`.
 
@@ -80,6 +84,8 @@ neopbx dids list [flags]
 | `--trunk TRUNK` | only this trunk's |
 | `--department DEPARTMENT` | only this department's |
 | `--search SEARCH` | digits of the number or part of the name |
+| `--destination-kind DESTINATION_KIND` | with --destination-id: only DIDs that lead to a destination of this kind, such as extension |
+| `--destination-id DESTINATION_ID` | with --destination-kind: the destination's id |
 | `--limit N` | how many rows one page holds (the server has a default and a maximum) |
 | `--offset N` | how many rows to skip |
 | `--all` | read every page from --offset on and show all rows |
@@ -88,6 +94,7 @@ Needs the permission number.view; only reads. Calls `GET /api/dids`.
 
 ```sh
 neopbx dids list --trunk 2
+neopbx dids list --destination-kind extension --destination-id 5
 ```
 
 ### neopbx dids show
@@ -127,6 +134,10 @@ neopbx dids update <id> [flags]
 | `--department DEPARTMENT` | the department that owns it |
 | `--name NAME` | a name for the number |
 | `--destination JSON` | where its calls go, as JSON: {"kind":"extension","id":"5"} |
+| `--schedule SCHEDULE` | the office hours calls follow (a schedule's id); empty for none |
+| `--closed-destination JSON` | where calls go while the office hours are not open, as JSON: {"kind":"extension","id":"5"}, or null for none |
+| `--break-destination JSON` | where calls go during a break, as JSON: {"kind":"extension","id":"5"}, or null for none |
+| `--holiday-destination JSON` | where calls go on a holiday, as JSON: {"kind":"extension","id":"5"}, or null for none |
 
 Needs the permission number.edit; changes something, so the token needs read and write access. Calls `PATCH /api/dids/{id}`.
 

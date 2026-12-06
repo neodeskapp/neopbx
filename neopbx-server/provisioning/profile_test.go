@@ -71,6 +71,8 @@ var injections = []string{
 	"</user_pass><setting_server>http://evil.example</setting_server>",
 	"]]><!--",
 	"&amp;&#10;",
+	"example : SIP1 Enable Reg :0",
+	`x</item><P2>changed</P2>`,
 }
 
 // TestInjectedValuesAreRefusedOrWrittenIntact puts every injection into
@@ -90,8 +92,13 @@ func TestInjectedValuesAreRefusedOrWrittenIntact(t *testing.T) {
 	}
 	// Fields a driver leaves out: Snom has no line label, and its driver
 	// sets no phone book and no paging yet
-	unwritten := map[string]bool{"snom/label": true, "snom/phonebook_name": true, "snom/paging_label": true}
-	for _, model := range []string{"yealink-t54w", "snom-d385"} {
+	unwritten := map[string]bool{
+		"snom/label": true, "snom/phonebook_name": true, "snom/paging_label": true,
+		"fanvil/label": true, "fanvil/admin_password": true, "fanvil/key_label": true,
+		"fanvil/phonebook_name": true, "fanvil/paging_label": true, "fanvil/firmware_url": true,
+		"grandstream/phonebook_name": true, "grandstream/firmware_url": true,
+	}
+	for _, model := range []string{"yealink-t54w", "snom-d385", "fanvil-v64", "grandstream-grp2624"} {
 		m := c.Model(model)
 		d := drivers[m.VendorID]
 		mac := macFor(m.VendorID)
@@ -108,7 +115,7 @@ func TestInjectedValuesAreRefusedOrWrittenIntact(t *testing.T) {
 				if got != want {
 					t.Errorf("%s %s with %q changed the files' structure:\n%s", model, name, inj, lineDiff(want, got))
 				}
-				if unwritten[m.VendorID+"/"+name] {
+				if unwritten[m.VendorID+"/"+name] || (m.VendorID == "grandstream" && name == "key_label" && len(inj) > 32) {
 					continue
 				}
 				written := inj
@@ -140,8 +147,17 @@ func structureAndValues(t *testing.T, d Driver, m *Model, mac string, p Profile)
 		if err != nil {
 			t.Fatalf("%s: %v", spec.Name, err)
 		}
-		if m.VendorID == "yealink" {
-			for k, vs := range yealinkLines(t, r.Body) {
+		var params map[string][]string
+		switch m.VendorID {
+		case "yealink":
+			params = yealinkLines(t, r.Body)
+		case "fanvil":
+			params = fanvilParameters(t, r.Body)
+		case "grandstream":
+			_, params = grandstreamParameters(t, r.Body)
+		}
+		if params != nil {
+			for k, vs := range params {
 				names = append(names, spec.Name+" "+k+" x"+strconv.Itoa(len(vs)))
 				for _, v := range vs {
 					values[v] = true

@@ -257,6 +257,7 @@ func WriteGroupMarkdown(w io.Writer, g GroupDesc) {
 			for _, f := range c.Flags {
 				if f.Secret {
 					fmt.Fprintf(w, "| `--%s-stdin` | read the %s from standard input (its first line), so it stays out of the command line |\n", f.Name, strings.ReplaceAll(f.Name, "-", " "))
+					fmt.Fprintf(w, "| `--%s-fd N` | read the %s from the open file descriptor N, 3 or higher (its first line) |\n", f.Name, strings.ReplaceAll(f.Name, "-", " "))
 				}
 				fmt.Fprintf(w, "| `--%s` | %s |\n", md(strings.TrimSpace(f.Name+" "+flagPlaceholder(f))), md(flagHelp(f)))
 			}
