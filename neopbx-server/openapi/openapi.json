@@ -138,7 +138,7 @@
     {
       "name": "clicktocall",
       "x-displayName": "Click to call",
-      "description": "What the browser extension needs (docs/apps.md): the pairing that gives it an API token made only for placing calls from the account's own extension, who it calls as, the last calls, and placing a call. A person approves a pairing by typing the extension's code on the console page /click-to-call/pair; the token then appears under API tokens, where it can be revoked."
+      "description": "What the browser extension needs (docs/apps.md): the pairing that gives it an API token made only for placing calls from the account's own extension, who it calls as, the last calls, and placing a call. A person approves a pairing by typing the extension's code on the console page Click to call (/click-to-call); the token then appears under API tokens, where it can be revoked."
     }
   ],
   "paths": {

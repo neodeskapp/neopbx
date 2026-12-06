@@ -161,7 +161,7 @@ func (h *handlers) poll(w http.ResponseWriter, r *http.Request) {
 		ans.Account = &pairedAccount{Username: a.Username, Name: displayName(a)}
 		err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
 			return auditlog.Write(ctx, tx, auditlog.Actor{ID: a.ID, Name: a.Username, Via: auditlog.ViaSystem, IP: kit.ClientIP(r)},
-				auditlog.Entry{Action: "clicktocall.token_issued", TargetType: "api_token", TargetID: res.TokenInfo.ID,
+				auditlog.Entry{Action: "clicktocall.token_issued", TargetType: "token", TargetID: res.TokenInfo.ID,
 					Details: map[string]any{"pairing_id": res.Pairing.ID, "client": res.Pairing.ClientName}})
 		})
 		if err != nil {

@@ -90,6 +90,7 @@ var navigation = []navSection{
 	{"phone", "call_split", []navPage{
 		{page: "home", href: "/", icon: "home", core: true, bottom: true},
 		{page: "my-status", href: "/status", icon: "do_not_disturb_on", core: true},
+		{page: "click-to-call", href: "/click-to-call", icon: "call_made"},
 		{page: "statuses", href: "/statuses", icon: "support_agent", permission: "presence.view"},
 		{page: "extensions", href: "/extensions", icon: "person", core: true, bottom: true, permission: "extension.view", panel: "extensions"},
 		{page: "ring-groups", href: "/ring-groups", icon: "group", core: true, permission: "ringgroup.view", panel: "ring_groups"},
