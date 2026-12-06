@@ -59,6 +59,30 @@ describe('TargetPicker', () => {
 		expect(await screen.findByRole('textbox', { name: 'Number for When nobody answers' })).toBeTruthy();
 	});
 
+	test('a voicemail target offers the mailboxes and keeps one the list lacks', async () => {
+		const value = $state({ kind: 'voicemail' as const, extension: '', number: '', box: '99' });
+		render(TargetPicker, {
+			label: 'When nobody answers',
+			value,
+			selfId: '7',
+			extensions: [],
+			boxes: [
+				{ id: '12', number: '201', name: 'Clara Fernhill' },
+				{ id: '13', number: '690', name: 'Support mailbox' }
+			]
+		});
+		const box = screen.getByRole('combobox', { name: 'Mailbox for When nobody answers' });
+		const options = [...box.querySelectorAll('option')].map((o) => o.textContent);
+		expect(options).toEqual([
+			'Choose a mailbox',
+			'201 Clara Fernhill',
+			'690 Support mailbox',
+			'A mailbox you cannot see'
+		]);
+		await fireEvent.change(box, { target: { value: '13' } });
+		expect(value.box).toBe('13');
+	});
+
 	test('exceptions offer neither "nowhere" nor busy', () => {
 		render(TargetPicker, {
 			label: 'Send the calls to',
@@ -72,7 +96,7 @@ describe('TargetPicker', () => {
 				.getByRole('combobox', { name: 'Where calls go for Send the calls to' })
 				.querySelectorAll('option')
 		].map((o) => o.getAttribute('value'));
-		expect(kinds).toEqual(['extension', 'my_mobile', 'external_number']);
+		expect(kinds).toEqual(['extension', 'voicemail', 'my_mobile', 'external_number']);
 	});
 });
 

@@ -1,0 +1,49 @@
+package voicemail
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+// TestHousekeepingDeletesOldMessagesAndBoxesOfDeletedExtensions: messages
+// past the retention go with their files, a deleted extension's box goes
+// with its messages, and the quota warning goes out once.
+func TestHousekeepingDeletesOldMessagesAndBoxesOfDeletedExtensions(t *testing.T) {
+	h := newHarness(t)
+	bob, _ := h.extension("202", "Bob Example", "b1", fake.Behaviour{})
+	carol, _ := h.extension("203", "Carol Example", "c1", fake.Behaviour{})
+	old := h.putMessage(h.box(bob), "+493023125017", start.Add(-40*24*time.Hour), true)
+	fresh := h.putMessage(h.box(bob), "+493023125017", start.Add(-2*24*time.Hour), false)
+	gone := h.putMessage(h.box(carol), "202", start.Add(-time.Hour), false)
+	h.setSettings(func(s *Settings) { s.RetentionDays = 30; s.QuotaBytes = 80000; s.WarnPercent = 50 })
+	if _, err := h.db.Exec(h.ctx, `DELETE FROM extensions WHERE id = ?`, carol.id); err != nil {
+		t.Fatal(err)
+	}
+	warned := 0
+	warn := func(ctx context.Context, q store.Querier, used, quota int64) error { warned++; return nil }
+	res, err := h.svc.Housekeeping(h.ctx, warn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Expired != 1 || res.Orphans != 1 || !res.Warned {
+		t.Fatalf("result %+v", res)
+	}
+	if h.fileExists(old.file) || h.fileExists(gone.file) || !h.fileExists(fresh.file) {
+		t.Fatal("the wrong files went")
+	}
+	left := h.messages(h.box(bob))
+	if len(left) != 1 || left[0].ID != fresh.ID {
+		t.Fatalf("left %+v", left)
+	}
+	var n int
+	if err := h.db.QueryRow(h.ctx, `SELECT COUNT(*) FROM voicemail_boxes WHERE kind = 'extension' AND extension_id IS NULL`).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("%d boxes without an extension left, %v", n, err)
+	}
+	if _, err := h.svc.Housekeeping(h.ctx, warn); err != nil || warned != 1 {
+		t.Fatalf("warned %d times, %v", warned, err)
+	}
+}

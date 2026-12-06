@@ -23,6 +23,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
+	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 )
 
 // Deps is what a route group gets in Register: the route table, the
@@ -71,6 +72,10 @@ type Deps struct {
 	// queue supervisors and wallboards (package supervisor). Nil without
 	// a store.
 	Supervisor *supervisor.Service
+
+	// Voicemail is the voicemail service (package voicemail). Nil without
+	// a store.
+	Voicemail *voicemail.Service
 
 	// HasPage reports whether the web app's build has a page at a path;
 	// known is false when it cannot tell (webui.Host.HasPage). nil in

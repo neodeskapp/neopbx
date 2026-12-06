@@ -1,0 +1,35 @@
+{
+	"success": true,
+	"data": {
+		"id": "1",
+		"kind": "extension",
+		"department_id": "1",
+		"extension_id": "1",
+		"number": "200",
+		"name": "Clara Fernhill",
+		"enabled": true,
+		"take_unanswered": true,
+		"pin_set": true,
+		"locked_until": null,
+		"skip_pin_own_device": true,
+		"play_caller_id": true,
+		"play_received_at": true,
+		"language": "",
+		"temporary_greeting": false,
+		"temporary_until": null,
+		"delivery": "notify",
+		"mail_address": "",
+		"operator": {
+			"kind": "",
+			"id": ""
+		},
+		"max_messages": 0,
+		"members": [],
+		"new_messages": 2,
+		"total_messages": 4,
+		"size_bytes": 800176,
+		"greetings": ["unavailable"],
+		"created_at": "2026-12-05T23:24:30.653Z",
+		"updated_at": "2026-12-05T23:24:30.653Z"
+	}
+}

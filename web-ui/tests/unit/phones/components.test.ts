@@ -1,0 +1,256 @@
+/**
+ * The add sheet, the fetch log and the provisioning settings, rendered with
+ * the real English strings and the recorded server answers.
+ */
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import en from '../../../../neopbx-server/console/static/files/lang/en.json';
+import { setCsrfToken } from '../../../src/lib/api/client.ts';
+import type { PhoneModel, PhoneVendor } from '../../../src/lib/api/phones.ts';
+import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import FetchLog from '../../../src/lib/phones/FetchLog.svelte';
+import PhoneSheet from '../../../src/lib/phones/PhoneSheet.svelte';
+import ProvisioningSettingsForm from '../../../src/lib/phones/ProvisioningSettingsForm.svelte';
+import { session } from '../../../src/lib/state/session.svelte.ts';
+import fetches from '../../fixtures/phones/fetches.json';
+import models from '../../fixtures/phones/models.json';
+import phone from '../../fixtures/phones/phone.json';
+import settings from '../../fixtures/phones/settings.json';
+import vendors from '../../fixtures/phones/vendors.json';
+
+type Strings = Parameters<typeof setStrings>[2];
+
+beforeEach(() => {
+	setStrings('en', 'ltr', en as unknown as Strings);
+	setCsrfToken('t0k');
+});
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+	session.isOwner = false;
+	session.permissions = [];
+});
+
+const json = (body: unknown, status = 200) =>
+	new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+const stamp = '2026-12-05T10:00:00.000Z';
+const extension = {
+	id: '7',
+	number: '203',
+	department_id: '1',
+	account_id: null,
+	account_name: '',
+	name: 'Lena Meyer',
+	enabled: true,
+	outbound_caller_id: '',
+	emergency_caller_id: '',
+	outbound_calls: 'all',
+	ring_seconds: 0,
+	devices: 1,
+	created_at: stamp,
+	updated_at: stamp
+};
+const device = (id: string, kind = 'desk_phone') => ({
+	id,
+	extension_id: '7',
+	department_id: '1',
+	name: kind === 'desk_phone' ? 'Desk phone' : 'Web caller',
+	kind,
+	transport: kind === 'desk_phone' ? 'udp' : 'ws',
+	sip_username: `dev-${id}`,
+	emergency_caller_id: '',
+	enabled: true,
+	credential_expires_at: null,
+	created_at: stamp,
+	updated_at: stamp
+});
+const page = (items: unknown[]) => ({
+	success: true,
+	data: { items, total: items.length, limit: 500, offset: 0 }
+});
+
+describe('PhoneSheet', () => {
+	const modelList = models.data.items as unknown as PhoneModel[];
+	const vendorList = vendors.data.items as unknown as PhoneVendor[];
+
+	function stub(sent: { url: string; body: unknown }[], devices: unknown[]) {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url: string, init?: RequestInit) => {
+				if (init?.method === 'POST') {
+					const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+					sent.push({ url, body });
+					if (url.includes('/api/devices'))
+						return json(
+							{
+								success: true,
+								data: {
+									...device('41'),
+									sip_password: 'x',
+									sip_server: 'pbx.fernhill.example',
+									sip_port: 5060
+								}
+							},
+							201
+						);
+					return json(phone, 201);
+				}
+				if (url.includes('/api/extensions')) return json(page([extension]));
+				if (url.includes('/api/devices')) return json(page(devices));
+				return json({ success: false, error: 'unexpected' }, 404);
+			})
+		);
+	}
+
+	test("adds a phone with a scanned MAC address on the extension's desk phone", async () => {
+		const sent: { url: string; body: unknown }[] = [];
+		stub(sent, [device('40'), device('42', 'web')]);
+		const onsaved = vi.fn();
+		render(PhoneSheet, { phone: null, models: modelList, vendors: vendorList, onclose: () => {}, onsaved });
+		const first = modelList[0]!;
+		await fireEvent.change(screen.getByRole('combobox', { name: /Vendor/ }), {
+			target: { value: first.vendor }
+		});
+		await fireEvent.change(screen.getByRole('combobox', { name: /^Model/ }), { target: { value: first.id } });
+		expect(await screen.findByText(en.phones.cap_lines)).toBeInTheDocument();
+		await fireEvent.input(screen.getByRole('textbox', { name: /MAC address/ }), {
+			target: { value: 'MAC: 80-5E-C0-A1-B2-09' }
+		});
+		expect(await screen.findByText('Read as 80:5e:c0:a1:b2:09.')).toBeInTheDocument();
+		// The extensions load after the sheet opens: wait for the option
+		await screen.findByRole('option', { name: '203 Lena Meyer' });
+		await fireEvent.change(screen.getByRole('combobox', { name: /Extension/ }), {
+			target: { value: '7' }
+		});
+		await waitFor(() => expect(screen.getByRole('combobox', { name: /^Device/ })).toHaveValue('40'));
+		await fireEvent.click(screen.getByRole('button', { name: en.phones.add }));
+		await waitFor(() => expect(sent).toHaveLength(1));
+		expect(sent[0]!.url).toContain('/api/phones');
+		expect(sent[0]!.body).toMatchObject({ mac: '80:5e:c0:a1:b2:09', model: first.id, device_id: '40' });
+		await waitFor(() => expect(onsaved).toHaveBeenCalled());
+	});
+
+	test('makes a desk phone device first when the extension has none', async () => {
+		const sent: { url: string; body: unknown }[] = [];
+		stub(sent, [device('42', 'web')]);
+		render(PhoneSheet, {
+			phone: null,
+			models: modelList,
+			vendors: vendorList,
+			onclose: () => {},
+			onsaved: () => {}
+		});
+		const first = modelList[0]!;
+		await fireEvent.change(screen.getByRole('combobox', { name: /Vendor/ }), {
+			target: { value: first.vendor }
+		});
+		await fireEvent.change(screen.getByRole('combobox', { name: /^Model/ }), { target: { value: first.id } });
+		await fireEvent.input(screen.getByRole('textbox', { name: /MAC address/ }), {
+			target: { value: '805ec0a1b209' }
+		});
+		// The extensions load after the sheet opens: wait for the option
+		await screen.findByRole('option', { name: '203 Lena Meyer' });
+		await fireEvent.change(screen.getByRole('combobox', { name: /Extension/ }), {
+			target: { value: '7' }
+		});
+		await waitFor(() =>
+			expect(screen.getByRole('radio', { name: new RegExp(en.phones.device_new) })).toBeChecked()
+		);
+		await fireEvent.click(screen.getByRole('button', { name: en.phones.add }));
+		await waitFor(() => expect(sent).toHaveLength(2));
+		expect(sent[0]!.url).toContain('/api/devices');
+		expect(sent[0]!.body).toMatchObject({ extension_id: '7', kind: 'desk_phone' });
+		expect(sent[1]!.body).toMatchObject({ device_id: '41' });
+	});
+
+	test('a MAC address that is not one is refused before anything is sent', async () => {
+		const sent: { url: string; body: unknown }[] = [];
+		stub(sent, [device('40')]);
+		render(PhoneSheet, {
+			phone: null,
+			models: modelList,
+			vendors: vendorList,
+			onclose: () => {},
+			onsaved: () => {}
+		});
+		await fireEvent.change(screen.getByRole('combobox', { name: /^Model/ }), {
+			target: { value: modelList[0]!.id }
+		});
+		await fireEvent.input(screen.getByRole('textbox', { name: /MAC address/ }), {
+			target: { value: '12345' }
+		});
+		await fireEvent.click(screen.getByRole('button', { name: en.phones.add }));
+		expect(await screen.findByText(en.phones.mac_invalid)).toBeInTheDocument();
+		expect(sent).toHaveLength(0);
+	});
+});
+
+describe('FetchLog', () => {
+	test('says each answer and its reason in words', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => json(fetches))
+		);
+		render(FetchLog, {});
+		expect(await screen.findByText(en.phones.reason_unknown_phone)).toBeInTheDocument();
+		expect(screen.getAllByText(en.phones.reason_config).length).toBeGreaterThan(0);
+		expect(screen.getAllByText(en.phones.refused).length).toBeGreaterThan(0);
+	});
+
+	test('a failed load says so and offers to try again', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => json({ success: false, error: 'Down for a moment.' }, 500))
+		);
+		render(FetchLog, { phoneId: '1' });
+		expect(await screen.findByText(/Down for a moment|could not be loaded/)).toBeInTheDocument();
+	});
+});
+
+describe('ProvisioningSettingsForm', () => {
+	test('warns about an untrusted proxy and saves after the step-up', async () => {
+		session.isOwner = true;
+		const saved: unknown[] = [];
+		const seen = { ...settings.data, untrusted_proxy_seen_at: '2026-12-05T09:30:00.000Z' };
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (_url: string, init?: RequestInit) => {
+				if (init?.method === 'PATCH') {
+					saved.push(JSON.parse(String(init.body)));
+					return json({ success: true, data: { ...seen, base_url: 'https://phones.fernhill.example' } });
+				}
+				return json({ success: true, data: seen });
+			})
+		);
+		render(ProvisioningSettingsForm, {});
+		expect(await screen.findByText(en.phones.proxy_title)).toBeInTheDocument();
+		await fireEvent.input(screen.getByRole('textbox', { name: /Address for phones/ }), {
+			target: { value: 'https://phones.fernhill.example' }
+		});
+		await fireEvent.click(screen.getByRole('button', { name: en.phones.settings_save }));
+		await waitFor(() => expect(saved).toHaveLength(1));
+		expect(saved[0]).toMatchObject({ base_url: 'https://phones.fernhill.example', window_seconds: 86400 });
+		expect(saved[0]).not.toHaveProperty('yealink_rps');
+		expect(await screen.findByText(en.phones.settings_saved)).toBeInTheDocument();
+	});
+
+	test('a window outside its range is refused before it is sent', async () => {
+		session.isOwner = true;
+		const saved: unknown[] = [];
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (_url: string, init?: RequestInit) => {
+				if (init?.method === 'PATCH') saved.push(init.body);
+				return json(settings);
+			})
+		);
+		render(ProvisioningSettingsForm, {});
+		await fireEvent.input(await screen.findByRole('textbox', { name: /Window \(hours\)/ }), {
+			target: { value: '0.01' }
+		});
+		await fireEvent.click(screen.getByRole('button', { name: en.phones.settings_save }));
+		expect(await screen.findByText(en.phones.window_invalid)).toBeInTheDocument();
+		expect(saved).toHaveLength(0);
+	});
+});

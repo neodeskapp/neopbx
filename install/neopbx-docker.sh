@@ -18,7 +18,7 @@ fi
 
 set -Eeuo pipefail
 
-VERSION="0.0.65"
+VERSION="0.0.68"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 
@@ -282,6 +282,13 @@ NEOPBX_HTTPS_PORT=443
 NEOPBX_HTTP_PORT=80
 # NEOPBX_PUBLIC_HOST=pbx.example.com
 
+# HTTPS for desk phones only, with the same certificate. It asks the phones
+# for their device certificates, which the console's port must not do.
+# Phones get https://<public host>:<this port>/ unless the provisioning
+# settings name another address. Plain HTTP for phones stays off (0).
+NEOPBX_PROVISIONING_PORT=3377
+# NEOPBX_PROVISIONING_HTTP_PORT=0
+
 # Let's Encrypt without the console: the source acme, and a mail address
 # for its notices. Try a new setup with letsencrypt-staging first (its
 # certificates are not trusted, its limits are higher), then set
@@ -389,7 +396,9 @@ data_root() {
 make_folders() {
 	local root
 	root=$(data_root)
-	mkdir -p "$root/neopbx" "$root/neopbx/media" "$root/asterisk/etc" "$root/asterisk/spool" "$root/asterisk/lib"
+	# spool/recording is where Asterisk records voicemail; it does not make
+	# the folder itself
+	mkdir -p "$root/neopbx" "$root/neopbx/media" "$root/asterisk/etc" "$root/asterisk/spool" "$root/asterisk/spool/recording" "$root/asterisk/lib"
 	chmod 0700 "$root"
 	chmod 0755 "$root/asterisk"
 	chown "$SERVER_ID:$SERVER_ID" "$root/neopbx"
@@ -398,8 +407,8 @@ make_folders() {
 	chmod 2750 "$root/neopbx/media"
 	chown "$SERVER_ID:$ASTERISK_ID" "$root/asterisk/etc"
 	chmod 2750 "$root/asterisk/etc"
-	chown "$ASTERISK_ID:$ASTERISK_ID" "$root/asterisk/spool" "$root/asterisk/lib"
-	chmod 0750 "$root/asterisk/spool" "$root/asterisk/lib"
+	chown "$ASTERISK_ID:$ASTERISK_ID" "$root/asterisk/spool" "$root/asterisk/spool/recording" "$root/asterisk/lib"
+	chmod 0750 "$root/asterisk/spool" "$root/asterisk/spool/recording" "$root/asterisk/lib"
 }
 
 # copy_files puts compose.yml and this script into the install folder when
@@ -562,6 +571,8 @@ check_ports() {
 		web+=("$(env_get NEOPBX_HTTPS_PORT 443)")
 		[ "$(env_get NEOPBX_HTTP_PORT 80)" = 0 ] || web+=("$(env_get NEOPBX_HTTP_PORT 80)")
 	fi
+	[ "$(env_get NEOPBX_PROVISIONING_PORT 0)" = 0 ] || web+=("$(env_get NEOPBX_PROVISIONING_PORT 0)")
+	[ "$(env_get NEOPBX_PROVISIONING_HTTP_PORT 0)" = 0 ] || web+=("$(env_get NEOPBX_PROVISIONING_HTTP_PORT 0)")
 	sip=$(env_get NEOPBX_SIP_PORT 5060)
 	tls=$(env_get NEOPBX_SIP_TLS_PORT 5061)
 	ari=$(env_get NEOPBX_ASTERISK_ARI_URL http://127.0.0.1:8088)

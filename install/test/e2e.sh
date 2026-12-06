@@ -4,7 +4,7 @@
 # images in IMAGES (tarballs made by docker save), sign in, update, stop the
 # server alone, start, uninstall, install again over the kept data, a backup
 # restored on a fresh install, purge.
-# It takes the host's ports 80, 443, 3376, 5060, 5061, 8088 and 10000-10999: run it on
+# It takes the host's ports 80, 443, 3376, 3377, 5060, 5061, 8088 and 10000-10999: run it on
 # a CI runner or inside a container with its own network (docker-in-docker),
 # never on a machine where other stacks use those ports.
 #

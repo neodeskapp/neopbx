@@ -66,6 +66,7 @@ folder the group Asterisk runs with and the setgid bit, so new files get that gr
 | `logger.conf` | log format and log files: `messages.log`, `security.log` | `logger` | reload |
 | `pjsip.conf` | global PJSIP settings and the includes below | `res_pjsip.so` | reload |
 | `pjsip_transports.conf` | the UDP, TCP, TLS and WebSocket transports, NAT settings, TLS files; with `System.IPv6Address` an IPv6 transport per SIP listener (`transport-udp6`, `-tcp6`, `-tls6`) without the NAT settings | `res_pjsip.so` at start | restart |
+| `pjsip_acl.conf` | the address list of every SIP request: the blocked networks, then the allowed ones and the trunks' addresses ([security.md](security.md)) | `res_pjsip.so` | reload |
 | `pjsip_devices.conf` | one endpoint, aor and auth per device (`dev-<id>`); with IPv6 the endpoints of phones name no transport, so pjproject picks the one of the contact's address family, and send audio on `::` (`rtp_ipv6`) | `res_pjsip.so` | reload |
 | `pjsip_trunks.conf` | endpoint, aor, auth, registration and identify per trunk (`trk-<id>`) | `res_pjsip.so` | reload |
 | `rtp.conf` | RTP port range, ICE, STUN | `res_rtp_asterisk.so` | reload |
@@ -75,10 +76,10 @@ folder the group Asterisk runs with and the setgid bit, so new files get that gr
 | `musiconhold.conf` | music on hold classes | `res_musiconhold.so` | reload |
 | `cdr.conf`, `cel.conf` | Asterisk's own call records, turned off | `cdr`, `cel` | reload |
 | `indications.conf` | call progress tones (dial tone, busy, ringing) of the server's tone zone | `indications` | reload |
-| `manager.conf` | the manager interface (AMI), turned off | Asterisk at start | restart |
+| `manager.conf` | the manager interface (AMI): off, or with `System.AMI` on the HTTP server's address with one user, `neopbx-security`, that reads the security events and sends no command ([security.md](security.md)) | `manager` | reload |
 | `acl.conf`, `ccss.conf`, `chan_websocket.conf`, `features.conf`, `pjproject.conf`, `pjsip_notify.conf`, `res_fax.conf`, `res_stun_monitor.conf`, `stasis.conf`, `udptl.conf`, `websocket_client.conf` | Asterisk's defaults (T.38 on UDP 4000 to 4999), except that `pjproject.conf` logs pjproject's errors as warnings, because any packet from the internet can make its SIP parser fail | their modules | restart |
 
-The last row and `manager.conf` do not depend on the settings. They exist because every module the
+The last row does not depend on the settings. They exist because every module the
 NeoPBX build loads looks for its file, and Asterisk logs a warning or an error, or refuses to load
 the module, when the file is missing. They change only with a new NeoPBX version.
 

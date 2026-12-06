@@ -1,0 +1,70 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"id": "4",
+				"at": "2026-12-05T22:38:43.260Z",
+				"kind": "blocked",
+				"service": "web",
+				"address": "198.51.100.140",
+				"username": "admin",
+				"attempts": 20,
+				"entry_id": "5",
+				"feed_id": null,
+				"detail": "web_sign_in"
+			},
+			{
+				"id": "3",
+				"at": "2026-12-05T22:28:43.260Z",
+				"kind": "spared",
+				"service": "sip",
+				"address": "192.0.2.44",
+				"username": "dev-202",
+				"attempts": 10,
+				"entry_id": null,
+				"feed_id": null,
+				"detail": "sip_password"
+			},
+			{
+				"id": "2",
+				"at": "2026-12-05T21:58:43.260Z",
+				"kind": "blocked",
+				"service": "sip",
+				"address": "2001:db8:bad:1::/64",
+				"username": "1001",
+				"attempts": 5,
+				"entry_id": "4",
+				"feed_id": null,
+				"detail": "sip_unknown_user"
+			},
+			{
+				"id": "1",
+				"at": "2026-12-05T19:08:43.260Z",
+				"kind": "blocked",
+				"service": "sip",
+				"address": "198.51.100.23",
+				"username": "dev-200",
+				"attempts": 10,
+				"entry_id": "3",
+				"feed_id": null,
+				"detail": "sip_password"
+			},
+			{
+				"id": "5",
+				"at": "2026-12-04T21:08:43.260Z",
+				"kind": "expired",
+				"service": "",
+				"address": "198.51.100.77",
+				"username": "",
+				"attempts": 0,
+				"entry_id": null,
+				"feed_id": null,
+				"detail": "block"
+			}
+		],
+		"total": 5,
+		"limit": 50,
+		"offset": 0
+	}
+}

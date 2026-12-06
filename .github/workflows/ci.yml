@@ -180,7 +180,7 @@ jobs:
           NEOPBX_TEST_POSTGRES_DSN: postgres://neopbx:neopbx@127.0.0.1:5432/neopbx_test?sslmode=disable
         run: |
           set -o pipefail
-          go test -race -count=1 -v -run . ./console/store/... ./console/housekeeping/... ./backup/... ./console/ . 2>&1 | tee "$RUNNER_TEMP/store.log"
+          go test -race -count=1 -timeout 15m -v -run . ./console/store/... ./console/housekeeping/... ./backup/... ./console/ . 2>&1 | tee "$RUNNER_TEMP/store.log"
           if grep -q -- "--- SKIP" "$RUNNER_TEMP/store.log"; then
             echo "A PostgreSQL test was skipped although the server runs"
             exit 1

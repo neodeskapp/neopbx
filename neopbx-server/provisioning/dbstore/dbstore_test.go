@@ -1,0 +1,445 @@
+package dbstore
+
+import (
+	"context"
+	"errors"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/housekeeping"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+	"github.com/neodeskapp/neopbx/neopbx-server/presence"
+	prov "github.com/neodeskapp/neopbx/neopbx-server/provisioning"
+)
+
+const testSecret = "test-only-server-secret-of-some-length"
+
+type fixture struct {
+	t     *testing.T
+	ctx   context.Context
+	db    *store.DB
+	calls *calling.Store
+	s     *Store
+	main  int64
+	sales int64
+}
+
+func newFixture(t *testing.T, db *store.DB) *fixture {
+	t.Helper()
+	ctx := context.Background()
+	if _, err := db.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	calls, err := calling.New(db, testSecret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(db, calls, testSecret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &fixture{t: t, ctx: ctx, db: db, calls: calls, s: s}
+	if f.main, err = access.DefaultDepartment(ctx, db); err != nil {
+		t.Fatal(err)
+	}
+	f.tx(func(tx *store.Tx) error {
+		f.sales, err = access.CreateDepartment(ctx, tx, access.Department{Name: "Sales", NumberRangeStart: "300", NumberRangeEnd: "399"})
+		return err
+	})
+	return f
+}
+
+func (f *fixture) tx(fn func(tx *store.Tx) error) {
+	f.t.Helper()
+	if err := f.db.InTx(f.ctx, fn); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
+// device makes an extension with a desk phone device and returns the
+// device's id and its SIP password.
+func (f *fixture) device(number string, dept int64, language string) (string, string) {
+	f.t.Helper()
+	var id int64
+	var password string
+	f.tx(func(tx *store.Tx) error {
+		var account any
+		if language != "" {
+			now := store.TimeValue(time.Now())
+			a, err := tx.Insert(f.ctx, `INSERT INTO accounts (username, language, created_at, updated_at) VALUES (?, ?, ?, ?)`,
+				"user"+number, language, now, now)
+			if err != nil {
+				return err
+			}
+			account = a
+		}
+		ext, err := f.calls.CreateExtension(f.ctx, tx, calling.Extension{Number: number, DepartmentID: dept, Name: "Mia Lorenz " + number, Enabled: true})
+		if err != nil {
+			return err
+		}
+		if account != nil {
+			if _, err := tx.Exec(f.ctx, `UPDATE extensions SET account_id = ? WHERE id = ?`, account, ext); err != nil {
+				return err
+			}
+		}
+		id, password, err = f.calls.CreateDevice(f.ctx, tx, calling.Device{ExtensionID: ext, Name: "Desk", Kind: calling.DeviceDeskPhone, Enabled: true})
+		return err
+	})
+	return strconv.FormatInt(id, 10), password
+}
+
+func (f *fixture) phone(mac, device string) prov.Phone {
+	f.t.Helper()
+	now := time.Now().UTC().Truncate(time.Millisecond)
+	p, err := f.s.CreatePhone(f.ctx, prov.Phone{MAC: mac, Model: "snom-d385", DeviceID: device, AdminPassword: "admin-" + mac,
+		CreatedAt: now, UpdatedAt: now, WindowUntil: now.Add(time.Hour)})
+	if err != nil {
+		f.t.Fatalf("create phone %s: %v", mac, err)
+	}
+	return p
+}
+
+func TestPhonesAreStoredWithTheirDepartmentAndSealedAdminPassword(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		dev, _ := f.device("201", f.main, "")
+		now := time.Now().UTC().Truncate(time.Millisecond)
+		in := prov.Phone{MAC: "000413a1b2c3", Model: "snom-d385", DeviceID: dev, AdminPassword: "phone-admin-password",
+			Keys:     []prov.Key{{Index: 1, Kind: prov.KeyBLF, Value: "202", Label: "Jonas"}},
+			Settings: prov.PhoneSettings{Language: "de", Codecs: []string{"g722"}}, TokenGeneration: 3,
+			WindowUntil: now.Add(time.Hour), WindowAddress: "192.0.2.10", Redirect: prov.RedirectYealinkRPS,
+			CreatedAt: now, UpdatedAt: now}
+		p, err := f.s.CreatePhone(f.ctx, in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := f.s.Phone(f.ctx, p.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.MAC != in.MAC || got.DeviceID != dev || got.DepartmentID != f.main || got.AdminPassword != in.AdminPassword ||
+			got.TokenGeneration != 3 || !got.WindowUntil.Equal(in.WindowUntil) || got.WindowAddress != "192.0.2.10" ||
+			got.Redirect != prov.RedirectYealinkRPS || len(got.Keys) != 1 || got.Keys[0].Value != "202" ||
+			got.Settings.Language != "de" || got.LastFetch != nil || !got.CreatedAt.Equal(now) ||
+			got.DeviceName != "Desk" || got.ExtensionNumber != "201" || got.ExtensionName != "Mia Lorenz 201" {
+			t.Fatalf("phone read back: %+v", got)
+		}
+		var sealed string
+		if err := db.QueryRow(f.ctx, `SELECT admin_password FROM phones WHERE id = ?`, p.ID).Scan(&sealed); err != nil {
+			t.Fatal(err)
+		}
+		if sealed == "" || strings.Contains(sealed, in.AdminPassword) {
+			t.Fatalf("the admin password is not sealed in the table: %q", sealed)
+		}
+		byMAC, err := f.s.PhoneByMAC(f.ctx, in.MAC)
+		if err != nil || byMAC.ID != p.ID {
+			t.Fatalf("by MAC: %v %+v", err, byMAC)
+		}
+		if _, err := f.s.Phone(f.ctx, "999"); !errors.Is(err, prov.ErrNotFound) {
+			t.Fatalf("unknown phone: %v", err)
+		}
+		if _, err := f.s.Phone(f.ctx, "01"); !errors.Is(err, prov.ErrNotFound) {
+			t.Fatalf("an id that is not canonical: %v", err)
+		}
+	})
+}
+
+func TestPhoneMACAndDeviceAreUniqueAndTheDeviceMustExist(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		dev1, _ := f.device("201", f.main, "")
+		dev2, _ := f.device("202", f.main, "")
+		a := f.phone("000413000001", dev1)
+		now := time.Now()
+		if _, err := f.s.CreatePhone(f.ctx, prov.Phone{MAC: "000413000001", Model: "snom-d385", CreatedAt: now, UpdatedAt: now}); !errors.Is(err, prov.ErrMACTaken) {
+			t.Fatalf("same MAC: %v", err)
+		}
+		if _, err := f.s.CreatePhone(f.ctx, prov.Phone{MAC: "000413000002", Model: "snom-d385", DeviceID: dev1, CreatedAt: now, UpdatedAt: now}); !errors.Is(err, prov.ErrDeviceTaken) {
+			t.Fatalf("same device: %v", err)
+		}
+		if _, err := f.s.CreatePhone(f.ctx, prov.Phone{MAC: "000413000002", Model: "snom-d385", DeviceID: "9999", CreatedAt: now, UpdatedAt: now}); !errors.Is(err, prov.ErrNotFound) {
+			t.Fatalf("missing device: %v", err)
+		}
+		b := f.phone("000413000002", dev2)
+		b.DeviceID = dev1
+		if err := f.s.UpdatePhone(f.ctx, b); !errors.Is(err, prov.ErrDeviceTaken) {
+			t.Fatalf("update to a taken device: %v", err)
+		}
+		b.DeviceID, b.MAC = dev2, a.MAC
+		if err := f.s.UpdatePhone(f.ctx, b); !errors.Is(err, prov.ErrMACTaken) {
+			t.Fatalf("update to a taken MAC: %v", err)
+		}
+		b.ID = "999"
+		if err := f.s.UpdatePhone(f.ctx, b); !errors.Is(err, prov.ErrNotFound) {
+			t.Fatalf("update of a missing phone: %v", err)
+		}
+		// A deleted device leaves the phone without a device and department
+		f.tx(func(tx *store.Tx) error {
+			n, _ := strconv.ParseInt(dev1, 10, 64)
+			return f.calls.DeleteDevice(f.ctx, tx, n)
+		})
+		got, err := f.s.Phone(f.ctx, a.ID)
+		if err != nil || got.DeviceID != "" || got.DepartmentID != 0 {
+			t.Fatalf("after the device's delete: %v %+v", err, got)
+		}
+		if err := f.s.DeletePhone(f.ctx, a.ID); err != nil {
+			t.Fatal(err)
+		}
+		if err := f.s.DeletePhone(f.ctx, a.ID); !errors.Is(err, prov.ErrNotFound) {
+			t.Fatalf("second delete: %v", err)
+		}
+	})
+}
+
+func TestPhoneListFiltersByDepartmentVendorAndMAC(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		mainDev, _ := f.device("201", f.main, "")
+		salesDev, _ := f.device("301", f.sales, "")
+		f.phone("000413000001", mainDev)
+		f.phone("000413000002", salesDev)
+		now := time.Now()
+		if _, err := f.s.CreatePhone(f.ctx, prov.Phone{MAC: "805ec0000003", Model: "yealink-t54w", CreatedAt: now, UpdatedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+		macs := func(filter prov.PhoneFilter, limit, offset int) (string, int) {
+			t.Helper()
+			items, total, err := f.s.Phones(f.ctx, filter, limit, offset)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var out []string
+			for _, p := range items {
+				out = append(out, p.MAC[10:])
+			}
+			return strings.Join(out, ","), total
+		}
+		for _, c := range []struct {
+			name   string
+			filter prov.PhoneFilter
+			want   string
+			total  int
+		}{
+			{"system role", prov.PhoneFilter{AllDepartments: true}, "01,02,03", 3},
+			{"every department, no phones without a device", prov.PhoneFilter{}, "01,02", 2},
+			{"sales only", prov.PhoneFilter{Departments: []int64{f.sales}}, "02", 1},
+			{"no department", prov.PhoneFilter{Departments: []int64{}}, "", 0},
+			{"vendor", prov.PhoneFilter{AllDepartments: true, Vendor: "yealink"}, "03", 1},
+			{"model", prov.PhoneFilter{AllDepartments: true, Model: "snom-d385"}, "01,02", 2},
+			{"search", prov.PhoneFilter{AllDepartments: true, Search: "0002"}, "02", 1},
+			{"search with a LIKE character", prov.PhoneFilter{AllDepartments: true, Search: "%"}, "", 0},
+		} {
+			if got, total := macs(c.filter, 50, 0); got != c.want || total != c.total {
+				t.Errorf("%s: %q of %d, want %q of %d", c.name, got, total, c.want, c.total)
+			}
+		}
+		if got, total := macs(prov.PhoneFilter{AllDepartments: true}, 1, 1); got != "02" || total != 3 {
+			t.Errorf("second page: %q of %d", got, total)
+		}
+	})
+}
+
+func TestRecordPhoneFetchKeepsEightAddressesAndChangesNothingElse(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		dev, _ := f.device("201", f.main, "")
+		p := f.phone("000413000001", dev)
+		// An admin rotates the URL while a fetch is answered: the fetch
+		// must not put generation 0 back
+		p.TokenGeneration = 5
+		if err := f.s.UpdatePhone(f.ctx, p); err != nil {
+			t.Fatal(err)
+		}
+		at := time.Date(2026, 12, 5, 10, 0, 0, 123e6, time.UTC)
+		for i := 1; i <= 10; i++ {
+			if err := f.s.RecordPhoneFetch(f.ctx, p.ID, prov.LastFetch{At: at, Address: "192.0.2.1", UserAgent: "ua", Firmware: "10.1"},
+				"192.0.2."+strconv.Itoa(i)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := f.s.RecordPhoneFetch(f.ctx, p.ID, prov.LastFetch{At: at, Address: "192.0.2.10"}, "192.0.2.10"); err != nil {
+			t.Fatal(err)
+		}
+		got, err := f.s.Phone(f.ctx, p.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Join(got.KnownAddresses, ",") != "192.0.2.3,192.0.2.4,192.0.2.5,192.0.2.6,192.0.2.7,192.0.2.8,192.0.2.9,192.0.2.10" {
+			t.Fatalf("known addresses: %v", got.KnownAddresses)
+		}
+		if got.TokenGeneration != 5 || got.LastFetch == nil || !got.LastFetch.At.Equal(at) || got.LastFetch.Address != "192.0.2.10" {
+			t.Fatalf("after the fetches: %+v %+v", got, got.LastFetch)
+		}
+		if err := f.s.RecordPhoneFetch(f.ctx, "999", prov.LastFetch{At: at}, ""); !errors.Is(err, prov.ErrNotFound) {
+			t.Fatalf("unknown phone: %v", err)
+		}
+	})
+}
+
+func TestRecordPhoneFetchesAtOnceLoseNoAddress(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		dev, _ := f.device("201", f.main, "")
+		p := f.phone("000413000001", dev)
+		var wg sync.WaitGroup
+		errs := make(chan error, 6)
+		for i := 1; i <= 6; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				errs <- f.s.RecordPhoneFetch(f.ctx, p.ID, prov.LastFetch{At: time.Now()}, "198.51.100."+strconv.Itoa(i))
+			}()
+		}
+		wg.Wait()
+		close(errs)
+		for err := range errs {
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		got, _ := f.s.Phone(f.ctx, p.ID)
+		if len(got.KnownAddresses) != 6 {
+			t.Fatalf("known addresses after six fetches at once: %v", got.KnownAddresses)
+		}
+	})
+}
+
+func TestDeviceLookupUnsealsThePasswordAndReadsTheExtensionAndKeys(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		target, _ := f.device("202", f.main, "")
+		dev, password := f.device("201", f.main, "de")
+		_ = target
+		n, _ := strconv.ParseInt(dev, 10, 64)
+		var targetExt int64
+		if err := db.QueryRow(f.ctx, `SELECT id FROM extensions WHERE number = '202'`).Scan(&targetExt); err != nil {
+			t.Fatal(err)
+		}
+		f.tx(func(tx *store.Tx) error {
+			keys, err := presence.CheckKeys([]presence.Key{
+				{Kind: presence.KeyBLF, Label: "Jonas", ExtensionID: &targetExt},
+				{Kind: presence.KeySpeedDial, Value: "+493023125001"},
+				{Kind: presence.KeyStatus, Value: "away", Label: "Away"},
+				{Kind: presence.KeyLine, Line: 1},
+			}, func(int64) bool { return true })
+			if err != nil {
+				return err
+			}
+			return presence.SetKeys(f.ctx, tx, n, keys)
+		})
+		d, err := f.s.Device(f.ctx, dev)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if d.Password != password || password == "" || d.Username != "dev-"+dev || d.Extension != "201" ||
+			d.Name != "Mia Lorenz 201" || d.Language != "de" || !d.Enabled || d.DepartmentID != f.main || d.Kind != calling.DeviceDeskPhone {
+			t.Fatalf("device: %+v", d)
+		}
+		want := []prov.Key{
+			{Index: 1, Kind: prov.KeyBLF, Value: "202", Label: "Jonas"},
+			{Index: 2, Kind: prov.KeySpeedDial, Value: "+493023125001"},
+			{Index: 3, Kind: prov.KeyNone},
+			{Index: 4, Kind: prov.KeyLine, Line: 1},
+		}
+		if len(d.Keys) != len(want) {
+			t.Fatalf("keys: %+v", d.Keys)
+		}
+		for i := range want {
+			if d.Keys[i] != want[i] {
+				t.Errorf("key %d: %+v, want %+v", i+1, d.Keys[i], want[i])
+			}
+		}
+		// A disabled extension disables the device for provisioning
+		if _, err := db.Exec(f.ctx, `UPDATE extensions SET enabled = 0 WHERE number = '201'`); err != nil {
+			t.Fatal(err)
+		}
+		if d, _ := f.s.Device(f.ctx, dev); d.Enabled {
+			t.Fatal("a device of a disabled extension is enabled")
+		}
+		if _, err := f.s.Device(f.ctx, "999"); !errors.Is(err, prov.ErrNotFound) {
+			t.Fatalf("unknown device: %v", err)
+		}
+	})
+}
+
+func TestTheFetchLogIsScopedNewestFirstAndKeptThirtyDays(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		mainDev, _ := f.device("201", f.main, "")
+		salesDev, _ := f.device("301", f.sales, "")
+		a := f.phone("000413000001", mainDev)
+		b := f.phone("000413000002", salesDev)
+		now := time.Now().UTC().Truncate(time.Millisecond)
+		add := func(at time.Time, p *prov.Phone, file string) {
+			t.Helper()
+			x := prov.Fetch{At: at, File: file, Status: 200, Result: "served", Reason: prov.ReasonConfig, Secure: true, Certificate: prov.CertVerified}
+			if p != nil {
+				x.PhoneID, x.DepartmentID, x.MAC = p.ID, p.DepartmentID, p.MAC
+			}
+			if err := f.s.RecordFetch(f.ctx, x); err != nil {
+				t.Fatal(err)
+			}
+		}
+		add(now.Add(-40*24*time.Hour), &a, "old")
+		add(now.Add(-2*time.Minute), &a, "a1")
+		add(now.Add(-1*time.Minute), &b, "b1")
+		add(now, nil, "scan")
+		add(now, &prov.Phone{ID: "999"}, "gone")
+		files := func(filter prov.FetchFilter) string {
+			t.Helper()
+			items, total, err := f.s.Fetches(f.ctx, filter, 50, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var out []string
+			for _, x := range items {
+				out = append(out, x.File)
+			}
+			if total != len(items) {
+				t.Fatalf("total %d for %d lines", total, len(items))
+			}
+			return strings.Join(out, ",")
+		}
+		if got := files(prov.FetchFilter{AllDepartments: true}); got != "gone,scan,b1,a1,old" {
+			t.Fatalf("all: %s", got)
+		}
+		if got := files(prov.FetchFilter{Departments: []int64{f.main}}); got != "a1,old" {
+			t.Fatalf("main: %s", got)
+		}
+		if got := files(prov.FetchFilter{Departments: nil}); got != "" {
+			t.Fatalf("no departments: %s", got)
+		}
+		if got := files(prov.FetchFilter{AllDepartments: true, PhoneID: b.ID}); got != "b1" {
+			t.Fatalf("one phone: %s", got)
+		}
+		if got := files(prov.FetchFilter{AllDepartments: true, Since: now.Add(-90 * time.Second)}); got != "gone,scan,b1" {
+			t.Fatalf("since: %s", got)
+		}
+		items, _, _ := f.s.Fetches(f.ctx, prov.FetchFilter{AllDepartments: true, PhoneID: a.ID}, 1, 0)
+		if x := items[0]; !x.Secure || x.Certificate != prov.CertVerified || x.Status != 200 || x.DepartmentID != f.main || !x.At.Equal(now.Add(-2*time.Minute)) {
+			t.Fatalf("a line read back: %+v", x)
+		}
+		house := housekeeping.New(db)
+		house.Add(FetchRule())
+		if _, err := house.RunOnce(f.ctx); err != nil {
+			t.Fatal(err)
+		}
+		if got := files(prov.FetchFilter{AllDepartments: true}); got != "gone,scan,b1,a1" {
+			t.Fatalf("after housekeeping: %s", got)
+		}
+		// A deleted phone's lines stay, without the phone
+		if err := f.s.DeletePhone(f.ctx, a.ID); err != nil {
+			t.Fatal(err)
+		}
+		items, _, _ = f.s.Fetches(f.ctx, prov.FetchFilter{Departments: []int64{f.main}}, 50, 0)
+		if len(items) != 1 || items[0].PhoneID != "" {
+			t.Fatalf("lines of a deleted phone: %+v", items)
+		}
+	})
+}

@@ -124,6 +124,7 @@
     }
   ],
   "client_ca": [],
+  "unconfirmed": ["user_agent_form", "common_files", "notify_events", "device_ca_missing", "redirect_partner"],
   "check_sync": {
     "resync": "",
     "reboot": ""
