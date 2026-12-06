@@ -26,6 +26,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/recording"
 	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
+	"github.com/neodeskapp/neopbx/neopbx-server/widget"
 )
 
 // Deps is what a route group gets in Register: the route table, the
@@ -100,6 +101,9 @@ type Deps struct {
 	Secret string
 	// Recording records calls (package recording). Nil without a store.
 	Recording *recording.Service
+	// Widgets runs the live chat widgets (package widget). Nil without a
+	// store.
+	Widgets *widget.Service
 
 	// Version, Commit and BuildDate describe the running build.
 	Version, Commit, BuildDate string

@@ -480,6 +480,7 @@ func renderDevices(cfg Config) *confWriter {
 		w.set("username", name)
 		w.set("password", d.Password)
 	}
+	renderGuests(w, cfg)
 	return w
 }
 

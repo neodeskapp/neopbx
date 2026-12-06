@@ -1,0 +1,127 @@
+package widget
+
+import (
+	"bytes"
+	"compress/gzip"
+	"encoding/json"
+	"io/fs"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// The size budgets of the widget's scripts, gzipped: what every page of a
+// company's website loads (widget.js), and what a call adds (call.js).
+const (
+	widgetBudgetBytes = 12 << 10
+	callBudgetBytes   = 5 << 10
+)
+
+func gzipped(t *testing.T, b []byte) int {
+	var buf bytes.Buffer
+	zw, _ := gzip.NewWriterLevel(&buf, gzip.BestCompression)
+	_, _ = zw.Write(b)
+	_ = zw.Close()
+	return buf.Len()
+}
+
+func readAsset(t *testing.T, name string) []byte {
+	t.Helper()
+	b, err := fs.ReadFile(Assets, "assets/"+name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+func TestTheWidgetScriptsKeepTheirBudget(t *testing.T) {
+	for name, budget := range map[string]int{"widget.js": widgetBudgetBytes, "call.js": callBudgetBytes} {
+		b := readAsset(t, name)
+		if n := gzipped(t, b); n > budget {
+			t.Errorf("%s is %d bytes gzipped, the budget is %d", name, n, budget)
+		}
+		// No dependencies and nothing that turns text into code or markup.
+		for _, bad := range []string{"import ", "require(", "eval(", "new Function", "document.write", "insertAdjacentHTML", "outerHTML"} {
+			if bytes.Contains(b, []byte(bad)) {
+				t.Errorf("%s uses %q", name, bad)
+			}
+		}
+		if n := bytes.Count(b, []byte(".innerHTML")); n > 1 || (n == 1 && !bytes.Contains(b, []byte("innerHTML = CHAT_ICON"))) {
+			t.Errorf("%s writes markup other than its own icon", name)
+		}
+		if bytes.Contains(b, []byte("document.cookie")) || bytes.Contains(b, []byte("localStorage")) {
+			t.Errorf("%s keeps something beyond the tab", name)
+		}
+	}
+}
+
+func TestTheWidgetTextsAreInEveryLanguage(t *testing.T) {
+	script := string(readAsset(t, "widget.js"))
+	var en map[string]string
+	if err := json.Unmarshal(readAsset(t, "lang/en.json"), &en); err != nil {
+		t.Fatal(err)
+	}
+	// Every key the script asks for is there.
+	used := map[string]bool{}
+	for _, re := range []*regexp.Regexp{regexp.MustCompile(`\bt\('([a-z_]+)'\)`), regexp.MustCompile(`field\([a-z]+, '([a-z_]+)'`),
+		regexp.MustCompile(`done\('([a-z_]+)'\)`), regexp.MustCompile(`'(error_[a-z]+)'`)} {
+		for _, m := range re.FindAllStringSubmatch(script, -1) {
+			used[m[1]] = true
+		}
+	}
+	for _, r := range []string{"good", "bad"} {
+		used["rate_"+r] = true
+	}
+	for _, code := range []string{CodeEndedByVisitor, CodeEndedByAgent, CodeCallStarted} {
+		used[code] = true
+	}
+	for k := range used {
+		if en[k] == "" {
+			t.Errorf("the script asks for %q, which en.json lacks", k)
+		}
+	}
+	for k := range en {
+		if !used[k] {
+			t.Errorf("en.json has %q, which nothing uses", k)
+		}
+	}
+	keys := func(m map[string]string) []string {
+		out := make([]string, 0, len(m))
+		for k := range m {
+			out = append(out, k)
+		}
+		slices.Sort(out)
+		return out
+	}
+	for _, lang := range Languages {
+		var texts map[string]string
+		if err := json.Unmarshal(readAsset(t, "lang/"+lang+".json"), &texts); err != nil {
+			t.Fatalf("%s: %v", lang, err)
+		}
+		if !slices.Equal(keys(texts), keys(en)) {
+			t.Errorf("%s has other keys than en", lang)
+		}
+		for k, v := range texts {
+			if strings.TrimSpace(v) == "" {
+				t.Errorf("%s.%s is empty", lang, k)
+			}
+		}
+		if lang == "de" {
+			for k, v := range texts {
+				if regexp.MustCompile(`\b(Sie|Ihnen|Ihr|Ihre)\b`).MatchString(v) {
+					t.Errorf("de.%s says Sie: %q", k, v)
+				}
+			}
+		}
+	}
+}
+
+func TestTheWidgetKnowsEveryLanguageOfTheConsole(t *testing.T) {
+	script := string(readAsset(t, "widget.js"))
+	for _, lang := range Languages {
+		if !strings.Contains(script, "'"+lang+"'") {
+			t.Errorf("widget.js does not know %s", lang)
+		}
+	}
+}

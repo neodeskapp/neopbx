@@ -1,0 +1,82 @@
+package widget
+
+import (
+	"sync"
+	"time"
+)
+
+// counters are the widget's limits: fixed windows per key ("session|<widget>|<address>")
+// and holds of things that are open at once (polls of an address). They
+// live in memory, per process.
+type counters struct {
+	now func() time.Time
+
+	mu      sync.Mutex
+	windows map[string]*window
+	held    map[string]int
+	swept   time.Time
+}
+
+type window struct {
+	start time.Time
+	size  time.Duration
+	n     int
+}
+
+func newCounters(now func() time.Time) *counters {
+	return &counters{now: now, windows: map[string]*window{}, held: map[string]int{}}
+}
+
+// take counts one under key and reports whether it is within max per
+// window.
+func (c *counters) take(key string, max int, size time.Duration) bool {
+	now := c.now()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.sweep(now)
+	w := c.windows[key]
+	if w == nil || now.Sub(w.start) >= w.size {
+		w = &window{start: now, size: size}
+		c.windows[key] = w
+	}
+	if w.n >= max {
+		return false
+	}
+	w.n++
+	return true
+}
+
+// sweep drops windows that ended, at most once a minute.
+func (c *counters) sweep(now time.Time) {
+	if now.Sub(c.swept) < time.Minute {
+		return
+	}
+	c.swept = now
+	for k, w := range c.windows {
+		if now.Sub(w.start) >= w.size {
+			delete(c.windows, k)
+		}
+	}
+}
+
+// hold counts one more open thing under key, unless max are open.
+func (c *counters) hold(key string, max int) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.held[key] >= max {
+		return false
+	}
+	c.held[key]++
+	return true
+}
+
+// release ends one hold of key.
+func (c *counters) release(key string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.held[key] <= 1 {
+		delete(c.held, key)
+		return
+	}
+	c.held[key]--
+}

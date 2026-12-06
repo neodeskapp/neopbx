@@ -47,6 +47,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/timesync"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
+	"github.com/neodeskapp/neopbx/neopbx-server/widget"
 )
 
 // flagVars are the server's flags and the variables they set. A flag
@@ -373,6 +374,9 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		return exitFailed
 	}
 	points := routepoints.NewRuntime(db, bus, webhookService)
+	// The live chat widgets on websites: visitors' chats and calls
+	// (docs/live-chat.md).
+	widgets := newWidgets(db, calls)
 	// Call flows run in the engine as the destination kind call_flow.
 	flowRuntime, flows, err := newFlowRuntime(db, secret, mediaFolder.Library(), hub)
 	if err != nil {
@@ -381,7 +385,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	}
 	calls.OnChange(flows.Invalidate)
 	addFlowRecordingsJob(registry, cfg.AsteriskSpoolDir)
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, sec, registry, mediaFolder.Library(), queueService, hub, vm, notifier, rec, feats, mediaFolder, faxes, sup, points, flowRuntime, meetingService)
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, sec, registry, mediaFolder.Library(), queueService, hub, vm, notifier, rec, feats, mediaFolder, faxes, sup, points, flowRuntime, meetingService, widgets)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
@@ -405,7 +409,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
 		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Supervisor: sup, Voicemail: vm, Fax: faxes, Certs: certManager, Media: mediaFolder, Push: push, Recording: rec,
-		Security: sec, CallLimits: callLimits, Webhooks: webhookService, RoutePoints: points,
+		Security: sec, CallLimits: callLimits, Webhooks: webhookService, RoutePoints: points, Widgets: widgets,
 		PhoneStore: phones, Meetings: meetingService, Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})
 	if err != nil {
@@ -550,4 +554,10 @@ type logWriter struct{}
 func (logWriter) Write(p []byte) (int, error) {
 	log.Printf("WARN: http: %s", strings.TrimSpace(string(p)))
 	return len(p), nil
+}
+
+// newWidgets makes the live chat widgets' service over the store, with
+// the office hours of core calling.
+func newWidgets(db *store.DB, calls *calling.Store) *widget.Service {
+	return widget.NewService(widget.Options{DB: db, Hours: calls.Schedules().HoursState})
 }

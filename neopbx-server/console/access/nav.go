@@ -121,6 +121,7 @@ var navigation = []navSection{
 		{page: "parking", href: "/parking", icon: "local_parking", permission: "parking.view", panel: "parking"},
 		{page: "conference-rooms", href: "/conference-rooms", icon: "groups", permission: "conference.view", panel: "conferences"},
 		{page: "chat", href: "/chat", icon: "chat", core: true},
+		{page: "live-chat", href: "/live-chat", icon: "forum", permission: "chat.edit", panel: "chat"},
 		{page: "meetings", href: "/meetings", icon: "videocam"},
 		// Everyone has the page: the recordings of their own calls need no
 		// permission; recording.view adds the departments it reaches.
