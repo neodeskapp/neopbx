@@ -139,7 +139,7 @@ func UntrustedProxy(r *http.Request, clientAddress string) bool {
 	if clientAddress != socket {
 		return false
 	}
-	for _, h := range []string{"Forwarded", "X-Forwarded-For", "X-Real-Ip", "X-Forwarded-Proto", "X-Forwarded-Host"} {
+	for _, h := range forwardingHeaders {
 		if r.Header.Get(h) != "" {
 			return true
 		}

@@ -238,3 +238,33 @@ func TestThePhonesListenersTakeNoProxysWordForAddressOrScheme(t *testing.T) {
 		t.Errorf("on the console's listener: %+v", req)
 	}
 }
+
+// The console's pipeline runs behind the phones' listeners, and its
+// address list and rate limits read the client's address from the
+// forwarding headers when NEOPBX_TRUST_PROXY trusts the sender. On these
+// listeners the headers are the sender's claim, so none reaches it: a
+// blocked scanner cannot name another address.
+func TestThePhonesListenersHandNoForwardingHeaderOn(t *testing.T) {
+	var seen http.Header
+	h := PhoneOnly(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seen = r.Header.Clone()
+	}))
+	r := httptest.NewRequest(http.MethodGet, "/provisioning/mac/x.cfg", nil)
+	r.RemoteAddr = "192.0.2.50:5555"
+	for _, name := range []string{"Forwarded", "X-Forwarded-For", "X-Real-Ip", "X-Forwarded-Proto", "X-Forwarded-Host"} {
+		r.Header.Set(name, "198.51.100.7")
+	}
+	r.Header.Set("User-Agent", "Yealink SIP-T54W")
+	h.ServeHTTP(httptest.NewRecorder(), r)
+	if seen == nil {
+		t.Fatal("the phone-facing path did not reach the handler")
+	}
+	for _, name := range []string{"Forwarded", "X-Forwarded-For", "X-Real-Ip", "X-Forwarded-Proto", "X-Forwarded-Host"} {
+		if v := seen.Get(name); v != "" {
+			t.Errorf("%s reached the console's pipeline: %q", name, v)
+		}
+	}
+	if seen.Get("User-Agent") == "" {
+		t.Error("the phone's other headers were dropped too")
+	}
+}

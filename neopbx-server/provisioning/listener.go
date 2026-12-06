@@ -26,9 +26,21 @@ func PhoneOnly(next http.Handler) http.Handler {
 			_, _ = w.Write([]byte(refusal))
 			return
 		}
+		// The console's pipeline behind this (the address list, the rate
+		// limits) reads the client's address from these headers when
+		// NEOPBX_TRUST_PROXY trusts the sender; here they are the sender's
+		// own claim, so a blocked phone or scanner could name another
+		// address.
+		for _, h := range forwardingHeaders {
+			r.Header.Del(h)
+		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), directKey{}, true)))
 	})
 }
+
+// forwardingHeaders are the headers a proxy names the client and the
+// scheme in.
+var forwardingHeaders = []string{"Forwarded", "X-Forwarded-For", "X-Real-Ip", "X-Forwarded-Proto", "X-Forwarded-Host"}
 
 // direct reports whether a request came in on a listener for desk phones.
 func direct(r *http.Request) bool {
