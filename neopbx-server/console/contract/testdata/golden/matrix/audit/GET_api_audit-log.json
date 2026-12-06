@@ -697,6 +697,25 @@
         "via": "system"
        },
        {
+        "action": "devseed.parking_conferences_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "rooms": 3,
+         "shared_phones": 2,
+         "slots": 3
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "park_slot",
+        "via": "local"
+       },
+       {
         "action": "devseed.recordings_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -747,24 +766,6 @@
         "ip": "",
         "target_id": "<id>",
         "target_type": "backup_target",
-        "via": "local"
-       },
-       {
-        "action": "devseed.click_to_call_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "account": "e2e_user",
-         "client": "Firefox (Linux)"
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "click_to_call_pairing",
         "via": "local"
        },
        {
@@ -1845,6 +1846,25 @@
         "via": "system"
        },
        {
+        "action": "devseed.parking_conferences_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "rooms": 3,
+         "shared_phones": 2,
+         "slots": 3
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "park_slot",
+        "via": "local"
+       },
+       {
         "action": "devseed.recordings_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -1895,24 +1915,6 @@
         "ip": "",
         "target_id": "<id>",
         "target_type": "backup_target",
-        "via": "local"
-       },
-       {
-        "action": "devseed.click_to_call_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "account": "e2e_user",
-         "client": "Firefox (Linux)"
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "click_to_call_pairing",
         "via": "local"
        },
        {

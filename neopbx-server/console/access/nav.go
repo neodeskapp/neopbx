@@ -30,6 +30,8 @@ var sections = []section{
 	{"trunks", "trunk.view", "trunk.edit"},
 	{"numbers", "number.view", "number.edit"},
 	{"call_rules", "route.view", "route.edit"},
+	{"parking", "parking.view", "parking.edit"},
+	{"conferences", "conference.view", "conference.edit"},
 	{"live_calls", "call.view", "call.control"},
 	{"recordings", "recording.view", "recording.delete"},
 	{"voicemail", "voicemail.view", "voicemail.edit"},
@@ -101,6 +103,7 @@ var navigation = []navSection{
 		{page: "office-hours", href: "/office-hours", icon: "schedule", group: "routing", permission: "officehours.view", panel: "office_hours"},
 		{page: "phonebook", href: "/phonebook", icon: "contacts", permission: "phonebook.view", panel: "phonebook"},
 		{page: "phones", href: "/phones", icon: "deskphone", group: "devices", permission: "device.view", panel: "phones"},
+		{page: "hot-desking", href: "/hot-desking", icon: "desk", group: "devices", permission: "device.view", panel: "phones"},
 		{page: "prompts", href: "/prompts", icon: "record_voice_over", group: "devices", permission: "prompt.view", panel: "prompts"},
 	}},
 	{"lines", "router", []navPage{
@@ -114,6 +117,8 @@ var navigation = []navSection{
 		{page: "voicemail", href: "/voicemail", icon: "voicemail", core: true, bottom: true},
 		{page: "voicemail-boxes", href: "/voicemail/boxes", icon: "voicemail", group: "records", permission: "voicemail.view", panel: "voicemail"},
 		{page: "live-calls", href: "/calls/live", icon: "phone_in_talk", core: true, permission: "call.view", panel: "live_calls"},
+		{page: "parking", href: "/parking", icon: "local_parking", permission: "parking.view", panel: "parking"},
+		{page: "conference-rooms", href: "/conference-rooms", icon: "groups", permission: "conference.view", panel: "conferences"},
 		{page: "chat", href: "/chat", icon: "chat", core: true},
 		{page: "meetings", href: "/meetings", icon: "videocam"},
 		// Everyone has the page: the recordings of their own calls need no

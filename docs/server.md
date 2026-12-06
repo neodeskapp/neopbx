@@ -65,6 +65,7 @@ migration, a setting or an environment variable.
 | `security`, `asterisk/ami`, `console/routes/security` | Attack protection: the address list in the console's pipeline and Asterisk's SIP ACL, automatic blocks from Asterisk's security events and failed sign-ins, feeds, password rules, limits of outside calls ([security.md](security.md)) |
 | `presence`, `console/routes/presence` | BLF and presence: what each extension is doing, who may see whom, hints and subscribe scopes, pickup rules, device keys, message lamps ([presence.md](presence.md)) |
 | `queues`, `queues/queuestore`, `console/routes/queues` | Call queues: the state machine inside the call engine, the tables and the API ([queues.md](queues.md)) |
+| `parking`, `conferences`, `hotdesk`, `pinhash`, `console/routes/callfeatures` | Call parking, conference rooms and hot desking, and the stored form of PINs people dial ([parking.md](parking.md), [conferences.md](conferences.md), [hot-desking.md](hot-desking.md)) |
 | `voicemail`, `console/routes/voicemail` | Voicemail: boxes, greetings, messages, the engine applications that take a message and run the dial-in menu, PINs, mails, retention and quota ([voicemail.md](voicemail.md)) |
 | `clicktocall`, `console/routes/clicktocall` | The browser extension's pairing, its token made only for calling, and its routes ([apps.md](apps.md)) |
 

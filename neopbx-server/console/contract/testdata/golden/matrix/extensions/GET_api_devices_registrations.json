@@ -270,6 +270,14 @@
        {
         "device_id": "<id>",
         "state": "unknown"
+       },
+       {
+        "device_id": "<id>",
+        "state": "unknown"
+       },
+       {
+        "device_id": "<id>",
+        "state": "unknown"
        }
       ]
      },
@@ -304,6 +312,14 @@
      "data": {
       "asterisk": "off",
       "items": [
+       {
+        "device_id": "<id>",
+        "state": "unknown"
+       },
+       {
+        "device_id": "<id>",
+        "state": "unknown"
+       },
        {
         "device_id": "<id>",
         "state": "unknown"

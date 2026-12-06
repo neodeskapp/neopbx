@@ -13212,6 +13212,1285 @@
       ]
     },
     {
+      "name": "parking",
+      "summary": "Shared parking slots, the calls parked on them, and parking and retrieving calls.",
+      "commands": [
+        {
+          "name": "parking add",
+          "action": "add",
+          "summary": "Add a parking slot.",
+          "usage": "neopbx parking add --number NUMBER --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/park-slots",
+          "args": [],
+          "flags": [
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department's id; the default department when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the slot's internal number",
+              "required": true
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "what people call the slot",
+              "required": true
+            },
+            {
+              "name": "timeout-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how long a call stays parked before it comes back, 10 to 3600",
+              "field": "timeout_seconds"
+            },
+            {
+              "name": "capacity",
+              "in": "body",
+              "type": "int",
+              "help": "how many calls the slot holds at once, 1 to 20"
+            },
+            {
+              "name": "music-class",
+              "in": "body",
+              "type": "string",
+              "help": "the music on hold class parked callers hear; empty for the call handling settings' class",
+              "field": "music_class"
+            },
+            {
+              "name": "return-to",
+              "in": "body",
+              "type": "json",
+              "help": "where a call goes when its time is up, as {\"kind\":\"extension\",\"id\":\"5\"}; null rings the parker",
+              "field": "return_destination"
+            }
+          ],
+          "permission": "parking.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx parking add --number 701 --name \"Front desk\" --timeout-seconds 120"
+          ]
+        },
+        {
+          "name": "parking delete",
+          "action": "delete",
+          "summary": "Delete a parking slot and free its number.",
+          "usage": "neopbx parking delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/park-slots/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the slot's id, from neopbx parking list"
+            }
+          ],
+          "flags": [],
+          "permission": "parking.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx parking delete 2 --yes"
+          ]
+        },
+        {
+          "name": "parking list",
+          "action": "list",
+          "summary": "List the parking slots with the calls parked on them.",
+          "usage": "neopbx parking list [flags]",
+          "method": "GET",
+          "path": "/api/park-slots",
+          "args": [],
+          "flags": [],
+          "permission": "parking.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx parking list"
+          ]
+        },
+        {
+          "name": "parking park",
+          "action": "park",
+          "summary": "Park a call on a slot, or on the first free one.",
+          "description": "Parks the other party of the extension's answered call. Acting for another extension needs call.control in its department.",
+          "usage": "neopbx parking park \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/calls/{id}/park",
+          "args": [
+            {
+              "name": "id",
+              "help": "the call's id, from neopbx calls live"
+            }
+          ],
+          "flags": [
+            {
+              "name": "extension",
+              "in": "body",
+              "type": "string",
+              "help": "the extension that acts; your own when left out",
+              "field": "extension_id"
+            },
+            {
+              "name": "slot",
+              "in": "body",
+              "type": "string",
+              "help": "the slot's id; the first free slot when left out",
+              "field": "slot_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx parking park 3f2a9c1e0b7d4a55",
+            "neopbx parking park 3f2a9c1e0b7d4a55 --slot 2"
+          ]
+        },
+        {
+          "name": "parking retrieve",
+          "action": "retrieve",
+          "summary": "Ring an extension with a call parked on a slot.",
+          "description": "The extension's devices ring with the parked party; the first to answer talks with it.",
+          "usage": "neopbx parking retrieve \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/park-slots/{id}/retrieve",
+          "args": [
+            {
+              "name": "id",
+              "help": "the slot's id, from neopbx parking list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "extension",
+              "in": "body",
+              "type": "string",
+              "help": "the extension that acts; your own when left out",
+              "field": "extension_id"
+            },
+            {
+              "name": "call",
+              "in": "body",
+              "type": "string",
+              "help": "the parked call's id; the one that waited longest when left out",
+              "field": "call_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx parking retrieve 2",
+            "neopbx parking retrieve 2 --extension 7"
+          ]
+        },
+        {
+          "name": "parking settings",
+          "action": "settings",
+          "summary": "Show the parking settings: the dial codes and the server's limit.",
+          "usage": "neopbx parking settings [flags]",
+          "method": "GET",
+          "path": "/api/parking/settings",
+          "args": [],
+          "flags": [],
+          "permission": "parking.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx parking settings"
+          ]
+        },
+        {
+          "name": "parking show",
+          "action": "show",
+          "summary": "Show a parking slot and the calls parked on it.",
+          "usage": "neopbx parking show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/park-slots/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the slot's id, from neopbx parking list"
+            }
+          ],
+          "flags": [],
+          "permission": "parking.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx parking show 2"
+          ]
+        },
+        {
+          "name": "parking update",
+          "action": "update",
+          "summary": "Change a parking slot. Give only what changes.",
+          "usage": "neopbx parking update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/park-slots/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the slot's id, from neopbx parking list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department's id; the default department when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the slot's internal number"
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "what people call the slot"
+            },
+            {
+              "name": "timeout-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how long a call stays parked before it comes back, 10 to 3600",
+              "field": "timeout_seconds"
+            },
+            {
+              "name": "capacity",
+              "in": "body",
+              "type": "int",
+              "help": "how many calls the slot holds at once, 1 to 20"
+            },
+            {
+              "name": "music-class",
+              "in": "body",
+              "type": "string",
+              "help": "the music on hold class parked callers hear; empty for the call handling settings' class",
+              "field": "music_class"
+            },
+            {
+              "name": "return-to",
+              "in": "body",
+              "type": "json",
+              "help": "where a call goes when its time is up, as {\"kind\":\"extension\",\"id\":\"5\"}; null rings the parker",
+              "field": "return_destination"
+            }
+          ],
+          "permission": "parking.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx parking update 2 --capacity 3",
+            "neopbx parking update 2 --return-to null"
+          ]
+        },
+        {
+          "name": "parking update-settings",
+          "action": "update-settings",
+          "summary": "Change the parking settings. Give only what changes.",
+          "usage": "neopbx parking update-settings [flags]",
+          "method": "PATCH",
+          "path": "/api/parking/settings",
+          "args": [],
+          "flags": [
+            {
+              "name": "park-code",
+              "in": "body",
+              "type": "string",
+              "help": "the code that parks; followed by a slot's number it parks there",
+              "field": "park_code"
+            },
+            {
+              "name": "retrieve-code",
+              "in": "body",
+              "type": "string",
+              "help": "the code that retrieves; followed by a slot's number it takes the call from there",
+              "field": "retrieve_code"
+            },
+            {
+              "name": "max-parked-calls",
+              "in": "body",
+              "type": "int",
+              "help": "how many calls may be parked on the server at once; 0 for no limit",
+              "field": "max_parked_calls"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx parking update-settings --max-parked-calls 20"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "conferences",
+      "summary": "Audio conference rooms, who is in them, and the moderator's actions.",
+      "commands": [
+        {
+          "name": "conferences add",
+          "action": "add",
+          "summary": "Add a conference room.",
+          "usage": "neopbx conferences add --number NUMBER --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/conference-rooms",
+          "args": [],
+          "flags": [
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department's id; the default department when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the room's internal number",
+              "required": true
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "what people call the room",
+              "required": true
+            },
+            {
+              "name": "participant-pin",
+              "in": "body",
+              "type": "string",
+              "help": "the PIN callers dial, 4 to 12 digits; empty removes it",
+              "field": "participant_pin",
+              "secret": true
+            },
+            {
+              "name": "moderator-pin",
+              "in": "body",
+              "type": "string",
+              "help": "the PIN that makes a caller a moderator; empty removes it",
+              "field": "moderator_pin",
+              "secret": true
+            },
+            {
+              "name": "max-participants",
+              "in": "body",
+              "type": "int",
+              "help": "how many people the room holds, 2 to 200",
+              "field": "max_participants"
+            },
+            {
+              "name": "wait-for-moderator",
+              "in": "body",
+              "type": "bool",
+              "help": "participants hear music until a moderator is in the room",
+              "field": "wait_for_moderator"
+            },
+            {
+              "name": "end-with-moderator",
+              "in": "body",
+              "type": "bool",
+              "help": "the conference ends when the last moderator leaves",
+              "field": "end_with_moderator"
+            },
+            {
+              "name": "mute-on-join",
+              "in": "body",
+              "type": "bool",
+              "help": "participants join muted",
+              "field": "mute_on_join"
+            },
+            {
+              "name": "announce",
+              "in": "body",
+              "type": "string",
+              "help": "what the room plays when someone joins or leaves",
+              "enum": [
+                "tones",
+                "names",
+                "none"
+              ]
+            },
+            {
+              "name": "music-when-alone",
+              "in": "body",
+              "type": "bool",
+              "help": "a person alone in the room hears music on hold",
+              "field": "music_when_alone"
+            },
+            {
+              "name": "dtmf-passthrough",
+              "in": "body",
+              "type": "bool",
+              "help": "keys pass on to the others instead of controlling the conference",
+              "field": "dtmf_passthrough"
+            },
+            {
+              "name": "opens-at",
+              "in": "body",
+              "type": "string",
+              "help": "when the room starts to take callers, RFC 3339; empty for always",
+              "field": "opens_at"
+            },
+            {
+              "name": "closes-at",
+              "in": "body",
+              "type": "string",
+              "help": "when the room stops taking callers, RFC 3339; empty for never",
+              "field": "closes_at"
+            },
+            {
+              "name": "moderators",
+              "in": "body",
+              "type": "list",
+              "help": "extension ids that are moderators without a PIN",
+              "field": "moderator_extension_ids"
+            }
+          ],
+          "permission": "conference.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx conferences add --number 800 --name \"Weekly call\" --participant-pin-stdin \u003c pin.txt"
+          ]
+        },
+        {
+          "name": "conferences delete",
+          "action": "delete",
+          "summary": "Delete a conference room and free its number.",
+          "usage": "neopbx conferences delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/conference-rooms/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the room's id, from neopbx conferences list"
+            }
+          ],
+          "flags": [],
+          "permission": "conference.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx conferences delete 1 --yes"
+          ]
+        },
+        {
+          "name": "conferences end",
+          "action": "end",
+          "summary": "End a conference for everyone in the room.",
+          "usage": "neopbx conferences end \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/conference-rooms/{id}/end",
+          "args": [
+            {
+              "name": "id",
+              "help": "the room's id, from neopbx conferences list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx conferences end 1 --yes"
+          ]
+        },
+        {
+          "name": "conferences invite",
+          "action": "invite",
+          "summary": "Call an extension into a room.",
+          "usage": "neopbx conferences invite \u003cid\u003e --extension EXTENSION [flags]",
+          "method": "POST",
+          "path": "/api/conference-rooms/{id}/participants",
+          "args": [
+            {
+              "name": "id",
+              "help": "the room's id, from neopbx conferences list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "extension",
+              "in": "body",
+              "type": "string",
+              "help": "the extension to call",
+              "required": true,
+              "field": "extension_id"
+            },
+            {
+              "name": "role",
+              "in": "body",
+              "type": "string",
+              "help": "participant or moderator",
+              "enum": [
+                "participant",
+                "moderator"
+              ]
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx conferences invite 1 --extension 7"
+          ]
+        },
+        {
+          "name": "conferences list",
+          "action": "list",
+          "summary": "List the conference rooms with how many people are in each.",
+          "usage": "neopbx conferences list [flags]",
+          "method": "GET",
+          "path": "/api/conference-rooms",
+          "args": [],
+          "flags": [],
+          "permission": "conference.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx conferences list"
+          ]
+        },
+        {
+          "name": "conferences lock",
+          "action": "lock",
+          "summary": "Lock a room so nobody new gets in, or unlock it.",
+          "usage": "neopbx conferences lock \u003cid\u003e --locked [flags]",
+          "method": "POST",
+          "path": "/api/conference-rooms/{id}/lock",
+          "args": [
+            {
+              "name": "id",
+              "help": "the room's id, from neopbx conferences list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "locked",
+              "in": "body",
+              "type": "bool",
+              "help": "true locks, false unlocks",
+              "required": true
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx conferences lock 1 --locked",
+            "neopbx conferences lock 1 --locked=false"
+          ]
+        },
+        {
+          "name": "conferences mute",
+          "action": "mute",
+          "summary": "Mute or unmute one person in a room.",
+          "usage": "neopbx conferences mute \u003cid\u003e \u003ccall_id\u003e --muted [flags]",
+          "method": "PATCH",
+          "path": "/api/conference-rooms/{id}/participants/{call_id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the room's id, from neopbx conferences list"
+            },
+            {
+              "name": "call_id",
+              "help": "the person's call id, from neopbx conferences participants"
+            }
+          ],
+          "flags": [
+            {
+              "name": "muted",
+              "in": "body",
+              "type": "bool",
+              "help": "true mutes, false unmutes",
+              "required": true
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx conferences mute 1 3f2a9c1e0b7d4a55 --muted"
+          ]
+        },
+        {
+          "name": "conferences mute-all",
+          "action": "mute-all",
+          "summary": "Mute or unmute every participant of a room.",
+          "usage": "neopbx conferences mute-all \u003cid\u003e --muted [flags]",
+          "method": "POST",
+          "path": "/api/conference-rooms/{id}/mute",
+          "args": [
+            {
+              "name": "id",
+              "help": "the room's id, from neopbx conferences list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "muted",
+              "in": "body",
+              "type": "bool",
+              "help": "true mutes, false unmutes",
+              "required": true
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx conferences mute-all 1 --muted"
+          ]
+        },
+        {
+          "name": "conferences participants",
+          "action": "participants",
+          "summary": "Show who is in a room now and who speaks.",
+          "usage": "neopbx conferences participants \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/conference-rooms/{id}/participants",
+          "args": [
+            {
+              "name": "id",
+              "help": "the room's id, from neopbx conferences list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx conferences participants 1"
+          ]
+        },
+        {
+          "name": "conferences remove",
+          "action": "remove",
+          "summary": "Remove a person from a room.",
+          "usage": "neopbx conferences remove \u003cid\u003e \u003ccall_id\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/conference-rooms/{id}/participants/{call_id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the room's id, from neopbx conferences list"
+            },
+            {
+              "name": "call_id",
+              "help": "the person's call id, from neopbx conferences participants"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx conferences remove 1 3f2a9c1e0b7d4a55 --yes"
+          ]
+        },
+        {
+          "name": "conferences show",
+          "action": "show",
+          "summary": "Show a conference room.",
+          "usage": "neopbx conferences show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/conference-rooms/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the room's id, from neopbx conferences list"
+            }
+          ],
+          "flags": [],
+          "permission": "conference.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx conferences show 1"
+          ]
+        },
+        {
+          "name": "conferences update",
+          "action": "update",
+          "summary": "Change a conference room. Give only what changes.",
+          "usage": "neopbx conferences update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/conference-rooms/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the room's id, from neopbx conferences list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department's id; the default department when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the room's internal number"
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "what people call the room"
+            },
+            {
+              "name": "participant-pin",
+              "in": "body",
+              "type": "string",
+              "help": "the PIN callers dial, 4 to 12 digits; empty removes it",
+              "field": "participant_pin",
+              "secret": true
+            },
+            {
+              "name": "moderator-pin",
+              "in": "body",
+              "type": "string",
+              "help": "the PIN that makes a caller a moderator; empty removes it",
+              "field": "moderator_pin",
+              "secret": true
+            },
+            {
+              "name": "max-participants",
+              "in": "body",
+              "type": "int",
+              "help": "how many people the room holds, 2 to 200",
+              "field": "max_participants"
+            },
+            {
+              "name": "wait-for-moderator",
+              "in": "body",
+              "type": "bool",
+              "help": "participants hear music until a moderator is in the room",
+              "field": "wait_for_moderator"
+            },
+            {
+              "name": "end-with-moderator",
+              "in": "body",
+              "type": "bool",
+              "help": "the conference ends when the last moderator leaves",
+              "field": "end_with_moderator"
+            },
+            {
+              "name": "mute-on-join",
+              "in": "body",
+              "type": "bool",
+              "help": "participants join muted",
+              "field": "mute_on_join"
+            },
+            {
+              "name": "announce",
+              "in": "body",
+              "type": "string",
+              "help": "what the room plays when someone joins or leaves",
+              "enum": [
+                "tones",
+                "names",
+                "none"
+              ]
+            },
+            {
+              "name": "music-when-alone",
+              "in": "body",
+              "type": "bool",
+              "help": "a person alone in the room hears music on hold",
+              "field": "music_when_alone"
+            },
+            {
+              "name": "dtmf-passthrough",
+              "in": "body",
+              "type": "bool",
+              "help": "keys pass on to the others instead of controlling the conference",
+              "field": "dtmf_passthrough"
+            },
+            {
+              "name": "opens-at",
+              "in": "body",
+              "type": "string",
+              "help": "when the room starts to take callers, RFC 3339; empty for always",
+              "field": "opens_at"
+            },
+            {
+              "name": "closes-at",
+              "in": "body",
+              "type": "string",
+              "help": "when the room stops taking callers, RFC 3339; empty for never",
+              "field": "closes_at"
+            },
+            {
+              "name": "moderators",
+              "in": "body",
+              "type": "list",
+              "help": "extension ids that are moderators without a PIN",
+              "field": "moderator_extension_ids"
+            }
+          ],
+          "permission": "conference.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx conferences update 1 --mute-on-join",
+            "neopbx conferences update 1 --participant-pin \"\""
+          ]
+        }
+      ]
+    },
+    {
+      "name": "hot-desking",
+      "summary": "Shared desk phones people log in at with a dial code and their PIN.",
+      "commands": [
+        {
+          "name": "hot-desking list",
+          "action": "list",
+          "summary": "List the shared desk phones and who is logged in.",
+          "usage": "neopbx hot-desking list [flags]",
+          "method": "GET",
+          "path": "/api/hotdesk/devices",
+          "args": [],
+          "flags": [],
+          "permission": "device.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx hot-desking list"
+          ]
+        },
+        {
+          "name": "hot-desking login",
+          "action": "login",
+          "summary": "Log an extension in at a shared desk phone.",
+          "usage": "neopbx hot-desking login \u003cdevice_id\u003e --extension EXTENSION [flags]",
+          "method": "POST",
+          "path": "/api/hotdesk/devices/{device_id}/login",
+          "args": [
+            {
+              "name": "device_id",
+              "help": "the device's id, from neopbx devices list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "extension",
+              "in": "body",
+              "type": "string",
+              "help": "the extension's id",
+              "required": true,
+              "field": "extension_id"
+            }
+          ],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx hot-desking login 12 --extension 7"
+          ]
+        },
+        {
+          "name": "hot-desking logout",
+          "action": "logout",
+          "summary": "Log a shared desk phone out.",
+          "usage": "neopbx hot-desking logout \u003cdevice_id\u003e [flags]",
+          "method": "POST",
+          "path": "/api/hotdesk/devices/{device_id}/logout",
+          "args": [
+            {
+              "name": "device_id",
+              "help": "the device's id, from neopbx devices list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx hot-desking logout 12"
+          ]
+        },
+        {
+          "name": "hot-desking set-user",
+          "action": "set-user",
+          "summary": "Allow an extension to log in at shared phones, or set its PIN.",
+          "usage": "neopbx hot-desking set-user \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/extensions/{id}/hotdesk",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "allowed",
+              "in": "body",
+              "type": "bool",
+              "help": "the extension may log in at shared desk phones"
+            },
+            {
+              "name": "pin",
+              "in": "body",
+              "type": "string",
+              "help": "the PIN, 4 to 12 digits; empty removes it",
+              "secret": true
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx hot-desking set-user 7 --allowed",
+            "neopbx hot-desking set-user 7 --pin-stdin \u003c pin.txt"
+          ]
+        },
+        {
+          "name": "hot-desking settings",
+          "action": "settings",
+          "summary": "Show the hot desking dial code.",
+          "usage": "neopbx hot-desking settings [flags]",
+          "method": "GET",
+          "path": "/api/hotdesk/settings",
+          "args": [],
+          "flags": [],
+          "permission": "device.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx hot-desking settings"
+          ]
+        },
+        {
+          "name": "hot-desking share",
+          "action": "share",
+          "summary": "Make a desk phone a shared desk phone, or change its logout time.",
+          "usage": "neopbx hot-desking share \u003cdevice_id\u003e [flags]",
+          "method": "PUT",
+          "path": "/api/hotdesk/devices/{device_id}",
+          "args": [
+            {
+              "name": "device_id",
+              "help": "the device's id, from neopbx devices list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "logout-time",
+              "in": "body",
+              "type": "string",
+              "help": "HH:MM: the phone logs out every day then; empty for none",
+              "field": "logout_time"
+            }
+          ],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx hot-desking share 12 --logout-time 18:00"
+          ]
+        },
+        {
+          "name": "hot-desking show",
+          "action": "show",
+          "summary": "Show a shared desk phone.",
+          "usage": "neopbx hot-desking show \u003cdevice_id\u003e [flags]",
+          "method": "GET",
+          "path": "/api/hotdesk/devices/{device_id}",
+          "args": [
+            {
+              "name": "device_id",
+              "help": "the device's id, from neopbx devices list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx hot-desking show 12"
+          ]
+        },
+        {
+          "name": "hot-desking unshare",
+          "action": "unshare",
+          "summary": "Stop sharing a desk phone; whoever is logged in is logged out.",
+          "usage": "neopbx hot-desking unshare \u003cdevice_id\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/hotdesk/devices/{device_id}",
+          "args": [
+            {
+              "name": "device_id",
+              "help": "the device's id, from neopbx devices list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx hot-desking unshare 12 --yes"
+          ]
+        },
+        {
+          "name": "hot-desking update-settings",
+          "action": "update-settings",
+          "summary": "Change the hot desking dial code.",
+          "usage": "neopbx hot-desking update-settings --dial-code DIAL_CODE [flags]",
+          "method": "PATCH",
+          "path": "/api/hotdesk/settings",
+          "args": [],
+          "flags": [
+            {
+              "name": "dial-code",
+              "in": "body",
+              "type": "string",
+              "help": "followed by an extension's number it logs in, alone it logs out; empty turns it off",
+              "required": true,
+              "field": "dial_code"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx hot-desking update-settings --dial-code \"*77*\""
+          ]
+        },
+        {
+          "name": "hot-desking user",
+          "action": "user",
+          "summary": "Show whether an extension may log in at shared phones and has a PIN.",
+          "usage": "neopbx hot-desking user \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/extensions/{id}/hotdesk",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx hot-desking user 7"
+          ]
+        }
+      ]
+    },
+    {
       "name": "phonebook",
       "summary": "The personal and the company phonebooks: people and companies outside the phone system.",
       "commands": [
@@ -15588,8 +16867,8 @@
     }
   ],
   "counts": {
-    "commands": 344,
+    "commands": 375,
     "excluded": 61,
-    "groups": 43
+    "groups": 46
   }
 }

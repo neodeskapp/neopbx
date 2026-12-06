@@ -37,56 +37,7 @@
   },
   {
    "roles": [
-    "user"
-   ],
-   "status": 200,
-   "headers": {
-    "cache-control": "no-store",
-    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-    "content-type": "application/json; charset=utf-8",
-    "cross-origin-opener-policy": "same-origin",
-    "cross-origin-resource-policy": "same-origin",
-    "etag": "<present>",
-    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
-    "ratelimit-limit": "1000000",
-    "ratelimit-policy": "1000000;w=60",
-    "ratelimit-remaining": "<n>",
-    "ratelimit-reset": "<n>",
-    "referrer-policy": "strict-origin-when-cross-origin",
-    "x-content-type-options": "nosniff",
-    "x-frame-options": "DENY"
-   },
-   "body": {
-    "kind": "json",
-    "json": {
-     "data": {
-      "items": [
-       {
-        "created_at": "<time>",
-        "expires_at": "<time>",
-        "full": false,
-        "id": "<id>",
-        "last_used_at": "<time>",
-        "last_used_ip": "198.51.100.20",
-        "name": "Click to call: Firefox (Linux)",
-        "permissions": [],
-        "purpose": "click_to_call",
-        "read_only": false,
-        "revoked_at": null,
-        "user_id": "<id>",
-        "username": "e2e_user"
-       }
-      ],
-      "limit": 50,
-      "offset": 0,
-      "total": 1
-     },
-     "success": true
-    }
-   }
-  },
-  {
-   "roles": [
+    "user",
     "receptionist",
     "group_admin",
     "manager",
