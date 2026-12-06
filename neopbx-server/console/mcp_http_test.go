@@ -81,6 +81,32 @@ func TestMCPOverHTTP(t *testing.T) {
 			t.Fatalf("a tool past the token's permissions: %s", denied.raw)
 		}
 
+		// A read-only token reaches the endpoint and its reading tools; a tool
+		// that writes is still refused, because each tool's request passes the
+		// token's checks again.
+		roTok := owner.do("POST", "/api/tokens", map[string]any{"name": "reader", "permissions": []string{"extension.view", "extension.edit"},
+			"read_only": true}).want(t, 201, "token").data()["token"].(string)
+		reader := s.client("192.0.2.71")
+		reader.bearer = roTok
+		roTools := toolNames(t, mcpCall(reader, "", modern("tools/list", nil), nil).want(t, 200, "list"))
+		if !roTools["extensions_list"] {
+			t.Fatalf("tools of a read-only token: %v", roTools)
+		}
+		roCall := mcpCall(reader, "", modern("tools/call", map[string]any{"name": "extensions_list", "arguments": map[string]any{}}), nil).want(t, 200, "read")
+		if res := roCall.body["result"].(map[string]any); res["isError"] != false {
+			t.Fatalf("a reading tool: %s", roCall.raw)
+		}
+		write := mcpCall(reader, "?writes=1", modern("tools/call", map[string]any{"name": "extensions_create",
+			"arguments": map[string]any{"number": "290", "name": "Agent test"}}), nil).want(t, 200, "write")
+		res = write.body["result"].(map[string]any)
+		text = res["content"].([]any)[0].(map[string]any)["text"].(string)
+		if res["isError"] != true || !strings.Contains(text, "HTTP 403") {
+			t.Fatalf("a writing tool with a read-only token: %s", write.raw)
+		}
+		if a := reader.do("POST", "/api/webhooks", map[string]any{"name": "x"}); a.status != 403 || a.code() != "token_read_only" {
+			t.Errorf("another write with a read-only token: %d %s", a.status, a.raw)
+		}
+
 		plain := map[string]any{"jsonrpc": "2.0", "id": 9, "method": "tools/list"}
 		if a := mcpCall(agent, "", plain, map[string]string{"MCP-Protocol-Version": "2024-01-01"}); a.status != 400 {
 			t.Errorf("an unknown version header: %d %s", a.status, a.raw)
@@ -101,38 +127,6 @@ func TestMCPOverHTTP(t *testing.T) {
 		names := toolNames(t, later)
 		if names["webhooks_delete"] || !names["webhooks_update"] {
 			t.Errorf("a legacy client over HTTP gets tools that ask first: %v", names)
-		}
-	})
-}
-
-// A read-only token reaches the endpoint and its reading tools; a tool
-// that writes is still refused, because each tool's request passes the
-// token's checks again.
-func TestMCPOverHTTPWithAReadOnlyToken(t *testing.T) {
-	eachDB(t, func(t *testing.T, db *store.DB) {
-		s := newServer(t, db, nil)
-		owner := s.setup()
-		tok := owner.do("POST", "/api/tokens", map[string]any{"name": "reader", "permissions": []string{"extension.view", "extension.edit"},
-			"read_only": true}).want(t, 201, "token").data()["token"].(string)
-		agent := s.client("192.0.2.71")
-		agent.bearer = tok
-		tools := toolNames(t, mcpCall(agent, "", modern("tools/list", nil), nil).want(t, 200, "list"))
-		if !tools["extensions_list"] {
-			t.Fatalf("tools of a read-only token: %v", tools)
-		}
-		call := mcpCall(agent, "", modern("tools/call", map[string]any{"name": "extensions_list", "arguments": map[string]any{}}), nil).want(t, 200, "read")
-		if res := call.body["result"].(map[string]any); res["isError"] != false {
-			t.Fatalf("a reading tool: %s", call.raw)
-		}
-		write := mcpCall(agent, "?writes=1", modern("tools/call", map[string]any{"name": "extensions_create",
-			"arguments": map[string]any{"number": "290", "name": "Agent test"}}), nil).want(t, 200, "write")
-		res := write.body["result"].(map[string]any)
-		text := res["content"].([]any)[0].(map[string]any)["text"].(string)
-		if res["isError"] != true || !strings.Contains(text, "HTTP 403") {
-			t.Fatalf("a writing tool with a read-only token: %s", write.raw)
-		}
-		if a := agent.do("POST", "/api/webhooks", map[string]any{"name": "x"}); a.status != 403 || a.code() != "token_read_only" {
-			t.Errorf("another write with a read-only token: %d %s", a.status, a.raw)
 		}
 	})
 }
