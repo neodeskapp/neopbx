@@ -114,6 +114,9 @@ type sessionOut struct {
 	Party        sessionParty `json:"party"`
 	DepartmentID string       `json:"department_id"`
 	StartedAt    httpx.Time   `json:"started_at"`
+	// Own is true for a session the person started: only those can be
+	// switched or ended.
+	Own bool `json:"own"`
 }
 
 func (h *handlers) party(ctx context.Context, id string) sessionParty {
@@ -127,9 +130,9 @@ func (h *handlers) party(ctx context.Context, id string) sessionParty {
 	return p
 }
 
-// mayManage reports whether the person may change or end a session: their
-// own, or call.listen in the department of the call listened to.
-func mayManage(r *http.Request, s monitor.Session, own string) bool {
+// maySee reports whether the person sees a session: their own, or
+// call.listen in the department of the call listened to.
+func maySee(r *http.Request, s monitor.Session, own string) bool {
 	if own != "" && s.SupervisorExtensionID == own {
 		return true
 	}
@@ -137,11 +140,19 @@ func mayManage(r *http.Request, s monitor.Session, own string) bool {
 	return ok && authn.Grants(r).HasIn("call.listen", dept)
 }
 
-// visibleSessions lists the sessions the person may see.
-func (h *handlers) visibleSessions(r *http.Request) ([]monitor.Session, error) {
+// mayManage reports whether the person may change or end a session: only
+// the supervisor who started it. Another supervisor who sees it may not
+// switch it to barge, which would make them audible to the caller (#564).
+func mayManage(_ *http.Request, s monitor.Session, own string) bool {
+	return own != "" && s.SupervisorExtensionID == own
+}
+
+// visibleSessions lists the sessions the person may see, and their own
+// extension ("" for none).
+func (h *handlers) visibleSessions(r *http.Request) ([]monitor.Session, string, error) {
 	list, err := h.s.Monitor.Sessions(r.Context())
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	own := ""
 	if x, found, err := h.own(r); err == nil && found {
@@ -149,22 +160,23 @@ func (h *handlers) visibleSessions(r *http.Request) ([]monitor.Session, error) {
 	}
 	var out []monitor.Session
 	for _, s := range list {
-		if mayManage(r, s, own) {
+		if maySee(r, s, own) {
 			out = append(out, s)
 		}
 	}
-	return out, nil
+	return out, own, nil
 }
 
-func (h *handlers) sessionOut(ctx context.Context, s monitor.Session) sessionOut {
+func (h *handlers) sessionOut(r *http.Request, s monitor.Session, own string) sessionOut {
+	ctx := r.Context()
 	return sessionOut{CallID: s.CallID, Mode: string(s.Mode), Supervisor: h.party(ctx, s.SupervisorExtensionID),
 		TargetCallID: s.TargetCallID, Party: h.party(ctx, s.TargetExtensionID), DepartmentID: s.DepartmentID,
-		StartedAt: httpx.TimeOf(s.StartedAt)}
+		StartedAt: httpx.TimeOf(s.StartedAt), Own: mayManage(r, s, own)}
 }
 
 func (h *handlers) sessions(w http.ResponseWriter, r *http.Request) {
 	out := kit.Page[sessionOut]{Items: []sessionOut{}}
-	list, err := h.visibleSessions(r)
+	list, own, err := h.visibleSessions(r)
 	if errors.Is(err, monitor.ErrNotRunning) || errors.Is(err, engine.ErrStopped) {
 		kit.OK(w, r, out)
 		return
@@ -174,30 +186,36 @@ func (h *handlers) sessions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, s := range list {
-		out.Items = append(out.Items, h.sessionOut(r.Context(), s))
+		out.Items = append(out.Items, h.sessionOut(r, s, own))
 	}
 	out.Total, out.Limit = len(out.Items), len(out.Items)
 	kit.OK(w, r, out)
 }
 
-// session finds a session the person may change.
-func (h *handlers) session(w http.ResponseWriter, r *http.Request) (monitor.Session, bool) {
-	list, err := h.visibleSessions(r)
+// session finds a session the person may change: one they see answers
+// 403 monitor_not_own unless they started it.
+func (h *handlers) session(w http.ResponseWriter, r *http.Request) (monitor.Session, string, bool) {
+	list, own, err := h.visibleSessions(r)
 	if errors.Is(err, monitor.ErrNotRunning) || errors.Is(err, engine.ErrStopped) {
 		off(w, r)
-		return monitor.Session{}, false
+		return monitor.Session{}, "", false
 	}
 	if err != nil {
 		routeutil.Internal(w, r, "sessions", err)
-		return monitor.Session{}, false
+		return monitor.Session{}, "", false
 	}
 	for _, s := range list {
-		if s.CallID == r.PathValue("id") {
-			return s, true
+		if s.CallID != r.PathValue("id") {
+			continue
 		}
+		if !mayManage(r, s, own) {
+			routeutil.Fail(w, r, http.StatusForbidden, "api_errors.monitor_not_own", "monitor_not_own")
+			return s, own, false
+		}
+		return s, own, true
 	}
 	callNotFound(w, r)
-	return monitor.Session{}, false
+	return monitor.Session{}, "", false
 }
 
 type modeIn struct {
@@ -214,7 +232,7 @@ func (h *handlers) setSessionMode(w http.ResponseWriter, r *http.Request) {
 		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.monitor_mode_invalid", "monitor_mode_invalid")
 		return
 	}
-	s, ok := h.session(w, r)
+	s, own, ok := h.session(w, r)
 	if !ok {
 		return
 	}
@@ -231,11 +249,11 @@ func (h *handlers) setSessionMode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.Mode = mode
-	kit.OK(w, r, h.sessionOut(r.Context(), s))
+	kit.OK(w, r, h.sessionOut(r, s, own))
 }
 
 func (h *handlers) endSession(w http.ResponseWriter, r *http.Request) {
-	s, ok := h.session(w, r)
+	s, _, ok := h.session(w, r)
 	if !ok {
 		return
 	}

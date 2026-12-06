@@ -419,6 +419,7 @@
     "monitor_no_device": "Internnummeret ditt har ingen tilkoblet enhet som kan ringe.",
     "monitor_no_extension": "Kontoen din har ikke noe internnummer å lytte med.",
     "monitor_not_allowed": "Du har ikke lov til å lytte på denne samtalen.",
+    "monitor_not_own": "Bare veilederen som startet denne medlyttingen, kan bytte eller avslutte den.",
     "music_class_full": "En klasse har høyst 50 filer.",
     "music_class_in_use": "Noe spiller fortsatt denne klassen: standarden, en avdeling eller en kø. Velg en annen klasse der først.",
     "music_class_invalid": "En klasse for ventemusikk har 1 til 40 små bokstaver, sifre, bindestreker eller understreker.",

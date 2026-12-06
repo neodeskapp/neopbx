@@ -419,6 +419,7 @@
     "monitor_no_device": "Ekstensi Anda tidak punya perangkat daring yang bisa berdering.",
     "monitor_no_extension": "Akun Anda tidak punya ekstensi untuk mendengarkan.",
     "monitor_not_allowed": "Anda tidak diizinkan mendengarkan panggilan ini.",
+    "monitor_not_own": "Hanya supervisor yang memulai penyadapan ini yang dapat mengubah atau mengakhirinya.",
     "music_class_full": "Satu kelas berisi paling banyak 50 file.",
     "music_class_in_use": "Kelas ini masih diputar: sebagai bawaan, oleh departemen, atau antrean. Pilih kelas lain di sana dulu.",
     "music_class_invalid": "Kelas musik tunggu berisi 1 sampai 40 huruf kecil, angka, tanda hubung, atau garis bawah.",

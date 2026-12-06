@@ -419,6 +419,7 @@
     "monitor_no_device": "Din anknytning har ingen ansluten enhet som kan ringa.",
     "monitor_no_extension": "Ditt konto har ingen anknytning att medlyssna med.",
     "monitor_not_allowed": "Du får inte medlyssna på det här samtalet.",
+    "monitor_not_own": "Bara den handledare som startade medlyssningen kan byta eller avsluta den.",
     "music_class_full": "En klass har högst 50 filer.",
     "music_class_in_use": "Något spelar fortfarande den här klassen: standarden, en avdelning eller en kö. Välj en annan klass där först.",
     "music_class_invalid": "En klass för väntmusik har 1 till 40 gemener, siffror, bindestreck eller understreck.",

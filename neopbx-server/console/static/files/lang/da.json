@@ -419,6 +419,7 @@
     "monitor_no_device": "Dit lokalnummer har ingen tilsluttet enhed, der kan ringe.",
     "monitor_no_extension": "Din konto har intet lokalnummer, så du kan ikke lytte med.",
     "monitor_not_allowed": "Du må ikke lytte med på dette opkald.",
+    "monitor_not_own": "Kun den supervisor, der startede denne medlytning, kan skifte eller afslutte den.",
     "music_class_full": "En klasse har højst 50 filer.",
     "music_class_in_use": "Noget spiller stadig denne klasse: standarden, en afdeling eller en kø. Vælg først en anden klasse der.",
     "music_class_invalid": "En klasse for ventemusik har 1 til 40 små bogstaver, cifre, bindestreger eller understregninger.",

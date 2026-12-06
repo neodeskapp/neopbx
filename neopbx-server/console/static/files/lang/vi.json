@@ -419,6 +419,7 @@
     "monitor_no_device": "Máy nhánh của bạn không có thiết bị trực tuyến nào có thể đổ chuông.",
     "monitor_no_extension": "Tài khoản của bạn không có máy nhánh để nghe.",
     "monitor_not_allowed": "Bạn không được phép nghe cuộc gọi này.",
+    "monitor_not_own": "Chỉ người giám sát đã bắt đầu phiên nghe này mới có thể chuyển hoặc kết thúc nó.",
     "music_class_full": "Một lớp chứa tối đa 50 tệp.",
     "music_class_in_use": "Lớp này vẫn đang được dùng: làm mặc định, bởi phòng ban hoặc hàng đợi. Hãy chọn lớp khác ở đó trước.",
     "music_class_invalid": "Lớp nhạc chờ gồm 1 đến 40 chữ thường, chữ số, gạch nối hoặc gạch dưới.",

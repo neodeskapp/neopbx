@@ -419,6 +419,7 @@
     "monitor_no_device": "내 내선에 울릴 수 있는 온라인 기기가 없습니다.",
     "monitor_no_extension": "계정에 청취에 쓸 내선이 없습니다.",
     "monitor_not_allowed": "이 통화를 청취할 권한이 없습니다.",
+    "monitor_not_own": "이 모니터링은 시작한 슈퍼바이저만 전환하거나 끝낼 수 있습니다.",
     "music_class_full": "클래스에는 파일을 최대 50개까지 넣을 수 있습니다.",
     "music_class_in_use": "이 클래스를 아직 쓰는 곳이 있습니다(기본값, 부서, 대기열). 먼저 그곳에서 다른 클래스를 고르세요.",
     "music_class_invalid": "보류 음악 클래스는 소문자, 숫자, 하이픈, 밑줄로 된 1~40자입니다.",

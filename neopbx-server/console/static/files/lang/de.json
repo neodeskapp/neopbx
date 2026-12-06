@@ -419,6 +419,7 @@
     "monitor_no_device": "Deine Nebenstelle hat kein verbundenes Gerät, das klingeln kann.",
     "monitor_no_extension": "Dein Konto hat keine Nebenstelle, deshalb kannst du nicht mithören.",
     "monitor_not_allowed": "Du darfst bei diesem Anruf nicht mithören.",
+    "monitor_not_own": "Nur wer dieses Mithören gestartet hat, kann es umschalten oder beenden.",
     "music_class_full": "Eine Klasse hat höchstens 50 Dateien.",
     "music_class_in_use": "Diese Klasse wird noch gespielt: als Standard, von einer Abteilung oder einer Warteschlange. Wähl dort zuerst eine andere Klasse.",
     "music_class_invalid": "Eine Wartemusikklasse hat 1 bis 40 Kleinbuchstaben, Ziffern, Bindestriche oder Unterstriche.",

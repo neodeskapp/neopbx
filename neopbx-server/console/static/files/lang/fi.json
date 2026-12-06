@@ -419,6 +419,7 @@
     "monitor_no_device": "Alanumerollasi ei ole verkossa laitetta, joka voisi soida.",
     "monitor_no_extension": "Tililläsi ei ole alanumeroa, jolla kuunnella.",
     "monitor_not_allowed": "Sinulla ei ole oikeutta kuunnella tätä puhelua.",
+    "monitor_not_own": "Vain kuuntelun aloittanut esihenkilö voi vaihtaa tai lopettaa sen.",
     "music_class_full": "Luokassa on enintään 50 tiedostoa.",
     "music_class_in_use": "Jokin soittaa vielä tätä luokkaa: oletus, osasto tai jono. Valitse siellä ensin toinen luokka.",
     "music_class_invalid": "Pitomusiikin luokassa on 1–40 pientä kirjainta, numeroa, yhdysmerkkiä tai alaviivaa.",

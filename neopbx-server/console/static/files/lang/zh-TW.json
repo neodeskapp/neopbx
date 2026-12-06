@@ -419,6 +419,7 @@
     "monitor_no_device": "你的分機沒有可響鈴的線上裝置。",
     "monitor_no_extension": "你的帳號沒有可用來監聽的分機。",
     "monitor_not_allowed": "你無權監聽此通話。",
+    "monitor_not_own": "只有開始這次監聽的主管可以切換或結束它。",
     "music_class_full": "一個類別最多 50 個檔案。",
     "music_class_in_use": "仍有地方播放此類別：預設、部門或佇列。請先在那裡選擇其他類別。",
     "music_class_invalid": "保留音樂類別為 1 到 40 個小寫字母、數字、連字號或底線。",

@@ -419,6 +419,7 @@
     "monitor_no_device": "Je toestel heeft geen verbonden apparaat dat kan overgaan.",
     "monitor_no_extension": "Je account heeft geen toestel om mee te luisteren.",
     "monitor_not_allowed": "Je mag niet meeluisteren met dit gesprek.",
+    "monitor_not_own": "Alleen de supervisor die dit meeluisteren startte, kan het omschakelen of beëindigen.",
     "music_class_full": "Een klasse bevat maximaal 50 bestanden.",
     "music_class_in_use": "Er speelt nog iets deze klasse af: de standaard, een afdeling of een wachtrij. Kies daar eerst een andere klasse.",
     "music_class_invalid": "Een wachtmuziekklasse heeft 1 tot 40 kleine letters, cijfers, streepjes of underscores.",

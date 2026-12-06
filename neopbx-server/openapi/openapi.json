@@ -406,7 +406,7 @@
           "supervision"
         ],
         "summary": "Change a listen-in session's mode",
-        "description": "The person's own session, or one with call.listen in the department of the call listened to.",
+        "description": "Only the supervisor who started the session may change it. Another person who sees it (call.listen in the department of the call listened to) gets 403 with the code monitor_not_own.",
         "security": [
           {
             "session": []
@@ -501,7 +501,7 @@
           "supervision"
         ],
         "summary": "End a listen-in session",
-        "description": "Hangs up the supervisor's call; the call listened to goes on.",
+        "description": "Hangs up the supervisor's call; the call listened to goes on. Only the supervisor who started the session may end it; another person who sees it gets 403 with the code monitor_not_own.",
         "security": [
           {
             "session": []
@@ -36859,7 +36859,8 @@
           "target_call_id",
           "party",
           "department_id",
-          "started_at"
+          "started_at",
+          "own"
         ],
         "additionalProperties": false,
         "properties": {
@@ -36894,6 +36895,10 @@
             "type": "string",
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "own": {
+            "type": "boolean",
+            "description": "True for a session the person started: only those can be switched or ended."
           }
         },
         "description": "A supervisor listening to a call."

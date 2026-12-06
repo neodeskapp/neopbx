@@ -419,6 +419,7 @@
     "monitor_no_device": "O seu ramal não tem nenhum dispositivo ligado que possa tocar.",
     "monitor_no_extension": "A sua conta não tem ramal para ouvir.",
     "monitor_not_allowed": "Não pode ouvir esta chamada.",
+    "monitor_not_own": "Só o supervisor que iniciou esta escuta pode alterá-la ou encerrá-la.",
     "music_class_full": "Uma classe tem no máximo 50 ficheiros.",
     "music_class_in_use": "Algo ainda toca esta classe: a predefinida, um departamento ou uma fila. Escolha primeiro outra classe lá.",
     "music_class_invalid": "Uma classe de música de espera tem de 1 a 40 letras minúsculas, algarismos, hífenes ou sublinhados.",

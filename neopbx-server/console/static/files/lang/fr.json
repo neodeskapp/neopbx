@@ -419,6 +419,7 @@
     "monitor_no_device": "Votre poste n'a aucun appareil connecté qui puisse sonner.",
     "monitor_no_extension": "Votre compte n'a pas de poste pour écouter.",
     "monitor_not_allowed": "Vous n'êtes pas autorisé à écouter cet appel.",
+    "monitor_not_own": "Seul le superviseur qui a lancé cette écoute peut la changer ou y mettre fin.",
     "music_class_full": "Une classe contient 50 fichiers au plus.",
     "music_class_in_use": "Quelque chose joue encore cette classe : la classe par défaut, un service ou une file d'attente. Choisissez d'abord une autre classe là-bas.",
     "music_class_invalid": "Une classe de musique d'attente compte 1 à 40 lettres minuscules, chiffres, tirets ou tirets bas.",

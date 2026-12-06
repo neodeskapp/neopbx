@@ -419,6 +419,7 @@
     "monitor_no_device": "Your extension has no device online that can ring.",
     "monitor_no_extension": "Your account has no extension to listen in with.",
     "monitor_not_allowed": "You may not listen in on this call.",
+    "monitor_not_own": "Only the supervisor who started this listen-in can switch or end it.",
     "music_class_full": "A class holds at most 50 files.",
     "music_class_in_use": "Something still plays this class: the default, a department or a queue. Choose another class there first.",
     "music_class_invalid": "A music on hold class has 1 to 40 lowercase letters, digits, dashes or underscores.",

@@ -419,6 +419,7 @@
     "monitor_no_device": "A melléked nem rendelkezik csengethető, online eszközzel.",
     "monitor_no_extension": "A fiókodhoz nem tartozik mellék, amellyel belehallgathatnál.",
     "monitor_not_allowed": "Ezt a hívást nem hallgathatod bele.",
+    "monitor_not_own": "Ezt a belehallgatást csak az a felügyelő válthatja át vagy fejezheti be, aki elindította.",
     "music_class_full": "Egy osztályban legfeljebb 50 fájl lehet.",
     "music_class_in_use": "Ezt az osztályt még használja valami: az alapértelmezés, egy osztály vagy egy várólista. Előbb válassz ott másik osztályt.",
     "music_class_invalid": "A várakozási zene osztálya 1–40 kisbetűből, számjegyből, kötőjelből vagy aláhúzásból áll.",

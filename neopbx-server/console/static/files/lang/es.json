@@ -419,6 +419,7 @@
     "monitor_no_device": "Tu extensión no tiene ningún dispositivo conectado que pueda sonar.",
     "monitor_no_extension": "Tu cuenta no tiene extensión con la que escuchar.",
     "monitor_not_allowed": "No tienes permiso para escuchar esta llamada.",
+    "monitor_not_own": "Solo el supervisor que inició esta escucha puede cambiarla o terminarla.",
     "music_class_full": "Una clase tiene como mucho 50 archivos.",
     "music_class_in_use": "Algo sigue usando esta clase: la predeterminada, un departamento o una cola. Elige antes otra clase allí.",
     "music_class_invalid": "Una clase de música en espera tiene de 1 a 40 letras minúsculas, cifras, guiones o guiones bajos.",

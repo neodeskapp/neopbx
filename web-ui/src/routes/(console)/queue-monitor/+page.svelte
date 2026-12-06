@@ -5,7 +5,8 @@
   supervisor logs agents in and out and starts or ends their break; with
   the right to listen in, Listen, Whisper and Barge in ring the person's
   own phone, which then joins the agent's call. The sessions that run are
-  listed with their mode, which changes in place, and Stop. queue.edit
+  listed with their mode; one's own sessions change their mode in place
+  and have Stop, others' only show it (#564). queue.edit
   names the queue's supervisors. The page follows the console's events and
   loads every three seconds.
 -->
@@ -284,18 +285,18 @@
 {#snippet partyCell(s: MonitorSession)}{s.party.name}<span class="cell-sub"
 		>{t('queue_monitor.since', { duration: formatDuration(waitedSeconds(s.started_at, now)) })}</span
 	>{/snippet}
-{#snippet modeCell(s: MonitorSession)}<SegmentedFilter
-		label={t('queue_monitor.mode_for', { name: s.party.name })}
-		options={modeOptions}
-		value={s.mode}
-		onchange={(m) => void setMode(s, m as Mode)}
-	/>{/snippet}
-{#snippet stopCell(s: MonitorSession)}<Button
-		size="sm"
-		variant="danger-quiet"
-		icon="call_end"
-		onclick={() => void stop(s)}>{t('queue_monitor.stop_menu')}</Button
-	>{/snippet}
+{#snippet modeCell(s: MonitorSession)}{#if s.own}<SegmentedFilter
+			label={t('queue_monitor.mode_for', { name: s.party.name })}
+			options={modeOptions}
+			value={s.mode}
+			onchange={(m) => void setMode(s, m as Mode)}
+		/>{:else}{t(MODE_KEY[s.mode])}{/if}{/snippet}
+{#snippet stopCell(s: MonitorSession)}{#if s.own}<Button
+			size="sm"
+			variant="danger-quiet"
+			icon="call_end"
+			onclick={() => void stop(s)}>{t('queue_monitor.stop_menu')}</Button
+		>{/if}{/snippet}
 
 <div class="page page-wide queue-monitor-page">
 	<div class="page-head">

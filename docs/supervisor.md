@@ -48,6 +48,10 @@ of its own:
 - **The session ends** when the supervisor hangs up, when the call listened to ends or the agent
   leaves it (Asterisk destroys the snoop channel with the channel it snoops on), or with
   `DELETE /api/monitor/sessions/{id}`.
+- **Only the supervisor who started a session switches or ends it.** `GET /api/monitor/sessions`
+  lists one's own sessions and those of others in the departments where one has call.listen,
+  with `own` set on one's own; `PATCH` and `DELETE` on another's session answer 403
+  `monitor_not_own`, so nobody can switch a colleague's session to barge and make them audible.
 - **Journal.** The supervisor's call has a segment `listen`, `whisper` or `barge` with the target
   `{kind: "call", id}` and the party's extension id as its detail; a mode change closes it with
   `mode_changed` and opens the next. The snoop channel is a leg with the role `snoop`.

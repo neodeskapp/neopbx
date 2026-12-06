@@ -419,6 +419,7 @@
     "monitor_no_device": "Dahilinizin çalabilecek çevrimiçi bir cihazı yok.",
     "monitor_no_extension": "Hesabınızın dinlemek için bir dahilisi yok.",
     "monitor_not_allowed": "Bu görüşmeyi dinleme izniniz yok.",
+    "monitor_not_own": "Bu dinlemeyi yalnızca başlatan süpervizör değiştirebilir veya sonlandırabilir.",
     "music_class_full": "Bir sınıfta en fazla 50 dosya olur.",
     "music_class_in_use": "Bu sınıfı hâlâ bir şey çalıyor: varsayılan, bir departman ya da bir kuyruk. Önce orada başka bir sınıf seç.",
     "music_class_invalid": "Bekleme müziği sınıfı 1 ile 40 arasında küçük harf, rakam, tire veya alt çizgiden oluşur.",

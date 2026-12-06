@@ -419,6 +419,7 @@
     "monitor_no_device": "Tvoje linka nemá žádné připojené zařízení, které by mohlo zazvonit.",
     "monitor_no_extension": "Tvůj účet nemá linku, takže nemůžeš poslouchat.",
     "monitor_not_allowed": "K poslechu tohoto hovoru nemáš oprávnění.",
+    "monitor_not_own": "Tento odposlech může přepnout nebo ukončit jen supervizor, který ho spustil.",
     "music_class_full": "Třída má nejvýše 50 souborů.",
     "music_class_in_use": "Tuto třídu ještě něco hraje: výchozí nastavení, oddělení nebo fronta. Nejdřív tam vyber jinou třídu.",
     "music_class_invalid": "Třída hudby při čekání má 1 až 40 malých písmen, číslic, pomlček nebo podtržítek.",

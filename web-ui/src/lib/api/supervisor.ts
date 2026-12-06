@@ -31,7 +31,9 @@ export const MonitorSession = v.object({
 	target_call_id: v.string(),
 	party: MonitorParty,
 	department_id: v.string(),
-	started_at: v.string()
+	started_at: v.string(),
+	/** True for a session the person started: only those can be switched or ended */
+	own: v.boolean()
 });
 export type MonitorSession = v.InferOutput<typeof MonitorSession>;
 export const MonitorSessionPage = pageOf(MonitorSession);
