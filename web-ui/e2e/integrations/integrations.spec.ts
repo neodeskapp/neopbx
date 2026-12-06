@@ -8,6 +8,7 @@
  *
  *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test integrations
  */
+import type { Locator, Page } from '@playwright/test';
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { bodyOf, confirm, dialog, nextRequest, open, rowMenu, stepUp } from '../people/actions.ts';
 import { e2ePassword } from '../roles.ts';
@@ -17,6 +18,14 @@ test.describe.configure({ mode: 'serial' });
 
 /** The step-up the first change asks for is no failure */
 test.use({ allowProblems: /http 403: (POST|PATCH|DELETE) .*\/api\/webhooks|status of 403/ });
+
+/** Waits for the step-up dialog or for done, and confirms the password when asked: an earlier
+ * spec's step-up of the same account may still hold */
+async function stepUpIfAsked(page: Page, done: Locator) {
+	const asked = dialog(page, 'Confirm it is you');
+	await expect(asked.or(done).first()).toBeVisible();
+	if (await asked.isVisible()) await stepUp(page, e2ePassword());
+}
 
 test.describe('Webhooks', () => {
 	test('lists the seeded webhooks with their state; axe finds nothing', async ({ page }) => {
@@ -69,14 +78,14 @@ test.describe('Webhooks', () => {
 		await expectNoAxeViolations(page);
 		const sent = nextRequest(page, 'POST', /^\/api\/webhooks$/);
 		await s.getByRole('button', { name: 'Add', exact: true }).click();
-		await stepUp(page, e2ePassword());
+		const secret = dialog(page, /Signing secret/);
+		await stepUpIfAsked(page, secret);
 		const body = bodyOf(await sent);
 		expect(body).toMatchObject({
 			name: 'Status board',
 			url: 'http://10.20.0.40:8080/hook',
 			allowed_networks: ['10.20.0.0/16']
 		});
-		const secret = dialog(page, /Signing secret/);
 		await expect(secret.getByText('Copy the secret now. It is not shown again.')).toBeVisible();
 		await expect(secret.getByText(/^whsec_/)).toBeVisible();
 		await secret.getByRole('button', { name: 'Close' }).last().click();
@@ -95,6 +104,7 @@ test.describe('Webhooks', () => {
 		await open(page, '/integrations', 'Integrations');
 		await rowMenu(page, 'Actions for Status board', 'Delete…');
 		await confirm(page, 'Delete webhook', 'Delete');
+		await stepUpIfAsked(page, page.getByText('Status board was deleted.').first());
 		await expect(page.getByText('Status board was deleted.').first()).toBeVisible();
 		await expect(page.getByRole('row', { name: /Status board/ })).toHaveCount(0);
 	});
