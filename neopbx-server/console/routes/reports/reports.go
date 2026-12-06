@@ -220,18 +220,19 @@ func paramFail(w http.ResponseWriter, r *http.Request, err error) {
 }
 
 type runAnswer struct {
-	Report   string        `json:"report"`
-	Name     string        `json:"name"`
-	From     string        `json:"from"`
-	To       string        `json:"to"`
-	TimeZone string        `json:"time_zone"`
-	Note     string        `json:"note"`
-	Columns  []column      `json:"columns"`
-	Items    []reports.Row `json:"items"`
-	Totals   reports.Row   `json:"totals"`
-	Total    int           `json:"total"`
-	Limit    int           `json:"limit"`
-	Offset   int           `json:"offset"`
+	Report   string            `json:"report"`
+	Name     string            `json:"name"`
+	From     string            `json:"from"`
+	To       string            `json:"to"`
+	TimeZone string            `json:"time_zone"`
+	Note     string            `json:"note"`
+	Columns  []column          `json:"columns"`
+	Items    []reports.Row     `json:"items"`
+	Totals   reports.Row       `json:"totals"`
+	Words    map[string]string `json:"words"`
+	Total    int               `json:"total"`
+	Limit    int               `json:"limit"`
+	Offset   int               `json:"offset"`
 }
 
 func (h *handlers) run(w http.ResponseWriter, r *http.Request) {
@@ -255,10 +256,34 @@ func (h *handlers) run(w http.ResponseWriter, r *http.Request) {
 	if out.Items == nil {
 		out.Items = []reports.Row{}
 	}
+	out.Words = words(x, def, res)
 	if def.ID == "call_minutes_by_destination" {
 		out.Note = x.T("server.reports.no_prices", nil)
 	}
 	kit.OK(w, r, out)
+}
+
+// words names the values of the word columns of a page in the request
+// language, so the console needs no texts of its own for them.
+func words(x reports.Texts, def *reports.Definition, res *reports.Result) map[string]string {
+	out := map[string]string{}
+	add := func(r reports.Row) {
+		for _, c := range def.Visible() {
+			if c.Type != reports.TypeWord {
+				continue
+			}
+			if w, ok := r[c.Key].(string); ok && w != "" {
+				out[w] = x.Word(w)
+			}
+		}
+	}
+	for _, r := range res.Rows {
+		add(r)
+	}
+	if res.Totals != nil {
+		add(res.Totals)
+	}
+	return out
 }
 
 // export answers a report as a CSV or PDF file, with at most

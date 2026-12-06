@@ -32471,7 +32471,8 @@
           "time_zone",
           "note",
           "columns",
-          "totals"
+          "totals",
+          "words"
         ],
         "properties": {
           "items": {
@@ -32512,6 +32513,13 @@
                 "type": "null"
               }
             ]
+          },
+          "words": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The words of the word columns on this page in the request language, by value."
           }
         },
         "unevaluatedProperties": false,
