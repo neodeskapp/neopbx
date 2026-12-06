@@ -745,7 +745,7 @@
           "parking"
         ],
         "summary": "Change the parking settings",
-        "description": "Only the members sent change.",
+        "description": "Only the members sent change. A browser session needs a step-up; an API token with the permission does not.",
         "x-permission": "server.config",
         "security": [
           {
@@ -2569,7 +2569,7 @@
           "hotdesk"
         ],
         "summary": "Change the hot desking settings",
-        "description": "The dial code.",
+        "description": "The dial code. A browser session needs a step-up; an API token with the permission does not.",
         "x-permission": "server.config",
         "security": [
           {

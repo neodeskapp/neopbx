@@ -13,8 +13,22 @@ import (
 // extension 290, Mira (300) logged in at the first. The stack runs
 // without Asterisk, so parking, retrieving and the moderator's actions
 // answer asterisk_off. Every case leaves the server as the seed left it.
+// A browser session needs a step-up to change the parking and hot desking
+// settings, an API token with server.config none: the roles' sessions
+// show the refusals (all but the owner, who may still hold a step-up of
+// an earlier group), and the owner writes with a token it makes and
+// revokes, so no step-up reaches the groups after these.
 func init() {
 	owner := contract.Role("owner")
+	notOwner := contract.Roles("signed-out", "user", "receptionist", "group_admin", "manager", "system_admin")
+	bearer := map[string]string{"Authorization": "Bearer {secret:features_token}"}
+	token := contract.Case{
+		Name: "settings-token", Method: "POST", Path: "/api/tokens", Roles: contract.Roles("owner"),
+		Body:          map[string]any{"name": "Call features script", "permissions": []string{"server.config"}},
+		Capture:       map[string]string{"features_token_id": "data.item.id"},
+		CaptureSecret: map[string]string{"features_token": "data.token"},
+	}
+	revoke := contract.Case{Name: "settings-token-revoke", Method: "DELETE", Path: "/api/tokens/{features_token_id}", Roles: contract.Roles("owner")}
 	ext := func(name, number string) contract.Case {
 		return contract.Case{
 			Name: "seed-" + name, Path: "/api/extensions", Query: url.Values{"q": {number}}, As: owner,
@@ -47,13 +61,20 @@ func init() {
 		contract.Case{Name: "delete-left", Method: "DELETE", Path: "/api/park-slots/{made}", As: owner},
 		contract.Case{Name: "settings", Path: "/api/parking/settings"},
 		contract.Case{
-			Name: "settings-set", Method: "PATCH", Path: "/api/parking/settings",
+			Name: "settings-without-step-up", Method: "PATCH", Path: "/api/parking/settings", Roles: notOwner,
 			Body: map[string]any{"park_code": "*00*", "retrieve_code": "*10*", "max_parked_calls": 0},
+		},
+		token,
+		contract.Case{
+			Name: "settings-set", Method: "PATCH", Path: "/api/parking/settings", Roles: contract.Roles("owner"),
+			Body:    map[string]any{"park_code": "*00*", "retrieve_code": "*10*", "max_parked_calls": 0},
+			Headers: bearer, NoCookies: true,
 		},
 		contract.Case{
 			Name: "settings-clash", Method: "PATCH", Path: "/api/parking/settings", Roles: contract.Roles("owner"),
-			Body: map[string]any{"park_code": "*1"},
+			Body: map[string]any{"park_code": "*1"}, Headers: bearer, NoCookies: true,
 		},
+		revoke,
 		contract.Case{Name: "park", Method: "POST", Path: "/api/calls/c1/park", Body: map[string]any{"slot_id": "{slot}"}},
 		contract.Case{Name: "retrieve", Method: "POST", Path: "/api/park-slots/{slot}/retrieve", Body: map[string]any{}},
 	)
@@ -108,7 +129,16 @@ func init() {
 		},
 		contract.Case{Name: "login-restore", Method: "POST", Path: "/api/hotdesk/devices/{desk}/login", As: owner, Body: map[string]any{"extension_id": "{ext300}"}},
 		contract.Case{Name: "settings", Path: "/api/hotdesk/settings"},
-		contract.Case{Name: "settings-set", Method: "PATCH", Path: "/api/hotdesk/settings", Body: map[string]any{"dial_code": "*77*"}},
+		contract.Case{
+			Name: "settings-without-step-up", Method: "PATCH", Path: "/api/hotdesk/settings", Roles: notOwner,
+			Body: map[string]any{"dial_code": "*77*"},
+		},
+		token,
+		contract.Case{
+			Name: "settings-set", Method: "PATCH", Path: "/api/hotdesk/settings", Roles: contract.Roles("owner"),
+			Body: map[string]any{"dial_code": "*77*"}, Headers: bearer, NoCookies: true,
+		},
+		revoke,
 		contract.Case{Name: "user", Path: "/api/extensions/{ext300}/hotdesk"},
 		contract.Case{Name: "user-allow", Method: "PATCH", Path: "/api/extensions/{ext300}/hotdesk", Body: map[string]any{"allowed": true}},
 		contract.Case{

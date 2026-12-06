@@ -21,7 +21,7 @@ func (h *handlers) registerHotDesk() {
 	d.Router.Post("/api/hotdesk/devices/{device_id}/login", h.loginDesk, d.RequirePermission("device.edit"))
 	d.Router.Post("/api/hotdesk/devices/{device_id}/logout", h.logoutDesk, d.RequirePermission("device.edit"))
 	d.Router.Get("/api/hotdesk/settings", h.getDeskSettings, d.RequirePermission("device.view"))
-	d.Router.Patch("/api/hotdesk/settings", h.setDeskSettings, d.RequirePermission("server.config"))
+	d.Router.Patch("/api/hotdesk/settings", h.setDeskSettings, d.RequirePermission("server.config"), h.a.StepUpForSessions)
 	// A person reads and changes their own PIN without a permission.
 	d.Router.Get("/api/extensions/{id}/hotdesk", h.getDeskUser, d.RequireAuth)
 	d.Router.Patch("/api/extensions/{id}/hotdesk", h.setDeskUser, d.RequireAuth)

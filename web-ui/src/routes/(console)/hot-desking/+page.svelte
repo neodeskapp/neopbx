@@ -26,6 +26,7 @@
 	import NoAccess from '#lib/shell/NoAccess.svelte';
 	import { poll } from '#lib/state/live.ts';
 	import { reloadOnPush } from '#lib/callfeatures/live.ts';
+	import StepUpHost from '#lib/people/StepUpHost.svelte';
 	import { can, canWrite } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import CountLine from '#lib/ui/CountLine.svelte';
@@ -303,6 +304,7 @@
 			}}
 		/>
 	{/if}
+	<StepUpHost />
 {/if}
 
 <style>

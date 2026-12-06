@@ -82,7 +82,7 @@ changes is the mapping from device to extension:
 | `GET /api/hotdesk/devices`, `GET /api/hotdesk/devices/{device_id}` | device.view |
 | `PUT`, `DELETE /api/hotdesk/devices/{device_id}`, `POST .../login`, `POST .../logout` | device.edit |
 | `GET /api/hotdesk/settings` | device.view |
-| `PATCH /api/hotdesk/settings` | server.config |
+| `PATCH /api/hotdesk/settings` | server.config; a change from a browser session needs a step-up, an API token does not |
 | `GET`, `PATCH /api/extensions/{id}/hotdesk` | your own extension (its PIN); others' and `allowed` need extension.view, extension.edit |
 
 Every change writes an audit entry: `hotdesk.device_added`, `hotdesk.device_updated`,

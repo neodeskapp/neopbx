@@ -1,11 +1,13 @@
 <!--
-  The hot desking dial code (server.config). One field.
+  The hot desking dial code (server.config). One field. A browser session
+  proves the password first (withStepUp, StepUpHost on the page).
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { updateDeskSettings } from '#lib/api/hotdesk.ts';
 	import { codeValid } from '#lib/callfeatures/pins.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { StepUpCancelled, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -22,7 +24,13 @@
 			dial_code: codeValid(v.dial_code.trim()) ? undefined : t('api_errors.dial_code_invalid')
 		}),
 		submit: async (v) => {
-			const saved = await updateDeskSettings(v.dial_code.trim());
+			let saved;
+			try {
+				saved = await withStepUp(() => updateDeskSettings(v.dial_code.trim()));
+			} catch (err) {
+				if (err instanceof StepUpCancelled) return;
+				throw err;
+			}
 			onsaved(saved.dial_code);
 			onclose();
 		}

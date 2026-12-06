@@ -91,12 +91,40 @@ func TestTheParkingSettingsRefuseCodesThatHideEachOther(t *testing.T) {
 		if got["park_code"] != "*00*" || got["retrieve_code"] != "*10*" {
 			t.Fatalf("defaults %v", got)
 		}
+		owner.stepUp(ownerPassword)
 		if a := owner.do("PATCH", "/api/parking/settings", map[string]any{"park_code": "*1"}); a.status != 400 || a.code() != "dial_code_invalid" {
 			t.Errorf("a park code that starts the retrieve code: %d %s", a.status, a.raw)
 		}
 		got = owner.do("PATCH", "/api/parking/settings", map[string]any{"max_parked_calls": 12}).want(t, 200, "save").data()
 		if got["max_parked_calls"] != float64(12) || got["park_code"] != "*00*" {
 			t.Errorf("saved %v", got)
+		}
+	})
+}
+
+// The parking and hot desking settings need a step-up from a browser
+// session and none from an API token with server.config (decisions P26
+// and P43, #482).
+func TestParkingAndHotDeskingSettingsNeedAStepUpFromSessions(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		writes := map[string]map[string]any{
+			"/api/parking/settings": {"max_parked_calls": 12},
+			"/api/hotdesk/settings": {"dial_code": "*55"},
+		}
+		for path, body := range writes {
+			if a := owner.do("PATCH", path, body); a.status != 403 || a.code() != "step_up_required" {
+				t.Errorf("%s without a step-up: %d %s", path, a.status, a.raw)
+			}
+		}
+		owner.stepUp(ownerPassword)
+		tok := owner.do("POST", "/api/tokens", map[string]any{"name": "feature script", "permissions": []string{"server.config"}}).
+			want(t, 201, "token").data()["token"].(string)
+		script := s.client("192.0.2.186")
+		script.bearer = tok
+		for path, body := range writes {
+			script.do("PATCH", path, body).want(t, 200, "a token saves "+path)
 		}
 	})
 }

@@ -10,7 +10,8 @@
  *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test callfeatures
  */
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
-import { bodyOf, confirm, dialog, nextRequest, open, rowMenu } from '../people/actions.ts';
+import { bodyOf, confirm, dialog, nextRequest, open, rowMenu, stepUp } from '../people/actions.ts';
+import { e2ePassword } from '../roles.ts';
 import { ownerApi, pick, read, said } from './actions.ts';
 
 const DIAL_CODE_INVALID =
@@ -95,30 +96,42 @@ test('a number with a leading 0 is refused before it is sent', async ({ page }) 
 	expect(sent).toBe(false);
 });
 
-test('codes that start each other are refused; the limit is saved and shown', async ({ page }) => {
-	await open(page, '/parking', 'Parking');
-	await page.getByRole('button', { name: 'Change dial codes…' }).click();
-	const d = dialog(page, 'Dial codes and limit');
-	await d.getByRole('textbox', { name: /^Retrieve code/ }).fill('*00*1');
-	await d.getByRole('button', { name: 'Save' }).click();
-	await expect(d.getByText(DIAL_CODE_INVALID)).toBeVisible();
-	await d.getByRole('textbox', { name: /^Retrieve code/ }).fill('*10*');
-	await d.getByRole('spinbutton', { name: /^Parked calls at most/ }).fill('4');
-	const saved = nextRequest(page, 'PATCH', /^\/api\/parking\/settings$/);
-	await d.getByRole('button', { name: 'Save' }).click();
-	expect(bodyOf(await saved)).toMatchObject({
-		park_code: '*00*',
-		retrieve_code: '*10*',
-		max_parked_calls: 4
-	});
-	await expect(said(page, 'The parking settings were saved.')).toBeVisible();
-	const codes = page.getByRole('region', { name: 'Dial codes and limit' });
-	await expect(codes).toContainText('4');
+test.describe('the dial codes and the limit', () => {
+	/** A browser session proves the password before the settings change */
+	test.use({ allowProblems: /http 403: PATCH .*\/api\/parking\/settings$|status of 403/ });
 
-	await page.getByRole('button', { name: 'Change dial codes…' }).click();
-	await d.getByRole('spinbutton', { name: /^Parked calls at most/ }).fill('0');
-	await d.getByRole('button', { name: 'Save' }).click();
-	await expect(codes).toContainText('No limit');
+	test('codes that start each other are refused; the limit is saved after the password again', async ({
+		page
+	}) => {
+		await open(page, '/parking', 'Parking');
+		await page.getByRole('button', { name: 'Change dial codes…' }).click();
+		const d = dialog(page, 'Dial codes and limit');
+		await d.getByRole('textbox', { name: /^Retrieve code/ }).fill('*00*1');
+		await d.getByRole('button', { name: 'Save' }).click();
+		await expect(d.getByText(DIAL_CODE_INVALID)).toBeVisible();
+		await d.getByRole('textbox', { name: /^Retrieve code/ }).fill('*10*');
+		await d.getByRole('spinbutton', { name: /^Parked calls at most/ }).fill('4');
+		const saved = nextRequest(page, 'PATCH', /^\/api\/parking\/settings$/);
+		await d.getByRole('button', { name: 'Save' }).click();
+		expect(bodyOf(await saved)).toMatchObject({
+			park_code: '*00*',
+			retrieve_code: '*10*',
+			max_parked_calls: 4
+		});
+		// Unless a step-up of an earlier test still counts
+		const done = said(page, 'The parking settings were saved.');
+		const asked = dialog(page, 'Confirm it is you');
+		await expect(asked.or(done).first()).toBeVisible();
+		if (await asked.isVisible()) await stepUp(page, e2ePassword());
+		await expect(done).toBeVisible();
+		const codes = page.getByRole('region', { name: 'Dial codes and limit' });
+		await expect(codes).toContainText('4');
+
+		await page.getByRole('button', { name: 'Change dial codes…' }).click();
+		await d.getByRole('spinbutton', { name: /^Parked calls at most/ }).fill('0');
+		await d.getByRole('button', { name: 'Save' }).click();
+		await expect(codes).toContainText('No limit');
+	});
 });
 
 test.describe('a waiting call', () => {

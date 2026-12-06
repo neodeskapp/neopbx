@@ -1,12 +1,14 @@
 <!--
   The parking settings (server.config): the park and retrieve codes and the
-  limit of parked calls on the server. Three fields, so a dialog.
+  limit of parked calls on the server. Three fields, so a dialog. A browser
+  session proves the password first (withStepUp, StepUpHost on the page).
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { updateParkingSettings, type ParkingSettings } from '#lib/api/parking.ts';
 	import { codesProblem } from '#lib/callfeatures/parking.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { StepUpCancelled, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -36,11 +38,18 @@
 			};
 		},
 		submit: async (v) => {
-			const saved = await updateParkingSettings({
+			const body = {
 				park_code: v.park_code.trim(),
 				retrieve_code: v.retrieve_code.trim(),
 				max_parked_calls: v.max_parked_calls
-			});
+			};
+			let saved;
+			try {
+				saved = await withStepUp(() => updateParkingSettings(body));
+			} catch (err) {
+				if (err instanceof StepUpCancelled) return;
+				throw err;
+			}
 			toast.success(t('parking.settings_saved'));
 			onsaved(saved);
 			onclose();

@@ -11,8 +11,9 @@
  *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test callfeatures
  */
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
-import { bodyOf, confirm, dialog, nextRequest, open, rowMenu } from '../people/actions.ts';
+import { bodyOf, confirm, dialog, nextRequest, open, rowMenu, stepUp } from '../people/actions.ts';
 import { deleteDevice, extensionId, makeDeskPhone, ownerApi, pick, read, said } from './actions.ts';
+import { e2ePassword } from '../roles.ts';
 import { write } from '../stack.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
@@ -30,6 +31,34 @@ test('lists the shared phones, who is logged in and the dial code, and axe finds
 	await expect(page.getByRole('row', { name: /Desk by the door/ })).toContainText('Nobody');
 	await expect(page.getByRole('region', { name: 'Logging in by phone' })).toContainText('*77*');
 	await expectNoAxeViolations(page);
+});
+
+test.describe('the dial code', () => {
+	/** A browser session proves the password before the settings change */
+	test.use({ allowProblems: /http 403: PATCH .*\/api\/hotdesk\/settings$|status of 403/ });
+
+	test('changes after the password again and goes back', async ({ page }) => {
+		await open(page, '/hot-desking', 'Hot desking');
+		const region = page.getByRole('region', { name: 'Logging in by phone' });
+		await page.getByRole('button', { name: 'Change dial code…' }).click();
+		const d = dialog(page, 'Logging in by phone');
+		await d.getByRole('textbox', { name: /^Dial code/ }).fill('*78*');
+		const sent = nextRequest(page, 'PATCH', /^\/api\/hotdesk\/settings$/);
+		await d.getByRole('button', { name: 'Save' }).click();
+		expect(bodyOf(await sent)).toEqual({ dial_code: '*78*' });
+		// Unless a step-up of an earlier test still counts
+		const done = said(page, 'The dial code was saved.');
+		const asked = dialog(page, 'Confirm it is you');
+		await expect(asked.or(done).first()).toBeVisible();
+		if (await asked.isVisible()) await stepUp(page, e2ePassword());
+		await expect(done).toBeVisible();
+		await expect(region).toContainText('*78*');
+
+		await page.getByRole('button', { name: 'Change dial code…' }).click();
+		await d.getByRole('textbox', { name: /^Dial code/ }).fill('*77*');
+		await d.getByRole('button', { name: 'Save' }).click();
+		await expect(region).toContainText('*77*');
+	});
 });
 
 test('logs Jonas in at the free desk and out again', async ({ page }) => {

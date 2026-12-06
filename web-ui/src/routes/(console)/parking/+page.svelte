@@ -40,6 +40,7 @@
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import { poll } from '#lib/state/live.ts';
 	import { reloadOnPush } from '#lib/callfeatures/live.ts';
+	import StepUpHost from '#lib/people/StepUpHost.svelte';
 	import { ICONS } from '#lib/util/display.ts';
 	import SettingsDialog from './SettingsDialog.svelte';
 	import SlotSheet from './SlotSheet.svelte';
@@ -307,6 +308,7 @@
 	{#if changingSettings && settings}
 		<SettingsDialog {settings} onclose={() => (changingSettings = false)} onsaved={(s) => (settings = s)} />
 	{/if}
+	<StepUpHost />
 {/if}
 
 <style>
