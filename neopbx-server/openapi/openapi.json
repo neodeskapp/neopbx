@@ -1660,8 +1660,7 @@
           "supervision"
         ],
         "summary": "Read the switchboard",
-        "description": "Every extension the person may see with presence, status and calls; the calls that wait to be taken; and the person's own queues as an agent with the calls offered to them.",
-        "x-permission": "presence.view",
+        "description": "Needs presence.view. Every extension the person may see with presence, status and calls; the calls that wait to be taken; and the person's own queues as an agent with the calls offered to them.",
         "security": [
           {
             "session": []

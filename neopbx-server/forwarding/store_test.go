@@ -274,8 +274,8 @@ func TestFeatureCodesAreDataAndStayUnique(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		f := newFixture(t, db)
 		codes, err := f.s.FeatureCodes(f.ctx)
-		// The status codes, call pickup's (presence.md) and voicemail's (voicemail.md), by code.
-		if err != nil || len(codes) != 9 || codes[0].Code != "*20*" || codes[0].Feature != engine.FeaturePickup ||
+		// The status codes, call pickup's (presence.md), voicemail's (voicemail.md) and listen-in's (supervisor.md), by code.
+		if err != nil || len(codes) != 12 || codes[0].Code != "*20*" || codes[0].Feature != engine.FeaturePickup ||
 			codes[1].Code != "*30" || codes[1].Feature != forwarding.FeatureAvailable {
 			t.Fatalf("codes %+v %v", codes, err)
 		}

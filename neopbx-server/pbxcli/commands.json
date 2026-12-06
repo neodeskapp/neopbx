@@ -606,7 +606,7 @@
       "name": "switchboard show",
       "summary": "Show every extension you may see with its presence and calls.",
       "route": "GET /api/switchboard",
-      "permission": "presence.view",
+      "permission": "",
       "rows": "data.extensions",
       "columns": [
         "number",

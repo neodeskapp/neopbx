@@ -779,7 +779,7 @@
           "path": "/api/switchboard",
           "args": [],
           "flags": [],
-          "permission": "presence.view",
+          "permission": "a signed-in account",
           "public": false,
           "list": false,
           "read_only": true,

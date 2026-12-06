@@ -58,7 +58,7 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Delete("/api/wallboards/{id}/kiosk-link", h.revokeKioskLink, d.RequirePermission("queue.edit"))
 	d.Router.Get("/api/kiosk/wallboard", h.kioskBoard)
 
-	d.Router.Get("/api/switchboard", h.switchboard, d.RequirePermission("presence.view"))
+	d.Router.Get("/api/switchboard", h.switchboard, d.RequireAuth)
 }
 
 // fail answers a refusal of the store with its code, anything else as 500.

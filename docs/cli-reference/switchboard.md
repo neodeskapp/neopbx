@@ -10,7 +10,7 @@ Show every extension you may see with its presence and calls.
 neopbx switchboard show [flags]
 ```
 
-Needs the permission presence.view; only reads. Calls `GET /api/switchboard`.
+Needs a signed-in account; only reads. Calls `GET /api/switchboard`.
 
 ```sh
 neopbx switchboard show
