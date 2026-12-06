@@ -92,9 +92,12 @@ jobs:
         working-directory: neopbx-server
         run: go vet ./...
 
+      # The console package runs on both databases in two halves in the job
+      # "go store on PostgreSQL and checks"; alone it takes more than Go's
+      # ten minute limit here
       - name: go test
         working-directory: neopbx-server
-        run: go test -race -count=1 ./...
+        run: go test -race -count=1 $(go list ./... | grep -v '/neopbx-server/console$')
 
   phonefarm:
     name: phone farm

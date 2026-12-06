@@ -1,0 +1,341 @@
+{
+ "id": "reports/filters",
+ "request": {
+  "method": "GET",
+  "path": "/api/reports/filters"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist",
+    "group_admin",
+    "system_admin"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission report.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "departments": [
+       {
+        "id": "<id>",
+        "name": "Support",
+        "number": ""
+       }
+      ],
+      "extensions": [
+       {
+        "id": "<id>",
+        "name": "Ada Kim",
+        "number": "302"
+       },
+       {
+        "id": "<id>",
+        "name": "Ben Schulz",
+        "number": "301"
+       },
+       {
+        "id": "<id>",
+        "name": "Mira Novak",
+        "number": "300"
+       },
+       {
+        "id": "<id>",
+        "name": "Support hotline desk",
+        "number": "310"
+       }
+      ],
+      "ivr_menus": [],
+      "queues": [],
+      "ring_groups": [
+       {
+        "id": "<id>",
+        "name": "Support line",
+        "number": "600"
+       }
+      ],
+      "trunks": [
+       {
+        "id": "{manager}",
+        "name": "Fernhill backup line",
+        "number": ""
+       },
+       {
+        "id": "<id>",
+        "name": "Plusnet main line",
+        "number": ""
+       }
+      ]
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "departments": [
+       {
+        "id": "<id>",
+        "name": "Accounting",
+        "number": ""
+       },
+       {
+        "id": "<id>",
+        "name": "Fernhill IT",
+        "number": ""
+       },
+       {
+        "id": "{manager}",
+        "name": "Sales",
+        "number": ""
+       },
+       {
+        "id": "<id>",
+        "name": "Support",
+        "number": ""
+       }
+      ],
+      "extensions": [
+       {
+        "id": "<id>",
+        "name": "Ada Kim",
+        "number": "302"
+       },
+       {
+        "id": "<id>",
+        "name": "Ben Schulz",
+        "number": "301"
+       },
+       {
+        "id": "<id>",
+        "name": "Clara Fernhill",
+        "number": "200"
+       },
+       {
+        "id": "<id>",
+        "name": "Door phone",
+        "number": "211"
+       },
+       {
+        "id": "<id>",
+        "name": "Hot desk",
+        "number": "290"
+       },
+       {
+        "id": "<id>",
+        "name": "Jonas Weber",
+        "number": "201"
+       },
+       {
+        "id": "{manager}",
+        "name": "Lea Brandt",
+        "number": "202"
+       },
+       {
+        "id": "<id>",
+        "name": "Lukas Meyer",
+        "number": "203"
+       },
+       {
+        "id": "<id>",
+        "name": "Meeting room",
+        "number": "210"
+       },
+       {
+        "id": "<id>",
+        "name": "Mira Novak",
+        "number": "300"
+       },
+       {
+        "id": "<id>",
+        "name": "Nora Wagner",
+        "number": "500"
+       },
+       {
+        "id": "<id>",
+        "name": "Support hotline desk",
+        "number": "310"
+       },
+       {
+        "id": "<id>",
+        "name": "Tobias Lang",
+        "number": "400"
+       },
+       {
+        "id": "<id>",
+        "name": "Warehouse",
+        "number": "212"
+       }
+      ],
+      "ivr_menus": [
+       {
+        "id": "<id>",
+        "name": "After hours",
+        "number": "802"
+       },
+       {
+        "id": "{manager}",
+        "name": "Main menu",
+        "number": "800"
+       },
+       {
+        "id": "<id>",
+        "name": "Support menu",
+        "number": "801"
+       }
+      ],
+      "queues": [
+       {
+        "id": "{manager}",
+        "name": "Billing questions",
+        "number": "720"
+       },
+       {
+        "id": "<id>",
+        "name": "Sales",
+        "number": "710"
+       },
+       {
+        "id": "<id>",
+        "name": "Support line",
+        "number": "700"
+       }
+      ],
+      "ring_groups": [
+       {
+        "id": "<id>",
+        "name": "Front desk",
+        "number": "601"
+       },
+       {
+        "id": "<id>",
+        "name": "Support line",
+        "number": "600"
+       }
+      ],
+      "trunks": [
+       {
+        "id": "{manager}",
+        "name": "Fernhill backup line",
+        "number": ""
+       },
+       {
+        "id": "<id>",
+        "name": "Plusnet main line",
+        "number": ""
+       },
+       {
+        "id": "<id>",
+        "name": "Telekom sales line",
+        "number": ""
+       }
+      ]
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

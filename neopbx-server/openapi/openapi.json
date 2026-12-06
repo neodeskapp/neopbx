@@ -143,9 +143,11 @@
     {"name": "music", "x-displayName": "Music on hold", "description": "Music on hold classes, their files and the class of each department."},
     {"name": "security", "x-displayName": "Security", "description": "The attack protection: the address list of allowed and blocked addresses, the automatic blocks after failed SIP requests and sign-ins, address feeds, the security events, the password rules and the limits of outside calls."},
     {"name": "phonebook", "x-displayName": "Phonebook", "description": "The personal and the company phonebooks: people and companies outside the phone system, their import and export, and the name of a caller's number."},
-    {"name": "fax", "x-displayName": "Fax", "description": "Fax boxes, the faxes received and sent with their PDF, sending a fax from a file, fax detection on voice numbers and the fax settings."},
     {"name": "recordings", "x-displayName": "Recordings", "description": "Call recording: the rules that say which calls are recorded, the recordings with their audio, and the recording settings with storage, retention, archive and encryption."},
-    {"name": "voicemail", "x-displayName": "Voicemail", "description": "Voicemail boxes, messages, greetings and the settings."}
+    {"name": "voicemail", "x-displayName": "Voicemail", "description": "Voicemail boxes, messages, greetings and the settings."},
+    {"name": "reports", "x-displayName": "Reports", "description": "Every built-in report over the call journal, the queues, the agents, the groups, the trunks and the audit log, as JSON, CSV and PDF, and reports mailed on a schedule."},
+    {"name": "logs", "x-displayName": "Logs", "description": "The server's event log and how long the logs are kept."},
+    {"name": "fax", "x-displayName": "Fax", "description": "Fax boxes, the faxes received and sent with their PDF, sending a fax from a file, fax detection on voice numbers and the fax settings."}
   ],
   "paths": {
     "/api/park-slots": {
@@ -24647,1687 +24649,6 @@
         }
       }
     },
-    "/api/fax/boxes": {
-      "get": {
-        "operationId": "listFaxBoxes",
-        "tags": [
-          "fax"
-        ],
-        "summary": "List fax boxes",
-        "description": "By name: the boxes one reads (one's own, those of one's departments, the shared ones one is a member of) and every box of the departments fax.view reaches.",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiToken": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "kind",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            },
-            "description": "user, department or shared."
-          },
-          {
-            "name": "department_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Only this department's boxes."
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            },
-            "description": "How many items, 1 to the route's maximum."
-          },
-          {
-            "name": "offset",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            },
-            "description": "How many to skip."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Done.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "success": {
-                      "const": true
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/FaxBoxPage"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Error"
-          },
-          "401": {
-            "$ref": "#/components/responses/SignInRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          }
-        }
-      },
-      "post": {
-        "operationId": "createFaxBox",
-        "tags": [
-          "fax"
-        ],
-        "summary": "Add a fax box",
-        "description": "A user's box needs the extension of its owner, of the box's department. The internal number is reserved in the number space. 422 `fax_box_invalid`, `fax_kind_invalid`, `fax_extension_invalid`, `fax_members_invalid`, `fax_number_invalid`, `fax_station_id_invalid`, `fax_mail_invalid`, `number_invalid`, `department_invalid`; 409 `number_taken`.",
-        "x-permission": "fax.edit",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiToken": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "name"
-                ],
-                "additionalProperties": false,
-                "properties": {
-                  "department_id": {
-                    "type": "string",
-                    "description": "An id: digits as text."
-                  },
-                  "name": {
-                    "type": "string",
-                    "description": "1 to 80 characters."
-                  },
-                  "kind": {
-                    "type": "string",
-                    "enum": [
-                      "user",
-                      "department",
-                      "shared"
-                    ],
-                    "description": "Who reads the box: the account of its extension, every member of its department, or the accounts of member_ids."
-                  },
-                  "extension_id": {
-                    "type": "string",
-                    "description": "The extension of the owner of a user's box; empty for none."
-                  },
-                  "number": {
-                    "type": "string",
-                    "description": "The box's internal number in the number space, empty for none. Devices and other boxes reach the box there."
-                  },
-                  "fax_number": {
-                    "type": "string",
-                    "description": "The box's outside number (E.164), usually a DID that points at it: the caller ID of faxes sent from the box."
-                  },
-                  "station_id": {
-                    "type": "string",
-                    "description": "The number sent as the box's own (TSI and CSID), up to 20 of digits, + and spaces; empty sends fax_number."
-                  },
-                  "header": {
-                    "type": "string",
-                    "description": "The line printed at the top of each page sent, up to 50 printable ASCII characters."
-                  },
-                  "mail_to": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Up to 10 addresses that get every received fax as a PDF."
-                  },
-                  "mail_members": {
-                    "type": "boolean",
-                    "description": "Mail received faxes to the people who read the box too."
-                  },
-                  "member_ids": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "The accounts that read a shared box; empty for the other kinds."
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Added.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "success": {
-                      "const": true
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/FaxBox"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/SignInRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "409": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          }
-        }
-      }
-    },
-    "/api/fax/boxes/{id}": {
-      "get": {
-        "operationId": "getFaxBox",
-        "tags": [
-          "fax"
-        ],
-        "summary": "Read a fax box",
-        "description": "",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiToken": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "The record's id."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Done.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "success": {
-                      "const": true
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/FaxBox"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/SignInRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          }
-        }
-      },
-      "patch": {
-        "operationId": "updateFaxBox",
-        "tags": [
-          "fax"
-        ],
-        "summary": "Change a fax box",
-        "description": "Moving a box to another department needs fax.edit in both; its faxes go with it. 422 `fax_box_invalid`, `fax_kind_invalid`, `fax_extension_invalid`, `fax_members_invalid`, `fax_number_invalid`, `fax_station_id_invalid`, `fax_mail_invalid`, `number_invalid`, `department_invalid`; 409 `number_taken`.",
-        "x-permission": "fax.edit",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiToken": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "The record's id."
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [],
-                "additionalProperties": false,
-                "properties": {
-                  "department_id": {
-                    "type": "string",
-                    "description": "An id: digits as text."
-                  },
-                  "name": {
-                    "type": "string",
-                    "description": "1 to 80 characters."
-                  },
-                  "kind": {
-                    "type": "string",
-                    "enum": [
-                      "user",
-                      "department",
-                      "shared"
-                    ],
-                    "description": "Who reads the box: the account of its extension, every member of its department, or the accounts of member_ids."
-                  },
-                  "extension_id": {
-                    "type": "string",
-                    "description": "The extension of the owner of a user's box; empty for none."
-                  },
-                  "number": {
-                    "type": "string",
-                    "description": "The box's internal number in the number space, empty for none. Devices and other boxes reach the box there."
-                  },
-                  "fax_number": {
-                    "type": "string",
-                    "description": "The box's outside number (E.164), usually a DID that points at it: the caller ID of faxes sent from the box."
-                  },
-                  "station_id": {
-                    "type": "string",
-                    "description": "The number sent as the box's own (TSI and CSID), up to 20 of digits, + and spaces; empty sends fax_number."
-                  },
-                  "header": {
-                    "type": "string",
-                    "description": "The line printed at the top of each page sent, up to 50 printable ASCII characters."
-                  },
-                  "mail_to": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Up to 10 addresses that get every received fax as a PDF."
-                  },
-                  "mail_members": {
-                    "type": "boolean",
-                    "description": "Mail received faxes to the people who read the box too."
-                  },
-                  "member_ids": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "The accounts that read a shared box; empty for the other kinds."
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Done.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "success": {
-                      "const": true
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/FaxBox"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/SignInRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "409": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          }
-        }
-      },
-      "delete": {
-        "operationId": "deleteFaxBox",
-        "tags": [
-          "fax"
-        ],
-        "summary": "Delete a fax box",
-        "description": "Its faxes and their files go with it, its number becomes free, DIDs that pointed at it lose their destination and inbound rules that did go. 409 `fax_box_in_use` while a fax of the box is being sent or received.",
-        "x-permission": "fax.edit",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiToken": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "The record's id."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Done.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "success": {
-                      "const": true
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/SignInRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "409": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          }
-        }
-      }
-    },
-    "/api/faxes": {
-      "get": {
-        "operationId": "listFaxes",
-        "tags": [
-          "fax"
-        ],
-        "summary": "List faxes",
-        "description": "Newest first: the faxes of the boxes one sees.",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiToken": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "box_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Only this box's faxes."
-          },
-          {
-            "name": "direction",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            },
-            "description": "in or out."
-          },
-          {
-            "name": "status",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            },
-            "description": "One status."
-          },
-          {
-            "name": "unread",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            },
-            "description": "true: only received faxes nobody opened."
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            },
-            "description": "How many items, 1 to the route's maximum."
-          },
-          {
-            "name": "offset",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            },
-            "description": "How many to skip."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Done.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "success": {
-                      "const": true
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/FaxPage"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Error"
-          },
-          "401": {
-            "$ref": "#/components/responses/SignInRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          }
-        }
-      },
-      "post": {
-        "operationId": "sendFax",
-        "tags": [
-          "fax"
-        ],
-        "summary": "Send a fax",
-        "description": "Takes a form: the document in `file` (PDF, PNG, JPEG, GIF, WebP, BMP or TIFF, found by its content), the box in `box_id`, the recipient in `number` (an outside number, or the internal number of another fax box of the server, which gets it at once) and optionally `recipient_name`, `subject`, `note` and `cover` (true puts a cover page first; a fax with a cover may go without a file). The document is turned into fax pages before anything is stored, so a refused file leaves nothing. The fax goes out through the outbound rules with the sender's extension's rights and the box's number as caller ID, and is tried again as the settings say. From a box one reads, or with fax.send in the box's department. 400 `fax_form_invalid`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid`.",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiToken": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "box_id",
-                  "number"
-                ],
-                "properties": {
-                  "box_id": {
-                    "type": "string"
-                  },
-                  "number": {
-                    "type": "string"
-                  },
-                  "recipient_name": {
-                    "type": "string"
-                  },
-                  "subject": {
-                    "type": "string"
-                  },
-                  "note": {
-                    "type": "string"
-                  },
-                  "cover": {
-                    "type": "string",
-                    "description": "true or false."
-                  },
-                  "file": {
-                    "type": "string",
-                    "format": "binary",
-                    "description": "The document, up to the settings' max_upload_bytes and max_pages."
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Queued, or for a fax box of the server delivered.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "success": {
-                      "const": true
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/Fax"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Error"
-          },
-          "401": {
-            "$ref": "#/components/responses/SignInRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "409": {
-            "$ref": "#/components/responses/Error"
-          },
-          "413": {
-            "$ref": "#/components/responses/Error"
-          },
-          "415": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          }
-        }
-      }
-    },
-    "/api/faxes/delete": {
-      "post": {
-        "operationId": "deleteFaxes",
-        "tags": [
-          "fax"
-        ],
-        "summary": "Delete several faxes",
-        "description": "All or none: each must be a fax one may delete (of a box one reads, or with fax.edit in its department) that is not being sent or received. 400 `fax_ids_invalid` for an empty list or more than 500.",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiToken": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "ids"
-                ],
-                "additionalProperties": false,
-                "properties": {
-                  "ids": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "1 to 500 ids."
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Done.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "success": {
-                      "const": true
-                    },
-                    "data": {
-                      "type": "object",
-                      "required": [
-                        "deleted"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "deleted": {
-                          "type": "integer"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Error"
-          },
-          "401": {
-            "$ref": "#/components/responses/SignInRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "409": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          }
-        }
-      }
-    },
-    "/api/faxes/{id}": {
-      "get": {
-        "operationId": "getFax",
-        "tags": [
-          "fax"
-        ],
-        "summary": "Read a fax",
-        "description": "",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiToken": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "The record's id."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Done.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "success": {
-                      "const": true
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/Fax"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/SignInRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          }
-        }
-      },
-      "delete": {
-        "operationId": "deleteFax",
-        "tags": [
-          "fax"
-        ],
-        "summary": "Delete a fax",
-        "description": "With its files. Someone who reads its box, or fax.edit in its department. 409 `fax_box_in_use` while it is being sent or received.",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiToken": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "The record's id."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Done.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "success": {
-                      "const": true
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/SignInRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "409": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          }
-        }
-      }
-    },
-    "/api/faxes/{id}/document": {
-      "get": {
-        "operationId": "getFaxDocument",
-        "tags": [
-          "fax"
-        ],
-        "summary": "The fax as PDF",
-        "description": "Opening a received fax this way marks it read for the people who read its box. 404 `fax_no_document` for a fax without pages.",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiToken": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "The record's id."
-          },
-          {
-            "name": "download",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            },
-            "description": "1 sends the file as an attachment."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The PDF.",
-            "content": {
-              "application/pdf": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/SignInRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          }
-        }
-      }
-    },
-    "/api/faxes/{id}/read": {
-      "post": {
-        "operationId": "markFaxRead",
-        "tags": [
-          "fax"
-        ],
-        "summary": "Mark a fax read",
-        "description": "",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiToken": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "The record's id."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Done.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "success": {
-                      "const": true
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/Fax"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/SignInRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          }
-        }
-      }
-    },
-    "/api/faxes/{id}/retry": {
-      "post": {
-        "operationId": "retryFax",
-        "tags": [
-          "fax"
-        ],
-        "summary": "Send a fax again",
-        "description": "A fax sent that failed or was cancelled goes into the queue again with a fresh set of tries, while its pages are kept. 409 `fax_not_retryable`.",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiToken": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "The record's id."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Done.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "success": {
-                      "const": true
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/Fax"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/SignInRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "409": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          }
-        }
-      }
-    },
-    "/api/faxes/{id}/cancel": {
-      "post": {
-        "operationId": "cancelFax",
-        "tags": [
-          "fax"
-        ],
-        "summary": "Cancel a fax",
-        "description": "Only a fax that waits in the queue. 409 `fax_not_cancellable`.",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiToken": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "The record's id."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Done.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "success": {
-                      "const": true
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/Fax"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/SignInRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "409": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          }
-        }
-      }
-    },
-    "/api/fax/limits": {
-      "get": {
-        "operationId": "getFaxLimits",
-        "tags": [
-          "fax"
-        ],
-        "summary": "What a file to send may be",
-        "description": "",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiToken": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Done.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "success": {
-                      "const": true
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/FaxLimits"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/SignInRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          }
-        }
-      }
-    },
-    "/api/fax/detection": {
-      "get": {
-        "operationId": "listFaxDetection",
-        "tags": [
-          "fax"
-        ],
-        "summary": "List the DIDs with fax detection",
-        "description": "By number, of the departments number.view reaches.",
-        "x-permission": "number.view",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiToken": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            },
-            "description": "How many items, 1 to the route's maximum."
-          },
-          {
-            "name": "offset",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            },
-            "description": "How many to skip."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Done.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "success": {
-                      "const": true
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/FaxDetectionPage"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Error"
-          },
-          "401": {
-            "$ref": "#/components/responses/SignInRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          }
-        }
-      }
-    },
-    "/api/fax/detection/{did}": {
-      "put": {
-        "operationId": "setFaxDetection",
-        "tags": [
-          "fax"
-        ],
-        "summary": "Turn on fax detection for a DID",
-        "description": "The DID's calls are answered and checked for a fax machine's calling tone for the settings' detect_seconds; a fax goes to the box, everything else to the DID's own destination. In multi-company mode the box must be of the DID's department.",
-        "x-permission": "number.edit",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiToken": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "did",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "The DID's id."
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "box_id"
-                ],
-                "additionalProperties": false,
-                "properties": {
-                  "box_id": {
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Done.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "success": {
-                      "const": true
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/FaxDetection"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/SignInRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          }
-        }
-      },
-      "delete": {
-        "operationId": "deleteFaxDetection",
-        "tags": [
-          "fax"
-        ],
-        "summary": "Turn off fax detection for a DID",
-        "description": "",
-        "x-permission": "number.edit",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiToken": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "did",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "The DID's id."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Done.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "success": {
-                      "const": true
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/SignInRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          }
-        }
-      }
-    },
-    "/api/fax/settings": {
-      "get": {
-        "operationId": "getFaxSettings",
-        "tags": [
-          "fax"
-        ],
-        "summary": "Read the fax settings",
-        "description": "",
-        "x-permission": "server.config",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiToken": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Done.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "success": {
-                      "const": true
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/FaxSettings"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/SignInRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          }
-        }
-      },
-      "patch": {
-        "operationId": "updateFaxSettings",
-        "tags": [
-          "fax"
-        ],
-        "summary": "Change the fax settings",
-        "description": "A browser session needs a step-up; an API token does not (decision P26). 422 `fax_settings_invalid`.",
-        "x-permission": "server.config",
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiToken": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [],
-                "additionalProperties": false,
-                "properties": {
-                  "ecm": {
-                    "type": "boolean",
-                    "description": "Error correction for faxes in and out."
-                  },
-                  "min_rate_bps": {
-                    "type": "integer",
-                    "enum": [
-                      2400,
-                      4800,
-                      7200,
-                      9600,
-                      12000,
-                      14400
-                    ]
-                  },
-                  "max_rate_bps": {
-                    "type": "integer",
-                    "enum": [
-                      2400,
-                      4800,
-                      7200,
-                      9600,
-                      12000,
-                      14400
-                    ]
-                  },
-                  "t38": {
-                    "type": "boolean",
-                    "description": "Faxes use T.38 where the trunk and the other end offer it; false sends every fax as audio (G.711)."
-                  },
-                  "adapter_t38": {
-                    "type": "boolean",
-                    "description": "T.38 on the endpoints of analogue adapters, for fax machines behind them."
-                  },
-                  "resolution": {
-                    "type": "string",
-                    "enum": [
-                      "fine",
-                      "normal"
-                    ],
-                    "description": "The resolution of pages sent: 204 by 196 or 204 by 98 pixels per inch."
-                  },
-                  "retention_days": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 3650,
-                    "description": "Faxes older than this are deleted with their files; 0 keeps them."
-                  },
-                  "max_upload_bytes": {
-                    "type": "integer",
-                    "minimum": 1000000,
-                    "maximum": 50000000,
-                    "description": "The largest file to send."
-                  },
-                  "max_pages": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 200,
-                    "description": "The most pages of a file to send."
-                  },
-                  "attempts": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 10,
-                    "description": "How often a fax is tried."
-                  },
-                  "retry_minutes": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 1440,
-                    "description": "The pause between tries."
-                  },
-                  "detect_seconds": {
-                    "type": "integer",
-                    "minimum": 2,
-                    "maximum": 15,
-                    "description": "How long fax detection listens on a voice number."
-                  },
-                  "cover_template": {
-                    "type": "string",
-                    "maxLength": 2000,
-                    "description": "The cover page's text with placeholders such as {to_name} and {pages} (GET /api/fax/limits lists them); empty uses the built-in one in the sender's language. A line whose placeholders are all empty is left out."
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Done.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "success": {
-                      "const": true
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/FaxSettings"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/SignInRequired"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          }
-        }
-      }
-    },
     "/api/voicemail/my-boxes": {
       "get": {
         "operationId": "listMyVoicemailBoxes",
@@ -35171,6 +33492,3322 @@
           }
         }
       }
+    },
+    "/api/reports": {
+      "get": {
+        "operationId": "listReports",
+        "tags": [
+          "reports"
+        ],
+        "summary": "List the reports",
+        "description": "Every report the account may run, with its parameters and columns, named in the request language. The audit report needs `audit.view` too.",
+        "x-permission": "report.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Items per page."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Items to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportDefinitionPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/reports/filters": {
+      "get": {
+        "operationId": "reportFilters",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Names the report filters offer",
+        "description": "The departments, extensions, queues, ring groups and IVR menus of the departments `report.view` reaches, and the trunks those departments may use.",
+        "x-permission": "report.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportFilters"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/reports/{id}": {
+      "get": {
+        "operationId": "runReport",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Run a report",
+        "description": "One page of the report's rows over the period, with the totals over all rows. Rows are objects keyed by the column keys; durations are milliseconds, percents 0 to 100 with one decimal, times RFC 3339 UTC. A report reads only the departments `report.view` reaches (the audit report those of `audit.view`); a report the account may not run answers 404.",
+        "x-permission": "report.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The first day, YYYY-MM-DD in time_zone. Default: six days before to."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The last day, YYYY-MM-DD in time_zone, at most 400 days after from. Default: today."
+          },
+          {
+            "name": "time_zone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "An IANA time zone for the days, hours and weekdays. Default: the account's, else the server's."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this department."
+          },
+          {
+            "name": "extension_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this extension."
+          },
+          {
+            "name": "queue_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this queue."
+          },
+          {
+            "name": "trunk_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this trunk."
+          },
+          {
+            "name": "ring_group_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this ring group."
+          },
+          {
+            "name": "ivr_menu_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this IVR menu."
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "internal",
+                "inbound",
+                "outbound",
+                "emergency"
+              ]
+            },
+            "description": "Only calls of this direction."
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "answered",
+                "missed",
+                "abandoned",
+                "failed"
+              ]
+            },
+            "description": "Only calls of this class."
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "How rows group, from the report's group_by choices."
+          },
+          {
+            "name": "sla_seconds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "The SLA time for every queue, 1 to 3600; default the queue's own, else 20."
+          },
+          {
+            "name": "short_abandon_seconds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Callers who hang up within this time leave the SLA count, 0 to 600."
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Audit entries of this action or area (a prefix before a dot)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Items per page."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Items to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/reports/{id}/export": {
+      "get": {
+        "operationId": "exportReport",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Export a report as CSV or PDF",
+        "description": "The report's rows over the period, at most 100000 in a CSV and 5000 in a PDF, with the totals over all rows, as a CSV file (column names and words in the request language, durations in seconds) or a PDF document. The export is written to the audit log.",
+        "x-permission": "report.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "csv",
+                "pdf"
+              ]
+            },
+            "description": "csv (the default) or pdf."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The first day, YYYY-MM-DD in time_zone. Default: six days before to."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The last day, YYYY-MM-DD in time_zone, at most 400 days after from. Default: today."
+          },
+          {
+            "name": "time_zone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "An IANA time zone for the days, hours and weekdays. Default: the account's, else the server's."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this department."
+          },
+          {
+            "name": "extension_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this extension."
+          },
+          {
+            "name": "queue_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this queue."
+          },
+          {
+            "name": "trunk_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this trunk."
+          },
+          {
+            "name": "ring_group_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this ring group."
+          },
+          {
+            "name": "ivr_menu_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this IVR menu."
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "internal",
+                "inbound",
+                "outbound",
+                "emergency"
+              ]
+            },
+            "description": "Only calls of this direction."
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "answered",
+                "missed",
+                "abandoned",
+                "failed"
+              ]
+            },
+            "description": "Only calls of this class."
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "How rows group, from the report's group_by choices."
+          },
+          {
+            "name": "sla_seconds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "The SLA time for every queue, 1 to 3600; default the queue's own, else 20."
+          },
+          {
+            "name": "short_abandon_seconds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Callers who hang up within this time leave the SLA count, 0 to 600."
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Audit entries of this action or area (a prefix before a dot)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/report-schedules": {
+      "get": {
+        "operationId": "listReportSchedules",
+        "tags": [
+          "reports"
+        ],
+        "summary": "List the scheduled reports",
+        "description": "The schedules of the departments `report.schedule` reaches.",
+        "x-permission": "report.schedule",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Items per page."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Items to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportSchedulePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createReportSchedule",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Schedule a report",
+        "description": "Mails a report with its parameters daily, weekly or monthly to accounts, each in their own language and time zone, as CSV or PDF. The report runs with what its owner (the account that made it) may see when it runs. Recipients are active accounts `report.schedule` reaches; in multi-company mode members of the schedule's department.",
+        "x-permission": "report.schedule",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "report_id": {
+                    "type": "string"
+                  },
+                  "params": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "The report's parameters by their query names; from, to and time_zone are left out: each run covers the period before it in each recipient's time zone."
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "csv",
+                      "pdf"
+                    ]
+                  },
+                  "frequency": {
+                    "type": "string",
+                    "enum": [
+                      "daily",
+                      "weekly",
+                      "monthly"
+                    ]
+                  },
+                  "hour": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 23
+                  },
+                  "weekday": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 7,
+                    "description": "For weekly: 1 is Monday."
+                  },
+                  "month_day": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 28,
+                    "description": "For monthly."
+                  },
+                  "time_zone": {
+                    "type": "string",
+                    "description": "The time zone the hour is in; empty is the server's."
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "The department the schedule belongs to; it decides who sees it."
+                  },
+                  "recipient_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 50,
+                    "description": "Accounts that get the report, at least one."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportSchedule"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/report-schedules/{id}": {
+      "get": {
+        "operationId": "getReportSchedule",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Read a scheduled report",
+        "description": "A schedule of a department `report.schedule` reaches.",
+        "x-permission": "report.schedule",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportSchedule"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateReportSchedule",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Change a scheduled report",
+        "description": "Members left out keep their value; recipient_ids replaces the recipients. The account that changes the schedule becomes its owner, and the report runs with what that account may see.",
+        "x-permission": "report.schedule",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "report_id": {
+                    "type": "string"
+                  },
+                  "params": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "The report's parameters by their query names; from, to and time_zone are left out: each run covers the period before it in each recipient's time zone."
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "csv",
+                      "pdf"
+                    ]
+                  },
+                  "frequency": {
+                    "type": "string",
+                    "enum": [
+                      "daily",
+                      "weekly",
+                      "monthly"
+                    ]
+                  },
+                  "hour": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 23
+                  },
+                  "weekday": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 7,
+                    "description": "For weekly: 1 is Monday."
+                  },
+                  "month_day": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 28,
+                    "description": "For monthly."
+                  },
+                  "time_zone": {
+                    "type": "string",
+                    "description": "The time zone the hour is in; empty is the server's."
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "The department the schedule belongs to; it decides who sees it."
+                  },
+                  "recipient_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 50,
+                    "description": "Accounts that get the report, at least one."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportSchedule"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteReportSchedule",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Delete a scheduled report",
+        "description": "The schedule goes with its run history.",
+        "x-permission": "report.schedule",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/report-schedules/{id}/send": {
+      "post": {
+        "operationId": "sendReportSchedule",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Send a scheduled report now",
+        "description": "Runs the schedule now for the period its next run covers and queues the mails; answers the run. A run that cannot send says why in its error: owner_gone, owner_no_permission, mail_not_configured, no_recipients or report_failed. A schedule is sent by hand at most 3 times in 10 minutes; one more answers 429 with the code report_send_rate_limited.",
+        "x-permission": "report.schedule",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportRun"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/report-schedules/{id}/runs": {
+      "get": {
+        "operationId": "listReportRuns",
+        "tags": [
+          "reports"
+        ],
+        "summary": "List the runs of a scheduled report",
+        "description": "Newest first.",
+        "x-permission": "report.schedule",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Items per page."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Items to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportRunPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/event-log": {
+      "get": {
+        "operationId": "listEvents",
+        "tags": [
+          "logs"
+        ],
+        "summary": "List the event log",
+        "description": "The server's own events, newest first: starts and stops, the link to Asterisk, trunk registrations, certificates, failed backups, blocked addresses. Each has its sentence in the request language.",
+        "x-permission": "log.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "error",
+                "warning",
+                "info"
+              ]
+            },
+            "description": "error, warning or info."
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "server",
+                "asterisk",
+                "trunk",
+                "certificate",
+                "backup",
+                "security",
+                "reports"
+              ]
+            },
+            "description": "server, asterisk, trunk, certificate, backup, security or reports."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of the code or of a value."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "At or after; RFC 3339."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Before; RFC 3339."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Items per page."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Items to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EventPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "purgeEvents",
+        "tags": [
+          "logs"
+        ],
+        "summary": "Purge the event log",
+        "description": "Deletes every event. A browser session needs a step-up first; an API token with `server.config` does not. Written to the audit log with the number of events.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EventsPurged"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/event-log/export": {
+      "get": {
+        "operationId": "exportEvents",
+        "tags": [
+          "logs"
+        ],
+        "summary": "Export the event log as CSV",
+        "description": "The events of the filters, newest first, at most 100000, with their sentences in the request language. The export is written to the audit log.",
+        "x-permission": "log.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "error",
+                "warning",
+                "info"
+              ]
+            },
+            "description": "error, warning or info."
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "server",
+                "asterisk",
+                "trunk",
+                "certificate",
+                "backup",
+                "security",
+                "reports"
+              ]
+            },
+            "description": "The source."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of the code or of a value."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "At or after; RFC 3339."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Before; RFC 3339."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/settings/logs": {
+      "get": {
+        "operationId": "getLogSettings",
+        "tags": [
+          "logs"
+        ],
+        "summary": "Read the retention of the logs",
+        "description": "How many days the event log, the queue agents' states and the runs of scheduled reports are kept.",
+        "x-permission": "log.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LogSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveLogSettings",
+        "tags": [
+          "logs"
+        ],
+        "summary": "Change the retention of the logs",
+        "description": "Each value is 1 to 3650 days; members left out keep their value. A browser session needs a step-up first; an API token with `server.config` does not. Applies at the next hourly clean-up.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "event_retention_days": {
+                    "type": "integer"
+                  },
+                  "agent_state_retention_days": {
+                    "type": "integer"
+                  },
+                  "report_run_retention_days": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LogSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/fax/boxes": {
+      "get": {
+        "operationId": "listFaxBoxes",
+        "tags": [
+          "fax"
+        ],
+        "summary": "List fax boxes",
+        "description": "By name: the boxes one reads (one's own, those of one's departments, the shared ones one is a member of) and every box of the departments fax.view reaches.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "user, department or shared."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this department's boxes."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FaxBoxPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createFaxBox",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Add a fax box",
+        "description": "A user's box needs the extension of its owner, of the box's department. The internal number is reserved in the number space. 422 `fax_box_invalid`, `fax_kind_invalid`, `fax_extension_invalid`, `fax_members_invalid`, `fax_number_invalid`, `fax_station_id_invalid`, `fax_mail_invalid`, `number_invalid`, `department_invalid`; 409 `number_taken`.",
+        "x-permission": "fax.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "department_id": {
+                    "type": "string",
+                    "description": "An id: digits as text."
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "1 to 80 characters."
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "user",
+                      "department",
+                      "shared"
+                    ],
+                    "description": "Who reads the box: the account of its extension, every member of its department, or the accounts of member_ids."
+                  },
+                  "extension_id": {
+                    "type": "string",
+                    "description": "The extension of the owner of a user's box; empty for none."
+                  },
+                  "number": {
+                    "type": "string",
+                    "description": "The box's internal number in the number space, empty for none. Devices and other boxes reach the box there."
+                  },
+                  "fax_number": {
+                    "type": "string",
+                    "description": "The box's outside number (E.164), usually a DID that points at it: the caller ID of faxes sent from the box."
+                  },
+                  "station_id": {
+                    "type": "string",
+                    "description": "The number sent as the box's own (TSI and CSID), up to 20 of digits, + and spaces; empty sends fax_number."
+                  },
+                  "header": {
+                    "type": "string",
+                    "description": "The line printed at the top of each page sent, up to 50 printable ASCII characters."
+                  },
+                  "mail_to": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Up to 10 addresses that get every received fax as a PDF."
+                  },
+                  "mail_members": {
+                    "type": "boolean",
+                    "description": "Mail received faxes to the people who read the box too."
+                  },
+                  "member_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The accounts that read a shared box; empty for the other kinds."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FaxBox"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/fax/boxes/{id}": {
+      "get": {
+        "operationId": "getFaxBox",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Read a fax box",
+        "description": "",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FaxBox"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateFaxBox",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Change a fax box",
+        "description": "Moving a box to another department needs fax.edit in both; its faxes go with it. 422 `fax_box_invalid`, `fax_kind_invalid`, `fax_extension_invalid`, `fax_members_invalid`, `fax_number_invalid`, `fax_station_id_invalid`, `fax_mail_invalid`, `number_invalid`, `department_invalid`; 409 `number_taken`.",
+        "x-permission": "fax.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "department_id": {
+                    "type": "string",
+                    "description": "An id: digits as text."
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "1 to 80 characters."
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "user",
+                      "department",
+                      "shared"
+                    ],
+                    "description": "Who reads the box: the account of its extension, every member of its department, or the accounts of member_ids."
+                  },
+                  "extension_id": {
+                    "type": "string",
+                    "description": "The extension of the owner of a user's box; empty for none."
+                  },
+                  "number": {
+                    "type": "string",
+                    "description": "The box's internal number in the number space, empty for none. Devices and other boxes reach the box there."
+                  },
+                  "fax_number": {
+                    "type": "string",
+                    "description": "The box's outside number (E.164), usually a DID that points at it: the caller ID of faxes sent from the box."
+                  },
+                  "station_id": {
+                    "type": "string",
+                    "description": "The number sent as the box's own (TSI and CSID), up to 20 of digits, + and spaces; empty sends fax_number."
+                  },
+                  "header": {
+                    "type": "string",
+                    "description": "The line printed at the top of each page sent, up to 50 printable ASCII characters."
+                  },
+                  "mail_to": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Up to 10 addresses that get every received fax as a PDF."
+                  },
+                  "mail_members": {
+                    "type": "boolean",
+                    "description": "Mail received faxes to the people who read the box too."
+                  },
+                  "member_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The accounts that read a shared box; empty for the other kinds."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FaxBox"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteFaxBox",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Delete a fax box",
+        "description": "Its faxes and their files go with it, its number becomes free, DIDs that pointed at it lose their destination and inbound rules that did go. 409 `fax_box_in_use` while a fax of the box is being sent or received.",
+        "x-permission": "fax.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/faxes": {
+      "get": {
+        "operationId": "listFaxes",
+        "tags": [
+          "fax"
+        ],
+        "summary": "List faxes",
+        "description": "Newest first: the faxes of the boxes one sees.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "box_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this box's faxes."
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "in or out."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "One status."
+          },
+          {
+            "name": "unread",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "true: only received faxes nobody opened."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FaxPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "sendFax",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Send a fax",
+        "description": "Takes a form: the document in `file` (PDF, PNG, JPEG, GIF, WebP, BMP or TIFF, found by its content), the box in `box_id`, the recipient in `number` (an outside number, or the internal number of another fax box of the server, which gets it at once) and optionally `recipient_name`, `subject`, `note` and `cover` (true puts a cover page first; a fax with a cover may go without a file). The document is turned into fax pages before anything is stored, so a refused file leaves nothing. The fax goes out through the outbound rules with the sender's extension's rights and the box's number as caller ID, and is tried again as the settings say. From a box one reads, or with fax.send in the box's department. 400 `fax_form_invalid`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "box_id",
+                  "number"
+                ],
+                "properties": {
+                  "box_id": {
+                    "type": "string"
+                  },
+                  "number": {
+                    "type": "string"
+                  },
+                  "recipient_name": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "cover": {
+                    "type": "string",
+                    "description": "true or false."
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "The document, up to the settings' max_upload_bytes and max_pages."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Queued, or for a fax box of the server delivered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Fax"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/faxes/delete": {
+      "post": {
+        "operationId": "deleteFaxes",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Delete several faxes",
+        "description": "All or none: each must be a fax one may delete (of a box one reads, or with fax.edit in its department) that is not being sent or received. 400 `fax_ids_invalid` for an empty list or more than 500.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "ids"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "1 to 500 ids."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "deleted"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "deleted": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/faxes/{id}": {
+      "get": {
+        "operationId": "getFax",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Read a fax",
+        "description": "",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Fax"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteFax",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Delete a fax",
+        "description": "With its files. Someone who reads its box, or fax.edit in its department. 409 `fax_box_in_use` while it is being sent or received.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/faxes/{id}/document": {
+      "get": {
+        "operationId": "getFaxDocument",
+        "tags": [
+          "fax"
+        ],
+        "summary": "The fax as PDF",
+        "description": "Opening a received fax this way marks it read for the people who read its box. 404 `fax_no_document` for a fax without pages.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "1 sends the file as an attachment."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The PDF.",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/faxes/{id}/read": {
+      "post": {
+        "operationId": "markFaxRead",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Mark a fax read",
+        "description": "",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Fax"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/faxes/{id}/retry": {
+      "post": {
+        "operationId": "retryFax",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Send a fax again",
+        "description": "A fax sent that failed or was cancelled goes into the queue again with a fresh set of tries, while its pages are kept. 409 `fax_not_retryable`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Fax"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/faxes/{id}/cancel": {
+      "post": {
+        "operationId": "cancelFax",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Cancel a fax",
+        "description": "Only a fax that waits in the queue. 409 `fax_not_cancellable`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Fax"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/fax/limits": {
+      "get": {
+        "operationId": "getFaxLimits",
+        "tags": [
+          "fax"
+        ],
+        "summary": "What a file to send may be",
+        "description": "",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FaxLimits"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/fax/detection": {
+      "get": {
+        "operationId": "listFaxDetection",
+        "tags": [
+          "fax"
+        ],
+        "summary": "List the DIDs with fax detection",
+        "description": "By number, of the departments number.view reaches.",
+        "x-permission": "number.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FaxDetectionPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/fax/detection/{did}": {
+      "put": {
+        "operationId": "setFaxDetection",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Turn on fax detection for a DID",
+        "description": "The DID's calls are answered and checked for a fax machine's calling tone for the settings' detect_seconds; a fax goes to the box, everything else to the DID's own destination. In multi-company mode the box must be of the DID's department.",
+        "x-permission": "number.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "did",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The DID's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "box_id"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "box_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FaxDetection"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteFaxDetection",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Turn off fax detection for a DID",
+        "description": "",
+        "x-permission": "number.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "did",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The DID's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/fax/settings": {
+      "get": {
+        "operationId": "getFaxSettings",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Read the fax settings",
+        "description": "",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FaxSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateFaxSettings",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Change the fax settings",
+        "description": "A browser session needs a step-up; an API token does not (decision P26). 422 `fax_settings_invalid`.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "ecm": {
+                    "type": "boolean",
+                    "description": "Error correction for faxes in and out."
+                  },
+                  "min_rate_bps": {
+                    "type": "integer",
+                    "enum": [
+                      2400,
+                      4800,
+                      7200,
+                      9600,
+                      12000,
+                      14400
+                    ]
+                  },
+                  "max_rate_bps": {
+                    "type": "integer",
+                    "enum": [
+                      2400,
+                      4800,
+                      7200,
+                      9600,
+                      12000,
+                      14400
+                    ]
+                  },
+                  "t38": {
+                    "type": "boolean",
+                    "description": "Faxes use T.38 where the trunk and the other end offer it; false sends every fax as audio (G.711)."
+                  },
+                  "adapter_t38": {
+                    "type": "boolean",
+                    "description": "T.38 on the endpoints of analogue adapters, for fax machines behind them."
+                  },
+                  "resolution": {
+                    "type": "string",
+                    "enum": [
+                      "fine",
+                      "normal"
+                    ],
+                    "description": "The resolution of pages sent: 204 by 196 or 204 by 98 pixels per inch."
+                  },
+                  "retention_days": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3650,
+                    "description": "Faxes older than this are deleted with their files; 0 keeps them."
+                  },
+                  "max_upload_bytes": {
+                    "type": "integer",
+                    "minimum": 1000000,
+                    "maximum": 50000000,
+                    "description": "The largest file to send."
+                  },
+                  "max_pages": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200,
+                    "description": "The most pages of a file to send."
+                  },
+                  "attempts": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10,
+                    "description": "How often a fax is tried."
+                  },
+                  "retry_minutes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1440,
+                    "description": "The pause between tries."
+                  },
+                  "detect_seconds": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 15,
+                    "description": "How long fax detection listens on a voice number."
+                  },
+                  "cover_template": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": "The cover page's text with placeholders such as {to_name} and {pages} (GET /api/fax/limits lists them); empty uses the built-in one in the sender's language. A line whose placeholders are all empty is left out."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FaxSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -35214,7 +36851,7 @@
         }
       },
       "RateLimited": {
-        "description": "Too many requests. Every /api route counts against the limit per address (signed out) or per person (signed in); sign-in, codes and password changes have limits of their own. The codes: rate_limited, login_rate_limited, second_factor_rate_limited, password_change_rate_limited, address_blocked, account_locked, and acme_rate_limited when the ACME directory limits certificate orders.",
+        "description": "Too many requests. Every /api route counts against the limit per address (signed out) or per person (signed in); sign-in, codes and password changes have limits of their own. The codes: rate_limited, login_rate_limited, second_factor_rate_limited, password_change_rate_limited, address_blocked, account_locked, acme_rate_limited when the ACME directory limits certificate orders, and report_send_rate_limited when a scheduled report was sent by hand too often.",
         "headers": {
           "Retry-After": {
             "description": "Seconds until a request may be sent again.",
@@ -49352,6 +50989,634 @@
           }
         },
         "unevaluatedProperties": false
+      },
+      "ReportColumn": {
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "type"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "count",
+              "duration_ms",
+              "percent",
+              "time",
+              "phone_number",
+              "hour",
+              "weekday",
+              "period",
+              "seconds",
+              "minutes",
+              "word"
+            ]
+          }
+        },
+        "description": "A column: its key in the rows, its name in the request language, and its type with the unit."
+      },
+      "ReportChoice": {
+        "type": "object",
+        "required": [
+          "value",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "description": "A value a parameter takes, with its name."
+      },
+      "ReportParam": {
+        "type": "object",
+        "required": [
+          "name",
+          "label",
+          "choices"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportChoice"
+            }
+          }
+        },
+        "description": "A parameter a report takes besides from, to and time_zone; choices for those with fixed values, the ids come from GET /api/reports/filters."
+      },
+      "ReportDefinition": {
+        "type": "object",
+        "required": [
+          "id",
+          "group",
+          "group_name",
+          "name",
+          "list",
+          "params",
+          "columns"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "group_name": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "list": {
+            "type": "boolean"
+          },
+          "params": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportParam"
+            }
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportColumn"
+            }
+          }
+        },
+        "description": "A report: list is true for one row per record (a call, an entry), false for one row per group."
+      },
+      "ReportDefinitionPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReportDefinition"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "ReportRow": {
+        "type": "object",
+        "additionalProperties": {
+          "type": [
+            "string",
+            "integer",
+            "number",
+            "null"
+          ]
+        },
+        "description": "A row: column key to value."
+      },
+      "ReportResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "required": [
+          "report",
+          "name",
+          "from",
+          "to",
+          "time_zone",
+          "note",
+          "columns",
+          "totals",
+          "words"
+        ],
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReportRow"
+            }
+          },
+          "report": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "time_zone": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportColumn"
+            }
+          },
+          "totals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportRow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "words": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The words of the word columns on this page in the request language, by value."
+          }
+        },
+        "unevaluatedProperties": false,
+        "description": "One page of a report: its rows over the period, how many rows there are, and the totals over all of them (null for a report without totals; a column without a total is null in it). note says what the numbers leave out, such as prices."
+      },
+      "ReportNamed": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "number"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          }
+        },
+        "description": "A record a filter offers."
+      },
+      "ReportFilters": {
+        "type": "object",
+        "required": [
+          "departments",
+          "extensions",
+          "queues",
+          "trunks",
+          "ring_groups",
+          "ivr_menus"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "departments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportNamed"
+            }
+          },
+          "extensions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportNamed"
+            }
+          },
+          "queues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportNamed"
+            }
+          },
+          "trunks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportNamed"
+            }
+          },
+          "ring_groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportNamed"
+            }
+          },
+          "ivr_menus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportNamed"
+            }
+          }
+        },
+        "description": "What the reports' filters offer."
+      },
+      "ReportRecipient": {
+        "type": "object",
+        "required": [
+          "account_id",
+          "name",
+          "email"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "description": "An account a scheduled report goes to."
+      },
+      "ReportSchedule": {
+        "type": "object",
+        "required": [
+          "id",
+          "department_id",
+          "owner_id",
+          "owner_name",
+          "name",
+          "report_id",
+          "params",
+          "format",
+          "frequency",
+          "hour",
+          "weekday",
+          "month_day",
+          "time_zone",
+          "enabled",
+          "recipients",
+          "next_run_at",
+          "last_run_at",
+          "last_status",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string"
+          },
+          "owner_id": {
+            "type": "string"
+          },
+          "owner_name": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "report_id": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "pdf"
+            ]
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly"
+            ]
+          },
+          "hour": {
+            "type": "integer"
+          },
+          "weekday": {
+            "type": "integer"
+          },
+          "month_day": {
+            "type": "integer"
+          },
+          "time_zone": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "recipients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportRecipient"
+            }
+          },
+          "next_run_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "last_run_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "last_status": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "A scheduled report. owner_id is empty once its owner's account is gone; then it sends nothing."
+      },
+      "ReportSchedulePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReportSchedule"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "ReportRun": {
+        "type": "object",
+        "required": [
+          "id",
+          "schedule_id",
+          "kind",
+          "status",
+          "period_from",
+          "period_to",
+          "row_count",
+          "recipient_count",
+          "error",
+          "started_at",
+          "finished_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "schedule_id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "schedule",
+              "manual"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "sent",
+              "failed",
+              "skipped"
+            ]
+          },
+          "period_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "period_to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "row_count": {
+            "type": "integer"
+          },
+          "recipient_count": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "description": "A run of a scheduled report: the period in the schedule's time zone (period_to is the instant after it), the rows and the mails queued."
+      },
+      "ReportRunPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReportRun"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "Event": {
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "level",
+          "source",
+          "code",
+          "details",
+          "message"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warning",
+              "info"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "description": "An event of the server: code is a stable word, details the values its message names."
+      },
+      "EventPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "EventsPurged": {
+        "type": "object",
+        "required": [
+          "deleted"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "deleted": {
+            "type": "integer"
+          }
+        },
+        "description": "How many events the purge deleted."
+      },
+      "LogSettings": {
+        "type": "object",
+        "required": [
+          "event_retention_days",
+          "agent_state_retention_days",
+          "report_run_retention_days",
+          "min_days",
+          "max_days"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "event_retention_days": {
+            "type": "integer"
+          },
+          "agent_state_retention_days": {
+            "type": "integer"
+          },
+          "report_run_retention_days": {
+            "type": "integer"
+          },
+          "min_days": {
+            "type": "integer"
+          },
+          "max_days": {
+            "type": "integer"
+          }
+        },
+        "description": "How many days each log is kept, and the bounds."
       },
       "FaxBox": {
         "type": "object",

@@ -218,6 +218,13 @@ type System struct {
 	// ToneZone is the country whose call progress tones (dial tone, busy,
 	// ringing) Asterisk plays, from tone_zones.json: "de".
 	ToneZone string
+
+	// LogFiles adds Asterisk's own log files, messages.log and
+	// security.log in its log folder, next to the console. Off, Asterisk
+	// logs to its output only, which the journal or Docker's log driver
+	// keeps within a limit: a SIP flood writes a line or two per packet,
+	// and nothing rotates the files in the Docker image.
+	LogFiles bool
 }
 
 // ICEHostCandidate maps a local address of the server to the public

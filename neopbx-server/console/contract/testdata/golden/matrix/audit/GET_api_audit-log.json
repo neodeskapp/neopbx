@@ -224,8 +224,8 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 19,
-         "rows": 19
+         "matching": 37,
+         "rows": 37
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -470,8 +470,8 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 30,
-         "rows": 30
+         "matching": 126,
+         "rows": 126
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -761,6 +761,26 @@
         "via": "local"
        },
        {
+        "action": "devseed.reports_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "agent_states": 180,
+         "calls": 96,
+         "runs": 5,
+         "schedules": 2
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "report_schedule",
+        "via": "local"
+       },
+       {
         "action": "devseed.recordings_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -981,26 +1001,11 @@
         "target_id": "",
         "target_type": "ring_group",
         "via": "local"
-       },
-       {
-        "action": "devseed.statuses_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {},
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "extension",
-        "via": "local"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 66
+      "total": 71
      },
      "success": true
     }
@@ -1232,6 +1237,26 @@
         "via": "session"
        },
        {
+        "action": "event_log.exported",
+        "actor_id": "<id>",
+        "actor_name": "e2e_system_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "level": "",
+         "matching": 11,
+         "rows": 11,
+         "source": ""
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "event_log",
+        "via": "session"
+       },
+       {
         "action": "call.exported",
         "actor_id": "<id>",
         "actor_name": "e2e_system_admin",
@@ -1239,8 +1264,8 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 59,
-         "rows": 59
+         "matching": 155,
+         "rows": 155
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -1362,8 +1387,8 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 19,
-         "rows": 19
+         "matching": 37,
+         "rows": 37
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -1608,8 +1633,8 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 30,
-         "rows": 30
+         "matching": 126,
+         "rows": 126
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -1897,29 +1922,11 @@
         "target_id": "",
         "target_type": "park_slot",
         "via": "local"
-       },
-       {
-        "action": "devseed.recordings_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "recordings": 5,
-         "rules": 6
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "recording",
-        "via": "local"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 79
+      "total": 85
      },
      "success": true
     }

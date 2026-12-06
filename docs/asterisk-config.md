@@ -63,7 +63,7 @@ folder the group Asterisk runs with and the setgid bit, so new files get that gr
 |---|---|---|---|
 | `asterisk.conf` | folders, the user Asterisk runs as, no shell from the remote console | Asterisk at start | restart |
 | `modules.conf` | autoload off and the exact module list; the modules the files need are `require` | Asterisk at start | restart |
-| `logger.conf` | log format and log files: `messages.log`, `security.log` | `logger` | reload |
+| `logger.conf` | log format; the console channel (Asterisk's output), and with `System.LogFiles` also `messages.log` and `security.log` (see below) | `logger` | reload |
 | `pjsip.conf` | global PJSIP settings and the includes below | `res_pjsip.so` | reload |
 | `pjsip_transports.conf` | the UDP, TCP, TLS and WebSocket transports, NAT settings, TLS files; with `System.IPv6Address` an IPv6 transport per SIP listener (`transport-udp6`, `-tcp6`, `-tls6`) without the NAT settings | `res_pjsip.so` at start | restart |
 | `pjsip_acl.conf` | the address list of every SIP request: the blocked networks, then the allowed ones and the trunks' addresses ([security.md](security.md)) | `res_pjsip.so` | reload |
@@ -95,8 +95,31 @@ expose the port.
 Passwords appear only where Asterisk needs them: device and trunk passwords in
 `pjsip_devices.conf` and `pjsip_trunks.conf`, the ARI password in `ari.conf`.
 
-Asterisk writes local time into its logs. It runs with `TZ=UTC`, so the timestamps in the log files
+Asterisk writes local time into its logs. It runs with `TZ=UTC`, so the timestamps in its log
 are RFC 3339 UTC with milliseconds, like every other timestamp in NeoPBX.
+
+### Logs
+
+Asterisk logs notices, warnings and errors to its output (the `console` channel), and the installs
+keep that output within a limit: the Docker install through Docker's log driver (five files of
+10 MB), the native install through the journal with a rate limit on the Asterisk unit
+([install.md](install.md)). `messages.log` (notices, warnings and errors) and `security.log` (the
+security events) are written only when `System.LogFiles` is on, which is
+`NEOPBX_ASTERISK_LOG_FILES` ([pbx-link.md](pbx-link.md)); a change reloads `logger`. NeoPBX itself
+reads no log file: the attack protection gets the security events over AMI
+([security.md](security.md)).
+
+The files are off by default because nothing limits them in the Docker image, and on a server with
+public SIP the scanners make them grow fast: each request the address list refuses writes two
+lines, a warning of `res_pjsip_acl.c` and a notice of `acl.c`, and on the colo test instance that
+was about 1.7 GB an hour (#576). Asterisk's logger chooses lines by level only, not by module, so
+these two lines cannot be kept out of a channel without losing every other warning and notice. To
+keep them from reaching Asterisk at all, the host's firewall has to drop the packets
+([security.md](security.md#where-it-is-enforced)).
+
+`pjproject.conf` maps pjproject's own levels: its errors (level 1) and warnings (level 2) go to
+Asterisk's warning level, only a fatal error (level 0) is an Asterisk error. A packet from the
+internet that pjproject's SIP parser cannot read logs a warning, never an `ERROR` (#153).
 
 ### Names
 
@@ -288,7 +311,7 @@ writes to it otherwise. Its files are included with `#tryinclude`, so a missing 
 | Files | Included | What they may hold |
 |---|---|---|
 | `custom/modules*.conf` | at the end of `modules.conf`, inside `[modules]` | `load`, `noload` and `require` lines |
-| `custom/logger*.conf` | at the end of `logger.conf`, inside `[logfiles]` | more log files |
+| `custom/logger*.conf` | at the end of `logger.conf`, inside `[logfiles]` | more log files; nothing rotates them in the Docker install |
 | `custom/pjsip*.conf` | at the end of `pjsip.conf` | new PJSIP objects |
 | `custom/extensions*.conf` | at the end of `extensions.conf` | new contexts |
 | `custom/musiconhold*.conf` | at the end of `musiconhold.conf` | new classes |

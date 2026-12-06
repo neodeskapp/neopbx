@@ -80,6 +80,7 @@ var steps = []step{
 	{"backups", "a folder target, a daily schedule, and after the steps two backups (one encrypted)", seedBackupSettings},
 	{"security", "blocked and allowed addresses, the events of automatic blocks, a feed that is off, and limits of outside calls", seedSecurity},
 	{"recordings", "recording rules, the recording settings, and five recorded calls (stereo, paused, mixed, encrypted, failed)", seedRecordings},
+	{"reports", "calls through the support queue, ring group 600 and menu 800, agent states, server events and two scheduled reports", seedReports},
 	{"parking-conferences", "parking slots, conference rooms with PINs and moderators, and two shared desk phones with one person logged in", seedParkingConferences},
 	{"bridges", "a bridge the Hamburg office registers at and one by address to a Munich branch, off", seedBridges},
 	{"media", "desk phones that offer SRTP over TLS, a STUN server and one desk phone with DTMF over SIP INFO", seedMedia},

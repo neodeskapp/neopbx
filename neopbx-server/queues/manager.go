@@ -96,6 +96,8 @@ type queueState struct {
 	rr          int
 	resetCancel func()
 	nextReset   time.Time
+	// published holds the agents' states of the last summary sent.
+	published map[string]AgentState
 }
 
 // member is an agent in one queue, with its counters in that queue.
@@ -192,7 +194,10 @@ func (m *Manager) Attach(ctx context.Context, eng *engine.Engine) error {
 	m.pending = nil
 	m.mu.Unlock()
 	return eng.Exec(ctx, func() {
-		eng.OnCallEnd(func(*engine.Call) { m.dispatch() })
+		eng.OnCallEnd(func(*engine.Call) {
+			m.dispatch()
+			m.republish()
+		})
 		if snap != nil {
 			m.apply(*snap)
 		}

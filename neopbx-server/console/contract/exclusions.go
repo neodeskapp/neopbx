@@ -37,6 +37,11 @@ var matrixVolatile = map[string][]string{
 	"GET /metrics": {"$"},
 	// The CSV holds the seed's times, which move with the day of the seed
 	"GET /api/calls/export": {"$"},
+	// The server writes events of its own start into the event log
+	"GET /api/event-log":        {"data.items", "data.total"},
+	"GET /api/event-log/export": {"$"},
+	// A report's period is the last seven days
+	"GET /api/reports/{id}": {"?data.from", "?data.to"},
 	// The address of the texts carries their revision, which changes with
 	// every change of a language file; the boot script holds that address
 	"GET /api/console/bootstrap": {"data.lang.strings_url"},

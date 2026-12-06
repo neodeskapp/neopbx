@@ -203,6 +203,18 @@
     {
       "name": "voicemail",
       "summary": "Voicemail: boxes, messages, greetings and the settings."
+    },
+    {
+      "name": "reports",
+      "summary": "Reports over the calls, queues, agents, groups, trunks and the audit log, as tables, CSV and PDF."
+    },
+    {
+      "name": "report-schedules",
+      "summary": "Reports mailed on a schedule as CSV or PDF, and their runs."
+    },
+    {
+      "name": "event-log",
+      "summary": "The server's event log and how long the logs are kept."
     }
   ],
   "commands": [
@@ -14551,6 +14563,771 @@
       "summary": "Show how much voicemail the server holds.",
       "route": "GET /api/voicemail/usage",
       "permission": "server.config"
+    },
+    {
+      "name": "reports list",
+      "summary": "List the reports you may run, with their parameters and columns.",
+      "route": "GET /api/reports",
+      "permission": "report.view",
+      "list": true,
+      "columns": [
+        "id",
+        "group",
+        "name",
+        "list"
+      ],
+      "examples": [
+        "neopbx reports list",
+        "neopbx reports list --all --value id"
+      ]
+    },
+    {
+      "name": "reports filters",
+      "summary": "Show the departments, extensions, queues, trunks, ring groups and IVR menus the reports can filter by.",
+      "route": "GET /api/reports/filters",
+      "permission": "report.view",
+      "examples": [
+        "neopbx reports filters --json"
+      ]
+    },
+    {
+      "name": "reports run",
+      "summary": "Run a report and show its rows.",
+      "description": "Shows one page of rows and says how many there are; --json has the columns, the totals and the period. Durations are milliseconds in the answer.",
+      "route": "GET /api/reports/{id}",
+      "permission": "report.view",
+      "list": true,
+      "rows": "items",
+      "args": [
+        {
+          "name": "id",
+          "help": "the report's id, from neopbx reports list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "from",
+          "in": "query",
+          "type": "string",
+          "help": "the first day, YYYY-MM-DD; default six days before --to"
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "type": "string",
+          "help": "the last day, YYYY-MM-DD; default today"
+        },
+        {
+          "name": "time-zone",
+          "in": "query",
+          "type": "string",
+          "help": "an IANA time zone for days, hours and weekdays",
+          "field": "time_zone"
+        },
+        {
+          "name": "department",
+          "in": "query",
+          "type": "string",
+          "help": "only this department",
+          "field": "department_id"
+        },
+        {
+          "name": "extension",
+          "in": "query",
+          "type": "string",
+          "help": "only this extension",
+          "field": "extension_id"
+        },
+        {
+          "name": "queue",
+          "in": "query",
+          "type": "string",
+          "help": "only this queue",
+          "field": "queue_id"
+        },
+        {
+          "name": "trunk",
+          "in": "query",
+          "type": "string",
+          "help": "only this trunk",
+          "field": "trunk_id"
+        },
+        {
+          "name": "ring-group",
+          "in": "query",
+          "type": "string",
+          "help": "only this ring group",
+          "field": "ring_group_id"
+        },
+        {
+          "name": "ivr-menu",
+          "in": "query",
+          "type": "string",
+          "help": "only this IVR menu",
+          "field": "ivr_menu_id"
+        },
+        {
+          "name": "direction",
+          "in": "query",
+          "type": "string",
+          "help": "only calls of this direction",
+          "enum": [
+            "internal",
+            "inbound",
+            "outbound",
+            "emergency"
+          ]
+        },
+        {
+          "name": "outcome",
+          "in": "query",
+          "type": "string",
+          "help": "only calls of this class",
+          "enum": [
+            "answered",
+            "missed",
+            "abandoned",
+            "failed"
+          ]
+        },
+        {
+          "name": "group-by",
+          "in": "query",
+          "type": "string",
+          "help": "how rows group; neopbx reports list names the choices",
+          "field": "group_by"
+        },
+        {
+          "name": "sla-seconds",
+          "in": "query",
+          "type": "int",
+          "help": "the SLA time for every queue, 1 to 3600",
+          "field": "sla_seconds"
+        },
+        {
+          "name": "short-abandon-seconds",
+          "in": "query",
+          "type": "int",
+          "help": "callers who hang up within this time leave the SLA count",
+          "field": "short_abandon_seconds"
+        },
+        {
+          "name": "action",
+          "in": "query",
+          "type": "string",
+          "help": "audit entries of this action or area"
+        }
+      ],
+      "examples": [
+        "neopbx reports run calls_by_extension --from 2026-12-01 --to 2026-12-07",
+        "neopbx reports run queue_sla --queue 3 --sla-seconds 30 --json"
+      ]
+    },
+    {
+      "name": "reports export",
+      "summary": "Export a report as a CSV or PDF file.",
+      "description": "Takes the parameters of neopbx reports run and writes at most 100000 rows (5000 in a PDF) with the totals. Use -o to save the file. The export is written to the audit log.",
+      "route": "GET /api/reports/{id}/export",
+      "permission": "report.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the report's id, from neopbx reports list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "format",
+          "in": "query",
+          "type": "string",
+          "help": "csv (the default) or pdf",
+          "enum": [
+            "csv",
+            "pdf"
+          ]
+        },
+        {
+          "name": "from",
+          "in": "query",
+          "type": "string",
+          "help": "the first day, YYYY-MM-DD; default six days before --to"
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "type": "string",
+          "help": "the last day, YYYY-MM-DD; default today"
+        },
+        {
+          "name": "time-zone",
+          "in": "query",
+          "type": "string",
+          "help": "an IANA time zone for days, hours and weekdays",
+          "field": "time_zone"
+        },
+        {
+          "name": "department",
+          "in": "query",
+          "type": "string",
+          "help": "only this department",
+          "field": "department_id"
+        },
+        {
+          "name": "extension",
+          "in": "query",
+          "type": "string",
+          "help": "only this extension",
+          "field": "extension_id"
+        },
+        {
+          "name": "queue",
+          "in": "query",
+          "type": "string",
+          "help": "only this queue",
+          "field": "queue_id"
+        },
+        {
+          "name": "trunk",
+          "in": "query",
+          "type": "string",
+          "help": "only this trunk",
+          "field": "trunk_id"
+        },
+        {
+          "name": "ring-group",
+          "in": "query",
+          "type": "string",
+          "help": "only this ring group",
+          "field": "ring_group_id"
+        },
+        {
+          "name": "ivr-menu",
+          "in": "query",
+          "type": "string",
+          "help": "only this IVR menu",
+          "field": "ivr_menu_id"
+        },
+        {
+          "name": "direction",
+          "in": "query",
+          "type": "string",
+          "help": "only calls of this direction",
+          "enum": [
+            "internal",
+            "inbound",
+            "outbound",
+            "emergency"
+          ]
+        },
+        {
+          "name": "outcome",
+          "in": "query",
+          "type": "string",
+          "help": "only calls of this class",
+          "enum": [
+            "answered",
+            "missed",
+            "abandoned",
+            "failed"
+          ]
+        },
+        {
+          "name": "group-by",
+          "in": "query",
+          "type": "string",
+          "help": "how rows group; neopbx reports list names the choices",
+          "field": "group_by"
+        },
+        {
+          "name": "sla-seconds",
+          "in": "query",
+          "type": "int",
+          "help": "the SLA time for every queue, 1 to 3600",
+          "field": "sla_seconds"
+        },
+        {
+          "name": "short-abandon-seconds",
+          "in": "query",
+          "type": "int",
+          "help": "callers who hang up within this time leave the SLA count",
+          "field": "short_abandon_seconds"
+        },
+        {
+          "name": "action",
+          "in": "query",
+          "type": "string",
+          "help": "audit entries of this action or area"
+        }
+      ],
+      "examples": [
+        "neopbx reports export calls_by_hour --from 2026-12-01 --to 2026-12-31 -o december.csv",
+        "neopbx reports export queue_performance --format pdf -o queues.pdf"
+      ]
+    },
+    {
+      "name": "report-schedules list",
+      "summary": "List the scheduled reports.",
+      "route": "GET /api/report-schedules",
+      "permission": "report.schedule",
+      "list": true,
+      "columns": [
+        "id",
+        "name",
+        "report_id",
+        "frequency",
+        "format",
+        "next_run_at"
+      ],
+      "examples": [
+        "neopbx report-schedules list"
+      ]
+    },
+    {
+      "name": "report-schedules create",
+      "summary": "Schedule a report by mail.",
+      "description": "Each run covers the day, week or month before it in each recipient's time zone and goes to each recipient in their language. The report runs with what you may see.",
+      "route": "POST /api/report-schedules",
+      "permission": "report.schedule",
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the schedule's name",
+          "required": true
+        },
+        {
+          "name": "report",
+          "in": "body",
+          "type": "string",
+          "help": "the report's id, from neopbx reports list",
+          "field": "report_id",
+          "required": true
+        },
+        {
+          "name": "params",
+          "in": "body",
+          "type": "json",
+          "help": "the report's parameters as a JSON object of query names, such as {\"department_id\":\"2\"}"
+        },
+        {
+          "name": "format",
+          "in": "body",
+          "type": "string",
+          "help": "the file the mail carries",
+          "enum": [
+            "csv",
+            "pdf"
+          ]
+        },
+        {
+          "name": "frequency",
+          "in": "body",
+          "type": "string",
+          "help": "how often it goes out",
+          "enum": [
+            "daily",
+            "weekly",
+            "monthly"
+          ],
+          "required": true
+        },
+        {
+          "name": "hour",
+          "in": "body",
+          "type": "int",
+          "help": "the hour it goes out, 0 to 23"
+        },
+        {
+          "name": "weekday",
+          "in": "body",
+          "type": "int",
+          "help": "for weekly: 1 is Monday, 7 Sunday"
+        },
+        {
+          "name": "month-day",
+          "in": "body",
+          "type": "int",
+          "help": "for monthly: the day, 1 to 28",
+          "field": "month_day"
+        },
+        {
+          "name": "time-zone",
+          "in": "body",
+          "type": "string",
+          "help": "the time zone of the hour; empty is the server's",
+          "field": "time_zone"
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "whether it goes out"
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department the schedule belongs to",
+          "field": "department_id"
+        },
+        {
+          "name": "recipients",
+          "in": "body",
+          "type": "list",
+          "help": "the accounts that get it, comma-separated ids",
+          "field": "recipient_ids",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx report-schedules create --name 'Queues weekly' --report queue_performance --frequency weekly --weekday 1 --hour 7 --format pdf --recipients 4,7"
+      ]
+    },
+    {
+      "name": "report-schedules get",
+      "summary": "Show a scheduled report.",
+      "route": "GET /api/report-schedules/{id}",
+      "permission": "report.schedule",
+      "args": [
+        {
+          "name": "id",
+          "help": "the schedule's id, from neopbx report-schedules list"
+        }
+      ],
+      "examples": [
+        "neopbx report-schedules get 3"
+      ]
+    },
+    {
+      "name": "report-schedules update",
+      "summary": "Change a scheduled report. Give only what changes.",
+      "route": "PATCH /api/report-schedules/{id}",
+      "permission": "report.schedule",
+      "args": [
+        {
+          "name": "id",
+          "help": "the schedule's id, from neopbx report-schedules list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the schedule's name"
+        },
+        {
+          "name": "report",
+          "in": "body",
+          "type": "string",
+          "help": "the report's id, from neopbx reports list",
+          "field": "report_id"
+        },
+        {
+          "name": "params",
+          "in": "body",
+          "type": "json",
+          "help": "the report's parameters as a JSON object of query names, such as {\"department_id\":\"2\"}"
+        },
+        {
+          "name": "format",
+          "in": "body",
+          "type": "string",
+          "help": "the file the mail carries",
+          "enum": [
+            "csv",
+            "pdf"
+          ]
+        },
+        {
+          "name": "frequency",
+          "in": "body",
+          "type": "string",
+          "help": "how often it goes out",
+          "enum": [
+            "daily",
+            "weekly",
+            "monthly"
+          ]
+        },
+        {
+          "name": "hour",
+          "in": "body",
+          "type": "int",
+          "help": "the hour it goes out, 0 to 23"
+        },
+        {
+          "name": "weekday",
+          "in": "body",
+          "type": "int",
+          "help": "for weekly: 1 is Monday, 7 Sunday"
+        },
+        {
+          "name": "month-day",
+          "in": "body",
+          "type": "int",
+          "help": "for monthly: the day, 1 to 28",
+          "field": "month_day"
+        },
+        {
+          "name": "time-zone",
+          "in": "body",
+          "type": "string",
+          "help": "the time zone of the hour; empty is the server's",
+          "field": "time_zone"
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "whether it goes out"
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department the schedule belongs to",
+          "field": "department_id"
+        },
+        {
+          "name": "recipients",
+          "in": "body",
+          "type": "list",
+          "help": "the accounts that get it, comma-separated ids",
+          "field": "recipient_ids"
+        }
+      ],
+      "examples": [
+        "neopbx report-schedules update 3 --enabled=false",
+        "neopbx report-schedules update 3 --recipients 4,7,9"
+      ]
+    },
+    {
+      "name": "report-schedules delete",
+      "summary": "Delete a scheduled report with its runs.",
+      "route": "DELETE /api/report-schedules/{id}",
+      "permission": "report.schedule",
+      "args": [
+        {
+          "name": "id",
+          "help": "the schedule's id, from neopbx report-schedules list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx report-schedules delete 3 --yes"
+      ]
+    },
+    {
+      "name": "report-schedules send",
+      "summary": "Send a scheduled report now.",
+      "description": "Covers the period the next run would cover and queues the mails; shows the run, with why it sent nothing when it did not.",
+      "route": "POST /api/report-schedules/{id}/send",
+      "permission": "report.schedule",
+      "args": [
+        {
+          "name": "id",
+          "help": "the schedule's id, from neopbx report-schedules list"
+        }
+      ],
+      "exec": true,
+      "examples": [
+        "neopbx report-schedules send 3"
+      ]
+    },
+    {
+      "name": "report-schedules runs",
+      "summary": "List the runs of a scheduled report, newest first.",
+      "route": "GET /api/report-schedules/{id}/runs",
+      "permission": "report.schedule",
+      "args": [
+        {
+          "name": "id",
+          "help": "the schedule's id, from neopbx report-schedules list"
+        }
+      ],
+      "list": true,
+      "columns": [
+        "started_at",
+        "kind",
+        "status",
+        "row_count",
+        "recipient_count",
+        "error"
+      ],
+      "examples": [
+        "neopbx report-schedules runs 3"
+      ]
+    },
+    {
+      "name": "event-log list",
+      "summary": "List the server's events, newest first.",
+      "route": "GET /api/event-log",
+      "permission": "log.view",
+      "list": true,
+      "columns": [
+        "at",
+        "level",
+        "source",
+        "message"
+      ],
+      "flags": [
+        {
+          "name": "level",
+          "in": "query",
+          "type": "string",
+          "help": "only this level",
+          "enum": [
+            "error",
+            "warning",
+            "info"
+          ]
+        },
+        {
+          "name": "source",
+          "in": "query",
+          "type": "string",
+          "help": "only this source",
+          "enum": [
+            "server",
+            "asterisk",
+            "trunk",
+            "certificate",
+            "backup",
+            "security",
+            "reports"
+          ]
+        },
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "part of the code or of a value"
+        },
+        {
+          "name": "from",
+          "in": "query",
+          "type": "string",
+          "help": "at or after, RFC 3339"
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "type": "string",
+          "help": "before, RFC 3339"
+        }
+      ],
+      "examples": [
+        "neopbx event-log list --level error",
+        "neopbx event-log list --source trunk --limit 20"
+      ]
+    },
+    {
+      "name": "event-log export",
+      "summary": "Export the server's events as a CSV file.",
+      "route": "GET /api/event-log/export",
+      "permission": "log.view",
+      "flags": [
+        {
+          "name": "level",
+          "in": "query",
+          "type": "string",
+          "help": "only this level",
+          "enum": [
+            "error",
+            "warning",
+            "info"
+          ]
+        },
+        {
+          "name": "source",
+          "in": "query",
+          "type": "string",
+          "help": "only this source",
+          "enum": [
+            "server",
+            "asterisk",
+            "trunk",
+            "certificate",
+            "backup",
+            "security",
+            "reports"
+          ]
+        },
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "part of the code or of a value"
+        },
+        {
+          "name": "from",
+          "in": "query",
+          "type": "string",
+          "help": "at or after, RFC 3339"
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "type": "string",
+          "help": "before, RFC 3339"
+        }
+      ],
+      "examples": [
+        "neopbx event-log export --level error -o errors.csv"
+      ]
+    },
+    {
+      "name": "event-log purge",
+      "summary": "Delete every event of the event log.",
+      "route": "DELETE /api/event-log",
+      "permission": "server.config",
+      "destructive": true,
+      "examples": [
+        "neopbx event-log purge --yes"
+      ]
+    },
+    {
+      "name": "event-log retention",
+      "summary": "Show how many days the event log, the agents' states and the report runs are kept.",
+      "route": "GET /api/settings/logs",
+      "permission": "log.view",
+      "examples": [
+        "neopbx event-log retention"
+      ]
+    },
+    {
+      "name": "event-log set-retention",
+      "summary": "Change how many days the logs are kept. Give only what changes.",
+      "route": "PUT /api/settings/logs",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "events",
+          "in": "body",
+          "type": "int",
+          "help": "days the event log keeps an event, 1 to 3650",
+          "field": "event_retention_days"
+        },
+        {
+          "name": "agent-states",
+          "in": "body",
+          "type": "int",
+          "help": "days the agents' states are kept",
+          "field": "agent_state_retention_days"
+        },
+        {
+          "name": "report-runs",
+          "in": "body",
+          "type": "int",
+          "help": "days the runs of scheduled reports are kept",
+          "field": "report_run_retention_days"
+        }
+      ],
+      "examples": [
+        "neopbx event-log set-retention --events 30"
+      ]
     }
   ],
   "excluded": [

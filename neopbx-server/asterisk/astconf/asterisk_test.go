@@ -75,6 +75,17 @@ func (c *container) cli(command string) string {
 	return out
 }
 
+// output is what Asterisk wrote to its output so far: the console log
+// channel, where it logs by default.
+func (c *container) output() string {
+	c.t.Helper()
+	out, err := docker("logs", c.name)
+	if err != nil {
+		c.t.Fatalf("docker logs: %v\n%s", err, out)
+	}
+	return out
+}
+
 func (c *container) file(path string) string {
 	c.t.Helper()
 	out, err := docker("exec", c.name, "cat", path)
@@ -350,8 +361,13 @@ func TestRealAsterisk(t *testing.T) {
 	ari := "http://" + netip.AddrPortFrom(astA, uint16(cfg.System.HTTP.Port)).String() + "/ari"
 
 	// Loading: no warnings and no errors.
-	if p := problems(c.file("/var/log/asterisk/messages.log")); len(p) > 0 {
+	if p := problems(c.output()); len(p) > 0 {
 		t.Errorf("Asterisk warned while loading the configuration:\n%s", strings.Join(p, "\n"))
+	}
+	// Asterisk logs to its output only, unless the settings ask for its
+	// log files (#576); full.log is the test's own, from custom/.
+	if out, _ := docker("exec", c.name, "ls", "/var/log/asterisk"); strings.TrimSpace(out) != "full.log" {
+		t.Errorf("log files without System.LogFiles: %q, want only the test's full.log", out)
 	}
 
 	// Every module of the list runs.
@@ -431,16 +447,19 @@ func TestRealAsterisk(t *testing.T) {
 		"Via: SIP/2.0/UDP " + phoneIP.String() + ":5070;branch=z9hG4bKscan\r\n" +
 		"From: <sip:scan@" + phoneIP.String() + ">;tag=scan\r\nTo: <sip:100@" + astC.String() + ">\r\n" +
 		"Call-ID: scan-153\r\nCSeq: 3534813644 OPTIONS\r\nMax-Forwards: 70\r\nContent-Length: 0\r\n\r\n"
-	logBeforeScan := c.file("/var/log/asterisk/messages.log")
-	if conn, err := net.Dial("udp", netip.AddrPortFrom(astC, 5060).String()); err != nil {
-		t.Errorf("udp to Asterisk: %v", err)
-	} else {
-		_, _ = conn.Write([]byte(malformed))
-		conn.Close()
+	sendMalformed := func() {
+		if conn, err := net.Dial("udp", netip.AddrPortFrom(astC, 5060).String()); err != nil {
+			t.Errorf("udp to Asterisk: %v", err)
+		} else {
+			_, _ = conn.Write([]byte(malformed))
+			conn.Close()
+		}
 	}
+	logBeforeScan := c.output()
+	sendMalformed()
 	var scanLog string
 	if !waitFor(10*time.Second, func() bool {
-		scanLog = strings.TrimPrefix(c.file("/var/log/asterisk/messages.log"), logBeforeScan)
+		scanLog = strings.TrimPrefix(c.output(), logBeforeScan)
 		return strings.Contains(scanLog, "Dropping")
 	}) {
 		t.Errorf("Asterisk did not log the malformed packet:\n%s", scanLog)
@@ -558,7 +577,7 @@ func TestRealAsterisk(t *testing.T) {
 	}
 
 	// A change reloads only what it touches, and the reload is clean.
-	logBefore := c.file("/var/log/asterisk/messages.log")
+	logBefore := c.output()
 	oldARI := cfg.System.ARIPassword
 	cfg.Devices[1].Password = "test-only-changed-password"
 	cfg.Hints[0].Presence = true
@@ -581,10 +600,35 @@ func TestRealAsterisk(t *testing.T) {
 	if strings.Join(res.Reloaded, ",") != strings.Join(want, ",") || res.RestartNeeded {
 		t.Errorf("reload plan: %+v", res)
 	}
-	logAfter := c.file("/var/log/asterisk/messages.log")
+	logAfter := c.output()
 	if p := problems(strings.TrimPrefix(logAfter, logBefore)); len(p) > 0 {
 		t.Errorf("Asterisk warned on reload:\n%s", strings.Join(p, "\n"))
 	}
+
+	// With System.LogFiles the logger reload opens messages.log and
+	// security.log, and a scanner's packet is logged there as well as to
+	// the output.
+	cfg.System.LogFiles = true
+	files, err = Render(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err = Apply(context.Background(), etc, files, dockerReloader{c}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(res.Reloaded, ",") != "logger" || res.RestartNeeded {
+		t.Errorf("reload plan for the log files: %+v", res)
+	}
+	mustContain(t, "logger channels", c.cli("logger show channels"),
+		"/var/log/asterisk/messages.log", "/var/log/asterisk/security.log")
+	sendMalformed()
+	if !waitFor(10*time.Second, func() bool {
+		return strings.Contains(c.file("/var/log/asterisk/messages.log"), "Dropping")
+	}) {
+		t.Errorf("messages.log does not log the malformed packet:\n%s", c.file("/var/log/asterisk/messages.log"))
+	}
+	c.file("/var/log/asterisk/security.log")
 	mustContain(t, "hints after reload", c.cli("core show hints"), "CustomPresence:101")
 	mustContain(t, "rtp after reload", c.cli("rtp show settings"), "11999")
 	mustContain(t, "moh after reload", c.cli("moh show classes"), "Class: jazz")
