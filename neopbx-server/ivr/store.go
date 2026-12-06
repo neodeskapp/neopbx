@@ -32,9 +32,10 @@ func init() {
 		}, Departments: calling.DepartmentsIn("ivr_menus")})
 	for _, c := range []string{"timeout", "invalid", "closed", "break", "holiday"} {
 		calling.RegisterDestinationColumns(calling.DestinationColumns{Table: "ivr_menus", KindColumn: c + "_kind",
-			IDColumn: c + "_id", OnRelease: calling.ReleaseClear})
+			IDColumn: c + "_id", OnRelease: calling.ReleaseClear, Department: "department_id"})
 	}
 	calling.RegisterDestinationRelease(releaseOptions)
+	calling.RegisterMoveCheck(optionsOutside)
 	// The number space names an IVR menu's number by the menu.
 	calling.RegisterNumberNames(string(Kind), "ivr_menus")
 }
@@ -64,6 +65,28 @@ func releaseOptions(ctx context.Context, tx *store.Tx, d calling.Destination) (c
 		}
 	}
 	return out, nil
+}
+
+// optionsOutside counts the menus outside the department dept whose keys
+// send calls to the destination d.
+func optionsOutside(ctx context.Context, q store.Querier, d calling.Destination, dept int64) (int, error) {
+	all, _, err := List(ctx, q, access.Scope{All: true}, 1000000, 0)
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, m := range all {
+		if m.DepartmentID == dept {
+			continue
+		}
+		for _, o := range m.Options {
+			if o.Destination != nil && *o.Destination == d {
+				n++
+				break
+			}
+		}
+	}
+	return n, nil
 }
 
 // Store reads and writes menus. Writes take the route's transaction;

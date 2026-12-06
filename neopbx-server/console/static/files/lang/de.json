@@ -556,6 +556,7 @@
     "trunk_not_found": "Diesen Trunk gibt es nicht.",
     "trunk_not_registering": "Dieser Trunk registriert sich nicht: Er ist aus, verbindet sich über seine Adresse, oder Asterisk hat ihn noch nicht übernommen.",
     "upload_too_large": "Die Datei ist zu groß.",
+    "used_by_another_company": "Einträge einer anderen Firma schicken noch Anrufe hierher. Ändere sie zuerst.",
     "username_invalid": "Ein Benutzername hat 1 bis 64 Kleinbuchstaben, Ziffern, Punkte, Bindestriche, Unterstriche und @.",
     "username_taken": "Ein anderes Konto hat diesen Benutzernamen.",
     "webcaller_device_disabled": "Dein Web-Telefon ist ausgeschaltet. Bitte einen Administrator, es einzuschalten.",

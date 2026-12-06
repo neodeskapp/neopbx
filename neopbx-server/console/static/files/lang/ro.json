@@ -556,6 +556,7 @@
     "trunk_not_found": "Acest trunchi nu există.",
     "trunk_not_registering": "Acest trunk nu se înregistrează: este oprit, se conectează prin adresă sau Asterisk nu l-a preluat încă.",
     "upload_too_large": "The upload is too large.",
+    "used_by_another_company": "Înregistrări ale altei firme încă trimit apeluri aici. Modifică-le mai întâi.",
     "username_invalid": "Un nume de utilizator are între 1 și 64 de litere mici, cifre, puncte, cratime, liniuțe de subliniere și @.",
     "username_taken": "Alt cont are deja acest nume de utilizator.",
     "webcaller_device_disabled": "Telefonul tău web este oprit. Cere unui administrator să îl pornească.",

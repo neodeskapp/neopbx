@@ -556,6 +556,7 @@
     "trunk_not_found": "Deze trunk bestaat niet.",
     "trunk_not_registering": "Deze trunk registreert niet: hij staat uit, verbindt via een adres, of Asterisk heeft hem nog niet overgenomen.",
     "upload_too_large": "The upload is too large.",
+    "used_by_another_company": "Items van een ander bedrijf sturen nog gesprekken hierheen. Wijzig die eerst.",
     "username_invalid": "Een gebruikersnaam bestaat uit 1 tot 64 kleine letters, cijfers, punten, streepjes, liggende streepjes en @.",
     "username_taken": "Een ander account heeft deze gebruikersnaam.",
     "webcaller_device_disabled": "Je webtelefoon staat uit. Vraag een beheerder om hem aan te zetten.",

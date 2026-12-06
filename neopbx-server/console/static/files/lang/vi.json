@@ -556,6 +556,7 @@
     "trunk_not_found": "Trunk này không tồn tại.",
     "trunk_not_registering": "Trunk này không đăng ký: nó đang tắt, kết nối theo địa chỉ, hoặc Asterisk chưa nhận nó.",
     "upload_too_large": "The upload is too large.",
+    "used_by_another_company": "Các mục của một công ty khác vẫn gửi cuộc gọi đến đây. Hãy thay đổi chúng trước.",
     "username_invalid": "Tên người dùng gồm 1 đến 64 chữ thường, chữ số, dấu chấm, gạch ngang, gạch dưới và @.",
     "username_taken": "Một tài khoản khác đã dùng tên người dùng này.",
     "webcaller_device_disabled": "Điện thoại web của bạn đang tắt. Hãy nhờ quản trị viên bật lên.",

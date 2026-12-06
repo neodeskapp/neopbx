@@ -556,6 +556,7 @@
     "trunk_not_found": "Tätä runkolinjaa ei ole.",
     "trunk_not_registering": "Tämä trunk ei rekisteröidy: se on pois päältä, yhdistää osoitteella, tai Asterisk ei ole vielä ottanut sitä käyttöön.",
     "upload_too_large": "The upload is too large.",
+    "used_by_another_company": "Toisen yrityksen tietueet ohjaavat yhä puheluita tänne. Muuta ne ensin.",
     "username_invalid": "Käyttäjätunnus on 1–64 pientä kirjainta, numeroa, pistettä, yhdysmerkkiä, alaviivaa ja @.",
     "username_taken": "Toisella tilillä on tämä käyttäjätunnus.",
     "webcaller_device_disabled": "Selainpuhelimesi on pois käytöstä. Pyydä ylläpitäjää ottamaan se käyttöön.",

@@ -106,6 +106,12 @@ type DestinationColumns struct {
 	KindColumn string
 	IDColumn   string
 	OnRelease  OnRelease
+	// Department is an SQL expression for the department of a row of
+	// the table, such as "department_id" or a subquery on the row's
+	// columns; "" for a table of the whole server (trunks). Move refuses
+	// to move a destination to another company while rows of another
+	// department point at it.
+	Department string
 }
 
 // DestinationSetting is a calling setting in server_config that holds the
@@ -219,9 +225,11 @@ func init() {
 		}
 		return x.DepartmentID, err
 	}, Departments: DepartmentsIn("extensions")})
-	RegisterDestinationColumns(DestinationColumns{Table: "dids", KindColumn: "destination_kind", IDColumn: "destination_id", OnRelease: ReleaseClear})
+	RegisterDestinationColumns(DestinationColumns{Table: "dids", KindColumn: "destination_kind", IDColumn: "destination_id", OnRelease: ReleaseClear,
+		Department: "department_id"})
 	RegisterDestinationColumns(DestinationColumns{Table: "trunks", KindColumn: "default_destination_kind", IDColumn: "default_destination_id", OnRelease: ReleaseClear})
-	RegisterDestinationColumns(DestinationColumns{Table: "inbound_rules", KindColumn: "destination_kind", IDColumn: "destination_id", OnRelease: ReleaseDelete})
+	RegisterDestinationColumns(DestinationColumns{Table: "inbound_rules", KindColumn: "destination_kind", IDColumn: "destination_id", OnRelease: ReleaseDelete,
+		Department: InboundRuleDepartment})
 	RegisterDestinationSetting(DestinationSetting{Key: KeyFallbackExtension, Kind: KindExtension})
 }
 

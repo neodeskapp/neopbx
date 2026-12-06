@@ -556,6 +556,7 @@
     "trunk_not_found": "Trunk ini tidak ada.",
     "trunk_not_registering": "Trunk ini tidak mendaftar: sedang mati, terhubung lewat alamat, atau Asterisk belum mengambilnya.",
     "upload_too_large": "The upload is too large.",
+    "used_by_another_company": "Data milik perusahaan lain masih mengirim panggilan ke sini. Ubah data itu dulu.",
     "username_invalid": "Nama pengguna terdiri dari 1 sampai 64 huruf kecil, angka, titik, tanda hubung, garis bawah, dan @.",
     "username_taken": "Akun lain sudah memakai nama pengguna ini.",
     "webcaller_device_disabled": "Telepon web Anda dimatikan. Minta administrator untuk menyalakannya.",

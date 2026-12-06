@@ -556,6 +556,7 @@
     "trunk_not_found": "Ez a trönk nem létezik.",
     "trunk_not_registering": "Ez a trönk nem regisztrál: ki van kapcsolva, cím alapján kapcsolódik, vagy az Asterisk még nem vette át.",
     "upload_too_large": "The upload is too large.",
+    "used_by_another_company": "Egy másik cég bejegyzései még ide küldenek hívásokat. Előbb módosítsd őket.",
     "username_invalid": "A felhasználónév 1–64 kisbetűből, számjegyből, pontból, kötőjelből, aláhúzásjelből és @-ből áll.",
     "username_taken": "Egy másik fióknak már ez a felhasználóneve.",
     "webcaller_device_disabled": "A webes telefonod ki van kapcsolva. Kérd meg egy rendszergazdát, hogy kapcsolja be.",

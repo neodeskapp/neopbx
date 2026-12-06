@@ -144,6 +144,13 @@ It is asked on every internal call path:
 - ring groups, paging groups and queues leave out members and agents of another company, and a
   paging group or intercom scope "everyone" means everyone of the company.
 
+A record that the company it leaves still uses does not move to another department in
+multi-company mode (`used_by_another_company`, 409, #384). `calling.Move`, which every kind with an
+internal number calls when its number or department changes, runs `calling.CheckMove`: every
+registered pair of destination columns with a `Department` expression (the department of the row
+that points), and every `calling.RegisterMoveCheck` (the keys of IVR menus). Office hours check the
+DIDs, inbound rules and IVR menus that follow them in `schedules.Store.Update`.
+
 ### Trunks
 
 - Trunks belong to the server, not to a department. `trunk_departments` says which departments

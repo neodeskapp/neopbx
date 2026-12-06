@@ -556,6 +556,7 @@
     "trunk_not_found": "Trunken finns inte.",
     "trunk_not_registering": "Den här trunken registrerar sig inte: den är avstängd, ansluter via adress, eller så har Asterisk inte tagit in den än.",
     "upload_too_large": "The upload is too large.",
+    "used_by_another_company": "Poster i ett annat företag skickar fortfarande samtal hit. Ändra dem först.",
     "username_invalid": "Ett användarnamn har 1 till 64 små bokstäver, siffror, punkter, bindestreck, understreck och @.",
     "username_taken": "Ett annat konto har det här användarnamnet.",
     "webcaller_device_disabled": "Din webbtelefon är avstängd. Be en administratör att slå på den.",

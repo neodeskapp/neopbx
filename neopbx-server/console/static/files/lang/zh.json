@@ -556,6 +556,7 @@
     "trunk_not_found": "该中继不存在。",
     "trunk_not_registering": "此中继不注册：它已关闭、通过地址连接，或 Asterisk 尚未载入它。",
     "upload_too_large": "The upload is too large.",
+    "used_by_another_company": "另一家公司的条目仍将来电转到这里。请先修改它们。",
     "username_invalid": "用户名由 1 到 64 个小写字母、数字、点、连字符、下划线和 @ 组成。",
     "username_taken": "其他账户已使用此用户名。",
     "webcaller_device_disabled": "你的网页电话已关闭。请让管理员将其开启。",

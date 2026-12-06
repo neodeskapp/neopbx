@@ -556,6 +556,7 @@
     "trunk_not_found": "Denne trunken finnes ikke.",
     "trunk_not_registering": "Denne trunken registrerer seg ikke: den er av, kobler til via adresse, eller Asterisk har ikke tatt den inn ennå.",
     "upload_too_large": "The upload is too large.",
+    "used_by_another_company": "Oppføringer i et annet firma sender fortsatt anrop hit. Endre dem først.",
     "username_invalid": "Et brukernavn har 1 til 64 små bokstaver, sifre, punktum, bindestreker, understreker og @.",
     "username_taken": "En annen konto har dette brukernavnet.",
     "webcaller_device_disabled": "Nettelefonen din er slått av. Be en administrator om å slå den på.",

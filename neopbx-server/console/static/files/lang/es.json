@@ -556,6 +556,7 @@
     "trunk_not_found": "Esta troncal no existe.",
     "trunk_not_registering": "Este trunk no se registra: está apagado, se conecta por dirección o Asterisk aún no lo ha tomado.",
     "upload_too_large": "The upload is too large.",
+    "used_by_another_company": "Registros de otra empresa todavía envían llamadas aquí. Cámbialos primero.",
     "username_invalid": "Un nombre de usuario tiene de 1 a 64 letras minúsculas, dígitos, puntos, guiones, guiones bajos y @.",
     "username_taken": "Otra cuenta ya tiene este nombre de usuario.",
     "webcaller_device_disabled": "Tu teléfono web está desactivado. Pide a un administrador que lo active.",

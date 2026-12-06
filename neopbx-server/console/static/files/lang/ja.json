@@ -556,6 +556,7 @@
     "trunk_not_found": "このトランクはありません。",
     "trunk_not_registering": "このトランクは登録しません。オフになっているか、アドレスで接続しているか、Asterisk がまだ取り込んでいません。",
     "upload_too_large": "The upload is too large.",
+    "used_by_another_company": "別の会社のレコードがまだここに通話を送っています。先にそれらを変更してください。",
     "username_invalid": "ユーザー名は英小文字、数字、ピリオド、ハイフン、アンダースコア、@ の1〜64文字です。",
     "username_taken": "このユーザー名は別のアカウントが使っています。",
     "webcaller_device_disabled": "Web 電話がオフになっています。管理者にオンにしてもらってください。",

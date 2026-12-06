@@ -250,6 +250,9 @@ func (s *Store) Update(ctx context.Context, tx *store.Tx, x Schedule) error {
 	if err := check(ctx, tx, &x); err != nil {
 		return err
 	}
+	if err := checkMove(ctx, tx, x.ID, x.DepartmentID); err != nil {
+		return err
+	}
 	res, err := tx.Exec(ctx, `UPDATE schedules SET department_id = ?, name = ?, time_zone = ?, department_hours = ?, code = ?,
 		hours = ?, breaks = ?, holidays = ?, holiday_sets = ?, updated_at = ? WHERE id = ?`,
 		x.DepartmentID, x.Name, x.TimeZone, boolInt(x.DepartmentHours), x.Code, jsonText(x.Hours), jsonText(x.Breaks),
@@ -261,6 +264,36 @@ func (s *Store) Update(ctx context.Context, tx *store.Tx, x Schedule) error {
 		return ErrNotFound
 	}
 	return s.oneDepartmentHours(ctx, tx, x.ID, x)
+}
+
+// checkMove refuses, in multi-company mode, to move a schedule to the
+// department dept while a DID, an inbound rule or an IVR menu of another
+// department follows it: that company's calls would follow hours,
+// overrides and feature codes another company controls.
+func checkMove(ctx context.Context, tx *store.Tx, id, dept int64) error {
+	var old int64
+	if err := tx.QueryRow(ctx, `SELECT department_id FROM schedules WHERE id = ?`, id).Scan(&old); err != nil || old == dept {
+		return nil
+	}
+	multi, err := access.MultiCompany(ctx, tx)
+	if err != nil || !multi {
+		return err
+	}
+	text := strconv.FormatInt(id, 10)
+	for _, q := range []string{
+		`SELECT COUNT(*) FROM dids WHERE schedule_id = ? AND department_id <> ?`,
+		`SELECT COUNT(*) FROM inbound_rules r JOIN dids d ON d.id = r.did_id WHERE r.schedule_id = ? AND d.department_id <> ?`,
+		`SELECT COUNT(*) FROM ivr_menus WHERE schedule_id = ? AND department_id <> ?`,
+	} {
+		var n int
+		if err := tx.QueryRow(ctx, q, text, dept).Scan(&n); err != nil {
+			return err
+		}
+		if n > 0 {
+			return ErrUsedElsewhere
+		}
+	}
+	return nil
 }
 
 // Uses lists what sends calls by a schedule.

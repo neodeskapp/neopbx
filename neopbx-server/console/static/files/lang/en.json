@@ -556,6 +556,7 @@
     "trunk_not_found": "This trunk does not exist.",
     "trunk_not_registering": "This trunk does not register: it is off, connects by address, or Asterisk has not taken it in yet.",
     "upload_too_large": "The upload is too large.",
+    "used_by_another_company": "Records of another company still send calls here. Change them first.",
     "username_invalid": "A username is 1 to 64 lower-case letters, digits, dots, dashes, underscores and @.",
     "username_taken": "Another account has this username.",
     "webcaller_device_disabled": "Your web caller is switched off. Ask an administrator to switch it on.",
