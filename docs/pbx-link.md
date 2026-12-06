@@ -42,6 +42,7 @@ network and the server shares that network namespace, so ARI on `127.0.0.1:8088`
 | `NEOPBX_RTP_PORT_START`, `NEOPBX_RTP_PORT_END` | `10000`, `10999` | The UDP ports for audio and video. Saved: `rtp.port_start`, `rtp.port_end`. |
 | `NEOPBX_EXTERNAL_ADDRESS` | | The public IP address or host name for phones outside the local networks. Saved: `nat.external_address`. |
 | `NEOPBX_LOCAL_NETWORKS` | | Networks in CIDR form, comma separated, that reach the server without NAT. Saved: `nat.local_networks`. |
+| `NEOPBX_ASTERISK_AMI_PORT` | `5038` | The port of Asterisk's manager interface on the address of `NEOPBX_ASTERISK_ARI_URL`. Asterisk reports failed SIP requests there and the server blocks their addresses ([security.md](security.md)); 0 turns it off. The port check refuses a listener on it. |
 | `NEOPBX_METRICS_ASTERISK` | `on` | The `neopbx_asterisk_*` metrics. |
 
 A value saved in the console (a row of `server_config` under the key after "Saved") wins over the
@@ -169,6 +170,9 @@ changes only its id in `pjsip.conf`, so `res_pjsip.so` reloads and reads the fil
 Parts run in the order they were added and see what the earlier ones filled in, so the trunks part
 can set `m.Asterisk.Emergency.TrunkID` after the extensions part added the devices. A part must
 answer from the store's current state, quickly, and must not keep the model.
+
+The address list is the part after the music on hold (`security.Part`): it writes the SIP ACL and
+turns the manager interface on ([security.md](security.md)).
 
 Presence is the part after core calling's (`presence.Part`): it moves the hints into departments
 and gives every device its subscribe scope ([presence.md](presence.md)). Parts that set states in

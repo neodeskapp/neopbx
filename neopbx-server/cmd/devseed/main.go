@@ -107,6 +107,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "devseed: the server's secret: %v\n", err)
 		return 1
 	}
+	mediaDir = cfg.MediaDir
 	if err := seed(ctx, db, secret, args[1], stdout); err != nil {
 		fmt.Fprintf(stderr, "devseed: %v\n", err)
 		return 1

@@ -139,6 +139,9 @@ func (s *Service) record(ctx context.Context, username, ip string, ok bool) {
 	}
 	_, _ = s.db.Exec(ctx, `INSERT INTO sign_in_attempts (username, ip, success, at) VALUES (?, ?, ?, ?)`,
 		username, ip, success, store.TimeValue(s.now()))
+	if s.observe != nil {
+		s.observe(ctx, username, ip, ok)
+	}
 }
 
 // ClearLockout forgets the failed attempts of an account, for the
@@ -189,6 +192,9 @@ func (s *Service) CheckPassword(ctx context.Context, username, password, ip stri
 		return Account{}, ErrDisabled
 	}
 	s.record(ctx, name, addr, true)
+	if s.observePassword != nil {
+		s.observePassword(ctx, a, password)
+	}
 	if auth.NeedsRehash(a.PasswordHash) {
 		if h, err := auth.HashPassword(password); err == nil {
 			_ = SetPassword(ctx, s.db, a.ID, h, s.now())

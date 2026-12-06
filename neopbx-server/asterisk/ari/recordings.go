@@ -29,6 +29,9 @@ func (c *Client) UnmuteRecording(ctx context.Context, name string) error {
 // recording does not sit in memory.
 func (c *Client) StoredRecording(ctx context.Context, name string, w io.Writer) error {
 	const op = "get stored recording"
+	if name == "" {
+		return asterisk.NewError(op, asterisk.ErrInvalid, "a name is required")
+	}
 	if _, ok := ctx.Deadline(); !ok {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, c.cfg.RequestTimeout*6)
@@ -66,5 +69,8 @@ func (c *Client) StoredRecording(ctx context.Context, name string, w io.Writer) 
 // DeleteStoredRecording removes the file of a finished recording (DELETE
 // /recordings/stored/{name}).
 func (c *Client) DeleteStoredRecording(ctx context.Context, name string) error {
+	if name == "" {
+		return asterisk.NewError("delete stored recording", asterisk.ErrInvalid, "a name is required")
+	}
 	return c.do(ctx, "delete stored recording", http.MethodDelete, "recordings/stored/"+seg(name), nil, nil, nil, nil)
 }

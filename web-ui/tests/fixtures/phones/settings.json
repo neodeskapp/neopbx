@@ -1,0 +1,27 @@
+{
+	"success": true,
+	"data": {
+		"base_url": "https://pbx.fernhill.example",
+		"sip_host": "",
+		"transport": "tls",
+		"srtp": "optional",
+		"tls_min_version": "1.2",
+		"register_seconds": 600,
+		"country": "DE",
+		"codecs": ["g722", "pcma", "pcmu"],
+		"first_contact": "window",
+		"window_seconds": 86400,
+		"client_certificates": "verify",
+		"resync_minutes": 0,
+		"pnp": false,
+		"pnp_interface": "",
+		"mac_url": "https://pbx.fernhill.example/provisioning/mac/",
+		"default_base_url": "",
+		"yealink_rps": {
+			"configured": false,
+			"base_url": "https://api-dm.yealink.com:8445",
+			"access_key_id": ""
+		},
+		"untrusted_proxy_seen_at": null
+	}
+}

@@ -100,7 +100,11 @@ the seed), and extension 200 has forwarding rules, a mobile number from +49 30 2
 exceptions and a status schedule (forwarding.md). The step `extension-pages`
 adds extensions of rooms and things without a person (210 Meeting room, 211 Door phone switched
 off, 212 Warehouse, 310 Support hotline desk) with call barring and devices of every kind, and gives
-200, 202 and 400 an outbound caller ID from their DIDs.
+200, 202 and 400 an outbound caller ID from their DIDs. Desk phones (provisioning.md): a Yealink T54W on
+Lea's desk phone and a Snom D385 on Clara's that fetched their files, a Fanvil X303 on Lukas's
+waiting for its first fetch with its window open, and a Grandstream GRP2624 without a device; the
+fetch log has their requests, one refusal and a scanner's guess, and the address for phones is
+`https://pbx.fernhill.example`.
 
 Ring groups (ring-groups.md): 600 "Support line" rings 300 to 302 at once and sends unanswered
 calls to 202; 601 "Front desk" hunts 202, 203 and 200 in that order and then goes to the support

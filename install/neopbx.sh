@@ -19,7 +19,7 @@ fi
 
 set -Eeuo pipefail
 
-VERSION="0.0.64"
+VERSION="0.0.68"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 
@@ -28,10 +28,10 @@ SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 # and the Asterisk tarball, each by the SHA-256 of its blob in the public
 # registry packages. .github/workflows/native-pins.yml writes these lines on
 # main after a build is published; repotool native-pins checks them.
-PIN_VERSION="0.0.63"
-PIN_COMMIT="e912e964641ee3a4b5bea3899afaef807c93ccf1"
-PIN_SERVER_AMD64="sha256:f9277ca401869a8360ebccdea817c73633763e2217f796f91acae205db9469cf"
-PIN_SERVER_ARM64="sha256:66b01211fb6ec03ef03c89a871d7719f43bd12926681f73f9fb0a66e8331375f"
+PIN_VERSION="0.0.68"
+PIN_COMMIT="ba6cffe0f3e9cd4bb5f7f45ef200633e8db4868c"
+PIN_SERVER_AMD64="sha256:c26449c13c1d8f3139bb4511ccad38e70fbbd2345acbb1e41ebf5f2aa22c3fda"
+PIN_SERVER_ARM64="sha256:ac30f80e367a01d775cccfed851b7bba3d73a53408af9772208f30af90c4d864"
 PIN_ASTERISK_REF="24.0.0-c934711dd5b0"
 PIN_ASTERISK_AMD64="sha256:92efb021d4aa81f84fe14102a605f5545a319ae74a7d9ddde71b90a82a484108"
 PIN_ASTERISK_ARM64="sha256:54e279d9857ff50775f84d8eb1583283edb3a9ca5f2fd7350cca671a5916a555"
@@ -303,6 +303,12 @@ env_template() {
 NEOPBX_HOST=0.0.0.0
 NEOPBX_PORT=3376
 
+# HTTPS for desk phones only, with the server's certificate. It asks the
+# phones for their device certificates, which the console's port must not
+# do. Plain HTTP for phones stays off (0).
+NEOPBX_PROVISIONING_PORT=3377
+# NEOPBX_PROVISIONING_HTTP_PORT=0
+
 # The server's data: database, secret, ARI password. The native install
 # keeps it here; mount another disk at this folder to move it.
 NEOPBX_DATA_DIR=/var/lib/neopbx
@@ -511,7 +517,7 @@ make_folders() {
 	folder "$AST_ETC" "$SERVER_USER:$ASTERISK_USER" 2750
 	folder "$AST_LIB" "$ASTERISK_USER:$ASTERISK_USER" 0750
 	folder "$AST_SPOOL" "$ASTERISK_USER:$ASTERISK_USER" 0750
-	# Asterisk records calls into recording/ and does not make it itself
+	# Asterisk records voicemail and calls into spool/recording and does not make it
 	folder "$AST_SPOOL/recording" "$ASTERISK_USER:$ASTERISK_USER" 0750
 	folder "$AST_LOG" "$ASTERISK_USER:$ASTERISK_USER" 0750
 	folder "$AST_CACHE" "$ASTERISK_USER:$ASTERISK_USER" 0750
@@ -832,10 +838,15 @@ https_on() {
 	return 1
 }
 
-# server_ports prints the TCP ports the server listens on: NEOPBX_PORT, and
-# with NEOPBX_HTTPS on the HTTPS port and the HTTP port (0 is none)
+# server_ports prints the TCP ports the server listens on: NEOPBX_PORT, the
+# phones' ports (0 is none), and with NEOPBX_HTTPS on the HTTPS port and
+# the HTTP port (0 is none)
 server_ports() {
 	env_get NEOPBX_PORT 3376
+	local phones
+	for phones in "$(env_get NEOPBX_PROVISIONING_PORT 0)" "$(env_get NEOPBX_PROVISIONING_HTTP_PORT 0)"; do
+		[ "$phones" = 0 ] || printf '%s\n' "$phones"
+	done
 	if https_on; then
 		env_get NEOPBX_HTTPS_PORT 443
 		local http

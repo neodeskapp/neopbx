@@ -1,0 +1,74 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"id": "1",
+				"box_id": "1",
+				"call_id": "",
+				"caller_number": "+493023125017",
+				"caller_name": "Lena Brandt",
+				"caller_extension_id": null,
+				"received_at": "2026-12-05T22:44:30.653Z",
+				"duration_ms": 14000,
+				"size_bytes": 224044,
+				"heard": false,
+				"heard_at": null,
+				"forwarded_from_box_id": null,
+				"transcript": "",
+				"transcript_status": ""
+			},
+			{
+				"id": "2",
+				"box_id": "1",
+				"call_id": "",
+				"caller_number": "202",
+				"caller_name": "Reception",
+				"caller_extension_id": "3",
+				"received_at": "2026-12-05T20:24:30.653Z",
+				"duration_ms": 6000,
+				"size_bytes": 96044,
+				"heard": false,
+				"heard_at": null,
+				"forwarded_from_box_id": null,
+				"transcript": "",
+				"transcript_status": ""
+			},
+			{
+				"id": "3",
+				"box_id": "1",
+				"call_id": "",
+				"caller_number": "",
+				"caller_name": "",
+				"caller_extension_id": null,
+				"received_at": "2026-12-04T21:24:30.653Z",
+				"duration_ms": 9000,
+				"size_bytes": 144044,
+				"heard": true,
+				"heard_at": "2026-12-04T22:24:30.653Z",
+				"forwarded_from_box_id": null,
+				"transcript": "",
+				"transcript_status": ""
+			},
+			{
+				"id": "4",
+				"box_id": "1",
+				"call_id": "",
+				"caller_number": "+493023125044",
+				"caller_name": "Malte Ostermann",
+				"caller_extension_id": null,
+				"received_at": "2026-11-30T23:24:30.653Z",
+				"duration_ms": 21000,
+				"size_bytes": 336044,
+				"heard": true,
+				"heard_at": "2026-12-01T00:24:30.653Z",
+				"forwarded_from_box_id": null,
+				"transcript": "",
+				"transcript_status": ""
+			}
+		],
+		"total": 4,
+		"limit": 50,
+		"offset": 0
+	}
+}

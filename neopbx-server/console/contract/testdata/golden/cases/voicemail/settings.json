@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/users/{id}",
+ "id": "voicemail/settings",
  "request": {
-  "method": "HEAD",
-  "path": "/api/users/999999999"
+  "method": "GET",
+  "path": "/api/voicemail/settings"
  },
  "answers": [
   {
@@ -27,12 +27,20 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "user"
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -52,18 +60,20 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "receptionist",
-    "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -81,7 +91,26 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "attach_max_bytes": 10485760,
+      "callback": true,
+      "callback_outside": false,
+      "default_delivery": "notify",
+      "max_message_seconds": 180,
+      "max_messages": 100,
+      "min_message_seconds": 2,
+      "pin_lockout_seconds": 900,
+      "pin_max_failures": 5,
+      "pin_min_length": 4,
+      "quota_bytes": 0,
+      "retention_days": 365,
+      "silence_seconds": 5,
+      "warn_percent": 80
+     },
+     "success": true
+    }
    }
   }
  ]

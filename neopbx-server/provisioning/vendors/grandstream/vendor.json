@@ -104,6 +104,7 @@
     }
   ],
   "client_ca": [],
+  "unconfirmed": ["user_agent_form", "first_contact_switch", "notify_auth", "device_ca_missing", "redirect_partner"],
   "check_sync": {
     "resync": "check-sync;reboot=false",
     "reboot": "check-sync;reboot=true"

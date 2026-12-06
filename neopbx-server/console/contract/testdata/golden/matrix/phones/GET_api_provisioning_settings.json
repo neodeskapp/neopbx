@@ -94,7 +94,7 @@
     "kind": "json",
     "json": {
      "data": {
-      "base_url": "",
+      "base_url": "https://pbx.fernhill.example",
       "client_certificates": "verify",
       "codecs": [
        "g722",
@@ -102,8 +102,9 @@
        "pcmu"
       ],
       "country": "DE",
+      "default_base_url": "",
       "first_contact": "window",
-      "mac_url": null,
+      "mac_url": "https://pbx.fernhill.example/provisioning/mac/",
       "pnp": false,
       "pnp_interface": "",
       "register_seconds": 600,
@@ -112,6 +113,7 @@
       "srtp": "optional",
       "tls_min_version": "1.2",
       "transport": "tls",
+      "untrusted_proxy_seen_at": "<time>",
       "window_seconds": 86400,
       "yealink_rps": {
        "access_key_id": "",

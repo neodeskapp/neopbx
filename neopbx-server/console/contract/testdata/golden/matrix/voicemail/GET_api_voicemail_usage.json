@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/settings/network",
+ "id": "GET /api/voicemail/usage",
  "request": {
-  "method": "HEAD",
-  "path": "/api/settings/network"
+  "method": "GET",
+  "path": "/api/voicemail/usage"
  },
  "answers": [
   {
@@ -27,7 +27,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -55,7 +60,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
    }
   },
   {
@@ -81,7 +91,16 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "messages": 8,
+      "quota_bytes": 0,
+      "size_bytes": 1552352,
+      "used_percent": 0
+     },
+     "success": true
+    }
    }
   }
  ]
