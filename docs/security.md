@@ -87,7 +87,9 @@ HTTP server (127.0.0.1 by default), port `NEOPBX_ASTERISK_AMI_PORT` (5038; 0 tur
 user `neopbx-security` that may read the security class and send no command (`write = none`). Its
 password is derived from the ARI password, so the server keeps no second file. `asterisk/ami`
 logs in with `Events: security`, sends a Ping every 30 seconds and connects again with a growing
-pause. No log file is parsed.
+pause. No log file is parsed. A simulated Asterisk (`NEOPBX_ASTERISK_SIMULATED`) has no manager
+interface: the server writes the ACL but reads no security events, and the Security page says
+that automatic SIP blocks are off.
 
 | Event of PJSIP | Counts as |
 |---|---|

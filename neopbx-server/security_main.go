@@ -40,7 +40,9 @@ func newSecurity(ctx context.Context, cfg *config.Config, db *store.DB, bus *eve
 // security events, with NEOPBX_ASTERISK_AMI_PORT not 0.
 func securityPart(cfg *config.Config, sec *security.Service, ariPassword string, registry *jobs.Registry) security.Part {
 	part := security.Part{S: sec, AMIPort: cfg.AsteriskAMIPort, AMISecret: security.AMISecretFrom(ariPassword)}
-	if cfg.AsteriskAMIPort == 0 || sec == nil {
+	// A simulated Asterisk (NEOPBX_ASTERISK_SIMULATED) has no manager
+	// interface to report attacks; the ACL is still written.
+	if cfg.AsteriskAMIPort == 0 || sec == nil || cfg.AsteriskSimulated {
 		return part
 	}
 	client := ami.New(ami.Config{
