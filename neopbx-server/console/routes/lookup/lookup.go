@@ -651,7 +651,7 @@ func (h *handlers) createContact(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
-		return auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{Action: "lookup.contact_created", TargetType: "lookup_provider",
+		return auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{Action: "lookup_provider.contact_created", TargetType: "lookup_provider",
 			TargetID: routeutil.IDText(p.ID), Details: map[string]any{"provider": p.Name, "number": n, "contact_id": c.ID}})
 	}); err != nil {
 		routeutil.Internal(w, r, "audit", err)

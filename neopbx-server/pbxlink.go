@@ -189,8 +189,8 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		Next:          vm.Next,
 		Directory:     vm.Directory(qs.Manager.Directory(groups.Directory(held.Directory(calls.Directory())))),
 		// Fax detection marks the DIDs that listen for fax machines.
-		Routing:   faxes.Routing(routing),
-		Features:  calls.Features(),
+		Routing:  faxes.Routing(routing),
+		Features: calls.Features(),
 		// Lookup providers get a record of each call when it ends.
 		Journal:   lookups.Journal(journal),
 		ConfigDir: configDir,

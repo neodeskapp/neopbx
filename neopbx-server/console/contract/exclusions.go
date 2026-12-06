@@ -56,6 +56,9 @@ var matrixVolatile = map[string][]string{
 	// the test stack, on ports that change from run to run
 	"GET /api/settings/oidc/providers": {"data.items[*].issuer_url"},
 	"GET /api/settings/ldap":           {"data.port"},
+	// The seeded lookup provider NeoDesk asks the test stack's fake
+	// NeoDesk, on a port that changes from run to run
+	"GET /api/lookup/providers": {"data.items[*].base_url"},
 	// Each server makes its own self-signed certificate at the first start
 	"GET /api/certificates": certificateVolatile,
 	// The backup folder of the instance, its free space and the sizes of

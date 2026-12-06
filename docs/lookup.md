@@ -255,7 +255,7 @@ again (step-up).
 Settings writes follow decisions P26 and P43: a browser session needs a step-up, an API token with
 the permission does not. Every change writes an audit entry (`lookup_provider.created`,
 `lookup_provider.updated`, `lookup_provider.deleted`, `lookup_provider.reordered`,
-`lookup.contact_created`).
+`lookup_provider.contact_created`).
 
 ## Tests
 

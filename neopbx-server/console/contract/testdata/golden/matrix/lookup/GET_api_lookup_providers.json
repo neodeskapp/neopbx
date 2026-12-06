@@ -26,6 +26,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].base_url"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -59,6 +62,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].base_url"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -92,6 +98,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].base_url"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -105,7 +114,7 @@
         "auth_kind": "bearer",
         "auth_query": "",
         "auth_username": "",
-        "base_url": "http://<client-ip>:58373",
+        "base_url": "<volatile>",
         "cache_seconds": 300,
         "created_at": "<time>",
         "department_ids": [],
@@ -176,7 +185,7 @@
         "auth_kind": "api_key",
         "auth_query": "",
         "auth_username": "",
-        "base_url": "https://crm.fernhill.example/api",
+        "base_url": "<volatile>",
         "cache_seconds": 120,
         "created_at": "<time>",
         "department_ids": [
