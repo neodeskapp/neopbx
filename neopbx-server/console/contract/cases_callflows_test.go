@@ -88,7 +88,7 @@ func init() {
 		contract.Case{Name: "version-missing", Path: "/api/call-flows/{flow}/versions/99", Roles: contract.Roles("owner")},
 		contract.Case{
 			Name: "set-secret", Method: "PUT", Path: "/api/call-flows/{flow}/secrets/api_key",
-			Body: map[string]any{"value": "contract-only-value"},
+			Body: map[string]any{"value": "contract-only-value", "host": "crm.example.com"},
 		},
 		contract.Case{Name: "secrets", Path: "/api/call-flows/{flow}/secrets"},
 		contract.Case{Name: "delete-secret", Method: "DELETE", Path: "/api/call-flows/{flow}/secrets/api_key"},
