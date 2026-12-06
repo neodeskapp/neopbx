@@ -36,6 +36,19 @@ func init() {
 				return 0, calling.ErrDestinationInvalid
 			}
 			return id, nil
+		},
+		// Each department is its own dial-in, so the reach rule lets a
+		// call reach only its own company's (#493).
+		Departments: func(ctx context.Context, q store.Querier) (map[int64]int64, error) {
+			list, _, err := access.ListDepartments(ctx, q, access.Scope{All: true}, 1000000, 0)
+			if err != nil {
+				return nil, err
+			}
+			out := make(map[int64]int64, len(list))
+			for _, d := range list {
+				out[d.ID] = d.ID
+			}
+			return out, nil
 		}})
 }
 
