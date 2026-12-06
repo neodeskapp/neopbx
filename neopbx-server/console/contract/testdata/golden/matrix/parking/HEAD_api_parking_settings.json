@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/parking/HEAD_api_parking_settings.json
  "id": "HEAD /api/parking/settings",
  "request": {
   "method": "HEAD",
   "path": "/api/parking/settings"
+========
+ "id": "HEAD /api/phones/{id}/fetches",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/phones/999999999/fetches"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_phones__id_fetches.json
  },
  "answers": [
   {
@@ -32,7 +39,8 @@
   },
   {
    "roles": [
-    "user"
+    "user",
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -57,7 +65,6 @@
   },
   {
    "roles": [
-    "receptionist",
     "group_admin",
     "manager",
     "system_admin",

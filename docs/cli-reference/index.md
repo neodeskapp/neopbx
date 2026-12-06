@@ -54,6 +54,8 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [parking](parking.md) | Shared parking slots, the calls parked on them, and parking and retrieving calls. | 9 |
 | [conferences](conferences.md) | Audio conference rooms, who is in them, and the moderator's actions. | 12 |
 | [hot-desking](hot-desking.md) | Shared desk phones people log in at with a dial code and their PIN. | 10 |
+| [phonebook](phonebook.md) | The personal and the company phonebooks: people and companies outside the phone system. | 8 |
+| [webcaller](webcaller.md) | The web caller: what it offers you, the browsers that get your calls by push, and the push settings. | 7 |
 
 ## Commands of the command line itself
 

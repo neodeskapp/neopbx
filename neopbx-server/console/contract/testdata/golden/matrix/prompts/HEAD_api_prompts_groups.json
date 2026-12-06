@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/prompts/HEAD_api_prompts_groups.json
  "id": "HEAD /api/prompts/groups",
  "request": {
   "method": "HEAD",
   "path": "/api/prompts/groups"
+========
+ "id": "HEAD /api/settings/general",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/settings/general"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/settings/HEAD_api_settings_general.json
  },
  "answers": [
   {

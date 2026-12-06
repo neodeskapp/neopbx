@@ -136,7 +136,8 @@
     {"name": "office_hours", "x-displayName": "Office hours", "description": "Schedules with weekly hours, breaks, holidays and public holiday sets, which DIDs, inbound rules and IVR menus follow, and the override that opens or closes them by hand."},
     {"name": "ivr", "x-displayName": "IVR menus", "description": "The digital receptionist: menus with a number, greetings per language, what each key does, direct dialling, timeouts and office hours."},
     {"name": "queues", "x-displayName": "Queues", "description": "Call queues: their settings and agents, the live state and counters, supervisors logging agents in and out, and an agent's own queues and break."},
-    {"name": "overview", "x-displayName": "Overview", "description": "The console's start page: the state of the phone system as far as the person's permissions reach."}
+    {"name": "overview", "x-displayName": "Overview", "description": "The console's start page: the state of the phone system as far as the person's permissions reach."},
+    {"name": "phonebook", "x-displayName": "Phonebook", "description": "The personal and the company phonebooks: people and companies outside the phone system, their import and export, and the name of a caller's number."}
   ],
   "paths": {
     "/api/park-slots": {
@@ -22983,6 +22984,1170 @@
         }
       }
     },
+    "/api/phonebook": {
+      "get": {
+        "operationId": "listPhonebook",
+        "tags": [
+          "phonebook"
+        ],
+        "summary": "List phonebook entries",
+        "description": "By name: the signed-in account's own entries and the company entries it sees. A company entry is seen with phonebook.view in its department, and outside multi-company mode by everyone with phonebook.view when its department is published. Needs no permission for the own book.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "personal",
+                "company"
+              ]
+            },
+            "description": "Only this book; both without it."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of a name, the company, the mail address, or digits of a number as people type them (030 2312)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to 500; 50 without it."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PhonebookEntryPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createPhonebookEntry",
+        "tags": [
+          "phonebook"
+        ],
+        "summary": "Add a phonebook entry",
+        "description": "Numbers may be written as people dial them; the server stores them in E.164 with its country and area code. A personal entry needs no permission. A company entry needs phonebook.edit in its department; without department_id it goes into the one department the permission reaches, or the default department for a system role. Writes `phonebook.entry_created`. 400 `phonebook_scope_invalid`, `phonebook_department_missing`, `phonebook_name_missing`, `phonebook_numbers_missing`, `phonebook_number_invalid`, `phonebook_number_kind_invalid`, `phonebook_email_invalid`, `phonebook_text_too_long`; 409 `phonebook_duplicate` when the book has an entry with one of the numbers.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhonebookEntryCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PhonebookEntry"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/phonebook/lookup": {
+      "get": {
+        "operationId": "lookupPhonebookNumber",
+        "tags": [
+          "phonebook"
+        ],
+        "summary": "Look up who a number belongs to",
+        "description": "What the web caller shows for an incoming call. An internal number names its extension when the account sees the extension's department in directories. Any other number is read as people dial it, turned into E.164 and looked up in the account's own book first, then in the company book. Nothing found answers with an empty source. 400 `phonebook_number_invalid`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "number",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The number as the call shows it: an internal number, E.164 or a national number."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PhonebookLookup"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/phonebook/export": {
+      "get": {
+        "operationId": "exportPhonebook",
+        "tags": [
+          "phonebook"
+        ],
+        "summary": "Export a phonebook as CSV or vCard",
+        "description": "The entries of one book the account sees: CSV with the columns first_name, last_name, company, email, work, mobile, home, fax and other (numbers in E.164, a cell a spreadsheet would read as a formula starts with a single quote), or vCard 3.0. Writes `phonebook.exported`. 400 `phonebook_scope_invalid`, `phonebook_format_invalid`; 403 for the company book without phonebook.view.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "personal",
+                "company"
+              ]
+            },
+            "description": "The book; personal without it."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only the company entries of this department."
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "csv",
+                "vcard"
+              ]
+            },
+            "description": "csv without it."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "text/csv"
+                }
+              },
+              "text/vcard": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "text/vcard"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/phonebook/import": {
+      "post": {
+        "operationId": "importPhonebook",
+        "tags": [
+          "phonebook"
+        ],
+        "summary": "Import a CSV or vCard file into a phonebook",
+        "description": "The form field file, up to 2 MiB and 1000 entries. CSV needs a header row; it takes the export's columns, the columns of 3CX's phonebook export (FirstName, LastName, Company, Mobile, Home, Business, BusinessFax, Email, Other, Pager) and commas or semicolons. vCard 2.1, 3.0 and 4.0 are read with N or FN, ORG, EMAIL and TEL with their types. Entries that do not check out, or have a number the book already has, are skipped with their line and why; the rest go in. The company book needs phonebook.edit in the department. Writes `phonebook.imported`. 400 `phonebook_import_invalid`, `phonebook_import_too_many`, `phonebook_scope_invalid`, `phonebook_department_missing`; 413 `phonebook_import_too_large`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "personal",
+                "company"
+              ]
+            },
+            "description": "The book; personal without it."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The department of the company book."
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "csv",
+                "vcard"
+              ]
+            },
+            "description": "Read from the file's content without it."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "A CSV or vCard file in UTF-8."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PhonebookImport"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/phonebook/{id}": {
+      "get": {
+        "operationId": "getPhonebookEntry",
+        "tags": [
+          "phonebook"
+        ],
+        "summary": "Show a phonebook entry",
+        "description": "An entry the account sees; any other answers 404 `phonebook_entry_not_found`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PhonebookEntry"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updatePhonebookEntry",
+        "tags": [
+          "phonebook"
+        ],
+        "summary": "Change a phonebook entry",
+        "description": "Only the members given change; numbers replace all numbers. The own book's entries need no permission, a company entry needs phonebook.edit in its department (403 when the account only sees it). Writes `phonebook.entry_updated`. The refusals of the create route apply.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhonebookEntryUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PhonebookEntry"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deletePhonebookEntry",
+        "tags": [
+          "phonebook"
+        ],
+        "summary": "Delete a phonebook entry",
+        "description": "As for changes: the own book's entries without a permission, a company entry with phonebook.edit in its department. Writes `phonebook.entry_deleted`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "deleted"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "deleted": {
+                          "const": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/webcaller/me": {
+      "get": {
+        "operationId": "getWebCallerProfile",
+        "tags": [
+          "webcaller"
+        ],
+        "summary": "What the web caller may offer you here",
+        "description": "The signed-in person's extension and web device, the controls this server can carry out (each is shown only when its route exists: the status part's GET /api/me/status, recording on demand at POST /api/calls/{id}/record, calls of three at POST /api/calls/{id}/merge while the call engine runs) and the push settings. Needs no permission.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WebCallerProfile"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/webcaller/push": {
+      "get": {
+        "operationId": "getWebCallerPush",
+        "tags": [
+          "webcaller"
+        ],
+        "summary": "Show whether the server pushes incoming calls, with its public key",
+        "description": "public_key is the server's VAPID key a browser subscribes with (pushManager.subscribe, applicationServerKey). The server makes it on first use and keeps the private key sealed in its store. Needs no permission.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WebCallerPush"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/webcaller/push/subscriptions": {
+      "get": {
+        "operationId": "listWebCallerPushSubscriptions",
+        "tags": [
+          "webcaller"
+        ],
+        "summary": "List the browsers that get your incoming calls by push",
+        "description": "Newest first; at most 10 per person. The push service's address and keys are not answered. Needs no permission.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to 50."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PushSubscriptionPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "subscribeWebCallerPush",
+        "tags": [
+          "webcaller"
+        ],
+        "summary": "Let this browser get incoming calls by push",
+        "description": "The body is the browser's PushSubscription.toJSON() and a label. The endpoint must be an https address of a browser's push service (Google, Mozilla, Apple, Microsoft); the server never posts anywhere else. A known endpoint moves to the signed-in person with its new keys (201 for a new one, 200 for a known one). Beyond 10 the oldest goes. Browser sessions only. Writes `webcaller.push_subscribed`. 400 `push_endpoint_refused`, `push_keys_invalid`, `push_label_invalid`; 409 `push_off`.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushSubscriptionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A known browser, updated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PushSubscription"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PushSubscription"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/webcaller/push/subscriptions/{id}": {
+      "delete": {
+        "operationId": "deleteWebCallerPushSubscription",
+        "tags": [
+          "webcaller"
+        ],
+        "summary": "Stop pushing calls to a browser",
+        "description": "One of your own subscriptions; any other answers 404 `push_subscription_not_found`. Writes `webcaller.push_unsubscribed`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "deleted"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "deleted": {
+                          "const": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/webcaller/push/test": {
+      "post": {
+        "operationId": "testWebCallerPush",
+        "tags": [
+          "webcaller"
+        ],
+        "summary": "Send a test notification to your browsers",
+        "description": "A push of the type test to each of your subscriptions. A subscription the push service no longer knows is deleted; another failure is kept in its last_error. 409 `push_off`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "sent",
+                        "failed"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "sent": {
+                          "type": "integer",
+                          "description": "Pushes the push services took."
+                        },
+                        "failed": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/webcaller/settings": {
+      "get": {
+        "operationId": "getWebCallerSettings",
+        "tags": [
+          "webcaller"
+        ],
+        "summary": "Show the web caller's push settings",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WebCallerSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateWebCallerSettings",
+        "tags": [
+          "webcaller"
+        ],
+        "summary": "Change the web caller's push settings",
+        "description": "Only the members given change. With show_caller on, the push message carries the caller's name and number through the browser maker's push service, encrypted for the browser. Writes `webcaller.settings_updated`.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "show_caller": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WebCallerSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/extensions/bulk/check": {
       "post": {
         "operationId": "checkExtensions",
@@ -32054,6 +33219,519 @@
           },
           "calls_up": {
             "type": "integer"
+          }
+        }
+      },
+      "PhonebookNumber": {
+        "type": "object",
+        "required": [
+          "kind",
+          "number"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "work",
+              "mobile",
+              "home",
+              "fax",
+              "other"
+            ]
+          },
+          "number": {
+            "type": "string",
+            "description": "In answers E.164 (+493023125000); in requests also as people dial it."
+          }
+        }
+      },
+      "PhonebookEntry": {
+        "type": "object",
+        "description": "A person or company in a phonebook.",
+        "required": [
+          "id",
+          "scope",
+          "department_id",
+          "first_name",
+          "last_name",
+          "company",
+          "email",
+          "numbers",
+          "display_name",
+          "can_edit",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "personal",
+              "company"
+            ]
+          },
+          "department_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The department of a company entry; null for a personal one."
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "company": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "numbers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhonebookNumber"
+            },
+            "description": "At most one per kind, in the order work, mobile, home, fax, other."
+          },
+          "display_name": {
+            "type": "string",
+            "description": "First and last name, else the company."
+          },
+          "can_edit": {
+            "type": "boolean",
+            "description": "The account may change and delete the entry."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PhonebookEntryPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PhonebookEntry"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "PhonebookEntryCreate": {
+        "type": "object",
+        "required": [
+          "scope",
+          "numbers"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "personal",
+              "company"
+            ]
+          },
+          "department_id": {
+            "type": "string",
+            "description": "The department of a company entry."
+          },
+          "first_name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "last_name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "company": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "numbers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhonebookNumber"
+            },
+            "description": "One or more, at most one per kind. A name or a company is needed too."
+          }
+        }
+      },
+      "PhonebookEntryUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "first_name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "last_name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "company": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "numbers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhonebookNumber"
+            }
+          }
+        }
+      },
+      "PhonebookLookup": {
+        "type": "object",
+        "required": [
+          "number",
+          "source",
+          "name",
+          "company",
+          "kind",
+          "entry_id",
+          "extension_id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "number": {
+            "type": "string",
+            "description": "E.164, or the internal number as given."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "",
+              "extension",
+              "personal",
+              "company"
+            ],
+            "description": "Where the name comes from; empty when nothing has the number."
+          },
+          "name": {
+            "type": "string"
+          },
+          "company": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "The kind of the entry's number that matched; empty for an extension."
+          },
+          "entry_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "extension_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PhonebookImport": {
+        "type": "object",
+        "required": [
+          "format",
+          "read",
+          "created",
+          "skipped"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "vcard"
+            ]
+          },
+          "read": {
+            "type": "integer",
+            "description": "Entries found in the file."
+          },
+          "created": {
+            "type": "integer",
+            "description": "Entries that went in."
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "line",
+                "code",
+                "message"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "line": {
+                  "type": "integer",
+                  "description": "The line the entry starts on."
+                },
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string",
+                  "description": "Why, in the request language."
+                }
+              }
+            }
+          }
+        }
+      },
+      "WebCallerPush": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "public_key",
+          "show_caller"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "The server pushes incoming calls."
+          },
+          "public_key": {
+            "type": "string",
+            "description": "The VAPID public key, base64url of the uncompressed P-256 point; empty while push is off."
+          },
+          "show_caller": {
+            "type": "boolean",
+            "description": "Push messages name the caller."
+          }
+        }
+      },
+      "WebCallerSettings": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "show_caller"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Push incoming calls to browsers without an open web caller tab. On by default."
+          },
+          "show_caller": {
+            "type": "boolean",
+            "description": "Put the caller's name and number into the push message. Off by default."
+          }
+        }
+      },
+      "WebCallerProfile": {
+        "type": "object",
+        "required": [
+          "extension",
+          "web_device_id",
+          "features",
+          "push"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "extension": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The person's extension; null without one.",
+            "required": [
+              "id",
+              "number",
+              "name",
+              "department_id",
+              "enabled"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "number": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "department_id": {
+                "type": "string"
+              },
+              "enabled": {
+                "type": "boolean"
+              }
+            }
+          },
+          "web_device_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The extension's web device; null until the web caller first signs in."
+          },
+          "features": {
+            "type": "object",
+            "required": [
+              "status",
+              "record",
+              "merge",
+              "pickup_code"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "status": {
+                "type": "boolean",
+                "description": "Statuses exist: the app shows and sets yours."
+              },
+              "record": {
+                "type": "boolean",
+                "description": "Calls can be recorded on demand."
+              },
+              "merge": {
+                "type": "boolean",
+                "description": "Two calls can be joined into a call of three."
+              },
+              "pickup_code": {
+                "type": "string",
+                "description": "Dialled before an extension's number, it picks up the call ringing there (*20*)."
+              }
+            }
+          },
+          "push": {
+            "$ref": "#/components/schemas/WebCallerPush"
+          }
+        }
+      },
+      "PushSubscription": {
+        "type": "object",
+        "required": [
+          "id",
+          "service",
+          "label",
+          "created_at",
+          "last_sent_at",
+          "last_error"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string",
+            "description": "The host of the browser's push service (fcm.googleapis.com)."
+          },
+          "label": {
+            "type": "string",
+            "description": "What the browser called itself when it subscribed."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_sent_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the push service last took a message for it."
+          },
+          "last_error": {
+            "type": "string",
+            "description": "Why the last push failed; empty after a success."
+          }
+        }
+      },
+      "PushSubscriptionPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PushSubscription"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "PushSubscriptionInput": {
+        "type": "object",
+        "required": [
+          "endpoint",
+          "keys"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "description": "The push service's address for this browser."
+          },
+          "expirationTime": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "What the browser says; not used."
+          },
+          "keys": {
+            "type": "object",
+            "required": [
+              "p256dh",
+              "auth"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "p256dh": {
+                "type": "string",
+                "description": "The browser's P-256 public key, base64url."
+              },
+              "auth": {
+                "type": "string",
+                "description": "The browser's 16-byte auth secret, base64url."
+              }
+            }
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "A name for people, like the browser and system."
           }
         }
       },
