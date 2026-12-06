@@ -86,6 +86,7 @@ var Settings = []Setting{
 	{Env: "NEOPBX_SIP_PORT", Default: "5060", About: "Port of SIP over UDP and TCP.", Saved: "sip.port"},
 	{Env: "NEOPBX_SIP_TLS_PORT", Default: "5061", About: "Port of SIP over TLS.", Saved: "sip.tls_port"},
 	{Env: "NEOPBX_SIP_IPV6", Default: "off", About: "SIP and audio over IPv6 too: on, off, or auto (on when the machine has a public IPv6 address)."},
+	{Env: "NEOPBX_SIP_TLS_CIPHERS", About: "TLS 1.2 cipher suites of SIP over TLS in OpenSSL's names, comma separated; empty for ECDHE with AEAD only.", Saved: "sip.tls_ciphers"},
 	{Env: "NEOPBX_RTP_PORT_START", Default: "10000", About: "First UDP port for audio and video.", Saved: "rtp.port_start"},
 	{Env: "NEOPBX_RTP_PORT_END", Default: "10999", About: "Last UDP port for audio and video.", Saved: "rtp.port_end"},
 	{Env: "NEOPBX_EXTERNAL_ADDRESS", About: "Public IP address or host name for phones outside the local networks.", Saved: "nat.external_address"},
@@ -198,7 +199,10 @@ type Config struct {
 	SIPPort    int
 	SIPTLSPort int
 	// SIPIPv6 is "on", "off" or "auto" (NEOPBX_SIP_IPV6).
-	SIPIPv6         string
+	SIPIPv6 string
+	// SIPTLSCiphers are the TLS 1.2 suites of SIP over TLS, "" for
+	// astconf's AEAD list (NEOPBX_SIP_TLS_CIPHERS, #300).
+	SIPTLSCiphers   string
 	RTPPortStart    int
 	RTPPortEnd      int
 	ExternalAddress string
@@ -527,6 +531,7 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		SIPPort:           int(r.number("NEOPBX_SIP_PORT", 1, 65535)),
 		SIPTLSPort:        int(r.number("NEOPBX_SIP_TLS_PORT", 1, 65535)),
 		SIPIPv6:           r.oneOf("NEOPBX_SIP_IPV6", "on", "off", "auto"),
+		SIPTLSCiphers:     r.text("NEOPBX_SIP_TLS_CIPHERS"),
 		RTPPortStart:      int(r.number("NEOPBX_RTP_PORT_START", 1024, 65535)),
 		RTPPortEnd:        int(r.number("NEOPBX_RTP_PORT_END", 1024, 65535)),
 		ExternalAddress:   r.text("NEOPBX_EXTERNAL_ADDRESS"),
@@ -560,6 +565,9 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 	r.certSettings(c)
 	if c.RTPPortStart >= c.RTPPortEnd {
 		r.fail("NEOPBX_RTP_PORT_START", "%d is not below NEOPBX_RTP_PORT_END (%d)", c.RTPPortStart, c.RTPPortEnd)
+	}
+	if c.SIPTLSCiphers != "" && strings.ContainsAny(c.SIPTLSCiphers, " \t\n\"=;#") {
+		r.fail("NEOPBX_SIP_TLS_CIPHERS", "must be OpenSSL cipher names, comma separated")
 	}
 	if c.SIPPort == c.SIPTLSPort {
 		r.fail("NEOPBX_SIP_TLS_PORT", "%d is also NEOPBX_SIP_PORT: SIP over TLS needs a port of its own", c.SIPTLSPort)

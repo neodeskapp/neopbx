@@ -172,6 +172,11 @@ type System struct {
 	ExternalAddress string
 	LocalNetworks   []string
 
+	// TLSCiphers are the TLS 1.2 cipher suites of the TLS transport in
+	// OpenSSL's names, comma separated; empty means DefaultTLSCiphers.
+	// TLS 1.3 has its own suites, all of them AEAD.
+	TLSCiphers string
+
 	// TLS certificate files for the TLS transport. TLSCAFile lists the
 	// certificate authorities Asterisk trusts when it connects to a server
 	// over TLS, a trunk's provider above all; empty means DefaultCAFile.

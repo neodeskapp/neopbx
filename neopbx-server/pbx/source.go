@@ -102,6 +102,7 @@ func SystemConfig(cfg *config.Config, ariPassword string, modules []string) astc
 	if cfg.SIPIPv6 == "on" || (cfg.SIPIPv6 == "auto" && HasPublicIPv6()) {
 		s.IPv6Address = "::"
 	}
+	s.TLSCiphers = cfg.SIPTLSCiphers
 	s.ARIPassword = ariPassword
 	s.HTTP = astconf.HTTPServer{Address: cfg.ARIHost, Port: cfg.ARIPort}
 	// The default class plays the music pack the server links there, or

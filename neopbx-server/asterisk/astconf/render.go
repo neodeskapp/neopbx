@@ -300,6 +300,10 @@ func renderTransports(cfg Config) *confWriter {
 		// configuration sets TLS 1.2 as the lowest (decision P27), so the
 		// transport speaks TLS 1.2 and 1.3.
 		w.set("method", "sslv23")
+		// Only ECDHE suites with AEAD for TLS 1.2, the same the server's
+		// HTTPS listener takes; OpenSSL's defaults would add CBC suites
+		// (#300).
+		w.set("cipher", orDefault(s.TLSCiphers, DefaultTLSCiphers))
 		// Asterisk checks the certificate of every server it connects to,
 		// a trunk's provider above all, against this list and the name it
 		// connects to.
@@ -799,3 +803,9 @@ func keepAlive(cfg Config) int {
 	}
 	return ka
 }
+
+// DefaultTLSCiphers are the TLS 1.2 suites of the TLS transport: ECDHE
+// with AEAD, for RSA and ECDSA keys, the suites Go's HTTPS listener takes
+// (#300).
+const DefaultTLSCiphers = "ECDHE-ECDSA-AES128-GCM-SHA256,ECDHE-RSA-AES128-GCM-SHA256,ECDHE-ECDSA-AES256-GCM-SHA384," +
+	"ECDHE-RSA-AES256-GCM-SHA384,ECDHE-ECDSA-CHACHA20-POLY1305,ECDHE-RSA-CHACHA20-POLY1305"
