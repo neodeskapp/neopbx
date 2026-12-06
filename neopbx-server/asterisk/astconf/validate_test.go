@@ -3,6 +3,7 @@ package astconf
 import (
 	"errors"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -80,6 +81,21 @@ func TestValidateRefuses(t *testing.T) {
 		{"HTTP port zero", "system.http.port", func(c *Config) { c.System.HTTP.Port = 0 }},
 		{"STUN with a bad port", "system.stun_server", func(c *Config) { c.System.STUNServer = "stun.example.com:99999" }},
 		{"unknown tone zone", "system.tone_zone", func(c *Config) { c.System.ToneZone = "xx" }},
+		{"device SRTP optional over UDP", "devices[1].srtp_optional", func(c *Config) { c.Devices[1].SRTPOptional = true }},
+		{"web caller with SDES offered", "devices[0].srtp_optional", func(c *Config) { c.Devices[0].SRTPOptional = true }},
+		{"device SRTP both required and optional", "devices[2].srtp_optional", func(c *Config) { c.Devices[2].SRTPOptional = true }},
+		{"device DTMF mode unknown", "devices[1].dtmf", func(c *Config) { c.Devices[1].DTMF = "tones" }},
+		{"web caller DTMF in band", "devices[0].dtmf", func(c *Config) { c.Devices[0].DTMF = "inband" }},
+		{"web caller without NAT helpers", "devices[0].nat_off", func(c *Config) { c.Devices[0].NATOff = true }},
+		{"peer trunk without password", "trunks[3].password", func(c *Config) { c.Trunks[3].Password = "" }},
+		{"peer trunk with a short password", "trunks[3].password", func(c *Config) { c.Trunks[3].Password = "short" }},
+		{"peer trunk with a host", "trunks[3].host", func(c *Config) { c.Trunks[3].Host = "198.51.100.9" }},
+		{"unknown trunk mode", "trunks[3].mode", func(c *Config) { c.Trunks[3].Mode = "listen" }},
+		{"TURN without a password", "system.turn_server", func(c *Config) { c.System.TURNPassword = "" }},
+		{"TURN login without a server", "system.turn_server", func(c *Config) { c.System.TURNServer = "" }},
+		{"ICE candidate on IPv6", "system.ice_host_candidates[0].local", func(c *Config) { c.System.ICEHostCandidates[0].Local = "fd00::1" }},
+		{"ICE candidate to a name", "system.ice_host_candidates[0].public", func(c *Config) { c.System.ICEHostCandidates[0].Public = "pbx.example.com" }},
+		{"music revision not hex", "music_on_hold[0].revision", func(c *Config) { c.MusicOnHold[0].Revision = "files-1" }},
 		{"no tone zone", "system.tone_zone", func(c *Config) { c.System.ToneZone = "" }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -172,8 +188,19 @@ func TestEmergencyNumbers(t *testing.T) {
 }
 
 func TestToneZones(t *testing.T) {
-	if got := ToneZones(); !reflect.DeepEqual(got, []string{"de"}) {
+	got := ToneZones()
+	if len(got) != 40 || got[0] != "at" || !slices.Contains(got, "de") || !slices.Contains(got, "uk") || !slices.IsSorted(got) {
 		t.Fatalf("zones: %v", got)
+	}
+	// Germany's tones as Asterisk's sample has them: 425 Hz, rings one
+	// second in five.
+	if z, ok := ToneZoneInfo("de"); !ok || z.Description != "Germany" || z.Ring != "425/1000,0/4000" || z.Dial != "425" {
+		t.Fatalf("de: %+v %v", z, ok)
+	}
+	for country, zone := range map[string]string{"DE": "de", "GB": "uk", "US": "us", "AT": "at", "XX": "", "": ""} {
+		if got := ToneZoneForCountry(country); got != zone {
+			t.Errorf("ToneZoneForCountry(%q) = %q, want %q", country, got, zone)
+		}
 	}
 	for _, bad := range []string{
 		`{"DE": {"description": "Germany", "ringcadence": "1", "dial": "1", "busy": "1", "ring": "1", "congestion": "1"}}`,

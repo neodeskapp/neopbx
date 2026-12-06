@@ -165,6 +165,17 @@ type System struct {
 	// STUNServer is an optional "host" or "host:port" that Asterisk asks
 	// for its public address for ICE.
 	STUNServer string
+	// TURNServer is an optional "host" or "host:port" of a TURN server
+	// Asterisk relays its ICE candidates through, with TURNUsername and
+	// TURNPassword. Asterisk needs it only when it sits behind a NAT
+	// that a STUN answer cannot open.
+	TURNServer   string
+	TURNUsername string
+	TURNPassword string
+	// ICEHostCandidates replace a local address in the ICE candidates
+	// Asterisk offers with a public one, for an Asterisk behind a NAT
+	// with a fixed public address (rtp.conf's ice_host_candidates).
+	ICEHostCandidates []ICEHostCandidate
 
 	// NAT. ExternalAddress is the public IP address or host name phones
 	// outside LocalNetworks reach the server on. LocalNetworks are CIDR
@@ -205,6 +216,15 @@ type System struct {
 	// ToneZone is the country whose call progress tones (dial tone, busy,
 	// ringing) Asterisk plays, from tone_zones.json: "de".
 	ToneZone string
+}
+
+// ICEHostCandidate maps a local address of the server to the public
+// address its ICE candidates name instead. KeepLocal offers the local
+// address too, for browsers on the same network.
+type ICEHostCandidate struct {
+	Local     string
+	Public    string
+	KeepLocal bool
 }
 
 // Directories are the paths of asterisk.conf's [directories] section.
@@ -293,6 +313,25 @@ type Device struct {
 	// SRTP turns on SDES-SRTP. It needs the TLS transport, because the
 	// keys travel in the SDP.
 	SRTP bool
+	// SRTPOptional offers SDES-SRTP and takes plain RTP when the phone
+	// answers without it. It needs the TLS transport, like SRTP.
+	SRTPOptional bool
+	// DTMF is the device's DTMF mode: rfc4733 (the default), inband, info,
+	// auto or auto_info. WebRTC devices use rfc4733.
+	DTMF string
+	// NATOff turns off the NAT helpers (symmetric RTP, forced rport,
+	// contact rewriting) for a phone that reaches the server without NAT,
+	// on the local network or through a VPN.
+	NATOff bool
+	// ICE turns on ICE for a SIP device that is no web caller, such as a
+	// softphone that offers ICE candidates. WebRTC devices always use it.
+	ICE bool
+	// EmergencyOnly puts the device into the failsafe's context: it can
+	// call emergency numbers and nothing else, and the call engine does not
+	// ring it. A device that cannot meet the security its settings require
+	// (TLS required, but it registers over UDP) gets this instead of being
+	// left out, so it can always reach the emergency services.
+	EmergencyOnly bool
 	// WebRTC turns on everything a browser needs: ICE, DTLS-SRTP, AVPF
 	// and RTCP multiplexing.
 	WebRTC bool
@@ -324,6 +363,11 @@ const (
 	// TrunkAddress is an address-based trunk: the provider is known by its
 	// address, nothing registers.
 	TrunkAddress TrunkMode = "address"
+	// TrunkPeer is the other end of a registration trunk: another phone
+	// system (a bridge's other server) registers here with the trunk's
+	// endpoint name and password, like a device, and calls go to the
+	// address it registered from. It has no host.
+	TrunkPeer TrunkMode = "peer"
 )
 
 // Trunk is a connection to a phone provider or another PBX.
@@ -530,6 +574,11 @@ type MusicOnHoldClass struct {
 	Directory string
 	// Sort is "random" or "alpha". Empty means "random".
 	Sort string
+	// Revision names the files in the folder (a hash of their names, 8
+	// to 64 lowercase hex digits), empty for none. It goes into
+	// musiconhold.conf as a comment, so new files in the folder change
+	// that file and Asterisk reads the folder again on the reload.
+	Revision string
 }
 
 // Defaults returns a Config with NeoPBX's default ports and settings and no
