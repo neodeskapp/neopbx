@@ -259,7 +259,10 @@ func (h *handlers) createBox(w http.ResponseWriter, r *http.Request) {
 		}
 		b.DepartmentID = dept
 	}
-	if !h.editable(w, r, b.DepartmentID) {
+	// A department out of reach is refused like the other create routes
+	// refuse it: there is no box yet whose existence a 404 would hide.
+	if !authn.Grants(r).HasIn("fax.edit", b.DepartmentID) {
+		routeutil.Forbidden(w, r)
 		return
 	}
 	var id int64

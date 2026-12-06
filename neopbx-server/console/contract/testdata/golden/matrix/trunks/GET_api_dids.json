@@ -461,10 +461,13 @@
         "closed_destination": null,
         "created_at": "<time>",
         "department_id": "<id>",
-        "destination": null,
+        "destination": {
+         "id": "<id>",
+         "kind": "fax"
+        },
         "holiday_destination": null,
         "id": "<id>",
-        "name": "",
+        "name": "Office fax",
         "number": "+493023125009",
         "schedule_id": "",
         "trunk_id": "<id>",

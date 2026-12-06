@@ -72,6 +72,7 @@ func init() {
 		contract.Case{
 			Name: "settings-invalid", Method: "PATCH", Path: "/api/fax/settings",
 			Body: map[string]any{"max_rate_bps": 3000}, Roles: admin, Headers: bearer, NoCookies: true,
+			BadBody: "a rate no fax modem has, which the server refuses",
 		},
 		contract.Case{
 			Name: "settings-back", Method: "PATCH", Path: "/api/fax/settings",
@@ -93,6 +94,7 @@ func init() {
 		contract.Case{
 			Name: "box-invalid", Method: "POST", Path: "/api/fax/boxes",
 			Body: map[string]any{"name": "Wrong", "kind": "personal"}, Roles: contract.Roles("owner"),
+			BadBody: "a kind of box that does not exist, which the server refuses",
 		},
 		contract.Case{
 			Name: "box-number-taken", Method: "POST", Path: "/api/fax/boxes",
