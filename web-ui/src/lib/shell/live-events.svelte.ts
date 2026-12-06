@@ -5,6 +5,11 @@
  * listeners (onConsoleEvents), and pages that show live data listen for
  * their own types. A message of type "notification" makes the bell load
  * its list again (notifications.svelte.ts).
+ *
+ * The server sends at most one frame per moment: a message, or a "batch"
+ * whose `events` the listeners get one by one, in order. "resync" says
+ * messages were left out (too many changed at once): pages that show
+ * live state load it again. docs/live-events.md is the contract.
  */
 
 import { socket, type LiveSocket } from '#lib/state/live.ts';
@@ -26,10 +31,15 @@ export function onConsoleEvents(fn: Listener): () => void {
 
 let sock: LiveSocket | null = null;
 
-function dispatch(data: unknown): void {
+/** Hand a frame of the socket to the listeners (exported for tests) */
+export function dispatch(data: unknown): void {
 	if (!data || typeof data !== 'object' || Array.isArray(data)) return;
 	const event = data as Record<string, unknown>;
 	if (typeof event.type !== 'string' || !event.type) return;
+	if (event.type === 'batch') {
+		if (Array.isArray(event.events)) for (const e of event.events) dispatch(e);
+		return;
+	}
 	for (const fn of listeners) fn(event as ConsoleEvent);
 }
 

@@ -1,0 +1,383 @@
+{
+ "id": "GET /api/calls/filters",
+ "request": {
+  "method": "GET",
+  "path": "/api/calls/filters"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "departments": [],
+      "extensions": [
+       {
+        "id": "<id>",
+        "name": "Ben Schulz",
+        "number": "301"
+       }
+      ],
+      "trunks": []
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "receptionist"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "departments": [
+       {
+        "id": "<id>",
+        "name": "Fernhill IT",
+        "number": ""
+       }
+      ],
+      "extensions": [
+       {
+        "id": "<id>",
+        "name": "Clara Fernhill",
+        "number": "200"
+       },
+       {
+        "id": "<id>",
+        "name": "Jonas Weber",
+        "number": "201"
+       },
+       {
+        "id": "<id>",
+        "name": "Lea Brandt",
+        "number": "202"
+       },
+       {
+        "id": "<id>",
+        "name": "Lukas Meyer",
+        "number": "203"
+       }
+      ],
+      "trunks": [
+       {
+        "id": "<id>",
+        "name": "Plusnet main line",
+        "number": ""
+       },
+       {
+        "id": "<id>",
+        "name": "Telekom sales line",
+        "number": ""
+       }
+      ]
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "departments": [
+       {
+        "id": "<id>",
+        "name": "Sales",
+        "number": ""
+       }
+      ],
+      "extensions": [
+       {
+        "id": "<id>",
+        "name": "Tobias Lang",
+        "number": "400"
+       }
+      ],
+      "trunks": [
+       {
+        "id": "<id>",
+        "name": "Plusnet main line",
+        "number": ""
+       },
+       {
+        "id": "<id>",
+        "name": "Telekom sales line",
+        "number": ""
+       }
+      ]
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "departments": [
+       {
+        "id": "<id>",
+        "name": "Support",
+        "number": ""
+       }
+      ],
+      "extensions": [
+       {
+        "id": "<id>",
+        "name": "Mira Novak",
+        "number": "300"
+       },
+       {
+        "id": "<id>",
+        "name": "Ben Schulz",
+        "number": "301"
+       },
+       {
+        "id": "<id>",
+        "name": "Ada Kim",
+        "number": "302"
+       }
+      ],
+      "trunks": [
+       {
+        "id": "<id>",
+        "name": "Plusnet main line",
+        "number": ""
+       },
+       {
+        "id": "<id>",
+        "name": "Telekom sales line",
+        "number": ""
+       }
+      ]
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "departments": [
+       {
+        "id": "<id>",
+        "name": "Accounting",
+        "number": ""
+       },
+       {
+        "id": "<id>",
+        "name": "Fernhill IT",
+        "number": ""
+       },
+       {
+        "id": "<id>",
+        "name": "Sales",
+        "number": ""
+       },
+       {
+        "id": "<id>",
+        "name": "Support",
+        "number": ""
+       }
+      ],
+      "extensions": [
+       {
+        "id": "<id>",
+        "name": "Clara Fernhill",
+        "number": "200"
+       },
+       {
+        "id": "<id>",
+        "name": "Jonas Weber",
+        "number": "201"
+       },
+       {
+        "id": "<id>",
+        "name": "Lea Brandt",
+        "number": "202"
+       },
+       {
+        "id": "<id>",
+        "name": "Lukas Meyer",
+        "number": "203"
+       },
+       {
+        "id": "<id>",
+        "name": "Mira Novak",
+        "number": "300"
+       },
+       {
+        "id": "<id>",
+        "name": "Ben Schulz",
+        "number": "301"
+       },
+       {
+        "id": "<id>",
+        "name": "Ada Kim",
+        "number": "302"
+       },
+       {
+        "id": "<id>",
+        "name": "Tobias Lang",
+        "number": "400"
+       },
+       {
+        "id": "<id>",
+        "name": "Nora Wagner",
+        "number": "500"
+       }
+      ],
+      "trunks": [
+       {
+        "id": "<id>",
+        "name": "Plusnet main line",
+        "number": ""
+       },
+       {
+        "id": "<id>",
+        "name": "Telekom sales line",
+        "number": ""
+       }
+      ]
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

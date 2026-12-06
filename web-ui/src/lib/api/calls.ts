@@ -1,0 +1,239 @@
+/**
+ * Calls: the call journal (GET /api/calls, /api/calls/{id}), what its
+ * filters offer (/api/calls/filters), its CSV export (/api/calls/export),
+ * the calls up now (/api/calls/live) and ending one
+ * (POST /api/calls/{id}/hangup); the start page's state of the phone
+ * system (GET /api/overview). One's own calls need no permission; call.view
+ * adds the calls of the departments it reaches, call.control lets one end
+ * them. Shapes as in openapi.json (Call, CallPage, CallFilters, LiveCall,
+ * LiveCallPage, Overview); the live events carry LiveCall
+ * (docs/live-events.md).
+ */
+
+import * as v from 'valibot';
+import { Ok, api, request, wrapped } from './client.ts';
+import { pageOf } from './users.ts';
+
+const TimeOrNull = v.nullable(v.string());
+
+export const CallLeg = v.object({
+	channel_id: v.string(),
+	/** caller, callee or transfer */
+	role: v.string(),
+	extension_id: v.string(),
+	device_id: v.string(),
+	trunk_id: v.string(),
+	number: v.string(),
+	started_at: v.string(),
+	ringing_at: TimeOrNull,
+	answered_at: TimeOrNull,
+	ended_at: TimeOrNull,
+	result: v.string(),
+	cause: v.number()
+});
+export type CallLeg = v.InferOutput<typeof CallLeg>;
+
+export const CallSegment = v.object({
+	/** ring, talk, dial, hours, ivr, queue and others */
+	kind: v.string(),
+	extension_id: v.string(),
+	device_id: v.string(),
+	trunk_id: v.string(),
+	/** What the stretch was about: the IVR menu, the office hours, the queue */
+	target_kind: v.string(),
+	target_id: v.string(),
+	started_at: v.string(),
+	ended_at: TimeOrNull,
+	duration_ms: v.number(),
+	result: v.string(),
+	/** What happened there, such as the keys pressed in a menu */
+	detail: v.string()
+});
+export type CallSegment = v.InferOutput<typeof CallSegment>;
+
+export const DIRECTIONS = ['internal', 'inbound', 'outbound', 'emergency'] as const;
+export type Direction = (typeof DIRECTIONS)[number];
+
+export const Call = v.object({
+	id: v.string(),
+	department_id: v.string(),
+	direction: v.picklist(DIRECTIONS),
+	from_number: v.string(),
+	from_name: v.string(),
+	from_extension_id: v.string(),
+	from_device_id: v.string(),
+	to_number: v.string(),
+	to_name: v.string(),
+	to_extension_id: v.string(),
+	answered_extension_id: v.string(),
+	answered_device_id: v.string(),
+	trunk_id: v.string(),
+	did: v.string(),
+	outbound_rule_id: v.string(),
+	caller_id_received: v.string(),
+	caller_id_presented: v.string(),
+	anonymous: v.boolean(),
+	emergency: v.boolean(),
+	started_at: v.string(),
+	answered_at: TimeOrNull,
+	ended_at: TimeOrNull,
+	ring_ms: v.number(),
+	talk_ms: v.number(),
+	outcome: v.string(),
+	ended_by: v.string(),
+	cause: v.number(),
+	/** Only in GET /api/calls/{id} */
+	legs: v.optional(v.array(CallLeg)),
+	segments: v.optional(v.array(CallSegment))
+});
+export type Call = v.InferOutput<typeof Call>;
+
+export const CallPage = pageOf(Call);
+export type CallPage = v.InferOutput<typeof CallPage>;
+
+export interface CallQuery {
+	extension_id?: string;
+	direction?: string;
+	outcome?: string;
+	trunk_id?: string;
+	number?: string;
+	department_id?: string;
+	ended_by?: string;
+	/** RFC 3339 */
+	from?: string;
+	to?: string;
+}
+
+export function listCalls(
+	query: CallQuery & { limit: number; offset: number },
+	signal?: AbortSignal
+): Promise<CallPage> {
+	return api(wrapped(CallPage), '/api/calls', { query: { ...query }, signal });
+}
+
+export function getCall(id: string, signal?: AbortSignal): Promise<Call> {
+	return api(wrapped(Call), `/api/calls/${encodeURIComponent(id)}`, { signal });
+}
+
+export const CallFilterChoice = v.object({ id: v.string(), name: v.string(), number: v.string() });
+export type CallFilterChoice = v.InferOutput<typeof CallFilterChoice>;
+
+export const CallFilters = v.object({
+	departments: v.array(CallFilterChoice),
+	extensions: v.array(CallFilterChoice),
+	trunks: v.array(CallFilterChoice)
+});
+export type CallFilters = v.InferOutput<typeof CallFilters>;
+
+export function callFilters(signal?: AbortSignal): Promise<CallFilters> {
+	return api(wrapped(CallFilters), '/api/calls/filters', { signal });
+}
+
+export interface CallExport {
+	/** The CSV, as the server wrote it */
+	text: string;
+	/** The file name the server gave it */
+	name: string;
+	/** Calls in it: the lines after the header */
+	rows: number;
+}
+
+/** The journal as CSV with the same filters as listCalls */
+export async function exportCalls(query: CallQuery): Promise<CallExport> {
+	let name = 'calls.csv';
+	const body = await request('/api/calls/export', {
+		query: { ...query },
+		activity: true,
+		onHeaders: (h) => {
+			const m = /filename="([^"]+)"/.exec(h.get('content-disposition') ?? '');
+			if (m?.[1]) name = m[1];
+		}
+	});
+	const text = typeof body === 'string' ? body : '';
+	const lines = text.split('\r\n').filter((l) => l !== '');
+	return { text, name, rows: Math.max(0, lines.length - 1) };
+}
+
+export const LiveParty = v.object({
+	extension_id: v.string(),
+	extension: v.string(),
+	name: v.string(),
+	device_id: v.string(),
+	number: v.string(),
+	trunk_id: v.string()
+});
+export type LiveParty = v.InferOutput<typeof LiveParty>;
+
+export const LIVE_STATES = ['routing', 'ringing', 'talking', 'ended'] as const;
+
+export const LiveCall = v.object({
+	id: v.string(),
+	state: v.picklist(LIVE_STATES),
+	direction: v.string(),
+	department_id: v.string(),
+	trunk_id: v.string(),
+	trunk_name: v.string(),
+	emergency: v.boolean(),
+	on_hold: v.boolean(),
+	from: LiveParty,
+	to: LiveParty,
+	answered_by: v.nullable(LiveParty),
+	ringing_device_ids: v.array(v.string()),
+	started_at: v.string(),
+	answered_at: TimeOrNull,
+	ended_at: TimeOrNull,
+	outcome: v.string(),
+	ended_by: v.string(),
+	/** Who talks now: two, or three in a conference of three; empty while it rings */
+	parties: v.array(LiveParty),
+	/** The party that holds the call */
+	held_by: v.nullable(LiveParty)
+});
+export type LiveCall = v.InferOutput<typeof LiveCall>;
+
+export const LiveCallPage = pageOf(LiveCall);
+export type LiveCallPage = v.InferOutput<typeof LiveCallPage>;
+
+export function liveCalls(signal?: AbortSignal): Promise<LiveCallPage> {
+	return api(wrapped(LiveCallPage), '/api/calls/live', { signal });
+}
+
+export async function hangUpCall(id: string): Promise<void> {
+	await api(Ok, `/api/calls/${encodeURIComponent(id)}/hangup`, { method: 'POST' });
+}
+
+export const OverviewDevice = v.object({
+	id: v.string(),
+	name: v.string(),
+	kind: v.string(),
+	enabled: v.boolean(),
+	extension_id: v.string(),
+	extension: v.string(),
+	extension_name: v.string(),
+	registered: v.boolean()
+});
+export type OverviewDevice = v.InferOutput<typeof OverviewDevice>;
+
+export const OverviewTrunk = v.object({
+	id: v.string(),
+	name: v.string(),
+	enabled: v.boolean(),
+	state: v.picklist(['up', 'down', 'unknown', 'off']),
+	registration: v.string(),
+	calls_up: v.number()
+});
+export type OverviewTrunk = v.InferOutput<typeof OverviewTrunk>;
+
+export const Overview = v.object({
+	asterisk: v.picklist(['off', 'connected', 'disconnected']),
+	calls_now: v.number(),
+	devices_registered: v.number(),
+	devices_on: v.number(),
+	devices: v.nullable(v.array(OverviewDevice)),
+	trunks: v.nullable(v.array(OverviewTrunk))
+});
+export type Overview = v.InferOutput<typeof Overview>;
+
+export function getOverview(signal?: AbortSignal): Promise<Overview> {
+	return api(wrapped(Overview), '/api/overview', { signal });
+}

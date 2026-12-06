@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -21,6 +22,10 @@ const placeholderNumber = "+10000000000"
 
 // GenericTemplate is the template id of a trunk made by hand.
 const GenericTemplate = "generic"
+
+// reHeaderName is a SIP header name a generic trunk may read the dialled
+// number from.
+var reHeaderName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9-]{0,63}$`)
 
 const trunkColumns = `t.id, t.name, t.template_id, t.variant, t.transport, t.enabled, t.inputs, t.settings, t.password,
 	t.main_number, t.call_limit, t.inbound, t.outbound, t.default_destination_kind, t.default_destination_id,
@@ -198,13 +203,30 @@ func TrunkConfig(t Trunk, password string, dids []string) (astconf.Trunk, provid
 		if format != "" && !numbering.ValidFormat(format) {
 			return astconf.Trunk{}, providers.Profile{}, ErrTrunkInvalid
 		}
+		profile := providers.GenericProfile(header, format)
+		switch g.InboundSource {
+		case "", "request_uri", "to":
+			if g.InboundHeader != "" {
+				return astconf.Trunk{}, providers.Profile{}, ErrTrunkInvalid
+			}
+		case "header":
+			if !reHeaderName.MatchString(g.InboundHeader) {
+				return astconf.Trunk{}, providers.Profile{}, ErrTrunkInvalid
+			}
+		default:
+			return astconf.Trunk{}, providers.Profile{}, ErrTrunkInvalid
+		}
+		if g.InboundSource != "" {
+			profile.InboundSource, profile.InboundHeader = g.InboundSource, g.InboundHeader
+		}
 		at := astconf.Trunk{
 			ID: id, Mode: astconf.TrunkMode(g.Mode), Host: g.Host, Port: g.Port, Transport: astconf.Transport(t.Transport),
 			Username: g.Username, Password: password, AuthUsername: g.AuthUsername, FromUser: g.FromUser,
 			FromDomain: g.FromDomain, Match: slices.Clone(g.Match), Codecs: slices.Clone(codecs),
 			SRTP: g.SRTP, T38: g.T38, DTMF: g.DTMF, SendPAI: header == providers.HeaderPAI, DIDs: dids,
+			OutboundProxy: g.OutboundProxy, OutboundProxyPort: g.OutboundProxyPort,
 		}
-		return at, providers.GenericProfile(header, format), nil
+		return at, profile, nil
 	}
 	tpl, err := providers.Get(t.TemplateID)
 	if err != nil {

@@ -1,0 +1,112 @@
+/**
+ * The call log and the overview against the seeded server (Asterisk off):
+ * the journal holds a week of sample calls of every kind (cmd/devseed,
+ * step call-log). Filters in the address, a call's details with its
+ * timeline, the CSV export, what a person without call.view sees, and the
+ * overview's sentences when the server runs without Asterisk.
+ *
+ *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test e2e/call-pages/calllog
+ */
+import fs from 'node:fs';
+import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
+import { main, open, rows } from './actions.ts';
+
+test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
+
+test('the call log filters by direction and shows a call with its timeline', async ({ page }) => {
+	await open(page, '/calls', 'Call log');
+	await expect(main(page).getByText(/^\d+ calls$/)).toBeVisible();
+	await expect(rows(page).first()).toBeVisible();
+	await expectNoAxeViolations(page);
+
+	await page.getByRole('combobox', { name: 'Direction' }).selectOption({ label: 'Inbound' });
+	await expect(page).toHaveURL(/direction=inbound/);
+	await expect(rows(page).first()).toContainText('Inbound');
+	const directions = await rows(page).locator('td:nth-child(4)').allTextContents();
+	expect(directions.length).toBeGreaterThan(1);
+	expect(new Set(directions.map((d) => d.trim()))).toEqual(new Set(['Inbound']));
+
+	await page.getByRole('combobox', { name: 'How it ended' }).selectOption({ label: 'Answered' });
+	await expect(page).toHaveURL(/outcome=answered/);
+	// A call of the sample week, which has its legs
+	await page.getByRole('searchbox', { name: 'Search by number' }).fill('23125010');
+	await expect(page).toHaveURL(/number=23125010/);
+	await expect(rows(page).first()).toContainText('+493023125010');
+	await rows(page).first().getByRole('button').first().click();
+	const sheet = page.getByRole('dialog', { name: / to / });
+	await expect(sheet).toBeVisible();
+	await expect(sheet.getByText('Talk time')).toBeVisible();
+	const steps = sheet.getByRole('list', { name: 'Steps' });
+	await expect(steps.getByText('Ringing')).toBeVisible();
+	await expect(steps.getByText('Talking')).toBeVisible();
+	await expect(sheet.getByRole('list', { name: 'Legs' }).getByText('Caller')).toBeVisible();
+	await expect(sheet.getByText(/The call lasted/)).toBeVisible();
+	await expectNoAxeViolations(page);
+	await sheet.getByRole('button', { name: 'Close' }).last().click();
+	await expect(sheet).toBeHidden();
+
+	// Back to the plain list: the filters go
+	await page.getByRole('button', { name: 'Clear filters' }).click();
+	await expect(page).toHaveURL(/\/calls$/);
+});
+
+test('a number finds its calls and a day without calls says so', async ({ page }) => {
+	await open(page, '/calls?number=23125991', 'Call log');
+	await expect(rows(page)).toHaveCount(1);
+	await expect(rows(page).first()).toContainText('+493023125991');
+	await open(page, '/calls?from=2020-01-01&to=2020-01-01', 'Call log');
+	await expect(main(page).getByText('No calls match these filters.')).toBeVisible();
+});
+
+test('the export writes the filtered calls into a CSV file and says how many', async ({ page }) => {
+	await open(page, '/calls?direction=outbound', 'Call log');
+	await expect(rows(page).first()).toBeVisible();
+	const download = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Export CSV' }).click();
+	const file = await download;
+	expect(file.suggestedFilename()).toMatch(/^calls.*\.csv$/);
+	const text = fs.readFileSync(await file.path(), 'utf8');
+	const lines = text
+		.replace(/^\uFEFF/, '')
+		.trim()
+		.split('\r\n');
+	expect(lines[0]).toContain('started_at');
+	expect(lines.slice(1).every((l) => l.includes(',outbound,'))).toBe(true);
+	await expect(main(page).getByText(`Exported ${lines.length - 1} calls into a CSV file.`)).toBeVisible();
+});
+
+test.describe('a user without call.view', () => {
+	test.use({ role: 'user' });
+
+	test('sees only the calls of their own extension', async ({ page }) => {
+		await open(page, '/calls', 'Call log');
+		await expect(rows(page).first()).toBeVisible();
+		const texts = await rows(page).allTextContents();
+		expect(texts.length).toBeGreaterThan(0);
+		expect(texts.every((r) => r.includes('Ben Schulz') || r.includes('301'))).toBe(true);
+		await expect(page.getByRole('combobox', { name: 'Department' })).toHaveCount(0);
+	});
+
+	test('the overview shows their own devices and no trunks', async ({ page }) => {
+		await open(page, '/', 'Overview');
+		await expect(page.getByRole('heading', { name: 'Devices' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Trunks' })).toHaveCount(0);
+		const texts = await rows(page).allTextContents();
+		expect(texts.length).toBeGreaterThan(0);
+		expect(texts.every((r) => r.includes('301'))).toBe(true);
+		await expect(page.getByRole('link', { name: 'Show the call log' })).toBeVisible();
+	});
+});
+
+test('the overview says that the server runs without Asterisk', async ({ page }) => {
+	await open(page, '/', 'Overview');
+	await expect(main(page).getByText('Switched off', { exact: true })).toBeVisible();
+	await expect(
+		main(page).getByText('This server runs without Asterisk, so it makes no calls.')
+	).toBeVisible();
+	await expect(main(page).getByText('No call is up right now.')).toBeVisible();
+	await expect(main(page).getByText(/^Registered devices: 0 of \d+\.$/)).toBeVisible();
+	await expect(main(page).getByText('All 2 trunks are switched off.')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Show the live calls' })).toBeVisible();
+	await expectNoAxeViolations(page);
+});

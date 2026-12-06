@@ -300,6 +300,7 @@ Both logs go to Docker's json-file driver with at most five files of 10 MB each.
 | `update` | See below |
 | `uninstall [--purge]` | See below |
 | `owner-password` | Prints the first owner password file |
+| `realnet-timer on\|off\|status` | Runs the real-network smoke test every night, stops that, or shows the timer and the last result ([real-network-test.md](real-network-test.md)) |
 
 ## Update
 
@@ -535,6 +536,7 @@ without the Docker ones (`SERVER_IMAGE`, `DATA_ROOT`, ...).
 | `rollback [--with-database]` | See below |
 | `uninstall [--purge]` | See below |
 | `owner-password` | Prints the first owner password file |
+| `realnet-timer on\|off\|status` | Runs the real-network smoke test every night, stops that, or shows the timer and the last result ([real-network-test.md](real-network-test.md)) |
 
 The command line is `neopbx` ([cli.md](cli.md)). `neopbx local ...` runs the server's own commands
 with the settings file and, started by root, as the user `neopbx`, so the files they write keep

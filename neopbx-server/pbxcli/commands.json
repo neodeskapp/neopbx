@@ -869,6 +869,24 @@
       ]
     },
     {
+      "name": "pbx overview",
+      "summary": "Show the state of the phone system: the link to Asterisk, the calls now, the devices and the trunks.",
+      "description": "Each part follows your permissions: devices by device.view and your own extension's, trunks by trunk.view, calls by call.view and your own.",
+      "route": "GET /api/overview",
+      "rows": "data.trunks",
+      "columns": [
+        "id",
+        "name",
+        "state",
+        "registration",
+        "calls_up"
+      ],
+      "examples": [
+        "neopbx pbx overview",
+        "neopbx pbx overview --json"
+      ]
+    },
+    {
       "name": "pbx apply",
       "summary": "Write Asterisk's configuration now and reload the modules that read it.",
       "description": "The server does this by itself after every change; this command does it at once. Files that differ from the server's data are written again, files changed by hand included; the custom folder is never touched. Files Asterisk reads only at its start are named in restart_files: run neopbx pbx restart for them.",
@@ -4890,7 +4908,8 @@
           "name": "inputs",
           "in": "body",
           "type": "json",
-          "help": "the template's fields as JSON: login, auth_login, domain, host, proxy"
+          "help": "the template's fields as JSON: login, auth_login, domain, host, proxy",
+          "secret": true
         },
         {
           "name": "password",
@@ -4903,7 +4922,8 @@
           "name": "settings",
           "in": "body",
           "type": "json",
-          "help": "a generic trunk's fields as JSON: mode, host, port, username, caller_id_mode and more"
+          "help": "a generic trunk's fields as JSON: mode, host, port, username, auth_username, from_domain, outbound_proxy, caller_id_mode, number_format, inbound_source and more",
+          "secret": true
         },
         {
           "name": "main-number",
@@ -4946,7 +4966,9 @@
         }
       ],
       "examples": [
-        "neopbx trunks create --name Plusnet --template plusnet-ipfonie-extended --inputs '{\"login\":\"3023125\"}' --password-stdin --numbers +493023125000"
+        "{ echo '{\"login\":\"3023125\"}'; cat password.txt; } | neopbx trunks create --name Plusnet --template plusnet-ipfonie-extended --inputs-stdin --password-stdin --numbers +493023125000",
+        "{ jq -c . trunk.json; cat password.txt; } | neopbx trunks create --name Carrier --template generic --settings-stdin --password-stdin --numbers +493023125000",
+        "neopbx trunks create --name Carrier --template generic --settings-stdin --password-fd 3 --numbers +493023125000 < trunk-one-line.json 3< password.txt"
       ]
     },
     {
@@ -4998,7 +5020,8 @@
           "name": "inputs",
           "in": "body",
           "type": "json",
-          "help": "the template's fields as JSON: login, auth_login, domain, host, proxy"
+          "help": "the template's fields as JSON: login, auth_login, domain, host, proxy",
+          "secret": true
         },
         {
           "name": "password",
@@ -5011,7 +5034,8 @@
           "name": "settings",
           "in": "body",
           "type": "json",
-          "help": "a generic trunk's fields as JSON: mode, host, port, username, caller_id_mode and more"
+          "help": "a generic trunk's fields as JSON: mode, host, port, username, auth_username, from_domain, outbound_proxy, caller_id_mode, number_format, inbound_source and more",
+          "secret": true
         },
         {
           "name": "main-number",
@@ -5054,7 +5078,8 @@
         }
       ],
       "examples": [
-        "neopbx trunks update 2 --call-limit 8"
+        "neopbx trunks update 2 --call-limit 8",
+        "neopbx trunks update 2 --password-stdin < password.txt"
       ]
     },
     {
@@ -6098,6 +6123,20 @@
           "help": "part of a number"
         },
         {
+          "name": "department",
+          "in": "query",
+          "type": "string",
+          "help": "calls of this department",
+          "field": "department_id"
+        },
+        {
+          "name": "ended-by",
+          "in": "query",
+          "type": "string",
+          "help": "caller, callee or system",
+          "field": "ended_by"
+        },
+        {
           "name": "from",
           "in": "query",
           "type": "string",
@@ -6112,6 +6151,89 @@
       ],
       "examples": [
         "neopbx calls list --direction inbound --limit 20"
+      ]
+    },
+    {
+      "name": "calls export",
+      "summary": "Export the call journal as a CSV file, newest first.",
+      "description": "Takes the filters of neopbx calls list and writes at most 100000 calls. Use -o to save the file. The export is written to the audit log.",
+      "route": "GET /api/calls/export",
+      "flags": [
+        {
+          "name": "extension",
+          "in": "query",
+          "type": "string",
+          "help": "calls of this extension",
+          "field": "extension_id"
+        },
+        {
+          "name": "direction",
+          "in": "query",
+          "type": "string",
+          "help": "internal, inbound, outbound or emergency"
+        },
+        {
+          "name": "outcome",
+          "in": "query",
+          "type": "string",
+          "help": "answered, no_answer, busy"
+        },
+        {
+          "name": "trunk",
+          "in": "query",
+          "type": "string",
+          "help": "calls on this trunk",
+          "field": "trunk_id"
+        },
+        {
+          "name": "number",
+          "in": "query",
+          "type": "string",
+          "help": "part of a number"
+        },
+        {
+          "name": "department",
+          "in": "query",
+          "type": "string",
+          "help": "calls of this department",
+          "field": "department_id"
+        },
+        {
+          "name": "ended-by",
+          "in": "query",
+          "type": "string",
+          "help": "caller, callee or system",
+          "field": "ended_by"
+        },
+        {
+          "name": "from",
+          "in": "query",
+          "type": "string",
+          "help": "started at or after, RFC 3339"
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "type": "string",
+          "help": "started before, RFC 3339"
+        }
+      ],
+      "examples": [
+        "neopbx calls export --direction inbound --from 2026-12-01T00:00:00.000Z -o calls.csv"
+      ]
+    },
+    {
+      "name": "calls filters",
+      "summary": "List the departments, extensions and trunks the call log can filter by.",
+      "route": "GET /api/calls/filters",
+      "rows": "data.extensions",
+      "columns": [
+        "id",
+        "number",
+        "name"
+      ],
+      "examples": [
+        "neopbx calls filters --json"
       ]
     },
     {

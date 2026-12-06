@@ -181,6 +181,30 @@ check "restore takes the file after it" "/tmp/b.tar|/tmp/p" "$( (COMMAND="" REST
 check "restore without a file is refused" "ERROR: restore needs the backup file: neopbx-docker.sh restore FILE" "$(COMMAND="" RESTORE_FILE="" args restore --yes | head -n 1)"
 check "a passphrase file goes with backup and restore only" "ERROR: --passphrase-file goes with backup and restore only." "$(COMMAND="" PASSPHRASE_FILE="" args update --passphrase-file /tmp/p | head -n 1)"
 check "backup takes a name" "backup|Before the update" "$( (COMMAND="" BACKUP_NAME="" && parse_args backup --name "Before the update" && echo "$COMMAND|$BACKUP_NAME") 2>&1)"
+check "realnet-timer takes on, off and status" "realnet-timer|on realnet-timer|off realnet-timer|status" \
+	"$(for a in on off status; do (COMMAND="" REALNET_ACTION="" && parse_args realnet-timer "$a" && printf '%s|%s\n' "$COMMAND" "$REALNET_ACTION"); done | xargs)"
+check "realnet-timer without on, off or status is refused" "ERROR: realnet-timer takes on, off or status." "$(COMMAND="" REALNET_ACTION="" args realnet-timer | head -n 1)"
+check "realnet-timer start is refused" "ERROR: realnet-timer takes on, off or status." "$(COMMAND="" REALNET_ACTION="" args realnet-timer start | head -n 1)"
+
+# --- The real-network smoke test's timer ---
+
+svc=$(realnet_service_unit /usr/bin/docker)
+check "the realnet service runs the test in the server's container as its user" \
+	"ExecStart=/usr/bin/docker exec -u neopbx neopbx-server neopbx-server realnet run" "$(grep '^ExecStart=' <<<"$svc")"
+check "the realnet service runs once per start and needs Docker" "Type=oneshot Requires=docker.service" "$(grep -E '^(Type|Requires)=' <<<"$svc" | sort -r | xargs)"
+check "the realnet timer runs every night and names its service" "OnCalendar=*-*-* 03:40:00 Unit=neopbx-realnet.service WantedBy=timers.target" \
+	"$(realnet_timer_unit | grep -E '^(OnCalendar|Unit|WantedBy)=' | xargs)"
+systemctl() { printf '%s\n' "$*" >>"$work/systemctl.log"; }
+UNIT_DIR=$work/units
+mkdir -p "$UNIT_DIR"
+realnet_timer_off
+check "realnet-timer off without a timer asks systemd nothing" no "$([ -s "$work/systemctl.log" ] && echo yes || echo no)"
+touch "$UNIT_DIR/neopbx-realnet.timer" "$UNIT_DIR/neopbx-realnet.service"
+realnet_timer_off
+check "realnet-timer off disables the timer and removes both units" "disable --now neopbx-realnet.timer|daemon-reload|0" \
+	"$(paste -sd '|' "$work/systemctl.log")|$(find "$UNIT_DIR" -type f | wc -l)"
+unset -f systemctl
+UNIT_DIR=/etc/systemd/system
 
 # --- The installer ---
 

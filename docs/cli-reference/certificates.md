@@ -97,6 +97,7 @@ neopbx certificates upload --certificate CERTIFICATE [flags]
 |---|---|
 | `--certificate CERTIFICATE` | the certificate and its chain in PEM (required) |
 | `--private-key-stdin` | read the private key from standard input (its first line), so it stays out of the command line |
+| `--private-key-fd N` | read the private key from the open file descriptor N, 3 or higher (its first line) |
 | `--private-key PRIVATE_KEY` | the private key in PEM; prefer --private-key-stdin |
 | `--use` | switch to it (default true) |
 
