@@ -74,6 +74,9 @@
 	let editing = $state(false);
 	let busy = $state('');
 	let line = $state<{ message: string; tone: 'ok' | 'error' | 'neutral' }>({ message: '', tone: 'neutral' });
+	/** The actions under the facts say how they went there, the page head's at the head */
+	const FACT_ACTIONS = ['reboot', 'window', 'rotate', 'redirect'];
+	let lineAt = $state<'head' | 'facts'>('head');
 	let logKey = $state(0);
 
 	async function load() {
@@ -134,6 +137,7 @@
 	async function act(name: string, run: () => Promise<string>, reloadLog = true) {
 		if (busy) return;
 		busy = name;
+		lineAt = FACT_ACTIONS.includes(name) ? 'facts' : 'head';
 		line = { message: '', tone: 'neutral' };
 		try {
 			line = { message: await run(), tone: 'ok' };
@@ -303,7 +307,7 @@
 				{t('phones.phone_description', { model: modelName(phone.model, models) })}
 			</p>
 		</div>
-		<FormStatus message={line.message} tone={line.tone} />
+		{#if lineAt === 'head'}<FormStatus message={line.message} tone={line.tone} />{/if}
 
 		<section class="section" aria-labelledby="phone-facts-title">
 			<h2 id="phone-facts-title">{t('phones.facts_title')}</h2>
@@ -335,6 +339,7 @@
 						>
 					{/if}
 				</div>
+				{#if lineAt === 'facts'}<FormStatus message={line.message} tone={line.tone} />{/if}
 			{/if}
 		</section>
 

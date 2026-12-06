@@ -113,6 +113,11 @@ test.describe('a phone of its own', () => {
 				.filter({ hasText: /Asterisk/ })
 				.first()
 		).toBeVisible();
+
+		// An action under the facts says how it went there, not at the page head
+		const facts = page.locator('section', { has: page.getByRole('heading', { level: 2, name: 'Phone' }) });
+		await facts.getByRole('button', { name: 'Open the window' }).click();
+		await expect(facts.getByText(/The window is open\./)).toBeVisible();
 	});
 });
 
