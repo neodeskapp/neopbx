@@ -169,8 +169,10 @@ calls through the real Asterisk with music on hold, a prompt, a callback and a f
 checks the audio by frequency. The console pages have unit tests in `web-ui/tests/unit/queues`
 and browser tests in `web-ui/e2e/queues`.
 
+Queue supervisors, their live queue monitor, listen, whisper and barge, the wallboards and the
+switchboard are in [supervisor.md](supervisor.md).
+
 ## Not built here
 
-Supervisor listen, whisper and barge, the wallboard and switchboard pages, queue reports, chat in
-queues, mails to supervisors, the abandoned-calls follow-up list, logging agents in and out by
+Queue reports, chat in queues, mails to supervisors, the abandoned-calls follow-up list, logging agents in and out by
 status or office hours, and following an agent's forwarding: the issues of this part name them.

@@ -25,6 +25,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"github.com/neodeskapp/neopbx/neopbx-server/lookup"
 	"github.com/neodeskapp/neopbx/neopbx-server/recording"
+	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 )
 
@@ -70,6 +71,10 @@ type Deps struct {
 	// Presence follows BLF and presence (package presence). Nil without
 	// a store.
 	Presence *presence.Service
+	// Supervisor holds the call centre's live tools: listen-in sessions,
+	// queue supervisors and wallboards (package supervisor). Nil without
+	// a store.
+	Supervisor *supervisor.Service
 	// Fax is the fax server (package fax). Nil without a store.
 	Fax *fax.Service
 

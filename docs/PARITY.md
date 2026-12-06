@@ -12,8 +12,8 @@ it names exist and pass.
 
 | Status | Rows |
 |---|---:|
-| planned | 421 |
-| done | 59 |
+| planned | 419 |
+| done | 61 |
 | deferred by owner | 27 |
 | not applicable | 11 |
 | total | 518 |
@@ -23,7 +23,7 @@ it names exist and pass.
 | 0 | Foundation | 20 | 0 |
 | 1 | Core calling | 78 | 20 |
 | 2 | Web caller | 22 | 0 |
-| 3 | Groups and call centre | 73 | 18 |
+| 3 | Groups and call centre | 73 | 20 |
 | 4 | Voicemail, recording, fax | 31 | 0 |
 | 5 | Desk phones | 34 | 1 |
 | 6 | Reports and logs | 29 | 20 |
@@ -226,7 +226,7 @@ it names exist and pass.
 | CALL-24 | Call control by dial codes from the mobile | planned | 3 |  |  |
 | CALL-25 | Echo test | planned | 1 |  |  |
 | CALL-26 | Operator extension | planned | 1 |  |  |
-| CALL-27 | Barge, listen, whisper | planned | 3 |  |  |
+| CALL-27 | Barge, listen, whisper | done | 3 | `go:TestListenHearsBothAndNobodyHearsTheSupervisor`<br>`go:TestWhisperReachesOnlyTheAgent`<br>`go:TestBargeJoinsAllThree`<br>`go:TestEmergencyCallIsNeverListenedTo`<br>`go:TestListenLetsTheSupervisorHearBothAndNobodyHearTheSupervisor`<br>`go:TestWhisperReachesTheAgentAndNotTheCaller`<br>`go:TestBargeLetsAllThreeHearEachOther`<br>`go:TestListenInNeedsTheEngineAnExtensionAndAMode`<br>`e2e:the owner listens in from the live calls, barges in and stops in the queue monitor` | Listen, whisper and barge by dial code, from the live calls and the queue monitor and through the API; never on emergency calls (docs/supervisor.md). |
 | CALL-28 | Call takeover | planned | 1 |  |  |
 | CALL-29 | Max call duration | planned | 1 | `go:TestTheCallGuardEndsAnOutsideCallAtItsMaximumDuration`<br>`go:TestCallLimitsHoldOnRealCalls` | Outside calls end after the call guard's maximum duration; internal calls open (#406). |
 | CALL-30 | Loop protection | done | 1 | `go:TestForwardLoopsEnd`<br>`go:TestForwardChainsEndAfterTheLimit`<br>`go:TestForwardRefusesLoopsAndEndsAfterMaxForwards` | Forwards refuse a destination the call was at and end after 5 (engine.MaxForwards); queues use the same count later. |
@@ -259,7 +259,7 @@ it names exist and pass.
 | QUE-20 | SLA time | done | 3 | `go:TestSLABreachIsFlaggedAndCounted`<br>`web:add the service level when the queue has one` |  |
 | QUE-21 | Queue notifications | planned | 3 |  | Open: mails to supervisors. |
 | QUE-22 | Auto logout on missed calls | done | 3 | `go:TestAgentsWhoMissCallsAreLoggedOut`<br>`go:TestTheEnginesLogoutIsStoredWithAnAuditEntry` |  |
-| QUE-23 | Queue supervisors (managers) | planned | 3 |  | Supervisors log agents in and out (queue.agents, live view); notifications and queue voicemail are open. |
+| QUE-23 | Queue supervisors (managers) | planned | 3 |  | Queue supervisors log agents in and out, start breaks, watch the queue monitor and wallboards and listen in (docs/supervisor.md); notifications and queue voicemail are open. |
 | QUE-24 | Agent login/logout | planned | 3 |  | *62 and *63 with a queue number, My queues and the live view are built; BLF and login by status or office hours are open. |
 | QUE-25 | Statistics reset schedule | done | 3 | `go:TestCountersResetAtMidnight`<br>`go:TestNextReset`<br>`go:TestManualResetClearsTheCounters` |  |
 | QUE-26 | Chat assignment | planned | 8 |  |  |
@@ -267,9 +267,9 @@ it names exist and pass.
 | QUE-28 | Web call link for queues and ring groups | planned | 11 |  |  |
 | QUE-29 | Per-queue transcription | planned | 10 |  |  |
 | QUE-30 | Abandoned calls follow-up | planned | 3 |  |  |
-| QUE-31 | Queue panel | planned | 3 |  | The live view of a queue (callers and agent states) is built; the panel of the web caller is open. |
-| QUE-32 | Wallboard | planned | 3 |  |  |
-| QUE-33 | Switchboard / receptionist view | planned | 3 |  |  |
+| QUE-31 | Queue panel | planned | 3 |  | The queue monitor (callers, agent states, listen-in sessions) is built (docs/supervisor.md); the panel of the web caller is open. |
+| QUE-32 | Wallboard | done | 3 | `go:TestWallboardsAndTheirKioskLink`<br>`go:TestQueueSupervisorRoutesKeepDepartmentsApart`<br>`web:says who waits, the longest wait, the service level and the day in sentences`<br>`e2e:lists the seeded wallboards and opens one full size`<br>`e2e:a wallboard is made, its kiosk link shows only the board, and it is deleted`<br>`e2e:the wallboard follows the queue live` | Wallboards of one or more queues with a read-only kiosk link (docs/supervisor.md). |
+| QUE-33 | Switchboard / receptionist view | planned | 3 |  | Switchboard with presence, calls, waiting calls, divert, transfer and pick up by drag and drop or keyboard (docs/supervisor.md); parking from it and setting the status of others there are open (issue). |
 | QUE-34 | Mobile queue management | planned | 12 |  |  |
 | QUE-35 | SLA alerting | planned | 3 |  | SLA breaches are flagged live and counted; alerts to supervisors are open. |
 | QUE-36 | Queue loop protection | done | 3 | `go:TestQueuesThatWouldLoopAreRefused`<br>`go:TestQueuesThatOverflowIntoEachOtherStop` |  |
@@ -468,7 +468,7 @@ it names exist and pass.
 | INT-21 | Hotel module | deferred by owner | none |  | The hotel and PMS module is left out for now. |
 | INT-22 | PMS protocols | deferred by owner | none |  | The hotel and PMS module is left out for now. |
 | INT-23 | Amazon S3 storage | planned | 7 |  |  |
-| INT-24 | Outgoing webhooks | planned | 9 |  |  |
+| INT-24 | Outgoing webhooks | planned | 9 | `go:TestADeliveryIsSignedAndLogged`<br>`go:TestFailedDeliveriesAreRetriedWithBackoff`<br>`go:TestAWebhookIsPausedAfterRepeatedFailures`<br>`go:TestWebhookRoutes`<br>`web:a webhook says whether it runs, why the server paused it, or that it is off` | Webhooks with department scope, signed deliveries, retries, a delivery log and pausing (docs/webhooks.md); voicemail, fax and recording events come with their parts. |
 
 ## Reporting and logs (REP)
 
@@ -530,7 +530,7 @@ it names exist and pass.
 | AI-18 | Sentiment | planned | 10 |  |  |
 | AI-19 | Diarization | planned | 10 |  |  |
 | AI-20 | Separate AI server | planned | 10 |  | Local speech engines as an optional download. |
-| AI-21 | MCP server | planned | 9 |  |  |
+| AI-21 | MCP server | planned | 9 | `go:TestMCPOverHTTP` | The MCP server runs on stdio (neopbx mcp) and over HTTP (POST /api/mcp). |
 | AI-22 | AI call scripts | planned | 10 |  |  |
 | AI-23 | Programmable extensions | planned | 10 |  |  |
 | AI-24 | Voicemail transcription in every installation | planned | 10 |  | No edition gates. |
@@ -605,19 +605,19 @@ it names exist and pass.
 |---|---|---|---|---|---|
 | API-01 | Configuration API | planned | 9 |  |  |
 | API-02 | Configuration API sign-in | planned | 9 |  |  |
-| API-03 | Configuration API coverage | planned | 9 |  |  |
+| API-03 | Configuration API coverage | planned | 9 | `go:TestEveryConsoleActionHasARouteAndACommand` | TestEveryConsoleActionHasARouteAndACommand checks that every console action has a route in openapi.json and a command or a reason. |
 | API-04 | Configuration API bulk operations | planned | 9 |  |  |
 | API-05 | Configuration API report functions | planned | 9 |  |  |
 | API-06 | Multi-company provisioning by API | planned | 9 |  |  |
-| API-07 | Call Control API | planned | 9 | `go:TestConsoleEventsSocketFollowsThePermissions`<br>`go:TestTwoHundredCallsMakeABoundedStream` | The live state of calls, registrations, trunks and presence is pushed over the console's events socket (live-events.md); the call control API is phase 9. |
-| API-08 | Call state reads | planned | 9 |  |  |
+| API-07 | Call Control API | planned | 9 | `go:TestConsoleEventsSocketFollowsThePermissions`<br>`go:TestTwoHundredCallsMakeABoundedStream`<br>`go:TestAPIEventsSocketFollowsTheToken`<br>`go:TestAnApplicationRoutesAWaitingCall` | Call control API with route points, DTMF, the live state and the token events socket /ws/api-events (docs/call-control.md); park, record, pickup and listen through the API are open. |
+| API-08 | Call state reads | planned | 9 | `go:TestRoutePointRoutes` | GET /api/call-control/state and GET /api/calls/live answer calls, devices and extensions as the token may see them. |
 | API-09 | Make call | planned | 9 |  |  |
-| API-10 | Participant actions | planned | 9 |  |  |
+| API-10 | Participant actions | planned | 9 | `go:TestAnApplicationRoutesAWaitingCall`<br>`go:TestACallNobodyRoutesGoesToTheFallback`<br>`go:TestAnApplicationRejectsAWaitingCall`<br>`go:TestDTMFThroughTheAPIReachesTheOtherParty` | Route points route and reject waiting calls with a fallback after a timeout; hold, transfer, merge, DTMF and hangup act on calls; answer and divert of a ringing call are open. |
 | API-11 | Audio streaming | planned | 9 |  |  |
-| API-12 | WebSocket events | planned | 9 |  |  |
+| API-12 | WebSocket events | planned | 9 | `go:TestAPIEventsSocketFollowsTheToken`<br>`go:TestFramesAreEventsWithTheirAudience` | /ws/api-events sends the live events and route point offers to API tokens, scoped like the token; requests over the socket are open. |
 | API-13 | Click-to-call API | planned | 9 |  |  |
 | API-14 | DN properties | planned | 9 |  |  |
-| API-15 | MCP server in the API | planned | 9 | `go:TestMCPModernRequestsWithoutAHandshake`<br>`go:TestMCPLegacyHandshake`<br>`go:TestMCPModernClientsAskThePerson` | neopbx mcp serves the command table over stdio; an MCP endpoint over HTTP in the server is still open. |
+| API-15 | MCP server in the API | planned | 9 | `go:TestMCPModernRequestsWithoutAHandshake`<br>`go:TestMCPLegacyHandshake`<br>`go:TestMCPModernClientsAskThePerson`<br>`go:TestMCPOverHTTP` | neopbx mcp on stdio and POST /api/mcp over HTTP serve the same tools (docs/cli.md). |
 | API-16 | APIs in every installation | planned | 9 |  | No edition gates. |
 
 ## Hosting and operations (HOST)

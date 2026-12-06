@@ -146,6 +146,10 @@ type mcpServer struct {
 	legacyAsks bool
 	// asked counts the questions of the legacy era, for their ids
 	asked int
+	// http is set for the endpoint over HTTP (mcphttp.go): it keeps no
+	// session, so a legacy client counts as initialized at every request
+	// and is never asked in the middle of a call.
+	http bool
 }
 
 // toolName is the tool of a command: "server health" is server_health.
@@ -373,7 +377,7 @@ func (s *mcpServer) handleLegacy(req mcpRequest) (map[string]any, *mcpError) {
 			} `json:"capabilities"`
 		}
 		json.Unmarshal(req.params, &p)
-		s.legacyAsks = len(p.Capabilities.Elicitation) > 0 && string(p.Capabilities.Elicitation) != "null"
+		s.legacyAsks = !s.http && len(p.Capabilities.Elicitation) > 0 && string(p.Capabilities.Elicitation) != "null"
 		s.legacy = mcpLegacy[0]
 		if contains(mcpLegacy, p.ProtocolVersion) {
 			s.legacy = p.ProtocolVersion
@@ -386,6 +390,9 @@ func (s *mcpServer) handleLegacy(req mcpRequest) (map[string]any, *mcpError) {
 		}, nil
 	case "notifications/initialized", "notifications/cancelled", "ping":
 		return map[string]any{}, nil
+	}
+	if s.legacy == "" && s.http {
+		s.legacy = mcpLegacy[0]
 	}
 	if s.legacy == "" {
 		return nil, &mcpError{Code: -32602, Message: "send _meta." + metaVersion + " " + mcpModern + " with each request, or initialize first; this server speaks " +
