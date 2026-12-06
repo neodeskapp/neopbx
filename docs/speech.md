@@ -223,13 +223,13 @@ Audit actions: `speech.settings_updated`, `speech.service_enabled`, `speech.serv
 
 ## What is not there yet
 
-- A local text generation engine and a local text-to-speech engine at run time. Summaries and
-  speech need the service for now; a local model server works through it with private addresses
-  allowed.
+- A local text generation engine and a local text-to-speech engine at run time (#603). Summaries
+  and speech need the service for now; a local model server works through it with private
+  addresses allowed.
 - The speech components of the call flow designer (#542): call flows are not on main yet.
 - Realtime voice agents (receptionist, personal assistant, customer service agent), knowledge
-  sources, spam screening and the other rows of 3CX's AI agents. They need a media worker on ARI
-  External Media; see the parity ledger's notes.
-- Sentiment scores per call.
-- A per-extension switch for transcription (3CX's per-user setting).
-- The web caller has no voicemail view yet, so it shows no transcripts.
+  sources, spam screening and the other rows of 3CX's AI agents (#600). They need a media worker
+  on ARI External Media.
+- Sentiment scores per call (#601).
+- Switching recording transcripts per extension and per queue (#602).
+- The web caller has no voicemail view yet, so it shows no transcripts (#604).
