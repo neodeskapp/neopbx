@@ -286,6 +286,43 @@ func TestTheSettingsNetworkIsNotOverwritten(t *testing.T) {
 	}
 }
 
+// The backup trunk is on for the test stack (no Asterisk, or a simulated
+// one) and off for a server with a real Asterisk, where it would be the
+// one trunk Asterisk gets.
+func TestTheBackupTrunkIsOffWithARealAsterisk(t *testing.T) {
+	for _, tc := range []struct {
+		asterisk, simulated string
+		on                  bool
+	}{{"off", "", true}, {"on", "on", true}, {"on", "", false}, {"", "", false}} {
+		t.Run(tc.asterisk+"-"+tc.simulated, func(t *testing.T) {
+			t.Setenv("NEOPBX_ASTERISK", tc.asterisk)
+			t.Setenv("NEOPBX_ASTERISK_SIMULATED", tc.simulated)
+			db := storetest.Migrated(t)
+			ctx := context.Background()
+			if err := mark(ctx, db); err != nil {
+				t.Fatal(err)
+			}
+			if err := seed(ctx, db, testSecret, filepath.Join(t.TempDir(), "secrets"), &bytes.Buffer{}); err != nil {
+				t.Fatal(err)
+			}
+			var enabled int
+			if err := db.QueryRow(ctx, `SELECT enabled FROM trunks WHERE name = ?`, "Fernhill backup line").Scan(&enabled); err != nil {
+				t.Fatal(err)
+			}
+			if (enabled == 1) != tc.on {
+				t.Errorf("the backup trunk is enabled=%d, want on=%v", enabled, tc.on)
+			}
+			var on int
+			if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM trunks WHERE enabled = 1 AND name <> ?`, "Fernhill backup line").Scan(&on); err != nil {
+				t.Fatal(err)
+			}
+			if on != 0 {
+				t.Errorf("%d other seeded trunks are on", on)
+			}
+		})
+	}
+}
+
 func TestAnExistingPasswordFileIsKept(t *testing.T) {
 	db := storetest.Migrated(t)
 	ctx := context.Background()
