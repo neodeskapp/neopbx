@@ -133,6 +133,15 @@ func TestQueueSupervisorRoutesKeepDepartmentsApart(t *testing.T) {
 		if r := gina.do("POST", "/api/wallboards", map[string]any{"name": "Mine", "department_id": sales, "queue_ids": []string{q}}); r.status != 400 || r.code() != "wallboard_queues_invalid" {
 			t.Errorf("a board with another department's queue: %d %s", r.status, r.raw)
 		}
+		// A queue that moves to another department leaves the board: those
+		// who watch the board may not see it any more.
+		if got := owner.do("GET", "/api/wallboards/"+board+"/live", nil).want(t, 200, "before the move").data(); len(got["queues"].([]any)) != 1 {
+			t.Fatalf("board before the move %v", got)
+		}
+		owner.do("PATCH", "/api/queues/"+q, map[string]any{"department_id": sales}).want(t, 200, "move")
+		if got := owner.do("GET", "/api/wallboards/"+board+"/live", nil).want(t, 200, "after the move").data(); len(got["queues"].([]any)) != 0 {
+			t.Errorf("a queue of another department on the board: %v", got["queues"])
+		}
 	})
 }
 

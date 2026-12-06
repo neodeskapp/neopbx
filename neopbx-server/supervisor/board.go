@@ -115,6 +115,11 @@ func BuildBoard(ctx context.Context, q store.Querier, manager *queues.Manager, w
 		if err != nil {
 			return b, err
 		}
+		if x.DepartmentID != w.DepartmentID {
+			// The queue moved to another department after the board was
+			// made: those who see the board may not see it.
+			continue
+		}
 		bq := BoardQueue{ID: strconv.FormatInt(x.ID, 10), Number: x.Number, Name: x.Name, SLASeconds: x.SLASeconds}
 		names := map[string]queuestore.Agent{}
 		for _, a := range x.Agents {
