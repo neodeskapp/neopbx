@@ -90,6 +90,7 @@ var steps = []step{
 	{"music", "two music on hold classes with sample files, and Sales playing its own", seedMusic},
 	{"webhooks", "two webhooks with deliveries that worked, failed and wait, one paused, and two route points", seedWebhooks},
 	{"lookup", "the lookup providers NeoDesk (at devseed fake-idp's fake NeoDesk when it runs) and Fernhill CRM", seedLookup},
+	{"click-to-call", "a browser extension e2e_user paired a week ago, with its click to call token", seedClickToCall},
 }
 
 // seeder is what the steps share.

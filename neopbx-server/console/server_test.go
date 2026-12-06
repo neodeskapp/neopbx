@@ -103,7 +103,7 @@ func TestHealth(t *testing.T) {
 	res := h.do("GET", "/api/health", "", nil)
 	got := decode(t, res)
 	data, _ := got["data"].(map[string]any)
-	if res.StatusCode != 200 || got["success"] != true || data["status"] != "ok" || data["version"] != "9.9.9" || data["store_reachable"] != true || data["asterisk"] != "off" {
+	if res.StatusCode != 200 || got["success"] != true || data["status"] != "ok" || data["product"] != "neopbx" || data["version"] != "9.9.9" || data["store_reachable"] != true || data["asterisk"] != "off" {
 		t.Errorf("%d %v", res.StatusCode, got)
 	}
 	if res.Header.Get("ETag") == "" || res.Header.Get("Cache-Control") != "no-store" || res.Header.Get("X-Content-Type-Options") != "nosniff" {

@@ -6,8 +6,9 @@
  *   en.json: a missing key shows the key itself or the English fallback
  *   in every language;
  * - en.json holds no key the console does not use (a literal anywhere in
- *   src, or one of the keys DYNAMIC names), so the files stay the
- *   console's; the server's own texts (SERVER) are left to its check;
+ *   src or in the apps that take their texts from these files, APPS, or
+ *   one of the keys DYNAMIC names), so the files stay the console's; the
+ *   server's own texts (SERVER) are left to its check;
  * - every language has exactly the keys of en.json, plus plural forms
  *   ("key#few") only for count texts and only forms the language has;
  * - no text is empty, and every placeholder of the English text is there;
@@ -19,6 +20,14 @@ import path from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 const src = path.resolve(__dirname, '../../src');
+/** The desktop app and the browser extension build their texts from these files too (docs/apps.md) */
+const APPS = [
+	'../../../apps/desktop/src',
+	'../../../apps/browser-extension/src',
+	'../../../apps/browser-extension/static'
+].map((p) => path.resolve(__dirname, p));
+/** Their build scripts, which name the store description's key */
+const APP_FILES = ['../../../apps/browser-extension/build.ts'].map((p) => path.resolve(__dirname, p));
 const langDir = path.resolve(__dirname, '../../../neopbx-server/console/static/files/lang');
 
 type Tree = { [k: string]: string | Tree };
@@ -52,7 +61,7 @@ function sources(): { file: string; code: string }[] {
 		for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
 			const full = path.join(dir, entry.name);
 			if (entry.isDirectory()) walk(full);
-			else if (/\.(ts|svelte)$/.test(entry.name)) {
+			else if (/\.(ts|svelte|html)$/.test(entry.name)) {
 				const code = fs
 					.readFileSync(full, 'utf8')
 					.replace(/\/\*[\s\S]*?\*\//g, '')
@@ -63,6 +72,10 @@ function sources(): { file: string; code: string }[] {
 		}
 	};
 	walk(src);
+	for (const app of APPS) if (fs.existsSync(app)) walk(app);
+	for (const f of APP_FILES)
+		if (fs.existsSync(f))
+			out.push({ file: path.relative(src, f).split(path.sep).join('/'), code: fs.readFileSync(f, 'utf8') });
 	return out;
 }
 

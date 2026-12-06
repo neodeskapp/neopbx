@@ -26,6 +26,7 @@
 				}
 			],
 			"last_error": null,
+			"nat_media_warning": "Calls outside your local networks may still advertise a private audio address.",
 			"reload_pending": []
 		},
 		"restart": {

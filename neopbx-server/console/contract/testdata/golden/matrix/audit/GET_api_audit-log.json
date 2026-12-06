@@ -821,24 +821,21 @@
         "via": "system"
        },
        {
-        "action": "devseed.lookup_seeded",
+        "action": "devseed.click_to_call_seeded",
         "actor_id": null,
         "actor_name": "devseed",
         "at": "<time>",
         "department_id": null,
         "details": {
-         "fake_neodesk": true,
-         "ids": [
-          "1",
-          "2"
-         ]
+         "account": "e2e_user",
+         "client": "Firefox (Linux)"
         },
         "id": "<id>",
         "impersonator_id": null,
         "impersonator_name": "",
         "ip": "",
-        "target_id": "",
-        "target_type": "lookup_provider",
+        "target_id": "<id>",
+        "target_type": "click_to_call_pairing",
         "via": "local"
        },
        {

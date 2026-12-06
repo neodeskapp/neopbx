@@ -5,6 +5,8 @@
   the place, until Add call brings the pad back for a second call. A push
   notification opens /phone?answer=<call id>: once the softphone is
   ready, the call is picked up if it still rings at one's extension.
+  /phone?dial=<number> and the desktop app's phone links put a number into
+  the field, ready to call with Enter.
 -->
 <script lang="ts">
 	import { ApiError } from '#lib/api/client.ts';
@@ -194,6 +196,17 @@
 			);
 		}
 	}
+
+	/* A number a link or the desktop app brought: into the field, ready to call */
+	$effect(() => {
+		const n = caller.prefill;
+		if (!n) return;
+		caller.prefill = null;
+		adding = upCalls.length > 0;
+		value = n;
+		say('');
+		queueMicrotask(() => field?.focus());
+	});
 
 	/* A call a push notification asked to take */
 	$effect(() => {

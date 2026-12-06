@@ -3123,7 +3123,7 @@
           "name": "pbx status",
           "action": "status",
           "summary": "Show the link to Asterisk: whether it is up, the applied configuration and whether Asterisk needs a restart.",
-          "description": "Also shows Asterisk's version and start, the last failed apply, and how many devices are registered and how many calls are up. On a server that runs without Asterisk only enabled is false.",
+          "description": "Also shows Asterisk's version and start, the last failed apply, NAT media warnings, and how many devices are registered and how many calls are up. On a server that runs without Asterisk only enabled is false.",
           "usage": "neopbx pbx status [flags]",
           "method": "GET",
           "path": "/api/pbx/status",
@@ -3882,6 +3882,7 @@
           "name": "settings network",
           "action": "network",
           "summary": "Show the network settings for calls: SIP ports, audio ports, external address, local networks.",
+          "description": "Automatic local networks list the server addresses Asterisk uses to rewrite private audio addresses for calls outside your local networks.",
           "usage": "neopbx settings network [flags]",
           "method": "GET",
           "path": "/api/settings/network",
@@ -3897,7 +3898,8 @@
           "changes_access": false,
           "asks_first": false,
           "examples": [
-            "neopbx settings network"
+            "neopbx settings network",
+            "neopbx settings network --value automatic_local_networks"
           ]
         },
         {
@@ -3942,7 +3944,7 @@
               "name": "external-address",
               "in": "body",
               "type": "string",
-              "help": "the public IP address or host name; empty for none",
+              "help": "the public IPv4 address or host name with an IPv4 address (empty clears it)",
               "field": "external_address"
             },
             {
@@ -25025,6 +25027,38 @@
       "reason": "The board of a kiosk link, for the kiosk screen in a browser; neopbx wallboards live shows the same numbers with an API token."
     },
     {
+      "route": "POST /api/clicktocall/pairings",
+      "reason": "The browser extension starts its own pairing with a poll secret it makes; nothing on the command line pairs."
+    },
+    {
+      "route": "POST /api/clicktocall/pairings/{id}/token",
+      "reason": "The browser extension asks for its own token with its poll secret; nothing on the command line pairs."
+    },
+    {
+      "route": "POST /api/clicktocall/pairings/check",
+      "reason": "The approval page of a browser session; the command line signs in with a token, which may not approve a pairing."
+    },
+    {
+      "route": "POST /api/clicktocall/pairings/approve",
+      "reason": "Approving a pairing needs a browser session; the command line signs in with a token, which may not approve one."
+    },
+    {
+      "route": "POST /api/clicktocall/pairings/deny",
+      "reason": "Denying a pairing is part of the approval page of a browser session; a pairing nobody approves ends after ten minutes."
+    },
+    {
+      "route": "GET /api/clicktocall/me",
+      "reason": "The browser extension's view of the account; neopbx account show and neopbx extensions list show the same on the command line."
+    },
+    {
+      "route": "GET /api/clicktocall/calls",
+      "reason": "The browser extension's short list of the last calls; neopbx calls list shows the journal on the command line."
+    },
+    {
+      "route": "POST /api/clicktocall/call",
+      "reason": "The browser extension's way to call; neopbx calls make places the same call on the command line."
+    },
+    {
       "route": "POST /api/chat/conversations/{id}/typing",
       "reason": "Tells the other readers that someone types right now; only the chat apps show it."
     },
@@ -25035,7 +25069,7 @@
   ],
   "counts": {
     "commands": 574,
-    "excluded": 71,
+    "excluded": 79,
     "groups": 64
   }
 }

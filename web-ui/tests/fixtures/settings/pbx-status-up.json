@@ -21,6 +21,7 @@
 			"matches_disk": true,
 			"drift": [],
 			"last_error": null,
+			"nat_media_warning": null,
 			"reload_pending": []
 		},
 		"restart": {
