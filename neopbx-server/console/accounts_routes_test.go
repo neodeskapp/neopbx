@@ -48,6 +48,9 @@ var publicRoutes = map[string]bool{
 	// certificate, not a sign-in (docs/provisioning.md)
 	"GET /provisioning/{id}/{token}/{file}": true,
 	"GET /provisioning/mac/{file}":          true,
+	// SMS providers prove themselves with the token in the address and
+	// their signature (docs/chat.md)
+	"POST /api/chat/sms/webhook/{token}": true,
 	// The meeting page knows a participant by its key, guests have no
 	// account (docs/meetings.md)
 	"GET /api/meet/{link}":                             true,

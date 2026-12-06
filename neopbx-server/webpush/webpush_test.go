@@ -454,3 +454,21 @@ func TestSubscriptionsMoveWithTheirBrowserAndKeepTheNewest(t *testing.T) {
 		}
 	})
 }
+
+func TestAChatMessageIsPushedWithItsConversationAndNoText(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		o := newOffice(t, db)
+		o.subscribe(o.ben, "/ben")
+		sent, failed, err := o.svc.SendTo(o.ctx, []int64{o.ben}, Message{Type: "chat", ConversationID: "42", At: "2026-12-06T10:00:00.000Z"})
+		if err != nil || sent != 1 || failed != 0 {
+			t.Fatalf("sent %d, failed %d, %v", sent, failed, err)
+		}
+		got := o.push.received()
+		if len(got) != 1 || got[0].message.Type != "chat" || got[0].message.ConversationID != "42" || got[0].message.CallID != "" {
+			t.Fatalf("the push %+v", got)
+		}
+		if h := got[0].header; h.Get("Topic") != "chat42" || h.Get("Urgency") != "normal" || h.Get("TTL") != "3600" {
+			t.Errorf("the headers: topic %q, urgency %q, TTL %q", h.Get("Topic"), h.Get("Urgency"), h.Get("TTL"))
+		}
+	})
+}

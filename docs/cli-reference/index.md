@@ -76,6 +76,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [reports](reports.md) | Reports over the calls, queues, agents, groups, trunks and the audit log, as tables, CSV and PDF. | 4 |
 | [report-schedules](report-schedules.md) | Reports mailed on a schedule as CSV or PDF, and their runs. | 7 |
 | [event-log](event-log.md) | The server's event log and how long the logs are kept. | 5 |
+| [chat](chat.md) | Team chat, conversations with people outside the company, SMS numbers, quick replies and the chat settings. | 40 |
 
 ## Commands of the command line itself
 

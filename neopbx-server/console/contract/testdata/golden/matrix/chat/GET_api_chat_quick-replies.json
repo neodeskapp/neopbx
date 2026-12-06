@@ -1,0 +1,291 @@
+{
+ "id": "GET /api/chat/quick-replies",
+ "request": {
+  "method": "GET",
+  "path": "/api/chat/quick-replies"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "body": "We are there for you Monday to Friday from 8 to 18.",
+        "can_edit": false,
+        "category": "General",
+        "created_at": "<time>",
+        "department_id": null,
+        "id": "<id>",
+        "language": "en",
+        "title": "Opening hours",
+        "updated_at": "<time>"
+       },
+       {
+        "body": "Your repair is ready. You can pick it up Monday to Friday from 9 to 17.",
+        "can_edit": false,
+        "category": "Repairs",
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "id": "<id>",
+        "language": "en",
+        "title": "Repair ready",
+        "updated_at": "<time>"
+       },
+       {
+        "body": "Deine Reparatur ist fertig. Du kannst sie Montag bis Freitag von 9 bis 17 Uhr abholen.",
+        "can_edit": false,
+        "category": "Repairs",
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "id": "<id>",
+        "language": "de",
+        "title": "Reparatur fertig",
+        "updated_at": "<time>"
+       }
+      ],
+      "limit": 100,
+      "offset": 0,
+      "total": 3
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "receptionist",
+    "group_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "body": "We are there for you Monday to Friday from 8 to 18.",
+        "can_edit": false,
+        "category": "General",
+        "created_at": "<time>",
+        "department_id": null,
+        "id": "<id>",
+        "language": "en",
+        "title": "Opening hours",
+        "updated_at": "<time>"
+       }
+      ],
+      "limit": 100,
+      "offset": 0,
+      "total": 1
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "body": "We are there for you Monday to Friday from 8 to 18.",
+        "can_edit": false,
+        "category": "General",
+        "created_at": "<time>",
+        "department_id": null,
+        "id": "<id>",
+        "language": "en",
+        "title": "Opening hours",
+        "updated_at": "<time>"
+       },
+       {
+        "body": "Your repair is ready. You can pick it up Monday to Friday from 9 to 17.",
+        "can_edit": true,
+        "category": "Repairs",
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "id": "<id>",
+        "language": "en",
+        "title": "Repair ready",
+        "updated_at": "<time>"
+       },
+       {
+        "body": "Deine Reparatur ist fertig. Du kannst sie Montag bis Freitag von 9 bis 17 Uhr abholen.",
+        "can_edit": true,
+        "category": "Repairs",
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "id": "<id>",
+        "language": "de",
+        "title": "Reparatur fertig",
+        "updated_at": "<time>"
+       }
+      ],
+      "limit": 100,
+      "offset": 0,
+      "total": 3
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "body": "We are there for you Monday to Friday from 8 to 18.",
+        "can_edit": true,
+        "category": "General",
+        "created_at": "<time>",
+        "department_id": null,
+        "id": "<id>",
+        "language": "en",
+        "title": "Opening hours",
+        "updated_at": "<time>"
+       },
+       {
+        "body": "Your repair is ready. You can pick it up Monday to Friday from 9 to 17.",
+        "can_edit": true,
+        "category": "Repairs",
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "id": "<id>",
+        "language": "en",
+        "title": "Repair ready",
+        "updated_at": "<time>"
+       },
+       {
+        "body": "Deine Reparatur ist fertig. Du kannst sie Montag bis Freitag von 9 bis 17 Uhr abholen.",
+        "can_edit": true,
+        "category": "Repairs",
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "id": "<id>",
+        "language": "de",
+        "title": "Reparatur fertig",
+        "updated_at": "<time>"
+       }
+      ],
+      "limit": 100,
+      "offset": 0,
+      "total": 3
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}
