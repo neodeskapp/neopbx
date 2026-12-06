@@ -52,7 +52,7 @@ test('pairs a browser with the code it shows, and the extension gets a token tha
 	expect((await poll(ext, id)).status).toBe('pending');
 
 	await open(page, '/click-to-call', 'Click to call');
-	await expect(page.getByRole('row', { name: /Firefox on Linux/ })).toBeVisible();
+	await expect(page.getByRole('row', { name: /Firefox \(Linux\)/ })).toBeVisible();
 	const field = page.getByLabel('Code');
 	// Typed in small letters and without the dash, it reads as the code
 	await field.pressSequentially(code.replace('-', '').toLowerCase());

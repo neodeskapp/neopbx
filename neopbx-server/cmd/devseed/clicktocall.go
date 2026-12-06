@@ -37,7 +37,7 @@ func seedClickToCall(ctx context.Context, s *seeder, tx *store.Tx) (string, erro
 	if err != nil {
 		return "", err
 	}
-	const client = "Firefox on Linux"
+	const client = "Firefox (Linux)"
 	at := s.now.Add(-7 * 24 * time.Hour)
 	if _, err := tx.Exec(ctx, `INSERT INTO api_tokens (public_id, token_hash, account_id, name, full_access, permissions, read_only, purpose, created_at, expires_at, last_used_at, last_used_ip)
 		VALUES (?, ?, ?, ?, 0, '[]', 0, ?, ?, ?, ?, ?)`, id, auth.HashToken(admintoken.Prefix+id+"_"+secret), account, "Click to call: "+client,

@@ -33,7 +33,7 @@ func extensionClient(s *server, bearer string) *client {
 func pair(t *testing.T, s *server, person *client) string {
 	t.Helper()
 	ext := extensionClient(s, pollSecret)
-	st := ext.do("POST", "/api/clicktocall/pairings", map[string]any{"client_name": "Firefox on Linux"}).want(t, 201, "start").data()
+	st := ext.do("POST", "/api/clicktocall/pairings", map[string]any{"client_name": "Firefox (Linux)"}).want(t, 201, "start").data()
 	if st["verification_path"] != "/click-to-call" || len(st["code"].(string)) != 9 || st["interval_seconds"] != float64(3) {
 		t.Fatalf("started %v", st)
 	}
@@ -42,7 +42,7 @@ func pair(t *testing.T, s *server, person *client) string {
 		t.Fatalf("poll before the approval: %s", a.raw)
 	}
 	seen := person.do("POST", "/api/clicktocall/pairings/check", map[string]any{"code": strings.ToLower(code)}).want(t, 200, "check").data()
-	if seen["id"] != id || seen["client_name"] != "Firefox on Linux" || seen["client_ip"] != "198.51.100.20" {
+	if seen["id"] != id || seen["client_name"] != "Firefox (Linux)" || seen["client_ip"] != "198.51.100.20" {
 		t.Fatalf("check %v", seen)
 	}
 	person.do("POST", "/api/clicktocall/pairings/approve", map[string]any{"code": code}).want(t, 200, "approve")
@@ -129,7 +129,7 @@ func TestClickToCallPairingGivesATokenThatOnlyCalls(t *testing.T) {
 				listed = m
 			}
 		}
-		if listed == nil || listed["name"] != "Click to call: Firefox on Linux" {
+		if listed == nil || listed["name"] != "Click to call: Firefox (Linux)" {
 			t.Fatalf("the token is not listed: %v", listed)
 		}
 		use.do("DELETE", "/api/tokens/"+listed["id"].(string), nil).want(t, 200, "revoke itself")

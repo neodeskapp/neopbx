@@ -4,7 +4,7 @@ import { browserName, isWholeCode, pairedBrowsers, typedCode } from '#lib/clickt
 
 const token = (over: Partial<Token>): Token => ({
 	id: 'abc',
-	name: 'Click to call: Firefox on Linux',
+	name: 'Click to call: Firefox (Linux)',
 	user_id: '6',
 	username: 'e2e_user',
 	full: false,
@@ -51,7 +51,7 @@ describe('paired browsers', () => {
 	});
 
 	it('are named by the browser', () => {
-		expect(browserName(token({}))).toBe('Firefox on Linux');
+		expect(browserName(token({}))).toBe('Firefox (Linux)');
 		expect(browserName(token({ name: 'Edge' }))).toBe('Edge');
 	});
 });

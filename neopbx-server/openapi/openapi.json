@@ -22560,10 +22560,11 @@
       },
       "Health": {
         "type": "object",
-        "required": ["status", "version", "store_reachable", "asterisk"],
+        "required": ["status", "product", "version", "store_reachable", "asterisk"],
         "additionalProperties": false,
         "properties": {
           "status": { "const": "ok" },
+          "product": { "const": "neopbx", "description": "Always neopbx: apps check with it that an address is a NeoPBX server." },
           "version": { "type": "string", "description": "The running build's version." },
           "store_reachable": { "type": "boolean", "description": "Whether the database answered." },
           "asterisk": {
