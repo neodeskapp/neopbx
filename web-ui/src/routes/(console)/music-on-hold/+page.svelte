@@ -181,6 +181,7 @@
 	{#if canEdit}
 		<Select
 			small
+			width="medium"
 			aria-label={t('music.class_for', { name: d.name })}
 			options={[{ value: '', label: t('music.server_default') }, ...classOptions]}
 			value={d.class}
