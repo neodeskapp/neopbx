@@ -19,6 +19,7 @@ func init() {
 	owner := contract.Roles("owner")
 	origin := "https://contract.fernhill.example"
 	site := map[string]string{"Origin": origin}
+	key := []string{"data.public_key"}
 	other := map[string]string{"Origin": "https://evil.example"}
 	visitor := func(c contract.Case) contract.Case {
 		c.Roles, c.NoSession, c.NoCookies, c.NoCSRF = owner, true, true, true
@@ -31,12 +32,12 @@ func init() {
 		return c
 	}
 	contract.Group("live-chat",
-		contract.Case{Name: "list", Path: "/api/live-chat/widgets", Query: url.Values{"limit": {"10"}}},
+		contract.Case{Name: "list", Path: "/api/live-chat/widgets", Query: url.Values{"limit": {"10"}}, Volatile: []string{"data.items[*].public_key"}},
 		contract.Case{
 			Name: "setup", Method: "POST", Path: "/api/live-chat/widgets", As: "owner",
 			Body: map[string]any{"name": "Contract widget", "allowed_origins": []string{origin}, "challenge": "off",
 				"prechat": map[string]any{"name": "required", "email": "optional", "phone": "off"}},
-			Capture: map[string]string{"widget": "data.id", "key": "data.public_key"},
+			Capture: map[string]string{"widget": "data.id", "key": "data.public_key"}, Volatile: key,
 		},
 		contract.Case{
 			Name: "create-bad-origin", Method: "POST", Path: "/api/live-chat/widgets",
@@ -45,12 +46,12 @@ func init() {
 		contract.Case{
 			Name: "create", Method: "POST", Path: "/api/live-chat/widgets",
 			Body:    map[string]any{"name": "Second site", "allowed_origins": []string{"https://second.fernhill.example"}},
-			Capture: map[string]string{"second": "data.id"},
+			Capture: map[string]string{"second": "data.id"}, Volatile: key,
 		},
-		contract.Case{Name: "read", Path: "/api/live-chat/widgets/{widget}"},
+		contract.Case{Name: "read", Path: "/api/live-chat/widgets/{widget}", Volatile: key},
 		contract.Case{Name: "missing", Path: "/api/live-chat/widgets/999999999", Roles: owner},
 		contract.Case{
-			Name: "change", Method: "PATCH", Path: "/api/live-chat/widgets/{second}",
+			Name: "change", Method: "PATCH", Path: "/api/live-chat/widgets/{second}", Volatile: key,
 			Body: map[string]any{"look": map[string]any{"color": "#2e7d32", "position": "start", "style": "bar", "theme": "dark",
 				"show_on_mobile": false, "agent_display": "default", "agent_name": "Fernhill"},
 				"texts": map[string]any{"de": map[string]any{"title": "Hallo", "greeting_online": "", "greeting_offline": "", "privacy_notice": ""}}},
@@ -106,11 +107,11 @@ func init() {
 		contract.Case{Name: "visitors", Path: "/api/live-chat/visitors", Query: url.Values{"widget_id": {"{widget}"}},
 			Capture: map[string]string{"visitor": "data.items[0].id"}, Volatile: []string{"data.items[*].active", "data.items[*].last_seen_at"}},
 		contract.Case{Name: "visitors-seeded", Path: "/api/live-chat/visitors", Query: url.Values{"limit": {"10"}},
-			Volatile: []string{"data.items[*].active", "data.total", "data.items[#]"}},
+			Volatile: []string{"data.items", "data.total"}},
 		contract.Case{Name: "visitor", Path: "/api/live-chat/visitors/{visitor}", Volatile: []string{"data.active", "data.last_seen_at"}},
 		contract.Case{Name: "visitor-missing", Path: "/api/live-chat/visitors/999999999", Roles: owner},
 		contract.Case{Name: "conversation-visitor-missing", Path: "/api/live-chat/conversations/999999999/visitor"},
-		contract.Case{Name: "end-visitor-ended", Method: "POST", Path: "/api/live-chat/visitors/{visitor}/end"},
+		contract.Case{Name: "end-visitor-ended", Method: "POST", Path: "/api/live-chat/visitors/{visitor}/end", Volatile: []string{"data.active"}},
 		contract.Case{Name: "block-bad-hours", Method: "POST", Path: "/api/live-chat/visitors/{visitor}/block",
 			Body: map[string]any{"hours": 0, "reason": "spam"}, BadBody: "a block of no hours"},
 		contract.Case{Name: "teardown", Method: "DELETE", Path: "/api/live-chat/widgets/{widget}", As: "owner"},

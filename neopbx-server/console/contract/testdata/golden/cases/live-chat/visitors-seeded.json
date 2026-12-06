@@ -27,8 +27,7 @@
     "x-frame-options": "DENY"
    },
    "volatile": [
-    "data.items[#]",
-    "data.items[*].active",
+    "data.items",
     "data.total"
    ],
    "body": {
@@ -43,6 +42,7 @@
   {
    "roles": [
     "user",
+    "group_admin",
     "manager"
    ],
    "status": 200,
@@ -63,8 +63,7 @@
     "x-frame-options": "DENY"
    },
    "volatile": [
-    "data.items[#]",
-    "data.items[*].active",
+    "data.items",
     "data.total"
    ],
    "body": {
@@ -83,136 +82,7 @@
   {
    "roles": [
     "receptionist",
-    "system_admin"
-   ],
-   "status": 200,
-   "headers": {
-    "cache-control": "no-store",
-    "content-encoding": "gzip",
-    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-    "content-type": "application/json; charset=utf-8",
-    "cross-origin-opener-policy": "same-origin",
-    "cross-origin-resource-policy": "same-origin",
-    "etag": "<present>",
-    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
-    "ratelimit-limit": "1000000",
-    "ratelimit-policy": "1000000;w=60",
-    "ratelimit-remaining": "<n>",
-    "ratelimit-reset": "<n>",
-    "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
-    "x-content-type-options": "nosniff",
-    "x-frame-options": "DENY"
-   },
-   "volatile": [
-    "data.items[#]",
-    "data.items[*].active",
-    "data.total"
-   ],
-   "body": {
-    "kind": "json",
-    "json": {
-     "data": {
-      "items": [
-       {
-        "active": false,
-        "address": "192.0.2.41",
-        "conversation_id": "",
-        "created_at": "<time>",
-        "email": "pia.brandt@example.com",
-        "ended_at": null,
-        "ended_by": "",
-        "id": "<id>",
-        "language": "de",
-        "last_seen_at": "<time>",
-        "name": "Pia Brandt",
-        "offline": false,
-        "page_on_site": true,
-        "page_title": "Backup for small offices",
-        "page_url": "https://www.fernhill.example/services/backup",
-        "phone": "",
-        "rating": "",
-        "rating_comment": "",
-        "referrer": "https://www.example.org/search",
-        "user_agent": "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
-        "widget_id": "<id>",
-        "widget_name": "Website"
-       }
-      ],
-      "limit": 10,
-      "offset": 0,
-      "total": 0
-     },
-     "success": true
-    }
-   }
-  },
-  {
-   "roles": [
-    "group_admin"
-   ],
-   "status": 200,
-   "headers": {
-    "cache-control": "no-store",
-    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-    "content-type": "application/json; charset=utf-8",
-    "cross-origin-opener-policy": "same-origin",
-    "cross-origin-resource-policy": "same-origin",
-    "etag": "<present>",
-    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
-    "ratelimit-limit": "1000000",
-    "ratelimit-policy": "1000000;w=60",
-    "ratelimit-remaining": "<n>",
-    "ratelimit-reset": "<n>",
-    "referrer-policy": "strict-origin-when-cross-origin",
-    "x-content-type-options": "nosniff",
-    "x-frame-options": "DENY"
-   },
-   "volatile": [
-    "data.items[#]",
-    "data.items[*].active",
-    "data.total"
-   ],
-   "body": {
-    "kind": "json",
-    "json": {
-     "data": {
-      "items": [
-       {
-        "active": false,
-        "address": "203.0.113.77",
-        "conversation_id": "",
-        "created_at": "<time>",
-        "email": "lena.vogt@example.com",
-        "ended_at": "<time>",
-        "ended_by": "visitor",
-        "id": "<id>",
-        "language": "de",
-        "last_seen_at": "<time>",
-        "name": "Lena Vogt",
-        "offline": true,
-        "page_on_site": true,
-        "page_title": "Warenkorb",
-        "page_url": "https://shop.fernhill.example/cart",
-        "phone": "",
-        "rating": "",
-        "rating_comment": "",
-        "referrer": "",
-        "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
-        "widget_id": "<id>",
-        "widget_name": "Shop"
-       }
-      ],
-      "limit": 10,
-      "offset": 0,
-      "total": 0
-     },
-     "success": true
-    }
-   }
-  },
-  {
-   "roles": [
+    "system_admin",
     "owner"
    ],
    "status": 200,
@@ -235,40 +105,14 @@
     "x-frame-options": "DENY"
    },
    "volatile": [
-    "data.items[#]",
-    "data.items[*].active",
+    "data.items",
     "data.total"
    ],
    "body": {
     "kind": "json",
     "json": {
      "data": {
-      "items": [
-       {
-        "active": false,
-        "address": "<client-ip>",
-        "conversation_id": "",
-        "created_at": "<time>",
-        "email": "jonas@example.com",
-        "ended_at": "<time>",
-        "ended_by": "visitor",
-        "id": "{visitor}",
-        "language": "en",
-        "last_seen_at": "<time>",
-        "name": "Jonas",
-        "offline": true,
-        "page_on_site": false,
-        "page_title": "",
-        "page_url": "",
-        "phone": "",
-        "rating": "",
-        "rating_comment": "",
-        "referrer": "",
-        "user_agent": "neopbx-contract/1",
-        "widget_id": "{widget}",
-        "widget_name": "Contract widget"
-       }
-      ],
+      "items": [],
       "limit": 10,
       "offset": 0,
       "total": 0

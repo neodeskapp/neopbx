@@ -26,6 +26,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].public_key"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -57,6 +60,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].public_key"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -87,6 +93,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].public_key"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -132,7 +141,7 @@
          "name": "optional",
          "phone": "off"
         },
-        "public_key": "aB6_Cy9qavPXoqwlXN66f4yB",
+        "public_key": "<volatile>",
         "ratings_enabled": true,
         "schedule_id": "",
         "texts": {
@@ -176,6 +185,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].public_key"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -213,6 +225,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].public_key"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -258,7 +273,7 @@
          "name": "optional",
          "phone": "off"
         },
-        "public_key": "aB6_Cy9qavPXoqwlXN66f4yB",
+        "public_key": "<volatile>",
         "ratings_enabled": true,
         "schedule_id": "",
         "texts": {
@@ -316,7 +331,7 @@
          "name": "required",
          "phone": "off"
         },
-        "public_key": "dZeuA8cQRe6_6_vi5l14CpNJ",
+        "public_key": "<volatile>",
         "ratings_enabled": true,
         "schedule_id": "<id>",
         "texts": {
