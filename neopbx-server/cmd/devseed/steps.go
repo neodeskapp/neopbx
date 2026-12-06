@@ -84,6 +84,7 @@ var steps = []step{
 	{"bridges", "a bridge the Hamburg office registers at and one by address to a Munich branch, off", seedBridges},
 	{"media", "desk phones that offer SRTP over TLS, a STUN server and one desk phone with DTMF over SIP INFO", seedMedia},
 	{"music", "two music on hold classes with sample files, and Sales playing its own", seedMusic},
+	{"lookup", "the lookup providers NeoDesk (at devseed fake-idp's fake NeoDesk when it runs) and Fernhill CRM", seedLookup},
 }
 
 // seeder is what the steps share.
