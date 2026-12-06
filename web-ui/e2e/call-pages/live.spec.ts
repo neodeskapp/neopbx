@@ -178,8 +178,9 @@ test('200 calls at once keep the stream bounded and the page responsive', async 
 	await open(page, '/calls/live', 'Live calls');
 	await expect(main(page).getByText('No call is up right now.')).toBeVisible();
 
-	// Every seeded extension with a desk phone, except the owner's own (200)
-	const numbers = ['201', '202', '203', '300', '301', '400', '500'];
+	// Every seeded extension with a desk phone, except the owner's own (200) and 300, which the seed
+	// puts on do not disturb (#435)
+	const numbers = ['201', '202', '203', '301', '400', '500'];
 	const started = Date.now();
 	for (let i = 0; i < 200; i += 20) {
 		await Promise.all(
