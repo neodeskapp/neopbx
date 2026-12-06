@@ -25,6 +25,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/prompts"
 	provroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/provisioning"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/queues"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/recordings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/ringgroups"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/roles"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/settings"
@@ -78,6 +79,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	mailsettings.Register(d, a)
 	backups.Register(d, a)
 	prompts.Register(d, d.Media)
+	recordings.Register(d, a)
 	provroutes.Register(d, a, phones)
 	voicemail.Register(d, a)
 }

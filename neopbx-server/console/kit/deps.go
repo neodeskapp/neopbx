@@ -22,6 +22,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
+	"github.com/neodeskapp/neopbx/neopbx-server/recording"
 	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 )
@@ -89,6 +90,9 @@ type Deps struct {
 	// Media is the media folder: sound packs, prompt sets and recordings,
 	// music on hold. nil on a server without a store.
 	Media *media.Service
+
+	// Recording records calls (package recording). Nil without a store.
+	Recording *recording.Service
 
 	// Version, Commit and BuildDate describe the running build.
 	Version, Commit, BuildDate string

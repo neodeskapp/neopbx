@@ -142,7 +142,7 @@ func (s *Service) fetchComplete(ctx context.Context, rec Recordings, name string
 	wait := 50 * time.Millisecond
 	var last error
 	for {
-		data, err := rec.StoredRecording(ctx, name)
+		data, err := readStored(ctx, rec, name)
 		if err == nil && wavComplete(data) {
 			return data, nil
 		}

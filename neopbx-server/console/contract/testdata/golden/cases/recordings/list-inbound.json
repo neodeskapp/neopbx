@@ -1,0 +1,357 @@
+{
+ "id": "recordings/list-inbound",
+ "request": {
+  "method": "GET",
+  "path": "/api/recordings?direction=inbound&state=ready"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.items[*].sha256"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "group_admin",
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.items[*].sha256"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [],
+      "limit": 50,
+      "offset": 0,
+      "total": 0
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "receptionist"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.items[*].sha256"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "archived_at": null,
+        "call_id": "<id>",
+        "channels": 2,
+        "department_id": "<id>",
+        "direction": "inbound",
+        "duration_ms": 26000,
+        "emergency": false,
+        "encrypted": true,
+        "ended_at": "<time>",
+        "error": "",
+        "extension_ids": [
+         "<id>"
+        ],
+        "from": {
+         "extension_id": "",
+         "name": "Hausverwaltung Kranich",
+         "number": "+493023125994"
+        },
+        "id": "<id>",
+        "keep_until": "<time>",
+        "location": "local",
+        "paused_ms": 0,
+        "pauses": [],
+        "reason": "rule",
+        "rule_id": "<id>",
+        "sha256": "<volatile>",
+        "size_bytes": 832280,
+        "started_at": "<time>",
+        "started_by_extension_id": "",
+        "state": "ready",
+        "stereo": true,
+        "to": {
+         "extension_id": "<id>",
+         "name": "Lea Brandt",
+         "number": "+493023125000"
+        },
+        "transcript_state": "none",
+        "trunk_id": "<id>"
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 1
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.items[*].sha256"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "archived_at": null,
+        "call_id": "<id>",
+        "channels": 2,
+        "department_id": "<id>",
+        "direction": "inbound",
+        "duration_ms": 32000,
+        "emergency": false,
+        "encrypted": false,
+        "ended_at": "<time>",
+        "error": "",
+        "extension_ids": [
+         "<id>"
+        ],
+        "from": {
+         "extension_id": "",
+         "name": "Caller from Berlin",
+         "number": "+493023125992"
+        },
+        "id": "<id>",
+        "keep_until": "<time>",
+        "location": "local",
+        "paused_ms": 0,
+        "pauses": [],
+        "reason": "rule",
+        "rule_id": "<id>",
+        "sha256": "<volatile>",
+        "size_bytes": 1024044,
+        "started_at": "<time>",
+        "started_by_extension_id": "",
+        "state": "ready",
+        "stereo": true,
+        "to": {
+         "extension_id": "<id>",
+         "name": "Mira Novak",
+         "number": "+493023125003"
+        },
+        "transcript_state": "none",
+        "trunk_id": "<id>"
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 1
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.items[*].sha256"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "archived_at": null,
+        "call_id": "<id>",
+        "channels": 2,
+        "department_id": "<id>",
+        "direction": "inbound",
+        "duration_ms": 26000,
+        "emergency": false,
+        "encrypted": true,
+        "ended_at": "<time>",
+        "error": "",
+        "extension_ids": [
+         "<id>"
+        ],
+        "from": {
+         "extension_id": "",
+         "name": "Hausverwaltung Kranich",
+         "number": "+493023125994"
+        },
+        "id": "<id>",
+        "keep_until": "<time>",
+        "location": "local",
+        "paused_ms": 0,
+        "pauses": [],
+        "reason": "rule",
+        "rule_id": "<id>",
+        "sha256": "<volatile>",
+        "size_bytes": 832280,
+        "started_at": "<time>",
+        "started_by_extension_id": "",
+        "state": "ready",
+        "stereo": true,
+        "to": {
+         "extension_id": "<id>",
+         "name": "Lea Brandt",
+         "number": "+493023125000"
+        },
+        "transcript_state": "none",
+        "trunk_id": "<id>"
+       },
+       {
+        "archived_at": null,
+        "call_id": "<id>",
+        "channels": 2,
+        "department_id": "<id>",
+        "direction": "inbound",
+        "duration_ms": 32000,
+        "emergency": false,
+        "encrypted": false,
+        "ended_at": "<time>",
+        "error": "",
+        "extension_ids": [
+         "<id>"
+        ],
+        "from": {
+         "extension_id": "",
+         "name": "Caller from Berlin",
+         "number": "+493023125992"
+        },
+        "id": "<id>",
+        "keep_until": "<time>",
+        "location": "local",
+        "paused_ms": 0,
+        "pauses": [],
+        "reason": "rule",
+        "rule_id": "<id>",
+        "sha256": "<volatile>",
+        "size_bytes": 1024044,
+        "started_at": "<time>",
+        "started_by_extension_id": "",
+        "state": "ready",
+        "stereo": true,
+        "to": {
+         "extension_id": "<id>",
+         "name": "Mira Novak",
+         "number": "+493023125003"
+        },
+        "transcript_state": "none",
+        "trunk_id": "<id>"
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 2
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

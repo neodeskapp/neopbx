@@ -267,34 +267,6 @@ func (c *Call) App() Application { return c.app }
 // it makes on first use. The caller is answered first.
 func (c *Call) BridgeLeg(leg *Leg) error { return c.Join(leg, false) }
 
-// WithCall runs fn on a live call in the engine's loop and returns its
-// error. A call that does not exist or has ended answers ErrCallNotFound.
-func (e *Engine) WithCall(ctx context.Context, callID string, fn func(c *Call) error) error {
-	out := make(chan error, 1)
-	if !e.post(func() {
-		c, ok := e.calls[callID]
-		if !ok || c.ended {
-			out <- ErrCallNotFound
-			return
-		}
-		err := fn(c)
-		if !c.ended && c.dirty {
-			c.save()
-		}
-		out <- err
-	}) {
-		return ErrStopped
-	}
-	select {
-	case err := <-out:
-		return err
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-e.done:
-		return ErrStopped
-	}
-}
-
 // Target returns the target of a live call for a request from outside
 // the loop, as TargetOf does for an application: the newest answered
 // call of extensionID when callID is empty, the party that answered when

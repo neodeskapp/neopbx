@@ -19,7 +19,7 @@ fi
 
 set -Eeuo pipefail
 
-VERSION="0.0.68"
+VERSION="0.0.69"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 
@@ -28,10 +28,10 @@ SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 # and the Asterisk tarball, each by the SHA-256 of its blob in the public
 # registry packages. .github/workflows/native-pins.yml writes these lines on
 # main after a build is published; repotool native-pins checks them.
-PIN_VERSION="0.0.68"
-PIN_COMMIT="ba6cffe0f3e9cd4bb5f7f45ef200633e8db4868c"
-PIN_SERVER_AMD64="sha256:c26449c13c1d8f3139bb4511ccad38e70fbbd2345acbb1e41ebf5f2aa22c3fda"
-PIN_SERVER_ARM64="sha256:ac30f80e367a01d775cccfed851b7bba3d73a53408af9772208f30af90c4d864"
+PIN_VERSION="0.0.69"
+PIN_COMMIT="6e97b60153c1088b1da84d24c8d40975450f4cf1"
+PIN_SERVER_AMD64="sha256:bb0111d1c0f654ca3507bc8f246b26e3d5f73926e7bb4ddcb8a5b4c2f3c0d88e"
+PIN_SERVER_ARM64="sha256:d4bb11d491d2a55a008f95146d4dc64290f425122ab5ffcf69b0aa0cdf6608d8"
 PIN_ASTERISK_REF="24.0.0-c934711dd5b0"
 PIN_ASTERISK_AMD64="sha256:92efb021d4aa81f84fe14102a605f5545a319ae74a7d9ddde71b90a82a484108"
 PIN_ASTERISK_ARM64="sha256:54e279d9857ff50775f84d8eb1583283edb3a9ca5f2fd7350cca671a5916a555"
@@ -517,7 +517,7 @@ make_folders() {
 	folder "$AST_ETC" "$SERVER_USER:$ASTERISK_USER" 2750
 	folder "$AST_LIB" "$ASTERISK_USER:$ASTERISK_USER" 0750
 	folder "$AST_SPOOL" "$ASTERISK_USER:$ASTERISK_USER" 0750
-	# Asterisk records voicemail into spool/recording and does not make it
+	# Asterisk records voicemail and calls into spool/recording and does not make it
 	folder "$AST_SPOOL/recording" "$ASTERISK_USER:$ASTERISK_USER" 0750
 	folder "$AST_LOG" "$ASTERISK_USER:$ASTERISK_USER" 0750
 	folder "$AST_CACHE" "$ASTERISK_USER:$ASTERISK_USER" 0750
