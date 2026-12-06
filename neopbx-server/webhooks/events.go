@@ -1,0 +1,327 @@
+package webhooks
+
+import (
+	"encoding/json"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
+)
+
+// The event types. The names are part of the payload and stay as they
+// are: new ones are added, none are renamed.
+const (
+	// The live state (docs/live-events.md), with the same members.
+	TypeCallStarted     = live.TypeCallStarted
+	TypeCallRinging     = live.TypeCallRinging
+	TypeCallAnswered    = live.TypeCallAnswered
+	TypeCallHeld        = live.TypeCallHeld
+	TypeCallResumed     = live.TypeCallResumed
+	TypeCallChanged     = "call.changed"
+	TypeCallTransferred = live.TypeCallTransferred
+	TypeCallEnded       = live.TypeCallEnded
+	TypeDevice          = live.TypeDevice
+	TypeTrunk           = live.TypeTrunk
+	TypePresence        = live.TypePresence
+	TypeLink            = live.TypeLink
+	// TypeCallRecord is the call journal's whole record of a call that
+	// ended: legs, segments, times and outcome (GET /api/calls/{id}).
+	TypeCallRecord = "call.record"
+	// TypeQueueChanged carries a queue's live numbers after each change.
+	TypeQueueChanged = "queue.changed"
+	// TypeRoutePointOffered is a call that waits at a route point for an
+	// application to decide where it goes (docs/call-control.md).
+	TypeRoutePointOffered = "route_point.call_offered"
+	// The account and security events, from the audit log. Each carries
+	// the audit entry as GET /api/audit-log lists it.
+	TypeAccountCreated  = "account.created"
+	TypeAccountUpdated  = "account.updated"
+	TypeAccountDisabled = "account.disabled"
+	TypeAccountEnabled  = "account.enabled"
+	TypeAccountDeleted  = "account.deleted"
+	TypeSignInSucceeded = "signin.succeeded"
+	TypeSignInFailed    = "signin.failed"
+	TypeTokenCreated    = "token.created"
+	TypeTokenRevoked    = "token.revoked"
+	TypeAuditEntry      = "audit.entry"
+	// TypeVoicemailReceived is a new voicemail message: the audit entry
+	// voicemail.message_received with the box and the call.
+	TypeVoicemailReceived = "voicemail.received"
+	// TypeWebhookPaused tells the other webhooks that one was paused.
+	TypeWebhookPaused = "webhook.paused"
+	// TypeWebhookTest is what the test button sends, to one webhook.
+	TypeWebhookTest = "webhook.test"
+)
+
+const (
+	groupCalls       = "calls"
+	groupDevices     = "devices"
+	groupTrunks      = "trunks"
+	groupPresence    = "presence"
+	groupSystem      = "system"
+	groupQueues      = "queues"
+	groupRoutePoints = "route_points"
+	groupVoicemail   = "voicemail"
+	groupAccounts    = "accounts"
+	groupSecurity    = "security"
+	groupAudit       = "audit"
+	groupWebhooks    = "webhooks"
+
+	exampleCallID  = "8b77f6ec61610162"
+	exampleOutside = "+493023125017"
+	exampleDID     = "+493023125000"
+)
+
+// PayloadVersion is the version of the payload. A change that removes or
+// renames a member raises it; added members don't.
+const PayloadVersion = 1
+
+// EventType is one entry of the catalogue.
+type EventType struct {
+	Type string
+	// Group sorts the catalogue: calls, devices, trunks, presence,
+	// system, queues, route_points, voicemail, accounts, security, audit,
+	// webhooks.
+	Group string
+	// Subscribable is false for the events a webhook gets without
+	// asking (webhook.test).
+	Subscribable bool
+	// example is what data holds, built from the real types.
+	example func() any
+}
+
+// Example is an example of the event's data, built from the types the
+// server sends.
+func (t EventType) Example() any { return t.example() }
+
+// Catalogue is every event type, in the order the console lists them.
+var Catalogue = []EventType{
+	{TypeCallStarted, groupCalls, true, func() any { return exampleCall(TypeCallStarted) }},
+	{TypeCallRinging, groupCalls, true, func() any { return exampleCall(TypeCallRinging) }},
+	{TypeCallAnswered, groupCalls, true, func() any { return exampleCall(TypeCallAnswered) }},
+	{TypeCallHeld, groupCalls, true, func() any { return exampleCall(TypeCallHeld) }},
+	{TypeCallResumed, groupCalls, true, func() any { return exampleCall(TypeCallResumed) }},
+	{TypeCallChanged, groupCalls, true, func() any { return exampleCall(TypeCallChanged) }},
+	{TypeCallTransferred, groupCalls, true, func() any { return exampleCall(TypeCallTransferred) }},
+	{TypeCallEnded, groupCalls, true, func() any { return exampleCall(TypeCallEnded) }},
+	{TypeCallRecord, groupCalls, true, func() any { return exampleRecord() }},
+	{TypeDevice, groupDevices, true, func() any {
+		return live.Device{ID: "9", ExtensionID: "6", DepartmentID: "2", Registered: true}
+	}},
+	{TypeTrunk, groupTrunks, true, func() any {
+		yes := true
+		return live.Trunk{ID: "1", Name: "Main line", State: live.TrunkUp, Registration: "Registered", Reachable: &yes}
+	}},
+	{TypePresence, groupPresence, true, func() any {
+		return live.Presence{ID: "6", Extension: "301", DepartmentID: "2", State: live.PresenceOnCall, RegisteredDevices: 1, Calls: 1}
+	}},
+	{TypeLink, groupSystem, true, func() any { return live.LinkState{Connected: false} }},
+	{TypeQueueChanged, groupQueues, true, func() any {
+		since := httpx.TimeOf(exampleTime.Add(-95 * time.Second))
+		return QueueState{QueueID: "3", DepartmentID: "2", Waiting: 2, LongestWaitingSince: &since,
+			Agents: map[string]int{"available": 1, "busy": 2, "logged_out": 1}}
+	}},
+	{TypeRoutePointOffered, groupRoutePoints, true, func() any { return exampleOffer() }},
+	{TypeVoicemailReceived, groupVoicemail, true, func() any { return exampleAudit("voicemail.message_received", "voicemail_box", "6") }},
+	{TypeAccountCreated, groupAccounts, true, func() any { return exampleAudit("account.created", "account", "14") }},
+	{TypeAccountUpdated, groupAccounts, true, func() any { return exampleAudit("account.updated", "account", "14") }},
+	{TypeAccountDisabled, groupAccounts, true, func() any { return exampleAudit("account.disabled", "account", "14") }},
+	{TypeAccountEnabled, groupAccounts, true, func() any { return exampleAudit("account.enabled", "account", "14") }},
+	{TypeAccountDeleted, groupAccounts, true, func() any { return exampleAudit("account.deleted", "account", "14") }},
+	{TypeSignInSucceeded, groupSecurity, true, func() any { return exampleAudit("auth.signed_in", "account", "14") }},
+	{TypeSignInFailed, groupSecurity, true, func() any { return exampleAudit("auth.sign_in_failed", "account", "") }},
+	{TypeTokenCreated, groupSecurity, true, func() any { return exampleAudit("token.created", "token", "aaaabbbbcccc") }},
+	{TypeTokenRevoked, groupSecurity, true, func() any { return exampleAudit("token.revoked", "token", "aaaabbbbcccc") }},
+	{TypeAuditEntry, groupAudit, true, func() any { return exampleAudit("extension.updated", "extension", "6") }},
+	{TypeWebhookPaused, groupWebhooks, true, func() any {
+		return WebhookPaused{WebhookID: "2", Name: "Ticket system", Reason: PausedFailures}
+	}},
+	{TypeWebhookTest, groupWebhooks, false, func() any {
+		return TestData{Message: "This is a test delivery of the webhook Ticket system.", SentBy: "clara"}
+	}},
+}
+
+// TypeOf returns the catalogue entry of a type.
+func TypeOf(name string) (EventType, bool) {
+	for _, t := range Catalogue {
+		if t.Type == name {
+			return t, true
+		}
+	}
+	return EventType{}, false
+}
+
+// Subscribable reports whether a webhook may subscribe to a type.
+func Subscribable(name string) bool {
+	t, ok := TypeOf(name)
+	return ok && t.Subscribable
+}
+
+// Event is something that happened, as a webhook receives it.
+type Event struct {
+	ID         string     `json:"id"`
+	Type       string     `json:"type"`
+	OccurredAt httpx.Time `json:"occurred_at"`
+	// DepartmentID is the department the event belongs to, "" for one of
+	// the whole server. A webhook of a department gets only its events.
+	DepartmentID string          `json:"department_id"`
+	Data         json.RawMessage `json:"data"`
+}
+
+// Payload is the body of a delivery.
+type Payload struct {
+	Version    int    `json:"version"`
+	DeliveryID string `json:"delivery_id"`
+	Event      Event  `json:"event"`
+	Server     Server `json:"server"`
+}
+
+// Server names the server that sent a delivery.
+type Server struct {
+	Name string `json:"name"`
+	URL  string `json:"url"`
+}
+
+// QueueState is a queue's live numbers (queue.changed).
+type QueueState struct {
+	QueueID      string `json:"queue_id"`
+	DepartmentID string `json:"department_id"`
+	Waiting      int    `json:"waiting"`
+	// LongestWaitingSince is when the caller who waits longest came in,
+	// null when nobody waits.
+	LongestWaitingSince *httpx.Time `json:"longest_waiting_since"`
+	// Agents counts the queue's agents by state.
+	Agents map[string]int `json:"agents"`
+}
+
+// RoutePointCall is a call that waits at a route point
+// (route_point.call_offered).
+type RoutePointCall struct {
+	RoutePointID     string `json:"route_point_id"`
+	RoutePointNumber string `json:"route_point_number"`
+	// TimeoutAt is when the call goes to the route point's fallback if no
+	// application routed it.
+	TimeoutAt httpx.Time `json:"timeout_at"`
+	Call      live.Call  `json:"call"`
+}
+
+// WebhookPaused says a webhook was paused (webhook.paused): after
+// repeated failed deliveries ("failures") or because its receiver
+// answered 410 Gone ("gone").
+type WebhookPaused struct {
+	WebhookID string `json:"webhook_id"`
+	Name      string `json:"name"`
+	Reason    string `json:"reason"`
+}
+
+// Why a webhook was paused.
+const (
+	PausedFailures = "failures"
+	PausedGone     = "gone"
+)
+
+// TestData is what a test delivery carries.
+type TestData struct {
+	Message string `json:"message"`
+	SentBy  string `json:"sent_by"`
+}
+
+// exampleTime is the time of every example.
+var exampleTime = time.Date(2026, 12, 5, 9, 14, 3, 120_000_000, time.UTC)
+
+func exampleCall(typ string) live.Call {
+	clara := live.Party{ExtensionID: "1", Extension: "200", Name: "Clara Fernhill", DeviceID: "1"}
+	ben := live.Party{ExtensionID: "6", Extension: "301", Name: "Ben Schulz"}
+	started := httpx.TimeOf(exampleTime.Add(-6 * time.Second))
+	c := live.Call{ID: exampleCallID, State: "routing", Direction: "internal", DepartmentID: "1", From: clara,
+		To:      live.Party{ExtensionID: ben.ExtensionID, Extension: ben.Extension, Name: ben.Name, Number: "301"},
+		Ringing: []string{}, StartedAt: started, Parties: []live.Party{}}
+	if typ == TypeCallStarted {
+		return c
+	}
+	c.State = "ringing"
+	c.Ringing = []string{"9"}
+	if typ == TypeCallRinging {
+		return c
+	}
+	answered := httpx.TimeOf(exampleTime)
+	benDevice := ben
+	benDevice.DeviceID = "9"
+	c.State, c.Ringing, c.AnsweredAt, c.AnsweredBy = "talking", []string{}, &answered, &benDevice
+	c.Parties = []live.Party{clara, benDevice}
+	switch typ {
+	case TypeCallHeld:
+		c.OnHold, c.HeldBy = true, &benDevice
+	case TypeCallChanged:
+		anna := live.Party{ExtensionID: "7", Extension: "302", Name: "Anna Weber", DeviceID: "11"}
+		c.Parties = []live.Party{clara, anna}
+	case TypeCallTransferred, TypeCallEnded:
+		ended := httpx.TimeOf(exampleTime.Add(83 * time.Second))
+		c.State, c.EndedAt, c.Outcome, c.EndedBy, c.Parties = "ended", &ended, "answered", "caller", []live.Party{}
+	}
+	return c
+}
+
+func exampleRecord() calling.Call {
+	start := exampleTime.Add(-6 * time.Second)
+	answered := httpx.TimeOf(exampleTime)
+	ended := httpx.TimeOf(exampleTime.Add(83 * time.Second))
+	ringAt := httpx.TimeOf(start.Add(200 * time.Millisecond))
+	return calling.Call{
+		ID: exampleCallID, DepartmentID: "2", Direction: "inbound", FromNumber: exampleOutside, ToNumber: exampleDID,
+		ToName: "Ben Schulz", ToExtensionID: "6", AnsweredExtensionID: "6", AnsweredDeviceID: "9", TrunkID: "1", DID: exampleDID,
+		CallerIDReceived: exampleOutside, StartedAt: httpx.TimeOf(start), AnsweredAt: &answered, EndedAt: &ended,
+		RingMS: 6000, TalkMS: 83000, Outcome: "answered", EndedBy: "caller", Cause: 16,
+		Legs: []calling.CallLeg{
+			{ChannelID: exampleCallID + "-1", Role: "caller", TrunkID: "1", Number: exampleOutside, StartedAt: httpx.TimeOf(start),
+				AnsweredAt: &answered, EndedAt: &ended, Result: "hung_up", Cause: 16},
+			{ChannelID: exampleCallID + "-2", Role: "callee", ExtensionID: "6", DeviceID: "9", StartedAt: httpx.TimeOf(start.Add(100 * time.Millisecond)),
+				RingingAt: &ringAt, AnsweredAt: &answered, EndedAt: &ended, Result: "answered", Cause: 16},
+		},
+		Segments: []calling.CallSegment{
+			{Kind: "ring", ExtensionID: "6", TargetKind: "extension", TargetID: "6", StartedAt: httpx.TimeOf(start), EndedAt: &answered,
+				DurationMS: 6000, Result: "answered"},
+			{Kind: "talk", ExtensionID: "6", DeviceID: "9", StartedAt: answered, EndedAt: &ended, DurationMS: 83000, Result: "hung_up"},
+		},
+	}
+}
+
+func exampleOffer() RoutePointCall {
+	c := exampleCall(TypeCallStarted)
+	c.Direction, c.DepartmentID, c.TrunkID, c.TrunkName = "inbound", "2", "1", "Main line"
+	c.From = live.Party{Number: exampleOutside, TrunkID: "1"}
+	c.To = live.Party{Number: "250"}
+	c.State = "ringing"
+	return RoutePointCall{RoutePointID: "1", RoutePointNumber: "250", TimeoutAt: httpx.TimeOf(exampleTime.Add(10 * time.Second)), Call: c}
+}
+
+func exampleAudit(action, targetType, targetID string) auditlog.Row {
+	actor, dept := "1", "2"
+	r := auditlog.Row{ID: "1520", At: httpx.TimeOf(exampleTime), ActorID: &actor, ActorName: "clara", Via: auditlog.ViaSession,
+		IP: "192.0.2.10", Action: action, TargetType: targetType, TargetID: targetID, DepartmentID: &dept}
+	switch action {
+	case "auth.sign_in_failed":
+		r.ActorID, r.ActorName, r.DepartmentID = nil, "", nil
+		r.Details = map[string]any{"username": "ben", "reason": "wrong_password"}
+	case "auth.signed_in":
+		r.ActorName, r.DepartmentID = "ben", nil
+		r.Details = map[string]any{"method": "password"}
+	case "token.created", "token.revoked":
+		r.DepartmentID = nil
+		r.Details = map[string]any{"name": "Ticket system", "read_only": false}
+	case "extension.updated":
+		r.Details = map[string]any{"number": "301", "name": "Ben Schulz"}
+	case "voicemail.message_received":
+		r.ActorID, r.ActorName, r.Via, r.IP = nil, "", auditlog.ViaSystem, ""
+		r.Details = map[string]any{"call_id": exampleCallID, "duration_ms": 21400, "mailed": true}
+	default:
+		r.Details = map[string]any{"username": "ben"}
+	}
+	return r
+}
+
+// TimeOf is the API time of an instant, for the seed and tests that build
+// events.
+func TimeOf(t time.Time) httpx.Time { return httpx.TimeOf(t) }
