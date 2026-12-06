@@ -1,0 +1,22 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"target": "device",
+				"id": "1",
+				"name": "Desk phone",
+				"kind": "desk_phone",
+				"codecs": [],
+				"srtp": "",
+				"tls": "",
+				"dtmf": "info",
+				"nat": "",
+				"updated_at": "2026-12-06T00:15:05.307Z"
+			}
+		],
+		"total": 1,
+		"limit": 100,
+		"offset": 0
+	}
+}

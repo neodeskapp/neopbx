@@ -59,9 +59,32 @@ func InRange(number, start, end string) bool {
 	return len(number) == len(start) && len(number) == len(end) && number >= start && number <= end
 }
 
+// NumberCheck refuses an internal number for a reason a later part owns,
+// such as a number that starts with a bridge's prefix (package bridges).
+// It answers nil for a number it has nothing against.
+type NumberCheck func(ctx context.Context, q store.Querier, number string) error
+
+var numberChecks []NumberCheck
+
+// RegisterNumberCheck adds a check that Reserve and Move ask before they
+// take a number. Register in an init function.
+func RegisterNumberCheck(c NumberCheck) { numberChecks = append(numberChecks, c) }
+
+func checkNumber(ctx context.Context, q store.Querier, number string) error {
+	for _, c := range numberChecks {
+		if err := c(ctx, q, number); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Reserve takes a number for an owner. A number that is taken answers
 // ErrNumberTaken.
 func Reserve(ctx context.Context, tx *store.Tx, number, kind string, ownerID, departmentID int64, now timeNow) error {
+	if err := checkNumber(ctx, tx, number); err != nil {
+		return err
+	}
 	n, err := count(ctx, tx, `SELECT COUNT(*) FROM numbers WHERE number = ?`, number)
 	if err != nil {
 		return err
@@ -82,6 +105,9 @@ func Release(ctx context.Context, tx *store.Tx, kind string, ownerID int64) erro
 
 // Move gives an owner's number a new number or department.
 func Move(ctx context.Context, tx *store.Tx, kind string, ownerID int64, number string, departmentID int64) error {
+	if err := checkNumber(ctx, tx, number); err != nil {
+		return err
+	}
 	n, err := count(ctx, tx, `SELECT COUNT(*) FROM numbers WHERE number = ? AND NOT (kind = ? AND owner_id = ?)`, number, kind, ownerID)
 	if err != nil {
 		return err

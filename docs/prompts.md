@@ -191,8 +191,8 @@ public domain under CC0 1.0. The composition is in the public domain too.
 
 The server links `<media>/moh/default` to the music pack's folder, and Asterisk's default class
 plays from there. Without a music pack the server writes a soft chime into the folder instead, so
-Asterisk always has a class with a file (#79). Uploading music on hold is part of the music on
-hold settings, not built yet.
+Asterisk always has a class with a file (#79). Classes of uploaded music, the class per
+department and the default class are in [media.md](media.md).
 
 ## The media folder
 
@@ -207,6 +207,7 @@ Asterisk reads them through its group and the server writes them (#136, docs/ins
                                    sounds/say/number/21.ulaw
 <media>/custom/<token>/            one uploaded recording: sound.<format> and original.wav or .mp3
 <media>/moh/default                the default music on hold class
+<media>/moh/class-<id>/            an uploaded class's files ([media.md](media.md))
 ```
 
 At every start the server installs each archive of `NEOPBX_SOUND_PACKS_DIR` (default
@@ -307,5 +308,4 @@ A set prompt.view does not reach answers 404. Every change writes an audit entry
 - Choosing a prompt set per department, extension or feature; the default set is used.
 - The failsafe dialplan playing `emergency.failsafe`.
 - Recording a prompt by phone or in the browser.
-- Uploading music on hold and more music classes.
 - The new console texts are English in the 24 languages besides English and German.
