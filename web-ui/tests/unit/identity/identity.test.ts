@@ -250,7 +250,8 @@ describe('the tabs of Settings', () => {
 			'signin',
 			'mail',
 			'fax',
-			'recordings'
+			'recordings',
+			'speech'
 		]);
 	});
 });
