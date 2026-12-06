@@ -713,6 +713,22 @@ func (h *handlers) deleteMessage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *handlers) upload(w http.ResponseWriter, r *http.Request) {
+	// Who sends it and the server's file limit come first, so a file over
+	// the limit is refused without reading it into memory (#557).
+	v, ok := h.viewer(w, r)
+	if !ok {
+		return
+	}
+	st, err := chat.ReadSettings(r.Context(), h.d.Store)
+	if err != nil {
+		routeutil.Internal(w, r, "settings", err)
+		return
+	}
+	// The form around the file takes a few hundred bytes.
+	if r.ContentLength > st.MaxFileBytes+64<<10 {
+		fail(w, r, "", chat.ErrFileTooLarge)
+		return
+	}
 	// A large file may take longer than the pipeline's 30 seconds.
 	_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(10 * time.Minute))
 	mr, err := r.MultipartReader()
@@ -734,7 +750,7 @@ func (h *handlers) upload(w http.ResponseWriter, r *http.Request) {
 		if part.FormName() != "file" {
 			continue
 		}
-		data, err := io.ReadAll(io.LimitReader(part, chat.MaxFileBytesLimit+1))
+		data, err := io.ReadAll(io.LimitReader(part, st.MaxFileBytes+1))
 		if err != nil {
 			var tooLarge *http.MaxBytesError
 			if errors.As(err, &tooLarge) {
@@ -744,12 +760,8 @@ func (h *handlers) upload(w http.ResponseWriter, r *http.Request) {
 			fail(w, r, "", chat.ErrUploadMissing)
 			return
 		}
-		if len(data) > chat.MaxFileBytesLimit {
+		if int64(len(data)) > st.MaxFileBytes {
 			fail(w, r, "", chat.ErrFileTooLarge)
-			return
-		}
-		v, ok := h.viewer(w, r)
-		if !ok {
 			return
 		}
 		f, err := h.s.Upload(r.Context(), v, authn.Actor(r), part.FileName(), data)

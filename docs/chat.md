@@ -55,7 +55,8 @@ Files are uploaded first (`POST /api/chat/files`) and sent with a message (`file
 no message takes within a day is deleted. The chat takes PDF, Office and OpenDocument files, plain
 text and CSV, PNG, JPEG, GIF and WebP (inventory CHAT-09), each only when its content matches its
 name: an HTML page named `.png` is refused, and SVG and HTML are refused always. The largest file
-is `chat.max_file_bytes` (25 MB by default, at most 100 MB).
+is `chat.max_file_bytes` (25 MB by default, at most 100 MB); the server reads no more of an upload
+than that limit, after it checked who sends it.
 
 With `chat.clamd_address` set (`host:port` or a socket path), every upload goes to clamd's
 `INSTREAM` first; malware is refused (`chat_file_infected`, audit `chat.file_refused`) and a file

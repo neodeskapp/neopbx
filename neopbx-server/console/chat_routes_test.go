@@ -1,8 +1,12 @@
 package console
 
 import (
+	"bytes"
 	"encoding/json"
+	"io"
+	"mime/multipart"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -21,7 +25,61 @@ func TestChatRoutesThroughThePipeline(t *testing.T) {
 		t.Run("files", func(t *testing.T) { chatFilesAreCheckedAndServedOnlyToReadersWithSafeHeaders(t, ls, owner, main) })
 		t.Run("settings", func(t *testing.T) { chatSettingsAreTheServersAndNeedASystemRoleAndAStepUp(t, ls, db, owner, main) })
 		t.Run("sms", func(t *testing.T) { anSMSComesInThroughTheWebhookAndTheAnswerGoesOut(t, ls, db, owner, main) })
+		t.Run("file-limit", func(t *testing.T) { aTooLargeUploadIsRefusedBeforeItIsRead(t, db, owner) })
 	})
+}
+
+// countingReader counts what the server read of a request body.
+type countingReader struct {
+	r io.Reader
+	n int64
+}
+
+func (c *countingReader) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	c.n += int64(n)
+	return n, err
+}
+
+// aTooLargeUploadIsRefusedBeforeItIsRead: the server's file limit
+// (chat.max_file_bytes) holds before the upload is read into memory, not
+// only the route's 100 MB ceiling (#557).
+func aTooLargeUploadIsRefusedBeforeItIsRead(t *testing.T, db *store.DB, owner *client) {
+	ctx := t.Context()
+	if _, err := db.Exec(ctx, `INSERT INTO server_config (key, value, updated_at) VALUES ('chat.max_file_bytes', '4096', ?)
+		ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, store.TimeValue(time.Now())); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _, _ = db.Exec(ctx, `DELETE FROM server_config WHERE key = 'chat.max_file_bytes'`) }()
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	fw, err := mw.CreateFormFile("file", "notes.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = fw.Write(bytes.Repeat([]byte("Order 4711 is packed.\n"), 200_000)) // 4.4 MB
+	_ = mw.Close()
+	size := int64(body.Len())
+	cr := &countingReader{r: &body}
+	r := httptest.NewRequest("POST", "/api/chat/files", cr)
+	r.RemoteAddr = owner.ip + ":40000"
+	r.Header.Set("Content-Type", mw.FormDataContentType())
+	for _, ck := range owner.cookies {
+		r.AddCookie(ck)
+	}
+	r.Header.Set("X-CSRF-Token", owner.token())
+	rec := httptest.NewRecorder()
+	owner.s.srv.ServeHTTP(rec, r)
+	var out struct {
+		Code string `json:"code"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &out)
+	if rec.Code != http.StatusRequestEntityTooLarge || out.Code != "chat_file_too_large" {
+		t.Errorf("the upload over the limit: %d %s", rec.Code, rec.Body.Bytes())
+	}
+	if cr.n > 1<<20 {
+		t.Errorf("the server read %d of %d bytes of an upload over a limit of 4096", cr.n, size)
+	}
 }
 
 // chatMessagesReachTheSocketsOfTheConversationsReadersOnly: sockets, unread,
