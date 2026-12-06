@@ -66,9 +66,9 @@ type Service struct {
 	attempts map[string][]time.Time
 	// admit holds the count of admitted participants and the change that
 	// adds one together, so two joins at once cannot both pass the limit.
-	admit sync.Mutex
-	dialer   Dialer
-	extOf    func(ctx context.Context, accountID int64) (string, error)
+	admit  sync.Mutex
+	dialer Dialer
+	extOf  func(ctx context.Context, accountID int64) (string, error)
 }
 
 // New returns the service.
