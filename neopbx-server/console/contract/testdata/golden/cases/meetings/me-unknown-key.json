@@ -1,0 +1,79 @@
+{
+ "id": "meetings/me-unknown-key",
+ "request": {
+  "method": "GET",
+  "path": "/api/meet/{link}/me",
+  "notes": [
+   "header X-Meeting-Key: 0000000000000000000000000000000000000000000000000000000000000000",
+   "no session cookie"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 404,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "meeting_not_found",
+     "error": "This meeting does not exist.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "set-cookie": "neopbx_csrf=<value>; Path=/; HttpOnly; SameSite=Lax",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "meeting_key_invalid",
+     "error": "You are no longer in this meeting. Join again.",
+     "success": false
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,196 @@
+<!--
+  The participants of the meeting. Organisers see the lobby first, with
+  Admit and Deny for each and Admit everyone, then everybody in the meeting
+  with a menu: mute the microphone, stop the camera or the screen, lower
+  the hand, make a co-organiser or a participant again, and remove (last,
+  asks first). Everybody else sees who is there.
+-->
+<script lang="ts">
+	import type { Participant, ParticipantAction } from '#lib/api/meetings.ts';
+	import { formatNumber } from '#lib/i18n/format.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
+	import MenuButton from '#lib/ui/MenuButton.svelte';
+	import MenuDivider from '#lib/ui/MenuDivider.svelte';
+	import MenuItem from '#lib/ui/MenuItem.svelte';
+	import { confirm } from '#lib/ui/dialogs.svelte.ts';
+	import { toast } from '#lib/ui/toasts.svelte.ts';
+	import { ICONS } from '#lib/util/display.ts';
+	import { ROLE_KEY } from './meetings.ts';
+	import type { MeetingSession } from './session.svelte.ts';
+
+	let { session }: { session: MeetingSession } = $props();
+
+	const DONE_KEY: Record<ParticipantAction, string> = {
+		admit: 'meet.done_admit',
+		deny: 'meet.done_deny',
+		remove: 'meet.done_remove',
+		mute_audio: 'meet.done_mute_audio',
+		mute_video: 'meet.done_mute_video',
+		stop_screen_share: 'meet.done_stop_screen_share',
+		make_co_organiser: 'meet.done_make_co_organiser',
+		make_participant: 'meet.done_make_participant',
+		lower_hand: 'meet.done_lower_hand'
+	};
+
+	async function act(p: Participant, action: ParticipantAction) {
+		if (action === 'remove') {
+			const ok = await confirm({
+				title: t('meet.remove_title', { name: p.name }),
+				message: t('meet.remove_confirm'),
+				confirmLabel: t('meet.remove'),
+				confirmIcon: 'person_remove',
+				danger: true
+			});
+			if (!ok) return;
+		}
+		if (await session.act(p.id, action)) toast.success(t(DONE_KEY[action], { name: p.name }));
+		else toast.error(session.error ?? t('meet.action_failed'));
+	}
+
+	async function admitAll() {
+		if (await session.meetingAct('admit_all')) toast.success(t('meet.done_admit_all'));
+		else toast.error(session.error ?? t('meet.action_failed'));
+	}
+
+	const others = $derived(session.present.filter((p) => p.id !== session.me?.id));
+</script>
+
+<section class="people" aria-labelledby="people-title">
+	<h2 id="people-title">{t('meet.people')}</h2>
+	{#if session.organises && session.lobby.length}
+		<div class="lobby" aria-labelledby="lobby-title">
+			<div class="lobby-head">
+				<h3 id="lobby-title">{t('meet.lobby_count', { count: formatNumber(session.lobby.length) })}</h3>
+				{#if session.lobby.length > 1}
+					<Button class="admit-all" size="sm" onclick={() => void admitAll()}>{t('meet.admit_all')}</Button>
+				{/if}
+			</div>
+			<ul class="rows">
+				{#each session.lobby as p (p.id)}
+					<li class="row lobby-row" data-participant={p.id}>
+						<span class="who"
+							>{#if p.via === 'phone'}<Icon name="call" />{/if}{p.name}</span
+						>
+						<span class="row-actions">
+							<Button class="admit" size="sm" icon={ICONS.approve} onclick={() => void act(p, 'admit')}
+								>{t('meet.admit')}</Button
+							>
+							<Button
+								class="deny"
+								size="sm"
+								variant="ghost"
+								icon={ICONS.reject}
+								onclick={() => void act(p, 'deny')}>{t('meet.deny')}</Button
+							>
+						</span>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
+	<h3>{t('meet.in_meeting_count', { count: formatNumber(session.present.length) })}</h3>
+	<ul class="rows">
+		{#if session.me && session.me.state === 'admitted'}
+			<li class="row">
+				<span class="who">{t('meet.you', { name: session.me.name })}</span><span class="role"
+					>{t(ROLE_KEY[session.me.role])}</span
+				>
+			</li>
+		{/if}
+		{#each others as p (p.id)}
+			<li class="row" data-participant={p.id}>
+				<span class="who"
+					>{#if p.via === 'phone'}<Icon name="call" />{/if}{p.name}{#if p.hand_raised}<Icon
+							name="pan_tool"
+						/><span class="sr-only">{t('meet.hand_raised')}</span>{/if}</span
+				>
+				<span class="role">{t(ROLE_KEY[p.role])}</span>
+				{#if session.organises}
+					<MenuButton kebab label={t('meet.actions_for', { name: p.name })}>
+						<MenuItem icon="mic_off" onselect={() => void act(p, 'mute_audio')}>{t('meet.mute')}</MenuItem>
+						{#if p.via === 'browser'}
+							<MenuItem icon="videocam_off" onselect={() => void act(p, 'mute_video')}
+								>{t('meet.stop_camera')}</MenuItem
+							>
+							<MenuItem icon="present_to_all" onselect={() => void act(p, 'stop_screen_share')}
+								>{t('meet.stop_screen')}</MenuItem
+							>
+						{/if}
+						{#if p.hand_raised}
+							<MenuItem icon="pan_tool" onselect={() => void act(p, 'lower_hand')}
+								>{t('meet.lower_hand')}</MenuItem
+							>
+						{/if}
+						{#if p.via === 'browser' && p.role === 'participant'}
+							<MenuItem icon="person" onselect={() => void act(p, 'make_co_organiser')}
+								>{t('meet.make_co_organiser')}</MenuItem
+							>
+						{:else if p.role === 'co_organiser'}
+							<MenuItem icon="person" onselect={() => void act(p, 'make_participant')}
+								>{t('meet.make_participant')}</MenuItem
+							>
+						{/if}
+						{#if p.role !== 'organiser'}
+							<MenuDivider />
+							<MenuItem class="act-remove" icon="person_remove" danger onselect={() => void act(p, 'remove')}
+								>{t('meet.remove_menu')}</MenuItem
+							>
+						{/if}
+					</MenuButton>
+				{/if}
+			</li>
+		{/each}
+	</ul>
+</section>
+
+<style>
+	.people {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+	}
+	h2,
+	h3 {
+		margin: 0;
+	}
+	h3 {
+		font-size: var(--text-base);
+		color: var(--text-muted);
+	}
+	.lobby-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2);
+	}
+	.rows {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.row {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-height: 44px;
+		border-block-end: 1px solid var(--rule);
+	}
+	.who {
+		flex: 1;
+		display: flex;
+		align-items: center;
+		gap: var(--space-1);
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.role {
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+	}
+	.row-actions {
+		display: flex;
+		gap: var(--space-1);
+	}
+</style>

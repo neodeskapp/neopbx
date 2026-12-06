@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { licenseText, packageOf } from '../../vite-plugins/licenses.ts';
+import { allowedLicense, licenseText, packageOf } from '../../vite-plugins/licenses.ts';
 
 let root: string;
 const nm = () => path.join(root, 'node_modules');
@@ -87,5 +87,14 @@ describe('packageOf', () => {
 
 	test('app code is not a package', () => {
 		expect(packageOf('/w/src/lib/api/client.ts')).toBeNull();
+	});
+});
+
+describe('allowedLicense', () => {
+	test('takes an SPDX AND of shipped licenses and nothing with another one', () => {
+		expect(allowedLicense('(Apache-2.0 AND BSD-3-Clause)')).toBe(true);
+		expect(allowedLicense('MIT')).toBe(true);
+		expect(allowedLicense('(Apache-2.0 AND GPL-3.0)')).toBe(false);
+		expect(allowedLicense('(MIT OR GPL-3.0)')).toBe(false);
 	});
 });
