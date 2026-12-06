@@ -168,6 +168,7 @@ func TestClickToCallTokenPlacesACallFromItsOwnExtension(t *testing.T) {
 		ben := s.addUser(owner, "ben", main, "user")
 		x301 := owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Ben Schulz", "account_id": ben}).want(t, 201, "extension").data()["id"].(string)
 		x302 := owner.do("POST", "/api/extensions", map[string]any{"number": "302", "name": "Mira Novak"}).want(t, 201, "extension").data()["id"].(string)
+		owner.stepUp(ownerPassword) // adding a device hands out a SIP login (#372)
 		other := owner.do("POST", "/api/devices", map[string]any{"extension_id": x302, "name": "Desk", "kind": "desk_phone"}).want(t, 201, "device").data()["id"].(string)
 		src.mu.Lock()
 		src.users = []engine.Extension{{ID: x301, Number: "301", Name: "Ben Schulz", DepartmentID: main}, {ID: x302, Number: "302", Name: "Mira Novak", DepartmentID: main}}
