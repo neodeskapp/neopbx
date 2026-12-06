@@ -24,6 +24,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"github.com/neodeskapp/neopbx/neopbx-server/recording"
+	"github.com/neodeskapp/neopbx/neopbx-server/transcripts"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 )
 
@@ -95,6 +96,9 @@ type Deps struct {
 	Secret string
 	// Recording records calls (package recording). Nil without a store.
 	Recording *recording.Service
+	// Speech makes transcripts and summaries (package transcripts). Nil
+	// without a store.
+	Speech *transcripts.Service
 
 	// Version, Commit and BuildDate describe the running build.
 	Version, Commit, BuildDate string

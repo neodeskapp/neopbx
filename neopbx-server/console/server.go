@@ -11,6 +11,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"net/http"
+	"path/filepath"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/certs"
@@ -45,6 +46,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	secroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/security"
 	"github.com/neodeskapp/neopbx/neopbx-server/recording"
+	"github.com/neodeskapp/neopbx/neopbx-server/transcripts"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 )
@@ -107,6 +109,10 @@ type Options struct {
 	// Recording records calls; nil with a store makes one over the media
 	// folder.
 	Recording *recording.Service
+
+	// Speech makes transcripts and summaries; nil with a store makes one
+	// with its folder in the data folder (docs/speech.md).
+	Speech *transcripts.Service
 
 	// MailTransport sends the mails; nil is SMTP, or the sink when
 	// NEOPBX_MAIL_SINK_DIR is set. Tests set their own.
@@ -338,6 +344,15 @@ func New(o Options) (*Server, error) {
 		}
 		o.Jobs.Add("recording", rec.Run)
 	}
+	speechService := o.Speech
+	if speechService == nil && o.Store != nil {
+		if speechService, err = transcripts.New(transcripts.Options{Store: o.Store, Secret: o.Secret, Dir: filepath.Join(cfg.DataDir, "speech"),
+			Voicemail: o.Voicemail, Recording: rec, DefaultLanguage: func() string { return cfg.DefaultLanguage }}); err != nil {
+			return nil, err
+		}
+		speechService.CleanTemp()
+		o.Jobs.Add("speech", speechService.Run)
+	}
 	d := &kit.Deps{
 		Router:       kit.NewRouter(),
 		Config:       cfg,
@@ -363,6 +378,7 @@ func New(o Options) (*Server, error) {
 		Media:        mediaFolder,
 		Secret:       o.Secret,
 		Recording:    rec,
+		Speech:       speechService,
 		Version:      o.Version,
 		Commit:       o.Commit,
 		BuildDate:    o.BuildDate,
