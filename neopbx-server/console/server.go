@@ -10,6 +10,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
+	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
 	"net/http"
 	"time"
 
@@ -74,6 +75,9 @@ type Options struct {
 	Forwarding *forwarding.Store
 	// Presence follows BLF and presence; nil makes one on Store.
 	Presence *presence.Service
+	// Supervisor holds the call centre's live tools; nil makes one on
+	// Store, without an engine.
+	Supervisor *supervisor.Service
 	// Fax is the fax server; nil makes one on Store without a link to
 	// the call engine.
 	Fax *fax.Service
@@ -253,6 +257,9 @@ func New(o Options) (*Server, error) {
 			o.Presence = presence.New(presence.Options{DB: o.Store, Bus: o.Bus})
 			o.Calling.OnChange(o.Presence.Invalidate)
 		}
+		if o.Supervisor == nil {
+			o.Supervisor = supervisor.New(o.Store, nil, "")
+		}
 		if o.Voicemail == nil {
 			if o.Voicemail, err = voicemail.New(voicemail.Options{DB: o.Store, Secret: o.Secret, MediaDir: cfg.MediaDir, Now: o.Now,
 				DefaultLanguage: func() string { return cfg.DefaultLanguage }}); err != nil {
@@ -356,6 +363,7 @@ func New(o Options) (*Server, error) {
 		Queues:       o.Queues,
 		Forwarding:   o.Forwarding,
 		Presence:     o.Presence,
+		Supervisor:   o.Supervisor,
 		Fax:          o.Fax,
 		Voicemail:    o.Voicemail,
 		Certs:        o.Certs,

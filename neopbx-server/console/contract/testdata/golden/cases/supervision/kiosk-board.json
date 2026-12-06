@@ -1,0 +1,99 @@
+{
+ "id": "supervision/kiosk-board",
+ "request": {
+  "method": "GET",
+  "path": "/api/kiosk/wallboard",
+  "notes": [
+   "header X-NeoPBX-Kiosk: {secret:wallboard_kiosk_token}",
+   "no session cookie"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "set-cookie": "neopbx_csrf=<value>; Path=/; HttpOnly; SameSite=Lax",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.at"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "agents": [],
+      "at": "<volatile>",
+      "id": "{dept}",
+      "live": false,
+      "name": "Support floor",
+      "queues": [
+       {
+        "counters_since": null,
+        "id": "{dept}",
+        "name": "Support line",
+        "number": "700",
+        "numbers": {
+         "abandoned": 0,
+         "agents": {
+          "available": 0,
+          "busy": 0,
+          "logged_out": 0,
+          "on_break": 0,
+          "ringing": 0,
+          "wrap_up": 0
+         },
+         "answered": 0,
+         "answered_in_sla": 0,
+         "average_wait_ms": 0,
+         "calls": 0,
+         "longest_waiting_since": null,
+         "service_level_percent": null,
+         "sla_breached_waiting": 0,
+         "waiting": 0
+        },
+        "sla_seconds": 30
+       }
+      ],
+      "totals": {
+       "abandoned": 0,
+       "agents": {
+        "available": 0,
+        "busy": 0,
+        "logged_out": 0,
+        "on_break": 0,
+        "ringing": 0,
+        "wrap_up": 0
+       },
+       "answered": 0,
+       "answered_in_sla": 0,
+       "average_wait_ms": 0,
+       "calls": 0,
+       "longest_waiting_since": null,
+       "service_level_percent": null,
+       "sla_breached_waiting": 0,
+       "waiting": 0
+      }
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}
