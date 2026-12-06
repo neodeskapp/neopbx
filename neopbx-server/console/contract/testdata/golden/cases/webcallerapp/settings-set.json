@@ -1,8 +1,11 @@
 {
- "id": "HEAD /api/settings/oidc/providers/{id}",
+ "id": "webcallerapp/settings-set",
  "request": {
-  "method": "HEAD",
-  "path": "/api/settings/oidc/providers/999999999"
+  "method": "PATCH",
+  "path": "/api/webcaller/settings",
+  "body": {
+   "show_caller": false
+  }
  },
  "answers": [
   {
@@ -27,14 +30,17 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
     "user",
-    "receptionist",
-    "group_admin",
     "manager"
    ],
    "status": 403,
@@ -55,15 +61,19 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "system_admin",
-    "owner"
+    "system_admin"
    ],
-   "status": 404,
+   "status": 403,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -81,7 +91,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "step_up_required",
+     "error": "Confirm your password first.",
+     "success": false
+    }
    }
   }
  ]

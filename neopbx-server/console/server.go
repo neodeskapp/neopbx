@@ -7,6 +7,7 @@ package console
 import (
 	"context"
 	"fmt"
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"net/http"
@@ -37,6 +38,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 	"github.com/neodeskapp/neopbx/neopbx-server/provisioning"
+	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 )
 
 // Options are what the start hands the console.
@@ -93,6 +95,10 @@ type Options struct {
 	// WebCaller configures the web caller's credentials and SIP socket;
 	// the zero value is the server's own (console/sipws).
 	WebCaller sipws.Options
+
+	// Push sends the web caller's Web Push messages; nil makes one on
+	// Store (webpush).
+	Push *webpush.Service
 
 	// The seams where the sign-in part plugs in. When all are nil and the
 	// server has a store, console/authn fills them; a test may set its own.
@@ -290,7 +296,12 @@ func New(o Options) (*Server, error) {
 			return nil, err
 		}
 	}
-	registerRoutes(d, auth, phones)
+	if o.Push == nil && o.Store != nil && auth != nil {
+		if o.Push, err = NewPush(o.Store, o.Secret, cfg); err != nil {
+			return nil, err
+		}
+	}
+	registerRoutes(d, auth, phones, o.Push)
 	if auth != nil {
 		startLivePush(d, auth)
 	}
@@ -313,6 +324,17 @@ func userKey(r *http.Request) string {
 		return fmt.Sprint(who.UserID)
 	}
 	return ""
+}
+
+// NewPush makes the web caller's push service over the store: its VAPID
+// key is sealed with a key made from the server secret, and the contact in
+// its tokens is the console's address.
+func NewPush(db *store.DB, secret string, cfg *config.Config) (*webpush.Service, error) {
+	sealer, err := auth.NewSealerFor(secret, "neopbx web push key")
+	if err != nil {
+		return nil, err
+	}
+	return webpush.New(webpush.Options{DB: db, Sealer: sealer, Subject: func() string { return cfg.PublicURL }}), nil
 }
 
 // Auth is the sign-in service, nil without a store.

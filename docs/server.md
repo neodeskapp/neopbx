@@ -61,6 +61,8 @@ migration, a setting or an environment variable.
 | `numbering` | Number plans per country as data: E.164 conversions, emergency numbers, refused ranges ([calling.md](calling.md)) |
 | `bridges`, `console/routes/bridges` | Bridges to other phone systems: the table, the pairing code, the trunks in Asterisk and the engine's routing source ([bridges.md](bridges.md)) |
 | `mediaconf`, `music`, `console/routes/mediasettings`, `console/routes/music` | Media settings per device kind, trunk and device, the restrictions for what cannot meet them, and music on hold classes ([media.md](media.md)) |
+| `phonebook`, `console/routes/phonebook` | The personal and company phonebooks, CSV and vCard, the lookup of a caller ([phonebook.md](phonebook.md)) |
+| `webpush`, `console/routes/webcaller` | Web Push for incoming calls: VAPID keys, encryption, subscriptions, the notifier; the web caller app's profile ([web-push.md](web-push.md)) |
 | `presence`, `console/routes/presence` | BLF and presence: what each extension is doing, who may see whom, hints and subscribe scopes, pickup rules, device keys, message lamps ([presence.md](presence.md)) |
 | `queues`, `queues/queuestore`, `console/routes/queues` | Call queues: the state machine inside the call engine, the tables and the API ([queues.md](queues.md)) |
 

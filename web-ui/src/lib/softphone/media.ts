@@ -15,7 +15,7 @@ export interface AudioOutput {
 	stop(): void;
 }
 
-export type ToneKind = 'ring' | 'ringback';
+export type ToneKind = 'ring' | 'ringback' | 'test';
 
 export interface Media {
 	/** What the browser says about the microphone before anyone asks. */
@@ -49,8 +49,28 @@ export function microphoneState(err: unknown): MicrophoneState {
  */
 export const TONES: Record<ToneKind, { hz: number[]; cadence_ms: number[] }> = {
 	ringback: { hz: [425], cadence_ms: [1000, 4000] },
-	ring: { hz: [784, 1047], cadence_ms: [400, 200, 400, 2000] }
+	ring: { hz: [784, 1047], cadence_ms: [400, 200, 400, 2000] },
+	test: { hz: [1000], cadence_ms: [600, 400] }
 };
+
+/**
+ * The ring tones a person can choose (web caller settings). Each is one or
+ * two frequencies with a cadence, made with Web Audio like the others.
+ */
+export const RING_TONES = {
+	chord: { hz: [784, 1047], cadence_ms: [400, 200, 400, 2000] },
+	classic: { hz: [440, 480], cadence_ms: [2000, 4000] },
+	bright: { hz: [1318], cadence_ms: [120, 80, 120, 80, 120, 1500] },
+	soft: { hz: [523], cadence_ms: [800, 1600] }
+} as const;
+export type RingToneId = keyof typeof RING_TONES;
+export const RING_TONE_IDS = Object.keys(RING_TONES) as RingToneId[];
+
+/** Chooses the ring tone the softphone plays for incoming calls. */
+export function setRingTone(id: string): void {
+	const tone = RING_TONES[id as RingToneId] ?? RING_TONES.chord;
+	TONES.ring = { hz: [...tone.hz], cadence_ms: [...tone.cadence_ms] };
+}
 
 type SinkElement = HTMLAudioElement & { setSinkId?(id: string): Promise<void> };
 

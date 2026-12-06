@@ -54,6 +54,8 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [bridges](bridges.md) | Bridges to other phone systems: pairing codes, the prefix to dial, what calls from there reach, their state. | 9 |
 | [media](media.md) | Media settings: codecs, SRTP, TLS, DTMF and NAT per device kind, for trunks and per device or trunk; STUN, TURN and the tone zone. | 8 |
 | [music](music.md) | Music on hold: classes, their files, how they play, and the class of each department. | 11 |
+| [phonebook](phonebook.md) | The personal and the company phonebooks: people and companies outside the phone system. | 8 |
+| [webcaller](webcaller.md) | The web caller: what it offers you, the browsers that get your calls by push, and the push settings. | 7 |
 
 ## Commands of the command line itself
 

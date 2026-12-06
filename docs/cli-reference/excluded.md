@@ -6,6 +6,10 @@ Every route of the server has a command, or is here with the reason. `neopbx api
 
 - `POST /api/auth/password-reset`
 
+A browser subscribes itself with the keys of its push service; only the web caller in that browser can do it, with its session.
+
+- `POST /api/webcaller/push/subscriptions`
+
 A script of the web console: open the console in a browser.
 
 - `GET /console-boot.js`
