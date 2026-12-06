@@ -35,6 +35,8 @@ switches the row off and keeps its code.
 
 In multi-company mode a slot serves only its own department: only extensions of that department
 park on it and take calls from it. Outside multi-company mode every extension may use every slot.
+The API answers parking on or retrieving from another company's slot with `park_slot_not_found`,
+the same as for a slot that does not exist.
 
 ## Parking and taking a call
 

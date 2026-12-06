@@ -291,6 +291,27 @@ func (h *handlers) setParkingSettings(w http.ResponseWriter, r *http.Request) {
 	kit.OK(w, r, s)
 }
 
+// usableSlot reads a slot the extension may park on and retrieve from. In
+// multi-company mode a slot of another company answers exactly like one
+// that does not exist, so slot ids cannot be probed (decision P23).
+func (h *handlers) usableSlot(w http.ResponseWriter, r *http.Request, id int64, x calling.Extension) (parking.Slot, bool) {
+	s, err := parking.Get(r.Context(), h.d.Store, id)
+	if err != nil {
+		fail(w, r, "read", err)
+		return parking.Slot{}, false
+	}
+	multi, err := access.MultiCompany(r.Context(), h.d.Store)
+	if err != nil {
+		fail(w, r, "read", err)
+		return parking.Slot{}, false
+	}
+	if multi && parseID(s.DepartmentID) != x.DepartmentID {
+		fail(w, r, "read", parking.ErrSlotNotFound)
+		return parking.Slot{}, false
+	}
+	return s, true
+}
+
 // park parks the other party of a call of the person's own extension (or
 // of another with call.control) on a slot, or the first free one.
 func (h *handlers) park(w http.ResponseWriter, r *http.Request) {
@@ -311,9 +332,8 @@ func (h *handlers) park(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if in.SlotID != "" {
-		s, err := parking.Get(r.Context(), h.d.Store, parseID(in.SlotID))
-		if err != nil {
-			fail(w, r, "read", err)
+		s, ok := h.usableSlot(w, r, parseID(in.SlotID), x)
+		if !ok {
 			return
 		}
 		in.SlotID = s.ID
@@ -346,17 +366,16 @@ func (h *handlers) retrieve(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	slot, err := parking.Get(r.Context(), h.d.Store, id)
-	if err != nil {
-		fail(w, r, "read", err)
-		return
-	}
 	eng := h.engineOf()
 	if eng == nil {
 		off(w, r)
 		return
 	}
 	x, ok := h.actor(w, r, in.ExtensionID)
+	if !ok {
+		return
+	}
+	slot, ok := h.usableSlot(w, r, id, x)
 	if !ok {
 		return
 	}
