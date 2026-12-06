@@ -276,12 +276,21 @@ func TestASIPScannerIsBlockedAndARealPhoneKeepsCalling(t *testing.T) {
 	if sec.Check(p.Sandbox.IP).Blocked() {
 		t.Fatal("the real phone's address was blocked too")
 	}
-	// Asterisk refuses the scanner now, even with the right password.
+	// Asterisk refuses the scanner now, even with the right password. The
+	// ACL is written and reloaded after the block, so the test waits until
+	// a wrong password gets the ACL's 403 instead of a challenge before it
+	// tries the right one: a registration that got through before the
+	// reload would take over the real phone's contact.
+	var acl string
+	waitFor(t, "the ACL file", 30*time.Second, func() bool {
+		var err error
+		acl, err = p.Asterisk.ReadFile(ctx, "/etc/asterisk/"+astconf.FilePJSIPACL)
+		return err == nil && strings.Contains(acl, "deny = "+sc.IP+"/32")
+	})
+	waitFor(t, "Asterisk's ACL", 30*time.Second, func() bool { return sc.run("password", "dev-b1", "not-the-password", 1)[0] == 403 })
 	b1 := p.DevicePassword("b1")
-	waitFor(t, "Asterisk's ACL", 30*time.Second, func() bool { return sc.run("right", "dev-b1", b1, 1)[0] != 200 })
-	acl, err := p.Asterisk.ReadFile(ctx, "/etc/asterisk/"+astconf.FilePJSIPACL)
-	if err != nil || !strings.Contains(acl, "deny = "+sc.IP+"/32") {
-		t.Fatalf("%s: %v\n%s", astconf.FilePJSIPACL, err, acl)
+	if c := sc.run("right", "dev-b1", b1, 1)[0]; c != 403 {
+		t.Fatalf("the blocked scanner got %d with the right password, want 403", c)
 	}
 
 	// The real phone on another address keeps working: it registers
