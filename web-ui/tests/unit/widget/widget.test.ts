@@ -54,9 +54,9 @@ describe('the proof of work', () => {
 	});
 
 	test('finds an answer the server accepts', async () => {
-		const token = '1.1796565520.10.abc.def';
-		const answer = await new Promise<string>((resolve) => lib.solve(token, 10, resolve));
-		const sum = createHash('sha256').update(`${token}:${answer}`).digest();
+		const challenge = '1.1796565520.10.abc.def';
+		const answer = await new Promise<string>((resolve) => lib.solve(challenge, 10, resolve));
+		const sum = createHash('sha256').update(`${challenge}:${answer}`).digest();
 		expect(sum.readUInt32BE(0) >>> 22).toBe(0);
 	});
 });
