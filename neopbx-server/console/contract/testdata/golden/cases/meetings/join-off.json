@@ -6,10 +6,7 @@
   "body": {
    "name": "Kai Lang",
    "passcode": "482913"
-  },
-  "notes": [
-   "no session cookie"
-  ]
+  }
  },
  "answers": [
   {
@@ -51,13 +48,14 @@
     "system_admin",
     "owner"
    ],
-   "status": 403,
+   "status": 503,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
     "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
     "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
     "ratelimit-limit": "1000000",
     "ratelimit-policy": "1000000;w=60",
@@ -70,8 +68,8 @@
    "body": {
     "kind": "json",
     "json": {
-     "code": "csrf_invalid",
-     "error": "The security token is missing or expired. Reload the page and try again.",
+     "code": "meetings_off",
+     "error": "Video meetings are off on this server.",
      "success": false
     }
    }

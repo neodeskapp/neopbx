@@ -144,6 +144,10 @@
         "prompts": 15
        },
        {
+        "name": "meeting",
+        "prompts": 10
+       },
+       {
         "name": "recording",
         "prompts": 6
        },
@@ -158,7 +162,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 15
+      "total": 16
      },
      "success": true
     }

@@ -7,8 +7,7 @@
    "body": "Hello"
   },
   "notes": [
-   "header X-Meeting-Key: 0000000000000000000000000000000000000000000000000000000000000000",
-   "no session cookie"
+   "header X-Meeting-Key: 0000000000000000000000000000000000000000000000000000000000000000"
   ]
  },
  "answers": [
@@ -16,13 +15,14 @@
    "roles": [
     "owner"
    ],
-   "status": 403,
+   "status": 401,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
     "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
     "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
     "ratelimit-limit": "1000000",
     "ratelimit-policy": "1000000;w=60",
@@ -35,8 +35,8 @@
    "body": {
     "kind": "json",
     "json": {
-     "code": "csrf_invalid",
-     "error": "The security token is missing or expired. Reload the page and try again.",
+     "code": "meeting_key_invalid",
+     "error": "You are no longer in this meeting. Join again.",
      "success": false
     }
    }

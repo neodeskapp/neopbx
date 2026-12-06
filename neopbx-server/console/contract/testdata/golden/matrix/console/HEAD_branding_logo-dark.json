@@ -1,8 +1,8 @@
 {
- "id": "HEAD /css/branding.css",
+ "id": "HEAD /branding/logo-dark",
  "request": {
   "method": "HEAD",
-  "path": "/css/branding.css"
+  "path": "/branding/logo-dark"
  },
  "answers": [
   {
@@ -15,14 +15,13 @@
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-cache",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-    "content-type": "text/css; charset=utf-8",
+    "content-type": "text/plain; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
     "cross-origin-resource-policy": "same-origin",
-    "etag": "<present>",
     "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
     "referrer-policy": "strict-origin-when-cross-origin",
     "x-content-type-options": "nosniff",
