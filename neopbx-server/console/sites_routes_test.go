@@ -2,14 +2,18 @@ package console
 
 import (
 	"encoding/json"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/productversion"
+	"github.com/neodeskapp/neopbx/neopbx-server/sbc"
+	"github.com/neodeskapp/neopbx/neopbx-server/sbc/gateway"
 	"github.com/neodeskapp/neopbx/neopbx-server/sites"
 )
 
@@ -63,22 +67,32 @@ func TestSitePairsAGatewayThroughTheAPI(t *testing.T) {
 			t.Fatalf("code %v", code)
 		}
 
-		gateway := s.client("192.0.2.80")
-		if r := gateway.do("POST", "/api/sites/pair", map[string]any{"code": "AAAA-BBBB-CCCC-DDDD-EEEE"}); r.status != 400 ||
+		gw := s.client("192.0.2.80")
+		if r := gw.do("POST", "/api/sites/pair", map[string]any{"code": "AAAA-BBBB-CCCC-DDDD-EEEE"}); r.status != 400 ||
 			r.code() != "site_code_invalid" {
 			t.Fatalf("a wrong code: %d %s", r.status, r.raw)
 		}
-		paired := gateway.do("POST", "/api/sites/pair", map[string]any{"code": strings.ToLower(c), "version": "0.0.9", "host": "pi-hamburg",
-			"arch": "arm64"}).want(t, 200, "pair").data()
-		secret, _ := paired["secret"].(string)
-		if paired["site_id"] != id || len(secret) < 40 || paired["settings"].(map[string]any)["pnp"] != true {
-			t.Fatalf("pair answer %v", paired)
+		// The gateway's own pairing against the console over HTTPS, as
+		// neopbx-sbc pair runs it: no session, no API token.
+		console := httptest.NewTLSServer(s.srv)
+		t.Cleanup(console.Close)
+		state, err := gateway.Pair(t.Context(), gateway.PairOptions{Server: console.URL, Code: strings.ToLower(c), Version: "0.0.9",
+			Pin: "sha256:" + sbc.PinOf(console.Certificate())})
+		if err != nil {
+			t.Fatalf("neopbx-sbc pair: %v", err)
 		}
-		if r := gateway.do("POST", "/api/sites/pair", map[string]any{"code": c}); r.status != 400 {
-			t.Fatalf("a code used twice: %d %s", r.status, r.raw)
+		secret := state.Secret
+		if state.SiteID != id || len(secret) < 40 || !state.Settings.PnP {
+			t.Fatalf("pair answer %+v", state)
 		}
+		if _, err := gateway.Pair(t.Context(), gateway.PairOptions{Server: console.URL, Code: c,
+			Pin: "sha256:" + sbc.PinOf(console.Certificate())}); err == nil {
+			t.Fatal("a code worked twice")
+		}
+		host, _ := os.Hostname()
 		got := owner.do("GET", "/api/sites/"+id, nil).want(t, 200, "get").data()
-		if got["paired"] != true || got["state"] != "disconnected" || got["gateway_host"] != "pi-hamburg" || got["gateway_arch"] != "arm64" {
+		if got["paired"] != true || got["state"] != "disconnected" || got["gateway_host"] != host || got["gateway_arch"] != runtime.GOARCH ||
+			got["gateway_version"] != "0.0.9" {
 			t.Fatalf("paired site %v", got)
 		}
 		st := owner.do("GET", "/api/sites/"+id+"/status", nil).want(t, 200, "status").data()

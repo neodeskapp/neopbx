@@ -10,6 +10,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/cookiejar"
 	"net/url"
 	"os"
 	"runtime"
@@ -98,17 +99,30 @@ func Pair(ctx context.Context, o PairOptions) (State, error) {
 	}
 	host, _ := os.Hostname()
 	body, _ := json.Marshal(sbc.PairRequest{Code: code, Version: o.Version, Host: host, Arch: runtime.GOARCH})
+	client := httpClient(u, o.Roots, func() []string { return pins })
+	untrusted := func(err error) error {
+		if errors.Is(err, sbc.ErrUntrusted) || strings.Contains(err.Error(), "not trusted") {
+			return fmt.Errorf("%w: give the pin the console shows with --pin", err)
+		}
+		return err
+	}
+	// The console takes a write without an API token only with its CSRF
+	// token, which the sign-in state hands out with its cookie, as to a
+	// browser.
+	client.Jar, _ = cookiejar.New(nil)
+	csrf, err := csrfToken(ctx, client, u)
+	if err != nil {
+		return State{}, untrusted(err)
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u.String()+sbc.PairPath, bytes.NewReader(body))
 	if err != nil {
 		return State{}, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := httpClient(u, o.Roots, func() []string { return pins }).Do(req)
+	req.Header.Set(csrfHeader, csrf)
+	resp, err := client.Do(req)
 	if err != nil {
-		if errors.Is(err, sbc.ErrUntrusted) || strings.Contains(err.Error(), "not trusted") {
-			return State{}, fmt.Errorf("%w: give the pin the console shows with --pin", err)
-		}
-		return State{}, err
+		return State{}, untrusted(err)
 	}
 	defer resp.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
@@ -140,4 +154,32 @@ func Pair(ctx context.Context, o PairOptions) (State, error) {
 	}
 	return State{Server: u.String(), SiteID: d.SiteID, SiteName: d.SiteName, Secret: d.Secret, TunnelPort: d.TunnelPort, Pins: all,
 		Settings: d.Settings}, nil
+}
+
+// csrfHeader carries the CSRF token of a write (console/csrf).
+const csrfHeader = "X-CSRF-Token"
+
+// statePath answers the sign-in state with a CSRF token, to anyone.
+const statePath = "/api/auth/state"
+
+// csrfToken fetches a CSRF token and leaves its cookie in the client's jar.
+func csrfToken(ctx context.Context, c *http.Client, u *url.URL) (string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String()+statePath, nil)
+	if err != nil {
+		return "", err
+	}
+	resp, err := c.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	var env struct {
+		Data struct {
+			CSRFToken string `json:"csrf_token"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&env); err != nil || env.Data.CSRFToken == "" {
+		return "", fmt.Errorf("the server answered HTTP %d with no sign-in state: is %s a NeoPBX server?", resp.StatusCode, u)
+	}
+	return env.Data.CSRFToken, nil
 }

@@ -43,6 +43,16 @@ func TestPairingNeedsHTTPSAndSaysWhatTheServerRefused(t *testing.T) {
 		t.Fatal("a short code was sent")
 	}
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// The console's CSRF rule: a write needs the token of the state
+		if r.Method == http.MethodGet && r.URL.Path == statePath {
+			json.NewEncoder(w).Encode(map[string]any{"success": true, "data": map[string]any{"csrf_token": "t0k"}})
+			return
+		}
+		if r.Header.Get(csrfHeader) != "t0k" {
+			w.WriteHeader(http.StatusForbidden)
+			json.NewEncoder(w).Encode(map[string]any{"success": false, "error": "no token", "code": "csrf_invalid"})
+			return
+		}
 		var req sbc.PairRequest
 		json.NewDecoder(r.Body).Decode(&req)
 		w.WriteHeader(http.StatusBadRequest)
