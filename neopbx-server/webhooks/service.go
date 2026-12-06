@@ -1,0 +1,795 @@
+package webhooks
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"math/rand/v2"
+	"net/http"
+	"net/netip"
+	"net/url"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/ssrfguard"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+)
+
+// Retries, backoff and pausing.
+const (
+	// MaxAttempts is how often a delivery is tried before it fails.
+	MaxAttempts = 12
+	backoffBase = 30 * time.Second
+	backoffCap  = 6 * time.Hour
+	lockFor     = 2 * time.Minute
+	// KeepDeliveries is how long the delivery log keeps a delivery that
+	// ended.
+	KeepDeliveries = 30 * 24 * time.Hour
+	// A webhook is paused after DisableAfterFailures failed attempts in a
+	// row that span at least DisableAfterTime: a burst of failures in a
+	// minute doesn't pause it, a receiver that is down for a day does.
+	DisableAfterFailures = 20
+	DisableAfterTime     = 6 * time.Hour
+	// RequestTimeout is how long one attempt may take.
+	RequestTimeout = 15 * time.Second
+	// ExcerptBytes is how much of an answer the delivery log keeps.
+	ExcerptBytes = 4096
+	// MaxBodyBytes is the largest payload a delivery sends; a larger
+	// event fails without an attempt.
+	MaxBodyBytes = 1 << 20
+)
+
+// The request headers of a delivery.
+const (
+	HeaderEvent     = "X-NeoPBX-Event"
+	HeaderDelivery  = "X-NeoPBX-Delivery"
+	HeaderTimestamp = "X-NeoPBX-Timestamp"
+	HeaderSignature = "X-NeoPBX-Signature"
+	userAgent       = "NeoPBX-Webhooks/1"
+)
+
+// Backoff is the wait after the attempt-th failed attempt (1 for the
+// first): 30 s doubled each time, at most 6 hours, with jitter in [-1, 1]
+// moving it by up to 20 % so deliveries that failed together don't come
+// back together.
+func Backoff(attempt int, jitter float64) time.Duration {
+	if attempt < 1 {
+		attempt = 1
+	}
+	d := backoffBase
+	for i := 1; i < attempt && d < backoffCap; i++ {
+		d *= 2
+	}
+	d = min(d, backoffCap)
+	return d + time.Duration(float64(d)*0.2*jitter)
+}
+
+// Options configure a Service.
+type Options struct {
+	DB *store.DB
+	// Sealer seals the signing secrets.
+	Sealer *auth.Sealer
+	// BaseURL is the console's address, "" when none is set.
+	BaseURL func() string
+	// ServerName names the server in the payload.
+	ServerName func() string
+	Now        func() time.Time
+	// Client is the HTTP client for a webhook's allowed networks; nil is
+	// ssrfguard's.
+	Client func(allowed []netip.Prefix) *http.Client
+	// Workers is how many deliveries run at once (default 4).
+	Workers int
+	// Poll is how often the queue is looked at without a nudge (default
+	// 5 s).
+	Poll time.Duration
+}
+
+// Service keeps the webhooks: Emit queues events, Run delivers them.
+type Service struct {
+	o      Options
+	nudge  chan struct{}
+	jitter func() float64
+
+	mu     sync.RWMutex
+	wanted map[string]bool
+	loaded time.Time
+}
+
+// New makes the service.
+func New(o Options) *Service {
+	if o.Now == nil {
+		o.Now = time.Now
+	}
+	if o.Workers <= 0 {
+		o.Workers = 4
+	}
+	if o.Poll <= 0 {
+		o.Poll = 5 * time.Second
+	}
+	if o.BaseURL == nil {
+		o.BaseURL = func() string { return "" }
+	}
+	if o.ServerName == nil {
+		o.ServerName = func() string { return "NeoPBX" }
+	}
+	if o.Client == nil {
+		o.Client = func(allowed []netip.Prefix) *http.Client {
+			c := ssrfguard.Policy{Allowed: allowed}.HTTPClient(RequestTimeout)
+			// a redirect would send the signed body elsewhere
+			c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+			return c
+		}
+	}
+	return &Service{o: o, nudge: make(chan struct{}, 1), jitter: func() float64 { return rand.Float64()*2 - 1 }}
+}
+
+// DB is the service's store.
+func (s *Service) DB() *store.DB {
+	if s == nil {
+		return nil
+	}
+	return s.o.DB
+}
+
+func (s *Service) poke() {
+	select {
+	case s.nudge <- struct{}{}:
+	default:
+	}
+}
+
+// Changed reads again which event types the webhooks want, after a write.
+func (s *Service) Changed() {
+	if s == nil {
+		return
+	}
+	s.mu.Lock()
+	s.loaded = time.Time{}
+	s.mu.Unlock()
+}
+
+// wants reports whether an enabled webhook subscribed to a type. It reads
+// the webhooks again after Changed and once a minute.
+func (s *Service) wants(ctx context.Context, typ string) bool {
+	s.mu.RLock()
+	fresh := !s.loaded.IsZero() && s.o.Now().Sub(s.loaded) < time.Minute
+	w := s.wanted[typ]
+	s.mu.RUnlock()
+	if fresh {
+		return w
+	}
+	list, err := enabledRows(ctx, s.o.DB)
+	if err != nil {
+		return true // the fan-out decides then
+	}
+	m := map[string]bool{}
+	for _, h := range list {
+		for _, e := range h.Events {
+			m[e] = true
+		}
+	}
+	s.mu.Lock()
+	s.wanted, s.loaded = m, s.o.Now()
+	s.mu.Unlock()
+	return m[typ]
+}
+
+// Emit queues an event of a type with its data for the webhooks that want
+// it. department is the event's department id, "" for the whole server.
+// An event nobody subscribed to is dropped at once. A nil service does
+// nothing.
+func (s *Service) Emit(ctx context.Context, typ, department string, data any) {
+	if s == nil || s.o.DB == nil {
+		return
+	}
+	ctx = context.WithoutCancel(ctx)
+	if !s.wants(ctx, typ) {
+		return
+	}
+	if _, err := s.emit(ctx, typ, department, data, 0); err != nil {
+		logging.Logf("webhooks", "ERROR: queue the event %s: %v", typ, err)
+	}
+}
+
+func (s *Service) emit(ctx context.Context, typ, department string, data any, state int) (int64, error) {
+	body, err := json.Marshal(data)
+	if err != nil {
+		return 0, err
+	}
+	now := s.o.Now()
+	id, err := s.o.DB.Insert(ctx, `INSERT INTO webhook_events (type, occurred_at, department_id, body, state, created_at)
+		VALUES (?, ?, ?, ?, ?, ?)`, typ, store.TimeValue(now), department, string(body), state, store.TimeValue(now))
+	if err != nil {
+		return 0, err
+	}
+	s.poke()
+	return id, nil
+}
+
+// Create adds a webhook with a new secret, which it returns once.
+func (s *Service) Create(ctx context.Context, tx *store.Tx, in Input) (Webhook, string, error) {
+	if s.o.Sealer == nil {
+		return Webhook{}, "", ErrNoSealer
+	}
+	if err := in.check(ctx, tx); err != nil {
+		return Webhook{}, "", err
+	}
+	secret := NewSecret()
+	sealed, err := s.o.Sealer.Seal(secret)
+	if err != nil {
+		return Webhook{}, "", err
+	}
+	now := store.TimeValue(s.o.Now())
+	id, err := tx.Insert(ctx, `INSERT INTO webhooks (name, url, events, department_id, allowed_networks, enabled, secret_sealed,
+		created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		in.Name, in.URL, jsonText(in.Events), nullID(in.DepartmentID), jsonText(in.AllowedNetworks), boolInt(in.Enabled), sealed, now, now)
+	if err != nil {
+		return Webhook{}, "", err
+	}
+	w, err := Get(ctx, tx, id)
+	return w, secret, err
+}
+
+// Update saves a webhook. Switching it on again clears its run of
+// failures and the reason it was paused.
+func (s *Service) Update(ctx context.Context, tx *store.Tx, id int64, in Input) (Webhook, error) {
+	old, err := Get(ctx, tx, id)
+	if err != nil {
+		return old, err
+	}
+	if err := in.check(ctx, tx); err != nil {
+		return old, err
+	}
+	reset := ""
+	if in.Enabled && !old.Enabled {
+		reset = `, failures = 0, failing_since = NULL, disabled_reason = ''`
+	}
+	if _, err := tx.Exec(ctx, `UPDATE webhooks SET name = ?, url = ?, events = ?, department_id = ?, allowed_networks = ?, enabled = ?,
+		updated_at = ?`+reset+` WHERE id = ?`, in.Name, in.URL, jsonText(in.Events), nullID(in.DepartmentID), jsonText(in.AllowedNetworks),
+		boolInt(in.Enabled), store.TimeValue(s.o.Now()), id); err != nil {
+		return old, err
+	}
+	if !in.Enabled {
+		if err := s.cancelPending(ctx, tx, id); err != nil {
+			return old, err
+		}
+	}
+	return Get(ctx, tx, id)
+}
+
+// Delete removes a webhook with its delivery log.
+func (s *Service) Delete(ctx context.Context, tx *store.Tx, id int64) (Webhook, error) {
+	w, err := Get(ctx, tx, id)
+	if err != nil {
+		return w, err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM webhook_deliveries WHERE webhook_id = ?`, id); err != nil {
+		return w, err
+	}
+	_, err = tx.Exec(ctx, `DELETE FROM webhooks WHERE id = ?`, id)
+	return w, err
+}
+
+// RotateSecret gives a webhook a new secret and returns it once. The old
+// one stops working at once.
+func (s *Service) RotateSecret(ctx context.Context, tx *store.Tx, id int64) (Webhook, string, error) {
+	w, err := Get(ctx, tx, id)
+	if err != nil {
+		return w, "", err
+	}
+	if s.o.Sealer == nil {
+		return w, "", ErrNoSealer
+	}
+	secret := NewSecret()
+	sealed, err := s.o.Sealer.Seal(secret)
+	if err != nil {
+		return w, "", err
+	}
+	_, err = tx.Exec(ctx, `UPDATE webhooks SET secret_sealed = ?, updated_at = ? WHERE id = ?`, sealed, store.TimeValue(s.o.Now()), id)
+	return w, secret, err
+}
+
+func (s *Service) cancelPending(ctx context.Context, q store.Querier, id int64) error {
+	_, err := q.Exec(ctx, `UPDATE webhook_deliveries SET status = 'cancelled', locked_until = NULL, updated_at = ?
+		WHERE webhook_id = ? AND status = 'pending'`, store.TimeValue(s.o.Now()), id)
+	return err
+}
+
+// Run hands out and delivers events until ctx ends.
+func (s *Service) Run(ctx context.Context) {
+	tick := time.NewTicker(s.o.Poll)
+	defer tick.Stop()
+	prune := time.NewTicker(time.Hour)
+	defer prune.Stop()
+	sem := make(chan struct{}, s.o.Workers)
+	var wg sync.WaitGroup
+	defer wg.Wait()
+	s.Prune(ctx)
+	for {
+		s.Step(ctx, sem, &wg)
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		case <-s.nudge:
+		case <-prune.C:
+			s.Prune(ctx)
+		}
+	}
+}
+
+// Step hands out the new events and starts the deliveries that are due.
+// Tests call it with a nil sem to run everything before it returns.
+func (s *Service) Step(ctx context.Context, sem chan struct{}, wg *sync.WaitGroup) {
+	for {
+		n, err := s.fanOut(ctx)
+		if err != nil {
+			logging.Logf("webhooks", "ERROR: hand out events: %v", err)
+			break
+		}
+		if n == 0 {
+			break
+		}
+	}
+	due, err := s.claimDue(ctx, 20)
+	if err != nil {
+		logging.Logf("webhooks", "ERROR: read the due deliveries: %v", err)
+		return
+	}
+	for _, id := range due {
+		if sem == nil {
+			s.attempt(ctx, id)
+			continue
+		}
+		select {
+		case sem <- struct{}{}:
+		case <-ctx.Done():
+			return
+		}
+		wg.Add(1)
+		go func(id int64) {
+			defer wg.Done()
+			defer func() { <-sem }()
+			s.attempt(ctx, id)
+		}(id)
+	}
+	if len(due) == 20 {
+		s.poke()
+	}
+}
+
+// storedEvent is a row of webhook_events.
+type storedEvent struct {
+	id   int64
+	ev   Event
+	body string
+}
+
+func loadEvent(ctx context.Context, q store.Querier, id int64) (storedEvent, error) {
+	var e storedEvent
+	err := q.QueryRow(ctx, `SELECT id, type, occurred_at, department_id, body FROM webhook_events WHERE id = ?`, id).
+		Scan(&e.id, &e.ev.Type, &e.ev.OccurredAt, &e.ev.DepartmentID, &e.body)
+	e.ev.ID = strconv.FormatInt(e.id, 10)
+	e.ev.Data = json.RawMessage(e.body)
+	return e, err
+}
+
+// inScope reports whether an event lies in a webhook's department: every
+// event for a webhook of all departments, else only the events of that
+// department.
+func inScope(w Webhook, ev Event) bool {
+	return w.departmentID == 0 || ev.DepartmentID == w.DepartmentID
+}
+
+// fanOut hands up to 50 new events to the webhooks that want them.
+func (s *Service) fanOut(ctx context.Context) (int, error) {
+	rows, err := s.o.DB.Query(ctx, `SELECT id FROM webhook_events WHERE state = 0 ORDER BY id LIMIT 50`)
+	if err != nil {
+		return 0, err
+	}
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		ids = append(ids, id)
+	}
+	rows.Close()
+	if len(ids) == 0 {
+		return 0, nil
+	}
+	hooks, err := enabledRows(ctx, s.o.DB)
+	if err != nil {
+		return 0, err
+	}
+	now := store.TimeValue(s.o.Now())
+	for _, id := range ids {
+		e, err := loadEvent(ctx, s.o.DB, id)
+		if err != nil {
+			return 0, err
+		}
+		n := 0
+		for _, w := range hooks {
+			if !w.Wants(e.ev.Type) || !inScope(w, e.ev) {
+				continue
+			}
+			if _, err := s.o.DB.Exec(ctx, `INSERT INTO webhook_deliveries (webhook_id, event_id, event_type, status, next_attempt_at,
+				created_at, updated_at) VALUES (?, ?, ?, 'pending', ?, ?, ?) ON CONFLICT DO NOTHING`,
+				w.id(), id, e.ev.Type, now, now, now); err != nil {
+				return 0, err
+			}
+			n++
+		}
+		q := `UPDATE webhook_events SET state = 1 WHERE id = ?`
+		if n == 0 {
+			q = `DELETE FROM webhook_events WHERE id = ?`
+		}
+		if _, err := s.o.DB.Exec(ctx, q, id); err != nil {
+			return 0, err
+		}
+	}
+	return len(ids), nil
+}
+
+// claimDue locks up to n due deliveries.
+func (s *Service) claimDue(ctx context.Context, n int) ([]int64, error) {
+	now := s.o.Now()
+	rows, err := s.o.DB.Query(ctx, `SELECT id FROM webhook_deliveries WHERE status = 'pending' AND next_attempt_at <= ?
+		AND (locked_until IS NULL OR locked_until < ?) ORDER BY next_attempt_at, id LIMIT ?`, store.TimeValue(now), store.TimeValue(now), n)
+	if err != nil {
+		return nil, err
+	}
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	rows.Close()
+	var out []int64
+	for _, id := range ids {
+		res, err := s.o.DB.Exec(ctx, `UPDATE webhook_deliveries SET locked_until = ? WHERE id = ? AND status = 'pending'
+			AND (locked_until IS NULL OR locked_until < ?)`, store.TimeValue(now.Add(lockFor)), id, store.TimeValue(now))
+		if err != nil {
+			return nil, err
+		}
+		if c, _ := res.RowsAffected(); c == 1 {
+			out = append(out, id)
+		}
+	}
+	return out, nil
+}
+
+// attemptResult is the outcome of one attempt.
+type attemptResult struct {
+	ok         bool
+	final      bool
+	gone       bool
+	retryAfter time.Duration
+	reqHeaders map[string]string
+	body       string
+	status     int
+	respHeader map[string]string
+	respBody   string
+	err        string
+	duration   time.Duration
+}
+
+// attempt makes one attempt of a locked delivery and records it.
+func (s *Service) attempt(ctx context.Context, id int64) {
+	var webhookID, eventID int64
+	var attempts int
+	if err := s.o.DB.QueryRow(ctx, `SELECT webhook_id, event_id, attempts FROM webhook_deliveries WHERE id = ?`, id).
+		Scan(&webhookID, &eventID, &attempts); err != nil {
+		return
+	}
+	w, err := Get(ctx, s.o.DB, webhookID)
+	var a attemptResult
+	switch {
+	case errors.Is(err, ErrNotFound):
+		a = attemptResult{err: "the webhook was deleted", final: true}
+	case err != nil:
+		a = attemptResult{err: "the webhook cannot be read"}
+	case !w.Enabled:
+		a = attemptResult{err: "the webhook is switched off", final: true}
+	default:
+		e, err := loadEvent(ctx, s.o.DB, eventID)
+		if err != nil {
+			a = attemptResult{err: "the event is gone", final: true}
+		} else {
+			a = s.send(ctx, w, id, e.ev)
+		}
+	}
+	if ctx.Err() != nil && !a.ok {
+		// shutting down: leave it for the next start
+		_, _ = s.o.DB.Exec(context.WithoutCancel(ctx), `UPDATE webhook_deliveries SET locked_until = NULL WHERE id = ?`, id)
+		return
+	}
+	ctx = context.WithoutCancel(ctx)
+	s.record(ctx, id, attempts+1, a, false)
+	if w.ID != "" {
+		s.countOutcome(ctx, w, a)
+	}
+}
+
+// send makes one request of an event to a webhook.
+func (s *Service) send(ctx context.Context, w Webhook, deliveryID int64, ev Event) attemptResult {
+	secret, err := s.o.Sealer.Open(w.sealed)
+	if err != nil {
+		return attemptResult{err: "the webhook's secret cannot be opened"}
+	}
+	p := Payload{Version: PayloadVersion, DeliveryID: strconv.FormatInt(deliveryID, 10), Event: ev,
+		Server: Server{Name: s.o.ServerName(), URL: strings.TrimSuffix(s.o.BaseURL(), "/")}}
+	body, err := json.Marshal(p)
+	if err != nil {
+		return attemptResult{err: "the event cannot be encoded", final: true}
+	}
+	if len(body) > MaxBodyBytes {
+		return attemptResult{err: "the event is larger than 1 MB", final: true}
+	}
+	ts := s.o.Now().Unix()
+	headers := map[string]string{
+		"Content-Type":  "application/json",
+		"User-Agent":    userAgent,
+		HeaderEvent:     ev.Type,
+		HeaderDelivery:  p.DeliveryID,
+		HeaderTimestamp: strconv.FormatInt(ts, 10),
+		HeaderSignature: Sign(secret, ts, body),
+	}
+	a := attemptResult{reqHeaders: headers, body: string(body)}
+	if _, err := ssrfguard.CheckURL(w.URL, true); err != nil {
+		a.err, a.final = "the address is not an http or https URL", true
+		return a
+	}
+	ctx, cancel := context.WithTimeout(ctx, RequestTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, w.URL, bytes.NewReader(body))
+	if err != nil {
+		a.err, a.final = "the request cannot be made", true
+		return a
+	}
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
+	start := time.Now()
+	resp, err := s.o.Client(w.networks).Do(req)
+	a.duration = time.Since(start)
+	if err != nil {
+		a.err = cleanError(err)
+		a.final = errors.Is(err, ssrfguard.ErrBlocked)
+		return a
+	}
+	defer resp.Body.Close()
+	excerpt, _ := io.ReadAll(io.LimitReader(resp.Body, ExcerptBytes))
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
+	a.status, a.respBody = resp.StatusCode, string(excerpt)
+	a.respHeader = map[string]string{}
+	for k, v := range resp.Header {
+		if len(a.respHeader) >= 30 {
+			break
+		}
+		a.respHeader[k] = clip(strings.Join(v, ", "), 300)
+	}
+	switch {
+	case resp.StatusCode >= 200 && resp.StatusCode < 300:
+		a.ok = true
+	case resp.StatusCode == http.StatusGone:
+		a.gone, a.final = true, true
+		a.err = "the receiver answered 410 Gone"
+	case resp.StatusCode >= 300 && resp.StatusCode < 400:
+		a.err = "the receiver answered with a redirect, which is not followed"
+	default:
+		a.err = "the receiver answered " + strconv.Itoa(resp.StatusCode)
+		a.retryAfter = retryAfter(resp.Header.Get("Retry-After"), s.o.Now())
+	}
+	return a
+}
+
+// cleanError is a request error without the address, which can hold a
+// token in its query.
+func cleanError(err error) string {
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		err = ue.Err
+	}
+	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		return "no answer within 15 seconds"
+	case errors.Is(err, ssrfguard.ErrBlocked):
+		return "the address is not allowed: " + err.Error()
+	}
+	return err.Error()
+}
+
+func retryAfter(v string, now time.Time) time.Duration {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return 0
+	}
+	if secs, err := strconv.Atoi(v); err == nil && secs > 0 {
+		return time.Duration(secs) * time.Second
+	}
+	if at, err := http.ParseTime(v); err == nil && at.After(now) {
+		return at.Sub(now)
+	}
+	return 0
+}
+
+// record writes an attempt's outcome. test deliveries are tried once.
+func (s *Service) record(ctx context.Context, id int64, attempts int, a attemptResult, test bool) {
+	now := s.o.Now()
+	status := StatusPending
+	next := now
+	switch {
+	case a.ok:
+		status = StatusSucceeded
+	case a.final || test || attempts >= MaxAttempts:
+		status = StatusFailed
+	default:
+		wait := Backoff(attempts, s.jitter())
+		if a.retryAfter > wait {
+			wait = min(a.retryAfter, backoffCap)
+		}
+		next = now.Add(wait)
+	}
+	if a.reqHeaders == nil {
+		a.reqHeaders = map[string]string{}
+	}
+	if a.respHeader == nil {
+		a.respHeader = map[string]string{}
+	}
+	if _, err := s.o.DB.Exec(ctx, `UPDATE webhook_deliveries SET status = ?, attempts = ?, next_attempt_at = ?, locked_until = NULL,
+		request_headers = ?, request_body = ?, response_status = ?, response_headers = ?, response_body = ?, error = ?, duration_ms = ?,
+		updated_at = ? WHERE id = ?`, status, attempts, store.TimeValue(next), jsonText(a.reqHeaders), a.body, a.status,
+		jsonText(a.respHeader), clip(a.respBody, ExcerptBytes), clip(a.err, 500), a.duration.Milliseconds(), store.TimeValue(now), id); err != nil {
+		logging.Logf("webhooks", "ERROR: record delivery %d: %v", id, err)
+	}
+}
+
+// countOutcome keeps a webhook's run of failures and pauses it when the
+// run is long enough, or at once when its receiver answered 410 Gone.
+func (s *Service) countOutcome(ctx context.Context, w Webhook, a attemptResult) {
+	now := store.TimeValue(s.o.Now())
+	id := w.id()
+	if a.ok {
+		_, _ = s.o.DB.Exec(ctx, `UPDATE webhooks SET failures = 0, failing_since = NULL, last_success_at = ? WHERE id = ?`, now, id)
+		return
+	}
+	_, _ = s.o.DB.Exec(ctx, `UPDATE webhooks SET failures = failures + 1, last_failure_at = ?,
+		failing_since = COALESCE(failing_since, ?) WHERE id = ?`, now, now, id)
+	if a.gone {
+		s.pause(ctx, id, PausedGone)
+		return
+	}
+	cur, err := Get(ctx, s.o.DB, id)
+	if err != nil || !cur.Enabled || cur.FailingSince == nil {
+		return
+	}
+	if cur.Failures >= DisableAfterFailures && s.o.Now().Sub(cur.FailingSince.Time) >= DisableAfterTime {
+		s.pause(ctx, id, PausedFailures)
+	}
+}
+
+// pause switches a webhook off because it kept failing or its receiver is
+// gone, cancels what waits for it, writes the audit entry and tells the
+// other webhooks.
+func (s *Service) pause(ctx context.Context, id int64, reason string) {
+	var w Webhook
+	err := s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+		res, err := tx.Exec(ctx, `UPDATE webhooks SET enabled = 0, disabled_reason = ?, updated_at = ? WHERE id = ? AND enabled = 1`,
+			reason, store.TimeValue(s.o.Now()), id)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return errNothing
+		}
+		if err := s.cancelPending(ctx, tx, id); err != nil {
+			return err
+		}
+		if w, err = Get(ctx, tx, id); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, auditlog.Actor{Via: auditlog.ViaSystem}, auditlog.Entry{Action: "webhook.paused",
+			TargetType: "webhook", TargetID: w.ID, Details: map[string]any{"name": w.Name, "reason": reason}})
+	})
+	if err != nil {
+		if !errors.Is(err, errNothing) {
+			logging.Logf("webhooks", "ERROR: pause webhook %d: %v", id, err)
+		}
+		return
+	}
+	logging.Logf("webhooks", "Webhook %s (%s) paused: %s", w.ID, w.Name, reason)
+	s.Changed()
+	s.Emit(ctx, TypeWebhookPaused, w.DepartmentID, WebhookPaused{WebhookID: w.ID, Name: w.Name, Reason: reason})
+}
+
+var errNothing = errors.New("nothing to do")
+
+// Redeliver queues a delivery again, due now, as if it were new.
+func (s *Service) Redeliver(ctx context.Context, webhookID, id int64) (Delivery, error) {
+	d, err := GetDelivery(ctx, s.o.DB, webhookID, id)
+	if err != nil {
+		return d, err
+	}
+	now := store.TimeValue(s.o.Now())
+	if _, err := s.o.DB.Exec(ctx, `UPDATE webhook_deliveries SET status = 'pending', attempts = 0, next_attempt_at = ?,
+		locked_until = NULL, updated_at = ? WHERE id = ?`, now, now, id); err != nil {
+		return d, err
+	}
+	s.poke()
+	return GetDelivery(ctx, s.o.DB, webhookID, id)
+}
+
+// Test sends a webhook.test event to one webhook at once, whether it is
+// switched on or not, records it in the delivery log and returns the
+// delivery. It does not count against the webhook's run of failures.
+func (s *Service) Test(ctx context.Context, webhookID int64, by string) (Delivery, error) {
+	w, err := Get(ctx, s.o.DB, webhookID)
+	if err != nil {
+		return Delivery{}, err
+	}
+	data := TestData{Message: "This is a test delivery of the webhook " + w.Name + ".", SentBy: by}
+	eventID, err := s.emit(ctx, TypeWebhookTest, w.DepartmentID, data, 1)
+	if err != nil {
+		return Delivery{}, err
+	}
+	now := store.TimeValue(s.o.Now())
+	id, err := s.o.DB.Insert(ctx, `INSERT INTO webhook_deliveries (webhook_id, event_id, event_type, status, test, next_attempt_at,
+		locked_until, created_at, updated_at) VALUES (?, ?, ?, 'pending', 1, ?, ?, ?, ?)`,
+		webhookID, eventID, TypeWebhookTest, now, store.TimeValue(s.o.Now().Add(lockFor)), now, now)
+	if err != nil {
+		return Delivery{}, err
+	}
+	e, err := loadEvent(ctx, s.o.DB, eventID)
+	if err != nil {
+		return Delivery{}, err
+	}
+	a := s.send(ctx, w, id, e.ev)
+	s.record(context.WithoutCancel(ctx), id, 1, a, true)
+	return GetDelivery(ctx, s.o.DB, webhookID, id)
+}
+
+// Prune deletes deliveries that ended more than KeepDeliveries ago and the
+// events nothing points at any more.
+func (s *Service) Prune(ctx context.Context) {
+	cut := store.TimeValue(s.o.Now().Add(-KeepDeliveries))
+	if _, err := s.o.DB.Exec(ctx, `DELETE FROM webhook_deliveries WHERE status <> 'pending' AND updated_at < ?`, cut); err != nil {
+		logging.Logf("webhooks", "ERROR: prune deliveries: %v", err)
+		return
+	}
+	if _, err := s.o.DB.Exec(ctx, `DELETE FROM webhook_events WHERE state = 1 AND created_at < ?
+		AND NOT EXISTS (SELECT 1 FROM webhook_deliveries d WHERE d.event_id = webhook_events.id)`, cut); err != nil {
+		logging.Logf("webhooks", "ERROR: prune events: %v", err)
+	}
+}
+
+func clip(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	cut := n
+	for cut > 0 && s[cut]&0xC0 == 0x80 {
+		cut--
+	}
+	return s[:cut]
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
