@@ -125,7 +125,9 @@ func startFlow(t *testing.T) (*calls.PBX, *shop) {
 	t.Helper()
 	sh := startShop(t)
 	flows := flowStore{1: {Flow: callflows.Flow{ID: 1, Number: "700", DepartmentID: 1, PublishedVersion: 1},
-		Program: orderLine(t, sh.addr), Secrets: map[string]string{"shop_key": "shop-test-key"}}}
+		Program: orderLine(t, sh.addr), Secrets: map[string]string{"shop_key": "shop-test-key"},
+		// The secret goes only to the shop's host (#587).
+		Hosts: map[string]string{"shop_key": callflows.HostOf("http://" + sh.addr)}}}
 	speaker := callflows.ToneSpeaker{Dir: flowToneDir, Tones: map[string]float64{"ivr.welcome": flowMenuTone,
 		"flow.enter_digits": flowInputTone, "general.goodbye": flowByeTone}}
 	rt := &callflows.Runtime{Flows: flows, Speaker: speaker, Requests: callflows.HTTPRequester{
