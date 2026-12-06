@@ -312,6 +312,28 @@ func TestPBXStatusApplyAndRestart(t *testing.T) {
 }
 
 // With NEOPBX_ASTERISK off the status says so and the writes refuse.
+func TestPBXStatusWarnsAboutPrivateNATMedia(t *testing.T) {
+	svc, _, src := newPBXService(t)
+	owner := newPBXServer(t, svc).setup()
+	for _, tc := range []struct {
+		external string
+		warning  any
+	}{
+		{"10.10.10.86", "Bei Anrufen außerhalb deiner lokalen Netze kann Asterisk weiterhin eine private Audio-Adresse ankündigen."},
+		{"", nil},
+	} {
+		src.mu.Lock()
+		src.external = tc.external
+		src.mu.Unlock()
+		owner.do("POST", "/api/pbx/apply", nil).want(t, 200, "apply")
+		owner.headers["Accept-Language"] = "de"
+		cfg := owner.do("GET", "/api/pbx/status", nil).want(t, 200, "status").data()["config"].(map[string]any)
+		if got, ok := cfg["nat_media_warning"]; !ok || got != tc.warning {
+			t.Errorf("NAT warning with external address %q = %v, want %v", tc.external, got, tc.warning)
+		}
+	}
+}
+
 func TestPBXRoutesWithAsteriskOff(t *testing.T) {
 	s := newPBXServer(t, nil)
 	owner := s.setup()

@@ -213,6 +213,9 @@
 				<section class="section" aria-labelledby="config-title">
 					<h2 id="config-title">{t('pbx.config_title')}</h2>
 					<Facts items={configFacts} label={t('pbx.config_title')} />
+					{#if status.config?.nat_media_warning}
+						<Notice tone="warning" message={status.config.nat_media_warning} />
+					{/if}
 					{#if status.config?.last_error}
 						{@const e = status.config.last_error}
 						<Notice tone="danger" title={t('pbx.last_error_title')}>

@@ -86,13 +86,14 @@ type asteriskAnswer struct {
 }
 
 type configAnswer struct {
-	Folder        string        `json:"folder"`
-	Revision      *string       `json:"revision"`
-	AppliedAt     httpx.Time    `json:"applied_at"`
-	MatchesDisk   *bool         `json:"matches_disk"`
-	Drift         []driftAnswer `json:"drift"`
-	LastError     *errorAnswer  `json:"last_error"`
-	ReloadPending []string      `json:"reload_pending"`
+	Folder          string        `json:"folder"`
+	NATMediaWarning *string       `json:"nat_media_warning"`
+	Revision        *string       `json:"revision"`
+	AppliedAt       httpx.Time    `json:"applied_at"`
+	MatchesDisk     *bool         `json:"matches_disk"`
+	Drift           []driftAnswer `json:"drift"`
+	LastError       *errorAnswer  `json:"last_error"`
+	ReloadPending   []string      `json:"reload_pending"`
 }
 
 type driftAnswer struct {
@@ -157,6 +158,10 @@ func (h *handlers) status(w http.ResponseWriter, r *http.Request) {
 		if !a.StartedAt.IsZero() {
 			out.Asterisk.UptimeSeconds = max(int64(time.Since(a.StartedAt)/time.Second), 0)
 		}
+	}
+	if st.Config.NATMediaWarning {
+		message := kit.T(r, "pbx.nat_media_warning", nil)
+		out.Config.NATMediaWarning = &message
 	}
 	if st.Config.Revision != "" {
 		out.Config.Revision = &st.Config.Revision
