@@ -13,6 +13,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/simulated"
 	"github.com/neodeskapp/neopbx/neopbx-server/bridges"
+	"github.com/neodeskapp/neopbx/neopbx-server/callflows"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
@@ -51,7 +52,8 @@ import (
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
 	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, pres *presence.Service, sec *security.Service, registry *jobs.Registry,
 	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub, vm *voicemail.Service, push *webpush.Notifier, rec *recording.Service,
-	feats *callFeatures, folder *media.Service, faxes *fax.Service, sup *supervisor.Service, points *routepoints.Runtime) (*pbx.Service, error) {
+	feats *callFeatures, folder *media.Service, faxes *fax.Service, sup *supervisor.Service, points *routepoints.Runtime,
+	flows *callflows.Runtime) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -128,6 +130,11 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// extension without a ring time of its own rings 30 seconds.
 	dests := engine.NewDestinations(30 * time.Second)
 	forwarding.Register(dests, forwarding.Options{Source: statuses})
+	// Office hours, ring groups and IVR menus are read again in the
+	// background after each change, like the directory, so the engine
+	// never waits for the database (#383).
+	registry.Add("office hours", calls.Schedules().Run)
+	registry.Add("ring groups", ringgroups.For(calls).Run)
 	groups := &ringgroups.Runtime{Source: ringgroups.For(calls), Bus: bus}
 	groups.Register(dests)
 	dialCodes := engine.NewDialCodes(statuses)
@@ -139,6 +146,7 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// its uploaded greeting and takes keys.
 	menus := ivr.New(db)
 	calls.OnChange(menus.Invalidate)
+	registry.Add("ivr menus", menus.Run)
 	var speaker ivr.Speaker = ivr.RecordingsOnly
 	if voice != nil {
 		speaker = ivr.PromptSpeaker{Library: voice}
@@ -149,6 +157,11 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		Extensions:      calls.Directory().Extensions,
 		DefaultLanguage: menus.DepartmentLanguage,
 	})
+	// Call flows are a destination kind of their own (docs/call-flows.md).
+	if flows != nil {
+		flows.DefaultLanguage = menus.DepartmentLanguage
+		dests.Register(callflows.Kind, flows)
+	}
 	dests.Register(schedules.KindOverride, &schedules.OverrideResolver{DB: db, Store: calls.Schedules(), Changed: calls.Changed})
 	// Queues add their destination kinds and numbers, and run inside the
 	// engine.
@@ -158,6 +171,11 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// nobody answered and no forwarding rule took.
 	vm.Register(dests)
 	vm.RegisterDialCodes(dialCodes)
+	// A refused call plays the prompt that says why before it ends.
+	var refusals engine.Announcements
+	if voice != nil {
+		refusals = prompts.Refusals{Library: voice, DepartmentLanguage: menus.DepartmentLanguage, ServerLanguage: cfg.DefaultLanguage}
+	}
 	// Route points wait for an application of the call control API.
 	points.Register(dests)
 	// A fax box answers and receives a fax.
@@ -170,10 +188,11 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	routing := bridges.NewRouting(ctx, held.Routing(calls.Directory()), db)
 	calls.OnChange(routing.Reload)
 	svc, err := pbx.New(pbx.Options{
-		Destinations: dests,
-		DialCodes:    dialCodes,
-		Next:         vm.Next,
-		Directory:    vm.Directory(qs.Manager.Directory(groups.Directory(held.Directory(calls.Directory())))),
+		Announcements: refusals,
+		Destinations:  dests,
+		DialCodes:     dialCodes,
+		Next:          vm.Next,
+		Directory:     vm.Directory(qs.Manager.Directory(groups.Directory(held.Directory(calls.Directory())))),
 		// Fax detection marks the DIDs that listen for fax machines.
 		Routing:   faxes.Routing(routing),
 		Features:  calls.Features(),

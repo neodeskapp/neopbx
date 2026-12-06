@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/callflows"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
@@ -426,7 +427,13 @@ func New(o Options) (*Server, error) {
 			return nil, err
 		}
 	}
-	registerRoutes(d, auth, phones, o.Push)
+	var flows *callflows.Store
+	if o.Store != nil {
+		if flows, err = callflows.New(o.Store, o.Secret); err != nil {
+			return nil, err
+		}
+	}
+	registerRoutes(d, auth, phones, o.Push, flows)
 	bindMCP, err := startWebhooks(d, auth, &o)
 	if err != nil {
 		return nil, err

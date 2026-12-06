@@ -115,6 +115,9 @@ func Move(ctx context.Context, tx *store.Tx, kind string, ownerID int64, number 
 	if n > 0 {
 		return ErrNumberTaken
 	}
+	if err := checkNumberMove(ctx, tx, kind, ownerID, departmentID); err != nil {
+		return err
+	}
 	_, err = tx.Exec(ctx, `UPDATE numbers SET number = ?, department_id = ? WHERE kind = ? AND owner_id = ?`, number, departmentID, kind, ownerID)
 	return err
 }

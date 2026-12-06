@@ -34,8 +34,11 @@ type handlers struct {
 	s *forwarding.Store
 }
 
-// Register adds the group's routes.
-func Register(d *kit.Deps) {
+// Register adds the group's routes. The dial codes and the status names
+// are settings of the whole server: a browser session proves the password
+// again before it changes them, an API token with server.config does not
+// (decisions P26 and P34, #370).
+func Register(d *kit.Deps, a *authn.Service) {
 	if d.Forwarding == nil || d.Store == nil {
 		return
 	}
@@ -55,9 +58,9 @@ func Register(d *kit.Deps) {
 	r.Post("/api/extensions/{id}/status-schedule", h.createSchedule, d.RequireAuth)
 	r.Delete("/api/extensions/{id}/status-schedule/{entry_id}", h.deleteSchedule, d.RequireAuth)
 	r.Get("/api/feature-codes", h.listCodes, d.RequireAuth)
-	r.Patch("/api/feature-codes/{id}", h.updateCode, d.RequirePermission("server.config"))
+	r.Patch("/api/feature-codes/{id}", h.updateCode, d.RequirePermission("server.config"), a.StepUpForSessions)
 	r.Get("/api/status-settings", h.getSettings, d.RequireAuth)
-	r.Patch("/api/status-settings", h.updateSettings, d.RequirePermission("server.config"))
+	r.Patch("/api/status-settings", h.updateSettings, d.RequirePermission("server.config"), a.StepUpForSessions)
 }
 
 func fail(w http.ResponseWriter, r *http.Request, where string, err error) {

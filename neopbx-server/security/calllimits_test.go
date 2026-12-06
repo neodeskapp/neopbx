@@ -44,8 +44,10 @@ func TestCallLimitsFollowTheServerAndTheDepartment(t *testing.T) {
 			{"c2", "max", "+43123125000", now.Add(-2 * time.Hour), 11 * time.Minute},
 			{"c3", "max", "+43123125001", now.Add(-24 * time.Hour), time.Hour},
 		} {
-			if _, err := db.Exec(ctx, `INSERT INTO calls (id, department_id, direction, from_extension_id, to_number, started_at, talk_ms)
-				VALUES (?, ?, 'outbound', ?, ?, ?, ?)`, c.id, dept, c.ext, c.number, store.TimeValue(c.start), c.talk.Milliseconds()); err != nil {
+			// The journal names whom an outside call counts for (#461).
+			if _, err := db.Exec(ctx, `INSERT INTO calls (id, department_id, direction, from_extension_id, to_number, started_at, talk_ms,
+				outside_for, outside_number) VALUES (?, ?, 'outbound', ?, ?, ?, ?, ?, ?)`, c.id, dept, c.ext, c.number, store.TimeValue(c.start),
+				c.talk.Milliseconds(), c.ext, c.number); err != nil {
 				t.Fatal(err)
 			}
 		}

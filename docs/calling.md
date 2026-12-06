@@ -56,8 +56,9 @@ department's range, else 100 to 999), `GET /api/numbers/{number}` says who owns 
   a key made from the server secret (`calling.SealPurpose`), because the configuration writer and
   provisioning need the plain value. The API shows it on creation, after `POST
   /api/devices/{id}/password` made a new one, and on `POST /api/devices/{id}/password/reveal`.
-  A browser session needs a step-up for the reveal; an API token does not (the pattern of
-  decision P26). Lists, logs and audit details never hold it.
+  A browser session needs a step-up for all three, since each hands out a working SIP login; an
+  API token with `device.edit` does not (the pattern of decision P26, #372). Lists, logs and audit
+  details never hold it.
 - The web caller works with short-lived credentials: the password it is issued stops working at
   `devices.credential_expires_at`, 12 hours (`calling.CredentialTTL`) later. A password an admin
   makes (a new device, `POST /api/devices/{id}/password`) has no end, also on a web or app device,
@@ -118,6 +119,41 @@ dests.Register("queue", engine.ResolverFunc(func(c *engine.Call, ref engine.Ref)
 }))
 ```
 
+### Companies at call time
+
+In multi-company mode (decision P14) no call crosses from one company to another. The store
+refuses a reference to another department's record when it is saved; the engine holds the same
+rule when the call is made, for references saved before the mode was switched on and for records
+that moved to another department since (#365, #368, #493).
+
+The rule is one function, `engine.Routing.Reaches(from, to)`, and `Call.MayReach(to)` asks it with
+the call's department: the calling extension's, or for a call from outside the department of the
+DID it came in on. A call without a department (a trunk's default destination, which only a system
+role sets) reaches every destination. The directory gives it the department of every record a call
+can reach (`Routing.Departments`): every record of each kind registered with
+`calling.RegisterDestinationKind` (its `Departments` lister) and the owner of every internal
+number. A kind no lister names, such as an outside number, is not checked here; calls to the
+outside world meet the trunks' assignments instead.
+
+It is asked on every internal call path:
+
+- `engine.Decide`: an internal number of another company is `unknown_number`, also with the
+  intercom code in front of it;
+- `Destinations.Application`, through which DIDs, inbound rules, forwards, menu keys, queue and
+  ring group overflows and every later destination resolve: `ErrUnreachable`;
+- `Call.Forward`: the forward is refused with the segment result `refused`;
+- ring groups, paging groups and queues leave out members and agents of another company, and a
+  paging group or intercom scope "everyone" means everyone of the company.
+- a fax sent to the internal number of another company's fax box is refused
+  (`fax_recipient_invalid`).
+
+A record that the company it leaves still uses does not move to another department in
+multi-company mode (`used_by_another_company`, 409, #384). `calling.Move`, which every kind with an
+internal number calls when its number or department changes, runs `calling.CheckMove`: every
+registered pair of destination columns with a `Department` expression (the department of the row
+that points), and every `calling.RegisterMoveCheck` (the keys of IVR menus). Office hours check the
+DIDs, inbound rules and IVR menus that follow them in `schedules.Store.Update`.
+
 ### Trunks
 
 - Trunks belong to the server, not to a department. `trunk_departments` says which departments
@@ -148,7 +184,9 @@ dests.Register("queue", engine.ResolverFunc(func(c *engine.Call, ref engine.Ref)
   `call_limit` limits that department's calls on it.
 - `GET /api/trunks/{id}/status` answers whether the registration holds (from Asterisk's
   `pjsip show registrations` over the control socket), whether Asterisk reaches the provider, how
-  many calls are up and why the trunk last could not take a call.
+  many calls are up and why the trunk last could not take a call. Reachability is null (unknown)
+  for a trunk whose contacts Asterisk does not qualify (`NonQual` in `pjsip show contacts`), so a
+  registered trunk without OPTIONS never shows as unreachable (#428).
 
 ### Numbers of the outside world
 
@@ -160,7 +198,9 @@ country-specific is data in `numbering/countries/<country>.json`:
   `0112` is an emergency call and goes out as `112`; this settles #36);
 - the prefix that hides the caller's number for one call (`#31#`);
 - the mobile ranges, and the ranges refused by default: premium rate (0900), mass traffic (0137),
-  directory enquiry (0118), innovative services (012), and two international networks.
+  directory enquiry (0118), innovative services (012), and two international networks;
+- classes of special ranges (`classes`: shared-cost 0180, personal 0700, freephone 0800, national
+  032), which rules can treat as data (#411).
 
 `numbering.Plan` turns what a person dials into E.164 (`Dialled`, with the server's area code for
 local numbers), what a provider sends into E.164 (`Received`), and E.164 into the form a provider
@@ -200,6 +240,22 @@ from a device with it, and the dry runs of the API answer with it, so both alway
    main number), else the trunk's main number, in the format the trunk's profile says. An anonymous
    call carries the number restricted: Asterisk then sends `Privacy: id` with P-Asserted-Identity
    and an anonymous From.
+
+A call from a device that the engine refuses says why before it ends (#276): `Call.Refuse` sends
+early media (183 with audio), plays the prompt and then ends the call with the cause the phone
+shows, so the phone still sees the same failure. The prompts (`engine.Prompt*`, keys of
+[prompts.md](prompts.md)):
+
+| Refusal | Prompt | Cause |
+|---|---|---|
+| `no_route` | `error.call_failed` | 3 |
+| `barred`, `blocked`, `refused` | `error.number_blocked` | 21 |
+| `unknown_number`, also another company's number | `error.not_in_service` | 1 |
+| an emergency call no trunk took | `emergency.no_route` | 34 |
+
+`prompts.Refusals` resolves them in the call's language, then its department's, then the server's,
+then English; without a sound pack the call ends at once, as before. A refusal plays at most 20
+seconds and closes the journal segment `refusal` with the prompt's key.
 
 At call time the engine tries the trunks in order (`engine.OutboundDial`):
 
@@ -312,6 +368,11 @@ follows it over its events socket ([live-events.md](live-events.md)). The consol
   reads the tables in the background and swaps the new reading in when it is complete. The engine
   only ever reads the current reading, so no call waits for the database; while the database is
   slow or down, calls go on with the last good reading and Run tries again with a growing pause.
+- Office hours (`schedules.Store`), IVR menus (`ivr.Store`) and ring and paging groups
+  (`ringgroups.Store`) keep their readings the same way, through `internal/refresh.Cache`: each
+  change makes the job ("office hours", "ivr menus", "ring groups") read the tables again in the
+  background, and the engine answers from the last good reading (#383). Office hours read the
+  departments' time zones in one query.
 - `Directory.Fresh` waits for a reading that includes every change made before it was called. The
   `pbx.Part` and the dry runs of the API use it, so Asterisk's configuration and the engine come
   from the same reading. Without Run (tests, tools) the directory reads the tables on demand.
@@ -363,8 +424,10 @@ control API is phase 9.
 
 ## How a later feature plugs in
 
-- **A destination kind** (ring group, queue, IVR menu, voicemail, external number): register it
-  with `calling.RegisterDestinationKind` in an `init` of the package that owns its table, call
+- **A destination kind** (ring group, queue, IVR menu, call flow, voicemail, external number): register it
+  with `calling.RegisterDestinationKind` in an `init` of the package that owns its table, with
+  `Departments` (`calling.DepartmentsIn(table)` for a table with `id` and `department_id`, which
+  `TestEveryDestinationKindListsItsDepartments` asks for), call
   `calling.ReleaseDestination` in the transaction that deletes one, register a `Resolver` in
   `engine.Destinations` where the server builds the engine, and give the console the kind's name.
   DIDs, inbound rules and a trunk's default destination take it at once.
@@ -378,7 +441,7 @@ control API is phase 9.
 - **An application** (engine.md, "Adding an application"): a type that implements
   `engine.Application`, entered through its resolver.
 - **A journal segment**: open one with `Call.OpenSegment(kind, target)` while the application runs
-  and close it with `Call.CloseSegment(result, detail)` (`ring`, `talk`, `hours` and `ivr` exist;
+  and close it with `Call.CloseSegment(result, detail)` (`ring`, `talk`, `hours`, `ivr` and `call_flow` exist;
   a queue adds `queue`, voicemail `voicemail`). `target_kind`, `target_id` and `detail` say what
   the stretch was about and what happened there. The journal stores any kind; reports read them
   from `call_segments`.

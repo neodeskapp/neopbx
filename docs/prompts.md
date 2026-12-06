@@ -25,7 +25,7 @@ key is lower case words with dots, the first word is the group: `voicemail.new_m
 `queue.position`, `say.number.21`.
 
 The groups: general, unavailable, error, emergency, hours, ivr, directory, queue, voicemail,
-status (with forwarding and the phone's own feature codes), park, conference, recording, tone and
+status (with forwarding and the phone's own feature codes), park, conference, recording, flow (call flows), tone and
 say. `GET /api/prompts/groups` lists them with their counts.
 
 A text is written for the ear: short sentences, the words a German or British receptionist uses
@@ -261,7 +261,9 @@ id, err := p.Play(c, c.Caller(),
 
 `Play` resolves the prompts to `sound:/<path>` references and plays them as one playback.
 `p.Announce(items...)` is a whole application: it answers, plays and ends the call.
-`p.Media(items...)` only resolves.
+`p.Media(items...)` only resolves. `prompts.Refusals` is the engine's `Announcements`: a refused
+call plays `error.call_failed`, `error.number_blocked`, `error.not_in_service` or
+`emergency.no_route` as early media before it ends ([calling.md](calling.md), #276).
 
 ## The API and the command line
 

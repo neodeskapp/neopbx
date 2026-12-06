@@ -164,7 +164,7 @@ another one.
 | `GET /api/extensions/{id}/forwarding`, `.../forwarding/exceptions`, `.../status-schedule` | own extension; else status.edit, extension.view or extension.edit |
 | `PATCH /api/extensions/{id}/forwarding`, `POST`, `PATCH`, `DELETE` of exceptions and schedule entries | own extension; else status.edit or extension.edit |
 | `GET /api/feature-codes`, `GET /api/status-settings` | any signed-in account |
-| `PATCH /api/feature-codes/{id}`, `PATCH /api/status-settings` | server.config |
+| `PATCH /api/feature-codes/{id}`, `PATCH /api/status-settings` | server.config; a browser session needs a step-up first, an API token does not (#370) |
 
 An extension the account may not see answers 404; one it sees but may not change answers 403. Every
 change writes an audit entry: `extension.status_changed`, `extension.forwarding_updated`,

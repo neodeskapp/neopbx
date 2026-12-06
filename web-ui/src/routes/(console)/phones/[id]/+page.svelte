@@ -177,7 +177,7 @@
 
 	const openTheWindow = () =>
 		act('window', async () => {
-			phone = await openWindow(id);
+			phone = await withStepUp(() => openWindow(id));
 			return t('phones.window_done');
 		});
 

@@ -50,21 +50,6 @@ const OutcomeLimited Outcome = "limited"
 // maximum duration ended.
 const SegmentMaxDuration = "max_duration"
 
-// guardRefusal asks the guard of routing whether u may place an outside
-// call to number now; it counts u's live outside calls in the engine.
-func (e *Engine) guardRefusal(r *Routing, c *Call, u Extension, number string) string {
-	if r == nil || r.Guard == nil || u.ID == "" {
-		return ""
-	}
-	live := 0
-	for _, o := range e.order {
-		if o != c && !o.ended && o.rec.Direction == DirectionOutbound && o.rec.From.ExtensionID == u.ID {
-			live++
-		}
-	}
-	return r.Guard.Admit(u, number, live)
-}
-
 // startDurationLimit ends an answered outside call once the guard's
 // maximum duration has passed. The timer belongs to the call, not to its
 // application, so a transfer keeps it.

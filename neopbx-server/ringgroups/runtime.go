@@ -10,7 +10,6 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
-	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 )
 
 // Source gives the engine's applications the groups and settings. The
@@ -227,21 +226,7 @@ type snapshot struct {
 var _ Source = (*Store)(nil)
 
 func (s *Store) current(ctx context.Context) (*snapshot, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.snap != nil && !s.dirty {
-		return s.snap, nil
-	}
-	snap, err := s.load(ctx)
-	if err != nil {
-		if s.snap != nil {
-			logging.Logf("ringgroups", "WARN: the groups could not be read again: %v", err)
-			return s.snap, nil
-		}
-		return nil, err
-	}
-	s.snap, s.dirty = snap, false
-	return snap, nil
+	return s.cache.Get(ctx)
 }
 
 func (s *Store) load(ctx context.Context) (*snapshot, error) {

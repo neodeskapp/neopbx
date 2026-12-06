@@ -233,7 +233,7 @@ The console reads it from the bootstrap; the sign-in and setup pages from `GET /
 | `login.max_failures` | `NEOPBX_LOGIN_MAX_FAILURES` | 10 |
 | `login.lockout_seconds` | `NEOPBX_LOGIN_LOCKOUT_SECONDS` | 900 |
 | `login.address_max_failures` | `NEOPBX_ADDRESS_MAX_FAILURES` | 30 |
-| `auth.require_second_factor` | (none) | off |
+| `auth.require_second_factor` | `NEOPBX_REQUIRE_SECOND_FACTOR` (#301; a saved on or off wins) | off |
 | `auth.passkey_sign_in` | (none) | on |
 | `server.public_url` | `NEOPBX_PUBLIC_URL` | empty |
 | `console.allow_from` | (none) | empty |

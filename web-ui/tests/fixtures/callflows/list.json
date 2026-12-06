@@ -1,0 +1,46 @@
+{
+	"items": [
+		{
+			"id": "1",
+			"number": "870",
+			"department_id": "1",
+			"name": "Order line",
+			"description": "Callers hear where their order is; the shop answers by its API.",
+			"published_version": 3,
+			"draft_changed": true,
+			"draft_updated_at": "2026-12-06T07:25:41.575Z",
+			"draft_updated_by": "e2e_manager",
+			"created_at": "2026-12-06T07:25:41.574Z",
+			"updated_at": "2026-12-06T07:30:39.881Z"
+		},
+		{
+			"id": "2",
+			"number": "871",
+			"department_id": "1",
+			"name": "After hours messages",
+			"description": "Outside office hours callers leave a message, which goes to the office by mail.",
+			"published_version": 2,
+			"draft_changed": false,
+			"draft_updated_at": "2026-12-06T07:25:41.579Z",
+			"draft_updated_by": "devseed",
+			"created_at": "2026-12-06T07:25:41.576Z",
+			"updated_at": "2026-12-06T07:25:41.581Z"
+		},
+		{
+			"id": "3",
+			"number": "872",
+			"department_id": "2",
+			"name": "Support triage",
+			"description": "Sorts support calls by product before they reach the queue.",
+			"published_version": 0,
+			"draft_changed": true,
+			"draft_updated_at": "2026-12-06T07:30:53.063Z",
+			"draft_updated_by": "e2e_owner",
+			"created_at": "2026-12-06T07:25:41.584Z",
+			"updated_at": "2026-12-06T07:30:53.063Z"
+		}
+	],
+	"total": 3,
+	"limit": 10,
+	"offset": 0
+}
