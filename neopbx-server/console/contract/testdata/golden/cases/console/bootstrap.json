@@ -347,6 +347,10 @@
          "section": "settings"
         },
         {
+         "prefix": "/system",
+         "section": "settings"
+        },
+        {
          "prefix": "/integrations",
          "section": "integrations"
         },
@@ -1217,6 +1221,10 @@
         },
         {
          "prefix": "/security",
+         "section": "settings"
+        },
+        {
+         "prefix": "/system",
          "section": "settings"
         },
         {
@@ -2210,6 +2218,10 @@
         },
         {
          "prefix": "/security",
+         "section": "settings"
+        },
+        {
+         "prefix": "/system",
          "section": "settings"
         },
         {
@@ -3428,6 +3440,10 @@
         },
         {
          "prefix": "/security",
+         "section": "settings"
+        },
+        {
+         "prefix": "/system",
          "section": "settings"
         },
         {
@@ -4692,6 +4708,10 @@
          "section": "settings"
         },
         {
+         "prefix": "/system",
+         "section": "settings"
+        },
+        {
          "prefix": "/integrations",
          "section": "integrations"
         },
@@ -5467,6 +5487,17 @@
           "keywords": "",
           "page": "security",
           "text": "Security"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/system",
+          "icon": "system_update",
+          "keywords": "",
+          "page": "system",
+          "text": "System"
          },
          {
           "bottom": false,
@@ -6474,6 +6505,17 @@
           "keywords": "",
           "page": "security",
           "text": "Security"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/system",
+          "icon": "system_update",
+          "keywords": "",
+          "page": "system",
+          "text": "System"
          },
          {
           "bottom": false,

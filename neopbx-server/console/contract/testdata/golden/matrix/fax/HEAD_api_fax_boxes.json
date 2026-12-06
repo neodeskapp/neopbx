@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/webcaller/HEAD_api_webcaller_push.json
- "id": "HEAD /api/webcaller/push",
- "request": {
-  "method": "HEAD",
-  "path": "/api/webcaller/push"
-========
  "id": "HEAD /api/fax/boxes",
  "request": {
   "method": "HEAD",
   "path": "/api/fax/boxes"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/fax/HEAD_api_fax_boxes.json
  },
  "answers": [
   {
@@ -33,9 +26,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "?data.public_key"
-   ],
    "body": {
     "kind": "empty"
    }
@@ -66,9 +56,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "?data.public_key"
-   ],
    "body": {
     "kind": "empty"
    }

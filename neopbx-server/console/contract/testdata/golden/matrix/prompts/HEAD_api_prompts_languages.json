@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/settings/monitor",
+ "id": "HEAD /api/prompts/languages",
  "request": {
   "method": "HEAD",
-  "path": "/api/settings/monitor"
+  "path": "/api/prompts/languages"
  },
  "answers": [
   {
@@ -33,9 +33,7 @@
   {
    "roles": [
     "user",
-    "receptionist",
-    "group_admin",
-    "manager"
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -60,6 +58,8 @@
   },
   {
    "roles": [
+    "group_admin",
+    "manager",
     "system_admin",
     "owner"
    ],
