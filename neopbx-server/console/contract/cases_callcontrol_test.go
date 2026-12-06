@@ -7,7 +7,7 @@ import (
 )
 
 // Route points, the live state, DTMF and the MCP endpoint. The seed gives
-// Fernhill IT the route points 250 and 251. The test stack runs without
+// Fernhill IT and Support the route points 265 and 266. The test stack runs without
 // Asterisk, so no call waits and DTMF finds no call.
 func init() {
 	owner := contract.Role("owner")
@@ -22,7 +22,7 @@ func init() {
 		},
 		contract.Case{
 			Name: "route-point-taken", Method: "POST", Path: "/api/route-points", Roles: contract.Roles("owner"),
-			Body: map[string]any{"number": "250", "name": "Taken"},
+			Body: map[string]any{"number": "265", "name": "Taken"},
 		},
 		contract.Case{
 			Name: "route-point-bad-timeout", Method: "POST", Path: "/api/route-points", Roles: contract.Roles("owner"),

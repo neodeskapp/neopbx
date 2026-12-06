@@ -85,9 +85,9 @@ func seedWebhooks(ctx context.Context, s *seeder, tx *store.Tx) (string, error) 
 		return "", err
 	}
 	points := []routepoints.Input{
-		{DepartmentID: s.departments["Fernhill IT"], Number: "250", Name: "Hotline router", TimeoutSeconds: 8,
+		{DepartmentID: s.departments["Fernhill IT"], Number: "265", Name: "Hotline router", TimeoutSeconds: 8,
 			Fallback: &calling.Destination{Kind: calling.KindExtension, ID: strconv.FormatInt(s.extensions["202"], 10)}},
-		{DepartmentID: s.departments["Support"], Number: "251", Name: "Order status line", TimeoutSeconds: 15},
+		{DepartmentID: s.departments["Support"], Number: "266", Name: "Order status line", TimeoutSeconds: 15},
 	}
 	for _, p := range points {
 		if _, err := routepoints.Create(ctx, tx, p, s.now); err != nil {

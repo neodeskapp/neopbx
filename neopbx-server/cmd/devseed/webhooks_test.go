@@ -59,7 +59,7 @@ func TestTheSeedHasWebhooksAndRoutePoints(t *testing.T) {
 		t.Errorf("states %v", states)
 	}
 	points, _, err := routepoints.List(ctx, db, access.Scope{All: true}, 10, 0)
-	if err != nil || len(points) != 2 || points[0].Number != "250" || points[0].Fallback == nil {
+	if err != nil || len(points) != 2 || points[0].Number != "265" || points[0].Fallback == nil {
 		t.Fatalf("route points %+v %v", points, err)
 	}
 }

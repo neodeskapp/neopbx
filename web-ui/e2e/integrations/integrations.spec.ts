@@ -125,7 +125,7 @@ test.describe('API page', () => {
 
 	test('adds a route point with a fallback and deletes it', async ({ page }) => {
 		await open(page, '/developer', 'API');
-		await expect(page.getByRole('row', { name: /^250 Hotline router/ })).toBeVisible();
+		await expect(page.getByRole('row', { name: /^265 Hotline router/ })).toBeVisible();
 		await page.getByRole('button', { name: 'Add route point' }).click();
 		const s = dialog(page, 'New route point');
 		await s.getByRole('textbox', { name: 'Name' }).fill('Night router');

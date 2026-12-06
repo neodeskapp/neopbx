@@ -202,7 +202,7 @@ A call that reaches it:
 A call that is routed twice, or that the caller hung up, answers 409 `route_point_call_not_waiting`.
 
 ```sh
-neopbx route-points create --number 250 --name "Hotline router" --timeout-seconds 8 --fallback '{"kind":"extension","id":"6"}'
+neopbx route-points create --number 265 --name "Hotline router" --timeout-seconds 8 --fallback '{"kind":"extension","id":"6"}'
 neopbx route-points calls 1
 neopbx route-points route 1 8b77f6ec61610162 --number 301
 ```
