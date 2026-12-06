@@ -204,3 +204,37 @@ func TestUntrustedProxyIsToldByForwardingHeadersAndLoopback(t *testing.T) {
 		}
 	}
 }
+
+// On the phones' own listeners nobody stands in front of the server, so a
+// forwarding header is the sender's claim: RequestOf takes the socket's
+// address and the connection's TLS, whatever the console's trusted proxy
+// view said. Only a loopback peer counts as a proxy there.
+func TestThePhonesListenersTakeNoProxysWordForAddressOrScheme(t *testing.T) {
+	var got PhoneRequest
+	h := PhoneOnly(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// What the console's view gives with NEOPBX_TRUST_PROXY=on
+		got = RequestOf(r, "198.51.100.7", true)
+	}))
+	r := httptest.NewRequest(http.MethodGet, "/provisioning/mac/x.cfg", nil)
+	r.RemoteAddr = "192.0.2.50:5555"
+	r.Header.Set("X-Forwarded-For", "198.51.100.7")
+	r.Header.Set("X-Forwarded-Proto", "https")
+	h.ServeHTTP(httptest.NewRecorder(), r)
+	if got.Address != "192.0.2.50" || got.Secure || got.Proxied {
+		t.Errorf("on the phones' plain listener: address %q, secure %v, proxied %v", got.Address, got.Secure, got.Proxied)
+	}
+	r = httptest.NewRequest(http.MethodGet, "/provisioning/mac/x.cfg", nil)
+	r.RemoteAddr = "127.0.0.1:5555"
+	h.ServeHTTP(httptest.NewRecorder(), r)
+	if got.Address != "127.0.0.1" || !got.Proxied {
+		t.Errorf("a loopback peer on the phones' listener: address %q, proxied %v", got.Address, got.Proxied)
+	}
+
+	// The console's listener keeps the view it was given
+	r = httptest.NewRequest(http.MethodGet, "/provisioning/mac/x.cfg", nil)
+	r.RemoteAddr = "192.0.2.50:5555"
+	r.Header.Set("X-Forwarded-For", "198.51.100.7")
+	if req := RequestOf(r, "198.51.100.7", true); req.Address != "198.51.100.7" || !req.Secure || req.Proxied {
+		t.Errorf("on the console's listener: %+v", req)
+	}
+}

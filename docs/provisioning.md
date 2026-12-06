@@ -350,7 +350,8 @@ the person's own), so phones get listeners of their own:
 | `NEOPBX_PROVISIONING_HTTP_PORT` | 0 | Plain HTTP for phones only: the handler serves no file with a secret there, only the vendors' empty probes |
 
 Both answer only `GET` and `HEAD` under `/provisioning/` (`provisioning.PhoneServer`); the console and
-the API answer 404 there. While the provisioning settings have no base URL, phones get
+the API answer 404 there. Phones reach them directly, so the address and the scheme there are the
+connection's: forwarding headers are not read, also when `NEOPBX_TRUST_PROXY` trusts the sender. While the provisioning settings have no base URL, phones get
 `https://<public host>:<NEOPBX_PROVISIONING_PORT>/` (`default_base_url` in the settings' answer). The
 phone-facing routes stay on the console's listener too, for setups behind a reverse proxy; there the
 proxy ends TLS and NeoPBX sees no certificate, so `client_certificates = require` refuses a Snom

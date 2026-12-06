@@ -1,15 +1,22 @@
 package provisioning
 
 import (
+	"context"
 	"crypto/tls"
 	"net/http"
 	"strings"
 	"time"
 )
 
+// directKey marks a request that came in on a listener for desk phones.
+type directKey struct{}
+
 // PhoneOnly lets the phone-facing paths through to next and answers
 // everything else 404, for the listeners that serve desk phones only:
-// nothing of the console or the API is reachable there.
+// nothing of the console or the API is reachable there. Phones reach
+// these listeners directly, so RequestOf reads no forwarding header for a
+// request that came this way, also when NEOPBX_TRUST_PROXY trusts the
+// sender.
 func PhoneOnly(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if (r.Method != http.MethodGet && r.Method != http.MethodHead) || !strings.HasPrefix(r.URL.Path, URLPrefix) || strings.Contains(r.URL.Path, "..") {
@@ -19,8 +26,14 @@ func PhoneOnly(next http.Handler) http.Handler {
 			_, _ = w.Write([]byte(refusal))
 			return
 		}
-		next.ServeHTTP(w, r)
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), directKey{}, true)))
 	})
+}
+
+// direct reports whether a request came in on a listener for desk phones.
+func direct(r *http.Request) bool {
+	on, _ := r.Context().Value(directKey{}).(bool)
+	return on
 }
 
 // PhoneServer is the http.Server of a listener for desk phones: only the

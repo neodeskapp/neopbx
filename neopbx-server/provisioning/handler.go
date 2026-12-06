@@ -109,12 +109,24 @@ type PhoneRequest struct {
 // RequestOf reads a phone's request on the routes
 // GET /provisioning/{id}/{token}/{file} and GET /provisioning/mac/{file}.
 // address and secure come from the server's view of the client, which
-// counts a trusted proxy.
+// counts a trusted proxy. On the phones' own listeners (PhoneOnly) they
+// are the socket's address and the connection's TLS instead: phones reach
+// those directly, so a forwarding header there is only the sender's claim
+// and is not read. A loopback peer still counts as a proxy there (a TLS
+// passthrough on the same machine).
 func RequestOf(r *http.Request, address string, secure bool) PhoneRequest {
+	proxied := false
+	if direct(r) {
+		address, secure = socketAddress(r), r.TLS != nil
+		ip := net.ParseIP(address)
+		proxied = ip != nil && ip.IsLoopback()
+	} else {
+		proxied = UntrustedProxy(r, address)
+	}
 	return PhoneRequest{
 		PhoneID: r.PathValue("id"), Token: r.PathValue("token"), File: r.PathValue("file"),
 		Address: address, Secure: secure, TLS: r.TLS, UserAgent: r.UserAgent(),
-		Proxied: UntrustedProxy(r, address),
+		Proxied: proxied,
 	}
 }
 
@@ -123,10 +135,7 @@ func RequestOf(r *http.Request, address string, secure bool) PhoneRequest {
 // and the request carries a proxy's forwarding header or comes from the
 // loopback address (a proxy on the same machine; phones never run there).
 func UntrustedProxy(r *http.Request, clientAddress string) bool {
-	socket, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		socket = r.RemoteAddr
-	}
+	socket := socketAddress(r)
 	if clientAddress != socket {
 		return false
 	}
@@ -137,6 +146,15 @@ func UntrustedProxy(r *http.Request, clientAddress string) bool {
 	}
 	ip := net.ParseIP(socket)
 	return ip != nil && ip.IsLoopback()
+}
+
+// socketAddress is the address of the connection, without the port.
+func socketAddress(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
 }
 
 // Fetch reasons: why a request got what it got.
