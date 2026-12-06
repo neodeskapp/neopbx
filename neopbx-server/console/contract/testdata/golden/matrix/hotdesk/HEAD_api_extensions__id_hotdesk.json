@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/console/HEAD_api_search.json
- "id": "HEAD /api/search",
+ "id": "HEAD /api/extensions/{id}/hotdesk",
  "request": {
   "method": "HEAD",
-  "path": "/api/search"
-========
- "id": "HEAD /api/me/queues",
- "request": {
-  "method": "HEAD",
-  "path": "/api/me/queues"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/queues/HEAD_api_me_queues.json
+  "path": "/api/extensions/999999999/hotdesk"
  },
  "answers": [
   {
@@ -46,7 +39,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",

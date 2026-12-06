@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/roles/HEAD_api_permissions.json
- "id": "HEAD /api/permissions",
+ "id": "HEAD /api/inbound-rules",
  "request": {
   "method": "HEAD",
-  "path": "/api/permissions"
-========
- "id": "HEAD /api/recordings/settings",
- "request": {
-  "method": "HEAD",
-  "path": "/api/recordings/settings"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/recordings/HEAD_api_recordings_settings.json
+  "path": "/api/inbound-rules"
  },
  "answers": [
   {
@@ -33,9 +26,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.storage.free_bytes"
-   ],
    "body": {
     "kind": "empty"
    }
@@ -43,13 +33,7 @@
   {
    "roles": [
     "user",
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/roles/HEAD_api_permissions.json
     "receptionist"
-========
-    "receptionist",
-    "group_admin",
-    "manager"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/recordings/HEAD_api_recordings_settings.json
    ],
    "status": 403,
    "headers": {
@@ -68,20 +52,14 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.storage.free_bytes"
-   ],
    "body": {
     "kind": "empty"
    }
   },
   {
    "roles": [
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/roles/HEAD_api_permissions.json
     "group_admin",
     "manager",
-========
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/recordings/HEAD_api_recordings_settings.json
     "system_admin",
     "owner"
    ],
@@ -102,9 +80,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.storage.free_bytes"
-   ],
    "body": {
     "kind": "empty"
    }

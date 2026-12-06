@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/extensions/{id}",
+ "id": "HEAD /api/trunks/{id}/status",
  "request": {
   "method": "HEAD",
-  "path": "/api/extensions/999999999"
+  "path": "/api/trunks/999999999/status"
  },
  "answers": [
   {

@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/presence/HEAD_api_presence__extension_id.json
- "id": "HEAD /api/presence/{extension_id}",
+ "id": "HEAD /api/calls/{id}/recording",
  "request": {
   "method": "HEAD",
-  "path": "/api/presence/999999999"
-========
- "id": "HEAD /api/voicemail/boxes/{id}/greetings",
- "request": {
-  "method": "HEAD",
-  "path": "/api/voicemail/boxes/999999999/greetings"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/voicemail/HEAD_api_voicemail_boxes__id_greetings.json
+  "path": "/api/calls/999999999/recording"
  },
  "answers": [
   {

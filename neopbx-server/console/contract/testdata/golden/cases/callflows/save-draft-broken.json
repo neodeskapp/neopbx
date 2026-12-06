@@ -18,7 +18,7 @@
    "roles": [
     "owner"
    ],
-   "status": 400,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -38,8 +38,8 @@
    "body": {
     "kind": "json",
     "json": {
-     "code": "call_flow_document_invalid",
-     "error": "This is not a call flow document.",
+     "code": "call_flow_not_found",
+     "error": "This call flow does not exist.",
      "success": false
     }
    }
