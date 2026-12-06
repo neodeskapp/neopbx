@@ -314,6 +314,10 @@ permissions chosen at creation that the creator still holds; a read-only token o
 of a disabled account, a revoked and an expired one answer 401 `token_invalid`. Tokens cannot make
 tokens or change the account's own sign-in data.
 
+A token can also be made for one purpose. The browser extension's token (purpose `click_to_call`,
+made by its pairing, [apps.md](apps.md)) holds no permission and reaches only the routes that place
+calls from the account's own extension; any other route answers 403 `token_purpose`.
+
 | Route | Who |
 |---|---|
 | `POST /api/tokens` | token.create, browser sessions only |

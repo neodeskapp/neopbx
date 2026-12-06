@@ -132,7 +132,9 @@
 {#snippet accessCell(tok: Token)}
 	{tok.full
 		? t('tokens.access_full')
-		: tn('tokens.permissions_one', 'tokens.permissions_other', tok.permissions.length)}
+		: tok.purpose === 'click_to_call'
+			? t('tokens.access_click_to_call')
+			: tn('tokens.permissions_one', 'tokens.permissions_other', tok.permissions.length)}
 	{#if tok.read_only}<span class="cell-sub">{t('tokens.read_only')}</span>{/if}
 {/snippet}
 {#snippet expiresCell(tok: Token)}{#if tok.expires_at}<Time

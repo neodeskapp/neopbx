@@ -75,6 +75,7 @@ var steps = []step{
 	{"call-log", "calls of every kind on the five days before the seed, with legs and segments", seedCallLog},
 	{"webcaller", "company phonebooks of Fernhill IT and Support, two personal books, and favourites on the owner's web caller", seedWebCaller},
 	{"phones", "desk phones of four vendors, their fetch log and the address for phones", seedPhones},
+	{"click-to-call", "a browser extension e2e_user paired a week ago, with its click to call token", seedClickToCall},
 	{"backups", "a folder target, a daily schedule, and after the steps two backups (one encrypted)", seedBackupSettings},
 	{"security", "blocked and allowed addresses, the events of automatic blocks, a feed that is off, and limits of outside calls", seedSecurity},
 	{"recordings", "recording rules, the recording settings, and five recorded calls (stereo, paused, mixed, encrypted, failed)", seedRecordings},

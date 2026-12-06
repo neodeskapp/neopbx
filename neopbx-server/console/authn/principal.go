@@ -184,6 +184,31 @@ func (s *Service) identify(r *http.Request, p *Principal) {
 	})
 }
 
+// purposeRoutes are the routes a token made for one purpose reaches, as
+// "METHOD path"; HEAD goes with GET. Revoking itself is always allowed.
+var purposeRoutes = map[string][]string{
+	admintoken.PurposeClickToCall: {
+		"GET /api/clicktocall/me",
+		"GET /api/clicktocall/calls",
+		"POST /api/clicktocall/call",
+		"GET /api/tokens/current",
+	},
+}
+
+// PurposeAllows reports whether a token of the purpose may make the
+// request.
+func PurposeAllows(purpose, method, path string) bool {
+	if method == http.MethodHead {
+		method = http.MethodGet
+	}
+	for _, route := range purposeRoutes[purpose] {
+		if route == method+" "+path {
+			return true
+		}
+	}
+	return false
+}
+
 // openPaths stay open whatever the allow list says.
 var openPaths = map[string]bool{"/api/health": true, "/api/openapi.json": true, "/metrics": true}
 
@@ -226,9 +251,18 @@ func (s *Service) Access(next http.Handler) http.Handler {
 			if !t.Full {
 				limit = t.Permissions
 			}
-			g.Restrict(limit, t.ReadOnly)
 			// A read-only token only reads, but may revoke itself
 			self := r.Method == http.MethodDelete && r.URL.Path == "/api/tokens/"+t.ID
+			// A token made for one purpose holds no permission and reaches
+			// only its purpose's routes
+			if t.Purpose != "" {
+				if !self && !PurposeAllows(t.Purpose, r.Method, r.URL.Path) {
+					kit.FailCode(w, r, http.StatusForbidden, kit.T(r, "api_errors.token_purpose", nil), "token_purpose")
+					return
+				}
+				limit = []string{}
+			}
+			g.Restrict(limit, t.ReadOnly)
 			if t.ReadOnly && !self && r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions {
 				kit.FailCode(w, r, http.StatusForbidden, kit.T(r, "api_errors.token_read_only", nil), "token_read_only")
 				return

@@ -1,0 +1,207 @@
+package console
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	intclock "github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
+	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+)
+
+// The browser extension's pairing and its token, through the whole
+// pipeline: the extension's requests carry no cookie and no CSRF token,
+// the approval is a browser session's, and the token reaches only the
+// click to call routes.
+
+const pollSecret = "theExtensionsOwnRandomPollSecret_0123456789abc"
+
+// extensionClient is the browser extension: no cookies, its poll secret or
+// its token as the bearer value.
+func extensionClient(s *server, bearer string) *client {
+	c := s.client("198.51.100.20")
+	c.bearer = bearer
+	return c
+}
+
+// pair runs the pairing for the signed-in person and returns the token.
+func pair(t *testing.T, s *server, person *client) string {
+	t.Helper()
+	ext := extensionClient(s, pollSecret)
+	st := ext.do("POST", "/api/clicktocall/pairings", map[string]any{"client_name": "Firefox (Linux)"}).want(t, 201, "start").data()
+	if st["verification_path"] != "/click-to-call" || len(st["code"].(string)) != 9 || st["interval_seconds"] != float64(3) {
+		t.Fatalf("started %v", st)
+	}
+	id, code := st["id"].(string), st["code"].(string)
+	if a := ext.do("POST", "/api/clicktocall/pairings/"+id+"/token", nil).want(t, 200, "poll"); a.data()["status"] != "pending" || a.data()["token"] != nil {
+		t.Fatalf("poll before the approval: %s", a.raw)
+	}
+	seen := person.do("POST", "/api/clicktocall/pairings/check", map[string]any{"code": strings.ToLower(code)}).want(t, 200, "check").data()
+	if seen["id"] != id || seen["client_name"] != "Firefox (Linux)" || seen["client_ip"] != "198.51.100.20" {
+		t.Fatalf("check %v", seen)
+	}
+	person.do("POST", "/api/clicktocall/pairings/approve", map[string]any{"code": code}).want(t, 200, "approve")
+	a := ext.do("POST", "/api/clicktocall/pairings/"+id+"/token", nil).want(t, 200, "poll")
+	tok, _ := a.data()["token"].(string)
+	if a.data()["status"] != "delivered" || !strings.HasPrefix(tok, "npt_") {
+		t.Fatalf("poll after the approval: %s", a.raw)
+	}
+	if again := ext.do("POST", "/api/clicktocall/pairings/"+id+"/token", nil).want(t, 200, "poll again"); again.data()["status"] != "expired" {
+		t.Fatalf("second poll: %s", again.raw)
+	}
+	return tok
+}
+
+func TestClickToCallPairingGivesATokenThatOnlyCalls(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		main := defaultDepartment(t, owner)
+		ben := s.addUser(owner, "ben", main, "user")
+		s.addUser(owner, "nox", main, "user")
+		x := owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Ben Schulz", "account_id": ben}).want(t, 201, "extension").data()["id"].(string)
+		benC := s.login("ben", "ben-password", "192.0.2.61")
+		noxC := s.login("nox", "nox-password", "192.0.2.62")
+
+		// A wrong poll secret and an unknown code are refused alike
+		bad := extensionClient(s, "short")
+		if a := bad.do("POST", "/api/clicktocall/pairings", map[string]any{"client_name": "Chrome"}); a.status != 400 || a.code() != "pairing_secret_invalid" {
+			t.Fatalf("short secret: %d %s", a.status, a.raw)
+		}
+		if a := benC.do("POST", "/api/clicktocall/pairings/check", map[string]any{"code": "BCDF-GHJK"}); a.status != 404 || a.code() != "pairing_not_found" {
+			t.Fatalf("unknown code: %d %s", a.status, a.raw)
+		}
+		if a := benC.do("POST", "/api/clicktocall/pairings/check", map[string]any{"code": "1234"}); a.status != 400 || a.code() != "pairing_code_invalid" {
+			t.Fatalf("bad code: %d %s", a.status, a.raw)
+		}
+		// Someone without an extension cannot approve
+		ext := extensionClient(s, pollSecret)
+		st := ext.do("POST", "/api/clicktocall/pairings", map[string]any{"client_name": "Chrome"}).want(t, 201, "start").data()
+		if a := noxC.do("POST", "/api/clicktocall/pairings/approve", map[string]any{"code": st["code"]}); a.status != 409 || a.code() != "no_extension" {
+			t.Fatalf("approve without an extension: %d %s", a.status, a.raw)
+		}
+		noxC.do("POST", "/api/clicktocall/pairings/deny", map[string]any{"code": st["code"]}).want(t, 200, "deny")
+		if a := ext.do("POST", "/api/clicktocall/pairings/"+st["id"].(string)+"/token", nil); a.data()["status"] != "denied" {
+			t.Fatalf("poll of a denied pairing: %s", a.raw)
+		}
+		// The approval is a browser session's: an API token cannot approve
+		full := owner.do("POST", "/api/tokens", map[string]any{"name": "script", "full": true}).want(t, 201, "token").data()["token"].(string)
+		if a := extensionClient(s, full).do("POST", "/api/clicktocall/pairings/check", map[string]any{"code": "BCDF-GHJK"}); a.status != 403 || a.code() != "token_not_allowed" {
+			t.Fatalf("check with a token: %d %s", a.status, a.raw)
+		}
+
+		tok := pair(t, s, benC)
+		use := extensionClient(s, tok)
+		me := use.do("GET", "/api/clicktocall/me", nil).want(t, 200, "me").data()
+		if me["extension"].(map[string]any)["id"] != x || me["account"].(map[string]any)["username"] != "ben" || me["calling"] != false {
+			t.Fatalf("me %v", me)
+		}
+		use.do("GET", "/api/clicktocall/calls", nil).want(t, 200, "calls")
+		cur := use.do("GET", "/api/tokens/current", nil).want(t, 200, "current").data()
+		if cur["api_token"].(map[string]any)["purpose"] != "click_to_call" || len(cur["permissions"].([]any)) != 0 {
+			t.Fatalf("current %v", cur)
+		}
+		// Nothing else: not the console's routes, not even one's own calls
+		for _, path := range []string{"/api/users", "/api/calls", "/api/me", "/api/webcaller/me", "/api/phonebook/lookup?number=1"} {
+			if a := use.do("GET", path, nil); a.status != 403 || a.code() != "token_purpose" {
+				t.Errorf("GET %s with the click to call token: %d %s", path, a.status, a.raw)
+			}
+		}
+		if a := use.do("POST", "/api/calls", map[string]any{"number": "202"}); a.status != 403 || a.code() != "token_purpose" {
+			t.Errorf("POST /api/calls with the click to call token: %d %s", a.status, a.raw)
+		}
+		// Without Asterisk the call is refused with its reason
+		if a := use.do("POST", "/api/clicktocall/call", map[string]any{"number": "+49 30 23125-000"}); a.status != 409 || a.code() != "asterisk_off" {
+			t.Errorf("call without Asterisk: %d %s", a.status, a.raw)
+		}
+		if a := use.do("POST", "/api/clicktocall/call", map[string]any{"number": "call me"}); a.status != 400 || a.code() != "dial_number_invalid" {
+			t.Errorf("call to no number: %d %s", a.status, a.raw)
+		}
+		// The token shows under API tokens with its purpose, and revokes itself
+		var listed map[string]any
+		for _, it := range benC.do("GET", "/api/tokens", nil).want(t, 200, "tokens").items() {
+			if m := it.(map[string]any); m["purpose"] == "click_to_call" {
+				listed = m
+			}
+		}
+		if listed == nil || listed["name"] != "Click to call: Firefox (Linux)" {
+			t.Fatalf("the token is not listed: %v", listed)
+		}
+		use.do("DELETE", "/api/tokens/"+listed["id"].(string), nil).want(t, 200, "revoke itself")
+		if a := use.do("GET", "/api/clicktocall/me", nil); a.status != 401 || a.code() != "token_invalid" {
+			t.Fatalf("after the revoke: %d %s", a.status, a.raw)
+		}
+		// Every step is in the audit log
+		actions := map[string]bool{}
+		for _, it := range owner.do("GET", "/api/audit-log?limit=200", nil).want(t, 200, "audit").items() {
+			actions[it.(map[string]any)["action"].(string)] = true
+		}
+		for _, a := range []string{"clicktocall.pairing_approved", "clicktocall.pairing_denied", "clicktocall.token_issued"} {
+			if !actions[a] {
+				t.Errorf("no audit entry %s", a)
+			}
+		}
+	})
+}
+
+// With the call engine on the fake Asterisk, the token places a call from
+// its own extension, and only with a device of that extension.
+func TestClickToCallTokenPlacesACallFromItsOwnExtension(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		dir := t.TempDir()
+		src := &controlSource{dir: dir}
+		ast := fake.New(intclock.Real(), fake.Options{})
+		svc, err := pbx.New(pbx.Options{ConfigDir: dir, Source: src, Control: &pbxControl{}, Link: controlLink{ast}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		svc.Start(context.Background())
+		t.Cleanup(svc.Stop)
+		s := newServerWith(t, db, nil, func(o *Options) { o.PBX = svc })
+		owner := s.setup()
+		main := defaultDepartment(t, owner)
+		ben := s.addUser(owner, "ben", main, "user")
+		x301 := owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Ben Schulz", "account_id": ben}).want(t, 201, "extension").data()["id"].(string)
+		x302 := owner.do("POST", "/api/extensions", map[string]any{"number": "302", "name": "Mira Novak"}).want(t, 201, "extension").data()["id"].(string)
+		other := owner.do("POST", "/api/devices", map[string]any{"extension_id": x302, "name": "Desk", "kind": "desk_phone"}).want(t, 201, "device").data()["id"].(string)
+		src.mu.Lock()
+		src.users = []engine.Extension{{ID: x301, Number: "301", Name: "Ben Schulz", DepartmentID: main}, {ID: x302, Number: "302", Name: "Mira Novak", DepartmentID: main}}
+		src.devices = []engine.Device{{ID: "b1", ExtensionID: x301}, {ID: "m1", ExtensionID: x302}}
+		src.mu.Unlock()
+		if _, err := svc.Apply(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		b1 := ast.AddPhone("dev-b1", asterisk.Party{Name: "Ben Schulz", Number: "301"}, fake.Behaviour{AnswerAfter: time.Millisecond})
+		ast.AddPhone("dev-m1", asterisk.Party{Name: "Mira Novak", Number: "302"}, fake.Behaviour{AnswerAfter: time.Millisecond})
+		_ = b1
+
+		benC := s.login("ben", "ben-password", "192.0.2.63")
+		use := extensionClient(s, pair(t, s, benC))
+		if a := use.do("POST", "/api/clicktocall/call", map[string]any{"number": "302", "device_id": other}); a.status != 404 || a.code() != "device_not_found" {
+			t.Fatalf("a device of another extension: %d %s", a.status, a.raw)
+		}
+		id := use.do("POST", "/api/clicktocall/call", map[string]any{"number": "tel:302"}).want(t, 201, "call").data()["id"].(string)
+		live := waitLive(t, benC, func(m map[string]any) bool { return m["id"] == id && m["state"] == "talking" })
+		parties := live["parties"].([]any)
+		if len(parties) != 2 {
+			t.Fatalf("live call %v", live)
+		}
+		numbers := []string{}
+		for _, p := range parties {
+			numbers = append(numbers, p.(map[string]any)["number"].(string))
+		}
+		if !(strings.Contains(strings.Join(numbers, " "), "301") && strings.Contains(strings.Join(numbers, " "), "302")) {
+			t.Fatalf("the call is not between 301 and 302: %v", live)
+		}
+		var via string
+		_ = db.QueryRow(context.Background(), `SELECT details FROM audit_log WHERE action = 'call.started' AND target_id = ?`, id).Scan(&via)
+		if !strings.Contains(via, "click_to_call") {
+			t.Fatalf("audit details %q", via)
+		}
+	})
+}
