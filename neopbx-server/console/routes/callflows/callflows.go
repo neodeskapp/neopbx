@@ -458,8 +458,15 @@ func (h *handlers) saveDraft(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !h.write(w, r, "save draft", func(tx *store.Tx) error {
-		if err := h.s.SaveDraft(r.Context(), tx, f.ID, d, authn.Actor(r).Name); err != nil {
+		cleared, err := h.s.SaveDraft(r.Context(), tx, f.ID, d, authn.Actor(r).Name)
+		if err != nil {
 			return err
+		}
+		// A request sent to another host lost the secrets it names (#587).
+		for _, name := range cleared {
+			if err := audit(r, tx, f, "call_flow.secret_deleted", map[string]any{"secret": name, "reason": "host_changed"}); err != nil {
+				return err
+			}
 		}
 		return audit(r, tx, f, "call_flow.draft_saved", map[string]any{"nodes": len(d.Nodes)})
 	}) {
@@ -684,14 +691,14 @@ func (h *handlers) test(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	secrets, err := h.s.SecretValues(ctx, f.ID)
+	secrets, hosts, err := h.s.SecretValues(ctx, f.ID)
 	if err != nil {
 		routeutil.Internal(w, r, "secrets", err)
 		return
 	}
 	runCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	run, err := h.dbg.Test(runCtx, f, prog, secrets, in.Script)
+	run, err := h.dbg.Test(runCtx, f, prog, callflows.SecretSet{Values: secrets, Hosts: hosts}, in.Script)
 	if err != nil {
 		fail(w, r, "test", err)
 		return
@@ -706,30 +713,24 @@ func (h *handlers) test(w http.ResponseWriter, r *http.Request) {
 	kit.OK(w, r, run)
 }
 
-// SecretName is one secret of a flow, without its value.
-type SecretName struct {
-	Name string `json:"name"`
-}
-
 func (h *handlers) secrets(w http.ResponseWriter, r *http.Request) {
 	f, ok := h.flow(w, r, "callflow.view")
 	if !ok {
 		return
 	}
-	names, err := callflows.SecretNames(r.Context(), h.d.Store, f.ID)
+	items, err := callflows.Secrets(r.Context(), h.d.Store, f.ID)
 	if err != nil {
 		routeutil.Internal(w, r, "secrets", err)
 		return
 	}
-	items := make([]SecretName, len(names))
-	for i, n := range names {
-		items[i] = SecretName{Name: n}
-	}
-	kit.OK(w, r, kit.Page[SecretName]{Items: items, Total: len(items), Limit: callflows.MaxSecrets, Offset: 0})
+	kit.OK(w, r, kit.Page[callflows.Secret]{Items: items, Total: len(items), Limit: callflows.MaxSecrets, Offset: 0})
 }
 
 type secretBody struct {
 	Value string `json:"value"`
+	// Host is the one host requests may send the secret to; empty takes
+	// the host of the draft's requests that name it (#587).
+	Host string `json:"host"`
 }
 
 func (h *handlers) setSecret(w http.ResponseWriter, r *http.Request) {
@@ -742,18 +743,19 @@ func (h *handlers) setSecret(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := r.PathValue("name")
-	var created bool
+	var saved callflows.Secret
 	if !h.write(w, r, "secret", func(tx *store.Tx) error {
 		var err error
-		if created, err = h.s.SetSecret(r.Context(), tx, f.ID, name, in.Value); err != nil {
+		var created bool
+		if saved, created, err = h.s.SetSecret(r.Context(), tx, f.ID, name, in.Value, in.Host); err != nil {
 			return err
 		}
 		// The value never goes into the audit log.
-		return audit(r, tx, f, "call_flow.secret_set", map[string]any{"secret": name, "created": created})
+		return audit(r, tx, f, "call_flow.secret_set", map[string]any{"secret": name, "created": created, "host": saved.Host})
 	}) {
 		return
 	}
-	kit.OK(w, r, SecretName{Name: name})
+	kit.OK(w, r, saved)
 }
 
 func (h *handlers) deleteSecret(w http.ResponseWriter, r *http.Request) {

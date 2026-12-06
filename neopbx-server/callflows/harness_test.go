@@ -176,7 +176,7 @@ func newHarness(t *testing.T, docs ...Document) *harness {
 			t.Fatalf("flow %d has problems: %s", id, show(fs))
 		}
 		h.flows[id] = &Running{Flow: Flow{ID: id, Number: fmt.Sprint(699 + id), DepartmentID: 1, PublishedVersion: 1},
-			Program: prog, Secrets: map[string]string{"api_key": "k-123-secret"}}
+			Program: prog, Secrets: map[string]string{"api_key": "k-123-secret"}, Hosts: map[string]string{"api_key": "crm.example"}}
 		numbers[fmt.Sprint(699+id)] = id
 	}
 	h.clk = clock.NewManual(time.Date(2027, 3, 3, 10, 0, 0, 0, time.UTC)) // a Wednesday

@@ -785,7 +785,7 @@
         {
           "name": "call-flows secrets",
           "action": "secrets",
-          "summary": "List the names of a flow's secrets.",
+          "summary": "List the names of a flow's secrets and the host each may go to.",
           "usage": "neopbx call-flows secrets \u003cid\u003e [flags]",
           "method": "GET",
           "path": "/api/call-flows/{id}/secrets",
@@ -835,6 +835,12 @@
               "required": true,
               "field": "value",
               "secret": true
+            },
+            {
+              "name": "host",
+              "in": "body",
+              "type": "string",
+              "help": "the one host requests may send it to; without it the host of the draft's requests that name it"
             }
           ],
           "permission": "callflow.edit",

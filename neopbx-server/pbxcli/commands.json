@@ -9544,7 +9544,7 @@
     },
     {
       "name": "call-flows secrets",
-      "summary": "List the names of a flow's secrets.",
+      "summary": "List the names of a flow's secrets and the host each may go to.",
       "route": "GET /api/call-flows/{id}/secrets",
       "permission": "callflow.view",
       "args": [
@@ -9555,7 +9555,8 @@
       ],
       "rows": "data.items",
       "columns": [
-        "name"
+        "name",
+        "host"
       ],
       "examples": [
         "neopbx call-flows secrets 3"
@@ -9585,6 +9586,12 @@
           "required": true,
           "secret": true,
           "field": "value"
+        },
+        {
+          "name": "host",
+          "in": "body",
+          "type": "string",
+          "help": "the one host requests may send it to; without it the host of the draft's requests that name it"
         }
       ],
       "examples": [

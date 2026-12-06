@@ -170,7 +170,9 @@ export const Run = v.object({
 });
 export type Run = v.InferOutput<typeof Run>;
 
-export const Secret = v.object({ name: v.string() });
+/** A secret without its value, with the one host requests may send it to (#587) */
+export const Secret = v.object({ name: v.string(), host: v.string() });
+export type Secret = v.InferOutput<typeof Secret>;
 export const SecretPage = pageOf(Secret);
 
 export const Settings = v.object({ allowed_networks: v.array(v.string()), allow_http: v.boolean() });
@@ -270,14 +272,15 @@ export function restoreVersion(id: string, version: number): Promise<CallFlowDet
 	return api(wrapped(CallFlowDetail), `${path(id)}/versions/${version}/restore`, { method: 'POST' });
 }
 
-export function listSecrets(id: string, signal?: AbortSignal): Promise<string[]> {
-	return api(wrapped(SecretPage), `${path(id)}/secrets`, { signal }).then((p) => p.items.map((s) => s.name));
+export function listSecrets(id: string, signal?: AbortSignal): Promise<Secret[]> {
+	return api(wrapped(SecretPage), `${path(id)}/secrets`, { signal }).then((p) => p.items);
 }
 
-export function setSecret(id: string, name: string, value: string): Promise<unknown> {
+/** Keeps a secret; an empty host takes the host of the draft's requests that name it */
+export function setSecret(id: string, name: string, value: string, host = ''): Promise<Secret> {
 	return api(wrapped(Secret), `${path(id)}/secrets/${encodeURIComponent(name)}`, {
 		method: 'PUT',
-		body: { value }
+		body: host ? { value, host } : { value }
 	});
 }
 

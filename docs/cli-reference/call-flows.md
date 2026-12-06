@@ -222,7 +222,7 @@ neopbx call-flows schema --json > call-flow.schema.json
 
 ### neopbx call-flows secrets
 
-List the names of a flow's secrets.
+List the names of a flow's secrets and the host each may go to.
 
 ```sh
 neopbx call-flows secrets <id> [flags]
@@ -256,6 +256,7 @@ neopbx call-flows set-secret <id> <name> (--secret-stdin | --secret-fd N | --sec
 | `--secret-stdin` | read the secret from standard input (its first line), so it stays out of the command line |
 | `--secret-fd N` | read the secret from the open file descriptor N, 3 or higher (its first line) |
 | `--secret SECRET` | the secret (this, --secret-stdin or --secret-fd is required) |
+| `--host HOST` | the one host requests may send it to; without it the host of the draft's requests that name it |
 
 Needs the permission callflow.edit; changes something, so the token needs read and write access. Calls `PUT /api/call-flows/{id}/secrets/{name}`.
 

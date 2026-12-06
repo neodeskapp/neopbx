@@ -1038,6 +1038,19 @@ func (a *app) http(c *engine.Call, cfg *HTTPConfig) {
 		a.fail(c, err)
 		return
 	}
+	// A secret goes only to the host it was saved for (#587): a request
+	// that would carry one elsewhere is not sent.
+	host := ""
+	if names := a.requestSecrets(cfg); len(names) > 0 {
+		host = HostOf(u)
+		for _, name := range names {
+			if bound := a.run.Hosts[name]; host == "" || bound != host {
+				a.trace(c, "request", "", "refused: the secret "+name+" may go only to "+bound)
+				a.leave(c, "error", "secret_host")
+				return
+			}
+		}
+	}
 	header := http.Header{}
 	for _, h := range cfg.Headers {
 		v, _, err := renderSecret(h.Value, nil)
@@ -1062,7 +1075,7 @@ func (a *app) http(c *engine.Call, cfg *HTTPConfig) {
 		header.Set("Content-Type", ct)
 	}
 	req := Request{Method: cfg.Method, URL: u, Header: header, Body: body,
-		Timeout: time.Duration(intOr(cfg.TimeoutMS, 3000)) * time.Millisecond, MaxBytes: intOr(cfg.MaxBytes, 65536)}
+		Timeout: time.Duration(intOr(cfg.TimeoutMS, 3000)) * time.Millisecond, MaxBytes: intOr(cfg.MaxBytes, 65536), Host: host}
 	a.trace(c, "request", "", cfg.Method+" "+shownURL)
 	if a.r.Requests == nil {
 		a.leave(c, "error", "no requests")
@@ -1074,6 +1087,31 @@ func (a *app) http(c *engine.Call, cfg *HTTPConfig) {
 	}, func(c *engine.Call, res any) {
 		a.httpDone(c, cfg, res.(Response))
 	})
+}
+
+// requestSecrets lists the secrets a request's URL, headers and body
+// name.
+func (a *app) requestSecrets(cfg *HTTPConfig) []string {
+	srcs := []string{cfg.URL, cfg.Body}
+	for _, h := range cfg.Headers {
+		srcs = append(srcs, h.Value)
+	}
+	var out []string
+	for _, src := range srcs {
+		if src == "" {
+			continue
+		}
+		t, err := a.p.Template(src, true)
+		if err != nil {
+			continue
+		}
+		for _, s := range t.Secrets() {
+			if !slices.Contains(out, s) {
+				out = append(out, s)
+			}
+		}
+	}
+	return out
 }
 
 type nodeKey struct{}

@@ -266,10 +266,18 @@ func (d debugDirectory) ResolveNumber(ctx context.Context, number string) (engin
 	return d.MemoryDirectory.ResolveNumber(ctx, number)
 }
 
+// SecretSet is a flow's secrets in the clear and the one host each may go
+// to (#587).
+type SecretSet struct {
+	Values map[string]string
+	Hosts  map[string]string
+}
+
 // Test runs a flow against the fake Asterisk with the script's caller and
 // answers, and returns the trace. Nothing reaches a phone, a provider or a
-// mail server; HTTP requests go out only with LiveRequests.
-func (dbg *Debugger) Test(ctx context.Context, flow Flow, prog *Program, secrets map[string]string, s Script) (Run, error) {
+// mail server; HTTP requests go out only with LiveRequests, and a secret
+// only to its host.
+func (dbg *Debugger) Test(ctx context.Context, flow Flow, prog *Program, secrets SecretSet, s Script) (Run, error) {
 	if err := s.Check(); err != nil {
 		return Run{}, err
 	}
@@ -293,7 +301,7 @@ func (dbg *Debugger) Test(ctx context.Context, flow Flow, prog *Program, secrets
 	var finalVars map[string]expr.Value
 	current := ""
 	mailer := &scriptMailer{}
-	running := &Running{Flow: flow, Program: prog, Secrets: secrets}
+	running := &Running{Flow: flow, Program: prog, Secrets: secrets.Values, Hosts: secrets.Hosts}
 	running.Flow.ID, _ = strconv.ParseInt(id, 10, 64)
 	if running.Flow.PublishedVersion == 0 {
 		running.Flow.PublishedVersion = 1

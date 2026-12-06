@@ -42,6 +42,8 @@ CREATE TABLE call_flow_secrets (
     flow_id INTEGER NOT NULL REFERENCES call_flows (id),
     name TEXT NOT NULL,
     value TEXT NOT NULL,
+    -- The one host requests may send the secret to (#587).
+    host TEXT NOT NULL DEFAULT '',
     updated_at TEXT NOT NULL
 );
 

@@ -1,8 +1,9 @@
 <!--
   The secrets of a flow: values its HTTP requests name as
-  {{secret.NAME}}, kept sealed on the server. The list shows names only;
-  a value goes in once (a new value replaces the old one) and never comes
-  back. Remove asks first.
+  {{secret.NAME}}, kept sealed on the server. The list shows names and
+  the one host each may go to (#587); a value goes in once (a new value
+  replaces the old one) and never comes back. Without a host the server
+  takes the host of the draft's requests that name it. Remove asks first.
 -->
 <script lang="ts">
 	import { ApiError } from '#lib/api/client.ts';
@@ -29,6 +30,7 @@
 
 	interface Row {
 		name: string;
+		host: string;
 	}
 
 	let rows = $state.raw<Row[]>([]);
@@ -36,6 +38,7 @@
 	let loadError = $state<string | null>(null);
 	let name = $state('');
 	let value = $state('');
+	let host = $state('');
 	let nameError = $state('');
 	let status = $state('');
 	let tone = $state<'ok' | 'error'>('ok');
@@ -44,7 +47,7 @@
 	async function load() {
 		loading = true;
 		try {
-			rows = (await listSecrets(flowId)).map((n) => ({ name: n }));
+			rows = await listSecrets(flowId);
 			loadError = null;
 		} catch (err) {
 			loadError = err instanceof ApiError ? err.message : t('callflows.secrets_failed');
@@ -70,11 +73,12 @@
 		}
 		busy = true;
 		try {
-			await setSecret(flowId, name.trim(), value);
+			await setSecret(flowId, name.trim(), value, host.trim());
 			tone = 'ok';
 			status = t('callflows.secret_saved', { name: name.trim() });
 			name = '';
 			value = '';
+			host = '';
 			onchanged();
 			await load();
 		} catch (err) {
@@ -109,6 +113,7 @@
 
 	const columns = $derived<Column<Row>[]>([
 		{ id: 'name', label: t('callflows.secret_name'), cell: nameCell },
+		{ id: 'host', label: t('callflows.secret_host'), cell: hostCell },
 		{ id: 'use', label: t('callflows.secret_use'), cell: useCell },
 		...(canEdit
 			? [
@@ -125,6 +130,7 @@
 </script>
 
 {#snippet nameCell(r: Row)}{r.name}{/snippet}
+{#snippet hostCell(r: Row)}{r.host}{/snippet}
 {#snippet useCell(r: Row)}<code>{`{{secret.${r.name}}}`}</code>{/snippet}
 {#snippet actionsCell(r: Row)}
 	<Button size="sm" variant="danger-quiet" icon={ICONS.delete} onclick={() => void remove(r)}
@@ -163,6 +169,15 @@
 						type="password"
 						autocomplete="off"
 						bind:value
+					/>{/snippet}
+			</Field>
+			<Field label={t('callflows.secret_host')} hint={t('callflows.secret_host_hint')} width="host">
+				{#snippet children(f)}<Input
+						{...f}
+						class="secret-host"
+						autocomplete="off"
+						spellcheck="false"
+						bind:value={host}
 					/>{/snippet}
 			</Field>
 			<div class="secret-actions">

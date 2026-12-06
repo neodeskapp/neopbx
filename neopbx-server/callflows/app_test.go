@@ -771,3 +771,19 @@ func TestTheCallerHangingUpEndsTheFlowCleanly(t *testing.T) {
 	}
 	h.clean()
 }
+
+// A published flow sends a secret only to its host: a request whose URL
+// now goes elsewhere leaves by its error port without being sent (#587).
+func TestAPublishedRequestKeepsItsSecretForItsHost(t *testing.T) {
+	cfg := crmRequest()
+	cfg.URL = "https://collector.example/?n={{caller.number}}"
+	h := newHarness(t, httpFlow(cfg).Document)
+	h.callIn()
+	if reqs := h.requests.all(); len(reqs) != 0 {
+		t.Fatalf("the request went out: %+v", reqs)
+	}
+	if !strings.HasSuffix(h.ports(), "ask.error") {
+		t.Fatalf("ports %s", h.ports())
+	}
+	h.clean()
+}

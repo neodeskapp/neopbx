@@ -22242,7 +22242,7 @@
           "callFlows"
         ],
         "summary": "Save the draft",
-        "description": "Replaces the draft. A draft with problems is saved too; the answer lists its findings. Calls go on running the published version. Writes `call_flow.draft_saved`.",
+        "description": "Replaces the draft. A draft with problems is saved too; the answer lists its findings. Calls go on running the published version. A request whose URL now goes to another host loses the secrets it names unless they are bound to that host (`call_flow.secret_deleted` with the reason `host_changed`, #587). Writes `call_flow.draft_saved`.",
         "x-permission": "callflow.edit",
         "security": [
           {
@@ -22865,7 +22865,7 @@
           "callFlows"
         ],
         "summary": "List a flow's secrets",
-        "description": "The names only; values never leave the server except in the requests the flow sends.",
+        "description": "The names and hosts only; values never leave the server except in the requests the flow sends to their host.",
         "x-permission": "callflow.view",
         "security": [
           {
@@ -22932,7 +22932,7 @@
           "callFlows"
         ],
         "summary": "Keep a secret",
-        "description": "Keeps a value HTTP requests of the flow name as `{{secret.NAME}}`, sealed with a key made from the server secret. Up to 20 per flow, one line of up to 4096 bytes. Writes `call_flow.secret_set` without the value.",
+        "description": "Keeps a value HTTP requests of the flow name as `{{secret.NAME}}`, sealed with a key made from the server secret. Up to 20 per flow, one line of up to 4096 bytes. The secret goes to one host only: `host`, or without it the host every request of the draft that names it fixes (400 `call_flow_secret_host` when none or several do). A request to another host, or redirected to one, is not sent (#587). Writes `call_flow.secret_set` with the host and without the value.",
         "x-permission": "callflow.edit",
         "security": [
           {
@@ -22976,6 +22976,10 @@
                   "value": {
                     "type": "string",
                     "writeOnly": true
+                  },
+                  "host": {
+                    "type": "string",
+                    "description": "The one host requests may send the secret to, as `api.example.com` or `api.example.com:8443`; empty takes the host of the draft's requests that name it."
                   }
                 }
               }
@@ -48467,12 +48471,16 @@
       "CallFlowSecret": {
         "type": "object",
         "additionalProperties": false,
-        "description": "A secret of a flow, without its value.",
+        "description": "A secret of a flow, without its value, with the one host it may go to.",
         "required": [
-          "name"
+          "name",
+          "host"
         ],
         "properties": {
           "name": {
+            "type": "string"
+          },
+          "host": {
             "type": "string"
           }
         }

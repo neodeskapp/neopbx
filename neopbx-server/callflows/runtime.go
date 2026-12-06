@@ -40,6 +40,10 @@ type Request struct {
 	Body     []byte
 	Timeout  time.Duration
 	MaxBytes int
+	// Host, when set, is the only host the request may reach: it carries
+	// a secret bound to that host, so a redirect elsewhere is not
+	// followed (#587).
+	Host string
 }
 
 // Response is what came back. Err says why there is no answer: the

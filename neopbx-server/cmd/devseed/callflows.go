@@ -34,14 +34,14 @@ func seedCallFlows(ctx context.Context, s *seeder, tx *store.Tx) (string, error)
 	if err != nil {
 		return "", err
 	}
-	if _, err := flows.SetSecret(ctx, tx, orderID, "api_key", "seeded-shop-key-not-real"); err != nil {
+	if _, _, err := flows.SetSecret(ctx, tx, orderID, "api_key", "seeded-shop-key-not-real", ""); err != nil {
 		return "", err
 	}
 	if _, err := flows.Publish(ctx, tx, orderID, orders, "First version", "devseed"); err != nil {
 		return "", err
 	}
 	orders.Nodes[2].Label = "Looking it up"
-	if err := flows.SaveDraft(ctx, tx, orderID, orders, "e2e_manager"); err != nil {
+	if _, err := flows.SaveDraft(ctx, tx, orderID, orders, "e2e_manager"); err != nil {
 		return "", err
 	}
 	night, _ := callflows.TemplateByID("after_hours")
@@ -53,7 +53,7 @@ func seedCallFlows(ctx context.Context, s *seeder, tx *store.Tx) (string, error)
 		return "", err
 	}
 	night.Nodes[4].Config = json.RawMessage(`{"to":"office@fernhill.example","subject":"Message from {{caller.number}}","body":"{{caller.name}} ({{caller.number}}) left a message: {{message}}"}`)
-	if err := flows.SaveDraft(ctx, tx, nightID, night, "devseed"); err != nil {
+	if _, err := flows.SaveDraft(ctx, tx, nightID, night, "devseed"); err != nil {
 		return "", err
 	}
 	if _, err := flows.Publish(ctx, tx, nightID, night, "Mail to the office", "devseed"); err != nil {

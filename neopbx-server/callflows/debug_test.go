@@ -35,7 +35,7 @@ func testRun(t *testing.T, d Document, s Script) Run {
 		t.Fatalf("%s", show(fs))
 	}
 	dbg := &Debugger{}
-	run, err := dbg.Test(context.Background(), Flow{ID: 4, Number: "704", DepartmentID: 1}, prog, map[string]string{"api_key": "k"}, s)
+	run, err := dbg.Test(context.Background(), Flow{ID: 4, Number: "704", DepartmentID: 1}, prog, SecretSet{Values: map[string]string{"api_key": "k"}, Hosts: map[string]string{"api_key": "crm.example"}}, s)
 	if err != nil {
 		t.Fatal(err)
 	}

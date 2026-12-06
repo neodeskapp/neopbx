@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -87,11 +88,15 @@ type Store struct {
 }
 
 // Running is what the engine runs for a flow: its published version,
-// compiled, and the flow's secrets in the clear.
+// compiled, and the flow's secrets in the clear with the host each may
+// go to.
 type Running struct {
 	Flow    Flow
 	Program *Program
 	Secrets map[string]string
+	// Hosts names the host of each secret; a request to any other host
+	// does not get it (#587).
+	Hosts map[string]string
 }
 
 // New returns the store of call flows. serverSecret seals their secrets.
@@ -144,7 +149,7 @@ func (s *Store) load(ctx context.Context) (map[int64]*Running, error) {
 	}
 	out := make(map[int64]*Running, len(flows))
 	for _, f := range flows {
-		r := &Running{Flow: f, Secrets: map[string]string{}}
+		r := &Running{Flow: f, Secrets: map[string]string{}, Hosts: map[string]string{}}
 		out[f.ID] = r
 		if f.PublishedVersion == 0 {
 			continue
@@ -153,7 +158,7 @@ func (s *Store) load(ctx context.Context) (map[int64]*Running, error) {
 		if err != nil {
 			return nil, err
 		}
-		secrets, err := s.secretValues(ctx, s.db, f.ID)
+		secrets, hosts, err := s.secretValues(ctx, s.db, f.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -162,7 +167,7 @@ func (s *Store) load(ctx context.Context) (map[int64]*Running, error) {
 			names = append(names, n)
 		}
 		prog, _ := Check(doc, Env{Secrets: names, Providers: []string{"phonebook"}, TextToSpeech: true, SpeechToText: true})
-		r.Program, r.Secrets = prog, secrets
+		r.Program, r.Secrets, r.Hosts = prog, secrets, hosts
 	}
 	return out, nil
 }
@@ -351,21 +356,56 @@ func (s *Store) Update(ctx context.Context, tx *store.Tx, f Flow) error {
 }
 
 // SaveDraft replaces a flow's draft. A draft with problems is saved too;
-// only publishing needs a clean one.
-func (s *Store) SaveDraft(ctx context.Context, tx *store.Tx, id int64, d Document, by string) error {
+// only publishing needs a clean one. A request whose URL now goes to
+// another host loses the secrets it names, unless they are already bound
+// to the new host (#587); cleared lists them.
+func (s *Store) SaveDraft(ctx context.Context, tx *store.Tx, id int64, d Document, by string) (cleared []string, err error) {
 	f, err := Get(ctx, tx, id)
 	if err != nil {
-		return err
+		return nil, err
+	}
+	before, err := Draft(ctx, tx, id)
+	if err != nil {
+		return nil, err
+	}
+	if cleared, err = s.clearMovedSecrets(ctx, tx, id, before, d); err != nil {
+		return nil, err
 	}
 	raw := d.JSON()
 	changed, err := s.differs(ctx, tx, f, raw)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	now := store.TimeValue(s.now())
 	_, err = tx.Exec(ctx, `UPDATE call_flows SET draft = ?, draft_changed = ?, draft_updated_at = ?, draft_updated_by = ?, updated_at = ?
 		WHERE id = ?`, string(raw), boolInt(changed), now, by, now, id)
-	return err
+	return cleared, err
+}
+
+// clearMovedSecrets removes the secrets of requests whose host the new
+// draft changed, unless a secret is bound to the new host already.
+func (s *Store) clearMovedSecrets(ctx context.Context, tx *store.Tx, id int64, before, after Document) ([]string, error) {
+	moved := movedSecrets(before, after)
+	if len(moved) == 0 {
+		return nil, nil
+	}
+	_, hosts, err := s.secretHosts(ctx, tx, id)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for name, host := range moved {
+		bound, ok := hosts[name]
+		if !ok || (host != "" && bound == host) {
+			continue
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM call_flow_secrets WHERE flow_id = ? AND name = ?`, id, name); err != nil {
+			return nil, err
+		}
+		out = append(out, name)
+	}
+	slices.Sort(out)
+	return out, nil
 }
 
 // differs reports whether a draft differs from the published version.
@@ -422,7 +462,8 @@ func (s *Store) LoadVersion(ctx context.Context, tx *store.Tx, id int64, version
 	if err != nil {
 		return err
 	}
-	return s.SaveDraft(ctx, tx, id, d, by)
+	_, err = s.SaveDraft(ctx, tx, id, d, by)
+	return err
 }
 
 // Delete removes a flow with its versions and secrets, frees its number,
@@ -446,81 +487,135 @@ func (s *Store) Delete(ctx context.Context, tx *store.Tx, id int64) error {
 	return calling.Release(ctx, tx, Kind, id)
 }
 
-// SecretNames lists the names of a flow's secrets, sorted. Their values
-// never leave the server except in the requests the flow sends.
-func SecretNames(ctx context.Context, q store.Querier, id int64) ([]string, error) {
-	rows, err := q.Query(ctx, `SELECT name FROM call_flow_secrets WHERE flow_id = ? ORDER BY name`, id)
+// Secret is a secret of a flow without its value: its name and the one
+// host requests may send it to.
+type Secret struct {
+	Name string `json:"name"`
+	Host string `json:"host"`
+}
+
+// Secrets lists a flow's secrets, sorted by name. Their values never
+// leave the server except in the requests the flow sends to their host.
+func Secrets(ctx context.Context, q store.Querier, id int64) ([]Secret, error) {
+	rows, err := q.Query(ctx, `SELECT name, host FROM call_flow_secrets WHERE flow_id = ? ORDER BY name`, id)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	out := []string{}
+	out := []Secret{}
 	for rows.Next() {
-		var n string
-		if err := rows.Scan(&n); err != nil {
+		var x Secret
+		if err := rows.Scan(&x.Name, &x.Host); err != nil {
 			return nil, err
 		}
-		out = append(out, n)
+		out = append(out, x)
 	}
 	return out, rows.Err()
 }
 
-func (s *Store) secretValues(ctx context.Context, q store.Querier, id int64) (map[string]string, error) {
-	rows, err := q.Query(ctx, `SELECT name, value FROM call_flow_secrets WHERE flow_id = ?`, id)
+// SecretNames lists the names of a flow's secrets, sorted.
+func SecretNames(ctx context.Context, q store.Querier, id int64) ([]string, error) {
+	list, err := Secrets(ctx, q, id)
 	if err != nil {
 		return nil, err
 	}
+	out := make([]string, len(list))
+	for i, x := range list {
+		out[i] = x.Name
+	}
+	return out, nil
+}
+
+// secretHosts reads the sealed values and the hosts of a flow's secrets.
+func (s *Store) secretHosts(ctx context.Context, q store.Querier, id int64) (map[string]string, map[string]string, error) {
+	rows, err := q.Query(ctx, `SELECT name, value, host FROM call_flow_secrets WHERE flow_id = ?`, id)
+	if err != nil {
+		return nil, nil, err
+	}
 	defer rows.Close()
-	out := map[string]string{}
+	sealed, hosts := map[string]string{}, map[string]string{}
 	for rows.Next() {
-		var n, sealed string
-		if err := rows.Scan(&n, &sealed); err != nil {
-			return nil, err
+		var n, v, h string
+		if err := rows.Scan(&n, &v, &h); err != nil {
+			return nil, nil, err
 		}
-		plain, err := s.sealer.Open(sealed)
+		sealed[n], hosts[n] = v, h
+	}
+	return sealed, hosts, rows.Err()
+}
+
+func (s *Store) secretValues(ctx context.Context, q store.Querier, id int64) (map[string]string, map[string]string, error) {
+	sealed, hosts, err := s.secretHosts(ctx, q, id)
+	if err != nil {
+		return nil, nil, err
+	}
+	out := make(map[string]string, len(sealed))
+	for n, v := range sealed {
+		plain, err := s.sealer.Open(v)
 		if err != nil {
-			return nil, fmt.Errorf("call flow %d secret %s: %w", id, n, err)
+			return nil, nil, fmt.Errorf("call flow %d secret %s: %w", id, n, err)
 		}
 		out[n] = plain
 	}
-	return out, rows.Err()
+	return out, hosts, nil
 }
 
-// SecretValues returns a flow's secrets in the clear, for a test run.
-func (s *Store) SecretValues(ctx context.Context, id int64) (map[string]string, error) {
+// SecretValues returns a flow's secrets in the clear and the host of
+// each, for a test run.
+func (s *Store) SecretValues(ctx context.Context, id int64) (map[string]string, map[string]string, error) {
 	return s.secretValues(ctx, s.db, id)
 }
 
-// SetSecret keeps a secret of a flow, sealed. created is true for a new
-// name.
-func (s *Store) SetSecret(ctx context.Context, tx *store.Tx, id int64, name, value string) (bool, error) {
+// SetSecret keeps a secret of a flow, sealed, bound to one host (#587).
+// Without a host it takes the host the draft's requests that name it go
+// to; ErrSecretHost when they name none or several. created is true for
+// a new name.
+func (s *Store) SetSecret(ctx context.Context, tx *store.Tx, id int64, name, value, host string) (Secret, bool, error) {
 	if !reSecretName.MatchString(name) || value == "" || len(value) > 4096 || strings.ContainsAny(value, "\r\n") {
-		return false, ErrSecretInvalid
+		return Secret{}, false, ErrSecretInvalid
 	}
 	if _, err := Get(ctx, tx, id); err != nil {
-		return false, err
+		return Secret{}, false, err
 	}
+	if strings.TrimSpace(host) != "" {
+		h, ok := NormalizeHost(host)
+		if !ok {
+			return Secret{}, false, ErrSecretHost
+		}
+		host = h
+	} else {
+		draft, err := Draft(ctx, tx, id)
+		if err != nil {
+			return Secret{}, false, err
+		}
+		if host, err = SecretHostIn(draft, name); err != nil {
+			return Secret{}, false, err
+		}
+	}
+	out := Secret{Name: name, Host: host}
 	sealed, err := s.sealer.Seal(value)
 	if err != nil {
-		return false, err
+		return out, false, err
 	}
 	now := store.TimeValue(s.now())
-	res, err := tx.Exec(ctx, `UPDATE call_flow_secrets SET value = ?, updated_at = ? WHERE flow_id = ? AND name = ?`, sealed, now, id, name)
+	res, err := tx.Exec(ctx, `UPDATE call_flow_secrets SET value = ?, host = ?, updated_at = ? WHERE flow_id = ? AND name = ?`,
+		sealed, host, now, id, name)
 	if err != nil {
-		return false, err
+		return out, false, err
 	}
 	if n, _ := res.RowsAffected(); n > 0 {
-		return false, nil
+		return out, false, nil
 	}
 	var count int
 	if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM call_flow_secrets WHERE flow_id = ?`, id).Scan(&count); err != nil {
-		return false, err
+		return out, false, err
 	}
 	if count >= MaxSecrets {
-		return false, ErrTooManySecrets
+		return out, false, ErrTooManySecrets
 	}
-	_, err = tx.Insert(ctx, `INSERT INTO call_flow_secrets (flow_id, name, value, updated_at) VALUES (?, ?, ?, ?)`, id, name, sealed, now)
-	return true, err
+	_, err = tx.Insert(ctx, `INSERT INTO call_flow_secrets (flow_id, name, value, host, updated_at) VALUES (?, ?, ?, ?, ?)`,
+		id, name, sealed, host, now)
+	return out, true, err
 }
 
 // DeleteSecret removes a secret of a flow.

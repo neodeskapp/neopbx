@@ -114,9 +114,13 @@ func TestCallFlowRoutesKeepDraftsVersionsAndSecrets(t *testing.T) {
 			t.Errorf("a version that does not exist: %d %s", a.status, a.raw)
 		}
 		// Secrets: the value goes in and never comes out.
-		owner.do("PUT", "/api/call-flows/"+id+"/secrets/api_key", map[string]any{"value": "very-secret-1f"}).want(t, 200, "secret")
+		// No request names it, so it needs a host (#587).
+		if a := owner.do("PUT", "/api/call-flows/"+id+"/secrets/api_key", map[string]any{"value": "very-secret-1f"}); a.status != 400 || a.code() != "call_flow_secret_host" {
+			t.Errorf("a secret without a host: %d %s", a.status, a.raw)
+		}
+		owner.do("PUT", "/api/call-flows/"+id+"/secrets/api_key", map[string]any{"value": "very-secret-1f", "host": "CRM.example:443"}).want(t, 200, "secret")
 		list := owner.do("GET", "/api/call-flows/"+id+"/secrets", nil).want(t, 200, "secrets")
-		if strings.Contains(string(list.raw), "very-secret") || len(list.items()) != 1 {
+		if strings.Contains(string(list.raw), "very-secret") || len(list.items()) != 1 || list.items()[0].(map[string]any)["host"] != "crm.example" {
 			t.Fatalf("secrets %s", list.raw)
 		}
 		if a := owner.do("PUT", "/api/call-flows/"+id+"/secrets/Bad-Name", map[string]any{"value": "x"}); a.code() != "call_flow_secret_invalid" {

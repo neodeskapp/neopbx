@@ -80,7 +80,7 @@ func TestTheStoreKeepsDraftsVersionsAndSecrets(t *testing.T) {
 		}
 		// A changed draft differs; calls still run version 1.
 		draft.Nodes[1].Label = "Welcome"
-		if err := in(func(tx *store.Tx) error { return s.SaveDraft(ctx, tx, id, draft, "manager") }); err != nil {
+		if err := in(func(tx *store.Tx) error { _, err := s.SaveDraft(ctx, tx, id, draft, "manager"); return err }); err != nil {
 			t.Fatal(err)
 		}
 		f, _ = Get(ctx, db, id)
@@ -121,7 +121,10 @@ func TestTheStoreKeepsDraftsVersionsAndSecrets(t *testing.T) {
 		want(t, err, ErrVersionNotFound)
 		// Secrets: sealed in the table, names listed, values only for the
 		// engine.
-		if err := in(func(tx *store.Tx) error { _, err := s.SetSecret(ctx, tx, id, "api_key", "s3cret-value"); return err }); err != nil {
+		if err := in(func(tx *store.Tx) error {
+			_, _, err := s.SetSecret(ctx, tx, id, "api_key", "s3cret-value", "api.example")
+			return err
+		}); err != nil {
 			t.Fatal(err)
 		}
 		var sealed string
@@ -136,19 +139,28 @@ func TestTheStoreKeepsDraftsVersionsAndSecrets(t *testing.T) {
 			t.Fatalf("names %v", names)
 		}
 		s.Invalidate()
-		if r, _ := s.Running(ctx, id); r.Secrets["api_key"] != "s3cret-value" {
-			t.Error("the engine does not get the secret")
+		if r, _ := s.Running(ctx, id); r.Secrets["api_key"] != "s3cret-value" || r.Hosts["api_key"] != "api.example" {
+			t.Errorf("the engine does not get the secret and its host: %v", r.Hosts)
 		}
 		for _, bad := range []string{"Bad", "", "x y"} {
-			want(t, in(func(tx *store.Tx) error { _, err := s.SetSecret(ctx, tx, id, bad, "v"); return err }), ErrSecretInvalid)
+			want(t, in(func(tx *store.Tx) error { _, _, err := s.SetSecret(ctx, tx, id, bad, "v", "api.example"); return err }), ErrSecretInvalid)
 		}
-		want(t, in(func(tx *store.Tx) error { _, err := s.SetSecret(ctx, tx, id, "line", "a\nb"); return err }), ErrSecretInvalid)
+		want(t, in(func(tx *store.Tx) error {
+			_, _, err := s.SetSecret(ctx, tx, id, "line", "a\nb", "api.example")
+			return err
+		}), ErrSecretInvalid)
 		for i := 1; i < MaxSecrets; i++ {
-			if err := in(func(tx *store.Tx) error { _, err := s.SetSecret(ctx, tx, id, "k"+strconv.Itoa(i), "v"); return err }); err != nil {
+			if err := in(func(tx *store.Tx) error {
+				_, _, err := s.SetSecret(ctx, tx, id, "k"+strconv.Itoa(i), "v", "api.example")
+				return err
+			}); err != nil {
 				t.Fatal(err)
 			}
 		}
-		want(t, in(func(tx *store.Tx) error { _, err := s.SetSecret(ctx, tx, id, "one_more", "v"); return err }), ErrTooManySecrets)
+		want(t, in(func(tx *store.Tx) error {
+			_, _, err := s.SetSecret(ctx, tx, id, "one_more", "v", "api.example")
+			return err
+		}), ErrTooManySecrets)
 		want(t, in(func(tx *store.Tx) error { return s.DeleteSecret(ctx, tx, id, "nothing") }), ErrSecretNotFound)
 		// List and search.
 		list, total, err := List(ctx, db, access.Scope{All: true}, 10, 0, "order")

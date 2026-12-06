@@ -81,6 +81,10 @@ func CheckSettings(s Settings) (Settings, error) {
 // ErrBlocked is a request to an address the settings do not allow.
 var ErrBlocked = errors.New("the address is not allowed")
 
+// ErrSecretHostRefused is a request with a secret to, or redirected to,
+// a host the secret is not bound to.
+var ErrSecretHostRefused = errors.New("a secret may not go to this host")
+
 // HTTPRequester sends requests through the SSRF guard (package
 // ssrfguard): only http(s), no proxy, private and local addresses only
 // when the settings allow their network, the address checked again at
@@ -109,6 +113,20 @@ func (h HTTPRequester) Do(ctx context.Context, req Request) Response {
 	}
 	client := ssrfguard.Policy{Allowed: nets}.HTTPClient(req.Timeout)
 	defer client.CloseIdleConnections()
+	if req.Host != "" {
+		// A secret bound to one host never follows a redirect elsewhere,
+		// and never goes to another host in the first place (#587).
+		if HostOf(u.String()) != req.Host {
+			return Response{Err: ErrSecretHostRefused}
+		}
+		check := client.CheckRedirect
+		client.CheckRedirect = func(next *http.Request, via []*http.Request) error {
+			if HostOf(next.URL.String()) != req.Host {
+				return ErrSecretHostRefused
+			}
+			return check(next, via)
+		}
+	}
 	r, err := http.NewRequestWithContext(ctx, req.Method, u.String(), bytes.NewReader(req.Body))
 	if err != nil {
 		return Response{Err: err}
@@ -121,6 +139,9 @@ func (h HTTPRequester) Do(ctx context.Context, req Request) Response {
 	if err != nil {
 		if errors.Is(err, ssrfguard.ErrBlocked) {
 			return Response{Err: ErrBlocked}
+		}
+		if errors.Is(err, ErrSecretHostRefused) {
+			return Response{Err: ErrSecretHostRefused}
 		}
 		return Response{Err: errors.New(strings.TrimPrefix(cleanErr(err), "ssrfguard: "))}
 	}

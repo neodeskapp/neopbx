@@ -134,6 +134,14 @@ Tables `call_flows`, `call_flow_versions` and `call_flow_secrets` (migration 002
   copies an old version into the draft.
 - Secrets (up to 20 per flow) are sealed with the server's secret and never read back through the
   API; only their names are listed. HTTP requests put them in at run time.
+- Each secret goes to one host only (#587): the host given when it is saved, or without one the
+  host every request of the draft that names it fixes in its URL (`call_flow_secret_host` when no
+  request does or two name different hosts). A request whose rendered URL goes to another host is
+  not sent and leaves by its error port, in a test run with live requests too, and a redirect to
+  another host is not followed. Saving a draft in which a request now goes to another host removes
+  the secrets it names, unless one is bound to the new host already (`call_flow.secret_deleted`
+  with the reason `host_changed`). So someone with `callflow.edit` can use a flow's secrets but
+  cannot send them to a host of their own.
 - Deleting a flow releases its number and removes it as the destination of DIDs, rules and options.
 
 A flow belongs to a department. `callflow.view` lists and reads flows of the departments a person
