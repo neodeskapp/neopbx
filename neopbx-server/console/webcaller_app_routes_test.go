@@ -106,6 +106,11 @@ func TestPushSubscriptionsBelongToTheirPersonAndFollowTheSettings(t *testing.T) 
 		if a := b.do("PATCH", "/api/webcaller/settings", map[string]any{"enabled": false}); a.status != 403 {
 			t.Errorf("ben changes the settings: %d", a.status)
 		}
+		// A browser session proves the password first (decision P26).
+		if a := owner.do("PATCH", "/api/webcaller/settings", map[string]any{"enabled": false}); a.status != 403 || a.code() != "step_up_required" {
+			t.Errorf("the owner changes the settings without a step-up: %d %s", a.status, a.raw)
+		}
+		owner.stepUp(ownerPassword)
 		owner.do("PATCH", "/api/webcaller/settings", map[string]any{"enabled": false}).want(t, 200, "push off")
 		if a := b.do("POST", "/api/webcaller/push/test", nil); a.status != 409 || a.code() != "push_off" {
 			t.Errorf("a test push while off: %d %s", a.status, a.raw)

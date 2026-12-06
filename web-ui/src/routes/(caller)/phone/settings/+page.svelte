@@ -23,6 +23,8 @@
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { browserMedia, RING_TONE_IDS } from '#lib/softphone/media.ts';
 	import { MICROPHONE_LABEL } from '#lib/softphone/labels.ts';
+	import StepUpHost from '#lib/people/StepUpHost.svelte';
+	import { StepUpCancelled, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import { can } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import { confirm } from '#lib/ui/dialogs.svelte.ts';
@@ -224,11 +226,15 @@
 	async function saveServer(patch: Partial<WebCallerSettings>) {
 		serverMessage = '';
 		try {
-			server = await saveWebCallerSettings(patch);
+			// A browser session proves the password first (decision P26)
+			server = await withStepUp(() => saveWebCallerSettings(patch));
 			serverMessage = t('webcaller.settings.saved');
 			serverTone = 'ok';
 			void caller.loadProfile();
 		} catch (err) {
+			// The switches show the saved state again
+			if (server) server = { ...server };
+			if (err instanceof StepUpCancelled) return;
 			serverMessage = err instanceof ApiError ? err.message : t('webcaller.settings.save_failed');
 			serverTone = 'error';
 		}
@@ -446,6 +452,7 @@
 		<p class="muted">{t('webcaller.settings.server_show_caller_hint')}</p>
 		{#if serverMessage}<FormStatus message={serverMessage} tone={serverTone} />{/if}
 	</section>
+	<StepUpHost />
 {/if}
 
 <style>

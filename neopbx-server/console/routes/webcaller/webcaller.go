@@ -55,7 +55,9 @@ func Register(d *kit.Deps, a *authn.Service, push *webpush.Service) {
 	d.Router.Delete("/api/webcaller/push/subscriptions/{id}", h.unsubscribe, d.RequireAuth)
 	d.Router.Post("/api/webcaller/push/test", h.test, d.RequireAuth)
 	d.Router.Get("/api/webcaller/settings", h.settings, d.RequirePermission("server.config"))
-	d.Router.Patch("/api/webcaller/settings", h.saveSettings, d.RequirePermission("server.config"))
+	// A browser session proves the password again before a change; an API
+	// token with server.config does not (decision P26)
+	d.Router.Patch("/api/webcaller/settings", h.saveSettings, d.RequirePermission("server.config"), a.StepUpForSessions)
 }
 
 func fail(w http.ResponseWriter, r *http.Request, where string, err error) {

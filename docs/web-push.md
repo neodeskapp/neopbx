@@ -69,6 +69,7 @@ holds 1024 events; a full queue drops an event rather than hold up the engine.
 - "Push incoming calls to browsers without an open tab" (`webcaller.push`, on by default) switches
   all of it off. Both settings are in `GET` and `PATCH /api/webcaller/settings` (server.config),
   `neopbx webcaller settings-set`, and in the web caller's settings for people with that permission.
+  A change from a browser session needs the password again (step-up); an API token does not.
 - A push service that answers 404 or 410 has forgotten the subscription: the server deletes it.
   Any other failure is kept as the subscription's `last_error`.
 
