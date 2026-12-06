@@ -12,6 +12,7 @@ package callflows
 import (
 	"context"
 	"encoding/json"
+	"github.com/neodeskapp/neopbx/neopbx-server/speech"
 	"net/http"
 	"strconv"
 	"strings"
@@ -104,6 +105,15 @@ func (h *handlers) catalogue() *prompts.Catalogue {
 	return h.cat
 }
 
+// speechReady says whether Settings › Speech has a ready engine for text
+// to speech and for speech to text (docs/speech.md).
+func (h *handlers) speechReady() (tts, stt bool) {
+	if h.d.Speech == nil {
+		return false, false
+	}
+	return h.d.Speech.Ready(speech.RoleTextToSpeech), h.d.Speech.Ready(speech.RoleSpeechToText)
+}
+
 // env is the check's view of the store for a flow of a department.
 func (h *handlers) env(ctx context.Context, flowID, dept int64) (callflows.Env, error) {
 	q := h.d.Store
@@ -134,6 +144,7 @@ func (h *handlers) env(ctx context.Context, flowID, dept int64) (callflows.Env, 
 		Providers: Providers,
 		Secrets:   names,
 	}
+	env.TextToSpeech, env.SpeechToText = h.speechReady()
 	if cat := h.catalogue(); cat != nil {
 		env.Prompt = callflows.PromptsOf(cat)
 	}
@@ -881,6 +892,7 @@ type Builtin struct {
 func (h *handlers) components(w http.ResponseWriter, r *http.Request) {
 	out := Catalogue{Components: callflows.Components, Providers: Providers, Keys: callflows.Keys,
 		DefaultLimits: callflows.DefaultLimits, MaxLimits: callflows.MaxLimits}
+	out.TextToSpeech, out.SpeechToText = h.speechReady()
 	for _, n := range expr.FunctionNames() {
 		out.Functions = append(out.Functions, Function{Name: n, Signature: expr.Functions[n].Signature()})
 	}

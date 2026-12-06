@@ -156,7 +156,22 @@ the first match. The console page is **Transcripts** (`/transcripts`).
 The prompts of the phone system are spoken from the sound packs ([prompts.md](prompts.md)); they
 need no engine. The text-to-speech role is for texts made while a call runs. Today only the
 service fills it; `POST /api/speech/speak` speaks a text as a WAV file for the settings page's
-"Listen". Call flows take it through their speech seam once they are on main (#542).
+"Listen".
+
+### Call flows
+
+`transcripts.FlowSpeech` is the call flow designer's speech engine (`callflows.Speech`,
+[call-flows.md](call-flows.md)):
+
+- Text items of play, menu, input and speech input are spoken by the text-to-speech engine,
+  turned into 8 kHz WAV and kept in `<media>/speech-cache/`, named by a hash of the engine, the
+  model, the voice, the language and the text, so a text is spoken once. Files not used for 30
+  days are removed. Texts are cut at 1000 characters. With text to speech off a text item is left
+  out.
+- Speech input records the caller, and the speech-to-text engine turns the recording (at most two
+  minutes, read only from Asterisk's recording folder) into free text in the flow's variable;
+  conditions match it. Without a ready engine the component takes `error` before it listens.
+- The designer's catalogue and check say whether each engine is ready.
 
 ## Privacy, rights and retention
 
@@ -215,6 +230,8 @@ Audit actions: `speech.settings_updated`, `speech.service_enabled`, `speech.serv
 - `transcripts/transcripts_test.go`: the queue (one job at a time, voicemail first, restart),
   stereo recordings, summaries per department, the sealed key, deletion with the source, search
   scoping, and no connection with the service off.
+- `transcripts/flowspeech_test.go` and `callflows`' `TestSpeechInputThatCannotListenTakesTheErrorPortAtOnce`:
+  call flows speak through the settings' engine, cache the result, and listen only with a ready engine.
 - `voicemail/transcript_test.go`: the mail waits for the transcript, and goes without it when it
   fails.
 - `console/speech_routes_test.go`: the routes through the real handler: settings, step-up and
@@ -226,7 +243,7 @@ Audit actions: `speech.settings_updated`, `speech.service_enabled`, `speech.serv
 - A local text generation engine and a local text-to-speech engine at run time (#603). Summaries
   and speech need the service for now; a local model server works through it with private
   addresses allowed.
-- The speech components of the call flow designer (#542): call flows are not on main yet.
+- A small grammar for speech input: it gives free text, which the flow's conditions match.
 - Realtime voice agents (receptionist, personal assistant, customer service agent), knowledge
   sources, spam screening and the other rows of 3CX's AI agents (#600). They need a media worker
   on ARI External Media.
