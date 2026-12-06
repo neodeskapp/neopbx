@@ -97,7 +97,10 @@ attended transfer of Ben to Clara with its consultation call, and Jonas's confer
 call handling settings have a transfer ring time of 25 seconds. Four people have a status
 other than available (Mira Novak is on do not disturb, Ben Schulz at lunch until two hours after
 the seed), and extension 200 has forwarding rules, a mobile number from +49 30 23125, two
-exceptions and a status schedule (forwarding.md).
+exceptions and a status schedule (forwarding.md). The step `extension-pages`
+adds extensions of rooms and things without a person (210 Meeting room, 211 Door phone switched
+off, 212 Warehouse, 310 Support hotline desk) with call barring and devices of every kind, and gives
+200, 202 and 400 an outbound caller ID from their DIDs.
 
 Ring groups (ring-groups.md): 600 "Support line" rings 300 to 302 at once and sends unanswered
 calls to 202; 601 "Front desk" hunts 202, 203 and 200 in that order and then goes to the support
