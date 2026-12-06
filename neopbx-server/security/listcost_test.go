@@ -189,4 +189,6 @@ func TestNoticesMadeDuringASendAreKept(t *testing.T) {
 
 type notifierFunc func(ctx context.Context, set Settings, list []Notice) error
 
-func (f notifierFunc) Notify(ctx context.Context, set Settings, list []Notice) error { return f(ctx, set, list) }
+func (f notifierFunc) Notify(ctx context.Context, set Settings, list []Notice) error {
+	return f(ctx, set, list)
+}
