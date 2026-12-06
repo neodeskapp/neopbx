@@ -244,11 +244,11 @@ call.
 
 ## Not built yet
 
-- Signed and notarised installers, and updates (the seam is there).
-- Publishing the extension in the stores.
-- A real call through Asterisk inside the desktop app in its browser tests.
+- Signed and notarised installers, and updates (the seam is there): #525.
+- Publishing the extension in the stores: #526.
+- A real call through Asterisk inside the desktop app in its browser tests: #527.
+- An MSI and policies for mass deployment: #529.
 - Setting up the phone apps by QR code from the desktop app, which waits for the web caller's QR
-  sign-in (#397).
+  sign-in (#397): #530.
 - Themes of its own: the app follows the system's light or dark mode and the web caller's theme.
-- The page for incoming calls opens when a call rings; opening it only once a call is answered is
-  not built.
+- The page for incoming calls opens when a call rings; opening it once a call is answered: #528.
