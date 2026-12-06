@@ -124,6 +124,10 @@ func NewStore(db *store.DB, now func() time.Time) *Store {
 	return &Store{db: db, now: now}
 }
 
+// Now is the store's clock, so a part that makes tokens with an end
+// reckons it on the same clock Create checks it with.
+func (s *Store) Now() time.Time { return s.now() }
+
 // New is what Create needs.
 type New struct {
 	AccountID int64

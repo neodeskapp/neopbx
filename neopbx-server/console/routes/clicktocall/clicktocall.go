@@ -37,13 +37,16 @@ type handlers struct {
 	s *ctc.Store
 }
 
-// Register adds the group's routes. now nil is time.Now.
+// Register adds the group's routes. now nil is the clock of the server's
+// token store.
 func Register(d *kit.Deps, a *authn.Service, now func() time.Time) {
 	if d.Store == nil || a == nil {
 		return
 	}
 	if now == nil {
-		now = time.Now
+		// The token store's clock: a token's end is reckoned and checked on
+		// one clock
+		now = a.Tokens().Now
 	}
 	h := &handlers{d: d, s: ctc.NewStore(d.Store, a.Tokens(), now)}
 	ip := func(r *http.Request) string { return limits.AddressKey(kit.ClientIP(r)) }
