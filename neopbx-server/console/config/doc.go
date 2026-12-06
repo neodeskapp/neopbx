@@ -116,6 +116,13 @@
 //	NEOPBX_HTTPS_PORT            443                 Port of the HTTPS listener (TLS 1.2 and 1.3).
 //	NEOPBX_HTTP_PORT             80                  Port that answers ACME's HTTP-01 challenges and sends every other
 //	                                                 request to HTTPS, with NEOPBX_HTTPS on; 0 for none.
+//	NEOPBX_PROVISIONING_PORT     0                   HTTPS port for desk phones only (the paths under /provisioning/),
+//	                                                 with the server's certificate. It asks for the phone's device
+//	                                                 certificate, which a browser port must not do. The Docker and
+//	                                                 native installs set 3377. 0 for none.
+//	NEOPBX_PROVISIONING_HTTP_PORT 0                  Plain HTTP port for desk phones only; it serves the files
+//	                                                 without secrets (the vendors' empty probes), never a file with a
+//	                                                 password or a phone's URL. 0 for none.
 //	NEOPBX_CERT_SOURCE           self_signed         Where the certificate comes from: acme, uploaded, files or
 //	                                                 self_signed. Saved: certs.source.
 //	NEOPBX_CERT_FILE             (none)              The certificate (PEM, leaf first, with its chain) of the source

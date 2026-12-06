@@ -303,6 +303,12 @@ env_template() {
 NEOPBX_HOST=0.0.0.0
 NEOPBX_PORT=3376
 
+# HTTPS for desk phones only, with the server's certificate. It asks the
+# phones for their device certificates, which the console's port must not
+# do. Plain HTTP for phones stays off (0).
+NEOPBX_PROVISIONING_PORT=3377
+# NEOPBX_PROVISIONING_HTTP_PORT=0
+
 # The server's data: database, secret, ARI password. The native install
 # keeps it here; mount another disk at this folder to move it.
 NEOPBX_DATA_DIR=/var/lib/neopbx
@@ -830,10 +836,15 @@ https_on() {
 	return 1
 }
 
-# server_ports prints the TCP ports the server listens on: NEOPBX_PORT, and
-# with NEOPBX_HTTPS on the HTTPS port and the HTTP port (0 is none)
+# server_ports prints the TCP ports the server listens on: NEOPBX_PORT, the
+# phones' ports (0 is none), and with NEOPBX_HTTPS on the HTTPS port and
+# the HTTP port (0 is none)
 server_ports() {
 	env_get NEOPBX_PORT 3376
+	local phones
+	for phones in "$(env_get NEOPBX_PROVISIONING_PORT 0)" "$(env_get NEOPBX_PROVISIONING_HTTP_PORT 0)"; do
+		[ "$phones" = 0 ] || printf '%s\n' "$phones"
+	done
 	if https_on; then
 		env_get NEOPBX_HTTPS_PORT 443
 		local http

@@ -38,6 +38,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 	"github.com/neodeskapp/neopbx/neopbx-server/provisioning"
+	"github.com/neodeskapp/neopbx/neopbx-server/provisioning/dbstore"
 	"github.com/neodeskapp/neopbx/neopbx-server/security"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
@@ -76,9 +77,12 @@ type Options struct {
 	// Secret signs the CSRF tokens (config.LoadSecret).
 	Secret string
 	// PhoneStore holds the provisioned desk phones and their devices; nil
-	// makes an empty provisioning.MemoryStore (the phone tables come
-	// with the device model).
+	// makes the database's (provisioning/dbstore) when there is a store.
 	PhoneStore provisioning.Store
+	// PhoneRedirector returns the client of a vendor's redirect service;
+	// nil reads the accounts in the provisioning settings. Tests set a
+	// fake.
+	PhoneRedirector func(ctx context.Context, service string) (provisioning.Redirector, error)
 
 	Version, Commit, BuildDate string
 
@@ -256,6 +260,12 @@ func New(o Options) (*Server, error) {
 		fw := o.Forwarding
 		o.Jobs.Add("status schedule", func(ctx context.Context) { fw.Run(ctx, 0) })
 		house.Add(calling.JournalRule(o.Store))
+		house.Add(dbstore.FetchRule())
+		if o.PhoneStore == nil {
+			if o.PhoneStore, err = dbstore.New(o.Store, o.Calling, o.Secret); err != nil {
+				return nil, err
+			}
+		}
 		house.Add(security.HousekeepingRule())
 		if o.Security == nil {
 			o.Security = security.New(security.Options{DB: o.Store, Bus: o.Bus, Now: o.Now})
@@ -327,6 +337,9 @@ func New(o Options) (*Server, error) {
 		}
 		if phones, err = provroutes.NewService(d, store, o.Secret, auth.Sealer()); err != nil {
 			return nil, err
+		}
+		if o.PhoneRedirector != nil {
+			phones.Redirector = o.PhoneRedirector
 		}
 	}
 	if o.Security != nil && mailer != nil {

@@ -22,6 +22,12 @@ func startListeners(cfg *config.Config) []listener {
 	if cfg.HTTPS {
 		out = append(out, listener{cfg.HTTPSPort, "NEOPBX_HTTPS_PORT (HTTPS)"}, listener{cfg.HTTPPort, "NEOPBX_HTTP_PORT (ACME and the redirect to HTTPS)"})
 	}
+	if cfg.ProvisioningPort > 0 {
+		out = append(out, listener{cfg.ProvisioningPort, "NEOPBX_PROVISIONING_PORT (HTTPS for desk phones)"})
+	}
+	if cfg.ProvisioningHTTPPort > 0 {
+		out = append(out, listener{cfg.ProvisioningHTTPPort, "NEOPBX_PROVISIONING_HTTP_PORT (plain HTTP for desk phones)"})
+	}
 	if !cfg.Asterisk {
 		return out
 	}

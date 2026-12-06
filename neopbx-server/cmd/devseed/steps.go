@@ -73,15 +73,18 @@ var steps = []step{
 	{"queues", "three call queues with agents, and a DID that leads to the support line", seedQueues},
 	{"call-log", "calls of every kind on the five days before the seed, with legs and segments", seedCallLog},
 	{"webcaller", "company phonebooks of Fernhill IT and Support, two personal books, and favourites on the owner's web caller", seedWebCaller},
+	{"phones", "desk phones of four vendors, their fetch log and the address for phones", seedPhones},
 	{"backups", "a folder target, a daily schedule, and after the steps two backups (one encrypted)", seedBackupSettings},
 	{"security", "blocked and allowed addresses, the events of automatic blocks, a feed that is off, and limits of outside calls", seedSecurity},
 }
 
 // seeder is what the steps share.
 type seeder struct {
-	secrets string
-	sealer  *auth.Sealer
-	now     time.Time
+	// serverSecret seals what the parts keep sealed with their own key.
+	serverSecret string
+	secrets      string
+	sealer       *auth.Sealer
+	now          time.Time
 	// password is the e2e password, hash its stored form.
 	password, hash string
 	// departments by name, as the departments step made them.
@@ -133,7 +136,7 @@ func seed(ctx context.Context, db *store.DB, serverSecret, secrets string, out i
 	if err != nil {
 		return err
 	}
-	s := &seeder{secrets: secrets, sealer: sealer, now: time.Now(), password: password, hash: hash, departments: map[string]int64{}, calling: calls,
+	s := &seeder{serverSecret: serverSecret, secrets: secrets, sealer: sealer, now: time.Now(), password: password, hash: hash, departments: map[string]int64{}, calling: calls,
 		offsite: filepath.Join(filepath.Dir(filepath.Clean(secrets)), "offsite")}
 	for _, st := range steps {
 		var said string

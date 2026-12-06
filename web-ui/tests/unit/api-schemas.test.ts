@@ -56,6 +56,17 @@ import {
 	LoginResult,
 	TotpStart as SignInTotpStart
 } from '../../src/lib/api/signin.ts';
+import {
+	Phone,
+	PhoneConfig,
+	PhoneFetch,
+	PhoneFetchPage,
+	PhoneModel,
+	PhonePage,
+	PhoneProvisioning,
+	PhoneVendor,
+	ProvisioningSettings
+} from '../../src/lib/api/phones.ts';
 import { IVRGreeting, IVRLanguageRule, IVRMenu, IVRMenuPage, IVROption } from '../../src/lib/api/ivr.ts';
 import {
 	DID,
@@ -368,6 +379,15 @@ const PAIRS: [string, unknown, string][] = [
 	['CallingSettings', CallingSettings, 'CallingSettings'],
 	['CountryPlan', CountryPlan, 'CountryPlan'],
 	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials'],
+	['Phone', Phone, 'Phone'],
+	['PhonePage', PhonePage, 'PhonePage'],
+	['PhoneProvisioning', PhoneProvisioning, 'PhoneProvisioning'],
+	['PhoneConfig', PhoneConfig, 'PhoneConfig'],
+	['PhoneFetch', PhoneFetch, 'PhoneFetch'],
+	['PhoneFetchPage', PhoneFetchPage, 'PhoneFetchPage'],
+	['PhoneVendor', PhoneVendor, 'PhoneVendor'],
+	['PhoneModel', PhoneModel, 'PhoneModel'],
+	['ProvisioningSettings', ProvisioningSettings, 'ProvisioningSettings'],
 	['SecurityEntry', SecurityEntry, 'SecurityEntry'],
 	['SecurityEntryPage', SecurityEntryPage, 'SecurityEntryPage'],
 	['SecurityStatus', SecurityStatus, 'SecurityStatus'],

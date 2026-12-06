@@ -7957,7 +7957,7 @@
         "operationId": "deletePhone",
         "tags": ["phones"],
         "summary": "Remove a desk phone",
-        "description": "Its URL stops working at once. It stays on a redirect service until DELETE /api/phones/{id}/redirect.",
+        "description": "Its URL stops working at once. A phone on a redirect service is taken off it first; when the service cannot be told, the delete is refused with redirect_failed unless keep_redirect is true.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -7970,6 +7970,13 @@
             "required": true,
             "schema": { "type": "string" },
             "description": "The phone's id."
+          },
+          {
+            "name": "keep_redirect",
+            "in": "query",
+            "required": false,
+            "schema": { "enum": ["true", "false"] },
+            "description": "true deletes the phone even when its redirect service cannot be told, for a service account that is gone."
           }
         ],
         "responses": {
@@ -7991,7 +7998,9 @@
           "401": { "$ref": "#/components/responses/SignInRequired" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
-          "429": { "$ref": "#/components/responses/RateLimited" }
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "502": { "$ref": "#/components/responses/Error" }
         }
       }
     },
@@ -8000,7 +8009,7 @@
         "operationId": "getPhoneProvisioning",
         "tags": ["phones"],
         "summary": "How the phone finds its files",
-        "description": "The phone's own URL, the MAC path for DHCP option 66, the window, the known addresses, the phone's admin login and what a phone set up by hand needs. The answer holds secrets; reading it is written to the audit log. 409 `no_server_address` until the provisioning settings have a base URL.",
+        "description": "The phone's own URL, the MAC path for DHCP option 66, the window, the known addresses, the phone's admin login and what a phone set up by hand needs. The answer holds secrets; reading it is written to the audit log. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26). 409 `no_server_address` until the provisioning settings have a base URL.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -8045,7 +8054,7 @@
         "operationId": "getPhoneProvisioningQR",
         "tags": ["phones"],
         "summary": "The phone's URL as a QR code",
-        "description": "An SVG image. The URL opens the phone's files: show it only to who sets the phone up. Reading it is written to the audit log.",
+        "description": "An SVG image. The URL opens the phone's files: show it only to who sets the phone up. Reading it is written to the audit log. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -8082,7 +8091,7 @@
         "operationId": "rotatePhoneURL",
         "tags": ["phones"],
         "summary": "Give the phone a new URL",
-        "description": "The old URL stops working at once; the phone needs the new one (by hand, a redirect service, or the MAC path in its window).",
+        "description": "The old URL stops working at once; the phone needs the new one (by hand, a redirect service, or the MAC path in its window). The answer holds the new URL and the phone's secrets: a browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -26253,7 +26262,7 @@
       },
       "PhoneVendor": {
         "type": "object",
-        "required": ["id", "name", "client_certificate", "redirect", "pnp", "models", "sources"],
+        "required": ["id", "name", "client_certificate", "redirect", "pnp", "unconfirmed", "models", "sources"],
         "additionalProperties": false,
         "properties": {
           "id": { "type": "string" },
@@ -26269,6 +26278,11 @@
           "pnp": {
             "type": "boolean",
             "description": "The phones ask for their provisioning address with SIP PnP."
+          },
+          "unconfirmed": {
+            "type": "array",
+            "description": "Codes of what the vendor's documents leave open and a real phone has to confirm, such as user_agent_mac or device_ca_missing (docs/provisioning.md).",
+            "items": { "type": "string" }
           },
           "models": { "type": "integer", "minimum": 0 },
           "sources": {
@@ -26510,11 +26524,16 @@
           "vendor",
           "device_id",
           "department_id",
+          "device_name",
+          "extension_number",
+          "extension_name",
           "keys",
           "settings",
           "redirect",
           "window_until",
+          "window_address",
           "last_fetch",
+          "redirect_error",
           "created_at",
           "updated_at"
         ],
@@ -26529,6 +26548,9 @@
             "type": ["string", "null"],
             "description": "The device's department; null for a phone without a device."
           },
+          "device_name": { "type": "string", "description": "The device's name; empty without a device." },
+          "extension_number": { "type": "string", "description": "The number of the device's extension; empty without a device." },
+          "extension_name": { "type": "string", "description": "The name of the device's extension; empty without a device." },
           "keys": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/PhoneKey" }
@@ -26663,7 +26685,15 @@
           "window_until": {
             "type": ["string", "null"],
             "format": "date-time",
-            "description": "Until then the phone gets its files from any address."
+            "description": "Until then the phone gets its files from any address, or from window_address only when that is set."
+          },
+          "window_address": {
+            "type": ["string", "null"],
+            "description": "The address a short window of a resync or reboot is bound to (an IPv6 address as its /64); null for a window open to any address or none."
+          },
+          "redirect_error": {
+            "type": ["string", "null"],
+            "description": "On an update: redirect_failed when the redirect service could not follow a new URL or MAC address; null otherwise."
           },
           "last_fetch": {
             "oneOf": [
@@ -26709,7 +26739,7 @@
       },
       "PhoneProvisioning": {
         "type": "object",
-        "required": ["url", "mac_url", "window_until", "known_addresses", "admin_user", "admin_password", "manual"],
+        "required": ["url", "mac_url", "window_until", "known_addresses", "admin_user", "admin_password", "manual", "redirect_error"],
         "additionalProperties": false,
         "properties": {
           "url": {
@@ -26724,6 +26754,10 @@
           },
           "admin_user": { "type": "string" },
           "admin_password": { "type": "string", "description": "The phone's own admin password, made by the server." },
+          "redirect_error": {
+            "type": ["string", "null"],
+            "description": "After a rotation: redirect_failed when the redirect service could not be given the new URL; null otherwise. The rotation stands either way."
+          },
           "manual": {
             "type": "object",
             "required": ["sip_server", "sip_port", "transport", "user", "password"],
@@ -26818,6 +26852,7 @@
               "needs_https",
               "first_contact",
               "not_ready",
+              "untrusted_proxy",
               "error"
             ]
           },
@@ -26884,7 +26919,9 @@
           "pnp",
           "pnp_interface",
           "mac_url",
-          "yealink_rps"
+          "default_base_url",
+          "yealink_rps",
+          "untrusted_proxy_seen_at"
         ],
         "additionalProperties": false,
         "properties": {
@@ -26926,6 +26963,10 @@
             "type": ["string", "null"],
             "description": "The URL for DHCP option 66 and SIP PnP; null until base_url is set."
           },
+          "default_base_url": {
+            "type": "string",
+            "description": "The address phones get while base_url is empty: the phones' own HTTPS port (NEOPBX_PROVISIONING_PORT) on the public host; empty without both."
+          },
           "yealink_rps": {
             "type": "object",
             "required": ["configured", "base_url", "access_key_id"],
@@ -26935,6 +26976,11 @@
               "base_url": { "type": "string" },
               "access_key_id": { "type": "string" }
             }
+          },
+          "untrusted_proxy_seen_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "The last time since the start a phone's request came through a proxy NEOPBX_TRUST_PROXY does not name. Such requests get no file by address (window or known addresses); null for never."
           }
         }
       },

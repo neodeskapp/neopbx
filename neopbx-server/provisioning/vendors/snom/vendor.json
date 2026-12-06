@@ -13,6 +13,7 @@
     {"title": "Snom Service Hub: How to trigger the phone to reset or synchronize its settings via provisioning", "version": "firmware 10.1", "url": "https://service.snom.com/display/wiki/How+to+trigger+the+phone+to+reset+or+synchronize+its+settings+via+provisioning+-+mass+deployment"}
   ],
   "client_ca": ["snom-sha256-ca.crt", "snom-sha256-phone1.crt"],
+  "unconfirmed": ["user_agent_firmware", "device_certificate_mac", "phonebook_paging", "sha1_certificates", "redirect_not_built", "pnp_next_to_asterisk"],
   "check_sync": {"resync": "check-sync;reboot=false", "reboot": "check-sync;reboot=true"},
   "redirect": "snom-sraps",
   "pnp": true,
