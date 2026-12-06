@@ -1,0 +1,56 @@
+{
+ "id": "identity/options-with-icon",
+ "request": {
+  "method": "GET",
+  "path": "/api/auth/sign-in-options",
+  "notes": [
+   "no cookies"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "set-cookie": "neopbx_csrf=<value>; Path=/; HttpOnly; SameSite=Lax",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "directory": true,
+      "providers": [
+       {
+        "icon_url": "",
+        "id": "<id>",
+        "name": "Fernhill Login"
+       },
+       {
+        "icon_url": "/api/auth/oidc/2/icon?v=08bb2f45396f5a5256d1de185392dcfa7a388a9e05876ca9b5a45da23b6cede8",
+        "id": "{provider}",
+        "name": "Contract SSO"
+       }
+      ]
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

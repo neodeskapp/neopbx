@@ -35,6 +35,7 @@ var publicRoutes = map[string]bool{
 	"GET /api/auth/password-links/{token}":  true,
 	"POST /api/auth/password-links/{token}": true,
 	"GET /api/auth/sign-in-options":         true,
+	"GET /api/auth/oidc/{id}/icon":          true,
 	"GET /api/auth/oidc/{id}/start":         true,
 	"GET /api/auth/oidc/callback":           true,
 	"POST /api/auth/password-reset":         true,

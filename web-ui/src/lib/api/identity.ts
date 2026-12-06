@@ -15,7 +15,7 @@ import { Ok, api, wrapped } from './client.ts';
 import { pageOf } from './users.ts';
 
 export const SignInOptions = v.object({
-	providers: v.array(v.object({ id: v.string(), name: v.string() })),
+	providers: v.array(v.object({ id: v.string(), name: v.string(), icon_url: v.string() })),
 	directory: v.boolean()
 });
 export type SignInOptions = v.InferOutput<typeof SignInOptions>;
@@ -40,6 +40,9 @@ export const GroupRule = v.object({
 });
 export type GroupRule = v.InferOutput<typeof GroupRule>;
 
+export const OidcProviderIcon = v.object({ icon_set: v.boolean(), icon_url: v.string() });
+export type OidcProviderIcon = v.InferOutput<typeof OidcProviderIcon>;
+
 export const OidcProvider = v.object({
 	id: v.string(),
 	name: v.string(),
@@ -48,6 +51,7 @@ export const OidcProvider = v.object({
 	issuer_url: v.string(),
 	client_id: v.string(),
 	client_secret_set: v.boolean(),
+	...OidcProviderIcon.entries,
 	scopes: v.string(),
 	use_pkce: v.boolean(),
 	authorization_url: v.string(),
@@ -81,7 +85,13 @@ export type OidcProviderPage = v.InferOutput<typeof OidcProviderPage>;
 export type OidcProviderInput = Partial<
 	Omit<
 		OidcProvider,
-		'id' | 'client_secret_set' | 'linked_accounts' | 'redirect_url' | 'created_at' | 'updated_at'
+		| keyof OidcProviderIcon
+		| 'id'
+		| 'client_secret_set'
+		| 'linked_accounts'
+		| 'redirect_url'
+		| 'created_at'
+		| 'updated_at'
 	>
 > & { client_secret?: string };
 
@@ -105,6 +115,17 @@ export function updateOidcProvider(id: string, body: OidcProviderInput): Promise
 
 export function deleteOidcProvider(id: string): Promise<unknown> {
 	return api(Ok, `/api/settings/oidc/providers/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export function setOidcProviderIcon(id: string, file: File): Promise<OidcProviderIcon> {
+	return api(wrapped(OidcProviderIcon), `/api/settings/oidc/providers/${encodeURIComponent(id)}/icon`, {
+		method: 'PUT',
+		body: file
+	});
+}
+
+export function removeOidcProviderIcon(id: string): Promise<unknown> {
+	return api(Ok, `/api/settings/oidc/providers/${encodeURIComponent(id)}/icon`, { method: 'DELETE' });
 }
 
 export const OidcDiscovery = v.object({

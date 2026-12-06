@@ -39,6 +39,7 @@
       "directory": true,
       "providers": [
        {
+        "icon_url": "",
         "id": "<id>",
         "name": "Fernhill Login"
        }

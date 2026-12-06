@@ -305,6 +305,14 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'server.config'
 	],
 	[
+		'sso',
+		'sso-title',
+		'identity.icon',
+		'identity.providers_title',
+		['identity.icon_hint'],
+		'integration.edit'
+	],
+	[
 		'directory',
 		'ldap-enabled',
 		'identity.ldap_enabled',
