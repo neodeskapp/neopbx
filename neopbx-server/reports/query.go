@@ -4,7 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"maps"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -45,6 +47,14 @@ func (q *query) ts(t time.Time) string {
 // from and to are the period's bounds as literals.
 func (q *query) from() string { return q.ts(q.p.From()) }
 func (q *query) to() string   { return q.ts(q.p.To()) }
+
+// segmentPeriod is the condition on a segment's start for the stays of
+// the period (queue visits, ring group calls): they began in the period,
+// their later stretches may begin up to a day after it. The stay itself is
+// held to the period by its first stretch.
+func (q *query) segmentPeriod(col string) string {
+	return col + " >= " + q.from() + " AND " + col + " < " + q.ts(q.p.To().Add(24*time.Hour))
+}
 
 // period is a condition on a time column: inside the period.
 func (q *query) period(col string) string {
@@ -125,68 +135,71 @@ func (q *query) json(col, key string) string {
 	return "json_extract(" + col + ", " + word("$."+key) + ")"
 }
 
-// utcOffset is the reader's offset from UTC in seconds at the time in col,
-// over the period: a CASE over the changes of the time zone in it.
-func (q *query) utcOffset(col string) string {
-	loc := q.p.Location
-	from, to := q.p.From().Add(-48*time.Hour), q.p.To().Add(48*time.Hour)
-	type stretch struct {
-		end    time.Time
-		offset int
+// quarter is the quarter hour in UTC of the time in col, as text:
+// "2026-12-07T09:2" for 09:30 to 09:45. Every time zone is a whole number
+// of quarter hours off UTC, so a report groups by quarter hour in the
+// database and turns each into the reader's hour, day or weekday in Go
+// (localQuarter), which follows summer time exactly.
+func (q *query) quarter(col string) string {
+	if q.pg {
+		return "(to_char(" + col + " AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24') || ':' || " +
+			"CAST(CAST(FLOOR(EXTRACT(MINUTE FROM " + col + " AT TIME ZONE 'UTC') / 15) AS INTEGER) AS TEXT))"
 	}
-	var parts []stretch
-	t := from
-	for i := 0; i < 64 && t.Before(to); i++ {
-		_, off := t.In(loc).Zone()
-		_, end := t.In(loc).ZoneBounds()
-		if end.IsZero() || !end.Before(to) {
-			parts = append(parts, stretch{offset: off})
-			break
-		}
-		parts = append(parts, stretch{end: end, offset: off})
-		t = end
-	}
-	if len(parts) == 1 {
-		return strconv.Itoa(parts[0].offset)
+	return "(substr(" + col + ", 1, 13) || ':' || (CAST(substr(" + col + ", 15, 2) AS INTEGER) / 15))"
+}
+
+// localDay is the reader's day of the time in col, as "2026-12-07": a
+// CASE over the midnights of the period, which follow summer time. It
+// suits reports that group by day and by something else, where quarter
+// hours would make too many groups.
+func (q *query) localDay(col string) string {
+	if !q.p.FromDay.Before(q.p.ToDay) {
+		return word(q.p.ToDay.Format("2006-01-02"))
 	}
 	var b strings.Builder
 	b.WriteString("(CASE")
-	for _, s := range parts[:len(parts)-1] {
-		fmt.Fprintf(&b, " WHEN %s < %s THEN %d", col, q.ts(s.end), s.offset)
+	for d := q.p.FromDay; d.Before(q.p.ToDay); d = d.AddDate(0, 0, 1) {
+		fmt.Fprintf(&b, " WHEN %s < %s THEN '%s'", col, q.ts(d.AddDate(0, 0, 1)), d.Format("2006-01-02"))
 	}
-	fmt.Fprintf(&b, " ELSE %d END)", parts[len(parts)-1].offset)
+	fmt.Fprintf(&b, " ELSE '%s' END)", q.p.ToDay.Format("2006-01-02"))
 	return b.String()
 }
 
-// local formats the time in col in the reader's time zone: format is a
-// strftime pattern of %Y, %m, %d, %H and %w (weekday, 0 is Sunday).
-func (q *query) local(col, format string) string {
-	off := q.utcOffset(col)
-	if q.pg {
-		pg := strings.NewReplacer("%Y", "YYYY", "%m", "MM", "%d", "DD", "%H", "HH24", "%w", "D").Replace(format)
-		expr := "to_char((" + col + " AT TIME ZONE 'UTC') + (" + off + ") * INTERVAL '1 second', " + word(pg) + ")"
-		if format == "%w" {
-			// to_char's D is 1 for Sunday
-			return "CAST(CAST(" + expr + " AS INTEGER) - 1 AS TEXT)"
+// localQuarter is the start of a quarter hour quarter wrote, in the
+// reader's time zone.
+func (q *query) localQuarter(s string) time.Time {
+	date, part, _ := strings.Cut(s, ":")
+	t, err := time.Parse("2006-01-02T15", date)
+	if err != nil {
+		return time.Time{}
+	}
+	n, _ := strconv.Atoi(part)
+	return t.Add(time.Duration(n) * 15 * time.Minute).In(q.p.Location)
+}
+
+// periodOf is the period label of a local time for group_by.
+func periodOf(t time.Time, groupBy string) string {
+	if groupBy == "hour" {
+		return t.Format("2006-01-02 15") + ":00"
+	}
+	return periodLabel(t.Format("2006-01-02"), groupBy)
+}
+
+// relabel turns rows grouped by quarter hour (column "quarter") into rows
+// grouped by what label makes of the local time, and the other keys.
+func (q *query) relabel(def *Definition, rows []Row, label func(time.Time) Row, keys ...string) []Row {
+	return foldBy(def, rows, func(r Row) (string, Row) {
+		set := label(q.localQuarter(str(r, "quarter")))
+		k := []string{}
+		for _, name := range slices.Sorted(maps.Keys(set)) {
+			k = append(k, fmt.Sprint(set[name]))
 		}
-		return expr
-	}
-	return "strftime(" + word(format) + ", " + col + ", " + off + " || ' seconds')"
-}
-
-// localInt is local as an integer: an hour or a weekday.
-func (q *query) localInt(col, format string) string {
-	return "CAST(" + q.local(col, format) + " AS INTEGER)"
-}
-
-// bucket is the period bucket of the time in col for group_by: an hour
-// ("2026-12-07 09") or a day ("2026-12-07"); weeks and months fold from
-// days in Go.
-func (q *query) bucket(col string) string {
-	if q.p.GroupBy == "hour" {
-		return q.local(col, "%Y-%m-%d %H")
-	}
-	return q.local(col, "%Y-%m-%d")
+		for _, key := range keys {
+			k = append(k, str(r, key))
+			set[key] = r[key]
+		}
+		return strings.Join(k, "\x00"), set
+	})
 }
 
 // readRows runs a query and reads its rows, each column by its name.
@@ -233,6 +246,31 @@ func (q *query) readCount(sqlText string) (int, error) {
 		return 0, fmt.Errorf("reports %s: %w", q.def.ID, err)
 	}
 	return int(n), nil
+}
+
+// listPage reads one page of a list report in one query: with, the
+// columns, the FROM and WHERE part and the order. The count of all rows
+// and the largest value of each column in maxOf ("wait_ms=va.wait_ms",
+// the column and its expression) come from window functions over every
+// row, so the WITH clause runs once.
+func (q *query) listPage(with, columns, from, order string, maxOf ...string) ([]Row, int, error) {
+	extra := ", COUNT(*) OVER () AS row_total"
+	for _, m := range maxOf {
+		key, expr, _ := strings.Cut(m, "=")
+		extra += ", MAX(" + expr + ") OVER () AS max__" + key
+	}
+	rows, err := q.readRows(with + ` SELECT ` + columns + extra + from + ` ORDER BY ` + order + q.page())
+	if err != nil {
+		return nil, 0, err
+	}
+	if len(rows) == 0 {
+		if q.offset == 0 {
+			return rows, 0, nil
+		}
+		n, err := q.readCount(with + ` SELECT COUNT(*)` + from)
+		return rows, n, err
+	}
+	return rows, int(num(rows[0], "row_total")), nil
 }
 
 // page is the LIMIT and OFFSET of a list report.

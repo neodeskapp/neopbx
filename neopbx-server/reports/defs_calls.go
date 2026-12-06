@@ -2,6 +2,7 @@ package reports
 
 import (
 	"strings"
+	"time"
 )
 
 // Column helpers.
@@ -23,9 +24,9 @@ const (
 	condFailed    = "c.outcome NOT IN ('answered', 'cancelled', 'no_answer', 'busy', 'unavailable')"
 )
 
-// notCalls are journal entries that are no calls: dial codes and pickup
-// codes that found nothing.
-const notCalls = "c.outcome NOT IN ('feature', 'nothing_to_pick_up', 'pickup_refused')"
+// notCalls leaves out calls still up (no outcome yet) and journal entries
+// that are no calls: dial codes and pickup codes that found nothing.
+const notCalls = "c.outcome NOT IN ('', 'feature', 'nothing_to_pick_up', 'pickup_refused')"
 
 // callFields are the columns of a call the measures read, for a subquery
 // aliased c.
@@ -40,7 +41,7 @@ func (q *query) callWhere(dept string) string {
 	if dept == "" {
 		dept = "c.department_id"
 	}
-	w := []string{q.period("c.started_at"), "c.ended_at IS NOT NULL", notCalls}
+	w := []string{q.period("c.started_at"), notCalls}
 	if dept != "-" {
 		w = append(w, q.inScope(dept))
 		if q.p.Department != 0 {
@@ -172,11 +173,16 @@ func fillDirections(def **Definition) func(q *query, rows []Row) []Row {
 	}
 }
 
-// grouped reads the measures of the calls grouped by an expression of
-// the call (an hour, a weekday, a period bucket) as key.
-func (q *query) grouped(expr, key string) ([]Row, error) {
-	return q.readRows(`SELECT ` + key + `, ` + q.directionCounts() + `, ` + q.callMeasures() + ` FROM (SELECT ` + expr + ` AS ` + key +
-		`, ` + callFields + ` FROM calls c WHERE ` + q.callWhere("") + `) c GROUP BY ` + key)
+// byLocalTime reads the measures of the calls by quarter hour and folds
+// them by what label makes of the reader's local time (an hour, a weekday,
+// a period).
+func (q *query) byLocalTime(def *Definition, label func(time.Time) Row) ([]Row, error) {
+	rows, err := q.readRows(`SELECT quarter, ` + q.directionCounts() + `, ` + q.callMeasures() + ` FROM (SELECT ` + q.quarter("c.started_at") +
+		` AS quarter, ` + callFields + ` FROM calls c WHERE ` + q.callWhere("") + `) c GROUP BY quarter`)
+	if err != nil {
+		return nil, err
+	}
+	return q.relabel(def, rows, label), nil
 }
 
 func init() {
@@ -255,7 +261,7 @@ func init() {
 		Columns: cols([]Column{keyCol("hour", TypeHour)}, directionColumns(), callColumns()),
 		sort:    byNumber("hour"),
 		rows: func(q *query) ([]Row, int, error) {
-			rows, err := q.grouped(q.localInt("c.started_at", "%H"), "hour")
+			rows, err := q.byLocalTime(byHour, func(t time.Time) Row { return Row{"hour": int64(t.Hour())} })
 			return rows, len(rows), err
 		},
 		fill: func(q *query, rows []Row) []Row { return fillNumbers(byHour, rows, "hour", 0, 23) },
@@ -268,11 +274,10 @@ func init() {
 		Columns: cols([]Column{keyCol("weekday", TypeWeekday)}, directionColumns(), callColumns()),
 		sort:    byNumber("weekday"),
 		rows: func(q *query) ([]Row, int, error) {
-			rows, err := q.grouped(q.localInt("c.started_at", "%w"), "weekday")
-			for _, r := range rows {
-				// Sunday is 0 in the database and 7 in the report (ISO 8601).
-				r["weekday"] = (int64(num(r, "weekday"))+6)%7 + 1
-			}
+			rows, err := q.byLocalTime(byWeekday, func(t time.Time) Row {
+				// Monday is 1 and Sunday 7 (ISO 8601).
+				return Row{"weekday": int64(t.Weekday()+6)%7 + 1}
+			})
 			return rows, len(rows), err
 		},
 		fill: func(q *query, rows []Row) []Row { return fillNumbers(byWeekday, rows, "weekday", 1, 7) },
@@ -286,12 +291,8 @@ func init() {
 		Columns: cols([]Column{keyCol("period", TypePeriod)}, directionColumns(), callColumns()),
 		sort:    byText("period"),
 		rows: func(q *query) ([]Row, int, error) {
-			rows, err := q.grouped(q.bucket("c.started_at"), "period")
-			if err != nil {
-				return nil, 0, err
-			}
-			rows = foldPeriods(byPeriod, q, rows, nil)
-			return rows, len(rows), nil
+			rows, err := q.byLocalTime(byPeriod, func(t time.Time) Row { return Row{"period": periodOf(t, q.p.GroupBy)} })
+			return rows, len(rows), err
 		},
 		fill: func(q *query, rows []Row) []Row { return fillPeriods(byPeriod, q, rows) },
 	}
@@ -328,19 +329,10 @@ func init() {
 			keyCol("to_name", TypeText), keyCol("department", TypeText), maxCol("wait_ms", TypeDurationMS),
 		},
 		rows: func(q *query) ([]Row, int, error) {
-			where := q.callWhere("") + " AND " + condAbandoned
-			n, err := q.readCount(`SELECT COUNT(*) FROM calls c WHERE ` + where)
-			if err != nil {
-				return nil, 0, err
-			}
-			rows, err := q.readRows(`SELECT c.id AS call_id, c.started_at AS started_at, c.direction AS direction, c.from_number AS from_number,
+			return q.listPage("", `c.id AS call_id, c.started_at AS started_at, c.direction AS direction, c.from_number AS from_number,
 				c.from_name AS from_name, c.to_number AS to_number, c.to_name AS to_name, COALESCE(d.name, '') AS department,
-				c.ring_ms AS wait_ms FROM calls c LEFT JOIN departments d ON d.id = c.department_id WHERE ` + where +
-				` ORDER BY c.started_at DESC, c.id` + q.page())
-			return rows, n, err
-		},
-		totals: func(q *query) (Row, error) {
-			return q.readOne(`SELECT ` + q.max("c.ring_ms") + ` AS wait_ms FROM calls c WHERE ` + q.callWhere("") + " AND " + condAbandoned)
+				c.ring_ms AS wait_ms`, ` FROM calls c LEFT JOIN departments d ON d.id = c.department_id WHERE `+q.callWhere("")+" AND "+condAbandoned,
+				`c.started_at DESC, c.id`, "wait_ms=c.ring_ms")
 		},
 	})
 
@@ -356,7 +348,7 @@ func init() {
 			sumCol("made", TypeCount), sumCol("talk_ms", TypeDurationMS),
 		},
 		rows: func(q *query) ([]Row, int, error) {
-			rows, err := q.readRows(`WITH p AS (SELECT ` + q.bucket("c.started_at") + ` AS period, c.from_extension_id, c.to_extension_id,
+			rows, err := q.readRows(`WITH p AS (SELECT ` + q.localDay("c.started_at") + ` AS period, c.from_extension_id, c.to_extension_id,
 				c.answered_extension_id, c.talk_ms FROM calls c WHERE ` + q.callWhere("-") + `),
 			r AS (
 				SELECT period, from_extension_id AS ext, 1 AS made, 0 AS received, 0 AS answered, talk_ms AS talk FROM p WHERE from_extension_id <> ''
@@ -374,7 +366,11 @@ func init() {
 			if err != nil {
 				return nil, 0, err
 			}
-			rows = foldPeriods(activity, q, rows, []string{"extension_id"})
+			rows = foldBy(activity, rows, func(r Row) (string, Row) {
+				label := periodLabel(str(r, "period"), q.p.GroupBy)
+				return label + "\x00" + str(r, "extension_id"), Row{"period": label, "extension_id": r["extension_id"],
+					"extension": r["extension"], "name": r["name"]}
+			})
 			return rows, len(rows), nil
 		},
 		sort: func(a, b Row) bool {

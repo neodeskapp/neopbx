@@ -539,6 +539,10 @@ func TestReportsMatchTheScriptedMorning(t *testing.T) {
 				"201": {"period": "2026-12-07", "received": 2, "answered": 1, "unanswered": 1, "made": 3, "talk_ms": 241000},
 				"204": {"received": 1, "answered": 1, "made": 1},
 			}})
+			// Over several days the calls stay on their day.
+			check(t, run(t, "user_activity", "from", "2026-12-05", "to", "2026-12-09"), expect{"extension", map[string]map[string]any{
+				"201": {"period": "2026-12-07", "received": 2, "made": 3},
+			}})
 		})
 
 		t.Run("trunks and numbers", func(t *testing.T) {

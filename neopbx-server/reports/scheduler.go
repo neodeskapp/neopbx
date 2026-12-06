@@ -1,0 +1,348 @@
+package reports
+
+import (
+	"context"
+	"errors"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/brandmail"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/i18n"
+	pbxmail "github.com/neodeskapp/neopbx/neopbx-server/console/mail"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/exportfile"
+	"github.com/neodeskapp/neopbx/neopbx-server/humanize"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+)
+
+// Scheduler sends the scheduled reports that are due.
+type Scheduler struct {
+	DB   *store.DB
+	Mail *pbxmail.Service
+	I18n *i18n.Bundle
+	// DefaultLanguage is the server's language for an account without one.
+	DefaultLanguage func() string
+	// Zone is the server's time zone.
+	Zone func() *time.Location
+	// PublicURL is the console's address for the link in the mail, "" for
+	// none.
+	PublicURL func(ctx context.Context) string
+	// Now is the clock; nil is time.Now.
+	Now func() time.Time
+}
+
+// The statuses of a run.
+const (
+	RunSent    = "sent"
+	RunFailed  = "failed"
+	RunSkipped = "skipped"
+)
+
+// CheckEvery is how often the scheduler looks for due reports.
+const CheckEvery = 30 * time.Second
+
+func (s *Scheduler) now() time.Time {
+	if s.Now != nil {
+		return s.Now()
+	}
+	return time.Now()
+}
+
+func (s *Scheduler) zone() *time.Location {
+	if s.Zone != nil {
+		if z := s.Zone(); z != nil {
+			return z
+		}
+	}
+	return time.UTC
+}
+
+// Run sends due reports until ctx ends.
+func (s *Scheduler) Run(ctx context.Context) {
+	t := time.NewTicker(CheckEvery)
+	defer t.Stop()
+	for {
+		if _, err := s.RunDue(ctx); err != nil && ctx.Err() == nil {
+			logging.Logf("reports", "WARN: scheduled reports: %v", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
+}
+
+// RunDue sends every enabled schedule whose time has come and sets its
+// next time. It returns how many it sent or tried.
+func (s *Scheduler) RunDue(ctx context.Context) (int, error) {
+	now := s.now()
+	rows, err := s.DB.Query(ctx, `SELECT id FROM report_schedules WHERE enabled = 1 AND next_run_at IS NOT NULL AND next_run_at <= ?
+		ORDER BY next_run_at, id LIMIT 100`, store.TimeValue(now))
+	if err != nil {
+		return 0, err
+	}
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		ids = append(ids, id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	for _, id := range ids {
+		sched, err := GetSchedule(ctx, s.DB, id)
+		if err != nil {
+			continue
+		}
+		// The next time is set first, so a report that fails is not
+		// tried again every half minute.
+		next := sched.NextRun(now, sched.Location(s.zone()))
+		if _, err := s.DB.Exec(ctx, `UPDATE report_schedules SET next_run_at = ?, last_run_at = ? WHERE id = ?`,
+			store.TimeValue(next), store.TimeValue(now), id); err != nil {
+			return 0, err
+		}
+		if _, err := s.Send(ctx, sched, "schedule"); err != nil {
+			logging.Logf("reports", "WARN: scheduled report %d: %v", id, err)
+		}
+	}
+	return len(ids), nil
+}
+
+// recipientAccount is what a mail to a recipient needs.
+type recipientAccount struct {
+	id                                int64
+	email, language, timeZone, name   string
+	formats, clock, status, firstName string
+}
+
+// Send runs a schedule now for each recipient and queues the mails, and
+// records the run. kind is "schedule" or "manual". The run's error is a
+// code: owner_gone, owner_no_permission, mail_not_configured,
+// no_recipients, report_failed.
+func (s *Scheduler) Send(ctx context.Context, sched Schedule, kind string) (ScheduleRun, error) {
+	now := s.now()
+	run := ScheduleRun{ScheduleID: sched.ID, Kind: kind, Status: RunSent}
+	first, last := sched.RunPeriod(now, sched.Location(s.zone()))
+	run.PeriodFrom.Time, run.PeriodTo.Time = first, last.AddDate(0, 0, 1)
+	def, ok := Get(sched.ReportID)
+	fail := func(status, code string) {
+		run.Status, run.Error = status, code
+	}
+	var scope access.Scope
+	owner, _ := strconv.ParseInt(sched.OwnerID, 10, 64)
+	switch {
+	case !ok:
+		fail(RunFailed, "report_not_found")
+	case owner == 0:
+		fail(RunSkipped, "owner_gone")
+	default:
+		g, err := access.Load(ctx, s.DB, owner)
+		if err != nil {
+			fail(RunSkipped, "owner_gone")
+			break
+		}
+		scope = g.Scope(def.ScopePermission())
+		if !g.Has("report.view") || !g.Has("report.schedule") || scope.None() {
+			fail(RunSkipped, "owner_no_permission")
+		}
+	}
+	var accounts []recipientAccount
+	if run.Status == RunSent {
+		var err error
+		if accounts, err = s.recipients(ctx, sched.ID); err != nil {
+			return run, err
+		}
+		if len(accounts) == 0 {
+			fail(RunSkipped, "no_recipients")
+		}
+	}
+	if run.Status == RunSent && s.Mail != nil {
+		if _, ready, err := s.Mail.Ready(ctx, nil); err != nil || !ready {
+			fail(RunFailed, "mail_not_configured")
+		}
+	} else if run.Status == RunSent {
+		fail(RunFailed, "mail_not_configured")
+	}
+	var mails []pbxmail.Mail
+	if run.Status == RunSent {
+		for _, a := range accounts {
+			m, rows, err := s.render(ctx, sched, def, scope, a, now)
+			if err != nil {
+				logging.Logf("reports", "WARN: scheduled report %d for account %d: %v", sched.ID, a.id, err)
+				fail(RunFailed, "report_failed")
+				break
+			}
+			run.RowCount = max(run.RowCount, rows)
+			mails = append(mails, m)
+		}
+	}
+	err := s.DB.InTx(ctx, func(tx *store.Tx) error {
+		for _, m := range mails {
+			if err := s.Mail.Enqueue(ctx, tx, m); err != nil {
+				if errors.Is(err, pbxmail.ErrAddress) {
+					continue
+				}
+				return err
+			}
+			run.RecipientCount++
+		}
+		if run.Status == RunSent && run.RecipientCount == 0 {
+			run.Status, run.Error = RunSkipped, "no_recipients"
+		}
+		finished := s.now()
+		id, err := tx.Insert(ctx, `INSERT INTO report_runs (schedule_id, kind, status, period_from, period_to, row_count, recipient_count, error,
+			started_at, finished_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, sched.ID, kind, run.Status, store.TimeValue(run.PeriodFrom.Time),
+			store.TimeValue(run.PeriodTo.Time), run.RowCount, run.RecipientCount, run.Error, store.TimeValue(now), store.TimeValue(finished))
+		if err != nil {
+			return err
+		}
+		run.ID = id
+		run.StartedAt = httpx.Time{Time: now}
+		done := httpx.Time{Time: finished}
+		run.FinishedAt = &done
+		return auditlog.Write(ctx, tx, auditlog.Actor{Via: auditlog.ViaSystem}, auditlog.Entry{Action: "report_schedule.sent",
+			TargetType: "report_schedule", TargetID: strconv.FormatInt(sched.ID, 10), DepartmentID: sched.DepartmentID,
+			Details: map[string]any{"kind": kind, "status": run.Status, "error": run.Error, "recipients": run.RecipientCount, "rows": run.RowCount,
+				"report_id": sched.ReportID}})
+	})
+	if err != nil {
+		return run, err
+	}
+	if len(mails) > 0 && s.Mail != nil {
+		s.Mail.Wake()
+	}
+	return run, nil
+}
+
+// recipients reads the active accounts with an address a schedule goes to.
+func (s *Scheduler) recipients(ctx context.Context, id int64) ([]recipientAccount, error) {
+	rows, err := s.DB.Query(ctx, `SELECT a.id, a.email, a.language, a.time_zone, a.first_name, a.last_name, a.username, a.formats, a.clock, a.status
+		FROM report_schedule_recipients r JOIN accounts a ON a.id = r.account_id WHERE r.schedule_id = ? ORDER BY a.id`, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []recipientAccount
+	for rows.Next() {
+		var a recipientAccount
+		var last, username string
+		if err := rows.Scan(&a.id, &a.email, &a.language, &a.timeZone, &a.firstName, &last, &username, &a.formats, &a.clock, &a.status); err != nil {
+			return nil, err
+		}
+		a.name = displayName(a.firstName, last, username)
+		if a.status != access.StatusActive || strings.TrimSpace(a.email) == "" {
+			continue
+		}
+		out = append(out, a)
+	}
+	return out, rows.Err()
+}
+
+// render runs the report for one recipient, in their time zone and
+// language, and writes the mail with the file.
+func (s *Scheduler) render(ctx context.Context, sched Schedule, def *Definition, scope access.Scope, a recipientAccount, now time.Time) (pbxmail.Mail, int, error) {
+	lang := a.language
+	if lang == "" || s.I18n == nil || !s.I18n.Has(lang) {
+		lang = i18n.Fallback
+		if s.DefaultLanguage != nil {
+			if d := s.DefaultLanguage(); d != "" && s.I18n != nil && s.I18n.Has(d) {
+				lang = d
+			}
+		}
+	}
+	loc := s.zone()
+	if a.timeZone != "" {
+		if l, err := LoadLocation(a.timeZone); err == nil {
+			loc = l
+		}
+	}
+	first, last := sched.RunPeriod(now, loc)
+	vals := map[string]string{}
+	for k, v := range sched.Params {
+		vals[k] = v
+	}
+	vals[string(ParamFrom)], vals[string(ParamTo)] = first.Format("2006-01-02"), last.Format("2006-01-02")
+	vals[string(ParamTimeZone)] = loc.String()
+	p, err := Parse(def, func(k string) string { return vals[k] }, now, loc)
+	if err != nil {
+		return pbxmail.Mail{}, 0, err
+	}
+	res, err := Run(ctx, s.DB, def, p, scope, ExportMax, 0, now)
+	if err != nil {
+		return pbxmail.Mail{}, 0, err
+	}
+	t := func(key string, vars i18n.Vars) string {
+		if s.I18n == nil {
+			return key
+		}
+		return s.I18n.T(lang, key, vars)
+	}
+	x := Texts{T: t, H: humanize.ForAccount(humanize.Account{Language: lang, Zone: loc, Formats: a.formats, Clock: a.clock}), Lang: lang, RTL: isRTL(lang)}
+	name := sched.Name
+	period := x.Period(p)
+	var file pbxmail.Attachment
+	stem := exportfile.PeriodName("report-"+def.ID, sched.Format, first, last, loc)
+	switch sched.Format {
+	case FormatPDF:
+		body, err := x.PDF(res, x.Filters(def, p, nil), now)
+		if err != nil {
+			return pbxmail.Mail{}, 0, err
+		}
+		file = pbxmail.Attachment{Name: stem, ContentType: "application/pdf", Data: body}
+	default:
+		body, err := x.CSV(res)
+		if err != nil {
+			return pbxmail.Mail{}, 0, err
+		}
+		file = pbxmail.Attachment{Name: stem, ContentType: "text/csv", Data: body}
+	}
+	subject := t("server.reports.mail.subject", i18n.Vars{"name": name, "period": period})
+	c := brandmail.Content{Lang: lang, RTL: x.RTL,
+		Heading:  subject,
+		Greeting: t("server.mail.greeting", i18n.Vars{"name": a.name}),
+		Paragraphs: []string{t("server.reports.mail.lead", i18n.Vars{"report": x.Name(def), "period": period,
+			"file": strings.ToUpper(sched.Format)})},
+		Facts: []brandmail.Fact{
+			{Label: t("server.reports.mail.fact_report", nil), Value: x.Name(def)},
+			{Label: t("server.reports.mail.fact_period", nil), Value: period},
+			{Label: t("server.reports.mail.fact_rows", nil), Value: x.H.Int(int64(res.Total))},
+			{Label: t("server.reports.mail.fact_owner", nil), Value: sched.OwnerName},
+		},
+		Footer: []string{t("server.reports.mail.why", nil), t("server.mail.footer_auto", nil)},
+	}
+	if res.Total > len(res.Rows) {
+		c.Note = []string{t("server.reports.mail.cut", i18n.Vars{"count": x.H.Int(int64(len(res.Rows)))})}
+	}
+	if s.PublicURL != nil {
+		if u := strings.TrimRight(s.PublicURL(ctx), "/"); u != "" {
+			c.Button, c.URL, c.LinkHint = t("server.reports.mail.open", nil), u+"/reports?schedule="+strconv.FormatInt(sched.ID, 10), t("server.mail.link_hint", nil)
+		}
+	}
+	c.Preheader = c.Paragraphs[0]
+	text, html, err := brandmail.Render(c)
+	if err != nil {
+		return pbxmail.Mail{}, 0, err
+	}
+	return pbxmail.Mail{Kind: "scheduled_report", AccountID: a.id, To: strings.TrimSpace(a.email), Lang: lang, Subject: subject,
+		Text: text, HTML: html, Attachments: []pbxmail.Attachment{file}}, len(res.Rows), nil
+}
+
+// isRTL reports a language read right to left.
+func isRTL(code string) bool {
+	for _, l := range i18n.Languages {
+		if l.Code == code {
+			return l.RTL
+		}
+	}
+	return false
+}

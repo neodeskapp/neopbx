@@ -90,4 +90,4 @@ CREATE INDEX event_log_level ON event_log (level, at);
 
 -- The reports read the journal by period and by the queue a stretch of a
 -- call belongs to.
-CREATE INDEX call_segments_target ON call_segments (target_kind, target_id);
+CREATE INDEX call_segments_target ON call_segments (target_kind, started_at);

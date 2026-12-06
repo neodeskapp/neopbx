@@ -150,14 +150,9 @@ func init() {
 			}
 			from := ` FROM (` + inner + `) x LEFT JOIN extensions e ON ` + q.text("e.id") + ` = x.ext
 				LEFT JOIN queues qu ON ` + q.text("qu.id") + ` = x.queue_ref WHERE ` + strings.Join(where, " AND ")
-			n, err := q.readCount(`SELECT COUNT(*)` + from)
-			if err != nil {
-				return nil, 0, err
-			}
-			rows, err := q.readRows(`SELECT x.at AS at, x.action AS action, COALESCE(e.number, '') AS extension, COALESCE(e.name, '') AS name,
-				COALESCE(qu.number, '') AS queue, COALESCE(qu.name, '') AS queue_name, x.reason AS reason, x.actor_name AS actor` + from +
-				` ORDER BY x.at DESC, x.entry_id DESC` + q.page())
-			return rows, n, err
+			return q.listPage("", `x.at AS at, x.action AS action, COALESCE(e.number, '') AS extension, COALESCE(e.name, '') AS name,
+				COALESCE(qu.number, '') AS queue, COALESCE(qu.name, '') AS queue_name, x.reason AS reason, x.actor_name AS actor`, from,
+				`x.at DESC, x.entry_id DESC`)
 		},
 	})
 }

@@ -1,11 +1,15 @@
 package reports
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
 	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 )
 
@@ -94,16 +98,42 @@ func TestParseChecksTheParameters(t *testing.T) {
 	}
 }
 
-func TestTheOffsetFollowsSummerTime(t *testing.T) {
-	berlin, _ := time.LoadLocation("Europe/Berlin")
-	q := &query{p: Params{FromDay: time.Date(2026, 3, 28, 0, 0, 0, 0, berlin), ToDay: time.Date(2026, 3, 30, 0, 0, 0, 0, berlin), Location: berlin}}
-	got := q.utcOffset("c.started_at")
-	if !strings.Contains(got, "WHEN c.started_at < '2026-03-29T01:00:00.000Z' THEN 3600") || !strings.HasSuffix(got, "ELSE 7200 END)") {
-		t.Errorf("offset over the change to summer time: %s", got)
+// TestHoursFollowTheReadersTimeZone: calls an hour apart in UTC around
+// the change to summer time land two hours apart in Berlin, and calls in
+// one UTC hour land in two hours in a zone half an hour off.
+func TestHoursFollowTheReadersTimeZone(t *testing.T) {
+	db := storetest.Migrated(t)
+	ctx := context.Background()
+	for i, at := range []string{"2026-03-29T00:30:00.000Z", "2026-03-29T01:30:00.000Z", "2026-03-29T09:20:00.000Z", "2026-03-29T09:40:00.000Z"} {
+		if _, err := db.Exec(ctx, `INSERT INTO calls (id, department_id, direction, started_at, ended_at, outcome) VALUES (?, 1, 'internal', ?, ?, 'answered')`,
+			fmt.Sprintf("t%d", i), at, at); err != nil {
+			t.Fatal(err)
+		}
 	}
-	q.p.FromDay, q.p.ToDay = time.Date(2026, 12, 1, 0, 0, 0, 0, berlin), time.Date(2026, 12, 7, 0, 0, 0, 0, berlin)
-	if got := q.utcOffset("c.started_at"); got != "3600" {
-		t.Errorf("offset in December: %s", got)
+	def, _ := Get("calls_by_hour")
+	hours := func(zone string) map[int64]int64 {
+		vals := map[string]string{"from": "2026-03-29", "to": "2026-03-29", "time_zone": zone}
+		p, err := Parse(def, func(k string) string { return vals[k] }, time.Now(), time.UTC)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := Run(ctx, db, def, p, access.Scope{All: true}, 100, 0, time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := map[int64]int64{}
+		for _, r := range res.Rows {
+			if n := r["calls"].(int64); n > 0 {
+				out[r["hour"].(int64)] = n
+			}
+		}
+		return out
+	}
+	if got := hours("Europe/Berlin"); fmt.Sprint(got) != "map[1:1 3:1 11:2]" {
+		t.Errorf("Berlin: %v, want one call at 1, one at 3 (summer time began at 2), two at 11", got)
+	}
+	if got := hours("Asia/Kolkata"); fmt.Sprint(got) != "map[6:1 7:1 14:1 15:1]" {
+		t.Errorf("Kolkata: %v, want 09:20 UTC at 14 and 09:40 UTC at 15", got)
 	}
 }
 

@@ -15,8 +15,8 @@ import (
 // call's talk time, the caller and the agent who answered) and cb (the
 // callback calls the queues placed in the period).
 func (q *query) queueVisits() string {
-	where := q.period("c.started_at") + ` AND c.ended_at IS NOT NULL AND s.target_kind = 'queue' AND s.kind IN ('queue', 'queue_offer')`
-	cbWhere := q.period("c.started_at") + ` AND c.ended_at IS NOT NULL`
+	where := q.segmentPeriod("s.started_at") + ` AND s.target_kind = 'queue' AND s.kind IN ('queue', 'queue_offer') AND s.ended_at IS NOT NULL`
+	cbWhere := q.period("s.started_at") + ` AND s.target_kind = 'queue' AND s.kind = 'queue_callback' AND ` + notCalls
 	if q.p.Queue != 0 {
 		where += " AND s.target_id = " + idText(q.p.Queue)
 		cbWhere += " AND s.target_id = " + idText(q.p.Queue)
@@ -29,16 +29,17 @@ func (q *query) queueVisits() string {
 		MAX(CASE WHEN s.result = 'full' THEN 1 ELSE 0 END) AS turned_away,
 		MAX(CASE WHEN s.result = 'no_agents' THEN 1 ELSE 0 END) AS no_agents,
 		MAX(CASE WHEN s.result = 'callback' THEN 1 ELSE 0 END) AS callback
-		FROM calls c JOIN call_segments s ON s.call_id = c.id WHERE ` + where + ` GROUP BY s.call_id, s.target_id),
+		FROM call_segments s WHERE ` + where + ` GROUP BY s.call_id, s.target_id),
 	va AS (SELECT v.call_id, v.queue_id, v.entered_at, v.left_at, v.wait_ms, v.answered_pos, v.abandoned, v.timed_out, v.turned_away,
 		v.no_agents, v.callback, CASE WHEN v.answered_pos >= 0 THEN 1 ELSE 0 END AS answered,
 		CASE WHEN v.answered_pos >= 0 THEN c.talk_ms ELSE 0 END AS talk_ms, c.from_number AS from_number, c.from_name AS from_name,
 		CASE WHEN v.answered_pos >= 0 THEN COALESCE(NULLIF(t.extension_id, ''), c.answered_extension_id) ELSE '' END AS agent
-		FROM v JOIN calls c ON c.id = v.call_id
-		LEFT JOIN call_segments t ON t.call_id = v.call_id AND t.position = v.answered_pos + 1),
+		FROM v JOIN calls c ON c.id = v.call_id AND ` + notCalls + `
+		LEFT JOIN call_segments t ON t.call_id = v.call_id AND t.position = v.answered_pos + 1
+		WHERE v.entered_at < ` + q.to() + `),
 	cb AS (SELECT s.target_id AS queue_id, c.id AS call_id, c.started_at AS placed_at, s.extension_id AS agent, c.to_number AS number,
 		CASE WHEN c.from_device_id <> '' THEN 1 ELSE 0 END AS taken, CASE WHEN c.answered_at IS NOT NULL THEN 1 ELSE 0 END AS reached
-		FROM calls c JOIN call_segments s ON s.call_id = c.id AND s.kind = 'queue_callback' AND s.target_kind = 'queue'
+		FROM call_segments s JOIN calls c ON c.id = s.call_id
 		WHERE ` + cbWhere + `)`
 }
 
@@ -280,19 +281,10 @@ func init() {
 		rows: func(q *query) ([]Row, int, error) {
 			from := ` FROM va JOIN queues qu ON ` + q.text("qu.id") + ` = va.queue_id LEFT JOIN extensions e ON ` + q.text("e.id") + ` = va.agent
 				WHERE ` + q.queueWhere("qu") + ` AND va.wait_ms >= ` + q.sla("qu") + ` * 1000`
-			n, err := q.readCount(q.queueVisits() + ` SELECT COUNT(*)` + from)
-			if err != nil {
-				return nil, 0, err
-			}
-			rows, err := q.readRows(q.queueVisits() + ` SELECT va.call_id AS call_id, va.entered_at AS entered_at, qu.number AS queue,
+			return q.listPage(q.queueVisits(), `va.call_id AS call_id, va.entered_at AS entered_at, qu.number AS queue,
 				qu.name AS name, va.from_number AS from_number, va.from_name AS from_name, va.wait_ms AS wait_ms,
-				` + q.sla("qu") + ` AS sla_seconds, ` + visitOutcome + ` AS outcome, COALESCE(e.number, '') AS agent` + from +
-				` ORDER BY va.entered_at DESC, va.call_id` + q.page())
-			return rows, n, err
-		},
-		totals: func(q *query) (Row, error) {
-			return q.readOne(q.queueVisits() + ` SELECT ` + q.max("va.wait_ms") + ` AS wait_ms FROM va JOIN queues qu ON ` +
-				q.text("qu.id") + ` = va.queue_id WHERE ` + q.queueWhere("qu") + ` AND va.wait_ms >= ` + q.sla("qu") + ` * 1000`)
+				`+q.sla("qu")+` AS sla_seconds, `+visitOutcome+` AS outcome, COALESCE(e.number, '') AS agent`, from,
+				`va.entered_at DESC, va.call_id`, "wait_ms=va.wait_ms")
 		},
 	})
 
@@ -307,20 +299,11 @@ func init() {
 		rows: func(q *query) ([]Row, int, error) {
 			from := ` FROM va JOIN queues qu ON ` + q.text("qu.id") + ` = va.queue_id WHERE ` + q.queueWhere("qu") +
 				` AND va.answered = 0 AND va.abandoned = 1`
-			n, err := q.readCount(q.queueVisits() + ` SELECT COUNT(*)` + from)
-			if err != nil {
-				return nil, 0, err
-			}
-			rows, err := q.readRows(q.queueVisits() + ` SELECT va.call_id AS call_id, va.entered_at AS entered_at, qu.number AS queue,
+			return q.listPage(q.queueVisits(), `va.call_id AS call_id, va.entered_at AS entered_at, qu.number AS queue,
 				qu.name AS name, va.from_number AS from_number, va.from_name AS from_name, va.wait_ms AS wait_ms,
 				(SELECT COUNT(DISTINCT l.extension_id) FROM call_legs l WHERE l.call_id = va.call_id AND l.role = 'callee'
-					AND l.extension_id <> '' AND l.started_at >= va.entered_at AND l.started_at <= va.left_at) AS agents_polled` + from +
-				` ORDER BY va.entered_at DESC, va.call_id` + q.page())
-			return rows, n, err
-		},
-		totals: func(q *query) (Row, error) {
-			return q.readOne(q.queueVisits() + ` SELECT ` + q.max("va.wait_ms") + ` AS wait_ms FROM va JOIN queues qu ON ` +
-				q.text("qu.id") + ` = va.queue_id WHERE ` + q.queueWhere("qu") + ` AND va.answered = 0 AND va.abandoned = 1`)
+					AND l.extension_id <> '' AND l.started_at >= va.entered_at AND l.started_at <= va.left_at) AS agents_polled`, from,
+				`va.entered_at DESC, va.call_id`, "wait_ms=va.wait_ms")
 		},
 	})
 
@@ -352,14 +335,9 @@ func init() {
 			if q.p.Extension != 0 {
 				from += " AND cb.agent = " + idText(q.p.Extension)
 			}
-			n, err := q.readCount(q.queueVisits() + ` SELECT COUNT(*)` + from)
-			if err != nil {
-				return nil, 0, err
-			}
-			rows, err := q.readRows(q.queueVisits() + ` SELECT cb.call_id AS call_id, cb.placed_at AS placed_at, qu.number AS queue,
-				qu.name AS name, COALESCE(e.number, '') AS agent, COALESCE(e.name, '') AS agent_name, cb.number AS number` + from +
-				` ORDER BY cb.placed_at DESC, cb.call_id` + q.page())
-			return rows, n, err
+			return q.listPage(q.queueVisits(), `cb.call_id AS call_id, cb.placed_at AS placed_at, qu.number AS queue,
+				qu.name AS name, COALESCE(e.number, '') AS agent, COALESCE(e.name, '') AS agent_name, cb.number AS number`, from,
+				`cb.placed_at DESC, cb.call_id`)
 		},
 	})
 }

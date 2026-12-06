@@ -1,0 +1,142 @@
+package eventlog
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
+)
+
+func codes(t *testing.T, db *store.DB, f Filter) []string {
+	t.Helper()
+	list, _, err := List(context.Background(), db, f, 100, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := make([]string, len(list))
+	for i, e := range list {
+		out[len(list)-1-i] = e.Code
+	}
+	return out
+}
+
+func eq(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func TestTheWatcherWritesLinkAndTrunkChangesOnce(t *testing.T) {
+	db := storetest.Migrated(t)
+	ctx := context.Background()
+	at := time.Date(2026, 12, 7, 9, 0, 0, 0, time.UTC)
+	w := &Watcher{DB: db, Now: func() time.Time { at = at.Add(time.Second); return at }}
+	link := func(up bool) events.Event {
+		return events.Event{Type: live.BusType, Payload: &live.Message{Type: live.TypeLink, Link: &live.LinkState{Connected: up}}}
+	}
+	trunk := func(state string) events.Event {
+		return events.Event{Type: live.BusType, Payload: &live.Message{Type: live.TypeTrunk, Trunk: &live.Trunk{ID: "1", Name: "Main line", State: state}}}
+	}
+	for _, ev := range []events.Event{
+		link(true), link(true), // the same state twice is one event
+		trunk(live.TrunkUnknown), trunk(live.TrunkUp), // the first up is no change
+		trunk(live.TrunkUp), trunk(live.TrunkDown), trunk(live.TrunkDown), trunk(live.TrunkUp),
+		link(false),
+		{Type: BackupFailed, Data: map[string]string{"trigger": "schedule", "backup_id": "b1", "error": "backup_upload_failed"}},
+	} {
+		w.Observe(ctx, ev)
+	}
+	want := []string{CodeAsteriskConnected, CodeTrunkDown, CodeTrunkUp, CodeAsteriskLost, CodeBackupFailed}
+	if got := codes(t, db, Filter{}); !eq(got, want) {
+		t.Errorf("events %v, want %v", got, want)
+	}
+	if got := codes(t, db, Filter{Level: LevelError}); !eq(got, []string{CodeAsteriskLost, CodeBackupFailed}) {
+		t.Errorf("errors %v", got)
+	}
+	if got := codes(t, db, Filter{Source: SourceTrunk}); !eq(got, []string{CodeTrunkDown, CodeTrunkUp}) {
+		t.Errorf("trunk events %v", got)
+	}
+	if got := codes(t, db, Filter{Search: "MAIN LINE"}); !eq(got, []string{CodeTrunkDown, CodeTrunkUp}) {
+		t.Errorf("search by a detail %v", got)
+	}
+	if _, total, _ := List(ctx, db, Filter{}, 2, 0); total != 5 {
+		t.Errorf("total %d, want 5", total)
+	}
+	list, _, _ := List(ctx, db, Filter{Source: SourceBackup}, 10, 0)
+	if len(list) != 1 || list[0].Details["error"] != "backup_upload_failed" || list[0].Level != LevelError {
+		t.Errorf("backup event %+v", list)
+	}
+	n, err := Purge(ctx, db)
+	if err != nil || n != 5 {
+		t.Errorf("purged %d: %v", n, err)
+	}
+	if got := codes(t, db, Filter{}); len(got) != 0 {
+		t.Errorf("after the purge: %v", got)
+	}
+}
+
+func TestTheWatcherWritesTheStartAndTheStop(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		if _, err := db.Migrate(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		bus := events.NewBus()
+		w := &Watcher{DB: db, Bus: bus, Version: "0.0.66"}
+		done := make(chan struct{})
+		go func() { w.Run(ctx); close(done) }()
+		deadline := time.Now().Add(30 * time.Second)
+		for len(codes(t, db, Filter{})) == 0 {
+			if time.Now().After(deadline) {
+				t.Fatal("no start written")
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		cancel()
+		<-done
+		got := codes(t, db, Filter{})
+		if !eq(got, []string{CodeServerStarted, CodeServerStopped}) {
+			t.Errorf("events %v", got)
+		}
+		list, _, _ := List(context.Background(), db, Filter{Search: "0.0.66"}, 10, 0)
+		if len(list) != 1 || list[0].Details["version"] != "0.0.66" {
+			t.Errorf("the start names the version: %+v", list)
+		}
+	})
+}
+
+func TestRetentionSettings(t *testing.T) {
+	db := storetest.Migrated(t)
+	ctx := context.Background()
+	s, err := ReadSettings(ctx, db)
+	if err != nil || s.EventDays != DefaultRetentionDays || s.AgentStateDays != DefaultAgentStateDays {
+		t.Fatalf("defaults %+v %v", s, err)
+	}
+	if _, err := db.Exec(ctx, `INSERT INTO server_config (key, value, updated_at) VALUES (?, '30', '2026-12-07T09:00:00.000Z')`, KeyRetentionDays); err != nil {
+		t.Fatal(err)
+	}
+	s, _ = ReadSettings(ctx, db)
+	if s.EventDays != 30 {
+		t.Errorf("saved retention %d", s.EventDays)
+	}
+	for _, r := range Rules(db) {
+		if r.Table == "event_log" {
+			if got := r.Keep(ctx); got != 30*24*time.Hour {
+				t.Errorf("the rule keeps %s", got)
+			}
+		}
+	}
+	if f, ok := (Settings{EventDays: 0, AgentStateDays: 1, ReportRunDays: 1}).Valid(); ok || f != "event_retention_days" {
+		t.Errorf("0 days passed: %s %v", f, ok)
+	}
+}

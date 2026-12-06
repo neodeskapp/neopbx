@@ -2,7 +2,6 @@ package reports
 
 import (
 	"fmt"
-	"strings"
 	"time"
 )
 
@@ -32,21 +31,6 @@ func periodLabel(bucket, groupBy string) string {
 		}
 	}
 	return bucket
-}
-
-// foldPeriods turns the database's buckets into the labels of group_by
-// and folds rows with the same label (and the same values in keys).
-func foldPeriods(def *Definition, q *query, rows []Row, keys []string) []Row {
-	return foldBy(def, rows, func(r Row) (string, Row) {
-		label := periodLabel(str(r, "period"), q.p.GroupBy)
-		k := []string{label}
-		set := Row{"period": label}
-		for _, key := range keys {
-			k = append(k, str(r, key))
-			set[key] = r[key]
-		}
-		return strings.Join(k, "\x00"), set
-	})
 }
 
 // periodLabels lists every label of the period in order.

@@ -9,16 +9,17 @@ import (
 // with when the group began to ring, whether a member answered and when,
 // and whether the caller hung up while it rang.
 func (q *query) ringGroupVisits() string {
-	where := q.period("c.started_at") + ` AND c.ended_at IS NOT NULL AND s.target_kind = 'ring_group' AND s.kind = 'ring_group_member'`
+	where := q.segmentPeriod("s.started_at") + ` AND s.target_kind = 'ring_group' AND s.kind = 'ring_group_member' AND s.ended_at IS NOT NULL`
 	if q.p.RingGroup != 0 {
 		where += " AND s.target_id = " + idText(q.p.RingGroup)
 	}
-	return `WITH g AS (SELECT s.call_id AS call_id, s.target_id AS group_id, MIN(s.started_at) AS rang_at, MAX(s.ended_at) AS left_at,
+	return `WITH g0 AS (SELECT s.call_id AS call_id, s.target_id AS group_id, MIN(s.started_at) AS rang_at, MAX(s.ended_at) AS left_at,
 		MAX(CASE WHEN s.result = 'answered' THEN 1 ELSE 0 END) AS answered,
 		MAX(CASE WHEN s.result = 'cancelled' THEN 1 ELSE 0 END) AS cancelled,
-		MAX(CASE WHEN s.result = 'answered' THEN s.ended_at END) AS answered_at,
-		MAX(c.talk_ms) AS call_talk_ms
-		FROM calls c JOIN call_segments s ON s.call_id = c.id WHERE ` + where + ` GROUP BY s.call_id, s.target_id)`
+		MAX(CASE WHEN s.result = 'answered' THEN s.ended_at END) AS answered_at
+		FROM call_segments s WHERE ` + where + ` GROUP BY s.call_id, s.target_id),
+	g AS (SELECT g0.*, c.talk_ms AS call_talk_ms FROM g0 JOIN calls c ON c.id = g0.call_id AND ` + notCalls + `
+		WHERE g0.rang_at < ` + q.to() + `)`
 }
 
 // ringGroupWhere scopes by the department of the ring group in alias rg.
@@ -79,7 +80,7 @@ func init() {
 			derivedCol("answered_percent", TypePercent, derivePercent("answered", "rung")),
 		},
 		rows: func(q *query) ([]Row, int, error) {
-			where := q.period("c.started_at") + ` AND c.ended_at IS NOT NULL AND s.target_kind = 'ring_group' AND s.kind = 'ring_group_member'`
+			where := q.period("s.started_at") + ` AND s.target_kind = 'ring_group' AND s.kind = 'ring_group_member' AND s.ended_at IS NOT NULL`
 			if q.p.RingGroup != 0 {
 				where += " AND s.target_id = " + idText(q.p.RingGroup)
 			}
@@ -93,7 +94,7 @@ func init() {
 					` + q.count("s.result NOT IN ('in_call', 'status')") + ` AS rung,
 					` + q.count("s.result = 'answered'") + ` AS answered,
 					` + q.count("s.result IN ('in_call', 'status')") + ` AS skipped
-					FROM calls c JOIN call_segments s ON s.call_id = c.id WHERE ` + where + ` GROUP BY s.target_id, s.extension_id) a
+					FROM call_segments s WHERE ` + where + ` GROUP BY s.target_id, s.extension_id) a
 				JOIN ring_groups rg ON ` + q.text("rg.id") + ` = a.group_id LEFT JOIN extensions e ON ` + q.text("e.id") + ` = a.extension_id
 				WHERE ` + q.ringGroupWhere("rg"))
 			return rows, len(rows), err
@@ -117,7 +118,7 @@ func init() {
 			derivedCol("duration_ms_avg", TypeDurationMS, deriveAvg("duration_ms_sum", "calls")),
 		},
 		rows: func(q *query) ([]Row, int, error) {
-			where := q.period("c.started_at") + ` AND c.ended_at IS NOT NULL AND s.target_kind = 'ivr_menu' AND s.kind = 'ivr'`
+			where := q.period("s.started_at") + ` AND s.target_kind = 'ivr_menu' AND s.kind = 'ivr' AND s.ended_at IS NOT NULL`
 			if q.p.IVRMenu != 0 {
 				where += " AND s.target_id = " + idText(q.p.IVRMenu)
 			}
@@ -128,7 +129,7 @@ func init() {
 			rows, err := q.readRows(`SELECT a.menu_id AS ivr_menu_id, m.number AS ivr_menu, m.name AS name, a.result AS result, a.keys AS keys,
 					a.calls AS calls, a.duration_ms_sum AS duration_ms_sum
 				FROM (SELECT s.target_id AS menu_id, s.result AS result, s.detail AS keys, COUNT(*) AS calls, ` + q.sum("s.duration_ms") + ` AS duration_ms_sum
-					FROM calls c JOIN call_segments s ON s.call_id = c.id WHERE ` + where + ` GROUP BY s.target_id, s.result, s.detail) a
+					FROM call_segments s WHERE ` + where + ` GROUP BY s.target_id, s.result, s.detail) a
 				JOIN ivr_menus m ON ` + q.text("m.id") + ` = a.menu_id WHERE ` + strings.Join(w, " AND "))
 			return rows, len(rows), err
 		},

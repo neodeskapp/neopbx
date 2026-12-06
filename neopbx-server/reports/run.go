@@ -41,7 +41,9 @@ func Run(ctx context.Context, db *store.DB, def *Definition, p Params, scope acc
 			derive(def, r)
 		}
 		res.Rows, res.Total = visible(def, rows), total
-		if def.totals != nil {
+		if t := listTotals(def, rows); t != nil {
+			res.Totals = t
+		} else if def.totals != nil {
 			t, err := def.totals(q)
 			if err != nil {
 				return nil, err
@@ -84,6 +86,30 @@ func Run(ctx context.Context, db *store.DB, def *Definition, p Params, scope acc
 	}
 	res.Rows = visible(def, rows[offset:end])
 	return res, nil
+}
+
+// listTotals reads the totals listPage put on the rows of a list: the
+// largest value of each AggMax column. nil when it put none.
+func listTotals(def *Definition, rows []Row) Row {
+	if len(rows) == 0 {
+		return nil
+	}
+	out := Row{}
+	found := false
+	for _, c := range def.Columns {
+		if c.Hidden {
+			continue
+		}
+		out[c.Key] = nil
+		if v, ok := rows[0]["max__"+c.Key]; ok && c.Agg == AggMax {
+			out[c.Key] = asInt(normalize(v, c.Type))
+			found = true
+		}
+	}
+	if !found {
+		return nil
+	}
+	return out
 }
 
 func hasTotals(def *Definition) bool {

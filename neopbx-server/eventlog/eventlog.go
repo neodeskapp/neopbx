@@ -1,0 +1,261 @@
+// Package eventlog keeps the server's event log: what the server itself
+// did and saw, as opposed to what people changed (the audit log). Each
+// event has a time, a level (error, warning, info), a source, a stable
+// code and the values its sentence names. The sentences are in the
+// language files (server.eventlog.<code>), so the console shows each
+// event in the reader's language.
+//
+// The Watcher writes the events of the server's own parts: its starts and
+// stops, the link to Asterisk, trunk registrations, certificates and
+// failed backups. Other parts call Write (an address the attack
+// protection blocks, for example).
+package eventlog
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/housekeeping"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+// The levels of an event.
+const (
+	LevelError   = "error"
+	LevelWarning = "warning"
+	LevelInfo    = "info"
+)
+
+// Levels lists the levels from the most severe.
+var Levels = []string{LevelError, LevelWarning, LevelInfo}
+
+// The sources of an event.
+const (
+	SourceServer      = "server"
+	SourceAsterisk    = "asterisk"
+	SourceTrunk       = "trunk"
+	SourceCertificate = "certificate"
+	SourceBackup      = "backup"
+	SourceSecurity    = "security"
+	SourceReports     = "reports"
+)
+
+// Sources lists every source.
+var Sources = []string{SourceServer, SourceAsterisk, SourceTrunk, SourceCertificate, SourceBackup, SourceSecurity, SourceReports}
+
+// The codes of the events this package and the server's parts write.
+// Each has the sentence server.eventlog.<code with "_" for ".">.
+const (
+	CodeServerStarted        = "server.started"
+	CodeServerStopped        = "server.stopped"
+	CodeAsteriskConnected    = "asterisk.connected"
+	CodeAsteriskLost         = "asterisk.lost"
+	CodeTrunkUp              = "trunk.up"
+	CodeTrunkDown            = "trunk.down"
+	CodeCertificateRenewed   = "certificate.renewed"
+	CodeCertificateFailed    = "certificate.order_failed"
+	CodeCertificateWarning   = "certificate.warning"
+	CodeBackupFailed         = "backup.failed"
+	CodeAddressBlocked       = "security.address_blocked"
+	CodeScheduledReportFails = "reports.schedule_failed"
+)
+
+// Codes lists every code with its level and source.
+var Codes = map[string][2]string{
+	CodeServerStarted:        {LevelInfo, SourceServer},
+	CodeServerStopped:        {LevelInfo, SourceServer},
+	CodeAsteriskConnected:    {LevelInfo, SourceAsterisk},
+	CodeAsteriskLost:         {LevelError, SourceAsterisk},
+	CodeTrunkUp:              {LevelInfo, SourceTrunk},
+	CodeTrunkDown:            {LevelWarning, SourceTrunk},
+	CodeCertificateRenewed:   {LevelInfo, SourceCertificate},
+	CodeCertificateFailed:    {LevelError, SourceCertificate},
+	CodeCertificateWarning:   {LevelWarning, SourceCertificate},
+	CodeBackupFailed:         {LevelError, SourceBackup},
+	CodeAddressBlocked:       {LevelWarning, SourceSecurity},
+	CodeScheduledReportFails: {LevelWarning, SourceReports},
+}
+
+// Event is one entry of the event log.
+type Event struct {
+	ID      int64             `json:"id,string"`
+	At      httpx.Time        `json:"at"`
+	Level   string            `json:"level"`
+	Source  string            `json:"source"`
+	Code    string            `json:"code"`
+	Details map[string]string `json:"details"`
+	// Message is the event's sentence in the reader's language; the route
+	// fills it.
+	Message string `json:"message"`
+}
+
+// MessageKey is the language file key of a code's sentence.
+func MessageKey(code string) string { return "server.eventlog." + strings.ReplaceAll(code, ".", "_") }
+
+// Write adds an event of a known code at at, with its level and source
+// from Codes.
+func Write(ctx context.Context, q store.Querier, code string, details map[string]string, at time.Time) error {
+	ls, ok := Codes[code]
+	if !ok {
+		return errors.New("eventlog: unknown code " + code)
+	}
+	if details == nil {
+		details = map[string]string{}
+	}
+	raw, err := json.Marshal(details)
+	if err != nil {
+		return err
+	}
+	_, err = q.Exec(ctx, `INSERT INTO event_log (at, level, source, code, details) VALUES (?, ?, ?, ?, ?)`,
+		store.TimeValue(at), ls[0], ls[1], code, string(raw))
+	return err
+}
+
+// Filter narrows the event log.
+type Filter struct {
+	Level  string
+	Source string
+	// From and To bound the time: from inclusive, to exclusive; zero is
+	// open.
+	From, To time.Time
+	// Search matches part of a code or of a detail's value.
+	Search string
+}
+
+func (f Filter) where() (string, []any) {
+	w := []string{"1=1"}
+	var args []any
+	if f.Level != "" {
+		w = append(w, "level = ?")
+		args = append(args, f.Level)
+	}
+	if f.Source != "" {
+		w = append(w, "source = ?")
+		args = append(args, f.Source)
+	}
+	if !f.From.IsZero() {
+		w = append(w, "at >= ?")
+		args = append(args, store.TimeValue(f.From))
+	}
+	if !f.To.IsZero() {
+		w = append(w, "at < ?")
+		args = append(args, store.TimeValue(f.To))
+	}
+	if s := strings.ToLower(strings.TrimSpace(f.Search)); s != "" {
+		w = append(w, "(LOWER(code) LIKE ? OR LOWER(details) LIKE ?)")
+		like := "%" + strings.NewReplacer("%", "", "_", "").Replace(s) + "%"
+		args = append(args, like, like)
+	}
+	return strings.Join(w, " AND "), args
+}
+
+// List reads the events, newest first.
+func List(ctx context.Context, q store.Querier, f Filter, limit, offset int) ([]Event, int, error) {
+	where, args := f.where()
+	var total int
+	if err := q.QueryRow(ctx, `SELECT COUNT(*) FROM event_log WHERE `+where, args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	rows, err := q.Query(ctx, `SELECT id, at, level, source, code, details FROM event_log WHERE `+where+
+		` ORDER BY at DESC, id DESC LIMIT ? OFFSET ?`, append(args, limit, offset)...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	out := []Event{}
+	for rows.Next() {
+		var e Event
+		var raw string
+		if err := rows.Scan(&e.ID, &e.At, &e.Level, &e.Source, &e.Code, &raw); err != nil {
+			return nil, 0, err
+		}
+		e.Details = map[string]string{}
+		_ = json.Unmarshal([]byte(raw), &e.Details)
+		out = append(out, e)
+	}
+	return out, total, rows.Err()
+}
+
+// Purge deletes every event and answers how many there were.
+func Purge(ctx context.Context, q store.Querier) (int64, error) {
+	res, err := q.Exec(ctx, `DELETE FROM event_log`)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}
+
+// The settings of the logs, rows of server_config.
+const (
+	KeyRetentionDays      = "logs.event_retention_days"
+	KeyAgentStateDays     = "logs.agent_state_retention_days"
+	KeyReportRunDays      = "logs.report_run_retention_days"
+	DefaultRetentionDays  = 90
+	DefaultAgentStateDays = 365
+	DefaultReportRunDays  = 400
+	// MinRetentionDays and MaxRetentionDays bound every retention.
+	MinRetentionDays = 1
+	MaxRetentionDays = 3650
+)
+
+// Settings are the retention of the logs this part keeps, in days.
+type Settings struct {
+	EventDays      int `json:"event_retention_days"`
+	AgentStateDays int `json:"agent_state_retention_days"`
+	ReportRunDays  int `json:"report_run_retention_days"`
+}
+
+// ReadSettings reads the saved settings, the defaults for those not saved.
+func ReadSettings(ctx context.Context, q store.Querier) (Settings, error) {
+	s := Settings{EventDays: DefaultRetentionDays, AgentStateDays: DefaultAgentStateDays, ReportRunDays: DefaultReportRunDays}
+	for key, to := range map[string]*int{KeyRetentionDays: &s.EventDays, KeyAgentStateDays: &s.AgentStateDays, KeyReportRunDays: &s.ReportRunDays} {
+		var v string
+		err := q.QueryRow(ctx, `SELECT value FROM server_config WHERE key = ?`, key).Scan(&v)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return s, err
+		}
+		if n, err := strconv.Atoi(v); err == nil && n >= MinRetentionDays && n <= MaxRetentionDays {
+			*to = n
+		}
+	}
+	return s, nil
+}
+
+// Valid reports whether every retention is within the bounds.
+func (s Settings) Valid() (field string, ok bool) {
+	for name, v := range map[string]int{"event_retention_days": s.EventDays, "agent_state_retention_days": s.AgentStateDays,
+		"report_run_retention_days": s.ReportRunDays} {
+		if v < MinRetentionDays || v > MaxRetentionDays {
+			return name, false
+		}
+	}
+	return "", true
+}
+
+// Rules are the housekeeping rules of the event log, the agent states and
+// the report runs, each reading its setting at every run.
+func Rules(db *store.DB) []housekeeping.Rule {
+	days := func(pick func(Settings) int) func(ctx context.Context) time.Duration {
+		return func(ctx context.Context) time.Duration {
+			s, err := ReadSettings(ctx, db)
+			if err != nil {
+				return 0
+			}
+			return time.Duration(pick(s)) * 24 * time.Hour
+		}
+	}
+	return []housekeeping.Rule{
+		{Name: "event log", Table: "event_log", Column: "at", Keep: days(func(s Settings) int { return s.EventDays })},
+		{Name: "queue agent states", Table: "queue_agent_states", Column: "started_at", Keep: days(func(s Settings) int { return s.AgentStateDays })},
+		{Name: "report runs", Table: "report_runs", Column: "started_at", Keep: days(func(s Settings) int { return s.ReportRunDays })},
+	}
+}

@@ -60,14 +60,8 @@ func init() {
 				w = append(w, "(a.action = "+word(q.p.Action)+" OR SUBSTR(a.action, 1, "+itoa(len(q.p.Action)+1)+") = "+word(q.p.Action+".")+")")
 			}
 			from := ` FROM audit_log a LEFT JOIN departments d ON d.id = a.department_id WHERE ` + strings.Join(w, " AND ")
-			n, err := q.readCount(`SELECT COUNT(*)` + from)
-			if err != nil {
-				return nil, 0, err
-			}
-			rows, err := q.readRows(`SELECT a.at AS at, a.actor_name AS actor, a.action AS action, a.target_type AS target_type,
-				a.target_id AS target_id, COALESCE(d.name, '') AS department, a.via AS via, a.ip AS address` + from +
-				` ORDER BY a.at DESC, a.id DESC` + q.page())
-			return rows, n, err
+			return q.listPage("", `a.at AS at, a.actor_name AS actor, a.action AS action, a.target_type AS target_type,
+				a.target_id AS target_id, COALESCE(d.name, '') AS department, a.via AS via, a.ip AS address`, from, `a.at DESC, a.id DESC`)
 		},
 	})
 }
