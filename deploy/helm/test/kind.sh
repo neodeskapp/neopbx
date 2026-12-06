@@ -79,10 +79,11 @@ helm upgrade "$release" "$chart" -n "$namespace" "${helm_values[@]}" \
     --set-string "serverImage.repository=${server_next%:*},serverImage.tag=${server_next##*:}"
 k set image "pod/$pod" "server=$server_next"
 deadline=$((SECONDS + 120))
+server_id=$(jq -r '.status.initContainerStatuses[0].containerID' <<<"$before")
 until after=$(k get pod "$pod" -o json) &&
-    jq -e --arg image "$server_next" --arg server_id "$(jq -r '.status.initContainerStatuses[0].containerID' <<<"$before")" '
-        .status.initContainerStatuses[0] |
-        .image == $image and .containerID != $server_id and .ready
+    jq -e --arg image "$server_next" --arg server_id "$server_id" '
+        .spec.initContainers[0].image == $image and
+        (.status.initContainerStatuses[0] | .containerID != $server_id and .ready)
     ' <<<"$after" >/dev/null; do
     if (( SECONDS >= deadline )); then
         echo "Timed out waiting for the updated server container." >&2
@@ -91,6 +92,7 @@ until after=$(k get pod "$pod" -o json) &&
     sleep 2
 done
 wait_for_connection
+after=$(k get pod "$pod" -o json)
 jq -e --argjson before "$before" '
     .metadata.uid == $before.metadata.uid and
     .status.containerStatuses[0].containerID == $before.status.containerStatuses[0].containerID and
