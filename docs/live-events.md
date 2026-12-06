@@ -70,6 +70,10 @@ is about.
 | `trunk.state` | `trunk` | `trunk.view` in a department the trunk is assigned to, as `GET /api/trunks` lists it; a trunk without departments only for system roles |
 | `extension.presence` | `extension` | `presence.view` in the extension's department, and its owner |
 | `pbx.link` | `link` | everyone signed in |
+| `queue.changed` | `queue` | `queue.view` in the queue's department, and the queue's supervisors ([supervisor.md](supervisor.md#live-events)) |
+
+A call in which a supervisor listens to another call goes, instead of the call audience, to
+`call.listen` in the department of the call listened to and to the supervisor.
 
 A call's department is its caller's extension's, or the DID's for a call from outside.
 
