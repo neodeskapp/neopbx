@@ -154,14 +154,20 @@ export function setMediaOverride(
 	id: string,
 	profile: MediaProfile
 ): Promise<MediaOverride> {
-	return api(wrapped(MediaOverride), `/api/media/${target}s/${encodeURIComponent(id)}`, {
-		method: 'PUT',
-		body: profile
-	});
+	return api(
+		wrapped(MediaOverride),
+		`/api/media/${target === 'device' ? 'devices' : 'trunks'}/${encodeURIComponent(id)}`,
+		{
+			method: 'PUT',
+			body: profile
+		}
+	);
 }
 
 export async function removeMediaOverride(target: 'device' | 'trunk', id: string): Promise<void> {
-	await api(Ok, `/api/media/${target}s/${encodeURIComponent(id)}`, { method: 'DELETE' });
+	await api(Ok, `/api/media/${target === 'device' ? 'devices' : 'trunks'}/${encodeURIComponent(id)}`, {
+		method: 'DELETE'
+	});
 }
 
 export function getICEServers(): Promise<ICEServers> {

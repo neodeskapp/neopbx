@@ -56,7 +56,12 @@ func apiLiterals(code string) (out []struct {
 				}
 				inner := code[j+2 : min(k, len(code))]
 				var words []string
-				for _, m := range quotedWord.FindAllStringSubmatch(inner, -1) {
+				// the choices of a condition follow its "?"
+				choices := inner
+				if q := strings.Index(inner, "?"); q >= 0 {
+					choices = inner[q:]
+				}
+				for _, m := range quotedWord.FindAllStringSubmatch(choices, -1) {
 					if pathWord.MatchString(m[1]) {
 						words = append(words, m[1])
 					}
@@ -64,7 +69,7 @@ func apiLiterals(code string) (out []struct {
 				if len(words) < 2 {
 					words = []string{"{}"}
 				}
-				if strings.Contains(inner, "?") && strings.Contains(inner, "`") {
+				if strings.Contains(inner, "?") && (strings.Contains(inner, "`") || strings.Contains(inner, "'?")) {
 					// a query string built in place ends the path
 					words = []string{"\x00"}
 				}
