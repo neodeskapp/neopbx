@@ -126,6 +126,11 @@
         "id": "<id>",
         "name": "Lukas Meyer",
         "number": "203"
+       },
+       {
+        "id": "<id>",
+        "name": "Hot desk",
+        "number": "290"
        }
       ],
       "trunks": [
@@ -335,6 +340,11 @@
         "id": "<id>",
         "name": "Lukas Meyer",
         "number": "203"
+       },
+       {
+        "id": "<id>",
+        "name": "Hot desk",
+        "number": "290"
        },
        {
         "id": "<id>",
