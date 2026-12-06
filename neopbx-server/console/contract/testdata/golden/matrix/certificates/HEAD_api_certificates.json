@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/mail/HEAD_api_settings_mail.json
- "id": "HEAD /api/settings/mail",
+ "id": "HEAD /api/certificates",
  "request": {
   "method": "HEAD",
-  "path": "/api/settings/mail"
-========
- "id": "HEAD /api/settings/oidc/providers/{id}",
- "request": {
-  "method": "HEAD",
-  "path": "/api/settings/oidc/providers/999999999"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_oidc_providers__id.json
+  "path": "/api/certificates"
  },
  "answers": [
   {
@@ -33,6 +26,10 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.active",
+    "data.sources"
+   ],
    "body": {
     "kind": "empty"
    }
@@ -61,6 +58,10 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.active",
+    "data.sources"
+   ],
    "body": {
     "kind": "empty"
    }
@@ -70,9 +71,10 @@
     "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -84,9 +86,14 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.active",
+    "data.sources"
+   ],
    "body": {
     "kind": "empty"
    }

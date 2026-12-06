@@ -129,15 +129,19 @@
      "data": {
       "items": [
        {
+        "break_destination": null,
+        "closed_destination": null,
         "created_at": "<time>",
         "department_id": "<id>",
         "destination": {
          "id": "<id>",
-         "kind": "extension"
+         "kind": "ivr_menu"
         },
+        "holiday_destination": null,
         "id": "<id>",
-        "name": "Line of 202",
+        "name": "Main number",
         "number": "+493023125000",
+        "schedule_id": "",
         "trunk_id": "<id>",
         "updated_at": "<time>"
        }

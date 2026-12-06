@@ -98,11 +98,18 @@
         "kind": "extension",
         "name": "Tobias Lang",
         "number": "400"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "queue",
+        "name": "",
+        "number": "710"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 1
+      "total": 2
      },
      "success": true
     }
@@ -154,11 +161,25 @@
         "kind": "extension",
         "name": "Ada Kim",
         "number": "302"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "extension",
+        "name": "Support hotline desk",
+        "number": "310"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "ring_group",
+        "name": "",
+        "number": "600"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 3
+      "total": 5
      },
      "success": true
     }
@@ -172,6 +193,7 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -183,6 +205,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -223,6 +246,27 @@
         "department_id": "<id>",
         "id": "<id>",
         "kind": "extension",
+        "name": "Meeting room",
+        "number": "210"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "extension",
+        "name": "Door phone",
+        "number": "211"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "extension",
+        "name": "Warehouse",
+        "number": "212"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "extension",
         "name": "Mira Novak",
         "number": "300"
        },
@@ -244,6 +288,13 @@
         "department_id": "<id>",
         "id": "<id>",
         "kind": "extension",
+        "name": "Support hotline desk",
+        "number": "310"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "extension",
         "name": "Tobias Lang",
         "number": "400"
        },
@@ -253,11 +304,74 @@
         "kind": "extension",
         "name": "Nora Wagner",
         "number": "500"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "ring_group",
+        "name": "",
+        "number": "600"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "ring_group",
+        "name": "",
+        "number": "601"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "paging_group",
+        "name": "",
+        "number": "650"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "queue",
+        "name": "",
+        "number": "700"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "queue",
+        "name": "",
+        "number": "710"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "queue",
+        "name": "",
+        "number": "720"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "ivr_menu",
+        "name": "",
+        "number": "800"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "ivr_menu",
+        "name": "",
+        "number": "801"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "ivr_menu",
+        "name": "",
+        "number": "802"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 9
+      "total": 22
      },
      "success": true
     }

@@ -129,32 +129,44 @@
      "data": {
       "items": [
        {
+        "break_destination": null,
+        "closed_destination": null,
         "created_at": "<time>",
         "department_id": "<id>",
         "destination": null,
+        "holiday_destination": null,
         "id": "{r0}",
         "name": "Contract block",
         "number": "+493023125700",
+        "schedule_id": "",
         "trunk_id": "{trunk}",
         "updated_at": "<time>"
        },
        {
+        "break_destination": null,
+        "closed_destination": null,
         "created_at": "<time>",
         "department_id": "<id>",
         "destination": null,
+        "holiday_destination": null,
         "id": "{r1}",
         "name": "Contract block",
         "number": "+493023125701",
+        "schedule_id": "",
         "trunk_id": "{trunk}",
         "updated_at": "<time>"
        },
        {
+        "break_destination": null,
+        "closed_destination": null,
         "created_at": "<time>",
         "department_id": "<id>",
         "destination": null,
+        "holiday_destination": null,
         "id": "{r2}",
         "name": "Contract block",
         "number": "+493023125702",
+        "schedule_id": "",
         "trunk_id": "{trunk}",
         "updated_at": "<time>"
        }

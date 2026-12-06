@@ -98,11 +98,18 @@
         "kind": "extension",
         "name": "Tobias Lang",
         "number": "400"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "queue",
+        "name": "",
+        "number": "710"
        }
       ],
       "limit": 3,
       "offset": 0,
-      "total": 1
+      "total": 2
      },
      "success": true
     }
@@ -158,7 +165,7 @@
       ],
       "limit": 3,
       "offset": 0,
-      "total": 3
+      "total": 5
      },
      "success": true
     }
@@ -215,7 +222,7 @@
       ],
       "limit": 3,
       "offset": 0,
-      "total": 9
+      "total": 22
      },
      "success": true
     }
