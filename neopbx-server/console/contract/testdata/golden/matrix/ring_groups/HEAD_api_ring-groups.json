@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/devices",
+ "id": "HEAD /api/ring-groups",
  "request": {
   "method": "HEAD",
-  "path": "/api/devices"
+  "path": "/api/ring-groups"
  },
  "answers": [
   {
@@ -58,7 +58,8 @@
   },
   {
    "roles": [
-    "group_admin"
+    "group_admin",
+    "manager"
    ],
    "status": 200,
    "headers": {
@@ -83,7 +84,6 @@
   },
   {
    "roles": [
-    "manager",
     "system_admin",
     "owner"
    ],

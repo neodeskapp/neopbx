@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/phonebook/{id}",
+ "id": "HEAD /api/presence/{extension_id}",
  "request": {
   "method": "HEAD",
-  "path": "/api/phonebook/999999999"
+  "path": "/api/presence/999999999"
  },
  "answers": [
   {

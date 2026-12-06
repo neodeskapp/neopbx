@@ -1,16 +1,9 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_provisioning_vendors.json
- "id": "HEAD /api/provisioning/vendors",
- "request": {
-  "method": "HEAD",
-  "path": "/api/provisioning/vendors"
-========
  "id": "POST /api/wallboards",
  "request": {
   "method": "POST",
   "path": "/api/wallboards",
   "body": {}
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/supervision/POST_api_wallboards.json
  },
  "answers": [
   {

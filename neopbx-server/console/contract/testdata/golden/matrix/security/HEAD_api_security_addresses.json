@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/callFlows/HEAD_api_call-flows__id.json
- "id": "HEAD /api/call-flows/{id}",
+ "id": "HEAD /api/security/addresses",
  "request": {
   "method": "HEAD",
-  "path": "/api/call-flows/999999999"
-========
- "id": "HEAD /api/schedules/{id}",
- "request": {
-  "method": "HEAD",
-  "path": "/api/schedules/999999999"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/office_hours/HEAD_api_schedules__id.json
+  "path": "/api/security/addresses"
  },
  "answers": [
   {
@@ -39,12 +32,10 @@
   },
   {
    "roles": [
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/callFlows/HEAD_api_call-flows__id.json
     "user",
-    "receptionist"
-========
-    "user"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/office_hours/HEAD_api_schedules__id.json
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -69,18 +60,13 @@
   },
   {
    "roles": [
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/callFlows/HEAD_api_call-flows__id.json
-========
-    "receptionist",
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/office_hours/HEAD_api_schedules__id.json
-    "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -92,6 +78,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
