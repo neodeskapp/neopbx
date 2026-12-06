@@ -24,6 +24,7 @@ const ext = (id: string, number: string, name: string): ExtensionChoice => ({
 	name,
 	department_id: '1',
 	account_id: null,
+	account_name: '',
 	enabled: true,
 	outbound_caller_id: '',
 	emergency_caller_id: '',
