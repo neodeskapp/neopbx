@@ -121,7 +121,7 @@ neopbx oidc discover --issuer-url https://login.example.com/realms/fernhill
 
 ### neopbx oidc get
 
-Show one OpenID Connect provider with the callback address to register at the provider.
+Show one OpenID Connect provider, its callback address and whether it has a sign-in icon.
 
 ```sh
 neopbx oidc get <id> [flags]
@@ -136,6 +136,24 @@ Needs the permission integration.view; only reads. Calls `GET /api/settings/oidc
 ```sh
 neopbx oidc get 1
 neopbx oidc get 1 --value redirect_url
+```
+
+### neopbx oidc icon
+
+Download a provider's sign-in button icon (use --output).
+
+```sh
+neopbx oidc icon <id> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the provider's id, from neopbx oidc list |
+
+Needs the permission integration.view; only reads. Calls `GET /api/settings/oidc/providers/{id}/icon`.
+
+```sh
+neopbx oidc icon 1 --output icon.svg
 ```
 
 ### neopbx oidc list
@@ -191,4 +209,44 @@ Needs the permission integration.edit; changes something, so the token needs rea
 
 ```sh
 neopbx oidc remove 2 --yes
+```
+
+### neopbx oidc remove-icon
+
+Remove a provider's sign-in button icon.
+
+```sh
+neopbx oidc remove-icon <id> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the provider's id, from neopbx oidc list |
+
+Needs the permission integration.edit; changes something, so the token needs read and write access; deletes or ends something for good, so it asks first unless --yes is given; changes who may do what. Calls `DELETE /api/settings/oidc/providers/{id}/icon`.
+
+```sh
+neopbx oidc remove-icon 1 --yes
+```
+
+### neopbx oidc set-icon
+
+Upload a sign-in button icon as SVG, PNG or WebP, up to 128 KiB.
+
+```sh
+neopbx oidc set-icon <id> --file PATH [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the provider's id, from neopbx oidc list |
+
+| Flag | What it is |
+|---|---|
+| `--file PATH` | the file to upload |
+
+Needs the permission integration.edit; changes something, so the token needs read and write access; changes who may do what. Calls `PUT /api/settings/oidc/providers/{id}/icon`.
+
+```sh
+neopbx oidc set-icon 1 --file icon.svg
 ```

@@ -118,6 +118,10 @@ The meeting page in the browser calls it with the participant's key from its own
 - `POST /api/meet/{link}/participants/{pid}/actions`
 - `POST /api/meet/{link}/token`
 
+The public image on the sign-in page. neopbx oidc icon downloads the image from settings.
+
+- `GET /api/auth/oidc/{id}/icon`
+
 The search box of the web console, whose answers link to console pages; the list commands take --search.
 
 - `GET /api/search`

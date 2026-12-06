@@ -64,7 +64,7 @@ func (s *Server) steps(o Options, protector *csrf.Protector) []step {
 		{"JSON bodies", middleware.RequireJSON(s.deps.Router.TakesUploadOf)},
 		{"bodies", middleware.BodiesWhen(cfg.BodyLimitBytes, func(r *http.Request) bool {
 			_, ok := s.deps.Router.Find(r)
-			return ok
+			return ok && !s.deps.Router.TakesUploadOf(r)
 		})},
 		{"routes", s.routes},
 		{"web app", s.webApp(o)},

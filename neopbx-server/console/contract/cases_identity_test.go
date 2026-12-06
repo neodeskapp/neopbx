@@ -21,6 +21,7 @@ func init() {
 	bearer := map[string]string{"Authorization": "Bearer {secret:token}"}
 	// The addresses of the fake provider and directory change per run
 	providerAddresses := []string{"data.items[*].issuer_url"}
+	const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M10 1 19 10 10 19 1 10Z"/></svg>`
 	contract.Group("identity",
 		contract.Case{Name: "options", Path: "/api/auth/sign-in-options"},
 		contract.Case{Name: "start-unknown", Path: "/api/auth/oidc/999999999/start", Roles: signedOut},
@@ -59,6 +60,49 @@ func init() {
 		contract.Case{
 			Name: "change", Method: "PATCH", Path: "/api/settings/oidc/providers/{provider}",
 			Body: map[string]any{"name": "Contract SSO", "client_secret": ""}, Roles: owner, Headers: bearer, NoCookies: true,
+		},
+		contract.Case{
+			Name: "icon-before-step-up", Method: "PUT", Path: "/api/settings/oidc/providers/{provider}/icon",
+			RawBody: icon, ContentType: "image/svg+xml", Roles: owner,
+		},
+		contract.Case{
+			Name: "icon-invalid", Method: "PUT", Path: "/api/settings/oidc/providers/{provider}/icon",
+			RawBody: "not an image", ContentType: "application/octet-stream", Roles: owner, Headers: bearer, NoCookies: true,
+		},
+		contract.Case{
+			Name: "icon-upload", Method: "PUT", Path: "/api/settings/oidc/providers/{provider}/icon",
+			RawBody: icon, ContentType: "application/octet-stream", Roles: owner, Headers: bearer, NoCookies: true,
+		},
+		contract.Case{
+			Name: "icon-preview", Path: "/api/settings/oidc/providers/{provider}/icon",
+			Roles: owner, Headers: bearer, NoCookies: true,
+		},
+		contract.Case{
+			Name: "icon-preview-head", Method: "HEAD", Path: "/api/settings/oidc/providers/{provider}/icon",
+			Roles: owner, Headers: bearer, NoCookies: true,
+		},
+		contract.Case{
+			Name: "icon-disabled-provider", Path: "/api/auth/oidc/{provider}/icon", Roles: owner, NoCookies: true,
+		},
+		contract.Case{
+			Name: "enable-with-icon", Method: "PATCH", Path: "/api/settings/oidc/providers/{provider}",
+			Body: map[string]any{"enabled": true}, Roles: owner, Headers: bearer, NoCookies: true,
+		},
+		contract.Case{
+			Name: "options-with-icon", Path: "/api/auth/sign-in-options", Roles: owner, NoCookies: true,
+		},
+		contract.Case{
+			Name: "icon-public", Path: "/api/auth/oidc/{provider}/icon", Roles: owner, NoCookies: true,
+		},
+		contract.Case{
+			Name: "icon-public-head", Method: "HEAD", Path: "/api/auth/oidc/{provider}/icon", Roles: owner, NoCookies: true,
+		},
+		contract.Case{
+			Name: "icon-remove", Method: "DELETE", Path: "/api/settings/oidc/providers/{provider}/icon",
+			Roles: owner, Headers: bearer, NoCookies: true,
+		},
+		contract.Case{
+			Name: "icon-removed", Path: "/api/settings/oidc/providers/{provider}/icon", Roles: owner, Headers: bearer, NoCookies: true,
 		},
 		contract.Case{
 			Name: "discover-private", Method: "POST", Path: "/api/settings/oidc/discover",

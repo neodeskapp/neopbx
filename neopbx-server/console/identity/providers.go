@@ -68,12 +68,13 @@ type Provider struct {
 	SignOutAtProvider bool
 	CreatedAt         httpx.Time
 	UpdatedAt         httpx.Time
+	IconSHA256        string
 }
 
 const providerColumns = `id, name, enabled, position, issuer_url, client_id, client_secret, scopes, use_pkce,
 	authorization_url, token_url, userinfo_url, jwks_url, end_session_url, allowed_networks,
 	claim_username, claim_email, claim_name, claim_groups, auto_provision, link_by_email,
-	default_department_id, default_role, group_map, sign_out_at_provider, created_at, updated_at`
+	default_department_id, default_role, group_map, sign_out_at_provider, created_at, updated_at, icon_sha256`
 
 func scanProvider(s interface{ Scan(...any) error }) (Provider, error) {
 	var p Provider
@@ -83,7 +84,7 @@ func scanProvider(s interface{ Scan(...any) error }) (Provider, error) {
 	err := s.Scan(&p.ID, &p.Name, &enabled, &p.Position, &p.IssuerURL, &p.ClientID, &p.SealedSecret, &p.Scopes, &pkce,
 		&p.AuthorizationURL, &p.TokenURL, &p.UserinfoURL, &p.JWKSURL, &p.EndSessionURL, &networks,
 		&p.ClaimUsername, &p.ClaimEmail, &p.ClaimName, &p.ClaimGroups, &auto, &link,
-		&dept, &p.Mapping.DefaultRole, &groupMap, &signOut, &p.CreatedAt, &p.UpdatedAt)
+		&dept, &p.Mapping.DefaultRole, &groupMap, &signOut, &p.CreatedAt, &p.UpdatedAt, &p.IconSHA256)
 	if err != nil {
 		return Provider{}, err
 	}

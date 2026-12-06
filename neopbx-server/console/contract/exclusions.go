@@ -14,6 +14,13 @@ var matrixSkips = []Exclusion{
 	{"POST /api/backups", "starts a backup in the background, which the next role's request would race (409 or 202); cases/backups covers its checks"},
 }
 
+// matrixHeadInCases lists routes with a HEAD case that checks the binary
+// response headers. They leave the matrix's HEAD sample unchanged.
+var matrixHeadInCases = map[string]bool{
+	"GET /api/auth/oidc/{id}/icon":               true,
+	"GET /api/settings/oidc/providers/{id}/icon": true,
+}
+
 // caseExclusions are the routes no case covers, each with its reason. The
 // matrix still sends to them.
 var caseExclusions = []Exclusion{}
