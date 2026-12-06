@@ -1,0 +1,225 @@
+{
+	"id": "1",
+	"number": "870",
+	"department_id": "1",
+	"name": "Order line",
+	"description": "Callers hear where their order is; the shop answers by its API.",
+	"published_version": 3,
+	"draft_changed": true,
+	"draft_updated_at": "2026-12-06T07:25:41.575Z",
+	"draft_updated_by": "e2e_manager",
+	"created_at": "2026-12-06T07:25:41.574Z",
+	"updated_at": "2026-12-06T07:30:39.881Z",
+	"draft": {
+		"format": "neopbx.call_flow",
+		"version": 1,
+		"time_zone": "",
+		"language": "",
+		"variables": [
+			{
+				"name": "order",
+				"type": "string",
+				"default": ""
+			},
+			{
+				"name": "status",
+				"type": "number",
+				"default": "0"
+			},
+			{
+				"name": "state",
+				"type": "string",
+				"default": ""
+			}
+		],
+		"nodes": [
+			{
+				"id": "start",
+				"type": "start",
+				"label": "",
+				"x": 40,
+				"y": 40,
+				"config": {}
+			},
+			{
+				"id": "ask",
+				"type": "input",
+				"label": "",
+				"x": 40,
+				"y": 180,
+				"config": {
+					"prompts": [
+						{
+							"prompt": "flow.enter_digits"
+						}
+					],
+					"variable": "order",
+					"min_digits": 4,
+					"max_digits": 10,
+					"stop_key": "#",
+					"timeout_seconds": 5,
+					"digit_timeout_seconds": 3,
+					"repeats": 2,
+					"valid": ""
+				}
+			},
+			{
+				"id": "wait",
+				"type": "play",
+				"label": "Looking it up",
+				"x": 40,
+				"y": 340,
+				"config": {
+					"prompts": [
+						{
+							"prompt": "flow.please_wait"
+						}
+					],
+					"interruptible": false
+				}
+			},
+			{
+				"id": "shop",
+				"type": "http_request",
+				"label": "",
+				"x": 40,
+				"y": 480,
+				"config": {
+					"method": "GET",
+					"url": "https://shop.example/api/orders/{{order}}",
+					"headers": [
+						{
+							"name": "Authorization",
+							"value": "Bearer {{secret.api_key}}"
+						}
+					],
+					"body": "",
+					"content_type": "",
+					"timeout_ms": 3000,
+					"max_bytes": 65536,
+					"status_variable": "status",
+					"body_variable": "",
+					"extract": [
+						{
+							"variable": "state",
+							"path": "state"
+						}
+					]
+				}
+			},
+			{
+				"id": "shipped",
+				"type": "condition",
+				"label": "",
+				"x": 40,
+				"y": 640,
+				"config": {
+					"branches": [
+						{
+							"id": "shipped",
+							"label": "",
+							"when": "state == 'shipped'"
+						}
+					]
+				}
+			},
+			{
+				"id": "on_its_way",
+				"type": "disconnect",
+				"label": "",
+				"x": 40,
+				"y": 800,
+				"config": {
+					"prompts": [
+						{
+							"prompt": "flow.order_shipped"
+						}
+					]
+				}
+			},
+			{
+				"id": "agent",
+				"type": "transfer",
+				"label": "",
+				"x": 560,
+				"y": 640,
+				"config": {
+					"target": "number",
+					"destination": null,
+					"number": "200"
+				}
+			},
+			{
+				"id": "goodbye",
+				"type": "disconnect",
+				"label": "",
+				"x": 560,
+				"y": 340,
+				"config": {
+					"prompts": [
+						{
+							"prompt": "general.goodbye"
+						}
+					]
+				}
+			}
+		],
+		"edges": [
+			{
+				"from": "start",
+				"port": "next",
+				"to": "ask"
+			},
+			{
+				"from": "ask",
+				"port": "valid",
+				"to": "wait"
+			},
+			{
+				"from": "ask",
+				"port": "invalid",
+				"to": "agent"
+			},
+			{
+				"from": "ask",
+				"port": "timeout",
+				"to": "goodbye"
+			},
+			{
+				"from": "wait",
+				"port": "next",
+				"to": "shop"
+			},
+			{
+				"from": "shop",
+				"port": "ok",
+				"to": "shipped"
+			},
+			{
+				"from": "shop",
+				"port": "error",
+				"to": "agent"
+			},
+			{
+				"from": "shipped",
+				"port": "shipped",
+				"to": "on_its_way"
+			},
+			{
+				"from": "shipped",
+				"port": "else",
+				"to": "agent"
+			}
+		],
+		"limits": {
+			"max_steps": 200,
+			"max_seconds": 3600,
+			"max_requests": 10,
+			"max_mails": 3,
+			"max_calls": 2
+		},
+		"fallback": null
+	},
+	"findings": [],
+	"secret_names": ["api_key"]
+}

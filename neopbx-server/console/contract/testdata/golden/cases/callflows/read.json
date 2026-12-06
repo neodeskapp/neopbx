@@ -1,0 +1,439 @@
+{
+ "id": "callflows/read",
+ "request": {
+  "method": "GET",
+  "path": "/api/call-flows/{flow}"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission callflow.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin",
+    "manager"
+   ],
+   "status": 404,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "call_flow_not_found",
+     "error": "This call flow does not exist.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "created_at": "<time>",
+      "department_id": "<id>",
+      "description": "Made by the contract suite",
+      "draft": {
+       "edges": [
+        {
+         "from": "start",
+         "port": "next",
+         "to": "menu"
+        },
+        {
+         "from": "menu",
+         "port": "1",
+         "to": "sales"
+        },
+        {
+         "from": "menu",
+         "port": "2",
+         "to": "support"
+        },
+        {
+         "from": "menu",
+         "port": "timeout",
+         "to": "goodbye"
+        },
+        {
+         "from": "menu",
+         "port": "invalid",
+         "to": "goodbye"
+        }
+       ],
+       "fallback": null,
+       "format": "neopbx.call_flow",
+       "language": "",
+       "limits": {
+        "max_calls": 2,
+        "max_mails": 3,
+        "max_requests": 10,
+        "max_seconds": 3600,
+        "max_steps": 200
+       },
+       "nodes": [
+        {
+         "config": {},
+         "id": "<id>",
+         "label": "",
+         "type": "start",
+         "x": 40,
+         "y": 40
+        },
+        {
+         "config": {
+          "max_invalid": 3,
+          "options": [
+           "1",
+           "2"
+          ],
+          "prompts": [
+           {
+            "prompt": "ivr.welcome"
+           },
+           {
+            "prompt": "ivr.option_sales",
+            "vars": {
+             "key": "'1'"
+            }
+           },
+           {
+            "prompt": "ivr.option_support",
+            "vars": {
+             "key": "'2'"
+            }
+           }
+          ],
+          "repeats": 2,
+          "timeout_seconds": 5,
+          "variable": ""
+         },
+         "id": "<id>",
+         "label": "",
+         "type": "menu",
+         "x": 40,
+         "y": 180
+        },
+        {
+         "config": {
+          "destination": null,
+          "number": "200",
+          "target": "number"
+         },
+         "id": "<id>",
+         "label": "",
+         "type": "transfer",
+         "x": 40,
+         "y": 360
+        },
+        {
+         "config": {
+          "destination": null,
+          "number": "201",
+          "target": "number"
+         },
+         "id": "<id>",
+         "label": "",
+         "type": "transfer",
+         "x": 280,
+         "y": 360
+        },
+        {
+         "config": {
+          "prompts": [
+           {
+            "prompt": "general.goodbye"
+           }
+          ]
+         },
+         "id": "<id>",
+         "label": "",
+         "type": "disconnect",
+         "x": 520,
+         "y": 360
+        }
+       ],
+       "time_zone": "",
+       "variables": [],
+       "version": 1
+      },
+      "draft_changed": true,
+      "draft_updated_at": "<time>",
+      "draft_updated_by": "e2e_system_admin",
+      "findings": [],
+      "id": "{flow}",
+      "name": "Contract flow",
+      "number": "880",
+      "published_version": 0,
+      "secret_names": [],
+      "updated_at": "<time>"
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "created_at": "<time>",
+      "department_id": "<id>",
+      "description": "Made by the contract suite",
+      "draft": {
+       "edges": [
+        {
+         "from": "start",
+         "port": "next",
+         "to": "menu"
+        },
+        {
+         "from": "menu",
+         "port": "1",
+         "to": "sales"
+        },
+        {
+         "from": "menu",
+         "port": "2",
+         "to": "support"
+        },
+        {
+         "from": "menu",
+         "port": "timeout",
+         "to": "goodbye"
+        },
+        {
+         "from": "menu",
+         "port": "invalid",
+         "to": "goodbye"
+        }
+       ],
+       "fallback": null,
+       "format": "neopbx.call_flow",
+       "language": "",
+       "limits": {
+        "max_calls": 2,
+        "max_mails": 3,
+        "max_requests": 10,
+        "max_seconds": 3600,
+        "max_steps": 200
+       },
+       "nodes": [
+        {
+         "config": {},
+         "id": "<id>",
+         "label": "",
+         "type": "start",
+         "x": 40,
+         "y": 40
+        },
+        {
+         "config": {
+          "max_invalid": 3,
+          "options": [
+           "1",
+           "2"
+          ],
+          "prompts": [
+           {
+            "prompt": "ivr.welcome"
+           },
+           {
+            "prompt": "ivr.option_sales",
+            "vars": {
+             "key": "'1'"
+            }
+           },
+           {
+            "prompt": "ivr.option_support",
+            "vars": {
+             "key": "'2'"
+            }
+           }
+          ],
+          "repeats": 2,
+          "timeout_seconds": 5,
+          "variable": ""
+         },
+         "id": "<id>",
+         "label": "",
+         "type": "menu",
+         "x": 40,
+         "y": 180
+        },
+        {
+         "config": {
+          "destination": null,
+          "number": "200",
+          "target": "number"
+         },
+         "id": "<id>",
+         "label": "",
+         "type": "transfer",
+         "x": 40,
+         "y": 360
+        },
+        {
+         "config": {
+          "destination": null,
+          "number": "201",
+          "target": "number"
+         },
+         "id": "<id>",
+         "label": "",
+         "type": "transfer",
+         "x": 280,
+         "y": 360
+        },
+        {
+         "config": {
+          "prompts": [
+           {
+            "prompt": "general.goodbye"
+           }
+          ]
+         },
+         "id": "<id>",
+         "label": "",
+         "type": "disconnect",
+         "x": 520,
+         "y": 360
+        }
+       ],
+       "time_zone": "",
+       "variables": [],
+       "version": 1
+      },
+      "draft_changed": true,
+      "draft_updated_at": "<time>",
+      "draft_updated_by": "e2e_owner",
+      "findings": [],
+      "id": "{flow}",
+      "name": "Contract flow",
+      "number": "880",
+      "published_version": 0,
+      "secret_names": [],
+      "updated_at": "<time>"
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

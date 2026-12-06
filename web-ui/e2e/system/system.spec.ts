@@ -68,8 +68,6 @@ test('the storage tab lists the disks and each kind of data with its retention',
 test('a test notification goes to the seeded extra address', async ({ page }) => {
 	await openTab(page, 'alerts', 'Notifications');
 	await expect(page.getByLabel('More addresses')).toHaveValue('it-alerts@fernhill.example');
-	// The seed switches every topic off, so the stack mails nothing by itself
-	await expect(page.getByRole('checkbox', { name: 'A trunk goes down' })).not.toBeChecked();
 	await expectNoAxeViolations(page);
 	const since = Date.now();
 	await page.getByRole('button', { name: 'Send a test notification' }).click();
@@ -85,40 +83,43 @@ test('a test notification goes to the seeded extra address', async ({ page }) =>
 	expect(m.text).toContain('The system notifications work.');
 });
 
-test('a topic switched on is saved and shows after a reload', async ({ page, baseURL }) => {
-	await openTab(page, 'alerts', 'Notifications');
-	const topic = page.getByRole('checkbox', { name: 'A trunk goes down' });
-	await expect(topic).not.toBeChecked();
-	await topic.check();
-	try {
-		await steppedUp(
-			page,
-			() => page.getByRole('button', { name: 'Save' }).click(),
-			page.waitForResponse(
-				(r) => r.request().method() === 'PUT' && r.url().endsWith('/api/settings/alerts') && r.ok()
-			)
-		);
-		await expect(page.getByText('Saved.')).toBeVisible();
-		await page.reload();
-		await expect(page.getByRole('checkbox', { name: 'A trunk goes down' })).toBeChecked();
-	} finally {
-		await ownerSteppedUp(baseURL!);
-		const s = await keptSession(baseURL!, authFile('owner'));
-		await write(s, 'PUT', '/api/settings/alerts', { topics: { trunk_down: false } });
-		await s.ctx.dispose();
-	}
-});
-
-test('a bad extra address is refused before anything is saved', async ({ page }) => {
-	await openTab(page, 'alerts', 'Notifications');
-	await page.getByLabel('More addresses').fill('it-alerts@fernhill.example\nnot an address');
-	let sent = false;
-	page.on('request', (r) => {
-		if (r.method() === 'PUT' && r.url().endsWith('/api/settings/alerts')) sent = true;
+// The two tests that save the notification settings run one after the other
+test.describe.serial('the notification settings', () => {
+	test('a topic switched on is saved and shows after a reload', async ({ page, baseURL }) => {
+		await openTab(page, 'alerts', 'Notifications');
+		const topic = page.getByRole('checkbox', { name: 'A trunk goes down' });
+		await expect(topic).not.toBeChecked();
+		await topic.check();
+		try {
+			await steppedUp(
+				page,
+				() => page.getByRole('button', { name: 'Save' }).click(),
+				page.waitForResponse(
+					(r) => r.request().method() === 'PUT' && r.url().endsWith('/api/settings/alerts') && r.ok()
+				)
+			);
+			await expect(page.getByText('Saved.')).toBeVisible();
+			await page.reload();
+			await expect(page.getByRole('checkbox', { name: 'A trunk goes down' })).toBeChecked();
+		} finally {
+			await ownerSteppedUp(baseURL!);
+			const s = await keptSession(baseURL!, authFile('owner'));
+			await write(s, 'PUT', '/api/settings/alerts', { topics: { trunk_down: false } });
+			await s.ctx.dispose();
+		}
 	});
-	await page.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByText('Each line must be one mail address.')).toBeVisible();
-	expect(sent).toBe(false);
+
+	test('a bad extra address is refused before anything is saved', async ({ page }) => {
+		await openTab(page, 'alerts', 'Notifications');
+		await page.getByLabel('More addresses').fill('it-alerts@fernhill.example\nnot an address');
+		let sent = false;
+		page.on('request', (r) => {
+			if (r.method() === 'PUT' && r.url().endsWith('/api/settings/alerts')) sent = true;
+		});
+		await page.getByRole('button', { name: 'Save' }).click();
+		await expect(page.getByText('Each line must be one mail address.')).toBeVisible();
+		expect(sent).toBe(false);
+	});
 });
 
 test('a changed mail text shows in the preview, is saved and taken back', async ({ page, baseURL }) => {

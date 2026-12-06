@@ -2515,6 +2515,17 @@
           "core": false,
           "external": false,
           "group": "Routing",
+          "href": "/call-flows",
+          "icon": "account_tree",
+          "keywords": "",
+          "page": "call-flows",
+          "text": "Call flows"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Routing",
           "href": "/office-hours",
           "icon": "schedule",
           "keywords": "",
@@ -3650,6 +3661,17 @@
           "keywords": "",
           "page": "receptionists",
           "text": "Digital receptionists"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Routing",
+          "href": "/call-flows",
+          "icon": "account_tree",
+          "keywords": "",
+          "page": "call-flows",
+          "text": "Call flows"
          },
          {
           "bottom": false,
@@ -4840,6 +4862,17 @@
           "core": false,
           "external": false,
           "group": "Routing",
+          "href": "/call-flows",
+          "icon": "account_tree",
+          "keywords": "",
+          "page": "call-flows",
+          "text": "Call flows"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Routing",
           "href": "/office-hours",
           "icon": "schedule",
           "keywords": "",
@@ -5753,6 +5786,17 @@
           "keywords": "",
           "page": "receptionists",
           "text": "Digital receptionists"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Routing",
+          "href": "/call-flows",
+          "icon": "account_tree",
+          "keywords": "",
+          "page": "call-flows",
+          "text": "Call flows"
          },
          {
           "bottom": false,

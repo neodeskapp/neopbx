@@ -1,0 +1,1364 @@
+package callflows
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/callflows/expr"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
+)
+
+// The states of a call in a flow.
+type state int
+
+const (
+	stIdle      state = iota // between steps
+	stPlaying                // a play or disconnect plays; then the node goes on
+	stPrompting              // a menu, input, record or speech input plays its prompts
+	stWaiting                // waiting for keys
+	stRecording              // a recording runs
+	stAsync                  // a request, lookup, mail or synthesis is out
+	stNotice                 // a short notice plays, then next runs
+	stDone                   // the flow is over
+)
+
+// app is one call in one flow.
+type app struct {
+	r   *Runtime
+	run *Running
+	ref engine.Ref
+	p   *Program
+
+	vars      map[string]expr.Value
+	languages []string
+	path      []string
+	steps     int
+	quick     int
+	requests  int
+	mails     int
+	calls     int
+	loops     map[string]int
+
+	node      *CompiledNode
+	st        state
+	playback  asterisk.PlaybackID
+	recording string
+	digits    string
+	typeahead string
+	noInput   int
+	invalid   int
+	next      func(c *engine.Call)
+	token     int
+	cancel    context.CancelFunc
+	recorded  int
+}
+
+func (a *app) Name() string { return "call_flow" }
+
+func (a *app) trace(c *engine.Call, event, port, detail string) {
+	if a.r.Trace == nil {
+		return
+	}
+	ev := TraceEvent{At: httpx.TimeOf(c.Now()), Event: event, Port: port, Detail: detail}
+	if a.node != nil {
+		ev.NodeID, ev.Type = a.node.ID, a.node.Type
+	}
+	a.r.Trace(c.ID, ev)
+}
+
+func (a *app) Enter(c *engine.Call) {
+	visits, _ := strconv.Atoi(c.StringValue(valueVisits))
+	visits++
+	c.SetValue(valueVisits, strconv.Itoa(visits))
+	c.OpenSegment(SegmentCallFlow, a.ref)
+	if visits > MaxVisits {
+		c.CloseSegmentWith(ResultLoopLimit, "")
+		c.End(engine.OutcomeNoRoute, engine.EndedBySystem, asterisk.CauseNormal)
+		return
+	}
+	if err := c.Answer(); err != nil {
+		c.CloseSegmentWith(ResultError, "answer")
+		c.End(engine.OutcomeFailed, engine.EndedBySystem, asterisk.CauseFailure)
+		return
+	}
+	if a.run == nil || a.run.Program == nil || a.run.Program.Start == "" {
+		a.st = stDone
+		a.trace(c, "end", "", ResultNotPublished)
+		c.CloseSegmentWith(ResultNotPublished, "")
+		a.sayThenEnd(c, "flow.not_available")
+		return
+	}
+	a.p = a.run.Program
+	a.vars = map[string]expr.Value{}
+	for k, v := range a.p.Defaults {
+		a.vars[k] = v
+	}
+	a.loops = map[string]int{}
+	a.languages = a.chooseLanguages(c)
+	c.After("limit", time.Duration(a.p.Limits.MaxSeconds)*time.Second)
+	a.goTo(c, a.p.Start)
+}
+
+func (a *app) chooseLanguages(c *engine.Call) []string {
+	dept := ""
+	if a.r.DefaultLanguage != nil {
+		dept = a.r.DefaultLanguage(a.run.Flow.DepartmentID)
+	}
+	var out []string
+	seen := map[string]bool{}
+	for _, l := range []string{c.StringValue(engine.ValueLanguage), a.p.Doc.Language, dept, "en"} {
+		if i := strings.IndexAny(l, "-_"); i > 0 {
+			l = l[:i]
+		}
+		if l != "" && !seen[l] {
+			seen[l] = true
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// env is what expressions read: the flow's variables, the call's and the
+// time in the flow's zone.
+type env struct {
+	a *app
+	c *engine.Call
+}
+
+func (e env) Lookup(name string) (expr.Value, bool) {
+	if v, ok := e.a.vars[name]; ok {
+		return v, true
+	}
+	rec := e.c.Record()
+	switch name {
+	case "caller.number":
+		return expr.Str(e.c.CallerNumber()), true
+	case "caller.name":
+		return expr.Str(rec.From.Name), true
+	case "call.id":
+		return expr.Str(e.c.ID), true
+	case "call.did":
+		return expr.Str(rec.DID), true
+	case "call.language":
+		if len(e.a.languages) > 0 {
+			return expr.Str(e.a.languages[0]), true
+		}
+		return expr.Str(""), true
+	case "flow.id":
+		return expr.Str(e.a.ref.ID), true
+	case "flow.version":
+		return expr.Num(float64(e.a.run.Flow.PublishedVersion)), true
+	}
+	return expr.Value{}, false
+}
+
+func (e env) Now() time.Time { return e.c.Now().In(e.a.p.Location) }
+
+func (a *app) env(c *engine.Call) env { return env{a: a, c: c} }
+
+func (a *app) eval(c *engine.Call, src string) (expr.Value, error) {
+	e, err := a.p.Expr(src)
+	if err != nil {
+		return expr.Value{}, err
+	}
+	return e.Eval(a.env(c))
+}
+
+func (a *app) render(c *engine.Call, src string) (string, error) {
+	t, err := a.p.Template(src, false)
+	if err != nil {
+		return "", err
+	}
+	return t.Render(a.env(c), nil, nil)
+}
+
+func (a *app) set(c *engine.Call, name string, v expr.Value) error {
+	if name == "" {
+		return nil
+	}
+	t, ok := a.p.Vars[name]
+	if !ok {
+		return &expr.Error{Code: expr.CodeUnknownName, Pos: -1, Arg: name}
+	}
+	cv, err := expr.Convert(v, t)
+	if err != nil {
+		return err
+	}
+	a.vars[name] = cv
+	a.trace(c, "set", "", name+" = "+clip(cv.Text()))
+	return nil
+}
+
+// goTo runs a node.
+func (a *app) goTo(c *engine.Call, id string) {
+	if c.Ended() || a.st == stDone {
+		return
+	}
+	n := a.p.Nodes[id]
+	if n == nil || n.Component == nil || n.Config == nil {
+		a.fail(c, fmt.Errorf("node %q cannot run", id))
+		return
+	}
+	a.steps++
+	a.quick++
+	if a.steps > a.p.Limits.MaxSteps {
+		a.limit(c, "max_steps")
+		return
+	}
+	if a.quick > MaxQuickSteps {
+		a.limit(c, "quick_steps")
+		return
+	}
+	a.node, a.st, a.noInput, a.invalid, a.digits = n, stIdle, 0, 0, ""
+	a.path = append(a.path, id)
+	a.trace(c, "entered", "", "")
+	switch cfg := n.Config.(type) {
+	case *StartConfig:
+		a.leave(c, "next", "")
+	case *PlayConfig:
+		a.say(c, cfg.Prompts, stPlaying, func(c *engine.Call) { a.leave(c, "next", "") })
+	case *MenuConfig:
+		a.prompt(c, cfg.Prompts)
+	case *InputConfig:
+		a.prompt(c, cfg.Prompts)
+	case *RecordConfig:
+		a.prompt(c, cfg.Prompts)
+	case *SpeechInputConfig:
+		if a.r.Speech == nil {
+			a.leave(c, "error", "no speech engine")
+			return
+		}
+		a.prompt(c, cfg.Prompts)
+	case *DisconnectConfig:
+		a.say(c, cfg.Prompts, stPlaying, func(c *engine.Call) { a.end(c, ResultDisconnect) })
+	case *TransferConfig:
+		a.transfer(c, cfg)
+	case *ConditionConfig:
+		for _, b := range cfg.Branches {
+			v, err := a.eval(c, b.When)
+			if err != nil {
+				a.fail(c, err)
+				return
+			}
+			if v.Truthy() {
+				a.leave(c, b.ID, b.When)
+				return
+			}
+		}
+		a.leave(c, "else", "")
+	case *DateTimeConfig:
+		now := c.Now().In(a.p.Location)
+		if MatchDateTime(cfg, now, c.Record().DID) {
+			a.leave(c, "match", now.Format("2006-01-02 15:04"))
+		} else {
+			a.leave(c, "no_match", now.Format("2006-01-02 15:04"))
+		}
+	case *OfficeHoursConfig:
+		st, _ := c.Hours(engine.Hours{Schedule: cfg.ScheduleID})
+		a.leave(c, string(st), "")
+	case *SetConfig:
+		for _, as := range cfg.Assignments {
+			v, err := a.eval(c, as.Value)
+			if err == nil {
+				err = a.set(c, as.Variable, v)
+			}
+			if err != nil {
+				a.fail(c, err)
+				return
+			}
+		}
+		a.leave(c, "next", "")
+	case *LoopConfig:
+		a.loops[n.ID]++
+		round := a.loops[n.ID]
+		if round > cfg.Count {
+			a.loops[n.ID] = 0
+			a.leave(c, "done", strconv.Itoa(cfg.Count))
+			return
+		}
+		if err := a.set(c, cfg.Variable, expr.Num(float64(round))); err != nil {
+			a.fail(c, err)
+			return
+		}
+		a.leave(c, "repeat", strconv.Itoa(round))
+	case *LogConfig:
+		msg, err := a.render(c, cfg.Message)
+		if err != nil {
+			a.fail(c, err)
+			return
+		}
+		c.Logger().Info("call flow", "flow", a.ref.ID, "node", n.ID, "message", msg)
+		a.trace(c, "log", "", clip(msg))
+		a.leave(c, "next", "")
+	case *HTTPConfig:
+		a.http(c, cfg)
+	case *LookupConfig:
+		a.lookup(c, cfg)
+	case *EmailConfig:
+		a.email(c, cfg)
+	case *MakeCallConfig:
+		a.makeCall(c, cfg)
+	case *ExtensionStatusConfig:
+		state := ""
+		if a.r.ExtensionState != nil {
+			state = a.r.ExtensionState(cfg.ExtensionID)
+		} else if c.Engine().BusyExtensions()[cfg.ExtensionID] {
+			state = "on_call"
+		} else {
+			state = "idle"
+		}
+		if err := a.set(c, cfg.Variable, expr.Str(state)); err != nil {
+			a.fail(c, err)
+			return
+		}
+		a.leave(c, "next", state)
+	default:
+		a.fail(c, fmt.Errorf("node %q has no runner", id))
+	}
+}
+
+// leave follows a port of the current node.
+func (a *app) leave(c *engine.Call, port, detail string) {
+	if c.Ended() || a.st == stDone {
+		return
+	}
+	a.trace(c, "port", port, detail)
+	next, ok := a.node.Next[port]
+	if !ok {
+		a.fail(c, fmt.Errorf("node %q has no edge from %q", a.node.ID, port))
+		return
+	}
+	a.st = stIdle
+	a.goTo(c, next)
+}
+
+// waited marks that the call waited for something: a playback, a key, a
+// timer or a request. Quick steps count again from zero.
+func (a *app) waited() { a.quick = 0 }
+
+// items turns a component's prompts into what the speaker says. Text items
+// need the speech engine and are resolved by sayAsync.
+func (a *app) items(c *engine.Call, list []Item) ([]SayItem, error) {
+	var out []SayItem
+	for _, it := range list {
+		switch {
+		case it.Prompt != "":
+			values := map[string]expr.Value{}
+			for k, src := range it.Vars {
+				v, err := a.eval(c, src)
+				if err != nil {
+					return nil, err
+				}
+				values[k] = v
+			}
+			out = append(out, SayItem{Prompt: it.Prompt, Values: values})
+		case it.Recording != "":
+			v, err := a.eval(c, it.Recording)
+			if err != nil {
+				return nil, err
+			}
+			if name := v.Text(); a.ownRecording(name) {
+				out = append(out, SayItem{Media: "recording:" + name})
+			}
+		case it.Text != "":
+			text, err := a.render(c, it.Text)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, SayItem{Prompt: "", Media: "", Values: map[string]expr.Value{"text": expr.Str(text)}})
+		}
+	}
+	return out, nil
+}
+
+// say plays a list of items and runs then when it finished (or at once
+// when there is nothing to play).
+func (a *app) say(c *engine.Call, list []Item, st state, then func(c *engine.Call)) {
+	items, err := a.items(c, list)
+	if err != nil {
+		a.fail(c, err)
+		return
+	}
+	texts := 0
+	for _, it := range items {
+		if it.Prompt == "" && it.Media == "" {
+			texts++
+		}
+	}
+	if texts > 0 && a.r.Speech != nil {
+		a.synthesize(c, items, st, then)
+		return
+	}
+	a.playItems(c, items, st, then)
+}
+
+func (a *app) playItems(c *engine.Call, items []SayItem, st state, then func(c *engine.Call)) {
+	var keep []SayItem
+	for _, it := range items {
+		if it.Prompt != "" || it.Media != "" {
+			keep = append(keep, it)
+		}
+	}
+	if len(keep) == 0 || a.r.Speaker == nil {
+		then(c)
+		return
+	}
+	media, err := a.r.Speaker.Media(a.languages, keep, c.Now())
+	if err != nil || len(media) == 0 {
+		if err != nil {
+			c.Logger().Warn("the flow's prompts do not resolve", "flow", a.ref.ID, "err", err)
+		}
+		then(c)
+		return
+	}
+	id, err := c.Play(c.Caller(), media...)
+	if err != nil {
+		c.Logger().Warn("the flow's prompts did not play", "flow", a.ref.ID, "err", err)
+		then(c)
+		return
+	}
+	a.playback, a.st, a.next = id, st, then
+	a.trace(c, "said", "", strings.Join(promptNames(keep), ", "))
+}
+
+func promptNames(items []SayItem) []string {
+	out := make([]string, 0, len(items))
+	for _, it := range items {
+		if it.Prompt != "" {
+			out = append(out, it.Prompt)
+		} else {
+			out = append(out, it.Media)
+		}
+	}
+	return out
+}
+
+// synthesize asks the speech engine for the text items, then plays.
+func (a *app) synthesize(c *engine.Call, items []SayItem, st state, then func(c *engine.Call)) {
+	lang := a.languages[0]
+	a.async(c, func(ctx context.Context) any {
+		out := make([]SayItem, len(items))
+		copy(out, items)
+		for i, it := range out {
+			if it.Prompt == "" && it.Media == "" {
+				media, err := a.r.Speech.Synthesize(ctx, lang, it.Values["text"].Text())
+				if err != nil {
+					out[i] = SayItem{}
+					continue
+				}
+				out[i] = SayItem{Media: media}
+			}
+		}
+		return out
+	}, func(c *engine.Call, res any) {
+		a.playItems(c, res.([]SayItem), st, then)
+	})
+}
+
+// prompt plays the prompts of a menu, input, record or speech input; a key
+// stops them (except for record and speech input), then the component
+// waits.
+func (a *app) prompt(c *engine.Call, list []Item) {
+	if a.typeahead != "" {
+		if _, ok := a.node.Config.(*MenuConfig); ok {
+			k := a.typeahead
+			a.typeahead = ""
+			a.st = stWaiting
+			a.key(c, k)
+			return
+		}
+		if _, ok := a.node.Config.(*InputConfig); ok {
+			k := a.typeahead
+			a.typeahead = ""
+			a.st = stWaiting
+			a.key(c, k)
+			return
+		}
+	}
+	a.typeahead = ""
+	a.say(c, list, stPrompting, a.afterPrompt)
+}
+
+// afterPrompt starts what the component waits for.
+func (a *app) afterPrompt(c *engine.Call) {
+	a.playback = ""
+	switch cfg := a.node.Config.(type) {
+	case *MenuConfig:
+		a.st = stWaiting
+		c.After("input", seconds(cfg.TimeoutSeconds, 5))
+	case *InputConfig:
+		a.st = stWaiting
+		if a.digits == "" {
+			c.After("input", seconds(cfg.TimeoutSeconds, 5))
+		} else {
+			c.After("digit", seconds(cfg.DigitTimeoutSeconds, 3))
+		}
+	case *RecordConfig:
+		terminate := "none"
+		if cfg.StopKey != "" {
+			terminate = cfg.StopKey
+		}
+		a.startRecording(c, asterisk.RecordRequest{Format: "wav", MaxDuration: seconds(cfg.MaxSeconds, 120),
+			MaxSilence: time.Duration(cfg.SilenceSeconds) * time.Second, Beep: cfg.Beep, TerminateOn: terminate})
+	case *SpeechInputConfig:
+		a.startRecording(c, asterisk.RecordRequest{Format: "wav", MaxDuration: seconds(cfg.TimeoutSeconds, 5) + 10*time.Second,
+			MaxSilence: 2 * time.Second, Beep: false, TerminateOn: "none"})
+	default:
+		a.st = stIdle
+	}
+}
+
+func seconds(v, def int) time.Duration {
+	if v <= 0 {
+		v = def
+	}
+	return time.Duration(v) * time.Second
+}
+
+// recordingPrefix is how the names of this flow's recordings start.
+func (a *app) recordingPrefix() string {
+	prefix := a.r.RecordingPrefix
+	if prefix == "" {
+		prefix = "callflows"
+	}
+	return prefix + "/" + a.ref.ID + "-"
+}
+
+// ownRecording reports whether a name is one of this flow's recordings.
+// A flow plays back nothing else from Asterisk's recording folder: not
+// voicemail, not call recordings, not another flow's.
+func (a *app) ownRecording(name string) bool {
+	rest, ok := strings.CutPrefix(name, a.recordingPrefix())
+	return ok && rest != "" && safeName(rest) == rest
+}
+
+func (a *app) startRecording(c *engine.Call, req asterisk.RecordRequest) {
+	a.recorded++
+	req.Name = fmt.Sprintf("%s%s-%d", a.recordingPrefix(), safeName(c.ID), a.recorded)
+	req.IfExists = "overwrite"
+	if err := c.StartRecording(c.Caller(), req); err != nil {
+		c.Logger().Warn("the flow could not record", "flow", a.ref.ID, "err", err)
+		a.recordingDone(c, "", 0)
+		return
+	}
+	a.recording, a.st = req.Name, stRecording
+	a.waited()
+}
+
+func safeName(s string) string {
+	return strings.Map(func(r rune) rune {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '-' || r == '_' {
+			return r
+		}
+		return '_'
+	}, s)
+}
+
+func (a *app) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event) {
+	if a.st == stDone && a.next == nil {
+		return
+	}
+	switch ev := ev.(type) {
+	case asterisk.PlaybackFinished:
+		if ev.Playback.ID != a.playback || a.playback == "" {
+			return
+		}
+		a.playback = ""
+		a.waited()
+		if next := a.next; next != nil {
+			a.next = nil
+			next(c)
+		}
+	case asterisk.ChannelDTMF:
+		if leg != c.Caller() {
+			return
+		}
+		a.dtmf(c, ev.Digit)
+	case asterisk.RecordingFinished:
+		if ev.Recording.Name != a.recording {
+			return
+		}
+		a.recordingDone(c, ev.Recording.Name, ev.Recording.Duration)
+	case asterisk.RecordingFailed:
+		if ev.Recording.Name != a.recording {
+			return
+		}
+		a.recordingDone(c, "", 0)
+	}
+}
+
+func (a *app) dtmf(c *engine.Call, digit string) {
+	a.trace(c, "heard", "", digit)
+	switch a.st {
+	case stPlaying:
+		if cfg, ok := a.node.Config.(*PlayConfig); ok && cfg.Interruptible {
+			a.stopPlayback(c)
+			a.typeahead = digit
+			a.next = nil
+			a.waited()
+			a.leave(c, "next", "key "+digit)
+		}
+	case stPrompting:
+		switch a.node.Config.(type) {
+		case *MenuConfig, *InputConfig:
+			a.stopPlayback(c)
+			a.next = nil
+			a.st = stWaiting
+			a.key(c, digit)
+		}
+	case stWaiting:
+		a.key(c, digit)
+	case stRecording:
+		if cfg, ok := a.node.Config.(*RecordConfig); ok && cfg.StopKey == digit {
+			name := a.recording
+			_ = c.Do("stop recording", func(ctx context.Context, p asterisk.Port) error { return p.StopRecording(ctx, name) })
+		}
+	}
+}
+
+// key takes one key in a menu or an input.
+func (a *app) key(c *engine.Call, k string) {
+	a.waited()
+	c.Cancel("input")
+	c.Cancel("digit")
+	switch cfg := a.node.Config.(type) {
+	case *MenuConfig:
+		if slices.Contains(cfg.Options, k) {
+			if err := a.set(c, cfg.Variable, expr.Str(k)); err != nil {
+				a.fail(c, err)
+				return
+			}
+			a.leave(c, k, "key "+k)
+			return
+		}
+		a.invalid++
+		if a.invalid >= intOr(cfg.MaxInvalid, 3) {
+			a.leave(c, "invalid", "key "+k)
+			return
+		}
+		a.notice(c, "general.invalid_choice", func(c *engine.Call) { a.prompt(c, cfg.Prompts) })
+	case *InputConfig:
+		if k == cfg.StopKey && cfg.StopKey != "" {
+			a.finishInput(c, cfg)
+			return
+		}
+		a.digits += k
+		if len(a.digits) >= intOr(cfg.MaxDigits, 10) {
+			a.finishInput(c, cfg)
+			return
+		}
+		c.After("digit", seconds(cfg.DigitTimeoutSeconds, 3))
+	}
+}
+
+func intOr(v, def int) int {
+	if v <= 0 {
+		return def
+	}
+	return v
+}
+
+func (a *app) finishInput(c *engine.Call, cfg *InputConfig) {
+	digits := a.digits
+	a.digits = ""
+	if digits == "" {
+		a.inputTimeout(c, cfg)
+		return
+	}
+	if len(digits) < intOr(cfg.MinDigits, 1) {
+		a.leave(c, "invalid", digits)
+		return
+	}
+	if err := a.set(c, cfg.Variable, expr.Str(digits)); err != nil {
+		// A number variable that cannot take the digits (too many for a
+		// number) counts as an invalid entry.
+		a.leave(c, "invalid", digits)
+		return
+	}
+	if cfg.Valid != "" {
+		v, err := a.eval(c, cfg.Valid)
+		if err != nil {
+			a.fail(c, err)
+			return
+		}
+		if !v.Truthy() {
+			a.leave(c, "invalid", digits)
+			return
+		}
+	}
+	a.leave(c, "valid", digits)
+}
+
+func (a *app) inputTimeout(c *engine.Call, cfg *InputConfig) {
+	a.noInput++
+	if a.noInput > cfg.Repeats {
+		a.leave(c, "timeout", "")
+		return
+	}
+	a.prompt(c, cfg.Prompts)
+}
+
+// notice plays one prompt, then runs next.
+func (a *app) notice(c *engine.Call, prompt string, next func(c *engine.Call)) {
+	if a.r.Speaker != nil {
+		if media, err := a.r.Speaker.Media(a.languages, []SayItem{{Prompt: prompt}}, c.Now()); err == nil && len(media) > 0 {
+			if id, err := c.Play(c.Caller(), media...); err == nil {
+				a.playback, a.st, a.next = id, stNotice, next
+				return
+			}
+		}
+	}
+	next(c)
+}
+
+func (a *app) Timer(c *engine.Call, name string) {
+	if a.st == stDone {
+		return
+	}
+	switch name {
+	case "limit":
+		a.limit(c, "max_seconds")
+	case "input":
+		a.waited()
+		switch cfg := a.node.Config.(type) {
+		case *MenuConfig:
+			a.noInput++
+			if a.noInput > cfg.Repeats {
+				a.leave(c, "timeout", "")
+				return
+			}
+			a.prompt(c, cfg.Prompts)
+		case *InputConfig:
+			a.inputTimeout(c, cfg)
+		}
+	case "digit":
+		a.waited()
+		if cfg, ok := a.node.Config.(*InputConfig); ok {
+			a.finishInput(c, cfg)
+		}
+	case "async":
+		// The request did not come back in time.
+		a.token++
+		if a.cancel != nil {
+			a.cancel()
+			a.cancel = nil
+		}
+		a.asyncFailed(c, "timeout")
+	}
+}
+
+func (a *app) stopPlayback(c *engine.Call) {
+	if a.playback == "" {
+		return
+	}
+	id := a.playback
+	a.playback = ""
+	_ = c.Do("stop playback", func(ctx context.Context, p asterisk.Port) error { return p.StopPlayback(ctx, id) })
+}
+
+func (a *app) Leave(c *engine.Call) {
+	a.stopPlayback(c)
+	if a.recording != "" && a.st == stRecording {
+		name := a.recording
+		_ = c.Do("stop recording", func(ctx context.Context, p asterisk.Port) error { return p.StopRecording(ctx, name) })
+	}
+	a.token++
+	if a.cancel != nil {
+		a.cancel()
+		a.cancel = nil
+	}
+	if a.st != stDone && a.p != nil {
+		// The caller hung up, or something else took the call.
+		a.st = stDone
+		a.trace(c, "end", "", "left")
+		a.closeSegment(c, "left")
+	}
+}
+
+func (a *app) closeSegment(c *engine.Call, result string) {
+	if a.r.Finished != nil && a.vars != nil {
+		out := make(map[string]expr.Value, len(a.vars))
+		for k, v := range a.vars {
+			out[k] = v
+		}
+		a.r.Finished(c.ID, result, out)
+	}
+	detail := strings.Join(a.path, ",")
+	if len(detail) > 1000 {
+		detail = detail[:1000]
+	}
+	c.CloseSegmentWith(result, detail)
+}
+
+// end ends the call after a disconnect.
+func (a *app) end(c *engine.Call, result string) {
+	a.st = stDone
+	a.trace(c, "end", "", result)
+	a.closeSegment(c, result)
+	c.End(engine.OutcomeAnswered, engine.EndedBySystem, asterisk.CauseNormal)
+}
+
+// fail ends the flow after a mistake that only shows while it runs: the
+// call goes to the fallback, or hears that the service is not available.
+func (a *app) fail(c *engine.Call, err error) {
+	c.Logger().Warn("call flow failed", "flow", a.ref.ID, "node", nodeID(a.node), "err", err)
+	a.stop(c, ResultError, errorText(err))
+}
+
+func errorText(err error) string {
+	if e, ok := expr.AsError(err); ok {
+		return e.Code
+	}
+	return clip(err.Error())
+}
+
+func nodeID(n *CompiledNode) string {
+	if n == nil {
+		return ""
+	}
+	return n.ID
+}
+
+// limit ends the flow at a limit.
+func (a *app) limit(c *engine.Call, which string) {
+	c.Logger().Warn("call flow reached a limit", "flow", a.ref.ID, "limit", which)
+	a.stop(c, ResultLimit, which)
+}
+
+func (a *app) stop(c *engine.Call, result, detail string) {
+	if a.st == stDone {
+		return
+	}
+	a.stopPlayback(c)
+	a.token++
+	if a.cancel != nil {
+		a.cancel()
+		a.cancel = nil
+	}
+	a.st = stDone
+	a.trace(c, "end", "", result+": "+detail)
+	a.closeSegment(c, result)
+	if f := a.p.Doc.Fallback; f != nil {
+		c.SendTo(engine.Ref{Kind: engine.DestinationKind(f.Kind), ID: f.ID})
+		return
+	}
+	a.sayThenEnd(c, "flow.not_available")
+}
+
+func (a *app) sayThenEnd(c *engine.Call, prompt string) {
+	a.next = nil
+	if a.r.Speaker != nil {
+		if media, err := a.r.Speaker.Media(a.languagesOr(c), []SayItem{{Prompt: prompt}}, c.Now()); err == nil && len(media) > 0 {
+			if id, err := c.Play(c.Caller(), media...); err == nil {
+				a.playback = id
+				a.next = func(c *engine.Call) { c.End(engine.OutcomeAnswered, engine.EndedBySystem, asterisk.CauseNormal) }
+				return
+			}
+		}
+	}
+	c.End(engine.OutcomeAnswered, engine.EndedBySystem, asterisk.CauseNormal)
+}
+
+func (a *app) languagesOr(c *engine.Call) []string {
+	if len(a.languages) > 0 {
+		return a.languages
+	}
+	l := c.StringValue(engine.ValueLanguage)
+	if l == "" {
+		return []string{"en"}
+	}
+	return []string{l, "en"}
+}
+
+// transfer sends the call on: to a destination, or to a number, which is
+// an internal number when the number space knows it and an outside
+// number otherwise.
+func (a *app) transfer(c *engine.Call, cfg *TransferConfig) {
+	var ref, reach engine.Ref
+	switch cfg.Target {
+	case "destination":
+		if cfg.Destination == nil {
+			a.fail(c, errors.New("transfer without a destination"))
+			return
+		}
+		ref = engine.Ref{Kind: engine.DestinationKind(cfg.Destination.Kind), ID: cfg.Destination.ID}
+	default:
+		number, err := a.render(c, cfg.Number)
+		if err != nil {
+			a.fail(c, err)
+			return
+		}
+		number = strings.TrimSpace(number)
+		var ext string
+		ref, ext, err = a.numberRef(c, number)
+		if err != nil {
+			a.fail(c, err)
+			return
+		}
+		if ext != "" {
+			reach = engine.Ref{Kind: engine.DestinationExtension, ID: ext}
+		}
+	}
+	if reach.IsZero() {
+		reach = ref
+	}
+	if !a.allowed(c, reach) {
+		a.fail(c, errors.New("the destination is in another company"))
+		return
+	}
+	a.st = stDone
+	a.trace(c, "end", "", ResultTransfer+": "+string(ref.Kind)+" "+ref.ID)
+	a.closeSegment(c, ResultTransfer)
+	c.SendTo(ref)
+}
+
+// allowed keeps what a flow sends a call to inside its company in
+// multi-company mode (#584), with the engine's one reach rule for every
+// kind of destination: the call's own department may reach it
+// (Call.MayReach), and so may the flow's department, which counts also
+// for a call without a department. An outside number passes here and
+// meets the trunks and outbound rules instead.
+func (a *app) allowed(c *engine.Call, ref engine.Ref) bool {
+	if !c.MayReach(ref) {
+		return false
+	}
+	routing, err := c.Routing()
+	if err != nil {
+		return false
+	}
+	return routing.Reaches(strconv.FormatInt(a.run.Flow.DepartmentID, 10), ref)
+}
+
+// numberRef is what a number leads to: an internal number's destination,
+// with the extension it calls when there is one (an intercom code names
+// its extension), or an outside number.
+func (a *app) numberRef(c *engine.Call, number string) (engine.Ref, string, error) {
+	if number == "" {
+		return engine.Ref{}, "", errors.New("empty number")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	if d, err := c.Directory().ResolveNumber(ctx, number); err == nil && d.Kind != "" {
+		return engine.Ref{Kind: d.Kind, ID: d.ID}, d.Extension.ID, nil
+	}
+	routing, err := c.Routing()
+	if err != nil || routing == nil || routing.Plan == nil {
+		return engine.Ref{}, "", errors.New("no number plan")
+	}
+	e164 := number
+	if !numbering.ValidE164(number) {
+		if e164, err = routing.Plan.Dialled(number, routing.AreaCode); err != nil {
+			return engine.Ref{}, "", fmt.Errorf("%q is no number", clip(number))
+		}
+	}
+	return engine.Ref{Kind: engine.DestinationKind(KindExternal), ID: e164}, "", nil
+}
+
+// async runs work outside the engine's loop and hands its result to done
+// in the loop, unless the call moved on in between. A timer guards it.
+func (a *app) async(c *engine.Call, work func(ctx context.Context) any, done func(c *engine.Call, res any)) {
+	a.async2(c, 30*time.Second, work, done)
+}
+
+func (a *app) async2(c *engine.Call, timeout time.Duration, work func(ctx context.Context) any, done func(c *engine.Call, res any)) {
+	a.token++
+	token := a.token
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	a.cancel = cancel
+	a.st = stAsync
+	a.waited()
+	c.After("async", timeout+time.Second)
+	eng := c.Engine()
+	a.r.pending.Add(1)
+	go func() {
+		defer a.r.pending.Done()
+		res := work(ctx)
+		cancel()
+		_ = eng.Exec(context.Background(), func() {
+			if c.Ended() || a.token != token || a.st != stAsync {
+				return
+			}
+			c.Cancel("async")
+			a.cancel = nil
+			a.st = stIdle
+			done(c, res)
+		})
+	}()
+}
+
+// asyncFailed takes the error port of a node whose request did not come
+// back in time.
+func (a *app) asyncFailed(c *engine.Call, why string) {
+	switch a.node.Config.(type) {
+	case *HTTPConfig:
+		a.leave(c, "error", why)
+	case *LookupConfig:
+		a.leave(c, "not_found", why)
+	case *EmailConfig:
+		a.leave(c, "failed", why)
+	case *SpeechInputConfig:
+		a.leave(c, "error", why)
+	default:
+		// A synthesis that never came: play without it.
+		if a.next != nil {
+			next := a.next
+			a.next = nil
+			next(c)
+			return
+		}
+		a.fail(c, errors.New(why))
+	}
+}
+
+func (a *app) http(c *engine.Call, cfg *HTTPConfig) {
+	a.requests++
+	if a.requests > a.p.Limits.MaxRequests {
+		a.limit(c, "max_requests")
+		return
+	}
+	secret := func(name string) (string, bool) { v, ok := a.run.Secrets[name]; return v, ok }
+	renderSecret := func(src string, escape func(string) string) (string, string, error) {
+		t, err := a.p.Template(src, true)
+		if err != nil {
+			return "", "", err
+		}
+		real, err := t.Render(a.env(c), secret, escape)
+		if err != nil {
+			return "", "", err
+		}
+		shown, _ := t.Render(a.env(c), nil, escape)
+		return real, shown, nil
+	}
+	u, shownURL, err := renderSecret(cfg.URL, url.QueryEscape)
+	if err != nil {
+		a.fail(c, err)
+		return
+	}
+	// A secret goes only to the host it was saved for (#587): a request
+	// that would carry one elsewhere is not sent.
+	host := ""
+	if names := a.requestSecrets(cfg); len(names) > 0 {
+		host = HostOf(u)
+		for _, name := range names {
+			if bound := a.run.Hosts[name]; host == "" || bound != host {
+				a.trace(c, "request", "", "refused: the secret "+name+" may go only to "+bound)
+				a.leave(c, "error", "secret_host")
+				return
+			}
+		}
+	}
+	header := http.Header{}
+	for _, h := range cfg.Headers {
+		v, _, err := renderSecret(h.Value, nil)
+		if err != nil {
+			a.fail(c, err)
+			return
+		}
+		header.Set(h.Name, strings.NewReplacer("\r", "", "\n", "").Replace(v))
+	}
+	var body []byte
+	if cfg.Body != "" {
+		b, _, err := renderSecret(cfg.Body, nil)
+		if err != nil {
+			a.fail(c, err)
+			return
+		}
+		body = []byte(b)
+		ct := cfg.ContentType
+		if ct == "" {
+			ct = "application/json"
+		}
+		header.Set("Content-Type", ct)
+	}
+	req := Request{Method: cfg.Method, URL: u, Header: header, Body: body,
+		Timeout: time.Duration(intOr(cfg.TimeoutMS, 3000)) * time.Millisecond, MaxBytes: intOr(cfg.MaxBytes, 65536), Host: host}
+	a.trace(c, "request", "", cfg.Method+" "+shownURL)
+	if a.r.Requests == nil {
+		a.leave(c, "error", "no requests")
+		return
+	}
+	requests, node := a.r.Requests, a.node.ID
+	a.async2(c, req.Timeout, func(ctx context.Context) any {
+		return requests.Do(context.WithValue(ctx, nodeKey{}, node), req)
+	}, func(c *engine.Call, res any) {
+		a.httpDone(c, cfg, res.(Response))
+	})
+}
+
+// requestSecrets lists the secrets a request's URL, headers and body
+// name.
+func (a *app) requestSecrets(cfg *HTTPConfig) []string {
+	srcs := []string{cfg.URL, cfg.Body}
+	for _, h := range cfg.Headers {
+		srcs = append(srcs, h.Value)
+	}
+	var out []string
+	for _, src := range srcs {
+		if src == "" {
+			continue
+		}
+		t, err := a.p.Template(src, true)
+		if err != nil {
+			continue
+		}
+		for _, s := range t.Secrets() {
+			if !slices.Contains(out, s) {
+				out = append(out, s)
+			}
+		}
+	}
+	return out
+}
+
+type nodeKey struct{}
+
+// NodeOf returns the id of the node a request belongs to, from the
+// request's context.
+func NodeOf(ctx context.Context) string {
+	s, _ := ctx.Value(nodeKey{}).(string)
+	return s
+}
+
+func (a *app) httpDone(c *engine.Call, cfg *HTTPConfig, res Response) {
+	if res.Err != nil {
+		a.trace(c, "request", "", "failed: "+clip(scrubSecrets(res.Err.Error(), a.run.Secrets)))
+		a.leave(c, "error", "failed")
+		return
+	}
+	a.trace(c, "request", "", "status "+strconv.Itoa(res.Status))
+	if err := a.set(c, cfg.Status, expr.Num(float64(res.Status))); err != nil {
+		a.fail(c, err)
+		return
+	}
+	text := string(res.Body)
+	if len(text) > expr.MaxString {
+		text = text[:expr.MaxString]
+	}
+	if err := a.set(c, cfg.BodyVar, expr.Str(text)); err != nil {
+		a.fail(c, err)
+		return
+	}
+	if len(cfg.Extract) > 0 {
+		found := extract(res.Body, cfg.Extract)
+		for _, e := range cfg.Extract {
+			v, ok := found[e.Path]
+			if !ok {
+				v = expr.Zero(a.p.Vars[e.Variable])
+			}
+			if err := a.set(c, e.Variable, v); err != nil {
+				// A value that does not fit the variable's type is left at
+				// the type's zero.
+				_ = a.set(c, e.Variable, expr.Zero(a.p.Vars[e.Variable]))
+			}
+		}
+	}
+	if res.Status >= 200 && res.Status < 300 {
+		a.leave(c, "ok", strconv.Itoa(res.Status))
+		return
+	}
+	a.leave(c, "error", strconv.Itoa(res.Status))
+}
+
+// scrubSecrets replaces every secret's value in a text with the mask, for
+// errors that may quote the URL.
+func scrubSecrets(s string, secrets map[string]string) string {
+	for _, v := range secrets {
+		if v != "" {
+			s = strings.ReplaceAll(s, v, expr.SecretMask)
+			s = strings.ReplaceAll(s, url.QueryEscape(v), expr.SecretMask)
+		}
+	}
+	return s
+}
+
+func (a *app) lookup(c *engine.Call, cfg *LookupConfig) {
+	a.requests++
+	if a.requests > a.p.Limits.MaxRequests {
+		a.limit(c, "max_requests")
+		return
+	}
+	src := cfg.Number
+	if src == "" {
+		src = "caller.number"
+	}
+	v, err := a.eval(c, src)
+	if err != nil {
+		a.fail(c, err)
+		return
+	}
+	provider := a.r.Lookups[cfg.Provider]
+	if provider == nil || v.Text() == "" {
+		a.leave(c, "not_found", "")
+		return
+	}
+	number, dept := v.Text(), a.run.Flow.DepartmentID
+	type result struct {
+		r     LookupResult
+		found bool
+	}
+	a.async2(c, 5*time.Second, func(ctx context.Context) any {
+		r, found, err := provider.Lookup(ctx, dept, number)
+		return result{r, found && err == nil}
+	}, func(c *engine.Call, res any) {
+		out := res.(result)
+		if !out.found {
+			a.leave(c, "not_found", number)
+			return
+		}
+		if err := a.set(c, cfg.NameVariable, expr.Str(out.r.Name)); err != nil {
+			a.fail(c, err)
+			return
+		}
+		if err := a.set(c, cfg.CompanyVariable, expr.Str(out.r.Company)); err != nil {
+			a.fail(c, err)
+			return
+		}
+		a.leave(c, "found", out.r.Name)
+	})
+}
+
+func (a *app) email(c *engine.Call, cfg *EmailConfig) {
+	a.mails++
+	if a.mails > a.p.Limits.MaxMails {
+		a.limit(c, "max_mails")
+		return
+	}
+	var parts [3]string
+	for i, src := range []string{cfg.To, cfg.Subject, cfg.Body} {
+		s, err := a.render(c, src)
+		if err != nil {
+			a.fail(c, err)
+			return
+		}
+		parts[i] = s
+	}
+	to := strings.TrimSpace(parts[0])
+	subject := strings.NewReplacer("\r", " ", "\n", " ").Replace(parts[1])
+	a.trace(c, "request", "", "mail to "+clip(to))
+	mailer := a.r.mailer()
+	if mailer == nil {
+		a.leave(c, "failed", "no mail")
+		return
+	}
+	a.async2(c, 10*time.Second, func(ctx context.Context) any { return mailer.Send(ctx, to, subject, parts[2]) },
+		func(c *engine.Call, res any) {
+			if err, _ := res.(error); err != nil {
+				a.leave(c, "failed", clip(err.Error()))
+				return
+			}
+			a.leave(c, "sent", to)
+		})
+}
+
+func (a *app) makeCall(c *engine.Call, cfg *MakeCallConfig) {
+	a.calls++
+	if a.calls > a.p.Limits.MaxCalls {
+		a.limit(c, "max_calls")
+		return
+	}
+	number, err := a.render(c, cfg.Number)
+	if err != nil {
+		a.fail(c, err)
+		return
+	}
+	number = strings.TrimSpace(number)
+	if number == "" {
+		a.leave(c, "next", "no number")
+		return
+	}
+	req := engine.CallRequest{ExtensionID: cfg.ExtensionID, Number: number}
+	// The calling extension and an internal number stay in the flow's
+	// company (#584); the engine checks the rest when it places the call.
+	reach := []engine.Ref{{Kind: engine.DestinationExtension, ID: cfg.ExtensionID}}
+	if ref, ext, err := a.numberRef(c, number); err == nil {
+		if ext != "" {
+			ref = engine.Ref{Kind: engine.DestinationExtension, ID: ext}
+		}
+		reach = append(reach, ref)
+	}
+	for _, ref := range reach {
+		if !a.allowed(c, ref) {
+			a.trace(c, "request", "", "call refused: the destination is in another company")
+			a.leave(c, "next", number)
+			return
+		}
+	}
+	if a.r.DryCalls {
+		a.trace(c, "request", "", cfg.When+": "+cfg.ExtensionID+" "+number)
+		a.leave(c, "next", number)
+		return
+	}
+	if cfg.When == "now" {
+		if _, err := c.Engine().Place(req, nil); err != nil {
+			c.Logger().Warn("the flow could not place a call", "flow", a.ref.ID, "err", err)
+			a.trace(c, "request", "", "call failed: "+clip(err.Error()))
+		} else {
+			a.trace(c, "request", "", "call "+number)
+		}
+		a.leave(c, "next", number)
+		return
+	}
+	flow, log := a.ref.ID, c.Logger()
+	c.OnEnd(func(ended *engine.Call) {
+		if _, err := ended.Engine().Place(req, nil); err != nil {
+			log.Warn("the flow could not place its callback", "flow", flow, "err", err)
+		}
+	})
+	a.trace(c, "request", "", "callback "+number)
+	a.leave(c, "next", number)
+}
+
+func (a *app) recordingDone(c *engine.Call, name string, d time.Duration) {
+	a.recording = ""
+	a.waited()
+	switch cfg := a.node.Config.(type) {
+	case *RecordConfig:
+		if name == "" || d <= 0 {
+			a.leave(c, "empty", "")
+			return
+		}
+		if err := a.set(c, cfg.Variable, expr.Str(name)); err != nil {
+			a.fail(c, err)
+			return
+		}
+		a.leave(c, "recorded", d.Round(time.Second).String())
+	case *SpeechInputConfig:
+		if name == "" || d <= 0 {
+			a.leave(c, "no_match", "")
+			return
+		}
+		speech, lang := a.r.Speech, a.languages[0]
+		a.async2(c, 15*time.Second, func(ctx context.Context) any {
+			text, err := speech.Recognize(ctx, lang, name)
+			if err != nil {
+				return err
+			}
+			return text
+		}, func(c *engine.Call, res any) {
+			switch x := res.(type) {
+			case error:
+				a.leave(c, "error", clip(x.Error()))
+			case string:
+				if strings.TrimSpace(x) == "" {
+					a.leave(c, "no_match", "")
+					return
+				}
+				if err := a.set(c, cfg.Variable, expr.Str(x)); err != nil {
+					a.fail(c, err)
+					return
+				}
+				a.leave(c, "recognized", clip(x))
+			}
+		})
+	}
+}
