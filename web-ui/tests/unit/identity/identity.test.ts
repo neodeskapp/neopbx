@@ -246,6 +246,7 @@ describe('the tabs of Settings', () => {
 			'network',
 			'media',
 			'certificates',
+			'calling',
 			'signin',
 			'mail'
 		]);

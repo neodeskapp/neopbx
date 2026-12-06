@@ -135,9 +135,9 @@
        "alaw"
       ],
       "dtmf": "rfc4733",
-      "id": "{device}",
+      "id": "{trunk}",
       "kind": "trunk",
-      "name": "Plusnet main line",
+      "name": "Fernhill backup line",
       "nat": "",
       "srtp": "",
       "target": "trunk",

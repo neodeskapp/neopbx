@@ -116,6 +116,12 @@ Sales plays `fernhill-sales`. The files go into the media folder only when the e
 `NEOPBX_DATA_DIR` or `NEOPBX_MEDIA_DIR`, as up.sh does; otherwise the classes are rows without
 sound.
 
+Trunks and call rules pages (trunks-and-call-rules.md): the step `calling-pages` adds "Fernhill
+backup line", a generic trunk that is on, outbound only and reached by address in the
+documentation network 192.0.2.0/24; the server rule "Mobile numbers" (01, 11 to 12 digits) on the
+Plusnet line and the backup line, so the outbound rules have three places; and a block of hidden
+callers for Sales.
+
 The secrets folder holds:
 
 | File                           | What                                                                                       |

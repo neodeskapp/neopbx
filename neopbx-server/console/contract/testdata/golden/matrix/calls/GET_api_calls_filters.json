@@ -146,6 +146,11 @@
       "trunks": [
        {
         "id": "<id>",
+        "name": "Fernhill backup line",
+        "number": ""
+       },
+       {
+        "id": "<id>",
         "name": "Plusnet main line",
         "number": ""
        },
@@ -200,6 +205,11 @@
        }
       ],
       "trunks": [
+       {
+        "id": "<id>",
+        "name": "Fernhill backup line",
+        "number": ""
+       },
        {
         "id": "<id>",
         "name": "Plusnet main line",
@@ -271,6 +281,11 @@
        }
       ],
       "trunks": [
+       {
+        "id": "<id>",
+        "name": "Fernhill backup line",
+        "number": ""
+       },
        {
         "id": "<id>",
         "name": "Plusnet main line",
@@ -403,6 +418,11 @@
        }
       ],
       "trunks": [
+       {
+        "id": "<id>",
+        "name": "Fernhill backup line",
+        "number": ""
+       },
        {
         "id": "<id>",
         "name": "Plusnet main line",

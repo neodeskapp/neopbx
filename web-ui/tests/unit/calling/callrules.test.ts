@@ -1,0 +1,133 @@
+/**
+ * The logic of the call rule pages (src/lib/callrules/callrules.ts), with
+ * the recorded rules of a seeded server.
+ */
+import { beforeEach, describe, expect, test } from 'vitest';
+import en from '../../../../neopbx-server/console/static/files/lang/en.json';
+import type { OutboundRule } from '../../../src/lib/api/callrules.ts';
+import {
+	DECISION,
+	KIND_KEY,
+	SKIPPED,
+	asDialled,
+	decision,
+	emergencyGap,
+	extensionsOk,
+	moved,
+	patternOk,
+	prefixOk,
+	ruleChanges,
+	ruleConditions,
+	skippedKey
+} from '../../../src/lib/callrules/callrules.ts';
+import { setStrings, t } from '../../../src/lib/i18n/i18n.svelte.ts';
+import outbound from '../../fixtures/calling/outbound-rules.json';
+
+type Strings = Parameters<typeof setStrings>[2];
+beforeEach(() => setStrings('en', 'ltr', en as unknown as Strings));
+
+const rule = outbound.data.items[0] as unknown as OutboundRule;
+
+describe('the order of rules', () => {
+	test('moves one item and keeps the rest in order', () => {
+		expect(moved(['a', 'b', 'c', 'd'], 0, 2)).toEqual(['b', 'c', 'a', 'd']);
+		expect(moved(['a', 'b', 'c', 'd'], 3, 1)).toEqual(['a', 'd', 'b', 'c']);
+	});
+
+	test('a move outside the list leaves it as it is', () => {
+		expect(moved(['a', 'b'], 0, 2)).toEqual(['a', 'b']);
+		expect(moved(['a', 'b'], -1, 0)).toEqual(['a', 'b']);
+	});
+});
+
+describe('a rule in words', () => {
+	test('names its conditions in the order they are checked', () => {
+		const r = { ...rule, prefix: '01', min_length: 10, max_length: 12, extensions: '200-299' };
+		expect(ruleConditions(r).map((c) => t(c.key, c.values))).toEqual([
+			'starts with 01',
+			'10 to 12 digits',
+			'from extensions 200-299'
+		]);
+		expect(
+			ruleConditions({ ...r, prefix: '', max_length: 0, extensions: '' }).map((c) => t(c.key, c.values))
+		).toEqual(['at least 10 digits']);
+	});
+
+	test('names what it does to the number', () => {
+		expect(ruleChanges({ ...rule, strip_digits: 1, prepend: '0049' }).map((c) => t(c.key, c.values))).toEqual(
+			['takes off 1 digits', 'puts 0049 in front']
+		);
+		expect(ruleChanges({ ...rule, strip_digits: 0, prepend: '' })).toEqual([]);
+	});
+
+	test('every decision and skip reason of the engine has its words', () => {
+		const kinds = [
+			'internal',
+			'outbound',
+			'emergency',
+			'blocked',
+			'refused',
+			'barred',
+			'no_route',
+			'unknown_number'
+		];
+		expect(Object.keys(DECISION).sort()).toEqual([...kinds].sort());
+		for (const k of kinds) expect(t(decision(k).key)).not.toBe(decision(k).key);
+		expect(decision('something_new').key).toBe('callrules.decision_unknown');
+		for (const r of ['disabled', 'outbound_off', 'not_assigned', 'unknown_trunk'])
+			expect(t(skippedKey(r))).not.toBe(SKIPPED[r]);
+		expect(t(KIND_KEY.extension!)).toBe('Extension');
+	});
+});
+
+describe('what people type', () => {
+	test('caller patterns follow the server: anonymous, *, digits with a * at the start or end', () => {
+		for (const ok of ['anonymous', '*', '+4930*', '*000', '+493023125000', '*231*'])
+			expect(patternOk(ok)).toBe(true);
+		for (const bad of ['', 'abc', '+49 30', '1234567890123456', '**']) expect(patternOk(bad)).toBe(false);
+		// A block may not catch every number
+		expect(patternOk('*', false)).toBe(false);
+	});
+
+	test('refused ranges are E.164 prefixes', () => {
+		expect(prefixOk('+49900')).toBe(true);
+		expect(prefixOk('0900')).toBe(false);
+		expect(prefixOk('+0900')).toBe(false);
+	});
+
+	test('extension lists are numbers and ranges', () => {
+		expect(extensionsOk('')).toBe(true);
+		expect(extensionsOk('200-299, 301')).toBe(true);
+		expect(extensionsOk('200-')).toBe(false);
+		expect(extensionsOk('abc')).toBe(false);
+	});
+
+	test('a number to try goes to the server as a keypad sends it', () => {
+		expect(asDialled(' 030 23125-999 ')).toBe('03023125999');
+		expect(asDialled('+49 (30) 23125.999/0')).toBe('+4930231259990');
+		expect(asDialled('*31#030231259')).toBe('*31#030231259');
+	});
+});
+
+describe('whether emergency calls get out', () => {
+	const trunks = [
+		{ id: '1', enabled: true, outbound: true },
+		{ id: '2', enabled: false, outbound: true },
+		{ id: '3', enabled: true, outbound: false }
+	];
+
+	test('no trunk that is on and calls out: none', () => {
+		expect(emergencyGap({ trunk_id: '1' }, trunks.slice(1))).toBe('none');
+		expect(emergencyGap({ trunk_id: '' }, [])).toBe('none');
+	});
+
+	test('a trunk is on but none is set, or the set one is off', () => {
+		expect(emergencyGap({ trunk_id: '' }, trunks)).toBe('no_trunk_set');
+		expect(emergencyGap({ trunk_id: '2' }, trunks)).toBe('trunk_off');
+		expect(emergencyGap({ trunk_id: '3' }, trunks)).toBe('trunk_off');
+	});
+
+	test('the set trunk is on and calls out', () => {
+		expect(emergencyGap({ trunk_id: '1' }, trunks)).toBe('');
+	});
+});

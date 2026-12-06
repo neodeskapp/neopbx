@@ -41,13 +41,59 @@
      "data": {
       "items": [
        {
+        "call_limit": 2,
+        "created_at": "<time>",
+        "default_destination": null,
+        "departments": [],
+        "enabled": true,
+        "has_password": false,
+        "id": "{trunk}",
+        "inbound": false,
+        "inputs": {
+         "auth_login": "",
+         "domain": "",
+         "host": "",
+         "login": "",
+         "proxy": ""
+        },
+        "main_number": "",
+        "name": "Fernhill backup line",
+        "outbound": true,
+        "settings": {
+         "auth_username": "",
+         "caller_id_mode": "pai",
+         "codecs": [
+          "alaw"
+         ],
+         "dtmf_mode": "",
+         "from_domain": "",
+         "from_user": "",
+         "host": "192.0.2.30",
+         "inbound_header": "",
+         "inbound_source": "",
+         "match": [],
+         "mode": "address",
+         "number_format": "e164",
+         "outbound_proxy": "",
+         "outbound_proxy_port": 0,
+         "port": 5060,
+         "srtp": false,
+         "t38": false,
+         "username": ""
+        },
+        "template_id": "<id>",
+        "transport": "udp",
+        "updated_at": "<time>",
+        "variant": ""
+       },
+       {
         "call_limit": 0,
         "created_at": "<time>",
         "default_destination": null,
         "departments": [
          {
           "call_limit": 0,
-          "department_id": "{trunk}"
+          "department_id": "<id>"
          },
          {
           "call_limit": 4,
@@ -60,7 +106,7 @@
         ],
         "enabled": false,
         "has_password": true,
-        "id": "{trunk}",
+        "id": "<id>",
         "inbound": true,
         "inputs": {
          "auth_login": "",
@@ -104,7 +150,7 @@
         "departments": [
          {
           "call_limit": 0,
-          "department_id": "<id>"
+          "department_id": "{trunk}"
          }
         ],
         "enabled": false,
@@ -149,7 +195,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 2
+      "total": 3
      },
      "success": true
     }
@@ -184,6 +230,52 @@
     "json": {
      "data": {
       "items": [
+       {
+        "call_limit": 2,
+        "created_at": "<time>",
+        "default_destination": null,
+        "departments": [],
+        "enabled": true,
+        "has_password": false,
+        "id": "{trunk}",
+        "inbound": false,
+        "inputs": {
+         "auth_login": "",
+         "domain": "",
+         "host": "",
+         "login": "",
+         "proxy": ""
+        },
+        "main_number": "",
+        "name": "Fernhill backup line",
+        "outbound": true,
+        "settings": {
+         "auth_username": "",
+         "caller_id_mode": "pai",
+         "codecs": [
+          "alaw"
+         ],
+         "dtmf_mode": "",
+         "from_domain": "",
+         "from_user": "",
+         "host": "192.0.2.30",
+         "inbound_header": "",
+         "inbound_source": "",
+         "match": [],
+         "mode": "address",
+         "number_format": "e164",
+         "outbound_proxy": "",
+         "outbound_proxy_port": 0,
+         "port": 5060,
+         "srtp": false,
+         "t38": false,
+         "username": ""
+        },
+        "template_id": "<id>",
+        "transport": "udp",
+        "updated_at": "<time>",
+        "variant": ""
+       },
        {
         "call_limit": 0,
         "created_at": "<time>",
@@ -248,7 +340,7 @@
         "departments": [
          {
           "call_limit": 0,
-          "department_id": "<id>"
+          "department_id": "{trunk}"
          }
         ],
         "enabled": false,
@@ -293,7 +385,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 2
+      "total": 3
      },
      "success": true
     }
