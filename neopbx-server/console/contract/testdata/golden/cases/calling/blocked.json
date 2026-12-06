@@ -206,7 +206,7 @@
         "created_at": "<time>",
         "department_id": "{blocked}",
         "direction": "inbound",
-        "id": "<id>",
+        "id": "{inbound}",
         "note": "Sales takes no hidden callers",
         "pattern": "anonymous"
        }
@@ -263,7 +263,7 @@
        },
        {
         "created_at": "<time>",
-        "department_id": "<id>",
+        "department_id": "{inbound}",
         "direction": "inbound",
         "id": "<id>",
         "note": "Sales takes no hidden callers",

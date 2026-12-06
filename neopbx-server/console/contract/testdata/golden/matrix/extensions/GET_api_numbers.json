@@ -150,7 +150,7 @@
         "department_id": "<id>",
         "kind": "route_point",
         "name": "Order status line",
-        "number": "251",
+        "number": "266",
         "owner_id": "<id>"
        },
        {
@@ -316,7 +316,7 @@
         "department_id": "<id>",
         "kind": "route_point",
         "name": "Hotline router",
-        "number": "250",
+        "number": "265",
         "owner_id": "<id>"
        },
        {
@@ -324,7 +324,7 @@
         "department_id": "<id>",
         "kind": "route_point",
         "name": "Order status line",
-        "number": "251",
+        "number": "266",
         "owner_id": "<id>"
        },
        {
@@ -530,7 +530,7 @@
       ],
       "limit": 100,
       "offset": 0,
-      "total": 32
+      "total": 34
      },
      "success": true
     }

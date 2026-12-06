@@ -148,7 +148,7 @@
         "department_id": "<id>",
         "kind": "route_point",
         "name": "Order status line",
-        "number": "251",
+        "number": "266",
         "owner_id": "<id>"
        },
        {
@@ -230,7 +230,7 @@
       ],
       "limit": 3,
       "offset": 0,
-      "total": 32
+      "total": 34
      },
      "success": true
     }

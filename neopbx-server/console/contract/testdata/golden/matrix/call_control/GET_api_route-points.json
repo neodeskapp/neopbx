@@ -132,7 +132,7 @@
         "fallback": null,
         "id": "<id>",
         "name": "Order status line",
-        "number": "251",
+        "number": "266",
         "timeout_seconds": 15,
         "updated_at": "<time>"
        }
@@ -181,7 +181,7 @@
         },
         "id": "<id>",
         "name": "Hotline router",
-        "number": "250",
+        "number": "265",
         "timeout_seconds": 8,
         "updated_at": "<time>"
        },
@@ -191,7 +191,7 @@
         "fallback": null,
         "id": "<id>",
         "name": "Order status line",
-        "number": "251",
+        "number": "266",
         "timeout_seconds": 15,
         "updated_at": "<time>"
        }

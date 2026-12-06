@@ -146,7 +146,7 @@
         "id": "<id>",
         "kind": "route_point",
         "name": "Order status line",
-        "number": "251"
+        "number": "266"
        },
        {
         "department_id": "<id>",
@@ -289,14 +289,14 @@
         "id": "<id>",
         "kind": "route_point",
         "name": "Hotline router",
-        "number": "250"
+        "number": "265"
        },
        {
         "department_id": "<id>",
         "id": "<id>",
         "kind": "route_point",
         "name": "Order status line",
-        "number": "251"
+        "number": "266"
        },
        {
         "department_id": "<id>",
@@ -455,7 +455,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 29
+      "total": 31
      },
      "success": true
     }

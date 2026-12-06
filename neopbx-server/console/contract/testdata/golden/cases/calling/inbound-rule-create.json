@@ -107,10 +107,9 @@
   },
   {
    "roles": [
-    "system_admin",
-    "owner"
+    "system_admin"
    ],
-   "status": 400,
+   "status": 201,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -130,9 +129,71 @@
    "body": {
     "kind": "json",
     "json": {
-     "code": "destination_invalid",
-     "error": "The destination does not exist or lies in another company.",
-     "success": false
+     "data": {
+      "break_destination": null,
+      "caller_pattern": "+4940*",
+      "closed_destination": null,
+      "created_at": "<time>",
+      "department_id": "{ext200}",
+      "destination": {
+       "id": "{ext}",
+       "kind": "extension"
+      },
+      "did_id": "{device}",
+      "holiday_destination": null,
+      "id": "{inbound}",
+      "name": "",
+      "position": 0,
+      "schedule_id": "",
+      "updated_at": "<time>"
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 201,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "break_destination": null,
+      "caller_pattern": "+4940*",
+      "closed_destination": null,
+      "created_at": "<time>",
+      "department_id": "{ext200}",
+      "destination": {
+       "id": "{ext}",
+       "kind": "extension"
+      },
+      "did_id": "{did}",
+      "holiday_destination": null,
+      "id": "{inbound}",
+      "name": "",
+      "position": 0,
+      "schedule_id": "",
+      "updated_at": "<time>"
+     },
+     "success": true
     }
    }
   }

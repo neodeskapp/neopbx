@@ -69,8 +69,7 @@
   },
   {
    "roles": [
-    "receptionist",
-    "owner"
+    "receptionist"
    ],
    "status": 200,
    "headers": {
@@ -238,6 +237,95 @@
       "started_at": "<time>",
       "talk_ms": 192500,
       "to_extension_id": "{blocked}",
+      "to_name": "Lea Brandt",
+      "to_number": "+493023125000",
+      "trunk_id": "{ext200}"
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "anonymous": false,
+      "answered_at": "<time>",
+      "answered_device_id": "",
+      "answered_extension_id": "{inbound}",
+      "caller_id_presented": "",
+      "caller_id_received": "03023125990",
+      "cause": 16,
+      "department_id": "{ext200}",
+      "did": "+493023125000",
+      "direction": "inbound",
+      "emergency": false,
+      "ended_at": "<time>",
+      "ended_by": "caller",
+      "from_device_id": "",
+      "from_extension_id": "",
+      "from_name": "Caller from Berlin",
+      "from_number": "+493023125990",
+      "id": "<id>",
+      "outbound_rule_id": "",
+      "outcome": "answered",
+      "ring_ms": 4200,
+      "segments": [
+       {
+        "detail": "",
+        "device_id": "",
+        "duration_ms": 4200,
+        "ended_at": "<time>",
+        "extension_id": "{inbound}",
+        "kind": "ring",
+        "recording_id": "",
+        "result": "answered",
+        "started_at": "<time>",
+        "target_id": "",
+        "target_kind": "",
+        "trunk_id": ""
+       },
+       {
+        "detail": "",
+        "device_id": "",
+        "duration_ms": 192500,
+        "ended_at": "<time>",
+        "extension_id": "{inbound}",
+        "kind": "talk",
+        "recording_id": "",
+        "result": "answered",
+        "started_at": "<time>",
+        "target_id": "",
+        "target_kind": "",
+        "trunk_id": ""
+       }
+      ],
+      "started_at": "<time>",
+      "talk_ms": 192500,
+      "to_extension_id": "{inbound}",
       "to_name": "Lea Brandt",
       "to_number": "+493023125000",
       "trunk_id": "{ext200}"

@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/recordings",
+ "id": "HEAD /api/event-log",
  "request": {
   "method": "HEAD",
-  "path": "/api/recordings"
+  "path": "/api/event-log"
  },
  "answers": [
   {
@@ -27,7 +27,8 @@
     "x-frame-options": "DENY"
    },
    "volatile": [
-    "data.items[*].sha256"
+    "data.items",
+    "data.total"
    ],
    "body": {
     "kind": "empty"
@@ -38,9 +39,9 @@
     "user",
     "receptionist",
     "group_admin",
-    "system_admin"
+    "manager"
    ],
-   "status": 200,
+   "status": 403,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -58,7 +59,8 @@
     "x-frame-options": "DENY"
    },
    "volatile": [
-    "data.items[*].sha256"
+    "data.items",
+    "data.total"
    ],
    "body": {
     "kind": "empty"
@@ -66,7 +68,7 @@
   },
   {
    "roles": [
-    "manager",
+    "system_admin",
     "owner"
    ],
    "status": 200,
@@ -89,7 +91,8 @@
     "x-frame-options": "DENY"
    },
    "volatile": [
-    "data.items[*].sha256"
+    "data.items",
+    "data.total"
    ],
    "body": {
     "kind": "empty"

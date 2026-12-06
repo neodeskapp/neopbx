@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/paging-groups/{id}",
+ "id": "HEAD /api/users/{id}",
  "request": {
   "method": "HEAD",
-  "path": "/api/paging-groups/999999999"
+  "path": "/api/users/999999999"
  },
  "answers": [
   {
@@ -32,8 +32,7 @@
   },
   {
    "roles": [
-    "user",
-    "receptionist"
+    "user"
    ],
    "status": 403,
    "headers": {
@@ -58,6 +57,7 @@
   },
   {
    "roles": [
+    "receptionist",
     "group_admin",
     "manager",
     "system_admin",

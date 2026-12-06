@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/call_rules/HEAD_api_destinations.json
- "id": "HEAD /api/destinations",
- "request": {
-  "method": "HEAD",
-  "path": "/api/destinations"
-========
  "id": "fax/box-delete",
  "request": {
   "method": "DELETE",
   "path": "/api/fax/boxes/{fax_box}"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/fax/box-delete.json
  },
  "answers": [
   {
@@ -65,16 +58,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/call_rules/HEAD_api_destinations.json
-    "kind": "empty"
-========
     "kind": "json",
     "json": {
      "code": "permission_denied",
      "error": "You do not have the permission fax.edit.",
      "success": false
     }
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/fax/box-delete.json
    }
   },
   {
@@ -135,34 +124,6 @@
     "json": {
      "success": true
     }
-   }
-  },
-  {
-   "roles": [
-    "system_admin",
-    "owner"
-   ],
-   "status": 200,
-   "headers": {
-    "cache-control": "no-store",
-    "content-encoding": "gzip",
-    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-    "content-type": "application/json; charset=utf-8",
-    "cross-origin-opener-policy": "same-origin",
-    "cross-origin-resource-policy": "same-origin",
-    "etag": "<present>",
-    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
-    "ratelimit-limit": "1000000",
-    "ratelimit-policy": "1000000;w=60",
-    "ratelimit-remaining": "<n>",
-    "ratelimit-reset": "<n>",
-    "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
-    "x-content-type-options": "nosniff",
-    "x-frame-options": "DENY"
-   },
-   "body": {
-    "kind": "empty"
    }
   }
  ]

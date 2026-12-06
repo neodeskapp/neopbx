@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/statuses/HEAD_api_extensions__id_forwarding.json
- "id": "HEAD /api/extensions/{id}/forwarding",
+ "id": "HEAD /api/notifications",
  "request": {
   "method": "HEAD",
-  "path": "/api/extensions/999999999/forwarding"
-========
- "id": "HEAD /api/webcaller/me",
- "request": {
-  "method": "HEAD",
-  "path": "/api/webcaller/me"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/webcaller/HEAD_api_webcaller_me.json
+  "path": "/api/notifications"
  },
  "answers": [
   {
@@ -33,9 +26,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "?data.push.public_key"
-   ],
    "body": {
     "kind": "empty"
    }
@@ -66,9 +56,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "?data.push.public_key"
-   ],
    "body": {
     "kind": "empty"
    }

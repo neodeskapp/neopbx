@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/pbx/status",
+ "id": "HEAD /api/voicemail/settings",
  "request": {
   "method": "HEAD",
-  "path": "/api/pbx/status"
+  "path": "/api/voicemail/settings"
  },
  "answers": [
   {

@@ -125,7 +125,7 @@
    "body": {
     "kind": "json",
     "json": {
-     "code": "call_not_waiting",
+     "code": "route_point_call_not_waiting",
      "error": "This call no longer waits at this route point.",
      "success": false
     }

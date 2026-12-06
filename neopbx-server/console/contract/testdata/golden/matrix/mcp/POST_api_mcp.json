@@ -1,16 +1,9 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/mcp/POST_api_mcp.json
  "id": "POST /api/mcp",
  "request": {
   "method": "POST",
   "path": "/api/mcp",
   "body": {}
-========
- "id": "GET /api/faxes/{id}",
- "request": {
-  "method": "GET",
-  "path": "/api/faxes/999999999"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/fax/GET_api_faxes__id.json
  },
  "answers": [
   {
@@ -52,7 +45,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 403,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -72,13 +65,8 @@
    "body": {
     "kind": "json",
     "json": {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/mcp/POST_api_mcp.json
      "code": "mcp_token_required",
      "error": "The MCP endpoint takes an API token, not a browser session.",
-========
-     "code": "fax_not_found",
-     "error": "The fax does not exist.",
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/fax/GET_api_faxes__id.json
      "success": false
     }
    }

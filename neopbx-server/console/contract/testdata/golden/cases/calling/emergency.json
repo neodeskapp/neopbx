@@ -68,9 +68,7 @@
   },
   {
    "roles": [
-    "group_admin",
-    "system_admin",
-    "owner"
+    "group_admin"
    ],
    "status": 200,
    "headers": {
@@ -142,6 +140,96 @@
       "caller_id": "<id>",
       "country": "DE",
       "departments": [],
+      "numbers": [
+       "110",
+       "112"
+      ],
+      "trunk_id": "{ext200}"
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "area_code": "30",
+      "caller_id": "<id>",
+      "country": "DE",
+      "departments": [
+       {
+        "caller_id": "<id>",
+        "department_id": "<id>",
+        "trunk_id": "{inbound}"
+       }
+      ],
+      "numbers": [
+       "110",
+       "112"
+      ],
+      "trunk_id": "{ext200}"
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "area_code": "30",
+      "caller_id": "<id>",
+      "country": "DE",
+      "departments": [
+       {
+        "caller_id": "<id>",
+        "department_id": "{inbound}",
+        "trunk_id": "<id>"
+       }
+      ],
       "numbers": [
        "110",
        "112"

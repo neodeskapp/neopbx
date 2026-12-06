@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/event-log/export",
+ "id": "HEAD /api/recording-rules",
  "request": {
   "method": "HEAD",
-  "path": "/api/event-log/export"
+  "path": "/api/recording-rules"
  },
  "answers": [
   {
@@ -26,9 +26,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "$"
-   ],
    "body": {
     "kind": "empty"
    }
@@ -37,8 +34,7 @@
    "roles": [
     "user",
     "receptionist",
-    "group_admin",
-    "manager"
+    "group_admin"
    ],
    "status": 403,
    "headers": {
@@ -57,38 +53,35 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "$"
-   ],
    "body": {
     "kind": "empty"
    }
   },
   {
    "roles": [
+    "manager",
     "system_admin",
     "owner"
    ],
    "status": 200,
    "headers": {
     "cache-control": "no-store",
-    "content-disposition": "attachment; filename=\"event-log-2026-12-06.csv\"",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-    "content-type": "text/csv; charset=utf-8",
+    "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
     "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
     "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
     "ratelimit-limit": "1000000",
     "ratelimit-policy": "1000000;w=60",
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "$"
-   ],
    "body": {
     "kind": "empty"
    }
