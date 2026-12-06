@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/call_rules/HEAD_api_inbound-rules__id.json
  "id": "HEAD /api/inbound-rules/{id}",
  "request": {
   "method": "HEAD",
   "path": "/api/inbound-rules/999999999"
-========
- "id": "HEAD /api/trunks/{id}",
- "request": {
-  "method": "HEAD",
-  "path": "/api/trunks/999999999"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/trunks/HEAD_api_trunks__id.json
  },
  "answers": [
   {

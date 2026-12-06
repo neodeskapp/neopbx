@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/trunks/{id}",
+ "id": "HEAD /api/ring-groups/{id}",
  "request": {
   "method": "HEAD",
-  "path": "/api/trunks/999999999"
+  "path": "/api/ring-groups/999999999"
  },
  "answers": [
   {
