@@ -594,8 +594,5 @@ func (s *Service) player(snap *snapshot, b Box) prompts.Player {
 // and counts it, so tests know when nothing is left to wait for.
 func (s *Service) background(c *engine.Call, timeout time.Duration, work func(ctx context.Context) error, done func(c *engine.Call, err error)) {
 	s.pending.Add(1)
-	c.Background(timeout, func(ctx context.Context) error {
-		defer s.pending.Add(-1)
-		return work(ctx)
-	}, done)
+	c.BackgroundSettled(timeout, work, done, func() { s.pending.Add(-1) })
 }

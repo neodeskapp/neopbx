@@ -17,13 +17,24 @@ import (
 // Voicemail uses it to check a PIN, read a box's messages and save a
 // recording.
 func (c *Call) Background(timeout time.Duration, work func(ctx context.Context) error, done func(c *Call, err error)) {
+	c.BackgroundSettled(timeout, work, done, nil)
+}
+
+// BackgroundSettled is Background with settled, which runs in the loop
+// right after done, or in its place when the call has ended, so a caller
+// that counts its work knows the result was handled. It also runs when
+// the engine stopped before the result came back.
+func (c *Call) BackgroundSettled(timeout time.Duration, work func(ctx context.Context) error, done func(c *Call, err error), settled func()) {
 	e := c.e
 	parent := e.runCtx
 	go func() {
 		ctx, cancel := context.WithTimeout(parent, timeout)
 		err := work(ctx)
 		cancel()
-		e.post(func() {
+		posted := e.post(func() {
+			if settled != nil {
+				defer settled()
+			}
 			if c.ended {
 				return
 			}
@@ -32,6 +43,9 @@ func (c *Call) Background(timeout time.Duration, work func(ctx context.Context) 
 				c.save()
 			}
 		})
+		if !posted && settled != nil {
+			settled()
+		}
 	}()
 }
 
