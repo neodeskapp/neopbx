@@ -1,7 +1,8 @@
 /**
  * Hot desking against a seeded server (.github/test-stack/up.sh): the two
  * shared desk phones of extension 290 with Mira logged in at the first,
- * Jonas logged in at the second and out again, a logout time changed, a
+ * Jonas logged in at the second and out again, a login made elsewhere that
+ * the server pushes to the open page, a logout time changed, a
  * new desk phone shared and no longer shared, a simple PIN refused before
  * it is sent, a person setting their own PIN on My status, and who may
  * see the page. The specs change the same desks,
@@ -11,7 +12,8 @@
  */
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { bodyOf, confirm, dialog, nextRequest, open, rowMenu } from '../people/actions.ts';
-import { deleteDevice, makeDeskPhone, pick, said } from './actions.ts';
+import { deleteDevice, extensionId, makeDeskPhone, ownerApi, pick, read, said } from './actions.ts';
+import { write } from '../stack.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 test.describe.configure({ mode: 'serial' });
@@ -47,6 +49,26 @@ test('logs Jonas in at the free desk and out again', async ({ page }) => {
 	await logout;
 	await expect(said(page, 'Desk by the door is logged out.')).toBeVisible();
 	await expect(door).toContainText('Nobody');
+});
+
+test('shows a login made elsewhere at once, because the server pushes it', async ({ page, baseURL }) => {
+	await open(page, '/hot-desking', 'Hot desking');
+	const door = page.getByRole('row', { name: /Desk by the door/ });
+	await expect(door).toContainText('Nobody');
+	const desks = await read<{ items: { device_id: string; name: string }[] }>(
+		baseURL!,
+		'/api/hotdesk/devices'
+	);
+	const id = desks.items.find((d) => d.name === 'Desk by the door')!.device_id;
+	const s = await ownerApi(baseURL!);
+	// The page loads by itself only every 30 s: within 10 s only the push
+	// over the events socket shows the change.
+	await write(s, 'POST', `/api/hotdesk/devices/${id}/login`, {
+		extension_id: await extensionId(baseURL!, '201')
+	});
+	await expect(door).toContainText('(201)', { timeout: 10_000 });
+	await write(s, 'POST', `/api/hotdesk/devices/${id}/logout`);
+	await expect(door).toContainText('Nobody', { timeout: 10_000 });
 });
 
 test('changes the logout time of a desk', async ({ page }) => {
