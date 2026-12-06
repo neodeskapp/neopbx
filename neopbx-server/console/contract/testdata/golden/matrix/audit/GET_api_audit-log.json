@@ -1078,24 +1078,6 @@
         "via": "session"
        },
        {
-        "action": "settings.status_names_updated",
-        "actor_id": "<id>",
-        "actor_name": "e2e_system_admin",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "custom_1": "",
-         "custom_2": ""
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "<client-ip>",
-        "target_id": "<id>",
-        "target_type": "settings",
-        "via": "session"
-       },
-       {
         "action": "settings.mail_test_sent",
         "actor_id": "<id>",
         "actor_name": "e2e_system_admin",
@@ -1925,11 +1907,30 @@
         "target_id": "",
         "target_type": "bridge",
         "via": "local"
+       },
+       {
+        "action": "devseed.parking_conferences_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "rooms": 3,
+         "shared_phones": 2,
+         "slots": 3
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "park_slot",
+        "via": "local"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 86
+      "total": 85
      },
      "success": true
     }
