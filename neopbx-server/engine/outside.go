@@ -1,6 +1,9 @@
 package engine
 
-import "errors"
+import (
+	"errors"
+	"strings"
+)
 
 // This file holds the one admission every call to the outside world
 // passes before a leg leaves through a trunk (#461): the call guard's
@@ -48,7 +51,10 @@ func outsideKey(u Extension) string {
 // call without a guard pass. A forward or a DID that sends a call out
 // for a department counts under "department:<id>".
 func (c *Call) AdmitOutside(u Extension, e164 string) string {
-	if c.rec.Emergency || e164 == "" {
+	// A call over a bridge to another phone system dials that system's
+	// internal number, no number of the phone network: the other system
+	// guards its own trunks.
+	if c.rec.Emergency || !strings.HasPrefix(e164, "+") {
 		return ""
 	}
 	key := outsideKey(u)

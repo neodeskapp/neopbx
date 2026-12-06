@@ -102,3 +102,24 @@ func TestEveryPathCountsAgainstTheSameLimit(t *testing.T) {
 	h.carrierA.HangUp()
 	h.assertClean()
 }
+
+// A call over a bridge to another phone system dials an internal number
+// there, no number of the phone network: the call limits leave it alone.
+func TestABridgeCallIsNoOutsideCall(t *testing.T) {
+	g := &testGuard{maxCalls: 1, spent: map[string]bool{"301": true, "302": true}}
+	h := newRoutingHarness(t, withBridge(), func(r *Routing) { r.Guard = g })
+	other := h.ast.AddPhone("trk-b7", asterisk.Party{}, fake.Behaviour{})
+	h.a1.Dial("8301")
+	h.settle()
+	h.a2.Dial("8302")
+	h.settle()
+	if d := other.Dials(); len(d) != 2 {
+		t.Fatalf("the other server got %+v", d)
+	}
+	if rec := h.call("c1"); rec.OutsideFor != "" {
+		t.Fatalf("a bridge call counts for %q", rec.OutsideFor)
+	}
+	h.a1.HangUp()
+	h.a2.HangUp()
+	h.assertClean()
+}
