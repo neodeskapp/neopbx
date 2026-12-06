@@ -1,0 +1,173 @@
+{
+ "id": "speech/recording",
+ "request": {
+  "method": "GET",
+  "path": "/api/speech/recordings/5eed000000000001"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist",
+    "group_admin",
+    "system_admin"
+   ],
+   "status": 404,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "recording_not_found",
+     "error": "This greeting has no recording.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "audio_ms": 30100,
+      "department_id": "<id>",
+      "engine": "local",
+      "error": "",
+      "language": "en",
+      "model": "small",
+      "processing_ms": 10535,
+      "segments": [
+       {
+        "channel": 2,
+        "end_ms": 3100,
+        "start_ms": 600,
+        "text": "Fernhill IT support, Mira Novak speaking.",
+        "words": []
+       },
+       {
+        "channel": 1,
+        "end_ms": 9800,
+        "start_ms": 3600,
+        "text": "Hello, our new laptop does not find the printer on the second floor.",
+        "words": []
+       },
+       {
+        "channel": 2,
+        "end_ms": 15400,
+        "start_ms": 10200,
+        "text": "Is the laptop on the office network or on the guest network?",
+        "words": []
+       },
+       {
+        "channel": 1,
+        "end_ms": 19800,
+        "start_ms": 15900,
+        "text": "On the guest network, I think.",
+        "words": []
+       },
+       {
+        "channel": 2,
+        "end_ms": 30100,
+        "start_ms": 20300,
+        "text": "Then please switch it to the office network. The printer should show up in a minute. I will stay on the line.",
+        "words": []
+       }
+      ],
+      "source": "recording",
+      "source_id": "<id>",
+      "speakers": [
+       {
+        "channel": 1,
+        "name": "Caller from Berlin",
+        "number": "+493023125992"
+       },
+       {
+        "channel": 2,
+        "name": "Mira Novak",
+        "number": "+493023125003"
+       }
+      ],
+      "summarized_at": "<time>",
+      "summary": "The caller's new laptop did not find the printer on the second floor. It was on the guest network.\nMira Novak asked to move it to the office network.\n- Check that the printer shows up",
+      "summary_available": false,
+      "summary_engine": "openai",
+      "summary_error": "",
+      "summary_model": "gpt-4o-mini",
+      "summary_state": "done",
+      "text": "Mira Novak: Fernhill IT support, Mira Novak speaking.\nCaller from Berlin: Hello, our new laptop does not find the printer on the second floor.\nMira Novak: Is the laptop on the office network or on the guest network?\nCaller from Berlin: On the guest network, I think.\nMira Novak: Then please switch it to the office network. The printer should show up in a minute. I will stay on the line.",
+      "transcribed_at": "<time>",
+      "transcript_state": "done"
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

@@ -274,6 +274,22 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
+        "name": "Speech script",
+        "permissions": [
+         "server.config"
+        ],
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_owner"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
         "name": "Recording script",
         "permissions": [
          "server.config"
@@ -488,7 +504,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 13
+      "total": 14
      },
      "success": true
     }
