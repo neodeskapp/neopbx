@@ -39,6 +39,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
 	"github.com/neodeskapp/neopbx/neopbx-server/timesync"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
+	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 )
 
 // flagVars are the server's flags and the variables they set. A flag
@@ -297,7 +298,16 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	registry.Add("queues", queueService.Run)
 	hub := live.NewHub(live.Options{Bus: bus, Lookup: calls.Directory()})
 	registry.Add("live state", hub.Run)
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, registry, mediaFolder.Library(), queueService, hub, vm)
+	// The web caller's push tells a browser without an open tab that a
+	// call rings for its person (docs/web-push.md).
+	push, err := console.NewPush(db, secret, cfg)
+	if err != nil {
+		log.Printf("FATAL: web push: %v", err)
+		return exitFailed
+	}
+	notifier := webpush.NewNotifier(push)
+	registry.Add("web push", notifier.Run)
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, registry, mediaFolder.Library(), queueService, hub, vm, notifier)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
@@ -313,13 +323,14 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	var restartOnce sync.Once
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
-		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Voicemail: vm, Certs: certManager, Media: mediaFolder,
+		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Voicemail: vm, Certs: certManager, Media: mediaFolder, Push: push,
 		Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})
 	if err != nil {
 		log.Printf("FATAL: %v", err)
 		return exitFailed
 	}
+	notifier.SetConnected(srv.WebCaller().Connected)
 	ln, err := net.Listen("tcp", cfg.Addr())
 	if err != nil {
 		log.Printf("FATAL: listen on %s (NEOPBX_HOST, NEOPBX_PORT): %v", cfg.Addr(), err)

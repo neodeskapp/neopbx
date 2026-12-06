@@ -191,6 +191,11 @@ func TestPickupFollowsTheDepartmentsRuleAndCallControl(t *testing.T) {
 		if o.world().MayPickUp(o.ada, o.ben) {
 			t.Error("with the rule permission a colleague without call.control picked up")
 		}
+		// A call ringing at one's own extension is always one's own to
+		// take: the web caller picks it up after a push opened it.
+		if !o.world().MayPickUp(o.ben, o.ben) {
+			t.Error("Ben may not pick up a call ringing at his own extension")
+		}
 		// Mira becomes manager in main, which brings call.control there.
 		o.tx(func(tx *store.Tx) error {
 			_, err := tx.Exec(o.ctx, `INSERT INTO memberships (account_id, department_id, role, created_at) VALUES (?, ?, 'manager', ?)`,

@@ -1,0 +1,365 @@
+/**
+ * The web caller's logic without a browser: numbers people type and
+ * paste, search, history, lamps, favourites, call matching, the level
+ * meter and the service worker's decisions.
+ */
+import { describe, expect, test } from 'vitest';
+import type { Call, LiveCall, LiveParty } from '../../../src/lib/api/calls.ts';
+import type { PhonebookEntry } from '../../../src/lib/api/phonebook.ts';
+import type { DeviceKey, PresenceEntry } from '../../../src/lib/api/presence.ts';
+import type { CallSnapshot } from '../../../src/lib/softphone/types.ts';
+import { levelOf } from '../../../src/lib/webcaller/audio.ts';
+import { engineCallFor } from '../../../src/lib/webcaller/callmatch.ts';
+import { firstNumber } from '../../../src/lib/webcaller/contacts.ts';
+import {
+	appendKey,
+	cleanNumber,
+	isNumberLike,
+	matchDigits,
+	pasted
+} from '../../../src/lib/webcaller/dial.ts';
+import { favouriteIds, toggleFavourite } from '../../../src/lib/webcaller/favourites.ts';
+import { historyRow, historyRows } from '../../../src/lib/webcaller/history.ts';
+import { lamp } from '../../../src/lib/webcaller/lamp.ts';
+import { searchResults } from '../../../src/lib/webcaller/search.ts';
+import {
+	cacheable,
+	ENGLISH_TEXTS,
+	isAppPage,
+	notificationFor,
+	readPush
+} from '../../../src/lib/webcaller/sw-logic.ts';
+
+describe('numbers people type and paste', () => {
+	test('a pasted number loses its formatting and the German (0)', () => {
+		expect(cleanNumber('+49 (0)30 231 25-000')).toBe('+493023125000');
+		expect(cleanNumber('tel:+49-30-23125000')).toBe('+493023125000');
+		expect(cleanNumber(' 030 / 231 25 000 ')).toBe('03023125000');
+		expect(cleanNumber('*20*201')).toBe('*20*201');
+		expect(cleanNumber('Ada Lang')).toBeNull();
+		expect(cleanNumber('')).toBeNull();
+	});
+
+	test('names are no numbers, numbers with letters neither', () => {
+		expect(isNumberLike('201')).toBe(true);
+		expect(isNumberLike('+49 30')).toBe(true);
+		expect(isNumberLike('Ada')).toBe(false);
+		expect(isNumberLike('0800 FLOWERS')).toBe(false);
+	});
+
+	test('keys of the pad and pasting into the field', () => {
+		expect(appendKey('', '+')).toBe('+');
+		expect(appendKey('2', '+')).toBe('2');
+		expect(appendKey('2', '#')).toBe('2#');
+		expect(pasted('', '+49 30 23125000')).toBe('+493023125000');
+		expect(pasted('Ad', 'a')).toBe('Ada');
+		expect(matchDigits('030 2312')).toBe('302312');
+		expect(matchDigits('0049 30')).toBe('4930');
+	});
+});
+
+const colleague = (over: Partial<PresenceEntry>): PresenceEntry => ({
+	extension_id: '1',
+	number: '201',
+	name: 'Ada Lang',
+	department_id: '1',
+	status: 'available',
+	status_message: '',
+	line: 'idle',
+	ringing: false,
+	devices_online: 1,
+	changed_at: '2026-12-05T09:00:00.000Z',
+	...over
+});
+
+const entry = (over: Partial<PhonebookEntry>): PhonebookEntry => ({
+	id: '7',
+	scope: 'company',
+	department_id: '1',
+	first_name: '',
+	last_name: '',
+	company: 'Fernhill Supplies',
+	email: '',
+	numbers: [{ kind: 'work', number: '+493023125200' }],
+	display_name: 'Fernhill Supplies',
+	can_edit: false,
+	created_at: '2026-12-05T09:00:00.000Z',
+	updated_at: '2026-12-05T09:00:00.000Z',
+	...over
+});
+
+describe('search as you type', () => {
+	const people = [colleague({}), colleague({ extension_id: '2', number: '202', name: 'Ben Kohl' })];
+	const books = [
+		entry({}),
+		entry({
+			id: '8',
+			scope: 'personal',
+			first_name: 'Lena',
+			last_name: 'Vogt',
+			company: '',
+			display_name: 'Lena Vogt',
+			numbers: [
+				{ kind: 'mobile', number: '+493023125501' },
+				{ kind: 'fax', number: '+493023125299' }
+			]
+		})
+	];
+
+	test('names match at the start before inside, colleagues before the books', () => {
+		expect(searchResults('ko', people, books).map((r) => r.name)).toEqual(['Ben Kohl']);
+		const r = searchResults('l', people, books);
+		// Lena at the start of a name, Ada Lang at the start of a word, then inside; no fax
+		expect(r.map((x) => x.key)).toEqual(['p8mobile', 'x1', 'x2', 'p7work']);
+	});
+
+	test('digits as people type them find phonebook numbers and extensions', () => {
+		expect(searchResults('030 231252', people, books).map((r) => r.number)).toEqual(['+493023125200']);
+		expect(searchResults('20', people, books).map((r) => r.number)).toEqual(['201', '202']);
+		expect(searchResults('', people, books)).toEqual([]);
+	});
+});
+
+const call = (over: Partial<Call>): Call => ({
+	id: 'c1',
+	department_id: '1',
+	direction: 'internal',
+	from_number: '202',
+	from_name: 'Ben Kohl',
+	from_extension_id: '2',
+	from_device_id: '9',
+	to_number: '201',
+	to_name: 'Ada Lang',
+	to_extension_id: '1',
+	answered_extension_id: '',
+	answered_device_id: '',
+	trunk_id: '',
+	did: '',
+	outbound_rule_id: '',
+	caller_id_received: '',
+	caller_id_presented: '',
+	anonymous: false,
+	emergency: false,
+	started_at: '2026-12-05T09:00:00.000Z',
+	answered_at: null,
+	ended_at: '2026-12-05T09:00:20.000Z',
+	ring_ms: 20000,
+	talk_ms: 0,
+	outcome: 'no_answer',
+	ended_by: 'caller',
+	cause: 16,
+	...over
+});
+
+describe('history from one extension', () => {
+	test('incoming, outgoing and missed, with call back', () => {
+		expect(historyRow(call({}), '1')).toMatchObject({ kind: 'missed', name: 'Ben Kohl', callback: '202' });
+		expect(
+			historyRow(
+				call({ answered_at: '2026-12-05T09:00:05.000Z', answered_extension_id: '1', talk_ms: 61400 }),
+				'1'
+			)
+		).toMatchObject({
+			kind: 'incoming',
+			talk_seconds: 61,
+			elsewhere: false
+		});
+		expect(historyRow(call({}), '2')).toMatchObject({ kind: 'outgoing', name: 'Ada Lang', number: '201' });
+	});
+
+	test('a call someone else took is incoming and marked; a hidden number has no call back', () => {
+		expect(
+			historyRow(call({ answered_at: '2026-12-05T09:00:05.000Z', answered_extension_id: '3' }), '1').elsewhere
+		).toBe(true);
+		expect(historyRow(call({ anonymous: true, direction: 'inbound', from_number: '' }), '1').callback).toBe(
+			''
+		);
+		expect(
+			historyRows([call({}), call({ id: 'c2', from_extension_id: '1' })], '1', true).map((r) => r.id)
+		).toEqual(['c1']);
+	});
+});
+
+describe('BLF lamps', () => {
+	test('a word and a tone for each state; a ringing extension can be picked up', () => {
+		expect(lamp({ line: 'idle', status: 'available', ringing: false })).toEqual({
+			key: 'webcaller.lamp.free',
+			tone: 'good',
+			pickup: false
+		});
+		expect(lamp({ line: 'in_call', status: 'available', ringing: true })).toMatchObject({
+			key: 'webcaller.lamp.ringing',
+			pickup: true
+		});
+		expect(lamp({ line: 'in_call', status: 'dnd', ringing: false }).key).toBe('webcaller.lamp.busy');
+		expect(lamp({ line: 'idle', status: 'dnd', ringing: false }).key).toBe('webcaller.lamp.dnd');
+		expect(lamp({ line: 'idle', status: 'custom_1', ringing: false }).key).toBe('webcaller.lamp.away');
+		expect(lamp({ line: 'offline', status: 'available', ringing: false }).key).toBe('webcaller.lamp.offline');
+		expect(lamp({ line: 'on_hold', status: 'available', ringing: false }).key).toBe('webcaller.lamp.held');
+	});
+});
+
+const key = (over: Partial<DeviceKey>): DeviceKey => ({
+	position: 1,
+	kind: 'blf',
+	label: '',
+	extension_id: '1',
+	number: '201',
+	name: 'Ada Lang',
+	value: '',
+	line: 1,
+	...over
+});
+
+describe('favourites are the web device BLF keys', () => {
+	test('adding keeps the other keys and goes last; removing drops only that key', () => {
+		const keys = [
+			key({ kind: 'speed_dial', extension_id: null, value: '+493023125000' }),
+			key({ position: 2 })
+		];
+		expect(favouriteIds(keys)).toEqual(['1']);
+		const added = toggleFavourite(keys, '2', 'Ben Kohl', 36);
+		expect(added.map((k) => [k.kind, k.extension_id])).toEqual([
+			['speed_dial', null],
+			['blf', '1'],
+			['blf', '2']
+		]);
+		expect(toggleFavourite(keys, '1', 'Ada', 36).map((k) => k.kind)).toEqual(['speed_dial']);
+		expect(toggleFavourite(keys, '2', 'Ben', 2)).toHaveLength(2);
+	});
+});
+
+const party = (over: Partial<LiveParty>): LiveParty => ({
+	extension_id: '',
+	extension: '',
+	name: '',
+	device_id: '',
+	number: '',
+	trunk_id: '',
+	...over
+});
+const live = (over: Partial<LiveCall>): LiveCall => ({
+	id: 'e1',
+	state: 'talking',
+	direction: 'internal',
+	department_id: '1',
+	trunk_id: '',
+	trunk_name: '',
+	emergency: false,
+	from: party({ extension: '201', device_id: 'web1' }),
+	to: party({ extension: '202', number: '202' }),
+	answered_by: party({ extension: '202', device_id: 'b1' }),
+	ringing_device_ids: [],
+	started_at: '2026-12-05T09:00:00.000Z',
+	answered_at: '2026-12-05T09:00:02.000Z',
+	ended_at: null,
+	outcome: '',
+	ended_by: '',
+	parties: [],
+	on_hold: false,
+	held_by: null,
+	...over
+});
+const sip = (number: string): CallSnapshot => ({
+	id: 's1',
+	direction: 'outgoing',
+	state: 'active',
+	remote: { number, name: '' },
+	answered_at: 1,
+	ended_at: null,
+	end: null,
+	remote_hold: false,
+	transferring: false,
+	quality: null
+});
+
+describe('the engine id of a softphone call', () => {
+	test('the live call of the web device with the same far end', () => {
+		const calls = [
+			live({}),
+			live({
+				id: 'e2',
+				from: party({ number: '+493023125200', trunk_id: '1' }),
+				to: party({ extension: '201' }),
+				answered_by: party({ extension: '201', device_id: 'web1' })
+			}),
+			live({
+				id: 'e3',
+				from: party({ extension: '203', device_id: 'c1' }),
+				answered_by: party({ extension: '202', device_id: 'b1' })
+			})
+		];
+		expect(engineCallFor(sip('202'), calls, 'web1')).toBe('e1');
+		expect(engineCallFor(sip('03023125200'), calls, 'web1')).toBe('e2');
+		expect(engineCallFor(sip('203'), calls, 'web1')).toBeNull();
+		expect(engineCallFor(sip('202'), [...calls, live({ id: 'e4' })], 'web1')).toBeNull();
+	});
+});
+
+describe('small helpers', () => {
+	test('the level of silence, a quiet and a full signal', () => {
+		expect(levelOf(new Float32Array(128))).toBe(0);
+		expect(levelOf(new Float32Array(128).fill(1))).toBe(100);
+		expect(levelOf(new Float32Array(128).fill(0.01))).toBe(33);
+	});
+
+	test('the first number of an entry is never the fax', () => {
+		expect(
+			firstNumber({
+				numbers: [
+					{ kind: 'fax', number: '+1' },
+					{ kind: 'mobile', number: '+2' }
+				]
+			})
+		).toBe('+2');
+		expect(firstNumber({ numbers: [{ kind: 'fax', number: '+1' }] })).toBe('');
+	});
+});
+
+describe('the service worker', () => {
+	const origin = 'https://pbx.example.com';
+	const assets = new Set([
+		'/_ui/immutable/app.js',
+		'/fonts/IBMPlexSans-latin.woff2',
+		'/manifest.webmanifest'
+	]);
+
+	test('answers only the shell from its cache, never the API or the boot script', () => {
+		expect(cacheable(new URL(origin + '/_ui/immutable/app.js'), origin, assets, 'GET')).toBe(true);
+		expect(cacheable(new URL(origin + '/manifest.webmanifest'), origin, assets, 'GET')).toBe(true);
+		expect(cacheable(new URL(origin + '/api/phonebook'), origin, new Set(['/api/phonebook']), 'GET')).toBe(
+			false
+		);
+		expect(
+			cacheable(new URL(origin + '/console-boot.js'), origin, new Set(['/console-boot.js']), 'GET')
+		).toBe(false);
+		expect(cacheable(new URL(origin + '/_ui/immutable/app.js'), origin, assets, 'POST')).toBe(false);
+		expect(cacheable(new URL('https://elsewhere.example/_ui/immutable/app.js'), origin, assets, 'GET')).toBe(
+			false
+		);
+		expect(isAppPage(new URL(origin + '/phone/history'), origin, '/')).toBe(true);
+		expect(isAppPage(new URL(origin + '/users'), origin, '/')).toBe(false);
+	});
+
+	test('a call push names no caller unless the server sent one, and opens the call', () => {
+		const m = readPush({ type: 'call', call_id: 'c1', at: '2026-12-05T09:00:00.000Z' });
+		expect(m).not.toBeNull();
+		const n = notificationFor(m!, ENGLISH_TEXTS, '/', '/img/brand/app-icon-192.png');
+		expect(n.title).toBe('Incoming call');
+		expect(n.options.body).toBe('Open NeoPBX to answer.');
+		expect(n.options.tag).toBe('push-call-c1');
+		expect((n.options.data as { url: string }).url).toBe('/phone?answer=c1');
+		const withCaller = notificationFor(
+			{ type: 'call', call_id: 'c1', from_name: 'Ben Kohl', from_number: '202' },
+			ENGLISH_TEXTS,
+			'/',
+			'/i.png'
+		);
+		expect(withCaller.options.body).toBe('Ben Kohl 202');
+		const missed = notificationFor({ type: 'missed', call_id: 'c1' }, ENGLISH_TEXTS, '/', '/i.png');
+		expect(missed.title).toBe('Missed call');
+		expect(missed.options.tag).toBe('push-call-c1');
+		expect(readPush({ type: 'other' })).toBeNull();
+		expect(readPush('nonsense')).toBeNull();
+	});
+});

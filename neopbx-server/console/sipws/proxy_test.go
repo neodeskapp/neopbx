@@ -323,6 +323,9 @@ func TestTheSocketLimitsTheRateOfMessages(t *testing.T) {
 func TestANewSocketOfTheDeviceReplacesTheOld(t *testing.T) {
 	r := newRig(t)
 	first, _ := r.dial("account-1", "web1")
+	// The dial returns before the server holds the socket; without the
+	// wait the second could be held first and the first replace it
+	waitFor(t, func() bool { return r.proxy.Open() == 1 })
 	second, _ := r.dial("account-1", "web1")
 	if code := closeCode(t, first); code != CloseReplaced {
 		t.Fatalf("first closed with %d", code)
