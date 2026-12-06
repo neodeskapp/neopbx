@@ -4799,6 +4799,9 @@
     "zero_no_limit": "القيمة 0 تعني بلا حد."
   },
   "server": {
+    "fax": {
+      "cover_template": "فاكس\n\nإلى: {to_name} {to_number}\nمن: {from_name} {company}\nفاكس: {from_fax}\nالتاريخ: {date}\nالصفحات: {pages}\nالموضوع: {subject}\n\n{note}"
+    },
     "mail": {
       "backup_failed": {
         "action": "Open the backups",
@@ -5000,9 +5003,6 @@
       "receptionist": "الاستقبال",
       "system_admin": "مسؤول النظام",
       "user": "المستخدم"
-    },
-    "fax": {
-      "cover_template": "فاكس\n\nإلى: {to_name} {to_number}\nمن: {from_name} {company}\nفاكس: {from_fax}\nالتاريخ: {date}\nالصفحات: {pages}\nالموضوع: {subject}\n\n{note}"
     }
   },
   "sessions": {

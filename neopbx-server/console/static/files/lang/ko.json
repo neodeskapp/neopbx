@@ -4796,6 +4796,9 @@
     "zero_no_limit": "0이면 제한이 없습니다."
   },
   "server": {
+    "fax": {
+      "cover_template": "팩스\n\n받는 사람: {to_name} {to_number}\n보낸 사람: {from_name} {company}\n팩스: {from_fax}\n날짜: {date}\n페이지: {pages}\n제목: {subject}\n\n{note}"
+    },
     "mail": {
       "backup_failed": {
         "action": "Open the backups",
@@ -4997,9 +5000,6 @@
       "receptionist": "안내 데스크",
       "system_admin": "시스템 관리자",
       "user": "사용자"
-    },
-    "fax": {
-      "cover_template": "팩스\n\n받는 사람: {to_name} {to_number}\n보낸 사람: {from_name} {company}\n팩스: {from_fax}\n날짜: {date}\n페이지: {pages}\n제목: {subject}\n\n{note}"
     }
   },
   "sessions": {

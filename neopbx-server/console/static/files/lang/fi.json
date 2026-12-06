@@ -4796,6 +4796,9 @@
     "zero_no_limit": "0 tarkoittaa, ettei rajaa ole."
   },
   "server": {
+    "fax": {
+      "cover_template": "Faksi\n\nVastaanottaja: {to_name} {to_number}\nLähettäjä: {from_name} {company}\nFaksi: {from_fax}\nPäivämäärä: {date}\nSivuja: {pages}\nAihe: {subject}\n\n{note}"
+    },
     "mail": {
       "backup_failed": {
         "action": "Open the backups",
@@ -4997,9 +5000,6 @@
       "receptionist": "Vastaanotto",
       "system_admin": "Järjestelmänvalvoja",
       "user": "Käyttäjä"
-    },
-    "fax": {
-      "cover_template": "Faksi\n\nVastaanottaja: {to_name} {to_number}\nLähettäjä: {from_name} {company}\nFaksi: {from_fax}\nPäivämäärä: {date}\nSivuja: {pages}\nAihe: {subject}\n\n{note}"
     }
   },
   "sessions": {

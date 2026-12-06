@@ -4799,6 +4799,9 @@
     "zero_no_limit": "0 означає без ліміту."
   },
   "server": {
+    "fax": {
+      "cover_template": "Факс\n\nКому: {to_name} {to_number}\nВід: {from_name} {company}\nФакс: {from_fax}\nДата: {date}\nСторінки: {pages}\nТема: {subject}\n\n{note}"
+    },
     "mail": {
       "backup_failed": {
         "action": "Open the backups",
@@ -5000,9 +5003,6 @@
       "receptionist": "Рецепція",
       "system_admin": "Системний адміністратор",
       "user": "Користувач"
-    },
-    "fax": {
-      "cover_template": "Факс\n\nКому: {to_name} {to_number}\nВід: {from_name} {company}\nФакс: {from_fax}\nДата: {date}\nСторінки: {pages}\nТема: {subject}\n\n{note}"
     }
   },
   "sessions": {

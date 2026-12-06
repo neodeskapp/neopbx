@@ -4796,6 +4796,9 @@
     "zero_no_limit": "0 é sem limite."
   },
   "server": {
+    "fax": {
+      "cover_template": "Fax\n\nPara: {to_name} {to_number}\nDe: {from_name} {company}\nFax: {from_fax}\nData: {date}\nPáginas: {pages}\nAssunto: {subject}\n\n{note}"
+    },
     "mail": {
       "backup_failed": {
         "action": "Open the backups",
@@ -4997,9 +5000,6 @@
       "receptionist": "Receção",
       "system_admin": "Admin do sistema",
       "user": "Utilizador"
-    },
-    "fax": {
-      "cover_template": "Fax\n\nPara: {to_name} {to_number}\nDe: {from_name} {company}\nFax: {from_fax}\nData: {date}\nPáginas: {pages}\nAssunto: {subject}\n\n{note}"
     }
   },
   "sessions": {

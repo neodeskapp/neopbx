@@ -4796,6 +4796,9 @@
     "zero_no_limit": "0 का मतलब कोई सीमा नहीं।"
   },
   "server": {
+    "fax": {
+      "cover_template": "फ़ैक्स\n\nपाने वाला: {to_name} {to_number}\nभेजने वाला: {from_name} {company}\nफ़ैक्स: {from_fax}\nतारीख: {date}\nपेज: {pages}\nविषय: {subject}\n\n{note}"
+    },
     "mail": {
       "backup_failed": {
         "action": "Open the backups",
@@ -4997,9 +5000,6 @@
       "receptionist": "रिसेप्शन",
       "system_admin": "सिस्टम एडमिन",
       "user": "उपयोगकर्ता"
-    },
-    "fax": {
-      "cover_template": "फ़ैक्स\n\nपाने वाला: {to_name} {to_number}\nभेजने वाला: {from_name} {company}\nफ़ैक्स: {from_fax}\nतारीख: {date}\nपेज: {pages}\nविषय: {subject}\n\n{note}"
     }
   },
   "sessions": {

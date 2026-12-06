@@ -4796,6 +4796,9 @@
     "zero_no_limit": "0 คือไม่จำกัด"
   },
   "server": {
+    "fax": {
+      "cover_template": "แฟกซ์\n\nถึง: {to_name} {to_number}\nจาก: {from_name} {company}\nแฟกซ์: {from_fax}\nวันที่: {date}\nหน้า: {pages}\nเรื่อง: {subject}\n\n{note}"
+    },
     "mail": {
       "backup_failed": {
         "action": "Open the backups",
@@ -4997,9 +5000,6 @@
       "receptionist": "พนักงานต้อนรับ",
       "system_admin": "ผู้ดูแลระบบ",
       "user": "ผู้ใช้"
-    },
-    "fax": {
-      "cover_template": "แฟกซ์\n\nถึง: {to_name} {to_number}\nจาก: {from_name} {company}\nแฟกซ์: {from_fax}\nวันที่: {date}\nหน้า: {pages}\nเรื่อง: {subject}\n\n{note}"
     }
   },
   "sessions": {

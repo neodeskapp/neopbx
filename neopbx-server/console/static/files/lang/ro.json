@@ -4797,6 +4797,9 @@
     "zero_no_limit": "0 înseamnă fără limită."
   },
   "server": {
+    "fax": {
+      "cover_template": "Fax\n\nCătre: {to_name} {to_number}\nDe la: {from_name} {company}\nFax: {from_fax}\nData: {date}\nPagini: {pages}\nSubiect: {subject}\n\n{note}"
+    },
     "mail": {
       "backup_failed": {
         "action": "Open the backups",
@@ -4998,9 +5001,6 @@
       "receptionist": "Recepție",
       "system_admin": "Admin de sistem",
       "user": "Utilizator"
-    },
-    "fax": {
-      "cover_template": "Fax\n\nCătre: {to_name} {to_number}\nDe la: {from_name} {company}\nFax: {from_fax}\nData: {date}\nPagini: {pages}\nSubiect: {subject}\n\n{note}"
     }
   },
   "sessions": {

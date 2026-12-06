@@ -4796,6 +4796,9 @@
     "zero_no_limit": "0 betyder ingen gräns."
   },
   "server": {
+    "fax": {
+      "cover_template": "Fax\n\nTill: {to_name} {to_number}\nFrån: {from_name} {company}\nFax: {from_fax}\nDatum: {date}\nSidor: {pages}\nÄmne: {subject}\n\n{note}"
+    },
     "mail": {
       "backup_failed": {
         "action": "Open the backups",
@@ -4997,9 +5000,6 @@
       "receptionist": "Reception",
       "system_admin": "Systemadmin",
       "user": "Användare"
-    },
-    "fax": {
-      "cover_template": "Fax\n\nTill: {to_name} {to_number}\nFrån: {from_name} {company}\nFax: {from_fax}\nDatum: {date}\nSidor: {pages}\nÄmne: {subject}\n\n{note}"
     }
   },
   "sessions": {

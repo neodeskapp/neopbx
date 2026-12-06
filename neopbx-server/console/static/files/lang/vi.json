@@ -4796,6 +4796,9 @@
     "zero_no_limit": "0 là không giới hạn."
   },
   "server": {
+    "fax": {
+      "cover_template": "Fax\n\nĐến: {to_name} {to_number}\nTừ: {from_name} {company}\nFax: {from_fax}\nNgày: {date}\nSố trang: {pages}\nChủ đề: {subject}\n\n{note}"
+    },
     "mail": {
       "backup_failed": {
         "action": "Open the backups",
@@ -4997,9 +5000,6 @@
       "receptionist": "Lễ tân",
       "system_admin": "Quản trị hệ thống",
       "user": "Người dùng"
-    },
-    "fax": {
-      "cover_template": "Fax\n\nĐến: {to_name} {to_number}\nTừ: {from_name} {company}\nFax: {from_fax}\nNgày: {date}\nSố trang: {pages}\nChủ đề: {subject}\n\n{note}"
     }
   },
   "sessions": {

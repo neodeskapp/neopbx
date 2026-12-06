@@ -4796,6 +4796,9 @@
     "zero_no_limit": "A 0 azt jelenti, nincs korlát."
   },
   "server": {
+    "fax": {
+      "cover_template": "Fax\n\nCímzett: {to_name} {to_number}\nFeladó: {from_name} {company}\nFax: {from_fax}\nDátum: {date}\nOldalak: {pages}\nTárgy: {subject}\n\n{note}"
+    },
     "mail": {
       "backup_failed": {
         "action": "Open the backups",
@@ -4997,9 +5000,6 @@
       "receptionist": "Recepció",
       "system_admin": "Rendszergazda",
       "user": "Felhasználó"
-    },
-    "fax": {
-      "cover_template": "Fax\n\nCímzett: {to_name} {to_number}\nFeladó: {from_name} {company}\nFax: {from_fax}\nDátum: {date}\nOldalak: {pages}\nTárgy: {subject}\n\n{note}"
     }
   },
   "sessions": {

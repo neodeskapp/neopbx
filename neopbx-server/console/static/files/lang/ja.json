@@ -4796,6 +4796,9 @@
     "zero_no_limit": "0 は無制限です。"
   },
   "server": {
+    "fax": {
+      "cover_template": "ファクス\n\n宛先: {to_name} {to_number}\n差出人: {from_name} {company}\nファクス: {from_fax}\n日付: {date}\nページ数: {pages}\n件名: {subject}\n\n{note}"
+    },
     "mail": {
       "backup_failed": {
         "action": "Open the backups",
@@ -4997,9 +5000,6 @@
       "receptionist": "受付",
       "system_admin": "システム管理者",
       "user": "ユーザー"
-    },
-    "fax": {
-      "cover_template": "ファクス\n\n宛先: {to_name} {to_number}\n差出人: {from_name} {company}\nファクス: {from_fax}\n日付: {date}\nページ数: {pages}\n件名: {subject}\n\n{note}"
     }
   },
   "sessions": {

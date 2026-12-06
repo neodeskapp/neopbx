@@ -4796,6 +4796,9 @@
     "zero_no_limit": "0 berarti tanpa batas."
   },
   "server": {
+    "fax": {
+      "cover_template": "Faks\n\nKepada: {to_name} {to_number}\nDari: {from_name} {company}\nFaks: {from_fax}\nTanggal: {date}\nHalaman: {pages}\nPerihal: {subject}\n\n{note}"
+    },
     "mail": {
       "backup_failed": {
         "action": "Open the backups",
@@ -4997,9 +5000,6 @@
       "receptionist": "Resepsionis",
       "system_admin": "Admin sistem",
       "user": "Pengguna"
-    },
-    "fax": {
-      "cover_template": "Faks\n\nKepada: {to_name} {to_number}\nDari: {from_name} {company}\nFaks: {from_fax}\nTanggal: {date}\nHalaman: {pages}\nPerihal: {subject}\n\n{note}"
     }
   },
   "sessions": {

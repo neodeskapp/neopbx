@@ -4796,6 +4796,9 @@
     "zero_no_limit": "0 表示不限。"
   },
   "server": {
+    "fax": {
+      "cover_template": "传真\n\n收件人：{to_name} {to_number}\n发件人：{from_name} {company}\n传真：{from_fax}\n日期：{date}\n页数：{pages}\n主题：{subject}\n\n{note}"
+    },
     "mail": {
       "backup_failed": {
         "action": "Open the backups",
@@ -4997,9 +5000,6 @@
       "receptionist": "前台",
       "system_admin": "系统管理员",
       "user": "用户"
-    },
-    "fax": {
-      "cover_template": "传真\n\n收件人：{to_name} {to_number}\n发件人：{from_name} {company}\n传真：{from_fax}\n日期：{date}\n页数：{pages}\n主题：{subject}\n\n{note}"
     }
   },
   "sessions": {

@@ -4797,6 +4797,9 @@
     "zero_no_limit": "0 znamená bez limitu."
   },
   "server": {
+    "fax": {
+      "cover_template": "Fax\n\nKomu: {to_name} {to_number}\nOd: {from_name} {company}\nFax: {from_fax}\nDatum: {date}\nStrany: {pages}\nPředmět: {subject}\n\n{note}"
+    },
     "mail": {
       "backup_failed": {
         "action": "Open the backups",
@@ -4998,9 +5001,6 @@
       "receptionist": "Recepce",
       "system_admin": "Správce systému",
       "user": "Uživatel"
-    },
-    "fax": {
-      "cover_template": "Fax\n\nKomu: {to_name} {to_number}\nOd: {from_name} {company}\nFax: {from_fax}\nDatum: {date}\nStrany: {pages}\nPředmět: {subject}\n\n{note}"
     }
   },
   "sessions": {
