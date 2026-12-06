@@ -153,9 +153,38 @@ func findings(r *http.Request, fs []callflows.Finding) []Finding {
 		for k, v := range f.Params {
 			vars[k] = v
 		}
+		if port, ok := f.Params["port"]; ok {
+			vars["port"] = portLabel(r, port)
+		}
 		out[i] = Finding{Finding: f, Message: kit.T(r, "server.callflows.problem."+f.Code, vars)}
 	}
 	return out
+}
+
+// fixedPorts are the outputs a component has by its type; the console has a
+// label for each under callflows.port.
+var fixedPorts = func() map[string]bool {
+	out := map[string]bool{}
+	for _, c := range callflows.Components {
+		for _, p := range c.Ports {
+			out[p.Name] = true
+		}
+	}
+	return out
+}()
+
+// portLabel names an output the way the designer labels it: "Key 1" for a
+// menu key, "No key" for timeout. A condition's branch keeps its own id.
+func portLabel(r *http.Request, port string) string {
+	for _, k := range callflows.Keys {
+		if port == k {
+			return kit.T(r, "callflows.port_key", kit.Vars{"key": port})
+		}
+	}
+	if fixedPorts[port] {
+		return kit.T(r, "callflows.port."+port, nil)
+	}
+	return port
 }
 
 func (h *handlers) list(w http.ResponseWriter, r *http.Request) {

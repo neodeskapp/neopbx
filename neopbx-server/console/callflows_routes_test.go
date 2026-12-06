@@ -53,6 +53,30 @@ func TestCallFlowRoutesKeepDraftsVersionsAndSecrets(t *testing.T) {
 		if a := owner.do("POST", "/api/call-flows/"+id+"/publish", map[string]any{}); a.status != 422 || a.code() != "call_flow_has_problems" {
 			t.Fatalf("a draft with errors was published: %d %s", a.status, a.raw)
 		}
+		// Open outputs are named as the designer labels them, not by
+		// their ids.
+		open := map[string]any{}
+		for k, v := range draft {
+			open[k] = v
+		}
+		open["nodes"] = nodes
+		var kept []any
+		for _, e := range draft["edges"].([]any) {
+			if p := e.(map[string]any)["port"]; p != "invalid" && p != "1" {
+				kept = append(kept, e)
+			}
+		}
+		open["edges"] = kept
+		var said []string
+		for _, f := range owner.do("POST", "/api/call-flows/check", map[string]any{"document": open, "flow_id": id}).want(t, 200, "open ports").data()["findings"].([]any) {
+			if f := f.(map[string]any); f["code"] == "port_unconnected" {
+				said = append(said, f["message"].(string))
+			}
+		}
+		if len(said) != 2 || !strings.Contains(strings.Join(said, " "), "output Key 1 leads") ||
+			!strings.Contains(strings.Join(said, " "), "output Invalid leads") {
+			t.Errorf("open ports said %q", said)
+		}
 		// A document that is no call flow at all is refused.
 		if a := owner.do("PUT", "/api/call-flows/"+id+"/draft", map[string]any{"document": map[string]any{"nodes": "x"}}); a.code() != "call_flow_document_invalid" {
 			t.Errorf("a broken document: %d %s", a.status, a.raw)
