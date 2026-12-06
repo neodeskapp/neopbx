@@ -21,6 +21,45 @@ import (
 // recording follows the meeting's department for who may play and delete
 // it (recording.view, recording.delete) and the retention setting.
 
+// A recording whose egress never reports back ends as failed (#581):
+// one still starting after recordingStartTimeout, one asked to stop that
+// is not done after recordingStopTimeout, and one of a session that is
+// over after recordingStopTimeout. So a dead egress never blocks the next
+// recording of its meeting, and the retention deletes the row and its
+// file like any other failed one.
+const (
+	recordingStartTimeout = 2 * time.Minute
+	recordingStopTimeout  = 5 * time.Minute
+)
+
+// FailStuckRecordings marks the recordings the egress left behind as
+// failed, those of one meeting or, with meetingID 0, all of them. It
+// returns how many.
+func (s *Service) FailStuckRecordings(ctx context.Context, meetingID int64) (int, error) {
+	now := s.now()
+	started, stopped := store.TimeValue(now.Add(-recordingStartTimeout)), store.TimeValue(now.Add(-recordingStopTimeout))
+	q := `UPDATE meeting_recordings SET state = 'failed', error = 'timeout', ended_at = ?
+		WHERE state IN ('starting', 'recording') AND (
+			(state = 'starting' AND started_at < ?)
+			OR (ended_at IS NOT NULL AND ended_at < ?)
+			OR (ended_at IS NULL AND started_at < ? AND NOT EXISTS (SELECT 1 FROM meetings m WHERE m.id = meeting_recordings.meeting_id
+				AND m.session = meeting_recordings.session AND m.live_since IS NOT NULL)))`
+	args := []any{store.TimeValue(now), started, stopped, stopped}
+	if meetingID != 0 {
+		q += ` AND meeting_id = ?`
+		args = append(args, meetingID)
+	}
+	res, err := s.db.Exec(ctx, q, args...)
+	if err != nil {
+		return 0, err
+	}
+	n, _ := res.RowsAffected()
+	if n > 0 {
+		s.log.Warn("recordings the egress did not finish are marked as failed", "count", n)
+	}
+	return int(n), nil
+}
+
 // recordingFile is the file name of a recording.
 func recordingFile(meetingID, recordingID int64, now time.Time) string {
 	return fmt.Sprintf("meeting-%d-%d-%s.mp4", meetingID, recordingID, now.UTC().Format("20060102T150405Z"))
@@ -36,6 +75,9 @@ func (s *Service) StartRecording(ctx context.Context, m *Meeting, actor auditlog
 	}
 	if !m.Live() {
 		return nil, ErrNotLive
+	}
+	if _, err := s.FailStuckRecordings(ctx, m.id); err != nil {
+		return nil, err
 	}
 	running, err := runningRecording(ctx, s.db, m.id)
 	if err != nil {
@@ -86,6 +128,12 @@ func (s *Service) StopRecording(ctx context.Context, m *Meeting, actor auditlog.
 	if r == nil {
 		return ErrRecordingNotRunning
 	}
+	// ended_at marks the stop until the egress says the file is done; a
+	// recording that never gets there fails after recordingStopTimeout.
+	if _, err := s.db.Exec(ctx, `UPDATE meeting_recordings SET ended_at = ? WHERE id = ? AND ended_at IS NULL`,
+		store.TimeValue(s.now()), r.id); err != nil {
+		return err
+	}
 	if s.sfu != nil && r.egressID != "" {
 		if err := s.sfu.StopRecording(ctx, r.egressID); err != nil {
 			return ErrSFUUnavailable
@@ -104,8 +152,15 @@ func (s *Service) StopRecording(ctx context.Context, m *Meeting, actor auditlog.
 
 func (s *Service) stopRunningRecording(ctx context.Context, m *Meeting) error {
 	r, err := runningRecording(ctx, s.db, m.id)
-	if err != nil || r == nil || s.sfu == nil || r.egressID == "" {
+	if err != nil || r == nil {
 		return err
+	}
+	if _, err := s.db.Exec(ctx, `UPDATE meeting_recordings SET ended_at = ? WHERE id = ? AND ended_at IS NULL`,
+		store.TimeValue(s.now()), r.id); err != nil {
+		return err
+	}
+	if s.sfu == nil || r.egressID == "" {
+		return nil
 	}
 	return s.sfu.StopRecording(ctx, r.egressID)
 }

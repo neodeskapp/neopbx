@@ -779,3 +779,52 @@ func TestInvitationsFoldLinesAndEscapeText(t *testing.T) {
 		t.Error("lines must end with CRLF")
 	}
 }
+
+// A recording whose egress dies ends as failed after a timeout and does
+// not block the next one (#581).
+func TestARecordingTheEgressLeftBehindFailsAndFreesTheMeeting(t *testing.T) {
+	w := newWorld(t)
+	anna := w.person("anna", w.department("Sales"), "user")
+	m := w.instant(anna, Input{})
+	w.join(m, "Anna", &anna, "")
+	m, _ = Get(w.ctx, w.db, m.id)
+	// Never started: the egress said nothing.
+	first, err := w.svc.StartRecording(w.ctx, m, actor(anna), "Anna")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.svc.StartRecording(w.ctx, m, actor(anna), "Anna"); !errors.Is(err, ErrRecordingRunning) {
+		t.Fatalf("a second recording right away: %v", err)
+	}
+	w.now = w.now.Add(recordingStartTimeout + time.Second)
+	second, err := w.svc.StartRecording(w.ctx, m, actor(anna), "Anna")
+	if err != nil {
+		t.Fatalf("a recording after a start that never came: %v", err)
+	}
+	if got, _ := GetRecording(w.ctx, w.db, first.id); got.State != RecordingFailed {
+		t.Fatalf("the first recording: %+v", got)
+	}
+	// Running, then stopped, and the egress never says it is done.
+	if err := w.svc.HandleEvent(w.ctx, &Event{Event: "egress_updated", EgressInfo: &EgressInfo{EgressID: "EG_2", Status: "EGRESS_ACTIVE"}}); err != nil {
+		t.Fatal(err)
+	}
+	w.now = w.now.Add(time.Hour)
+	if n, err := w.svc.FailStuckRecordings(w.ctx, 0); err != nil || n != 0 {
+		t.Fatalf("a running recording was marked: %d %v", n, err)
+	}
+	if err := w.svc.StopRecording(w.ctx, m, actor(anna)); err != nil {
+		t.Fatal(err)
+	}
+	w.now = w.now.Add(recordingStopTimeout + time.Second)
+	if n, err := w.svc.FailStuckRecordings(w.ctx, 0); err != nil || n != 1 {
+		t.Fatalf("the stopped recording: %d %v", n, err)
+	}
+	if got, _ := GetRecording(w.ctx, w.db, second.id); got.State != RecordingFailed {
+		t.Fatalf("the second recording: %+v", got)
+	}
+	// The failed ones go with the retention like the others.
+	w.now = w.now.Add(time.Duration(DefaultRetentionDays+1) * 24 * time.Hour)
+	if n, err := w.svc.ExpireRecordings(w.ctx); err != nil || n != 2 {
+		t.Fatalf("expired %d %v", n, err)
+	}
+}

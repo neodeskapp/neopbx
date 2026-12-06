@@ -300,7 +300,10 @@ The prompts are the group `meeting` of the catalogue (`meeting.welcome`, `meetin
 `start_recording` asks Egress for a room composite of the current session into an MP4 file
 `meeting-<id>-<recording>-<time>.mp4` in the recordings folder; the egress events move the row
 from `starting` to `recording` to `done` (with size and length) or `failed`. Only one recording
-runs per meeting; ending the meeting stops it. The organiser and `recording.view` in the meeting's
+runs per meeting; ending the meeting stops it. When Egress never reports back, the row ends as
+`failed` with the error `timeout` (#581): still `starting` after two minutes, or not done five
+minutes after the stop or after the session ended. A job checks every minute, and a new
+recording checks before it starts, so a dead egress never blocks the next one. The organiser and `recording.view` in the meeting's
 department list and download recordings, the organiser and `recording.delete` delete them. A job
 deletes recordings older than the retention setting every hour, with their files. Deleting a
 meeting deletes its recordings and their files too; a live meeting waits until no recording of it
