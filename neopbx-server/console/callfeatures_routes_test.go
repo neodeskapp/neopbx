@@ -160,6 +160,19 @@ func TestARoomsModeratorExtensionSeesItWithoutThePermission(t *testing.T) {
 		if a := ulf.do("PATCH", "/api/conference-rooms/"+room, map[string]any{"name": "Mine"}); a.status != 403 {
 			t.Errorf("the moderator changed the room: %d %s", a.status, a.raw)
 		}
+		// conference.view alone shows the room but does not control it.
+		owner.do("POST", "/api/roles", map[string]any{"key": "room_viewer", "name": "Room viewer", "base_role": "user",
+			"permissions": []string{"conference.view"}}).want(t, 201, "role")
+		s.addUser(owner, "wim", main, "room_viewer")
+		wim := s.login("wim", "wim-password", "192.0.2.184")
+		if live := wim.do("GET", "/api/conference-rooms/"+room+"/participants", nil).want(t, 200, "viewer").data(); live["can_moderate"] != false {
+			t.Errorf("a viewer may moderate: %v", live)
+		}
+		for path, body := range map[string]any{"/end": nil, "/lock": map[string]any{"locked": true}, "/mute": map[string]any{"muted": true}} {
+			if a := wim.do("POST", "/api/conference-rooms/"+room+path, body); a.status != 403 {
+				t.Errorf("a viewer got %d on %s: %s", a.status, path, a.raw)
+			}
+		}
 	})
 }
 

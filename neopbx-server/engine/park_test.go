@@ -380,3 +380,24 @@ func TestParkNumbersAndCodesResolve(t *testing.T) {
 		}
 	}
 }
+
+func TestAnotherDepartmentMayNotParkOnASlot(t *testing.T) {
+	slots := []ParkSlot{{ID: "s1", Number: "701", DepartmentID: "sales", Timeout: time.Minute}}
+	w := newParkWorld(t, slots)
+	w.dir.AddExtension(Extension{ID: "alice", Number: "201", Name: "Alice Example", DepartmentID: "support"})
+	w.dir.AddExtension(Extension{ID: "bob", Number: "202", Name: "Bob Example", DepartmentID: "support"})
+	w.talking()
+	w.b1.Transfer("701")
+	w.settle()
+	if got := w.b1.TransferStates(); len(got) != 1 || got[0] != asterisk.TransferDeclined {
+		t.Fatalf("bob's phone was told %v", got)
+	}
+	w.b1.Transfer("*00*")
+	w.settle()
+	if n := len(w.parked("s1")); n != 0 {
+		t.Fatalf("%d calls of another department parked on the slot", n)
+	}
+	if !w.b1.TalksTo(w.a1) {
+		t.Fatal("bob lost his call")
+	}
+}
