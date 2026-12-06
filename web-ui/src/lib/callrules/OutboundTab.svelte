@@ -1,0 +1,328 @@
+<!--
+  Call rules › Outbound (route.view): the outbound rules in the order the
+  engine tries them, each with what it matches, what it does to the
+  number and its trunks in order. With route.edit the order changes by
+  dragging a row or with its move buttons, which keep the keyboard focus
+  on the rule (PUT /api/outbound-rules/order; the server refuses an
+  order made from an old list). Try a number shows what a number dialled
+  from an extension would do.
+-->
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import {
+		deleteOutboundRule,
+		listOutboundRules,
+		orderOutboundRules,
+		type OutboundRule
+	} from '#lib/api/callrules.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import type { Department } from '#lib/api/departments.ts';
+	import type { Trunk } from '#lib/api/trunks.ts';
+	import { formatNumber } from '#lib/i18n/format.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { can, canWrite } from '#lib/state/session.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import FormStatus from '#lib/ui/FormStatus.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
+	import MenuButton from '#lib/ui/MenuButton.svelte';
+	import MenuDivider from '#lib/ui/MenuDivider.svelte';
+	import MenuItem from '#lib/ui/MenuItem.svelte';
+	import States from '#lib/ui/States.svelte';
+	import { confirm } from '#lib/ui/dialogs.svelte.ts';
+	import { toast } from '#lib/ui/toasts.svelte.ts';
+	import { ICONS } from '#lib/util/display.ts';
+	import OutboundRuleSheet from './OutboundRuleSheet.svelte';
+	import TryNumber from './TryNumber.svelte';
+	import { moved, ruleChanges, ruleConditions } from './callrules.ts';
+
+	interface Props {
+		trunks: Trunk[];
+		departments: Department[];
+	}
+
+	let { trunks, departments }: Props = $props();
+
+	const canEdit = canWrite('route.edit');
+	/** A system role: may change the server's rules and their order */
+	const serverWide = canEdit && can('trunk.edit');
+
+	let rules = $state.raw<OutboundRule[]>([]);
+	let loading = $state(true);
+	let loadError = $state<string | null>(null);
+	let line = $state<{ message: string; tone: 'ok' | 'error' | 'neutral' }>({ message: '', tone: 'neutral' });
+
+	async function load() {
+		loading = true;
+		try {
+			rules = await listOutboundRules();
+			loadError = null;
+		} catch (err) {
+			loadError = err instanceof ApiError && err.status === 403 ? err.message : t('callrules.list_failed');
+		} finally {
+			loading = false;
+		}
+	}
+
+	$effect(() => {
+		untrack(() => void load());
+	});
+
+	const trunkName = (id: string) => trunks.find((x) => x.id === id)?.name ?? id;
+	const deptName = (id: string | null) =>
+		id ? (departments.find((d) => d.id === id)?.name ?? id) : t('callrules.whole_server');
+	/** What a rule matches and what it does to the number, in one line */
+	function ruleLine(r: OutboundRule): string {
+		const when = ruleConditions(r).map((c) => t(c.key, c.values));
+		const what = ruleChanges(r).map((c) => t(c.key, c.values));
+		return [(when.length ? when : [t('callrules.cond_any')]).join(', '), ...what].join('; ');
+	}
+	const movable = (r: OutboundRule) => canEdit && (serverWide || r.department_id !== null);
+
+	/* ── The order ── */
+
+	let saving = $state(false);
+
+	async function move(from: number, to: number) {
+		if (saving || from === to || to < 0 || to >= rules.length) return;
+		const before = rules;
+		const rule = before[from];
+		if (!rule) return;
+		const next = moved(rules, from, to);
+		const name = rule.name;
+		rules = next;
+		saving = true;
+		try {
+			rules = await orderOutboundRules(next.map((r) => r.id));
+			line = { message: t('callrules.moved', { name, place: formatNumber(to + 1) }), tone: 'ok' };
+			// The move button stays under the keyboard, on the rule in its new place
+			const up = to < from;
+			requestAnimationFrame(() => {
+				const row = document.getElementById(`rule-${rule.id}`);
+				const buttons = row?.querySelectorAll<HTMLButtonElement>('.acts button');
+				const want = buttons?.[up ? 0 : 1];
+				(want && !want.disabled ? want : buttons?.[up ? 1 : 0])?.focus();
+			});
+		} catch (err) {
+			rules = before;
+			line = {
+				message: err instanceof Error && err.message ? err.message : t('callrules.move_failed'),
+				tone: 'error'
+			};
+			if (err instanceof ApiError && err.code === 'rule_order_stale') void load();
+		} finally {
+			saving = false;
+		}
+	}
+
+	let dragFrom = $state<number | null>(null);
+	let dragOver = $state<number | null>(null);
+
+	function drop(e: DragEvent, i: number) {
+		e.preventDefault();
+		const from = dragFrom;
+		dragFrom = dragOver = null;
+		if (from !== null) void move(from, i);
+	}
+
+	/* ── Rules ── */
+
+	let editing = $state<{ rule: OutboundRule | null } | null>(null);
+
+	async function remove(r: OutboundRule) {
+		const ok = await confirm({
+			title: t('callrules.delete_rule_title'),
+			message: t('callrules.delete_rule_confirm', { name: r.name }),
+			confirmLabel: t('callrules.delete'),
+			confirmIcon: ICONS.delete,
+			danger: true
+		});
+		if (!ok) return;
+		try {
+			await deleteOutboundRule(r.id);
+			toast.success(t('callrules.rule_deleted', { name: r.name }));
+			void load();
+		} catch (err) {
+			toast.error(err instanceof Error && err.message ? err.message : t('callrules.action_failed'));
+		}
+	}
+
+	const nextPosition = $derived(Math.min(10000, (rules.at(-1)?.position ?? 0) + 10));
+</script>
+
+<section class="section" aria-labelledby="outbound-title">
+	<div class="section-head">
+		<h2 id="outbound-title">{t('callrules.outbound_title')}</h2>
+		{#if canEdit && trunks.length}
+			<Button class="add-rule" variant="primary" icon={ICONS.add} onclick={() => (editing = { rule: null })}
+				>{t('callrules.add_rule')}</Button
+			>
+		{/if}
+	</div>
+	<p class="note">{t('callrules.outbound_note')}</p>
+	{#if canEdit && rules.length > 1}<p class="note">{t('callrules.order_note')}</p>{/if}
+
+	{#if loading && !rules.length}
+		<States kind="loading" message={t('callrules.loading')} />
+	{:else if loadError}
+		<States kind="error" message={loadError} onretry={() => void load()} />
+	{:else if !rules.length}
+		<States kind="empty" message={t('callrules.outbound_empty')} />
+	{:else}
+		<ol class="rules" aria-label={t('callrules.outbound_title')} aria-busy={saving}>
+			{#each rules as r, i (r.id)}
+				<li
+					id={`rule-${r.id}`}
+					class="rule"
+					class:over={dragOver === i && dragFrom !== i}
+					class:dragging={dragFrom === i}
+					draggable={movable(r)}
+					aria-label={t('callrules.rule_aria', { place: formatNumber(i + 1), name: r.name })}
+					ondragstart={(e) => {
+						dragFrom = i;
+						e.dataTransfer?.setData('text/plain', r.id);
+					}}
+					ondragover={(e) => {
+						if (dragFrom === null) return;
+						e.preventDefault();
+						dragOver = i;
+					}}
+					ondragleave={() => {
+						if (dragOver === i) dragOver = null;
+					}}
+					ondrop={(e) => drop(e, i)}
+					ondragend={() => (dragFrom = dragOver = null)}
+				>
+					<span class="place" aria-hidden="true">{formatNumber(i + 1)}</span>
+					<div class="body">
+						<div class="title">
+							<span class="name">{r.name}</span>
+							<span class="dept">{deptName(r.department_id)}</span>
+						</div>
+						<p class="line">{ruleLine(r)}</p>
+						<p class="line trunks">
+							{t('callrules.via', { trunks: r.trunk_ids.map(trunkName).join(', ') })}
+						</p>
+					</div>
+					<div class="acts">
+						{#if movable(r)}
+							<IconButton
+								icon="expand_less"
+								label={t('callrules.move_up', { name: r.name })}
+								disabled={i === 0 || saving}
+								onclick={() => void move(i, i - 1)}
+							/>
+							<IconButton
+								icon="expand_more"
+								label={t('callrules.move_down', { name: r.name })}
+								disabled={i === rules.length - 1 || saving}
+								onclick={() => void move(i, i + 1)}
+							/>
+						{/if}
+						{#if canEdit && (serverWide || r.department_id !== null)}
+							<MenuButton kebab label={t('callrules.actions_for', { name: r.name })}>
+								<MenuItem icon={ICONS.edit} onselect={() => (editing = { rule: r })}
+									>{t('callrules.edit')}</MenuItem
+								>
+								<MenuDivider />
+								<MenuItem icon={ICONS.delete} danger onselect={() => void remove(r)}
+									>{t('callrules.delete_menu')}</MenuItem
+								>
+							</MenuButton>
+						{/if}
+					</div>
+				</li>
+			{/each}
+		</ol>
+		<FormStatus message={line.message} tone={line.tone} />
+	{/if}
+</section>
+
+<section class="section" aria-labelledby="try-title">
+	<h2 id="try-title">{t('callrules.try_title')}</h2>
+	<p class="note">{t('callrules.try_note')}</p>
+	<TryNumber {rules} />
+</section>
+
+{#if editing}
+	<OutboundRuleSheet
+		rule={editing.rule}
+		{trunks}
+		{departments}
+		{serverWide}
+		{nextPosition}
+		onclose={() => (editing = null)}
+		onsaved={() => void load()}
+	/>
+{/if}
+
+<style>
+	.note {
+		margin: 0 0 var(--space-3);
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+		max-width: var(--measure);
+	}
+	.rules {
+		margin: 0 0 var(--space-2);
+		padding: 0;
+		list-style: none;
+		border-block-start: 1px solid var(--rule);
+	}
+	.rule {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--space-3);
+		padding: var(--space-2) var(--space-2);
+		border-block-end: 1px solid var(--rule);
+		background: var(--bg);
+	}
+	.rule[draggable='true'] {
+		cursor: grab;
+	}
+	.rule.over {
+		box-shadow: inset 0 2px 0 var(--accent);
+	}
+	.rule.dragging {
+		opacity: 0.5;
+	}
+	.place {
+		min-width: 2ch;
+		padding-block-start: 2px;
+		color: var(--text-muted);
+		font-variant-numeric: tabular-nums;
+		text-align: end;
+	}
+	.body {
+		flex: 1;
+		min-width: 0;
+	}
+	.title {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 var(--space-3);
+		align-items: baseline;
+	}
+	.name {
+		font-weight: 600;
+	}
+	.dept,
+	.line {
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+	}
+	.line {
+		margin: var(--space-1) 0 0;
+	}
+	.trunks {
+		color: var(--text);
+	}
+	.acts {
+		display: flex;
+		align-items: center;
+	}
+	@media (pointer: coarse) {
+		.rule {
+			min-height: 44px;
+		}
+	}
+</style>

@@ -106,7 +106,7 @@ test('the overview says that the server runs without Asterisk', async ({ page })
 	).toBeVisible();
 	await expect(main(page).getByText('No call is up right now.')).toBeVisible();
 	await expect(main(page).getByText(/^Registered devices: 0 of \d+\.$/)).toBeVisible();
-	await expect(main(page).getByText('All 2 trunks are switched off.')).toBeVisible();
+	await expect(main(page).getByText('Trunks up: 0 of 1 that are on.')).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Show the live calls' })).toBeVisible();
 	await expectNoAxeViolations(page);
 });

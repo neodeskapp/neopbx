@@ -113,6 +113,27 @@ import {
 	UserCreated,
 	UserPage
 } from '../../src/lib/api/users.ts';
+import {
+	BlockedNumber,
+	CallingSettings,
+	CountryPlan,
+	DepartmentEmergency,
+	DryRun,
+	DryRunTrunk,
+	Emergency,
+	OutboundRule,
+	RefusedRange
+} from '../../src/lib/api/callrules.ts';
+import {
+	DestinationOption,
+	Provider,
+	ProviderField,
+	ProviderProfile,
+	ProviderVariant,
+	Trunk,
+	TrunkDepartment,
+	TrunkStatus
+} from '../../src/lib/api/trunks.ts';
 import { component, flatObject, resolved, type Schema } from './helpers/openapi.ts';
 
 type Valibot = {
@@ -145,13 +166,13 @@ function openNullable(schema: Schema): { schema: Schema; nullable: boolean } {
 	const s = resolved(schema);
 	const types = Array.isArray(s.type) ? (s.type as string[]) : s.type ? [s.type as string] : [];
 	if (types.includes('null')) return { schema: s, nullable: true };
-	// A nullable member is oneOf or anyOf with { type: 'null' }, as openapi.json writes both
-	const alternatives = (Array.isArray(s.oneOf) ? s.oneOf : Array.isArray(s.anyOf) ? s.anyOf : null) as
-		Schema[] | null;
-	if (alternatives) {
-		const rest = alternatives.filter((x) => resolved(x).type !== 'null');
-		if (rest.length < alternatives.length)
-			return { schema: rest.length === 1 ? rest[0]! : { oneOf: rest }, nullable: true };
+	// A nullable member is oneOf or anyOf with a null part
+	for (const key of ['oneOf', 'anyOf'] as const) {
+		const parts = s[key];
+		if (!Array.isArray(parts)) continue;
+		const rest = (parts as Schema[]).filter((x) => resolved(x).type !== 'null');
+		if (rest.length < parts.length)
+			return { schema: rest.length === 1 ? resolved(rest[0]!) : { [key]: rest }, nullable: true };
 	}
 	return { schema: s, nullable: false };
 }
@@ -302,6 +323,23 @@ const PAIRS: [string, unknown, string][] = [
 	['NumberPage', NumberPage, 'NumberPage'],
 	['FreeNumbers', FreeNumbers, 'FreeNumbers'],
 	['NumberSpace', NumberSpace, 'NumberSpace'],
+	['Provider', Provider, 'Provider'],
+	['ProviderVariant', ProviderVariant, 'ProviderVariant'],
+	['ProviderField', ProviderField, 'ProviderField'],
+	['ProviderProfile', ProviderProfile, 'ProviderProfile'],
+	['Trunk', Trunk, 'Trunk'],
+	['TrunkDepartment', TrunkDepartment, 'TrunkDepartment'],
+	['TrunkStatus', TrunkStatus, 'TrunkStatus'],
+	['DestinationOption', DestinationOption, 'DestinationOption'],
+	['OutboundRule', OutboundRule, 'OutboundRule'],
+	['DryRun', DryRun, 'DryRun'],
+	['DryRunTrunk', DryRunTrunk, 'DryRunTrunk'],
+	['BlockedNumber', BlockedNumber, 'BlockedNumber'],
+	['RefusedRange', RefusedRange, 'RefusedRange'],
+	['Emergency', Emergency, 'Emergency'],
+	['DepartmentEmergency', DepartmentEmergency, 'DepartmentEmergency'],
+	['CallingSettings', CallingSettings, 'CallingSettings'],
+	['CountryPlan', CountryPlan, 'CountryPlan'],
 	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials'],
 	['FaxBox', FaxBox, 'FaxBox'],
 	['FaxBoxPage', FaxBoxPage, 'FaxBoxPage'],

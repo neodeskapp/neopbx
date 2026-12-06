@@ -7,8 +7,8 @@ product by its unique ID. Each call returns its own copy.
 The package exposes the catalog and converts account inputs to the fields in
 `astconf.Trunk` and the engine's `Profile`. Conversion also returns the
 documented settings that still cannot be applied. Trunks are made from the
-catalog through `POST /api/trunks` (docs/calling.md); the console page comes
-later.
+catalog through `POST /api/trunks` (docs/calling.md) and the console's Add trunk
+sheet (docs/trunks-and-call-rules.md).
 
 ## File format
 

@@ -73,6 +73,8 @@ var (
 	ErrTrunkNotAssigned     = invalid("trunk_not_assigned")
 	ErrLimitInvalid         = invalid("limit_invalid")
 	ErrCountryUnknown       = invalid("country_unknown")
+	ErrDIDRangeInvalid      = invalid("did_range_invalid")
+	ErrOrderStale           = conflict("rule_order_stale")
 	ErrScheduleInvalid      = invalid("schedule_invalid")
 )
 
@@ -111,6 +113,8 @@ var Refusals = []error{
 	ErrTrunkNotAssigned,
 	ErrLimitInvalid,
 	ErrCountryUnknown,
+	ErrDIDRangeInvalid,
+	ErrOrderStale,
 	ErrScheduleInvalid,
 }
 

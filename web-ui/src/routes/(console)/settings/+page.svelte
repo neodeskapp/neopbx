@@ -9,6 +9,8 @@
     Network         SIP and audio ports, external address, local networks
     Certificates    the certificate of HTTPS and SIP over TLS, its source
                     and host name
+    Calling         country, area code, call journal retention, the
+                    failsafe's inbound fallback
     Sign-in         sessions, lockout, the mandatory second factor, passkey
                     sign-in, the network allow list
     Single sign-on  OpenID Connect providers (integration.view)
@@ -52,6 +54,7 @@
 	import SsoTab from '#lib/settings/tabs/SsoTab.svelte';
 	import DirectoryTab from '#lib/settings/tabs/DirectoryTab.svelte';
 	import CertificatesTab from '#lib/settings/tabs/CertificatesTab.svelte';
+	import CallingTab from '#lib/settings/tabs/CallingTab.svelte';
 	import BackupsTab from '#lib/settings/tabs/BackupsTab.svelte';
 	import FaxTab from '#lib/settings/tabs/FaxTab.svelte';
 
@@ -60,6 +63,7 @@
 		appearance: AppearanceTab,
 		network: NetworkTab,
 		certificates: CertificatesTab,
+		calling: CallingTab,
 		signin: SignInTab,
 		sso: SsoTab,
 		directory: DirectoryTab,
