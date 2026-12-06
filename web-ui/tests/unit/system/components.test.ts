@@ -170,7 +170,9 @@ describe('AdvancedTab', () => {
 		server.reply('GET /api/system/parameters', { body: parameters }, { body: parameters });
 		render(AdvancedTab);
 		const table = await screen.findByRole('table', { name: 'Advanced settings' });
-		expect((await within(table).findByText('NEOPBX_DATA_DIR')).closest('tr')).toHaveTextContent('Environment');
+		expect((await within(table).findByText('NEOPBX_DATA_DIR')).closest('tr')).toHaveTextContent(
+			'Environment'
+		);
 		await fireEvent.input(screen.getByRole('searchbox', { name: 'Search settings' }), {
 			target: { value: 'secret' }
 		});
