@@ -150,7 +150,8 @@ the warning share of the quota, and again only after it fell below.
 
 ## Settings, retention and quota
 
-`/api/voicemail/settings` (server.config), saved as JSON under `voicemail.settings`:
+`/api/voicemail/settings` (server.config; a change from a browser session needs a step-up, an API
+token does not), saved as JSON under `voicemail.settings`:
 `max_message_seconds` (180), `min_message_seconds` (2), `silence_seconds` (5), `max_messages`
 (100), `pin_min_length` (4), `pin_max_failures` (5), `pin_lockout_seconds` (900),
 `retention_days` (0 keeps), `quota_bytes` (0 is no limit), `warn_percent` (80), `callback` (off),

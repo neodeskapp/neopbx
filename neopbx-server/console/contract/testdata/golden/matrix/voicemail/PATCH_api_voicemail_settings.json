@@ -74,7 +74,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 403,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -94,22 +94,9 @@
    "body": {
     "kind": "json",
     "json": {
-     "data": {
-      "attach_max_bytes": 10485760,
-      "callback": true,
-      "default_delivery": "notify",
-      "max_message_seconds": 180,
-      "max_messages": 100,
-      "min_message_seconds": 2,
-      "pin_lockout_seconds": 900,
-      "pin_max_failures": 5,
-      "pin_min_length": 4,
-      "quota_bytes": 0,
-      "retention_days": 365,
-      "silence_seconds": 5,
-      "warn_percent": 80
-     },
-     "success": true
+     "code": "step_up_required",
+     "error": "Confirm your password first.",
+     "success": false
     }
    }
   }

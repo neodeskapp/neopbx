@@ -281,6 +281,11 @@ func TestVoicemailGreetingsAndSettings(t *testing.T) {
 		if set["max_message_seconds"] != float64(180) || set["default_delivery"] != "notify" {
 			t.Fatalf("settings %v", set)
 		}
+		// A browser session proves the password again first.
+		if got := owner.do("PATCH", "/api/voicemail/settings", map[string]any{"retention_days": 30}); got.status != 403 || got.code() != "step_up_required" {
+			t.Fatalf("settings without a step-up: %d %s", got.status, got.raw)
+		}
+		owner.stepUp(ownerPassword)
 		got := owner.do("PATCH", "/api/voicemail/settings", map[string]any{"retention_days": 30, "callback": true}).want(t, 200, "save").data()
 		if got["retention_days"] != float64(30) || got["callback"] != true || got["max_message_seconds"] != float64(180) {
 			t.Fatalf("saved %v", got)

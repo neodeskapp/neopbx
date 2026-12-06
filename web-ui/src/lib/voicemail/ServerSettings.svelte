@@ -3,7 +3,8 @@
   be and what ends it, how many a box keeps and how they go out by mail,
   the PIN rules, how long messages stay and the quota, and whether the
   dial-in menu may call a caller back (GET and PATCH
-  /api/voicemail/settings, GET /api/voicemail/usage).
+  /api/voicemail/settings, GET /api/voicemail/usage). A save from a
+  browser session needs a step-up.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
@@ -16,6 +17,8 @@
 		type Usage
 	} from '#lib/api/voicemail.ts';
 	import { formatBytes, formatPercent } from '#lib/i18n/format.ts';
+	import StepUpHost from '#lib/people/StepUpHost.svelte';
+	import { withStepUp } from '#lib/people/step-up.svelte.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import Input from '#lib/ui/Input.svelte';
 	import Select from '#lib/ui/Select.svelte';
@@ -69,10 +72,12 @@
 
 	async function save() {
 		await saveAndConfirm(draft, async (changes) => {
-			const saved = await saveSettings(
-				serverChange(
-					draft.values,
-					changes.map((c) => c.field)
+			const saved = await withStepUp(() =>
+				saveSettings(
+					serverChange(
+						draft.values,
+						changes.map((c) => c.field)
+					)
 				)
 			);
 			draft.load(serverValues(saved));
@@ -271,3 +276,4 @@
 	</SettingsBody>
 	<ChangesBar {draft} onsave={save} />
 {/if}
+<StepUpHost />

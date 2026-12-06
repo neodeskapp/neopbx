@@ -91,8 +91,11 @@ func init() {
 		contract.Case{Name: "delete-left", Method: "DELETE", Path: "/api/voicemail/boxes/{box}", As: owner},
 		contract.Case{Name: "delete-personal", Method: "DELETE", Path: "/api/voicemail/boxes/{ownerbox}", Roles: contract.Roles("owner")},
 		contract.Case{Name: "settings", Path: "/api/voicemail/settings"},
-		contract.Case{Name: "settings-set", Method: "PATCH", Path: "/api/voicemail/settings", Body: map[string]any{"retention_days": 365, "callback": true}},
-		contract.Case{Name: "settings-bad-length", Method: "PATCH", Path: "/api/voicemail/settings", Body: map[string]any{"min_message_seconds": 200}, BadBody: "a minimum above its range", Roles: contract.Roles("owner")},
+		// A browser session needs a step-up for the change (Go tests show
+		// the change itself and the range checks). The owner leaves it out:
+		// its step-up of the group auth may still count.
+		contract.Case{Name: "settings-set", Method: "PATCH", Path: "/api/voicemail/settings", Body: map[string]any{"retention_days": 365, "callback": true},
+			Roles: contract.Roles("signed-out", "user", "manager", "system_admin")},
 		contract.Case{Name: "usage", Path: "/api/voicemail/usage"},
 	)
 }

@@ -89,7 +89,7 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Post("/api/voicemail/messages/{id}/move", h.moveMessage, auth)
 	d.Router.Post("/api/voicemail/messages/{id}/forward", h.forwardMessage, auth)
 	d.Router.Get("/api/voicemail/settings", h.getSettings, d.RequirePermission("server.config"))
-	d.Router.Patch("/api/voicemail/settings", h.updateSettings, d.RequirePermission("server.config"))
+	d.Router.Patch("/api/voicemail/settings", h.updateSettings, d.RequirePermission("server.config"), a.StepUpForSessions)
 	d.Router.Get("/api/voicemail/usage", h.usage, d.RequirePermission("server.config"))
 }
 

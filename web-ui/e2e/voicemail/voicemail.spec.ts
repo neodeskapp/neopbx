@@ -11,7 +11,8 @@
  *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test voicemail
  */
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
-import { bodyOf, confirm, dialog, nextRequest, open, rowMenu } from '../people/actions.ts';
+import { bodyOf, confirm, dialog, nextRequest, open, rowMenu, stepUp } from '../people/actions.ts';
+import { e2ePassword } from '../roles.ts';
 import { expectToast, sheet } from '../ringgroups/actions.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
@@ -164,9 +165,17 @@ test.describe('Mailboxes', () => {
 		const field = page.getByRole('spinbutton', { name: 'Keep messages for days' });
 		await expect(field).toHaveValue('365');
 		await field.fill('90');
-		const saved = nextRequest(page, 'PATCH', /^\/api\/voicemail\/settings$/);
+		const saved = page.waitForResponse(
+			(r) => r.request().method() === 'PATCH' && r.url().endsWith('/api/voicemail/settings') && r.ok()
+		);
 		await page.getByRole('button', { name: /Save/ }).first().click();
-		expect(bodyOf(await saved)).toEqual({ retention_days: 90 });
+		// A save needs the password again, unless the owner's session stepped
+		// up in the last five minutes
+		const ask = dialog(page, 'Confirm it is you');
+		await Promise.race([saved, ask.waitFor()]);
+		if (await ask.isVisible()) await stepUp(page, e2ePassword());
+		expect(bodyOf((await saved).request())).toEqual({ retention_days: 90 });
+		await expect(field).toHaveValue('90');
 		await expectNoAxeViolations(page);
 	});
 });

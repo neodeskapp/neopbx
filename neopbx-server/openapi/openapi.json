@@ -22063,7 +22063,7 @@
           "voicemail"
         ],
         "summary": "Change the voicemail settings",
-        "description": "Fields left out keep their value. Writes voicemail.settings_updated. 400 with the code of the setting out of range.",
+        "description": "Fields left out keep their value. A browser session needs a step-up; an API token with the permission does not. Writes voicemail.settings_updated. 400 with the code of the setting out of range.",
         "x-permission": "server.config",
         "security": [
           {

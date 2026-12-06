@@ -23,6 +23,8 @@ import messages from '../../fixtures/voicemail/messages.json';
 import mine from '../../fixtures/voicemail/my-boxes.json';
 import settings from '../../fixtures/voicemail/settings.json';
 import usage from '../../fixtures/voicemail/usage.json';
+import me from '../../fixtures/accounts/me.json';
+import stepUp from '../../fixtures/accounts/step-up.json';
 
 type Strings = Parameters<typeof setStrings>[2];
 const vm = en.voicemail;
@@ -228,6 +230,32 @@ describe('ServerSettings', () => {
 		render(ServerSettings);
 		expect(await screen.findByText(vm.srv_max_length)).toBeInTheDocument();
 		expect(await screen.findByText(/Voicemail holds 8 messages/)).toBeInTheDocument();
+	});
+
+	test('a save the server wants the password for asks for it and sends again', async () => {
+		let stepped = false;
+		const calls = server({
+			'GET /api/voicemail/settings': () => json(settings),
+			'GET /api/voicemail/usage': () => json(usage),
+			'GET /api/me': () => json({ ...me, data: { ...me.data, second_factor: '' } }),
+			'POST /api/auth/step-up': (body) => {
+				stepped = (body as { password: string }).password === 'right';
+				return json(stepUp);
+			},
+			'PATCH /api/voicemail/settings': (body) =>
+				stepped
+					? json({ ...settings, data: { ...settings.data, ...(body as object) } })
+					: json({ success: false, error: 'Confirm your password first.', code: 'step_up_required' }, 403)
+		});
+		render(ServerSettings);
+		const field = await screen.findByRole('spinbutton', { name: vm.srv_retention });
+		await fireEvent.input(field, { target: { value: '90' } });
+		await fireEvent.click(screen.getAllByRole('button', { name: /Save/ })[0]!);
+		const dialog = await screen.findByRole('dialog', { name: 'Confirm it is you' });
+		await fireEvent.input(within(dialog).getByLabelText(/Your password/), { target: { value: 'right' } });
+		await fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+		await waitFor(() => expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(2));
+		expect(calls.filter((c) => c.method === 'PATCH')[1]?.body).toEqual({ retention_days: 90 });
 	});
 });
 
