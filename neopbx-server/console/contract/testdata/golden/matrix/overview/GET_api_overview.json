@@ -193,6 +193,14 @@
       "trunks": [
        {
         "calls_up": 0,
+        "enabled": true,
+        "id": "<id>",
+        "name": "Fernhill backup line",
+        "registration": "",
+        "state": "unknown"
+       },
+       {
+        "calls_up": 0,
         "enabled": false,
         "id": "<id>",
         "name": "Telekom sales line",
@@ -212,6 +220,7 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -223,6 +232,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -275,6 +285,26 @@
        },
        {
         "enabled": true,
+        "extension": "310",
+        "extension_id": "<id>",
+        "extension_name": "Support hotline desk",
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk phone",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "310",
+        "extension_id": "<id>",
+        "extension_name": "Support hotline desk",
+        "id": "<id>",
+        "kind": "sip",
+        "name": "Headset softphone",
+        "registered": false
+       },
+       {
+        "enabled": true,
         "extension": "301",
         "extension_id": "<id>",
         "extension_name": "Ben Schulz",
@@ -284,9 +314,17 @@
         "registered": false
        }
       ],
-      "devices_on": 5,
+      "devices_on": 7,
       "devices_registered": 0,
       "trunks": [
+       {
+        "calls_up": 0,
+        "enabled": true,
+        "id": "<id>",
+        "name": "Fernhill backup line",
+        "registration": "",
+        "state": "unknown"
+       },
        {
         "calls_up": 0,
         "enabled": false,
@@ -463,6 +501,56 @@
        },
        {
         "enabled": true,
+        "extension": "210",
+        "extension_id": "<id>",
+        "extension_name": "Meeting room",
+        "id": "<id>",
+        "kind": "sip",
+        "name": "Conference phone",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "211",
+        "extension_id": "<id>",
+        "extension_name": "Door phone",
+        "id": "<id>",
+        "kind": "adapter",
+        "name": "Door station",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "212",
+        "extension_id": "<id>",
+        "extension_name": "Warehouse",
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk phone",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "310",
+        "extension_id": "<id>",
+        "extension_name": "Support hotline desk",
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk phone",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "310",
+        "extension_id": "<id>",
+        "extension_name": "Support hotline desk",
+        "id": "<id>",
+        "kind": "sip",
+        "name": "Headset softphone",
+        "registered": false
+       },
+       {
+        "enabled": true,
         "extension": "301",
         "extension_id": "<id>",
         "extension_name": "Ben Schulz",
@@ -482,9 +570,17 @@
         "registered": false
        }
       ],
-      "devices_on": 15,
+      "devices_on": 20,
       "devices_registered": 0,
       "trunks": [
+       {
+        "calls_up": 0,
+        "enabled": true,
+        "id": "<id>",
+        "name": "Fernhill backup line",
+        "registration": "",
+        "state": "unknown"
+       },
        {
         "calls_up": 0,
         "enabled": false,
@@ -669,6 +765,56 @@
        },
        {
         "enabled": true,
+        "extension": "210",
+        "extension_id": "<id>",
+        "extension_name": "Meeting room",
+        "id": "<id>",
+        "kind": "sip",
+        "name": "Conference phone",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "211",
+        "extension_id": "<id>",
+        "extension_name": "Door phone",
+        "id": "<id>",
+        "kind": "adapter",
+        "name": "Door station",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "212",
+        "extension_id": "<id>",
+        "extension_name": "Warehouse",
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk phone",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "310",
+        "extension_id": "<id>",
+        "extension_name": "Support hotline desk",
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk phone",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "310",
+        "extension_id": "<id>",
+        "extension_name": "Support hotline desk",
+        "id": "<id>",
+        "kind": "sip",
+        "name": "Headset softphone",
+        "registered": false
+       },
+       {
+        "enabled": true,
         "extension": "301",
         "extension_id": "<id>",
         "extension_name": "Ben Schulz",
@@ -698,9 +844,17 @@
         "registered": false
        }
       ],
-      "devices_on": 16,
+      "devices_on": 21,
       "devices_registered": 0,
       "trunks": [
+       {
+        "calls_up": 0,
+        "enabled": true,
+        "id": "<id>",
+        "name": "Fernhill backup line",
+        "registration": "",
+        "state": "unknown"
+       },
        {
         "calls_up": 0,
         "enabled": false,

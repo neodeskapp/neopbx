@@ -12,8 +12,8 @@ it names exist and pass.
 
 | Status | Rows |
 |---|---:|
-| planned | 459 |
-| done | 21 |
+| planned | 448 |
+| done | 32 |
 | deferred by owner | 27 |
 | not applicable | 11 |
 | total | 518 |
@@ -21,7 +21,7 @@ it names exist and pass.
 | Phase | Name | Rows | Done |
 |---:|---|---:|---:|
 | 0 | Foundation | 20 | 0 |
-| 1 | Core calling | 78 | 9 |
+| 1 | Core calling | 78 | 20 |
 | 2 | Web caller | 22 | 0 |
 | 3 | Groups and call centre | 73 | 12 |
 | 4 | Voicemail, recording, fax | 31 | 0 |
@@ -42,10 +42,10 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| EXT-01 | Create user | planned | 1 | `go:TestNumberSpaceKeepsEveryNumberOnce` | API, CLI and engine in phase 1 core (docs/calling.md); console page to come. |
-| EXT-02 | Extension number length | planned | 1 |  |  |
-| EXT-03 | Assigned DIDs per user | planned | 1 | `go:TestInboundCallToADIDRingsTheExtensionsDevices` | DIDs point at extensions through typed destinations; console page to come. |
-| EXT-04 | Outbound caller ID per user | planned | 1 | `go:TestOutboundCallPresentsTheCallerIDInTheTrunksFormat` | Presented when it is one of the trunk's DIDs, else the trunk's main number; console page to come. |
+| EXT-01 | Create user | planned | 1 | `go:TestNumberSpaceKeepsEveryNumberOnce`<br>`go:TestBulkCheckSaysWhatEachItemWouldDoAndMakesNothing`<br>`e2e:an account's page shows the person's extension` | Extension sheet with the next free number, the person and the caller ID, and the extension on an account's page (docs/extensions.md); the welcome mail and a mobile number belong to the accounts part. |
+| EXT-02 | Extension number length | planned | 1 | `go:TestNumberSpaceShowsTheFreeRunsAndTheDepartmentsRange`<br>`e2e:the number plan shows the space, the free runs and what owns each number` | Numbers of 2 to 8 digits; a department range fixes the length in multi-company mode; the number plan page shows the space and its free runs. |
+| EXT-03 | Assigned DIDs per user | done | 1 | `go:TestInboundCallToADIDRingsTheExtensionsDevices`<br>`go:TestDIDsListByDestination`<br>`web:matches a DID exactly, by a 3CX mask, or not at all when two fit`<br>`e2e:adds an extension with the next free number, a DID and its caller ID, then deletes it`<br>`e2e:imports a CSV in 3CX layout after a preview of every row` | DIDs ticked in the extension sheet and listed on its page (docs/extensions.md). |
+| EXT-04 | Outbound caller ID per user | done | 1 | `go:TestOutboundCallPresentsTheCallerIDInTheTrunksFormat`<br>`go:TestDryRunShowsTheRuleTrunkAndCallerID`<br>`e2e:adds an extension with the next free number, a DID and its caller ID, then deletes it` | Picked from the department's DIDs in the extension sheet; presented when it is one of the trunk's DIDs, else the trunk's main number. |
 | EXT-05 | User picks outbound number | planned | 1 |  |  |
 | EXT-06 | Statuses (profiles) | done | 1 | `go:TestStatusesAreSavedAndTemporaryOnesRevert`<br>`go:TestStatusAndForwardingRoutesFollowOwnershipAndDepartments`<br>`web:shows busy on a call, the own name of a custom status, and no form without the right to change`<br>`e2e:sets a status with a message for a while, and back`<br>`e2e:the list filters by status and opens an extension with its rules` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
 | EXT-07 | Custom status message | done | 1 | `go:TestStatusesAreSavedAndTemporaryOnesRevert`<br>`web:sets a temporary status with a message and says so`<br>`e2e:sets a status with a message for a while, and back` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
@@ -78,11 +78,11 @@ it names exist and pass.
 | EXT-34 | E911 location per user | planned | 1 |  |  |
 | EXT-35 | Allow hot desking | planned | 3 |  |  |
 | EXT-36 | SSO and 2FA per user | planned | 0 |  | Sign-in through any OIDC provider. |
-| EXT-37 | Credentials | planned | 1 | `go:TestDevicePasswordIsShownOnceAndRevealNeedsAStepUp` | Device SIP passwords made by the server, sealed, shown once, reveal with a step-up; console page to come. |
+| EXT-37 | Credentials | planned | 1 | `go:TestDevicePasswordIsShownOnceAndRevealNeedsAStepUp`<br>`e2e:adds a device and shows its SIP login once, again after a step-up, and a new one`<br>`web:puts user, password, server and transport into the QR text` | Device logins shown once with Copy and a QR code, shown again after a step-up, made new per device; bulk resets and voicemail PINs come with their features. |
 | EXT-38 | Personal call and meeting link name | planned | 11 |  |  |
 | EXT-39 | Calendar and contacts sync toggles | deferred by owner | none |  | Status and contacts can be set through the API and lookup providers instead. |
 | EXT-40 | User tags | planned | 1 |  |  |
-| EXT-41 | CSV import and export | planned | 1 | `go:TestBulkExtensionsAreAllOrNothing` | Bulk create through the API and CLI; CSV in the console to come. |
+| EXT-41 | CSV import and export | planned | 1 | `go:TestBulkExtensionsAreAllOrNothing`<br>`go:TestBulkCheckSaysWhatEachItemWouldDoAndMakesNothing`<br>`web:plans an import: departments, accounts by address, DIDs, and what keeps a row out`<br>`e2e:imports a CSV in 3CX layout after a preview of every row`<br>`e2e:exports the filtered list as CSV in 3CX layout` | CSV import with a preview and export in 3CX layout in the console; the command line makes and checks many extensions from JSON, not CSV. |
 | EXT-42 | Multi-edit | planned | 1 |  |  |
 | EXT-43 | Directory sync from Microsoft 365 and Google Workspace | deferred by owner | none |  | LDAP sync and OIDC sign-in are built instead. |
 | EXT-44 | Avatar | planned | 1 |  |  |
@@ -116,10 +116,10 @@ it names exist and pass.
 | PHN-02 | Provisioning through vendor redirect services | planned | 5 | `go:TestTheYealinkRPSClient`<br>`go:TestRedirectGivesTheServiceThePhonesOwnURL` | Yealink RPS client built; Snom SRAPS waits for its API reference and an account. |
 | PHN-03 | Plug and play discovery | planned | 5 | `go:TestPnPAnswersASubscribeWithTheURL` | SIP PnP answered by the server, list at GET /api/provisioning/discovered; not tried next to Asterisk on port 5060. |
 | PHN-04 | DHCP option 66 | planned | 5 | `go:TestTheMACPath` | The MAC path /provisioning/mac/ serves under the first-contact rules. |
-| PHN-05 | Manual configuration | planned | 5 |  | The manual member of GET /api/phones/{id}/provisioning. |
+| PHN-05 | Manual configuration | planned | 5 | `go:TestNewDeviceSaysWhereToRegister`<br>`e2e:adds a device and shows its SIP login once, again after a step-up, and a new one` | A generic SIP device shows server, port, transport, user, auth name, password and a QR code on the extension page; phones get the manual member of GET /api/phones/{id}/provisioning; the SBC address comes with phase 14. |
 | PHN-06 | Connection path | planned | 5 |  |  |
 | PHN-07 | Secure provisioning | planned | 5 | `go:TestRefusalsLookAlike`<br>`go:TestDeviceCertificates`<br>`go:TestTheFirstContactRules` | Per-phone tokens, device certificates, first-contact rules, lockout; threat model in docs/provisioning.md. |
-| PHN-08 | Phones page | planned | 5 |  |  |
+| PHN-08 | Phones page | planned | 5 | `go:TestDeviceRegistrationsFollowTheEndpointEvents` | Registration of each device live on the extension's page; the phones inventory comes with provisioning. |
 | PHN-09 | Bulk phone actions | planned | 5 |  |  |
 | PHN-10 | Move phone | planned | 5 |  |  |
 | PHN-11 | Switch template | planned | 5 |  |  |
@@ -153,22 +153,22 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| TRK-01 | SIP trunk from template | planned | 1 | `go:TestPlusnetAndTelekomTemplatesHaveNoGaps` | Trunks from provider templates through the API and CLI; console page to come. |
+| TRK-01 | SIP trunk from template | done | 1 | `go:TestPlusnetAndTelekomTemplatesHaveNoGaps`<br>`e2e:adds a trunk from a template with only the fields the template names, in the provider words`<br>`web:a template sends only the fields its variant names, and the first number as main number` | Guided Add trunk: country, provider search, variant, the template fields in the provider words, its notes as hints. |
 | TRK-02 | Supported provider list | planned | 1 |  |  |
-| TRK-03 | Generic trunks | planned | 1 | `go:TestTrunksDIDsAndRules` | Generic registration and address trunks through the API; console page to come. |
+| TRK-03 | Generic trunks | done | 1 | `go:TestTrunksDIDsAndRules`<br>`e2e:adds a generic trunk by hand and refuses a port that is none`<br>`web:a generic trunk sends every setting, lists split` | Generic SIP trunks by registration or by address, every field in the console, API and CLI. |
 | TRK-04 | Auth types | planned | 1 |  |  |
 | TRK-05 | Registrar, proxy, alternative proxy | planned | 1 | `go:TestTelekomTrunkTakesItsProxyTimersAndProfile`<br>`go:TestGenericTrunkTakesAProxyAndTheInboundNumbersPlace` | Registrar and outbound proxy from templates, on generic trunks and in astconf; no alternative proxy yet. |
 | TRK-06 | DNS NAPTR/SRV failover | planned | 1 |  |  |
-| TRK-07 | Main number and default route | planned | 1 | `go:TestUnknownDIDGoesToTheDefaultOrIsRefused` | Main number and default destination of a trunk; console page to come. |
-| TRK-08 | DID list | planned | 1 | `go:TestTrunksDIDsAndRules` | DIDs through the API and CLI; CSV import to come. |
+| TRK-07 | Main number and default route | planned | 1 | `go:TestUnknownDIDGoesToTheDefaultOrIsRefused` | Main number and default destination of a trunk in the API, CLI and the trunk page; no browser test of the default destination yet. |
+| TRK-08 | DID list | planned | 1 | `go:TestTrunksDIDsAndRules` | DIDs through the API, CLI and the Numbers page, one or a range; CSV import to come. |
 | TRK-09 | Simultaneous call limit | planned | 1 | `go:TestTrunkCallLimit`<br>`go:TestTrunkCallLimitSendsTheNextCallToTheNextTrunk` | Per trunk and per department, in the engine; inbound over the limit is refused busy. |
 | TRK-10 | Allow inbound/outbound | planned | 1 |  |  |
 | TRK-11 | Trunk media options | planned | 1 |  |  |
 | TRK-12 | Trunk transport and SRTP | planned | 1 |  |  |
 | TRK-13 | Header mapping | planned | 1 |  |  |
-| TRK-14 | Limit trunk to department | planned | 1 | `go:TestDepartmentRulesAndTrunkAssignments` | Trunks belong to the server with a per-department assignment and limit. |
+| TRK-14 | Limit trunk to department | done | 1 | `go:TestDepartmentRulesAndTrunkAssignments`<br>`e2e:departments and call limits are saved and shown`<br>`e2e:a manager sees the trunks Support may use and cannot change them` | Trunks belong to the server; each names the departments that may use it, each with its own call limit. |
 | TRK-15 | Call source identification | planned | 1 |  |  |
-| TRK-16 | Trunk status | planned | 1 | `go:TestParseRegistrations` | GET /api/trunks/{id}/status: registration, reachability, calls up, last error. |
+| TRK-16 | Trunk status | done | 1 | `go:TestParseRegistrations`<br>`go:TestTrunkRegisterNeedsAsterisk`<br>`go:TestRealAsteriskSendsARegisterAgain`<br>`e2e:lists the trunks with their state, and axe finds nothing`<br>`e2e:Test registration says near the button that the server runs without Asterisk` | Live registration state, calls up and last error in the list and on the trunk page; Test registration sends a new REGISTER. |
 | TRK-17 | SIP trunk checker | planned | 1 | `go:TestRealnetSetupProbeAndSmokeAgainstTheSimulator` | neopbx-server realnet probe runs the checklist of docs/provider-templates.md against a generic trunk (registration, where the dialled number arrives, the caller ID form); API route and console page to come. |
 | TRK-18 | Provider template builder | planned | 1 |  |  |
 | TRK-19 | Twilio trunk setup | planned | 1 |  |  |
@@ -177,19 +177,19 @@ it names exist and pass.
 | TRK-22 | VoIP gateways | planned | 5 |  |  |
 | TRK-23 | Bridges between two servers | planned | 1 |  |  |
 | TRK-24 | Presence over bridges | planned | 1 |  | Not built: presence stays on one server until bridges exist. |
-| TRK-25 | Inbound DID routing | planned | 1 | `go:TestInboundCallToADIDRingsTheExtensionsDevices`<br>`go:TestDIDCallFromTheSimulatorRingsTheExtension`<br>`go:TestATrunkCannotReachTheDIDOfAnotherTrunk` | DIDs to typed destinations in the engine, only through their own trunk; console page to come. |
+| TRK-25 | Inbound DID routing | done | 1 | `go:TestInboundCallToADIDRingsTheExtensionsDevices`<br>`go:TestDIDCallFromTheSimulatorRingsTheExtension`<br>`go:TestDIDRangeAddsEveryNumberOrNone`<br>`e2e:points a number at an extension, and deletes it after asking`<br>`e2e:adds a range of numbers to a trunk in one go`<br>`web:lists what the number space holds and picks a destination as {kind, id}`<br>`go:TestATrunkCannotReachTheDIDOfAnotherTrunk` | DIDs one by one or as a range, each to a destination from the number space, reached only through their own trunk; CSV import is TRK-08. |
 | TRK-26 | Inbound rules with hours | planned | 3 |  |  |
-| TRK-27 | Caller ID rules | planned | 1 | `go:TestInboundRulesPickByTheCallersNumber` | Inbound rules by caller pattern per DID; office hours in phase 3. |
-| TRK-28 | Outbound rules | planned | 1 | `go:TestDepartmentRulesAndTrunkAssignments`<br>`go:TestDryRunShowsTheRuleTrunkAndCallerID`<br>`go:TestARuleWithoutUsableTrunksPassesToTheNext`<br>`go:TestAnE164NumberMatchesRulesWrittenAsDialled` | Ordered rules on prefix, length, extensions and department, with a dry run; a rule without a usable trunk passes to the next. |
-| TRK-29 | Five routes per rule | planned | 1 | `go:TestDepartmentRulesAndTrunkAssignments` | Up to five trunks per rule, strip and prepend. |
+| TRK-27 | Caller ID rules | done | 1 | `go:TestInboundRulesPickByTheCallersNumber`<br>`e2e:an inbound rule sends callers of a pattern to an extension`<br>`web:caller patterns follow the server: anonymous, *, digits with a * at the start or end` | Inbound rules by caller pattern per DID; office hours are TRK-26. |
+| TRK-28 | Outbound rules | done | 1 | `go:TestDepartmentRulesAndTrunkAssignments`<br>`go:TestDryRunShowsTheRuleTrunkAndCallerID`<br>`go:TestOutboundRulesTakeANewOrder`<br>`e2e:the move buttons change the order on the server, and the focus stays on the rule`<br>`e2e:dragging a rule onto another puts it there`<br>`e2e:a rule added in the sheet takes a number, as Try a number shows, and is deleted after asking`<br>`go:TestARuleWithoutUsableTrunksPassesToTheNext`<br>`go:TestAnE164NumberMatchesRulesWrittenAsDialled` | Ordered rules on prefix, length, extensions and department, reordered by drag or keyboard, with Try a number; a rule without a usable trunk passes to the next. |
+| TRK-29 | Five routes per rule | planned | 1 | `go:TestDepartmentRulesAndTrunkAssignments` | Up to five trunks per rule, strip and prepend, in the console too; no browser test with five trunks yet. |
 | TRK-30 | Route failover logic | planned | 1 | `go:TestOutboundFailsOverOn503ButNotOn486`<br>`go:TestOutboundFailsOverOn503AndNotOn486` | Failover on 5xx, 408 and no answer, not on busy or refused; skips unregistered trunks. |
 | TRK-31 | Caller ID reformatting | planned | 1 |  |  |
 | TRK-32 | E.164 processing | planned | 1 | `go:TestGermanDialledNumbersBecomeE164`<br>`go:TestGermanNumbersInEveryProviderFormat` | E.164 everywhere; country data in numbering/countries. |
 | TRK-33 | Call types | planned | 1 |  |  |
 | TRK-34 | Hide caller ID per call | planned | 1 | `go:TestAnonymousCallHidesTheCallerID`<br>`go:TestAnonymousCallHidesTheNumberAtTheSimulator` | #31# from the country data, or anonymous per call through the API. |
-| TRK-35 | Number blacklist | planned | 1 | `go:TestBlockedCallerNeverRings`<br>`go:TestBlockedNumberNeverReachesATrunk` | Blocked numbers and patterns, inbound, outbound or both, per server or department. |
-| TRK-36 | Allowed country codes | planned | 1 | `go:TestBlockedRefusedAndBarredNumbersNeverReachATrunk` | Refused ranges (premium rate by default) and national-only barring per extension. |
-| TRK-37 | Emergency numbers | planned | 1 | `go:TestEmergencyCallFromABarredExtensionTakesTheEmergencyRoute`<br>`go:TestEmergencyCallFromABarredDeviceThroughTheEngine`<br>`go:TestFailsafeFromTheStorePlacesEmergencyCalls`<br>`go:TestPartRoutesEmergencyCallsWithoutAServerTrunk`<br>`go:TestAnEmergencyCallGoesOutWhileTheStoreHangs`<br>`go:TestACallWithoutDirectoryGoesToTheFailsafe` | Emergency calls skip every rule and limit, per-department trunk and caller ID; the failsafe tries every trunk in the engine's order, also without a server trunk. |
+| TRK-35 | Number blacklist | done | 1 | `go:TestBlockedCallerNeverRings`<br>`go:TestBlockedNumberNeverReachesATrunk`<br>`e2e:blocks a number pattern and unblocks it after asking` | Blocked numbers and patterns, inbound, outbound or both, per server or department. |
+| TRK-36 | Allowed country codes | planned | 1 | `go:TestBlockedRefusedAndBarredNumbersNeverReachATrunk` | Refused ranges (premium rate by default) and national-only barring per extension; the console lists and edits refused ranges, no browser test of them yet. |
+| TRK-37 | Emergency numbers | done | 1 | `go:TestEmergencyCallFromABarredExtensionTakesTheEmergencyRoute`<br>`go:TestEmergencyCallFromABarredDeviceThroughTheEngine`<br>`go:TestCountriesNameTheirEmergencyNumbers`<br>`e2e:the emergency tab names the numbers, warns that the emergency trunk is off, and tries 112`<br>`web:with every trunk off it warns that emergency calls cannot go out`<br>`go:TestFailsafeFromTheStorePlacesEmergencyCalls`<br>`go:TestPartRoutesEmergencyCallsWithoutAServerTrunk`<br>`go:TestAnEmergencyCallGoesOutWhileTheStoreHangs`<br>`go:TestACallWithoutDirectoryGoesToTheFailsafe` | Emergency calls skip every rule and limit; server and department routes, numbers from the country plan, a warning and a dry run in the console. |
 | TRK-38 | Emergency notifications | planned | 8 |  |  |
 | TRK-39 | E911 geolocation | planned | 1 |  |  |
 | TRK-40 | Outbound calls out of hours | planned | 3 |  |  |

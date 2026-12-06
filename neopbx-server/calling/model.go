@@ -73,6 +73,8 @@ var (
 	ErrTrunkNotAssigned     = invalid("trunk_not_assigned")
 	ErrLimitInvalid         = invalid("limit_invalid")
 	ErrCountryUnknown       = invalid("country_unknown")
+	ErrDIDRangeInvalid      = invalid("did_range_invalid")
+	ErrOrderStale           = conflict("rule_order_stale")
 	ErrScheduleInvalid      = invalid("schedule_invalid")
 )
 
@@ -111,15 +113,19 @@ var Refusals = []error{
 	ErrTrunkNotAssigned,
 	ErrLimitInvalid,
 	ErrCountryUnknown,
+	ErrDIDRangeInvalid,
+	ErrOrderStale,
 	ErrScheduleInvalid,
 }
 
 // Extension is a row of extensions.
 type Extension struct {
-	ID                int64      `json:"id,string"`
-	Number            string     `json:"number"`
-	DepartmentID      int64      `json:"department_id,string"`
-	AccountID         *int64     `json:"account_id,string"`
+	ID           int64  `json:"id,string"`
+	Number       string `json:"number"`
+	DepartmentID int64  `json:"department_id,string"`
+	AccountID    *int64 `json:"account_id,string"`
+	// AccountName is the linked account's name, "" without one.
+	AccountName       string     `json:"account_name"`
 	Name              string     `json:"name"`
 	Enabled           bool       `json:"enabled"`
 	OutboundCallerID  string     `json:"outbound_caller_id"`

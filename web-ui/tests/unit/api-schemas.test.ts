@@ -23,6 +23,20 @@ import {
 } from '../../src/lib/api/calls.ts';
 import { Bootstrap, NavPage, NavSection, PanelAccess } from '../../src/lib/api/console.ts';
 import { Department, DepartmentPage, Member, MemberPage, MemberSet } from '../../src/lib/api/departments.ts';
+import {
+	Device,
+	DevicePage,
+	DeviceRegistrations,
+	DeviceSecret,
+	Extension,
+	ExtensionBulkCheck,
+	ExtensionList,
+	ExtensionPage,
+	FreeNumbers,
+	NumberEntry,
+	NumberPage,
+	NumberSpace
+} from '../../src/lib/api/extensions.ts';
 import { ImpersonationStatus } from '../../src/lib/api/impersonation.ts';
 import { Me, PasswordChanged, RecoveryCodes, StepUp, TotpStart } from '../../src/lib/api/me.ts';
 import {
@@ -42,16 +56,7 @@ import {
 	LoginResult,
 	TotpStart as SignInTotpStart
 } from '../../src/lib/api/signin.ts';
-import {
-	Extension,
-	ExtensionPage,
-	FreeNumbers,
-	IVRGreeting,
-	IVRLanguageRule,
-	IVRMenu,
-	IVRMenuPage,
-	IVROption
-} from '../../src/lib/api/ivr.ts';
+import { IVRGreeting, IVRLanguageRule, IVRMenu, IVRMenuPage, IVROption } from '../../src/lib/api/ivr.ts';
 import {
 	DID,
 	DIDPage,
@@ -111,6 +116,27 @@ import {
 	UserCreated,
 	UserPage
 } from '../../src/lib/api/users.ts';
+import {
+	BlockedNumber,
+	CallingSettings,
+	CountryPlan,
+	DepartmentEmergency,
+	DryRun,
+	DryRunTrunk,
+	Emergency,
+	OutboundRule,
+	RefusedRange
+} from '../../src/lib/api/callrules.ts';
+import {
+	DestinationOption,
+	Provider,
+	ProviderField,
+	ProviderProfile,
+	ProviderVariant,
+	Trunk,
+	TrunkDepartment,
+	TrunkStatus
+} from '../../src/lib/api/trunks.ts';
 import { component, flatObject, resolved, type Schema } from './helpers/openapi.ts';
 
 type Valibot = {
@@ -143,13 +169,13 @@ function openNullable(schema: Schema): { schema: Schema; nullable: boolean } {
 	const s = resolved(schema);
 	const types = Array.isArray(s.type) ? (s.type as string[]) : s.type ? [s.type as string] : [];
 	if (types.includes('null')) return { schema: s, nullable: true };
-	// A nullable member is oneOf or anyOf with { type: 'null' }, as openapi.json writes both
-	const alternatives = (Array.isArray(s.oneOf) ? s.oneOf : Array.isArray(s.anyOf) ? s.anyOf : null) as
-		Schema[] | null;
-	if (alternatives) {
-		const rest = alternatives.filter((x) => resolved(x).type !== 'null');
-		if (rest.length < alternatives.length)
-			return { schema: rest.length === 1 ? rest[0]! : { oneOf: rest }, nullable: true };
+	// A nullable member is oneOf or anyOf with a null part
+	for (const key of ['oneOf', 'anyOf'] as const) {
+		const parts = s[key];
+		if (!Array.isArray(parts)) continue;
+		const rest = (parts as Schema[]).filter((x) => resolved(x).type !== 'null');
+		if (rest.length < parts.length)
+			return { schema: rest.length === 1 ? resolved(rest[0]!) : { [key]: rest }, nullable: true };
 	}
 	return { schema: s, nullable: false };
 }
@@ -221,9 +247,6 @@ const PAIRS: [string, unknown, string][] = [
 	['IVROption', IVROption, 'IVROption'],
 	['IVRGreeting', IVRGreeting, 'IVRGreeting'],
 	['IVRLanguageRule', IVRLanguageRule, 'IVRLanguageRule'],
-	['Extension', Extension, 'Extension'],
-	['ExtensionPage', ExtensionPage, 'ExtensionPage'],
-	['FreeNumbers', FreeNumbers, 'FreeNumbers'],
 	['AccountSettings', AccountSettings, 'AccountSettings'],
 	['AuditEntry', AuditEntry, 'AuditEntry'],
 	['AuditPage', AuditPage, 'AuditPage'],
@@ -301,6 +324,35 @@ const PAIRS: [string, unknown, string][] = [
 	['LiveCall', LiveCall, 'LiveCall'],
 	['LiveCallPage', LiveCallPage, 'LiveCallPage'],
 	['Overview', Overview, 'Overview'],
+	['Extension', Extension, 'Extension'],
+	['ExtensionPage', ExtensionPage, 'ExtensionPage'],
+	['ExtensionList', ExtensionList, 'ExtensionList'],
+	['ExtensionBulkCheck', ExtensionBulkCheck, 'ExtensionBulkCheck'],
+	['Device', Device, 'Device'],
+	['DevicePage', DevicePage, 'DevicePage'],
+	['DeviceSecret', DeviceSecret, 'DeviceSecret'],
+	['DeviceRegistrations', DeviceRegistrations, 'DeviceRegistrations'],
+	['NumberEntry', NumberEntry, 'NumberEntry'],
+	['NumberPage', NumberPage, 'NumberPage'],
+	['FreeNumbers', FreeNumbers, 'FreeNumbers'],
+	['NumberSpace', NumberSpace, 'NumberSpace'],
+	['Provider', Provider, 'Provider'],
+	['ProviderVariant', ProviderVariant, 'ProviderVariant'],
+	['ProviderField', ProviderField, 'ProviderField'],
+	['ProviderProfile', ProviderProfile, 'ProviderProfile'],
+	['Trunk', Trunk, 'Trunk'],
+	['TrunkDepartment', TrunkDepartment, 'TrunkDepartment'],
+	['TrunkStatus', TrunkStatus, 'TrunkStatus'],
+	['DestinationOption', DestinationOption, 'DestinationOption'],
+	['OutboundRule', OutboundRule, 'OutboundRule'],
+	['DryRun', DryRun, 'DryRun'],
+	['DryRunTrunk', DryRunTrunk, 'DryRunTrunk'],
+	['BlockedNumber', BlockedNumber, 'BlockedNumber'],
+	['RefusedRange', RefusedRange, 'RefusedRange'],
+	['Emergency', Emergency, 'Emergency'],
+	['DepartmentEmergency', DepartmentEmergency, 'DepartmentEmergency'],
+	['CallingSettings', CallingSettings, 'CallingSettings'],
+	['CountryPlan', CountryPlan, 'CountryPlan'],
 	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials']
 ];
 

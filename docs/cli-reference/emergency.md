@@ -2,6 +2,26 @@
 
 The emergency route and the calling settings: country, area code, journal retention.
 
+### neopbx emergency countries
+
+List the countries with a number plan and their emergency numbers.
+
+```sh
+neopbx emergency countries [flags]
+```
+
+| Flag | What it is |
+|---|---|
+| `--limit N` | how many rows one page holds (the server has a default and a maximum) |
+| `--offset N` | how many rows to skip |
+| `--all` | read every page from --offset on and show all rows |
+
+Needs the permission server.config; only reads. Calls `GET /api/calling/countries`.
+
+```sh
+neopbx emergency countries
+```
+
 ### neopbx emergency dry-run
 
 Show where an emergency call from an extension would go.

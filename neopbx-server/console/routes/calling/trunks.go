@@ -433,14 +433,24 @@ func (h *handlers) listDIDs(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var trunk int64
-	if v := r.URL.Query().Get("trunk_id"); v != "" {
-		if trunk, ok = routeutil.ParseID(v); !ok {
-			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
-			return
+	q := r.URL.Query()
+	f := calling.DIDFilter{Search: q.Get("q")}
+	for name, into := range map[string]*int64{"trunk_id": &f.TrunkID, "department_id": &f.DepartmentID} {
+		if v := q.Get(name); v != "" {
+			if *into, ok = routeutil.ParseID(v); !ok {
+				routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+				return
+			}
 		}
 	}
-	items, total, err := calling.ListDIDs(r.Context(), h.d.Store, authn.Grants(r).Scope("number.view"), trunk, limit, offset)
+	if dest, ok, valid := didDestinationFilter(r); !valid {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+		return
+	} else if ok {
+		h.listDIDsTo(w, r, dest, limit, offset)
+		return
+	}
+	items, total, err := calling.ListDIDsBy(r.Context(), h.d.Store, authn.Grants(r).Scope("number.view"), f, limit, offset)
 	if err != nil {
 		routeutil.Internal(w, r, "list", err)
 		return

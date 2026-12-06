@@ -126,9 +126,29 @@
         "id": "<id>",
         "name": "Lukas Meyer",
         "number": "203"
+       },
+       {
+        "id": "<id>",
+        "name": "Meeting room",
+        "number": "210"
+       },
+       {
+        "id": "<id>",
+        "name": "Door phone",
+        "number": "211"
+       },
+       {
+        "id": "<id>",
+        "name": "Warehouse",
+        "number": "212"
        }
       ],
       "trunks": [
+       {
+        "id": "<id>",
+        "name": "Fernhill backup line",
+        "number": ""
+       },
        {
         "id": "<id>",
         "name": "Plusnet main line",
@@ -185,6 +205,11 @@
        }
       ],
       "trunks": [
+       {
+        "id": "<id>",
+        "name": "Fernhill backup line",
+        "number": ""
+       },
        {
         "id": "<id>",
         "name": "Plusnet main line",
@@ -248,9 +273,19 @@
         "id": "<id>",
         "name": "Ada Kim",
         "number": "302"
+       },
+       {
+        "id": "<id>",
+        "name": "Support hotline desk",
+        "number": "310"
        }
       ],
       "trunks": [
+       {
+        "id": "<id>",
+        "name": "Fernhill backup line",
+        "number": ""
+       },
        {
         "id": "<id>",
         "name": "Plusnet main line",
@@ -338,6 +373,21 @@
        },
        {
         "id": "<id>",
+        "name": "Meeting room",
+        "number": "210"
+       },
+       {
+        "id": "<id>",
+        "name": "Door phone",
+        "number": "211"
+       },
+       {
+        "id": "<id>",
+        "name": "Warehouse",
+        "number": "212"
+       },
+       {
+        "id": "<id>",
         "name": "Mira Novak",
         "number": "300"
        },
@@ -353,6 +403,11 @@
        },
        {
         "id": "<id>",
+        "name": "Support hotline desk",
+        "number": "310"
+       },
+       {
+        "id": "<id>",
         "name": "Tobias Lang",
         "number": "400"
        },
@@ -363,6 +418,11 @@
        }
       ],
       "trunks": [
+       {
+        "id": "<id>",
+        "name": "Fernhill backup line",
+        "number": ""
+       },
        {
         "id": "<id>",
         "name": "Plusnet main line",

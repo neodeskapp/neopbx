@@ -1,0 +1,54 @@
+{
+	"success": true,
+	"data": {
+		"id": "plusnet-ipfonie-basic",
+		"country": "DE",
+		"provider": "Plusnet",
+		"product": "IPfonie Basic",
+		"sources": ["https://www.plusnet.de/go/ipfoniebasic.extended.installationshinweise"],
+		"variants": [
+			{
+				"id": "registration",
+				"mode": "register",
+				"transports": ["udp"],
+				"recommended_transport": "",
+				"fields": [
+					{
+						"id": "login",
+						"label_key": "providers.fields.sip_login",
+						"required": true
+					},
+					{
+						"id": "password",
+						"label_key": "providers.fields.sip_password",
+						"required": true
+					},
+					{
+						"id": "numbers",
+						"label_key": "providers.fields.numbers",
+						"required": true
+					}
+				],
+				"profile": {
+					"network_header": "pai",
+					"caller_id_format": "national",
+					"from_format": "national",
+					"dial_format": "e164",
+					"inbound_source": "request_uri",
+					"inbound_header": "",
+					"inbound_format": "e164",
+					"privacy_id": true,
+					"anonymous_from": true,
+					"emergency_numbers": [],
+					"call_limit": 0,
+					"notes": [
+						"Keep the postal service address correct in the Plusnet account. Plusnet uses it for emergency calls.",
+						"NAT is allowed. Leave STUN disabled and turn off SIP ALG.",
+						"Leave the SIP proxy field empty in the standard setup.",
+						"Use the full assigned individual number, including the area code, as the SIP login."
+					]
+				}
+			}
+		]
+	}
+}

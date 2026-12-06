@@ -328,17 +328,18 @@ follows it over its events socket ([live-events.md](live-events.md)). The consol
 
 | Area | Routes | Permissions |
 |---|---|---|
-| Extensions | `/api/extensions`, `/api/extensions/bulk`, `/api/extensions/{id}` | extension.view, extension.edit, extension.delete |
-| Devices | `/api/devices`, `/api/devices/{id}`, `/api/devices/{id}/password`, `/api/devices/{id}/password/reveal` | device.view, device.edit |
-| Number space | `/api/numbers`, `/api/numbers/free`, `/api/numbers/{number}` | extension.view |
+| Extensions | `/api/extensions`, `/api/extensions/bulk`, `/api/extensions/bulk/check`, `/api/extensions/{id}` | extension.view, extension.edit, extension.delete |
+| Devices | `/api/devices`, `/api/devices/registrations`, `/api/devices/{id}`, `/api/devices/{id}/password`, `/api/devices/{id}/password/reveal` | device.view, device.edit |
+| Number space | `/api/numbers`, `/api/numbers/free`, `/api/numbers/space`, `/api/numbers/{number}` | extension.view |
 | Provider templates | `/api/providers`, `/api/providers/{id}` | trunk.view |
-| Trunks | `/api/trunks`, `/api/trunks/{id}`, `/api/trunks/{id}/status`, `/api/trunks/{id}/departments` | trunk.view, trunk.edit (system) |
-| DIDs | `/api/dids`, `/api/dids/{id}` | number.view, number.edit |
+| Trunks | `/api/trunks`, `/api/trunks/{id}`, `/api/trunks/{id}/status`, `/api/trunks/{id}/register`, `/api/trunks/{id}/departments` | trunk.view, trunk.edit (system) |
+| DIDs | `/api/dids`, `/api/dids/range`, `/api/dids/{id}` | number.view, number.edit |
 | Inbound rules | `/api/inbound-rules`, `/api/inbound-rules/{id}` | route.view, route.edit |
-| Outbound rules | `/api/outbound-rules`, `/api/outbound-rules/{id}`, `/api/outbound-rules/dry-run` | route.view, route.edit |
+| Outbound rules | `/api/outbound-rules`, `/api/outbound-rules/{id}`, `/api/outbound-rules/order`, `/api/outbound-rules/dry-run` | route.view, route.edit |
 | Blocked numbers, refused ranges | `/api/blocked-numbers`, `/api/refused-ranges` | route.view, route.edit |
 | Emergency | `/api/emergency`, `/api/emergency/departments/{id}`, `/api/emergency/dry-run` | route.view, route.edit, trunk.edit |
-| Settings | `/api/calling/settings` | server.config |
+| Settings | `/api/calling/settings`, `/api/calling/countries` | server.config |
+| Destinations | `/api/destinations` | any of number.view, route.view, trunk.view, extension.view |
 | Calls | `/api/calls`, `/api/calls/live`, `/api/calls/{id}`, `/api/calls/{id}/hangup`, `/api/calls/export`, `/api/calls/filters` | own calls, call.view, call.control |
 | Overview | `/api/overview` | own devices and calls, device.view, trunk.view, call.view |
 | Call control | `/api/calls/{id}/hold`, `/resume`, `/transfer`, `/merge` ([transfers.md](transfers.md)) | own calls, call.control |
@@ -388,11 +389,14 @@ control API is phase 9.
 
 ## Left for the parts after this one
 
-Console pages for the above except the call log and the live calls (calls.md); BLF and presence are in [presence.md](presence.md); music on hold management; codec and SRTP settings pages; bridges
-between servers; the real-network test is in [real-network-test.md](real-network-test.md);
-provisioning; the web caller's routes on the short-lived credentials (#257); a second registrar
-and an alternative proxy for a trunk (#213); RFC 6140 bulk registration (Telekom's
-`bulk-registration` variant, which Asterisk cannot send).
+Console pages for the above except the call log and the live calls (calls.md), the pages for
+extensions, devices and the number plan (extensions.md), and the pages for trunks, numbers, call
+rules and the calling settings ([trunks-and-call-rules.md](trunks-and-call-rules.md)); BLF and
+presence are in [presence.md](presence.md); music on hold management; codec and SRTP settings
+pages; bridges between servers; the real-network test is in
+[real-network-test.md](real-network-test.md); provisioning; the web caller's routes on the
+short-lived credentials (#257); a second registrar and an alternative proxy for a trunk (#213);
+RFC 6140 bulk registration (Telekom's `bulk-registration` variant, which Asterisk cannot send).
 
 ## Tests
 
