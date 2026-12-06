@@ -1,0 +1,137 @@
+package whisper
+
+import (
+	"context"
+	"os"
+	"strconv"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/audio"
+	"github.com/neodeskapp/neopbx/neopbx-server/speech"
+	"github.com/neodeskapp/neopbx/neopbx-server/speech/speechtest"
+)
+
+// realEngine is the installed engine the Speech engine workflow points
+// the tests at: NEOPBX_TEST_SPEECH_DIR is a speech folder with the
+// helper and a model, NEOPBX_TEST_SPEECH_MODEL the model's name (tiny by
+// default), NEOPBX_TEST_SOUND_PACKS a folder with the English and German
+// sound packs. Without them the tests are skipped.
+func realEngine(t *testing.T) (*Engine, string) {
+	t.Helper()
+	dir, packs := os.Getenv("NEOPBX_TEST_SPEECH_DIR"), os.Getenv("NEOPBX_TEST_SOUND_PACKS")
+	if dir == "" || packs == "" {
+		t.Skip("NEOPBX_TEST_SPEECH_DIR and NEOPBX_TEST_SOUND_PACKS are not set")
+	}
+	set := speech.DefaultSettings()
+	set.Local.Model = "tiny"
+	if m := os.Getenv("NEOPBX_TEST_SPEECH_MODEL"); m != "" {
+		set.Local.Model = m
+	}
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, err := New(dir, self, set)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return e, packs
+}
+
+// maxWER is the word error rate a model may reach on the packs' voices:
+// the small models make mistakes, but a broken pipeline (wrong sample
+// rate, wrong channel, wrong language) gives far worse.
+func maxWER(t *testing.T, lang string) float64 {
+	if v := os.Getenv("NEOPBX_TEST_SPEECH_MAX_WER_" + lang); v != "" {
+		f, err := strconv.ParseFloat(v, 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f
+	}
+	return map[string]float64{"en": 0.2, "de": 0.25}[lang]
+}
+
+func TestLocalEngineTranscribesEnglishAndGerman(t *testing.T) {
+	e, packs := realEngine(t)
+	for _, lang := range []string{"en", "de"} {
+		wav, text, err := speechtest.Mono(packs, lang, speechtest.Keys...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// The way a voicemail arrives: 8 kHz from the call, then the
+		// server's own preparation back to 16 kHz.
+		s, _ := audio.ReadWAV(wav, 0)
+		call := audio.WAV(audio.Resample(s, 8000))
+		ch, err := speech.PrepareMono(call, time.Hour)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, mode := range []string{lang, ""} {
+			start := time.Now()
+			got, err := e.Transcribe(context.Background(), speech.TranscribeRequest{WAV: ch.WAV, DurationMS: ch.DurationMS, Language: mode})
+			if err != nil {
+				t.Fatalf("%s (language %q): %v", lang, mode, err)
+			}
+			wer := speech.WordErrorRate(text, got.Text)
+			t.Logf("%s, language %q, model %s, %d ms of audio in %v: WER %.2f, heard %s: %q", lang, mode, e.Model.Name,
+				ch.DurationMS, time.Since(start).Round(time.Millisecond), wer, got.Language, got.Text)
+			if wer > maxWER(t, lang) {
+				t.Errorf("%s: word error rate %.2f over %.2f\nsaid:  %s\nheard: %s", lang, wer, maxWER(t, lang), text, got.Text)
+			}
+			if got.Language != lang {
+				t.Errorf("%s: language %q", lang, got.Language)
+			}
+			words := 0
+			for _, s := range got.Segments {
+				words += len(s.Words)
+				for _, w := range s.Words {
+					if w.EndMS < w.StartMS || w.EndMS > ch.DurationMS+1000 {
+						t.Errorf("%s: word %+v out of the audio", lang, w)
+					}
+				}
+			}
+			if words < len(speech.Words(text))/2 {
+				t.Errorf("%s: only %d words with times", lang, words)
+			}
+		}
+	}
+}
+
+func TestLocalEngineKeepsTheChannelsOfAStereoRecording(t *testing.T) {
+	e, packs := realEngine(t)
+	m, files, err := speechtest.Pack(packs, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	list, err := speechtest.Prompts(m, files, "unavailable.person", "queue.leave_message")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The first party speaks, then the second, as in a call.
+	first := speechtest.Downsample8k(list[0].PCM)
+	second := append(make([]int16, len(first)+4000), speechtest.Downsample8k(list[1].PCM)...)
+	wav := speech.StereoWAV(8000, first, second)
+	chans, err := speech.SplitChannels(wav, time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parts := map[int]speech.Transcript{}
+	for _, c := range chans {
+		got, err := e.Transcribe(context.Background(), speech.TranscribeRequest{WAV: c.WAV, DurationMS: c.DurationMS, Language: "en"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		parts[c.Number] = got
+	}
+	merged := speech.MergeChannels(parts)
+	if len(merged.Segments) < 2 || merged.Segments[0].Channel != 1 || merged.Segments[len(merged.Segments)-1].Channel != 2 {
+		t.Fatalf("segments: %+v", merged.Segments)
+	}
+	for ch, want := range map[int]string{1: list[0].Text, 2: list[1].Text} {
+		if wer := speech.WordErrorRate(want, parts[ch].Text); wer > maxWER(t, "en") {
+			t.Errorf("channel %d: WER %.2f, heard %q", ch, wer, parts[ch].Text)
+		}
+	}
+}
