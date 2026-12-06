@@ -10,242 +10,239 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
 
-// The chat routes, through the whole pipeline.
-
-func TestChatMessagesReachTheSocketsOfTheConversationsReadersOnly(t *testing.T) {
+// The chat routes, through the whole pipeline: one server for every part,
+// so the console's package stays quick.
+func TestChatRoutesThroughThePipeline(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		ls := newLiveServer(t, db)
 		owner := ls.setup()
 		main := defaultDepartment(t, owner)
-		benID := ls.addUser(owner, "ben", main, "user")
-		ls.addUser(owner, "ada", main, "user")
-		ls.addUser(owner, "carl", main, "user")
-		ada := ls.login("ada", "ada-password", "192.0.2.201")
-		ben := ls.login("ben", "ben-password", "192.0.2.202")
-		carl := ls.login("carl", "carl-password", "192.0.2.203")
-		benSock, _ := ls.dial(ben)
-		carlSock, _ := ls.dial(carl)
-
-		c := ada.do("POST", "/api/chat/conversations", map[string]any{"kind": "direct", "account_id": benID}).want(t, 201, "start").data()
-		id := c["id"].(string)
-		if c["title"] != "ben" || c["kind"] != "direct" {
-			t.Errorf("the conversation %v", c)
-		}
-		again := ada.do("POST", "/api/chat/conversations", map[string]any{"kind": "direct", "account_id": benID}).want(t, 200, "start again").data()
-		if again["id"] != id {
-			t.Errorf("a second direct conversation %v", again["id"])
-		}
-		m := ada.do("POST", "/api/chat/conversations/"+id+"/messages", map[string]any{"body": "Hello @ben", "client_id": "c-1"}).want(t, 201, "send").data()
-		if m["body"] != "Hello @ben" || len(m["mentions"].([]any)) != 1 {
-			t.Errorf("the message %v", m)
-		}
-		// Ben's socket gets the message; Carl's gets nothing of it.
-		deadline := time.Now().Add(10 * time.Second)
-		got := false
-		for !got && time.Now().Before(deadline) {
-			frame, closed, _ := next(t, benSock, time.Until(deadline))
-			if closed {
-				t.Fatal("ben's socket closed")
-			}
-			if strings.Contains(frame, `"chat.message"`) && strings.Contains(frame, `Hello @ben`) {
-				got = true
-			}
-		}
-		if !got {
-			t.Fatal("ben's socket did not get the message")
-		}
-		for {
-			frame, closed, _ := next(t, carlSock, 600*time.Millisecond)
-			if closed || frame == "" {
-				break
-			}
-			if strings.Contains(frame, "Hello @ben") || strings.Contains(frame, `"conversation_id":"`+id+`"`) {
-				t.Fatalf("carl's socket got %s", frame)
-			}
-		}
-		if a := carl.do("GET", "/api/chat/conversations/"+id, nil); a.status != 404 || a.code() != "chat_conversation_not_found" {
-			t.Errorf("carl reads it: %d %s", a.status, a.raw)
-		}
-		if a := carl.do("GET", "/api/chat/conversations/"+id+"/messages", nil); a.status != 404 {
-			t.Errorf("carl reads its messages: %d", a.status)
-		}
-		// Unread, read marks and the page of messages.
-		if u := ben.do("GET", "/api/chat/unread", nil).want(t, 200, "unread").data(); u["messages"] != float64(1) {
-			t.Errorf("ben's unread %v", u)
-		}
-		ben.do("POST", "/api/chat/conversations/"+id+"/read", map[string]any{}).want(t, 200, "read")
-		if u := ben.do("GET", "/api/chat/unread", nil).want(t, 200, "unread").data(); u["messages"] != float64(0) {
-			t.Errorf("ben's unread after reading %v", u)
-		}
-		page := ben.do("GET", "/api/chat/conversations/"+id+"/messages?limit=10", nil).want(t, 200, "messages").data()
-		if page["total"] != float64(1) || page["has_more"] != false || len(page["items"].([]any)) != 1 {
-			t.Errorf("the page %v", page)
-		}
-		ben.do("POST", "/api/chat/conversations/"+id+"/typing", nil).want(t, 200, "typing")
-		if a := ada.do("PATCH", "/api/chat/messages/"+m["id"].(string), map[string]any{"body": "Hello @ben, again"}); a.status != 200 || a.data()["edited_at"] == nil {
-			t.Errorf("ada edits: %d %s", a.status, a.raw)
-		}
-		if a := ben.do("PATCH", "/api/chat/messages/"+m["id"].(string), map[string]any{"body": "mine"}); a.status != 409 || a.code() != "chat_message_not_editable" {
-			t.Errorf("ben edits ada's message: %d %s", a.status, a.raw)
-		}
-		// Search and export.
-		if a := ben.do("GET", "/api/chat/search?q=again", nil).want(t, 200, "search"); a.data()["total"] != float64(1) {
-			t.Errorf("search %s", a.raw)
-		}
-		ex := ben.do("GET", "/api/chat/conversations/"+id+"/export", nil).want(t, 200, "export")
-		if !strings.HasPrefix(ex.header.Get("Content-Type"), "text/plain") || !strings.Contains(string(ex.raw), "ada: Hello @ben, again") {
-			t.Errorf("the export %q %s", ex.header.Get("Content-Type"), ex.raw)
-		}
-		var n int
-		if err := db.QueryRow(t.Context(), `SELECT COUNT(*) FROM audit_log WHERE action IN ('chat.conversation_created', 'chat.message_sent', 'chat.message_edited', 'chat.conversation_exported')`).Scan(&n); err != nil || n != 4 {
-			t.Errorf("audit entries %d %v", n, err)
-		}
+		t.Run("sockets", func(t *testing.T) { chatMessagesReachTheSocketsOfTheConversationsReadersOnly(t, ls, db, owner, main) })
+		t.Run("files", func(t *testing.T) { chatFilesAreCheckedAndServedOnlyToReadersWithSafeHeaders(t, ls, owner, main) })
+		t.Run("settings", func(t *testing.T) { chatSettingsAreTheServersAndNeedASystemRoleAndAStepUp(t, ls, db, owner, main) })
+		t.Run("sms", func(t *testing.T) { anSMSComesInThroughTheWebhookAndTheAnswerGoesOut(t, ls, db, owner, main) })
 	})
 }
 
-func TestChatFilesAreCheckedAndServedOnlyToReadersWithSafeHeaders(t *testing.T) {
-	eachDB(t, func(t *testing.T, db *store.DB) {
-		s := newServer(t, db, nil)
-		owner := s.setup()
-		main := defaultDepartment(t, owner)
-		benID := s.addUser(owner, "ben", main, "user")
-		s.addUser(owner, "carl", main, "user")
-		ben := s.login("ben", "ben-password", "192.0.2.211")
-		carl := s.login("carl", "carl-password", "192.0.2.212")
-		if a := owner.uploadWith("POST", "/api/chat/files", "file", "page.html", []byte("<html><script>alert(1)</script>")); a.status != 415 || a.code() != "chat_file_type_refused" {
-			t.Errorf("an HTML file: %d %s", a.status, a.raw)
+// chatMessagesReachTheSocketsOfTheConversationsReadersOnly: sockets, unread,
+// edits, search and export.
+func chatMessagesReachTheSocketsOfTheConversationsReadersOnly(t *testing.T, ls *liveServer, db *store.DB, owner *client, main string) {
+	benID := ls.addUser(owner, "ben", main, "user")
+	ls.addUser(owner, "ada", main, "user")
+	ls.addUser(owner, "carl", main, "user")
+	ada := ls.login("ada", "ada-password", "192.0.2.201")
+	ben := ls.login("ben", "ben-password", "192.0.2.202")
+	carl := ls.login("carl", "carl-password", "192.0.2.203")
+	benSock, _ := ls.dial(ben)
+	carlSock, _ := ls.dial(carl)
+
+	c := ada.do("POST", "/api/chat/conversations", map[string]any{"kind": "direct", "account_id": benID}).want(t, 201, "start").data()
+	id := c["id"].(string)
+	if c["title"] != "ben" || c["kind"] != "direct" {
+		t.Errorf("the conversation %v", c)
+	}
+	again := ada.do("POST", "/api/chat/conversations", map[string]any{"kind": "direct", "account_id": benID}).want(t, 200, "start again").data()
+	if again["id"] != id {
+		t.Errorf("a second direct conversation %v", again["id"])
+	}
+	m := ada.do("POST", "/api/chat/conversations/"+id+"/messages", map[string]any{"body": "Hello @ben", "client_id": "c-1"}).want(t, 201, "send").data()
+	if m["body"] != "Hello @ben" || len(m["mentions"].([]any)) != 1 {
+		t.Errorf("the message %v", m)
+	}
+	// Ben's socket gets the message; Carl's gets nothing of it.
+	deadline := time.Now().Add(10 * time.Second)
+	got := false
+	for !got && time.Now().Before(deadline) {
+		frame, closed, _ := next(t, benSock, time.Until(deadline))
+		if closed {
+			t.Fatal("ben's socket closed")
 		}
-		f := owner.uploadWith("POST", "/api/chat/files", "file", "notes.txt", []byte("Order 4711 is packed.")).want(t, 201, "upload").data()
-		c := owner.do("POST", "/api/chat/conversations", map[string]any{"kind": "direct", "account_id": benID}).want(t, 201, "start").data()
-		owner.do("POST", "/api/chat/conversations/"+c["id"].(string)+"/messages", map[string]any{"file_ids": []string{f["id"].(string)}}).want(t, 201, "send")
-		got := ben.do("GET", f["url"].(string), nil).want(t, 200, "download")
-		if string(got.raw) != "Order 4711 is packed." || got.header.Get("X-Content-Type-Options") != "nosniff" ||
-			!strings.Contains(got.header.Get("Content-Security-Policy"), "sandbox") || !strings.HasPrefix(got.header.Get("Content-Disposition"), "attachment") {
-			t.Errorf("the download %v %q", got.header, got.raw)
+		if strings.Contains(frame, `"chat.message"`) && strings.Contains(frame, `Hello @ben`) {
+			got = true
 		}
-		if a := carl.do("GET", f["url"].(string), nil); a.status != 404 || a.code() != "chat_file_not_found" {
-			t.Errorf("carl downloads it: %d %s", a.status, a.raw)
+	}
+	if !got {
+		t.Fatal("ben's socket did not get the message")
+	}
+	for {
+		frame, closed, _ := next(t, carlSock, 600*time.Millisecond)
+		if closed || frame == "" {
+			break
 		}
-	})
+		if strings.Contains(frame, "Hello @ben") || strings.Contains(frame, `"conversation_id":"`+id+`"`) {
+			t.Fatalf("carl's socket got %s", frame)
+		}
+	}
+	if a := carl.do("GET", "/api/chat/conversations/"+id, nil); a.status != 404 || a.code() != "chat_conversation_not_found" {
+		t.Errorf("carl reads it: %d %s", a.status, a.raw)
+	}
+	if a := carl.do("GET", "/api/chat/conversations/"+id+"/messages", nil); a.status != 404 {
+		t.Errorf("carl reads its messages: %d", a.status)
+	}
+	// Unread, read marks and the page of messages.
+	if u := ben.do("GET", "/api/chat/unread", nil).want(t, 200, "unread").data(); u["messages"] != float64(1) {
+		t.Errorf("ben's unread %v", u)
+	}
+	ben.do("POST", "/api/chat/conversations/"+id+"/read", map[string]any{}).want(t, 200, "read")
+	if u := ben.do("GET", "/api/chat/unread", nil).want(t, 200, "unread").data(); u["messages"] != float64(0) {
+		t.Errorf("ben's unread after reading %v", u)
+	}
+	page := ben.do("GET", "/api/chat/conversations/"+id+"/messages?limit=10", nil).want(t, 200, "messages").data()
+	if page["total"] != float64(1) || page["has_more"] != false || len(page["items"].([]any)) != 1 {
+		t.Errorf("the page %v", page)
+	}
+	ben.do("POST", "/api/chat/conversations/"+id+"/typing", nil).want(t, 200, "typing")
+	if a := ada.do("PATCH", "/api/chat/messages/"+m["id"].(string), map[string]any{"body": "Hello @ben, again"}); a.status != 200 || a.data()["edited_at"] == nil {
+		t.Errorf("ada edits: %d %s", a.status, a.raw)
+	}
+	if a := ben.do("PATCH", "/api/chat/messages/"+m["id"].(string), map[string]any{"body": "mine"}); a.status != 409 || a.code() != "chat_message_not_editable" {
+		t.Errorf("ben edits ada's message: %d %s", a.status, a.raw)
+	}
+	// Search and export.
+	if a := ben.do("GET", "/api/chat/search?q=again", nil).want(t, 200, "search"); a.data()["total"] != float64(1) {
+		t.Errorf("search %s", a.raw)
+	}
+	ex := ben.do("GET", "/api/chat/conversations/"+id+"/export", nil).want(t, 200, "export")
+	if !strings.HasPrefix(ex.header.Get("Content-Type"), "text/plain") || !strings.Contains(string(ex.raw), "ada: Hello @ben, again") {
+		t.Errorf("the export %q %s", ex.header.Get("Content-Type"), ex.raw)
+	}
+	var n int
+	if err := db.QueryRow(t.Context(), `SELECT COUNT(*) FROM audit_log WHERE action IN ('chat.conversation_created', 'chat.message_sent', 'chat.message_edited', 'chat.conversation_exported')`).Scan(&n); err != nil || n != 4 {
+		t.Errorf("audit entries %d %v", n, err)
+	}
 }
 
-func TestChatSettingsAreTheServersAndNeedASystemRoleAndAStepUp(t *testing.T) {
-	eachDB(t, func(t *testing.T, db *store.DB) {
-		s := newServer(t, db, nil)
-		owner := s.setup()
-		main := defaultDepartment(t, owner)
-		s.addUser(owner, "mia", main, "manager")
-		mia := s.login("mia", "mia-password", "192.0.2.221")
-		if st := mia.do("GET", "/api/chat/settings", nil).want(t, 200, "mia reads").data(); st["can_edit"] != false || st["edit_minutes"] != float64(60) {
-			t.Errorf("mia's view %v", st)
-		}
-		mia.stepUp("mia-password")
-		if a := mia.do("PATCH", "/api/chat/settings", map[string]any{"retention_days": 30}); a.status != 403 {
-			t.Errorf("a manager changes the server's settings: %d %s", a.status, a.raw)
-		}
-		if a := owner.do("PATCH", "/api/chat/settings", map[string]any{"retention_days": 30}); a.status != 403 || a.code() != "step_up_required" {
-			t.Errorf("the owner without a step-up: %d %s", a.status, a.raw)
-		}
-		owner.stepUp(ownerPassword)
-		if a := owner.do("PATCH", "/api/chat/settings", map[string]any{"retention_days": -1}); a.status != 400 || a.code() != "chat_settings_invalid" {
-			t.Errorf("a negative retention: %d %s", a.status, a.raw)
-		}
-		if st := owner.do("PATCH", "/api/chat/settings", map[string]any{"retention_days": 30, "digest_minutes": 60}).want(t, 200, "save").data(); st["retention_days"] != float64(30) || st["can_edit"] != true {
-			t.Errorf("saved %v", st)
-		}
-		// The test provider is for test stacks only.
-		if a := owner.do("PATCH", "/api/chat/sms", map[string]any{"provider": "test"}); a.status != 400 || a.code() != "chat_sms_settings_invalid" {
-			t.Errorf("the test provider on a real server: %d %s", a.status, a.raw)
-		}
-		st := owner.do("PATCH", "/api/chat/sms", map[string]any{"provider": "seven", "api_key": "a-seven-key"}).want(t, 200, "sms").data()
-		if st["provider"] != "seven" || st["api_key_set"] != true || strings.Contains(string(mustJSON(t, st)), "a-seven-key") {
-			t.Errorf("the SMS settings %v", st)
-		}
-		var details string
-		if err := db.QueryRow(t.Context(), `SELECT details FROM audit_log WHERE action = 'chat.sms_settings_changed'`).Scan(&details); err != nil || strings.Contains(details, "a-seven-key") {
-			t.Errorf("the audit entry %q %v", details, err)
-		}
-	})
+// chatFilesAreCheckedAndServedOnlyToReadersWithSafeHeaders: uploads and downloads.
+func chatFilesAreCheckedAndServedOnlyToReadersWithSafeHeaders(t *testing.T, s *liveServer, owner *client, main string) {
+	benID := s.addUser(owner, "ben2", main, "user")
+	s.addUser(owner, "carl2", main, "user")
+	ben := s.login("ben2", "ben2-password", "192.0.2.211")
+	carl := s.login("carl2", "carl2-password", "192.0.2.212")
+	if a := owner.uploadWith("POST", "/api/chat/files", "file", "page.html", []byte("<html><script>alert(1)</script>")); a.status != 415 || a.code() != "chat_file_type_refused" {
+		t.Errorf("an HTML file: %d %s", a.status, a.raw)
+	}
+	f := owner.uploadWith("POST", "/api/chat/files", "file", "notes.txt", []byte("Order 4711 is packed.")).want(t, 201, "upload").data()
+	c := owner.do("POST", "/api/chat/conversations", map[string]any{"kind": "direct", "account_id": benID}).want(t, 201, "start").data()
+	owner.do("POST", "/api/chat/conversations/"+c["id"].(string)+"/messages", map[string]any{"file_ids": []string{f["id"].(string)}}).want(t, 201, "send")
+	got := ben.do("GET", f["url"].(string), nil).want(t, 200, "download")
+	if string(got.raw) != "Order 4711 is packed." || got.header.Get("X-Content-Type-Options") != "nosniff" ||
+		!strings.Contains(got.header.Get("Content-Security-Policy"), "sandbox") || !strings.HasPrefix(got.header.Get("Content-Disposition"), "attachment") {
+		t.Errorf("the download %v %q", got.header, got.raw)
+	}
+	if a := carl.do("GET", f["url"].(string), nil); a.status != 404 || a.code() != "chat_file_not_found" {
+		t.Errorf("carl downloads it: %d %s", a.status, a.raw)
+	}
 }
 
-func TestAnSMSComesInThroughTheWebhookAndTheAnswerGoesOut(t *testing.T) {
-	eachDB(t, func(t *testing.T, db *store.DB) {
-		ls := newLiveServer(t, db)
-		owner := ls.setup()
-		main := defaultDepartment(t, owner)
-		benID := ls.addUser(owner, "ben", main, "user")
-		ben := ls.login("ben", "ben-password", "192.0.2.231")
-		ctx := t.Context()
-		if err := db.SetConfig(ctx, "devseed_test_stack", "1"); err != nil {
-			t.Fatal(err)
-		}
-		now := store.TimeValue(time.Now())
-		var did, ext int64
-		if err := db.InTx(ctx, func(tx *store.Tx) error {
-			trunk, err := tx.Insert(ctx, `INSERT INTO trunks (name, created_at, updated_at) VALUES ('Test line', ?, ?)`, now, now)
-			if err != nil {
-				return err
-			}
-			if did, err = tx.Insert(ctx, `INSERT INTO dids (number, trunk_id, department_id, created_at, updated_at) VALUES ('+493023125005', ?, ?, ?, ?)`, trunk, main, now, now); err != nil {
-				return err
-			}
-			ext, err = tx.Insert(ctx, `INSERT INTO extensions (number, department_id, account_id, name, created_at, updated_at) VALUES ('201', ?, ?, 'Ben', ?, ?)`, main, benID, now, now)
+// chatSettingsAreTheServersAndNeedASystemRoleAndAStepUp: the settings and the provider.
+func chatSettingsAreTheServersAndNeedASystemRoleAndAStepUp(t *testing.T, s *liveServer, db *store.DB, owner *client, main string) {
+	s.addUser(owner, "mia", main, "manager")
+	mia := s.login("mia", "mia-password", "192.0.2.221")
+	if st := mia.do("GET", "/api/chat/settings", nil).want(t, 200, "mia reads").data(); st["can_edit"] != false || st["edit_minutes"] != float64(60) {
+		t.Errorf("mia's view %v", st)
+	}
+	mia.stepUp("mia-password")
+	if a := mia.do("PATCH", "/api/chat/settings", map[string]any{"retention_days": 30}); a.status != 403 {
+		t.Errorf("a manager changes the server's settings: %d %s", a.status, a.raw)
+	}
+	if a := owner.do("PATCH", "/api/chat/settings", map[string]any{"retention_days": 30}); a.status != 403 || a.code() != "step_up_required" {
+		t.Errorf("the owner without a step-up: %d %s", a.status, a.raw)
+	}
+	owner.stepUp(ownerPassword)
+	if a := owner.do("PATCH", "/api/chat/settings", map[string]any{"retention_days": -1}); a.status != 400 || a.code() != "chat_settings_invalid" {
+		t.Errorf("a negative retention: %d %s", a.status, a.raw)
+	}
+	if st := owner.do("PATCH", "/api/chat/settings", map[string]any{"retention_days": 30, "digest_minutes": 60}).want(t, 200, "save").data(); st["retention_days"] != float64(30) || st["can_edit"] != true {
+		t.Errorf("saved %v", st)
+	}
+	// The test provider is for test stacks only.
+	if a := owner.do("PATCH", "/api/chat/sms", map[string]any{"provider": "test"}); a.status != 400 || a.code() != "chat_sms_settings_invalid" {
+		t.Errorf("the test provider on a real server: %d %s", a.status, a.raw)
+	}
+	st := owner.do("PATCH", "/api/chat/sms", map[string]any{"provider": "seven", "api_key": "a-seven-key"}).want(t, 200, "sms").data()
+	if st["provider"] != "seven" || st["api_key_set"] != true || strings.Contains(string(mustJSON(t, st)), "a-seven-key") {
+		t.Errorf("the SMS settings %v", st)
+	}
+	var details string
+	if err := db.QueryRow(t.Context(), `SELECT details FROM audit_log WHERE action = 'chat.sms_settings_changed'`).Scan(&details); err != nil || strings.Contains(details, "a-seven-key") {
+		t.Errorf("the audit entry %q %v", details, err)
+	}
+}
+
+// anSMSComesInThroughTheWebhookAndTheAnswerGoesOut: the webhook, the outbox, STOP.
+func anSMSComesInThroughTheWebhookAndTheAnswerGoesOut(t *testing.T, ls *liveServer, db *store.DB, owner *client, main string) {
+	benID := ls.addUser(owner, "ben4", main, "user")
+	ben := ls.login("ben4", "ben4-password", "192.0.2.231")
+	ctx := t.Context()
+	if err := db.SetConfig(ctx, "devseed_test_stack", "1"); err != nil {
+		t.Fatal(err)
+	}
+	now := store.TimeValue(time.Now())
+	var did, ext int64
+	if err := db.InTx(ctx, func(tx *store.Tx) error {
+		trunk, err := tx.Insert(ctx, `INSERT INTO trunks (name, created_at, updated_at) VALUES ('Test line', ?, ?)`, now, now)
+		if err != nil {
 			return err
-		}); err != nil {
-			t.Fatal(err)
 		}
-		owner.stepUp(ownerPassword)
-		sms := owner.do("PATCH", "/api/chat/sms", map[string]any{"provider": "test"}).want(t, 200, "provider").data()
-		hook := sms["webhook_path"].(string)
-		owner.do("POST", "/api/chat/sms/numbers", map[string]any{"did_id": idOf(did), "destination": map[string]any{"kind": "extension", "id": idOf(ext)}}).want(t, 201, "number")
-		anon := ls.client("192.0.2.239")
-		anon.noCSRF = true
-		if a := anon.do("POST", "/api/chat/sms/webhook/"+strings.Repeat("0", 48), map[string]any{"event": "inbound"}); a.status != 404 || a.code() != "chat_webhook_unknown" {
-			t.Errorf("a wrong token: %d %s", a.status, a.raw)
+		if did, err = tx.Insert(ctx, `INSERT INTO dids (number, trunk_id, department_id, created_at, updated_at) VALUES ('+493023125005', ?, ?, ?, ?)`, trunk, main, now, now); err != nil {
+			return err
 		}
-		// A write with cookies still needs the CSRF token, also here.
-		browser := ls.client("192.0.2.238")
-		browser.noCSRF = true
-		browser.cookies["neopbx.sid"] = &http.Cookie{Name: "neopbx.sid", Value: strings.Repeat("a", 64)}
-		if a := browser.do("POST", hook, map[string]any{"event": "inbound", "from": "+49176231250009", "to": "+493023125005", "text": "x"}); a.status != 403 || a.code() != "csrf_invalid" {
-			t.Errorf("a webhook call with a cookie and no token: %d %s", a.status, a.raw)
-		}
-		anon.do("POST", hook, map[string]any{"event": "inbound", "from": "49176231250001", "to": "+493023125005", "text": "Is my order ready?"}).want(t, 200, "inbound")
-		list := ben.do("GET", "/api/chat/conversations?show=mine", nil).want(t, 200, "ben's list").items()
-		if len(list) != 1 {
-			t.Fatalf("ben's conversations %v", list)
-		}
-		conv := list[0].(map[string]any)
-		id := conv["id"].(string)
-		if conv["title"] != "+49176231250001" || conv["state"] != "active" || conv["unread_count"] != float64(1) {
-			t.Errorf("the conversation %v", conv)
-		}
-		ben.do("POST", "/api/chat/conversations/"+id+"/messages", map[string]any{"body": "Yes, come by."}).want(t, 201, "answer")
-		// The outbox hands it to the provider.
-		var pid string
-		for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
-			items := ben.do("GET", "/api/chat/conversations/"+id+"/messages", nil).want(t, 200, "messages").items()
-			last := items[len(items)-1].(map[string]any)
-			if last["delivery"] == "sent" {
-				if err := db.QueryRow(ctx, `SELECT provider_id FROM chat_messages WHERE id = ?`, last["id"]).Scan(&pid); err != nil {
-					t.Fatal(err)
-				}
-				break
-			}
-		}
-		if pid == "" {
-			t.Fatal("the answer did not go out")
-		}
-		anon.do("POST", hook, map[string]any{"event": "status", "id": pid, "state": "delivered"}).want(t, 200, "report")
+		ext, err = tx.Insert(ctx, `INSERT INTO extensions (number, department_id, account_id, name, created_at, updated_at) VALUES ('201', ?, ?, 'Ben', ?, ?)`, main, benID, now, now)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	owner.stepUp(ownerPassword)
+	sms := owner.do("PATCH", "/api/chat/sms", map[string]any{"provider": "test"}).want(t, 200, "provider").data()
+	hook := sms["webhook_path"].(string)
+	owner.do("POST", "/api/chat/sms/numbers", map[string]any{"did_id": idOf(did), "destination": map[string]any{"kind": "extension", "id": idOf(ext)}}).want(t, 201, "number")
+	anon := ls.client("192.0.2.239")
+	anon.noCSRF = true
+	if a := anon.do("POST", "/api/chat/sms/webhook/"+strings.Repeat("0", 48), map[string]any{"event": "inbound"}); a.status != 404 || a.code() != "chat_webhook_unknown" {
+		t.Errorf("a wrong token: %d %s", a.status, a.raw)
+	}
+	// A write with cookies still needs the CSRF token, also here.
+	browser := ls.client("192.0.2.238")
+	browser.noCSRF = true
+	browser.cookies["neopbx.sid"] = &http.Cookie{Name: "neopbx.sid", Value: strings.Repeat("a", 64)}
+	if a := browser.do("POST", hook, map[string]any{"event": "inbound", "from": "+49176231250009", "to": "+493023125005", "text": "x"}); a.status != 403 || a.code() != "csrf_invalid" {
+		t.Errorf("a webhook call with a cookie and no token: %d %s", a.status, a.raw)
+	}
+	anon.do("POST", hook, map[string]any{"event": "inbound", "from": "49176231250001", "to": "+493023125005", "text": "Is my order ready?"}).want(t, 200, "inbound")
+	list := ben.do("GET", "/api/chat/conversations?show=mine", nil).want(t, 200, "ben's list").items()
+	if len(list) != 1 {
+		t.Fatalf("ben's conversations %v", list)
+	}
+	conv := list[0].(map[string]any)
+	id := conv["id"].(string)
+	if conv["title"] != "+49176231250001" || conv["state"] != "active" || conv["unread_count"] != float64(1) {
+		t.Errorf("the conversation %v", conv)
+	}
+	ben.do("POST", "/api/chat/conversations/"+id+"/messages", map[string]any{"body": "Yes, come by."}).want(t, 201, "answer")
+	// The outbox hands it to the provider.
+	var pid string
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
 		items := ben.do("GET", "/api/chat/conversations/"+id+"/messages", nil).want(t, 200, "messages").items()
-		if last := items[len(items)-1].(map[string]any); last["delivery"] != "delivered" {
-			t.Errorf("after the report %v", last)
+		last := items[len(items)-1].(map[string]any)
+		if last["delivery"] == "sent" {
+			if err := db.QueryRow(ctx, `SELECT provider_id FROM chat_messages WHERE id = ?`, last["id"]).Scan(&pid); err != nil {
+				t.Fatal(err)
+			}
+			break
 		}
-		anon.do("POST", hook, map[string]any{"event": "inbound", "from": "+49176231250001", "to": "+493023125005", "text": "STOP"}).want(t, 200, "stop")
-		if a := ben.do("POST", "/api/chat/conversations/"+id+"/messages", map[string]any{"body": "Sure?"}); a.status != 409 || a.code() != "chat_contact_opted_out" {
-			t.Errorf("an answer after STOP: %d %s", a.status, a.raw)
-		}
-	})
+	}
+	if pid == "" {
+		t.Fatal("the answer did not go out")
+	}
+	anon.do("POST", hook, map[string]any{"event": "status", "id": pid, "state": "delivered"}).want(t, 200, "report")
+	items := ben.do("GET", "/api/chat/conversations/"+id+"/messages", nil).want(t, 200, "messages").items()
+	if last := items[len(items)-1].(map[string]any); last["delivery"] != "delivered" {
+		t.Errorf("after the report %v", last)
+	}
+	anon.do("POST", hook, map[string]any{"event": "inbound", "from": "+49176231250001", "to": "+493023125005", "text": "STOP"}).want(t, 200, "stop")
+	if a := ben.do("POST", "/api/chat/conversations/"+id+"/messages", map[string]any{"body": "Sure?"}); a.status != 409 || a.code() != "chat_contact_opted_out" {
+		t.Errorf("an answer after STOP: %d %s", a.status, a.raw)
+	}
 }
 
 func idOf(n int64) string {
