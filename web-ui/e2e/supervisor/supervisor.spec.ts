@@ -56,8 +56,12 @@ test.describe('Wallboards', () => {
 		await rowMenu(page, 'Actions for Front office board', 'Kiosk link…');
 		const sheet = dialog(page, 'Kiosk link of Front office board');
 		await sheet.getByRole('button', { name: 'Make kiosk link' }).click();
-		await stepUp(page, e2ePassword());
-		await expect(sheet.getByText('Copy the address now. It is shown only once.')).toBeVisible();
+		// A step-up the owner gave in the last five minutes still counts
+		const ask = dialog(page, 'Confirm it is you');
+		const once = sheet.getByText('Copy the address now. It is shown only once.');
+		await expect(ask.or(once)).toBeVisible();
+		if (await ask.isVisible()) await stepUp(page, e2ePassword());
+		await expect(once).toBeVisible();
 		const url = (await sheet.locator('[title*="/kiosk#npk_"]').first().getAttribute('title')) ?? '';
 		expect(url).toMatch(/\/kiosk#npk_[0-9a-f]{12}_[0-9a-f]{40}$/);
 

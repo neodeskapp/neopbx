@@ -165,7 +165,7 @@ describe('wallboard sentences', () => {
 });
 
 describe('kiosk link', () => {
-	const token = 'npk_0123456789ab_' + 'c'.repeat(40);
+	const token = 'npk_' + '0'.repeat(12) + '_' + 'c'.repeat(40);
 
 	test('reads the token from the address fragment and nothing else', () => {
 		expect(tokenFromHash('#' + token)).toBe(token);
