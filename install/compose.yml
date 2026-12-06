@@ -1,4 +1,5 @@
-# NeoPBX on Docker Compose: the server and Asterisk in two containers.
+# NeoPBX on Docker Compose: the server and Asterisk in two containers, and
+# the video meetings' SFU and its helpers when their profiles are on.
 #
 # neopbx-docker.sh installs this file into /opt/neopbx next to the env file
 # .env and runs it; docs/install.md describes it. By hand, in that folder:
@@ -87,6 +88,94 @@ services:
     # Asterisk waits up to ten seconds for ARI's task processor on the way
     # down (docs/pbx-link.md)
     stop_grace_period: 30s
+    logging: *logging
+
+  # Video meetings (docs/meetings.md): the SFU and, for dial-in and
+  # recording, LiveKit SIP, Egress and the Valkey bus they share. Each runs
+  # only with its profile in COMPOSE_PROFILES (meetings, meetings-dial-in,
+  # meetings-recording) and NEOPBX_MEETINGS on. The server writes their
+  # configuration into data/neopbx/meetings before they start; they run as
+  # the server's user, so they read it and Egress writes the recordings
+  # the server serves. All four use the host's network: the SFU's media
+  # ports for browsers, the rest on 127.0.0.1 only.
+  livekit:
+    image: ${LIVEKIT_IMAGE:-livekit/livekit-server}:${LIVEKIT_TAG:-v1.13.11}
+    container_name: neopbx-livekit
+    profiles: [meetings]
+    network_mode: host
+    restart: unless-stopped
+    user: "5061:5061"
+    depends_on:
+      server:
+        condition: service_healthy
+        restart: false
+    command: [--config, /var/lib/neopbx/meetings/livekit.yaml]
+    volumes:
+      - ${DATA_ROOT:-./data}/neopbx/meetings:/var/lib/neopbx/meetings:ro
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    logging: *logging
+
+  valkey:
+    image: ${VALKEY_IMAGE:-valkey/valkey}:${VALKEY_TAG:-9.1.4-alpine}
+    container_name: neopbx-valkey
+    profiles: [meetings-dial-in, meetings-recording]
+    network_mode: host
+    restart: unless-stopped
+    user: "5061:5061"
+    depends_on:
+      server:
+        condition: service_healthy
+        restart: false
+    command: [valkey-server, /var/lib/neopbx/meetings/valkey.conf]
+    volumes:
+      - ${DATA_ROOT:-./data}/neopbx/meetings:/var/lib/neopbx/meetings:ro
+    tmpfs:
+      - /data
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    logging: *logging
+
+  livekit-sip:
+    image: ${LIVEKIT_SIP_IMAGE:-livekit/sip}:${LIVEKIT_SIP_TAG:-v1.25.0}
+    container_name: neopbx-livekit-sip
+    profiles: [meetings-dial-in]
+    network_mode: host
+    restart: unless-stopped
+    user: "5061:5061"
+    depends_on: [valkey, livekit]
+    environment:
+      SIP_CONFIG_FILE: /var/lib/neopbx/meetings/sip.yaml
+    volumes:
+      - ${DATA_ROOT:-./data}/neopbx/meetings:/var/lib/neopbx/meetings:ro
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    logging: *logging
+
+  egress:
+    image: ${EGRESS_IMAGE:-livekit/egress}:${EGRESS_TAG:-v1.15.0}
+    container_name: neopbx-egress
+    profiles: [meetings-recording]
+    network_mode: host
+    restart: unless-stopped
+    user: "5061:5061"
+    depends_on: [valkey, livekit]
+    environment:
+      EGRESS_CONFIG_FILE: /var/lib/neopbx/meetings/egress.yaml
+    volumes:
+      # The configuration and, under the same path as in the server, the
+      # recordings folder
+      - ${DATA_ROOT:-./data}/neopbx/meetings:/var/lib/neopbx/meetings
+    tmpfs:
+      - /tmp
+    shm_size: 1g
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     logging: *logging
 
 volumes:

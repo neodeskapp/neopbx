@@ -54,7 +54,7 @@ write_env >/dev/null
 after=$(cat "$DIR/.env")
 check "an existing file keeps every line it had" "$before" "$(head -n "$(wc -l <<<"$before")" <<<"$after")"
 check "the keys it lacks are added once" \
-	"SERVER_IMAGE SERVER_TAG ASTERISK_IMAGE ASTERISK_TAG DATA_ROOT NEOPBX_HTTPS NEOPBX_HTTPS_PORT NEOPBX_HTTP_PORT NEOPBX_PUBLIC_HOST NEOPBX_CERT_SOURCE NEOPBX_ACME_DIRECTORY NEOPBX_ACME_EMAIL NEOPBX_RTP_PORT_START NEOPBX_RTP_PORT_END NEOPBX_LOCAL_NETWORKS NEOPBX_TRUST_PROXY NEOPBX_TIMEZONE NEOPBX_LOG_LEVEL" \
+	"SERVER_IMAGE SERVER_TAG ASTERISK_IMAGE ASTERISK_TAG DATA_ROOT NEOPBX_HTTPS NEOPBX_HTTPS_PORT NEOPBX_HTTP_PORT NEOPBX_PUBLIC_HOST NEOPBX_CERT_SOURCE NEOPBX_ACME_DIRECTORY NEOPBX_ACME_EMAIL NEOPBX_RTP_PORT_START NEOPBX_RTP_PORT_END NEOPBX_LOCAL_NETWORKS NEOPBX_TRUST_PROXY NEOPBX_TIMEZONE NEOPBX_LOG_LEVEL NEOPBX_MEETINGS COMPOSE_PROFILES NEOPBX_MEETINGS_RTC_PORT_START NEOPBX_MEETINGS_RTC_PORT_END NEOPBX_MEETINGS_RTC_TCP_PORT NEOPBX_MEETINGS_NODE_IP NEOPBX_MEETINGS_DIAL_IN NEOPBX_MEETINGS_RECORDING" \
 	"$(tail -n +"$(($(wc -l <<<"$before") + 1))" <<<"$after" | sed -n 's/^#\{0,1\} \{0,1\}\([A-Z][A-Z0-9_]*\)=.*/\1/p' | xargs)"
 check "an added key is commented out, also one the template sets" "# NEOPBX_RTP_PORT_START=10000 # NEOPBX_TRUST_PROXY=off" \
 	"$(grep -E '^# (NEOPBX_RTP_PORT_START|NEOPBX_TRUST_PROXY)=' "$DIR/.env" | xargs)"
@@ -66,7 +66,7 @@ check "a second run adds nothing" "$after" "$(cat "$DIR/.env")"
 check "env_get strips double quotes" 4000 "$(env_get NEOPBX_PORT)"
 check "env_get takes the last line and strips single quotes" pbx2.example.net "$(env_get NEOPBX_EXTERNAL_ADDRESS)"
 check "every template key is a server setting or a compose variable" "" \
-	"$(env_keys | grep -v -E '^(NEOPBX_[A-Z0-9_]+|SERVER_IMAGE|SERVER_TAG|ASTERISK_IMAGE|ASTERISK_TAG|DATA_ROOT)$')"
+	"$(env_keys | grep -v -E '^(NEOPBX_[A-Z0-9_]+|SERVER_IMAGE|SERVER_TAG|ASTERISK_IMAGE|ASTERISK_TAG|DATA_ROOT|COMPOSE_PROFILES)$')"
 
 # Every NEOPBX_ name the install uses is a documented server setting (P16)
 settings=$(sed -n 's|^//[[:space:]]*\(NEOPBX_[A-Z0-9_]*\).*|\1|p' "$install/../neopbx-server/console/config/doc.go" | sort -u)
