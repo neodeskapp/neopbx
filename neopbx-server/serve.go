@@ -36,6 +36,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/queues"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"github.com/neodeskapp/neopbx/neopbx-server/reload"
+	"github.com/neodeskapp/neopbx/neopbx-server/routepoints"
 	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
 	"github.com/neodeskapp/neopbx/neopbx-server/timesync"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
@@ -292,7 +293,16 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	}
 	notifier := webpush.NewNotifier(push)
 	registry.Add("web push", notifier.Run)
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, registry, mediaFolder.Library(), queueService, hub, notifier)
+	// Webhooks send events to other systems; route points hand calls to
+	// applications of the call control API (docs/webhooks.md,
+	// docs/call-control.md).
+	webhookService, err := console.NewWebhooks(db, secret, cfg)
+	if err != nil {
+		log.Printf("FATAL: webhooks: %v", err)
+		return exitFailed
+	}
+	points := routepoints.NewRuntime(db, bus, webhookService)
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, registry, mediaFolder.Library(), queueService, hub, notifier, points)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
@@ -309,6 +319,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
 		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Certs: certManager, Media: mediaFolder, Push: push,
+		Webhooks: webhookService, RoutePoints: points,
 		Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})
 	if err != nil {

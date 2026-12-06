@@ -28,6 +28,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"github.com/neodeskapp/neopbx/neopbx-server/ringgroups"
+	"github.com/neodeskapp/neopbx/neopbx-server/routepoints"
 	"github.com/neodeskapp/neopbx/neopbx-server/schedules"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 )
@@ -39,7 +40,7 @@ import (
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
 	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, pres *presence.Service, registry *jobs.Registry,
-	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub, push *webpush.Notifier) (*pbx.Service, error) {
+	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub, push *webpush.Notifier, points *routepoints.Runtime) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -120,6 +121,8 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// Queues add their destination kinds and numbers, and run inside the
 	// engine.
 	qs.Manager.Register(dests)
+	// Route points wait for an application of the call control API.
+	points.Register(dests)
 	svc, err := pbx.New(pbx.Options{
 		Destinations: dests,
 		DialCodes:    dialCodes,
@@ -151,6 +154,7 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		return err
 	})
 	svc.Start(ctx)
+	points.Attach(svc.Engine())
 	if err := qs.Manager.Attach(ctx, svc.Engine()); err != nil {
 		log.Printf("WARN: the queues could not start in the call engine: %v", err)
 	}

@@ -40,7 +40,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [dids](dids.md) | DIDs: the providers' numbers that reach the server, and where their calls go. | 6 |
 | [call-rules](call-rules.md) | Inbound and outbound rules, blocked numbers and refused ranges, with the dry run of a number. | 19 |
 | [emergency](emergency.md) | The emergency route and the calling settings: country, area code, journal retention. | 7 |
-| [calls](calls.md) | The call journal, the calls up now, and making, holding, transferring, merging and ending calls. | 13 |
+| [calls](calls.md) | The call journal, the calls up now, and making, holding, transferring, merging and ending calls. | 15 |
 | [queues](queues.md) | Call queues: callers wait with music while agents are offered their calls. | 12 |
 | [ring-groups](ring-groups.md) | Ring groups: a number that rings its members by a strategy. | 5 |
 | [paging-groups](paging-groups.md) | Paging groups: a number that speaks through its members' phones, one way. | 5 |
@@ -53,6 +53,9 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [ivr-menus](ivr-menus.md) | Digital receptionists: IVR menus with greetings, keys and office hours. | 8 |
 | [phonebook](phonebook.md) | The personal and the company phonebooks: people and companies outside the phone system. | 8 |
 | [webcaller](webcaller.md) | The web caller: what it offers you, the browsers that get your calls by push, and the push settings. | 7 |
+| [webhooks](webhooks.md) | Webhooks: signed HTTP deliveries of events to other systems, and their delivery log. | 10 |
+| [events](events.md) | The catalogue of events that webhooks and the API's events socket send. | 1 |
+| [route-points](route-points.md) | Route points: numbers whose calls an application decides through the call control API. | 8 |
 
 ## Commands of the command line itself
 

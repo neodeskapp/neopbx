@@ -134,7 +134,17 @@
     {"name": "ivr", "x-displayName": "IVR menus", "description": "The digital receptionist: menus with a number, greetings per language, what each key does, direct dialling, timeouts and office hours."},
     {"name": "queues", "x-displayName": "Queues", "description": "Call queues: their settings and agents, the live state and counters, supervisors logging agents in and out, and an agent's own queues and break."},
     {"name": "overview", "x-displayName": "Overview", "description": "The console's start page: the state of the phone system as far as the person's permissions reach."},
-    {"name": "phonebook", "x-displayName": "Phonebook", "description": "The personal and the company phonebooks: people and companies outside the phone system, their import and export, and the name of a caller's number."}
+    {"name": "phonebook", "x-displayName": "Phonebook", "description": "The personal and the company phonebooks: people and companies outside the phone system, their import and export, and the name of a caller's number."},
+    {
+      "name": "webhooks",
+      "x-displayName": "Webhooks",
+      "description": "Signed HTTP deliveries of events to other systems, their delivery log, and the catalogue of events (docs/webhooks.md)."
+    },
+    {
+      "name": "call_control",
+      "x-displayName": "Call control",
+      "description": "Route points that hand calls to an application, DTMF into a call, and the state of the calls, devices and extensions a token may see. A program follows the same events as webhooks over the websocket `/ws/api-events`, opened with an API token in the Authorization header (docs/call-control.md). Making, ending, holding, transferring and merging calls are under calls."
+    }
   ],
   "paths": {
     "/api/health": {
@@ -21729,6 +21739,1059 @@
           }
         }
       }
+    },
+    "/api/event-types": {
+      "get": {
+        "operationId": "listEventTypes",
+        "tags": ["webhooks"],
+        "summary": "List the event types",
+        "description": "Every event a webhook can subscribe to and the API's events socket sends, with a description in the request language and an example of its data.",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/EventTypePage" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/webhooks": {
+      "get": {
+        "operationId": "listWebhooks",
+        "tags": ["webhooks"],
+        "summary": "List the webhooks",
+        "description": "By name.",
+        "x-permission": "integration.view",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/WebhookPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "post": {
+        "operationId": "createWebhook",
+        "tags": ["webhooks"],
+        "summary": "Add a webhook",
+        "description": "Needs a step-up from a browser session; an API token with integration.edit needs none. The answer holds the signing secret, which is shown this once. 400 webhook_name_invalid, webhook_url_invalid, webhook_events_invalid, networks_invalid, department_invalid.",
+        "x-permission": "integration.edit",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "url", "events"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+                  "url": {
+                    "type": "string",
+                    "description": "An http or https URL, without a user name or a fragment."
+                  },
+                  "events": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "minItems": 1,
+                    "description": "Event types of the catalogue."
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "A department's id, or empty for every department."
+                  },
+                  "allowed_networks": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "maxItems": 20
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "On by default. Switching a paused webhook on clears its failures."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/WebhookWithSecret" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/webhooks/{id}": {
+      "get": {
+        "operationId": "getWebhook",
+        "tags": ["webhooks"],
+        "summary": "Show a webhook",
+        "description": "",
+        "x-permission": "integration.view",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The webhook's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Webhook" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "patch": {
+        "operationId": "updateWebhook",
+        "tags": ["webhooks"],
+        "summary": "Change a webhook",
+        "description": "Members left out keep their value. Needs a step-up from a browser session. Switching it off cancels the deliveries that wait.",
+        "x-permission": "integration.edit",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The webhook's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+                  "url": {
+                    "type": "string",
+                    "description": "An http or https URL, without a user name or a fragment."
+                  },
+                  "events": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "minItems": 1,
+                    "description": "Event types of the catalogue."
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "A department's id, or empty for every department."
+                  },
+                  "allowed_networks": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "maxItems": 20
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "On by default. Switching a paused webhook on clears its failures."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Webhook" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "delete": {
+        "operationId": "deleteWebhook",
+        "tags": ["webhooks"],
+        "summary": "Delete a webhook",
+        "description": "With its delivery log. Needs a step-up from a browser session.",
+        "x-permission": "integration.edit",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The webhook's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true } }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/webhooks/{id}/secret": {
+      "post": {
+        "operationId": "rotateWebhookSecret",
+        "tags": ["webhooks"],
+        "summary": "Make a new signing secret",
+        "description": "The old secret stops working at once. The answer holds the new one, shown this once. Needs a step-up from a browser session.",
+        "x-permission": "integration.edit",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The webhook's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/WebhookWithSecret" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/webhooks/{id}/test": {
+      "post": {
+        "operationId": "testWebhook",
+        "tags": ["webhooks"],
+        "summary": "Send a test delivery",
+        "description": "Sends a webhook.test event to this webhook at once, also when it is switched off, and answers the delivery with the receiver's answer. It is tried once and does not count against the webhook's failures.",
+        "x-permission": "integration.edit",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The webhook's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Delivery" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/webhooks/{id}/deliveries": {
+      "get": {
+        "operationId": "listWebhookDeliveries",
+        "tags": ["webhooks"],
+        "summary": "List a webhook's deliveries",
+        "description": "The delivery log, newest first, kept 30 days after a delivery ended. 400 filter_invalid for an unknown status.",
+        "x-permission": "integration.view",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The webhook's id."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Only deliveries in this state: pending, succeeded, failed or cancelled."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/DeliveryPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/webhooks/{id}/deliveries/{delivery_id}": {
+      "get": {
+        "operationId": "getWebhookDelivery",
+        "tags": ["webhooks"],
+        "summary": "Show a delivery",
+        "description": "With the last attempt's request and the receiver's answer.",
+        "x-permission": "integration.view",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The webhook's id."
+          },
+          {
+            "name": "delivery_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The delivery's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Delivery" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/webhooks/{id}/deliveries/{delivery_id}/redeliver": {
+      "post": {
+        "operationId": "redeliverWebhookDelivery",
+        "tags": ["webhooks"],
+        "summary": "Send a delivery again",
+        "description": "Queues it again, due now, with its attempts counted from zero.",
+        "x-permission": "integration.edit",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The webhook's id."
+          },
+          {
+            "name": "delivery_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The delivery's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Delivery" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/route-points": {
+      "get": {
+        "operationId": "listRoutePoints",
+        "tags": ["call_control"],
+        "summary": "List the route points",
+        "description": "Those of the departments route.view reaches, by number.",
+        "x-permission": "route.view",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/RoutePointPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "post": {
+        "operationId": "createRoutePoint",
+        "tags": ["call_control"],
+        "summary": "Add a route point",
+        "description": "Calls to its number wait, hearing ringing, until an application routes or rejects them. 400 number_invalid, number_taken, number_outside_range, name_invalid, route_point_timeout_invalid, destination_invalid, department_invalid. 409 number_taken.",
+        "x-permission": "route.edit",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["number", "name"],
+                "additionalProperties": false,
+                "properties": {
+                  "department_id": {
+                    "type": "string",
+                    "description": "The department; the default department when left out on create."
+                  },
+                  "number": { "type": "string", "description": "A free internal number." },
+                  "name": { "type": "string" },
+                  "timeout_seconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 300,
+                    "description": "10 when left out."
+                  },
+                  "fallback": {
+                    "oneOf": [{ "$ref": "#/components/schemas/Destination" }, { "type": "null" }],
+                    "description": "null for none."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/RoutePoint" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/route-points/{id}": {
+      "get": {
+        "operationId": "getRoutePoint",
+        "tags": ["call_control"],
+        "summary": "Show a route point",
+        "description": "",
+        "x-permission": "route.view",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The route point's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/RoutePoint" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "patch": {
+        "operationId": "updateRoutePoint",
+        "tags": ["call_control"],
+        "summary": "Change a route point",
+        "description": "Members left out keep their value. 400 number_invalid, number_taken, number_outside_range, name_invalid, route_point_timeout_invalid, destination_invalid, department_invalid.",
+        "x-permission": "route.edit",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The route point's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "department_id": {
+                    "type": "string",
+                    "description": "The department; the default department when left out on create."
+                  },
+                  "number": { "type": "string", "description": "A free internal number." },
+                  "name": { "type": "string" },
+                  "timeout_seconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 300,
+                    "description": "10 when left out."
+                  },
+                  "fallback": {
+                    "oneOf": [{ "$ref": "#/components/schemas/Destination" }, { "type": "null" }],
+                    "description": "null for none."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/RoutePoint" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "delete": {
+        "operationId": "deleteRoutePoint",
+        "tags": ["call_control"],
+        "summary": "Delete a route point",
+        "description": "Frees its number; DIDs and rules that sent calls here lose their destination.",
+        "x-permission": "route.edit",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The route point's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true } }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/route-points/{id}/calls": {
+      "get": {
+        "operationId": "listRoutePointCalls",
+        "tags": ["call_control"],
+        "summary": "List the calls that wait at a route point",
+        "description": "Oldest first. Needs call.view in the route point's department.",
+        "x-permission": "call.view",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The route point's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/RoutePointWaitingPage" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/route-points/{id}/calls/{call_id}/route": {
+      "post": {
+        "operationId": "routeRoutePointCall",
+        "tags": ["call_control"],
+        "summary": "Route a waiting call",
+        "description": "Sends the call to a destination or a number: an internal number, or an outside number in E.164, which goes out with the rules of the route point's department. Needs call.control in the route point's department; in multi-company mode the target must lie in that department. 400 route_target_invalid (neither or both, or the route point itself), destination_invalid; 409 call_not_waiting when the call no longer waits here; 503 asterisk_unavailable.",
+        "x-permission": "call.control",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The route point's id."
+          },
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The waiting call's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "destination": { "$ref": "#/components/schemas/Destination" },
+                  "number": { "type": "string", "maxLength": 40 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true } }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/route-points/{id}/calls/{call_id}/reject": {
+      "post": {
+        "operationId": "rejectRoutePointCall",
+        "tags": ["call_control"],
+        "summary": "Reject a waiting call",
+        "description": "Ends the call as refused (cause 21). 409 call_not_waiting; 503 asterisk_unavailable.",
+        "x-permission": "call.control",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The route point's id."
+          },
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The waiting call's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true } }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/calls/{id}/dtmf": {
+      "post": {
+        "operationId": "sendCallDTMF",
+        "tags": ["calls"],
+        "summary": "Send DTMF into a call",
+        "description": "The other parties of an answered call hear the digits, as when the extension's phone sends them. One's own extension, or another with call.control in its department. 400 dtmf_invalid (0-9, A-D, * and #, at most 40); 409 call_party_not_found, call_not_answered.",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The call's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["digits"],
+                "additionalProperties": false,
+                "properties": {
+                  "digits": { "type": "string", "minLength": 1, "maxLength": 40 },
+                  "extension_id": {
+                    "type": "string",
+                    "description": "The extension whose part of the call sends them; your own when left out."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true } }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/call-control/state": {
+      "get": {
+        "operationId": "callControlState",
+        "tags": ["call_control"],
+        "summary": "Show the live state",
+        "description": "The calls, devices and extensions the person or token may see, as /ws/api-events sends them: calls with call.view in their department or one's own, devices with device.view or one's own, extensions with presence.view or one's own.",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/CallControlState" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
     }
   },
   "components": {
@@ -30671,6 +31734,328 @@
           }
         },
         "description": "A department's space of internal numbers."
+      },
+      "Webhook": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "url",
+          "events",
+          "department_id",
+          "allowed_networks",
+          "enabled",
+          "paused_reason",
+          "failures",
+          "failing_since",
+          "last_success_at",
+          "last_failure_at",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "description": "An id: digits as text." },
+          "name": { "type": "string" },
+          "url": {
+            "type": "string",
+            "description": "Where the deliveries go: an http or https URL."
+          },
+          "events": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The event types it gets (GET /api/event-types)."
+          },
+          "department_id": {
+            "type": "string",
+            "description": "The department whose events it gets, empty for every department."
+          },
+          "allowed_networks": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Private networks the address may lie in, like 10.20.0.0/16."
+          },
+          "enabled": { "type": "boolean" },
+          "paused_reason": {
+            "type": "string",
+            "enum": ["", "failures", "gone"],
+            "description": "Why the server paused it: after repeated failed deliveries, or because its receiver answered 410 Gone. Empty when it runs or a person switched it off."
+          },
+          "failures": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Failed attempts in a row."
+          },
+          "failing_since": { "type": ["string", "null"], "format": "date-time" },
+          "last_success_at": { "type": ["string", "null"], "format": "date-time" },
+          "last_failure_at": { "type": ["string", "null"], "format": "date-time" },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "WebhookPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": { "items": { "items": { "$ref": "#/components/schemas/Webhook" } } },
+        "unevaluatedProperties": false
+      },
+      "WebhookWithSecret": {
+        "type": "object",
+        "required": ["webhook", "secret"],
+        "additionalProperties": false,
+        "properties": {
+          "webhook": { "$ref": "#/components/schemas/Webhook" },
+          "secret": {
+            "type": "string",
+            "description": "The signing secret, whsec_ and 43 characters. It is shown this once."
+          }
+        }
+      },
+      "DeliveryRequest": {
+        "type": "object",
+        "required": ["url", "headers", "body"],
+        "additionalProperties": false,
+        "properties": {
+          "url": { "type": "string" },
+          "headers": { "type": "object", "additionalProperties": { "type": "string" } },
+          "body": { "type": "string", "description": "The JSON body as it was sent." }
+        }
+      },
+      "DeliveryResponse": {
+        "type": "object",
+        "required": ["status", "headers", "body"],
+        "additionalProperties": false,
+        "properties": {
+          "status": { "type": "integer" },
+          "headers": { "type": "object", "additionalProperties": { "type": "string" } },
+          "body": {
+            "type": "string",
+            "description": "The start of the answer, at most 4096 bytes."
+          }
+        }
+      },
+      "Delivery": {
+        "type": "object",
+        "required": [
+          "id",
+          "webhook_id",
+          "event_id",
+          "event_type",
+          "status",
+          "test",
+          "attempts",
+          "next_attempt_at",
+          "request",
+          "response",
+          "error",
+          "duration_ms",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "description": "An id: digits as text." },
+          "webhook_id": { "type": "string", "description": "An id: digits as text." },
+          "event_id": { "type": "string", "description": "An id: digits as text." },
+          "event_type": { "type": "string" },
+          "status": { "type": "string", "enum": ["pending", "succeeded", "failed", "cancelled"] },
+          "test": { "type": "boolean", "description": "Sent with the test button." },
+          "attempts": { "type": "integer", "minimum": 0 },
+          "next_attempt_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When it is tried next, while it is pending."
+          },
+          "request": {
+            "$ref": "#/components/schemas/DeliveryRequest",
+            "description": "The last attempt's request; empty before the first."
+          },
+          "response": {
+            "oneOf": [{ "$ref": "#/components/schemas/DeliveryResponse" }, { "type": "null" }],
+            "description": "The receiver's answer to the last attempt, null when it gave none."
+          },
+          "error": { "type": "string" },
+          "duration_ms": { "type": "integer", "minimum": 0 },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "DeliveryPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": { "items": { "items": { "$ref": "#/components/schemas/Delivery" } } },
+        "unevaluatedProperties": false
+      },
+      "EventType": {
+        "type": "object",
+        "required": ["type", "group", "subscribable", "description", "example"],
+        "additionalProperties": false,
+        "properties": {
+          "type": { "type": "string" },
+          "group": {
+            "type": "string",
+            "enum": [
+              "calls",
+              "devices",
+              "trunks",
+              "presence",
+              "system",
+              "queues",
+              "route_points",
+              "accounts",
+              "security",
+              "audit",
+              "webhooks"
+            ]
+          },
+          "subscribable": {
+            "type": "boolean",
+            "description": "False for webhook.test, which goes only to the webhook tested."
+          },
+          "description": {
+            "type": "string",
+            "description": "What the event says, in the request language."
+          },
+          "example": {
+            "description": "An example of the event's data, built from the types the server sends."
+          }
+        }
+      },
+      "EventTypePage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": { "items": { "items": { "$ref": "#/components/schemas/EventType" } } },
+        "unevaluatedProperties": false
+      },
+      "RoutePoint": {
+        "type": "object",
+        "required": [
+          "id",
+          "department_id",
+          "number",
+          "name",
+          "timeout_seconds",
+          "fallback",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "description": "An id: digits as text." },
+          "department_id": { "type": "string", "description": "An id: digits as text." },
+          "number": { "type": "string", "description": "Its internal number." },
+          "name": { "type": "string" },
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 300,
+            "description": "How long a call waits for an application before it goes to the fallback."
+          },
+          "fallback": {
+            "oneOf": [{ "$ref": "#/components/schemas/Destination" }, { "type": "null" }],
+            "description": "Where a call nobody routed goes; null ends it."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "RoutePointPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": { "items": { "items": { "$ref": "#/components/schemas/RoutePoint" } } },
+        "unevaluatedProperties": false
+      },
+      "RoutePointWaiting": {
+        "type": "object",
+        "required": ["call_id", "route_point_id", "department_id", "from", "since", "timeout_at"],
+        "additionalProperties": false,
+        "properties": {
+          "call_id": { "type": "string" },
+          "route_point_id": { "type": "string", "description": "An id: digits as text." },
+          "department_id": { "type": "string", "description": "An id: digits as text." },
+          "from": { "$ref": "#/components/schemas/LiveParty" },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "timeout_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the call goes to the fallback."
+          }
+        }
+      },
+      "RoutePointWaitingPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": { "items": { "items": { "$ref": "#/components/schemas/RoutePointWaiting" } } },
+        "unevaluatedProperties": false
+      },
+      "LiveDevice": {
+        "type": "object",
+        "required": ["id", "extension_id", "department_id", "registered"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "description": "An id: digits as text." },
+          "extension_id": { "type": "string", "description": "An id: digits as text." },
+          "department_id": { "type": "string", "description": "An id: digits as text." },
+          "registered": { "type": "boolean" }
+        }
+      },
+      "LivePresence": {
+        "type": "object",
+        "required": ["id", "extension", "department_id", "state", "registered_devices", "calls"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "description": "An id: digits as text." },
+          "extension": { "type": "string" },
+          "department_id": { "type": "string", "description": "An id: digits as text." },
+          "state": {
+            "type": "string",
+            "enum": ["offline", "idle", "ringing", "on_call", "on_hold"]
+          },
+          "registered_devices": { "type": "integer", "minimum": 0 },
+          "calls": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "CallControlState": {
+        "type": "object",
+        "required": ["connected", "calls", "devices", "extensions"],
+        "additionalProperties": false,
+        "properties": {
+          "connected": { "type": "boolean", "description": "Whether the link to Asterisk is up." },
+          "calls": { "type": "array", "items": { "$ref": "#/components/schemas/LiveCall" } },
+          "devices": { "type": "array", "items": { "$ref": "#/components/schemas/LiveDevice" } },
+          "extensions": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/LivePresence" }
+          }
+        }
       }
     }
   }

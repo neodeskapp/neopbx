@@ -8576,6 +8576,48 @@
       "summary": "The call journal, the calls up now, and making, holding, transferring, merging and ending calls.",
       "commands": [
         {
+          "name": "calls dtmf",
+          "action": "dtmf",
+          "summary": "Send DTMF digits into a call: the other parties hear them.",
+          "usage": "neopbx calls dtmf \u003cid\u003e --digits DIGITS [flags]",
+          "method": "POST",
+          "path": "/api/calls/{id}/dtmf",
+          "args": [
+            {
+              "name": "id",
+              "help": "the call's id, from neopbx calls live"
+            }
+          ],
+          "flags": [
+            {
+              "name": "digits",
+              "in": "body",
+              "type": "string",
+              "help": "0-9, A-D, * and #",
+              "required": true
+            },
+            {
+              "name": "extension",
+              "in": "body",
+              "type": "string",
+              "help": "the extension whose part of the call sends them; your own when left out",
+              "field": "extension_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx calls dtmf 3f2a9c1e0b7d4a55 --digits 1#"
+          ]
+        },
+        {
           "name": "calls export",
           "action": "export",
           "summary": "Export the call journal as a CSV file, newest first.",
@@ -9021,6 +9063,28 @@
           "asks_first": false,
           "examples": [
             "neopbx calls show 3f2a9c1e0b7d4a55"
+          ]
+        },
+        {
+          "name": "calls state",
+          "action": "state",
+          "summary": "Show the calls, devices and extensions you may see, as the events socket sends them.",
+          "usage": "neopbx calls state [flags]",
+          "method": "GET",
+          "path": "/api/call-control/state",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx calls state --json"
           ]
         },
         {
@@ -12760,6 +12824,709 @@
           ]
         }
       ]
+    },
+    {
+      "name": "webhooks",
+      "summary": "Webhooks: signed HTTP deliveries of events to other systems, and their delivery log.",
+      "commands": [
+        {
+          "name": "webhooks create",
+          "action": "create",
+          "summary": "Add a webhook and show its signing secret once.",
+          "description": "Keep the secret: the receiver checks the X-NeoPBX-Signature header with it. neopbx webhooks rotate-secret makes a new one.",
+          "usage": "neopbx webhooks create --name NAME --target TARGET --events A,B [flags]",
+          "method": "POST",
+          "path": "/api/webhooks",
+          "args": [],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name people know it by",
+              "required": true
+            },
+            {
+              "name": "target",
+              "in": "body",
+              "type": "string",
+              "help": "where the deliveries go, an http or https URL",
+              "required": true,
+              "field": "url"
+            },
+            {
+              "name": "events",
+              "in": "body",
+              "type": "list",
+              "help": "event types, from neopbx events types",
+              "required": true
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "only the events of this department; empty for all",
+              "field": "department_id"
+            },
+            {
+              "name": "allowed-networks",
+              "in": "body",
+              "type": "list",
+              "help": "private networks the address may lie in, like 10.20.0.0/16",
+              "field": "allowed_networks"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "on or off"
+            }
+          ],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": true,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx webhooks create --name 'Ticket system' --target https://tickets.example.com/neopbx --events call.record,call.ended"
+          ]
+        },
+        {
+          "name": "webhooks delete",
+          "action": "delete",
+          "summary": "Delete a webhook with its delivery log.",
+          "usage": "neopbx webhooks delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/webhooks/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the webhook's id"
+            }
+          ],
+          "flags": [],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx webhooks delete 2 --yes"
+          ]
+        },
+        {
+          "name": "webhooks deliveries",
+          "action": "deliveries",
+          "summary": "List a webhook's deliveries, newest first.",
+          "usage": "neopbx webhooks deliveries \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/webhooks/{id}/deliveries",
+          "args": [
+            {
+              "name": "id",
+              "help": "the webhook's id"
+            }
+          ],
+          "flags": [
+            {
+              "name": "status",
+              "in": "query",
+              "type": "string",
+              "help": "only this state",
+              "enum": [
+                "pending",
+                "succeeded",
+                "failed",
+                "cancelled"
+              ]
+            }
+          ],
+          "permission": "integration.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx webhooks deliveries 2 --status failed"
+          ]
+        },
+        {
+          "name": "webhooks delivery",
+          "action": "delivery",
+          "summary": "Show a delivery with its request and the receiver's answer.",
+          "usage": "neopbx webhooks delivery \u003cid\u003e \u003cdelivery_id\u003e [flags]",
+          "method": "GET",
+          "path": "/api/webhooks/{id}/deliveries/{delivery_id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the webhook's id"
+            },
+            {
+              "name": "delivery_id",
+              "help": "the delivery's id, from neopbx webhooks deliveries"
+            }
+          ],
+          "flags": [],
+          "permission": "integration.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx webhooks delivery 2 381 --json"
+          ]
+        },
+        {
+          "name": "webhooks list",
+          "action": "list",
+          "summary": "List the webhooks.",
+          "usage": "neopbx webhooks list [flags]",
+          "method": "GET",
+          "path": "/api/webhooks",
+          "args": [],
+          "flags": [],
+          "permission": "integration.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx webhooks list"
+          ]
+        },
+        {
+          "name": "webhooks redeliver",
+          "action": "redeliver",
+          "summary": "Send a delivery again now.",
+          "usage": "neopbx webhooks redeliver \u003cid\u003e \u003cdelivery_id\u003e [flags]",
+          "method": "POST",
+          "path": "/api/webhooks/{id}/deliveries/{delivery_id}/redeliver",
+          "args": [
+            {
+              "name": "id",
+              "help": "the webhook's id"
+            },
+            {
+              "name": "delivery_id",
+              "help": "the delivery's id"
+            }
+          ],
+          "flags": [],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx webhooks redeliver 2 381"
+          ]
+        },
+        {
+          "name": "webhooks rotate-secret",
+          "action": "rotate-secret",
+          "summary": "Make a new signing secret and show it once; the old one stops working at once.",
+          "usage": "neopbx webhooks rotate-secret \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/webhooks/{id}/secret",
+          "args": [
+            {
+              "name": "id",
+              "help": "the webhook's id"
+            }
+          ],
+          "flags": [],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": true,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx webhooks rotate-secret 2 --yes"
+          ]
+        },
+        {
+          "name": "webhooks show",
+          "action": "show",
+          "summary": "Show a webhook.",
+          "usage": "neopbx webhooks show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/webhooks/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the webhook's id, from neopbx webhooks list"
+            }
+          ],
+          "flags": [],
+          "permission": "integration.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx webhooks show 2"
+          ]
+        },
+        {
+          "name": "webhooks test",
+          "action": "test",
+          "summary": "Send a test delivery now and show the receiver's answer.",
+          "usage": "neopbx webhooks test \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/webhooks/{id}/test",
+          "args": [
+            {
+              "name": "id",
+              "help": "the webhook's id"
+            }
+          ],
+          "flags": [],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx webhooks test 2"
+          ]
+        },
+        {
+          "name": "webhooks update",
+          "action": "update",
+          "summary": "Change a webhook. Give only what changes.",
+          "usage": "neopbx webhooks update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/webhooks/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the webhook's id"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name people know it by"
+            },
+            {
+              "name": "target",
+              "in": "body",
+              "type": "string",
+              "help": "where the deliveries go, an http or https URL",
+              "field": "url"
+            },
+            {
+              "name": "events",
+              "in": "body",
+              "type": "list",
+              "help": "event types, from neopbx events types"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "only the events of this department; empty for all",
+              "field": "department_id"
+            },
+            {
+              "name": "allowed-networks",
+              "in": "body",
+              "type": "list",
+              "help": "private networks the address may lie in, like 10.20.0.0/16",
+              "field": "allowed_networks"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "on or off"
+            }
+          ],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx webhooks update 2 --events call.record,signin.failed",
+            "neopbx webhooks update 2 --enabled=true"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "events",
+      "summary": "The catalogue of events that webhooks and the API's events socket send.",
+      "commands": [
+        {
+          "name": "events types",
+          "action": "types",
+          "summary": "List the event types with a description and an example of their data.",
+          "usage": "neopbx events types [flags]",
+          "method": "GET",
+          "path": "/api/event-types",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx events types",
+            "neopbx events types --value type"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "route-points",
+      "summary": "Route points: numbers whose calls an application decides through the call control API.",
+      "commands": [
+        {
+          "name": "route-points calls",
+          "action": "calls",
+          "summary": "List the calls that wait at a route point.",
+          "usage": "neopbx route-points calls \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/route-points/{id}/calls",
+          "args": [
+            {
+              "name": "id",
+              "help": "the route point's id, from neopbx route-points list"
+            }
+          ],
+          "flags": [],
+          "permission": "call.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx route-points calls 1"
+          ]
+        },
+        {
+          "name": "route-points create",
+          "action": "create",
+          "summary": "Add a route point.",
+          "usage": "neopbx route-points create --number NUMBER --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/route-points",
+          "args": [],
+          "flags": [
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department; the default department when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "a free internal number",
+              "required": true
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name people know it by",
+              "required": true
+            },
+            {
+              "name": "timeout-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how long a call waits for an application, 1 to 300",
+              "field": "timeout_seconds"
+            },
+            {
+              "name": "fallback",
+              "in": "body",
+              "type": "json",
+              "help": "where a call nobody routed goes, like {\"kind\":\"extension\",\"id\":\"6\"}; null for none"
+            }
+          ],
+          "permission": "route.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx route-points create --number 250 --name Hotline --timeout-seconds 8 --fallback '{\"kind\":\"ring_group\",\"id\":\"2\"}'"
+          ]
+        },
+        {
+          "name": "route-points delete",
+          "action": "delete",
+          "summary": "Delete a route point and free its number.",
+          "usage": "neopbx route-points delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/route-points/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the route point's id, from neopbx route-points list"
+            }
+          ],
+          "flags": [],
+          "permission": "route.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx route-points delete 1 --yes"
+          ]
+        },
+        {
+          "name": "route-points list",
+          "action": "list",
+          "summary": "List the route points.",
+          "usage": "neopbx route-points list [flags]",
+          "method": "GET",
+          "path": "/api/route-points",
+          "args": [],
+          "flags": [],
+          "permission": "route.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx route-points list"
+          ]
+        },
+        {
+          "name": "route-points reject",
+          "action": "reject",
+          "summary": "End a waiting call as refused.",
+          "usage": "neopbx route-points reject \u003cid\u003e \u003ccall_id\u003e [flags]",
+          "method": "POST",
+          "path": "/api/route-points/{id}/calls/{call_id}/reject",
+          "args": [
+            {
+              "name": "id",
+              "help": "the route point's id, from neopbx route-points list"
+            },
+            {
+              "name": "call_id",
+              "help": "the waiting call's id"
+            }
+          ],
+          "flags": [],
+          "permission": "call.control",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx route-points reject 1 8b77f6ec61610162 --yes"
+          ]
+        },
+        {
+          "name": "route-points route",
+          "action": "route",
+          "summary": "Send a waiting call to a destination or a number.",
+          "description": "Give --number (an internal number, or an outside number in E.164) or --destination. Needs call.control in the route point's department.",
+          "usage": "neopbx route-points route \u003cid\u003e \u003ccall_id\u003e [flags]",
+          "method": "POST",
+          "path": "/api/route-points/{id}/calls/{call_id}/route",
+          "args": [
+            {
+              "name": "id",
+              "help": "the route point's id, from neopbx route-points list"
+            },
+            {
+              "name": "call_id",
+              "help": "the waiting call's id, from neopbx route-points calls"
+            }
+          ],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "where the call goes"
+            },
+            {
+              "name": "destination",
+              "in": "body",
+              "type": "json",
+              "help": "where the call goes, like {\"kind\":\"queue\",\"id\":\"3\"}"
+            }
+          ],
+          "permission": "call.control",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx route-points route 1 8b77f6ec61610162 --number 301"
+          ]
+        },
+        {
+          "name": "route-points show",
+          "action": "show",
+          "summary": "Show a route point.",
+          "usage": "neopbx route-points show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/route-points/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the route point's id, from neopbx route-points list"
+            }
+          ],
+          "flags": [],
+          "permission": "route.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx route-points show 1"
+          ]
+        },
+        {
+          "name": "route-points update",
+          "action": "update",
+          "summary": "Change a route point. Give only what changes.",
+          "usage": "neopbx route-points update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/route-points/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the route point's id, from neopbx route-points list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department; the default department when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "a free internal number"
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name people know it by"
+            },
+            {
+              "name": "timeout-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how long a call waits for an application, 1 to 300",
+              "field": "timeout_seconds"
+            },
+            {
+              "name": "fallback",
+              "in": "body",
+              "type": "json",
+              "help": "where a call nobody routed goes, like {\"kind\":\"extension\",\"id\":\"6\"}; null for none"
+            }
+          ],
+          "permission": "route.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx route-points update 1 --timeout-seconds 15"
+          ]
+        }
+      ]
     }
   ],
   "excluded": [
@@ -12977,8 +13744,8 @@
     }
   ],
   "counts": {
-    "commands": 285,
+    "commands": 306,
     "excluded": 53,
-    "groups": 39
+    "groups": 42
   }
 }
