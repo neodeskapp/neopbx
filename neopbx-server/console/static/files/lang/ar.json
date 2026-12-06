@@ -1305,7 +1305,7 @@
     "no_document": "لا صفحات",
     "note": "ملاحظة على صفحة الغلاف",
     "open": "فتح PDF",
-    "open_label": "فتح ملف PDF للفاكس {id}",
+    "open_label": "فتح PDF (فاكس {id})",
     "pages_label": "صفحات قائمة الفاكس",
     "rate_audio": "{rate} كصوت",
     "rate_t38": "{rate} عبر T.38",

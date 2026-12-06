@@ -1305,7 +1305,7 @@
     "no_document": "無頁面",
     "note": "封面頁備註",
     "open": "開啟 PDF",
-    "open_label": "開啟傳真 {id} 的 PDF",
+    "open_label": "開啟 PDF（傳真 {id}）",
     "pages_label": "傳真清單分頁",
     "rate_audio": "{rate}，音訊",
     "rate_t38": "{rate}，T.38",

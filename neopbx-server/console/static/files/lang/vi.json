@@ -1305,7 +1305,7 @@
     "no_document": "Không có trang",
     "note": "Ghi chú trên trang bìa",
     "open": "Mở PDF",
-    "open_label": "Mở PDF của fax {id}",
+    "open_label": "Mở PDF (Fax {id})",
     "pages_label": "Các trang của danh sách fax",
     "rate_audio": "{rate} dạng âm thanh",
     "rate_t38": "{rate} qua T.38",

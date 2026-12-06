@@ -1305,7 +1305,7 @@
     "no_document": "ไม่มีหน้า",
     "note": "หมายเหตุบนใบปะหน้า",
     "open": "เปิด PDF",
-    "open_label": "เปิด PDF ของแฟกซ์ {id}",
+    "open_label": "เปิด PDF (แฟกซ์ {id})",
     "pages_label": "หน้าของรายการแฟกซ์",
     "rate_audio": "{rate} แบบเสียง",
     "rate_t38": "{rate} ผ่าน T.38",

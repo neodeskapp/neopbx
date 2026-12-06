@@ -1305,7 +1305,7 @@
     "no_document": "Tidak ada halaman",
     "note": "Catatan di halaman sampul",
     "open": "Buka PDF",
-    "open_label": "Buka PDF faks {id}",
+    "open_label": "Buka PDF (Faks {id})",
     "pages_label": "Halaman daftar faks",
     "rate_audio": "{rate} sebagai audio",
     "rate_t38": "{rate} lewat T.38",

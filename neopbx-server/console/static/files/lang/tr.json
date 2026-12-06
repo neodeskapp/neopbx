@@ -1305,7 +1305,7 @@
     "no_document": "Sayfa yok",
     "note": "Kapak sayfasındaki not",
     "open": "PDF'yi aç",
-    "open_label": "{id} numaralı faksın PDF'sini aç",
+    "open_label": "PDF'yi aç (Faks {id})",
     "pages_label": "Faks listesinin sayfaları",
     "rate_audio": "Ses olarak {rate}",
     "rate_t38": "T.38 ile {rate}",

@@ -1305,7 +1305,7 @@
     "no_document": "Žádné strany",
     "note": "Poznámka na titulní straně",
     "open": "Otevřít PDF",
-    "open_label": "Otevřít PDF faxu {id}",
+    "open_label": "Otevřít PDF (Fax {id})",
     "pages_label": "Stránky seznamu faxů",
     "rate_audio": "{rate} jako zvuk",
     "rate_t38": "{rate} přes T.38",

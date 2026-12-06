@@ -1305,7 +1305,7 @@
     "no_document": "Nicio pagină",
     "note": "Notă pe pagina de gardă",
     "open": "Deschide PDF",
-    "open_label": "Deschide PDF-ul faxului {id}",
+    "open_label": "Deschide PDF (Fax {id})",
     "pages_label": "Paginile listei de faxuri",
     "rate_audio": "{rate} ca audio",
     "rate_t38": "{rate} prin T.38",

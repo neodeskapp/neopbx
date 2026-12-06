@@ -1305,7 +1305,7 @@
     "no_document": "无页面",
     "note": "封面页备注",
     "open": "打开 PDF",
-    "open_label": "打开传真 {id} 的 PDF",
+    "open_label": "打开 PDF（传真 {id}）",
     "pages_label": "传真列表分页",
     "rate_audio": "{rate}，音频",
     "rate_t38": "{rate}，T.38",

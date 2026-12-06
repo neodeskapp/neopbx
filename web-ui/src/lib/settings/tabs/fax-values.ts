@@ -8,7 +8,7 @@ import type { FaxSettings } from '#lib/api/fax.ts';
 
 export const FAX_RATES = [2400, 4800, 7200, 9600, 12000, 14400] as const;
 
-const MB = 1 << 20;
+const MB = 1_000_000;
 
 export interface FaxValues {
 	[field: string]: unknown;

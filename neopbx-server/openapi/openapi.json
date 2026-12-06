@@ -19658,8 +19658,8 @@
                   },
                   "max_upload_bytes": {
                     "type": "integer",
-                    "minimum": 1048576,
-                    "maximum": 52428800,
+                    "minimum": 1000000,
+                    "maximum": 50000000,
                     "description": "The largest file to send."
                   },
                   "max_pages": {
@@ -20254,8 +20254,8 @@
           },
           "max_upload_bytes": {
             "type": "integer",
-            "minimum": 1048576,
-            "maximum": 52428800,
+            "minimum": 1000000,
+            "maximum": 50000000,
             "description": "The largest file to send."
           },
           "max_pages": {

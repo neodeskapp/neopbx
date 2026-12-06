@@ -1305,7 +1305,7 @@
     "no_document": "페이지 없음",
     "note": "표지 메모",
     "open": "PDF 열기",
-    "open_label": "팩스 {id}의 PDF 열기",
+    "open_label": "PDF 열기 (팩스 {id})",
     "pages_label": "팩스 목록 페이지",
     "rate_audio": "{rate}, 오디오",
     "rate_t38": "{rate}, T.38",

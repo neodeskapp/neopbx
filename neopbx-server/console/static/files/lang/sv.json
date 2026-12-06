@@ -1305,7 +1305,7 @@
     "no_document": "Inga sidor",
     "note": "Anteckning på försättsbladet",
     "open": "Öppna pdf",
-    "open_label": "Öppna pdf:en för fax {id}",
+    "open_label": "Öppna pdf (Fax {id})",
     "pages_label": "Sidor i faxlistan",
     "rate_audio": "{rate} som ljud",
     "rate_t38": "{rate} via T.38",

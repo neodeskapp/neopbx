@@ -1305,7 +1305,7 @@
     "no_document": "Ei sivuja",
     "note": "Huomautus saatesivulla",
     "open": "Avaa PDF",
-    "open_label": "Avaa faksin {id} PDF",
+    "open_label": "Avaa PDF (Faksi {id})",
     "pages_label": "Faksiluettelon sivut",
     "rate_audio": "{rate} äänenä",
     "rate_t38": "{rate} T.38:lla",

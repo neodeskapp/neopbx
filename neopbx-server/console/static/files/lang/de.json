@@ -1305,7 +1305,7 @@
     "no_document": "Keine Seiten",
     "note": "Notiz auf dem Deckblatt",
     "open": "PDF öffnen",
-    "open_label": "PDF von Fax {id} öffnen",
+    "open_label": "PDF öffnen (Fax {id})",
     "pages_label": "Seiten der Faxliste",
     "rate_audio": "{rate} als Audio",
     "rate_t38": "{rate} über T.38",

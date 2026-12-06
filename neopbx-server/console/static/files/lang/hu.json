@@ -1305,7 +1305,7 @@
     "no_document": "Nincs oldal",
     "note": "Megjegyzés a fedőlapon",
     "open": "PDF megnyitása",
-    "open_label": "A(z) {id} fax PDF-jének megnyitása",
+    "open_label": "PDF megnyitása (Fax {id})",
     "pages_label": "A faxlista oldalai",
     "rate_audio": "{rate} hangként",
     "rate_t38": "{rate} T.38-on",

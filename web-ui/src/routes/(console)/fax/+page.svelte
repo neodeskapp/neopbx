@@ -49,7 +49,7 @@
 		type FaxTab,
 		type FaxView
 	} from '#lib/fax/fax.ts';
-	import { formatBitRate, formatNumber } from '#lib/i18n/format.ts';
+	import { formatModemRate, formatNumber } from '#lib/i18n/format.ts';
 	import { pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import { can, canWrite } from '#lib/state/session.svelte.ts';
@@ -449,7 +449,7 @@
 			<Time value={f.next_attempt_at} /></span
 		>{:else if f.error}<span class="cell-sub">{t(errorKey(f.error))}</span>{:else if f.rate_bps}<span
 			class="cell-sub"
-			>{t(f.t38 ? 'fax.rate_t38' : 'fax.rate_audio', { rate: formatBitRate(f.rate_bps) })}</span
+			>{t(f.t38 ? 'fax.rate_t38' : 'fax.rate_audio', { rate: formatModemRate(f.rate_bps) })}</span
 		>{/if}{/snippet}
 {#snippet documentCell(f: Fax)}{#if f.has_document}<a
 			class="fax-open"

@@ -1305,7 +1305,7 @@
     "no_document": "No pages",
     "note": "Note on the cover page",
     "open": "Open PDF",
-    "open_label": "Open the PDF of fax {id}",
+    "open_label": "Open PDF (Fax {id})",
     "pages_label": "Pages of the fax list",
     "rate_audio": "{rate} as audio",
     "rate_t38": "{rate} over T.38",

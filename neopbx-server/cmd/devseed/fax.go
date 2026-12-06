@@ -22,11 +22,12 @@ import (
 var mediaDir string
 
 // faxPDF draws the pages of a seeded fax: a cover page with the text, and
-// a page that looks like a letter.
-func faxPDF(text string, letter bool) ([]byte, int, error) {
+// a page that looks like a letter. With tiff it also gives the pages as the
+// TIFF a fax waiting to be sent keeps, nil otherwise.
+func faxPDF(text string, letter, tiff bool) ([]byte, int, []byte, error) {
 	cover, err := document.Cover(text, document.FineYRes)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, nil, err
 	}
 	pages := []*document.Page{cover}
 	if letter {
@@ -48,16 +49,24 @@ func faxPDF(text string, letter bool) ([]byte, int, error) {
 	w := document.NewPDF(&b)
 	for _, p := range pages {
 		if err := w.AddPage(p); err != nil {
-			return nil, 0, err
+			return nil, 0, nil, err
 		}
 	}
 	if err := w.Close("Fax", time.Time{}); err != nil {
-		return nil, 0, err
+		return nil, 0, nil, err
 	}
-	return b.Bytes(), len(pages), nil
+	var tif []byte
+	if tiff {
+		if tif, err = document.WriteTIFF(pages); err != nil {
+			return nil, 0, nil, err
+		}
+	}
+	return b.Bytes(), len(pages), tif, nil
 }
 
-func writeFaxFile(pdf []byte) (string, error) {
+// writeFaxFile keeps a seeded fax's PDF, and its TIFF when it has one, in
+// the media folder as the server does.
+func writeFaxFile(pdf, tif []byte) (string, error) {
 	t := make([]byte, 16)
 	_, _ = rand.Read(t)
 	token := hex.EncodeToString(t)
@@ -67,6 +76,11 @@ func writeFaxFile(pdf []byte) (string, error) {
 	dir := filepath.Join(mediaDir, fax.Dir, token)
 	if err := os.MkdirAll(dir, 0o2750); err != nil {
 		return "", err
+	}
+	if tif != nil {
+		if err := os.WriteFile(filepath.Join(dir, "fax.tif"), tif, 0o640); err != nil {
+			return "", err
+		}
 	}
 	return token, os.WriteFile(filepath.Join(dir, "fax.pdf"), pdf, 0o640)
 }
@@ -167,11 +181,12 @@ func seedFax(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 		var token string
 		var size, pages int
 		if f.text != "" {
-			pdf, n, err := faxPDF(f.text, f.letter)
+			// A sent fax that did not go out yet keeps its pages to send.
+			pdf, n, tif, err := faxPDF(f.text, f.letter, f.direction == "out" && f.status != "sent")
 			if err != nil {
 				return "", err
 			}
-			if token, err = writeFaxFile(pdf); err != nil {
+			if token, err = writeFaxFile(pdf, tif); err != nil {
 				return "", err
 			}
 			size, pages = len(pdf), n

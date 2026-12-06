@@ -1305,7 +1305,7 @@
     "no_document": "Sem páginas",
     "note": "Nota na folha de rosto",
     "open": "Abrir PDF",
-    "open_label": "Abrir o PDF do fax {id}",
+    "open_label": "Abrir PDF (Fax {id})",
     "pages_label": "Páginas da lista de faxes",
     "rate_audio": "{rate} como áudio",
     "rate_t38": "{rate} por T.38",

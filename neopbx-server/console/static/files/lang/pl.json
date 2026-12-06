@@ -1305,7 +1305,7 @@
     "no_document": "Brak stron",
     "note": "Notatka na stronie tytułowej",
     "open": "Otwórz PDF",
-    "open_label": "Otwórz PDF faksu {id}",
+    "open_label": "Otwórz PDF (Faks {id})",
     "pages_label": "Strony listy faksów",
     "rate_audio": "{rate} jako dźwięk",
     "rate_t38": "{rate} przez T.38",

@@ -1305,7 +1305,7 @@
     "no_document": "ページなし",
     "note": "送付状のメモ",
     "open": "PDF を開く",
-    "open_label": "ファクス {id} の PDF を開く",
+    "open_label": "PDF を開く（ファクス {id}）",
     "pages_label": "ファクス一覧のページ",
     "rate_audio": "{rate}（音声）",
     "rate_t38": "{rate}（T.38）",

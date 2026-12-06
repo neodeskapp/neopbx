@@ -51,13 +51,13 @@ type Settings struct {
 func DefaultSettings() Settings {
 	return Settings{
 		ECM: true, MinRateBPS: 2400, MaxRateBPS: 14400, T38: true, AdapterT38: true, Resolution: "fine",
-		RetentionDays: 365, MaxUploadBytes: 20 << 20, MaxPages: 50, Attempts: 3, RetryMinutes: 5, DetectSeconds: 5,
+		RetentionDays: 365, MaxUploadBytes: 20_000_000, MaxPages: 50, Attempts: 3, RetryMinutes: 5, DetectSeconds: 5,
 	}
 }
 
 // The bounds of the settings.
 const (
-	maxUploadBytesLimit = 50 << 20
+	maxUploadBytesLimit = 50_000_000
 	maxPagesLimit       = 200
 	maxCoverTemplate    = 2000
 )
@@ -70,7 +70,7 @@ func (s Settings) Check() error {
 	case !rates[s.MinRateBPS], !rates[s.MaxRateBPS], s.MinRateBPS > s.MaxRateBPS,
 		s.Resolution != "fine" && s.Resolution != "normal",
 		s.RetentionDays < 0, s.RetentionDays > 3650,
-		s.MaxUploadBytes < 1<<20, s.MaxUploadBytes > maxUploadBytesLimit,
+		s.MaxUploadBytes < 1_000_000, s.MaxUploadBytes > maxUploadBytesLimit,
 		s.MaxPages < 1, s.MaxPages > maxPagesLimit,
 		s.Attempts < 1, s.Attempts > 10,
 		s.RetryMinutes < 1, s.RetryMinutes > 1440,

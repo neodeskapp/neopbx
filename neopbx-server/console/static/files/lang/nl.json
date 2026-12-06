@@ -1305,7 +1305,7 @@
     "no_document": "Geen pagina's",
     "note": "Notitie op het voorblad",
     "open": "Pdf openen",
-    "open_label": "De pdf van fax {id} openen",
+    "open_label": "Pdf openen (Fax {id})",
     "pages_label": "Pagina's van de faxlijst",
     "rate_audio": "{rate} als audio",
     "rate_t38": "{rate} via T.38",

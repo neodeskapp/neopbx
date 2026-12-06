@@ -9,7 +9,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { getFaxSettings, getLimits, saveFaxSettings, type FaxSettings } from '#lib/api/fax.ts';
-	import { formatBitRate, formatNumber } from '#lib/i18n/format.ts';
+	import { formatModemRate, formatNumber } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
 	import { withStepUp } from '#lib/people/step-up.svelte.ts';
@@ -76,7 +76,7 @@
 		});
 	}
 
-	const rateOptions = $derived(FAX_RATES.map((r) => ({ value: r, label: formatBitRate(r) })));
+	const rateOptions = $derived(FAX_RATES.map((r) => ({ value: r, label: formatModemRate(r) })));
 	const resolutionOptions = $derived([
 		{ value: 'fine' as const, label: t('settings.fax.resolution_fine') },
 		{ value: 'normal' as const, label: t('settings.fax.resolution_normal') }

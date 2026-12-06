@@ -1305,7 +1305,7 @@
     "no_document": "Ingen sider",
     "note": "Notat på forsiden",
     "open": "Åpne pdf",
-    "open_label": "Åpne pdf-en for faks {id}",
+    "open_label": "Åpne pdf (Faks {id})",
     "pages_label": "Sider i fakslisten",
     "rate_audio": "{rate} som lyd",
     "rate_t38": "{rate} via T.38",

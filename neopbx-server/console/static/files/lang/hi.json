@@ -1305,7 +1305,7 @@
     "no_document": "कोई पेज नहीं",
     "note": "कवर पेज पर नोट",
     "open": "PDF खोलें",
-    "open_label": "फ़ैक्स {id} का PDF खोलें",
+    "open_label": "PDF खोलें (फ़ैक्स {id})",
     "pages_label": "फ़ैक्स सूची के पेज",
     "rate_audio": "ऑडियो के रूप में {rate}",
     "rate_t38": "T.38 से {rate}",

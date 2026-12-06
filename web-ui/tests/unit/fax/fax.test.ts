@@ -152,7 +152,7 @@ describe('the fax settings', () => {
 		expect(v.max_upload_mb).toBe(20);
 		expect(v.resolution).toBe('fine');
 		expect(faxChange({ ...v, max_upload_mb: 5, attempts: 4 }, ['max_upload_mb', 'attempts'])).toEqual({
-			max_upload_bytes: 5 * 1024 * 1024,
+			max_upload_bytes: 5_000_000,
 			attempts: 4
 		});
 	});

@@ -1305,7 +1305,7 @@
     "no_document": "Aucune page",
     "note": "Note sur la page de garde",
     "open": "Ouvrir le PDF",
-    "open_label": "Ouvrir le PDF du fax {id}",
+    "open_label": "Ouvrir le PDF (Fax {id})",
     "pages_label": "Pages de la liste des fax",
     "rate_audio": "{rate} en audio",
     "rate_t38": "{rate} par T.38",

@@ -1305,7 +1305,7 @@
     "no_document": "Nessuna pagina",
     "note": "Nota sulla copertina",
     "open": "Apri PDF",
-    "open_label": "Apri il PDF del fax {id}",
+    "open_label": "Apri PDF (Fax {id})",
     "pages_label": "Pagine dell'elenco fax",
     "rate_audio": "{rate} come audio",
     "rate_t38": "{rate} via T.38",
