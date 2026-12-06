@@ -70,6 +70,7 @@ var steps = []step{
 	{"ring-groups", "two ring groups, a paging group and a DID that rings the support line", seedRingGroups},
 	{"office-hours", "office hours of the company and the support hotline, with Berlin's public holidays", seedOfficeHours},
 	{"ivr", "IVR menus 800, 801 and 802, the main number to the main menu, the sales line by office hours", seedIVR},
+	{"call-flows", "call flows 870 and 871 published, 872 a draft with an output that leads nowhere", seedCallFlows},
 	{"queues", "three call queues with agents, and a DID that leads to the support line", seedQueues},
 	{"call-log", "calls of every kind on the five days before the seed, with legs and segments", seedCallLog},
 	{"webcaller", "company phonebooks of Fernhill IT and Support, two personal books, and favourites on the owner's web caller", seedWebCaller},
@@ -95,6 +96,8 @@ type seeder struct {
 	calling    *calling.Store
 	extensions map[string]int64
 	trunks     map[string]int64
+	// serverSecret seals what parts keep sealed (call flow secrets).
+	serverSecret string
 }
 
 var actor = auditlog.Actor{Name: "devseed", Via: auditlog.ViaLocal}
@@ -132,7 +135,7 @@ func seed(ctx context.Context, db *store.DB, serverSecret, secrets string, out i
 	if err != nil {
 		return err
 	}
-	s := &seeder{secrets: secrets, sealer: sealer, now: time.Now(), password: password, hash: hash, departments: map[string]int64{}, calling: calls,
+	s := &seeder{serverSecret: serverSecret, secrets: secrets, sealer: sealer, now: time.Now(), password: password, hash: hash, departments: map[string]int64{}, calling: calls,
 		offsite: filepath.Join(filepath.Dir(filepath.Clean(secrets)), "offsite")}
 	for _, st := range steps {
 		var said string

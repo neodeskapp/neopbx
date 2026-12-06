@@ -13,6 +13,7 @@ import (
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 	"github.com/neodeskapp/neopbx/neopbx-server/callflows/expr"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 )
@@ -68,7 +69,7 @@ func (a *app) trace(c *engine.Call, event, port, detail string) {
 	if a.r.Trace == nil {
 		return
 	}
-	ev := TraceEvent{At: c.Now().UTC(), Event: event, Port: port, Detail: detail}
+	ev := TraceEvent{At: httpx.TimeOf(c.Now()), Event: event, Port: port, Detail: detail}
 	if a.node != nil {
 		ev.NodeID, ev.Type = a.node.ID, a.node.Type
 	}

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/callflows/expr"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 )
 
@@ -142,7 +143,7 @@ func (r *Runtime) Wait() { r.pending.Wait() }
 
 // TraceEvent is one step of a call in a flow.
 type TraceEvent struct {
-	At     time.Time `json:"at"`
+	At     httpx.Time `json:"at"`
 	NodeID string    `json:"node_id"`
 	Type   string    `json:"type"`
 	// Event is entered, port, said, heard, request, set, log, end.
