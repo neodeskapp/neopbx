@@ -43,6 +43,7 @@ network and the server shares that network namespace, so ARI on `127.0.0.1:8088`
 | `NEOPBX_EXTERNAL_ADDRESS` | | The public IP address or host name for phones outside the local networks. Saved: `nat.external_address`. |
 | `NEOPBX_LOCAL_NETWORKS` | | Networks in CIDR form, comma separated, that reach the server without NAT. Saved: `nat.local_networks`. |
 | `NEOPBX_ASTERISK_AMI_PORT` | `5038` | The port of Asterisk's manager interface on the address of `NEOPBX_ASTERISK_ARI_URL`. Asterisk reports failed SIP requests there and the server blocks their addresses ([security.md](security.md)); 0 turns it off. The port check refuses a listener on it. |
+| `NEOPBX_ASTERISK_LOG_FILES` | `off` | `on` makes Asterisk write `messages.log` and `security.log` into its log folder besides its output. Off, Asterisk logs to its output only, which the installs keep within a limit ([asterisk-config.md](asterisk-config.md#logs)). In the Docker install the files lie in the container and nothing rotates them; the native install rotates them every 15 minutes. |
 | `NEOPBX_METRICS_ASTERISK` | `on` | The `neopbx_asterisk_*` metrics. |
 
 A value saved in the console (a row of `server_config` under the key after "Saved") wins over the
