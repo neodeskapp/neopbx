@@ -177,7 +177,9 @@ case "$cmd" in
             # shellcheck disable=SC1091
             . "$dir/env"
             set +a
-            if [ "${STACK_SEED:-1}" != "0" ] && "$bin/devseed" steps | grep -q '^identity '; then
+            # grep reads the whole list: with -q it stops early, devseed gets
+            # SIGPIPE, and pipefail makes the test fail now and then.
+            if [ "${STACK_SEED:-1}" != "0" ] && "$bin/devseed" steps | grep '^identity ' >/dev/null; then
                 idp_port="$(free_port)"
                 ldap_port="$(free_port)"
                 neodesk_port="$(free_port)"
