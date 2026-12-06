@@ -83,3 +83,10 @@ CREATE TABLE hotdesk_users (
     locked_until TIMESTAMPTZ,
     updated_at TIMESTAMPTZ NOT NULL
 );
+
+-- The dial codes of parking and hot desking live in the feature code
+-- table with the others, so no two codes hide each other.
+INSERT INTO feature_codes (feature, code, enabled, updated_at) VALUES
+    ('park', '*00*', 1, '2026-12-06T00:00:00.000Z'),
+    ('park.retrieve', '*10*', 1, '2026-12-06T00:00:00.000Z'),
+    ('hotdesk', '*77*', 1, '2026-12-06T00:00:00.000Z');

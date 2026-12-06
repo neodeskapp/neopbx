@@ -28,7 +28,10 @@ number. It belongs to a department and has:
 | `return_destination` | null | Where a call goes when its time is up; null rings the parker |
 
 The parking settings (`/api/parking/settings`) hold the two dial codes and
-`max_parked_calls`, a limit on the calls parked on the whole server (0 for none).
+`max_parked_calls`, a limit on the calls parked on the whole server (0 for none). The codes are
+the rows `park` and `park.retrieve` of the feature code table ([forwarding.md](forwarding.md)), so
+`neopbx dial-codes` changes them too, and no code there may equal or start another; an empty code
+switches the row off and keeps its code.
 
 In multi-company mode a slot serves only its own department: only extensions of that department
 park on it and take calls from it. Outside multi-company mode every extension may use every slot.

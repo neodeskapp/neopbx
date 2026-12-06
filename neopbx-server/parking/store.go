@@ -21,6 +21,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 )
 
 // Slot is a shared parking slot as the API answers it.
@@ -66,11 +67,15 @@ type Settings struct {
 	MaxParkedCalls int    `json:"max_parked_calls"`
 }
 
-// The settings keys in server_config.
+// KeyMaxParked is the setting of the limit in server_config. The codes
+// are rows of the feature code table (package forwarding), features
+// FeaturePark and FeatureRetrieve.
+const KeyMaxParked = "parking.max_parked_calls"
+
+// The features of the parking codes in the feature code table.
 const (
-	KeyParkCode     = "parking.park_code"
-	KeyRetrieveCode = "parking.retrieve_code"
-	KeyMaxParked    = "parking.max_parked_calls"
+	FeaturePark     = "park"
+	FeatureRetrieve = "park.retrieve"
 )
 
 // Limits of a slot.
@@ -304,30 +309,29 @@ func (s *Store) Delete(ctx context.Context, tx *store.Tx, id int64) error {
 	return calling.Release(ctx, tx, calling.KindParkSlot, id)
 }
 
-// GetSettings reads the parking settings, with the defaults for what is
-// not saved.
+// GetSettings reads the parking settings: the codes from the feature code
+// table ("" for one that is off), the limit from server_config.
 func GetSettings(ctx context.Context, q store.Querier) (Settings, error) {
 	out := Settings{ParkCode: engine.DefaultParkCodes.Park, RetrieveCode: engine.DefaultParkCodes.Retrieve}
-	rows, err := q.Query(ctx, `SELECT key, value FROM server_config WHERE key IN (?, ?, ?)`, KeyParkCode, KeyRetrieveCode, KeyMaxParked)
-	if err != nil {
-		return out, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var k, v string
-		if err := rows.Scan(&k, &v); err != nil {
+	for feature, dst := range map[string]*string{FeaturePark: &out.ParkCode, FeatureRetrieve: &out.RetrieveCode} {
+		code, on, found, err := forwarding.FeatureCodeOf(ctx, q, feature)
+		if err != nil {
 			return out, err
 		}
-		switch k {
-		case KeyParkCode:
-			out.ParkCode = v
-		case KeyRetrieveCode:
-			out.RetrieveCode = v
-		case KeyMaxParked:
-			out.MaxParkedCalls, _ = strconv.Atoi(v)
+		if found {
+			*dst = code
+			if !on {
+				*dst = ""
+			}
 		}
 	}
-	return out, rows.Err()
+	var v string
+	err := q.QueryRow(ctx, `SELECT value FROM server_config WHERE key = ?`, KeyMaxParked).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		return out, nil
+	}
+	out.MaxParkedCalls, _ = strconv.Atoi(v)
+	return out, err
 }
 
 // CheckSettings refuses codes that are not dial codes or that one would
@@ -348,17 +352,18 @@ func CheckSettings(x Settings) error {
 	return nil
 }
 
-// SaveSettings saves the parking settings.
+// SaveSettings saves the parking settings. The codes follow the rules of
+// the feature code table too: no code there may equal or start another.
 func (s *Store) SaveSettings(ctx context.Context, tx *store.Tx, x Settings) error {
 	if err := CheckSettings(x); err != nil {
 		return err
 	}
-	for k, v := range map[string]string{KeyParkCode: x.ParkCode, KeyRetrieveCode: x.RetrieveCode, KeyMaxParked: strconv.Itoa(x.MaxParkedCalls)} {
-		if err := s.calls.SetConfig(ctx, tx, k, v); err != nil {
+	for feature, code := range map[string]string{FeaturePark: x.ParkCode, FeatureRetrieve: x.RetrieveCode} {
+		if err := forwarding.SetFeatureCodeOf(ctx, tx, feature, code, s.now()); err != nil {
 			return err
 		}
 	}
-	return nil
+	return s.calls.SetConfig(ctx, tx, KeyMaxParked, strconv.Itoa(x.MaxParkedCalls))
 }
 
 // load reads what the engine needs, once per write.

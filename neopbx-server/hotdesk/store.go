@@ -24,6 +24,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/pinhash"
 )
 
@@ -71,8 +72,9 @@ const (
 // when it gets it.
 const EventChanged events.Type = "hotdesk_changed"
 
-// KeyCode is the setting of the dial code in server_config.
-const KeyCode = "hotdesk.code"
+// Feature is hot desking's row in the feature code table (package
+// forwarding), which keeps its dial code.
+const Feature = "hotdesk"
 
 // DefaultCode is 3CX's code: followed by an extension's number it logs in,
 // alone it logs out (or asks for the extension when nobody is logged in).
@@ -425,20 +427,23 @@ func (s *Store) SaveUser(ctx context.Context, tx *store.Tx, extensionID int64, a
 
 // GetCode reads the dial code.
 func GetCode(ctx context.Context, q store.Querier) (string, error) {
-	var v string
-	err := q.QueryRow(ctx, `SELECT value FROM server_config WHERE key = ?`, KeyCode).Scan(&v)
-	if errors.Is(err, sql.ErrNoRows) {
-		return DefaultCode, nil
+	code, on, found, err := forwarding.FeatureCodeOf(ctx, q, Feature)
+	switch {
+	case err != nil || !found:
+		return DefaultCode, err
+	case !on:
+		return "", nil
 	}
-	return v, err
+	return code, nil
 }
 
-// SaveCode saves the dial code; "" turns hot desking by phone off.
+// SaveCode saves the dial code; "" turns hot desking by phone off. No
+// other code of the feature code table may equal or start it.
 func (s *Store) SaveCode(ctx context.Context, tx *store.Tx, code string) error {
 	if code != "" && !reCode.MatchString(code) {
 		return ErrCodeInvalid
 	}
-	return s.calls.SetConfig(ctx, tx, KeyCode, code)
+	return forwarding.SetFeatureCodeOf(ctx, tx, Feature, code, s.now())
 }
 
 // load reads what the engine needs, once per write, with the pending

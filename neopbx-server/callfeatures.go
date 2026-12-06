@@ -44,6 +44,13 @@ func newCallFeatures(cfg *config.Config, calls *calling.Store, secret string, bu
 	return f, nil
 }
 
+// codesChanged reads the dial codes again after a change in the feature
+// code table, which keeps the parking and hot desking codes.
+func (f *callFeatures) codesChanged() {
+	f.parking.Invalidate()
+	f.desks.Invalidate()
+}
+
 // speaker turns the engine's prompts into media from the library.
 func speaker(lib *prompts.Library, lang string) engine.Speaker {
 	if lib == nil {

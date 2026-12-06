@@ -283,6 +283,9 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		log.Printf("FATAL: parking, conferences and hot desking: %v", err)
 		return exitFailed
 	}
+	// Their dial codes are rows of the feature code table, which the
+	// forwarding store keeps.
+	statuses.OnChange(feats.codesChanged)
 	queueService := queuestore.NewService(db, bus, serverzone.Location(),
 		queues.PromptPlayer{Library: mediaFolder.Library(), Language: cfg.DefaultLanguage})
 	registry.Add("queues", queueService.Run)

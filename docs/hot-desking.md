@@ -37,7 +37,8 @@ in only at its own company's phones.
 
 ## Logging in and out
 
-The dial code is `*77*` by default (`/api/hotdesk/settings`):
+The dial code is `*77*` by default (`/api/hotdesk/settings`). It is the row `hotdesk` of the feature
+code table ([forwarding.md](forwarding.md)), under that table's rules:
 
 | Dialled | What happens |
 |---|---|

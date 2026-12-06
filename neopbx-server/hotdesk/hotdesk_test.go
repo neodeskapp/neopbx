@@ -16,6 +16,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 )
@@ -385,5 +386,36 @@ func TestTheLogoutTimeLogsThePhoneOutOnceADay(t *testing.T) {
 	}
 	if d, _ := GetDevice(f.ctx, f.db, f.desk); d.ExtensionID != nil {
 		t.Error("the phone is still logged in")
+	}
+}
+
+// The dial code is a row of the feature code table: a code that would hide
+// another there is refused, "" switches it off, and the engine's directory
+// follows the table.
+func TestTheDialCodeFollowsTheFeatureCodeTable(t *testing.T) {
+	f := newFixture(t, storetest.SQLite(t))
+	if code, err := GetCode(f.ctx, f.db); err != nil || code != DefaultCode {
+		t.Fatalf("default %q %v", code, err)
+	}
+	for code, want := range map[string]error{"77": ErrCodeInvalid, "*3": forwarding.ErrFeatureCodeInvalid, "*20*": forwarding.ErrFeatureCodeTaken} {
+		if err := f.try(func(tx *store.Tx) error { return f.s.SaveCode(f.ctx, tx, code) }); !errors.Is(err, want) {
+			t.Errorf("%s: %v, want %v", code, err, want)
+		}
+	}
+	f.tx(func(tx *store.Tx) error { return f.s.SaveCode(f.ctx, tx, "*66*") })
+	f.calls.Changed()
+	dir := f.s.Directory(engine.NewMemoryDirectory())
+	if d, err := dir.ResolveNumber(f.ctx, "*66*201"); err != nil || d.Kind != KindCode {
+		t.Errorf("*66*201 resolves to %+v %v", d, err)
+	}
+	if _, err := dir.ResolveNumber(f.ctx, "*77*201"); err == nil {
+		t.Error("the old code still logs in")
+	}
+	f.tx(func(tx *store.Tx) error { return f.s.SaveCode(f.ctx, tx, "") })
+	if code, _ := GetCode(f.ctx, f.db); code != "" {
+		t.Errorf("off: %q", code)
+	}
+	if code, on, _, _ := forwarding.FeatureCodeOf(f.ctx, f.db, Feature); code != "*66*" || on {
+		t.Errorf("the table keeps %q on=%v", code, on)
 	}
 }

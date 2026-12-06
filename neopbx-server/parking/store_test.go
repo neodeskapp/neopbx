@@ -11,6 +11,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 )
 
@@ -145,16 +146,41 @@ func TestTheSettingsKeepTheCodesApart(t *testing.T) {
 		{ParkCode: "*1", RetrieveCode: "*10*"},
 		{ParkCode: "00", RetrieveCode: "*10*"},
 		{ParkCode: "*00*", RetrieveCode: "*10*", MaxParkedCalls: -1},
+		// The feature code table's rules: *3 would hide the status codes
+		// *30 to *35, and *20* is call pickup's
+		{ParkCode: "*3", RetrieveCode: "*10*"},
+		{ParkCode: "*00*", RetrieveCode: "*20*"},
 	} {
 		if err := f.try(func(tx *store.Tx) error { return f.s.SaveSettings(f.ctx, tx, bad) }); err == nil {
 			t.Errorf("%+v was saved", bad)
 		}
 	}
 	f.tx(func(tx *store.Tx) error {
-		return f.s.SaveSettings(f.ctx, tx, Settings{ParkCode: "*7", RetrieveCode: "*8", MaxParkedCalls: 5})
+		return f.s.SaveSettings(f.ctx, tx, Settings{ParkCode: "*5", RetrieveCode: "", MaxParkedCalls: 5})
 	})
-	if got, _ := GetSettings(f.ctx, f.db); got.ParkCode != "*7" || got.MaxParkedCalls != 5 {
+	if got, _ := GetSettings(f.ctx, f.db); got.ParkCode != "*5" || got.RetrieveCode != "" || got.MaxParkedCalls != 5 {
 		t.Errorf("saved %+v", got)
+	}
+	// The codes are rows of the feature code table: a retrieve code that is
+	// off keeps its code there, and a change there shows here.
+	rows, _ := forwarding.ListFeatureCodes(f.ctx, f.db)
+	for _, r := range rows {
+		switch r.Feature {
+		case FeaturePark:
+			if r.Code != "*5" || !r.Enabled {
+				t.Errorf("park row %+v", r)
+			}
+		case FeatureRetrieve:
+			if r.Code != "*10*" || r.Enabled {
+				t.Errorf("retrieve row %+v", r)
+			}
+			r.Enabled = true
+			r.Code = "*6"
+			f.tx(func(tx *store.Tx) error { return forwarding.New(f.db, nil).UpdateFeatureCode(f.ctx, tx, r) })
+		}
+	}
+	if got, _ := GetSettings(f.ctx, f.db); got.RetrieveCode != "*6" {
+		t.Errorf("after a change in the table %+v", got)
 	}
 }
 
