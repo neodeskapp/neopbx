@@ -118,7 +118,9 @@ describe('PhoneSheet', () => {
 			target: { value: 'MAC: 80-5E-C0-A1-B2-09' }
 		});
 		expect(await screen.findByText('Read as 80:5e:c0:a1:b2:09.')).toBeInTheDocument();
-		await fireEvent.change(await screen.findByRole('combobox', { name: /Extension/ }), {
+		// The extensions load after the sheet opens: wait for the option
+		await screen.findByRole('option', { name: '203 Lena Meyer' });
+		await fireEvent.change(screen.getByRole('combobox', { name: /Extension/ }), {
 			target: { value: '7' }
 		});
 		await waitFor(() => expect(screen.getByRole('combobox', { name: /^Device/ })).toHaveValue('40'));
@@ -147,7 +149,9 @@ describe('PhoneSheet', () => {
 		await fireEvent.input(screen.getByRole('textbox', { name: /MAC address/ }), {
 			target: { value: '805ec0a1b209' }
 		});
-		await fireEvent.change(await screen.findByRole('combobox', { name: /Extension/ }), {
+		// The extensions load after the sheet opens: wait for the option
+		await screen.findByRole('option', { name: '203 Lena Meyer' });
+		await fireEvent.change(screen.getByRole('combobox', { name: /Extension/ }), {
 			target: { value: '7' }
 		});
 		await waitFor(() =>
