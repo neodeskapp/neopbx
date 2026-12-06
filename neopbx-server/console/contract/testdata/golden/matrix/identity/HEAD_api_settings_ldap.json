@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_ldap.json
  "id": "HEAD /api/settings/ldap",
  "request": {
   "method": "HEAD",
   "path": "/api/settings/ldap"
+========
+ "id": "HEAD /api/prompts/packs",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/prompts/packs"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/prompts/HEAD_api_prompts_packs.json
  },
  "answers": [
   {
@@ -36,9 +43,13 @@
   {
    "roles": [
     "user",
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_ldap.json
     "receptionist",
     "group_admin",
     "manager"
+========
+    "receptionist"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/prompts/HEAD_api_prompts_packs.json
    ],
    "status": 403,
    "headers": {
@@ -66,6 +77,11 @@
   },
   {
    "roles": [
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_ldap.json
+========
+    "group_admin",
+    "manager",
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/prompts/HEAD_api_prompts_packs.json
     "system_admin",
     "owner"
    ],

@@ -1,0 +1,55 @@
+{
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/parking/delete-left.json
+ "id": "parking/delete-left",
+ "request": {
+  "method": "DELETE",
+  "path": "/api/park-slots/{made}",
+  "notes": [
+   "sent as owner in every role's turn"
+  ]
+========
+ "id": "HEAD /api/i18n/strings/{code}",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/i18n/strings/999999999"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/i18n/HEAD_api_i18n_strings__code.json
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out",
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+   "status": 404,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "park_slot_not_found",
+     "error": "This parking slot does not exist.",
+     "success": false
+    }
+   }
+  }
+ ]
+}

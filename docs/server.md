@@ -29,9 +29,12 @@ migration, a setting or an environment variable.
 | `certs` | The server's certificate: the store in the data folder, the sources (ACME, uploaded, files, self-signed), renewal, the HTTPS listener's TLS settings, the copy for Asterisk ([certificates.md](certificates.md)) |
 | `pbx` | The link to Asterisk: writes its configuration, keeps the ARI connection, runs the call engine, restarts Asterisk on request ([pbx-link.md](pbx-link.md)) |
 | `asterisk`, `asterisk/ari`, `asterisk/astconf`, `asterisk/fake`, `engine` | The port to Asterisk, the configuration writer and the call engine ([engine.md](engine.md), [asterisk-config.md](asterisk-config.md)) |
+| `asterisk/simulated` | An Asterisk in memory for the test stack and demos (`NEOPBX_ASTERISK_SIMULATED`, [live-events.md](live-events.md)) |
 | `prompts`, `prompts/say`, `prompts/pack`, `console/media`, `audio`, `cmd/soundpack` | The prompt catalogue, the rules for speaking numbers and dates, sound packs, the media folder Asterisk plays from, audio formats and loudness, the sound pack build ([prompts.md](prompts.md)) |
 | `provisioning` | Desk phones: the profile, the vendors' data, drivers and templates, the rules for phones' requests, resync, redirect services, SIP PnP ([provisioning.md](provisioning.md)) |
 | `events` | The in-process event bus |
+| `live`, `console/livepush` | The live state of calls, registrations, trunks and presence, and the console's events socket that sends it ([live-events.md](live-events.md)) |
+| `console/routes/overview` | The start page's state of the phone system ([calls.md](calls.md)) |
 | `metrics` | Prometheus metrics, nil-safe recorders |
 | `logging`, `reload`, `timesync`, `serverzone`, `humanize`, `money`, `exportfile`, `gate` | Generic helpers |
 | `internal/envvar`, `internal/envfile`, `internal/cron`, `internal/sqliteuri`, `internal/clientaddr`, `internal/testports`, `internal/productversion` | Small helpers only this module uses |

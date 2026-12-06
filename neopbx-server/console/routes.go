@@ -19,6 +19,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/mailsettings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/me"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/officehours"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/overview"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/prompts"
@@ -63,6 +64,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service)
 	presence.Register(d, a)
 	ringgroups.Register(d, a)
 	queues.Register(d, a)
+	overview.Register(d)
 	roles.Register(d, a)
 	tokens.Register(d, a)
 	me.Register(d, a)

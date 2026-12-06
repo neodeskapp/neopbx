@@ -11,9 +11,10 @@ import { UI } from './roles.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES !== '1', 'runs against the fixture server only');
 
-test('the start page: the shell from the bootstrap, one sentence, no axe violations', async ({ page }) => {
+test('the start page: the shell from the bootstrap, the overview, no axe violations', async ({ page }) => {
 	await page.goto(`${UI}/`);
 	await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 2, name: 'Devices' })).toBeVisible();
 	await expect(page.getByRole('navigation', { name: 'Main', exact: true })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Extensions' })).toHaveAttribute('href', '/extensions');
 	await expect(page.getByRole('link', { name: 'NeoPBX' }).first()).toBeVisible();

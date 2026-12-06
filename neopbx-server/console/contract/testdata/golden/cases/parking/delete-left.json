@@ -1,4 +1,5 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/parking/delete-left.json
  "id": "parking/delete-left",
  "request": {
   "method": "DELETE",
@@ -6,6 +7,12 @@
   "notes": [
    "sent as owner in every role's turn"
   ]
+========
+ "id": "HEAD /api/i18n/strings/{code}",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/i18n/strings/999999999"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/i18n/HEAD_api_i18n_strings__code.json
  },
  "answers": [
   {

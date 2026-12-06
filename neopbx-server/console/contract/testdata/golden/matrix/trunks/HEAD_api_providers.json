@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/trunks/HEAD_api_providers.json
  "id": "HEAD /api/providers",
  "request": {
   "method": "HEAD",
   "path": "/api/providers"
+========
+ "id": "HEAD /api/permissions",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/permissions"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/roles/HEAD_api_permissions.json
  },
  "answers": [
   {

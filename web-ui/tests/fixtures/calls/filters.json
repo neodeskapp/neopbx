@@ -1,0 +1,86 @@
+{
+	"success": true,
+	"data": {
+		"departments": [
+			{
+				"id": "4",
+				"name": "Accounting",
+				"number": ""
+			},
+			{
+				"id": "1",
+				"name": "Fernhill IT",
+				"number": ""
+			},
+			{
+				"id": "3",
+				"name": "Sales",
+				"number": ""
+			},
+			{
+				"id": "2",
+				"name": "Support",
+				"number": ""
+			}
+		],
+		"extensions": [
+			{
+				"id": "1",
+				"name": "Clara Fernhill",
+				"number": "200"
+			},
+			{
+				"id": "2",
+				"name": "Jonas Weber",
+				"number": "201"
+			},
+			{
+				"id": "3",
+				"name": "Lea Brandt",
+				"number": "202"
+			},
+			{
+				"id": "4",
+				"name": "Lukas Meyer",
+				"number": "203"
+			},
+			{
+				"id": "5",
+				"name": "Mira Novak",
+				"number": "300"
+			},
+			{
+				"id": "6",
+				"name": "Ben Schulz",
+				"number": "301"
+			},
+			{
+				"id": "7",
+				"name": "Ada Kim",
+				"number": "302"
+			},
+			{
+				"id": "8",
+				"name": "Tobias Lang",
+				"number": "400"
+			},
+			{
+				"id": "9",
+				"name": "Nora Wagner",
+				"number": "500"
+			}
+		],
+		"trunks": [
+			{
+				"id": "1",
+				"name": "Plusnet main line",
+				"number": ""
+			},
+			{
+				"id": "2",
+				"name": "Telekom sales line",
+				"number": ""
+			}
+		]
+	}
+}

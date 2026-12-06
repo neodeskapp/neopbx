@@ -12,6 +12,16 @@ import { describe, expect, test } from 'vitest';
 import { AccountSettings } from '../../src/lib/api/accountSettings.ts';
 import { AuditEntry, AuditPage } from '../../src/lib/api/audit.ts';
 import {
+	Call,
+	CallFilters,
+	CallLeg,
+	CallPage,
+	CallSegment,
+	LiveCall,
+	LiveCallPage,
+	Overview
+} from '../../src/lib/api/calls.ts';
+import {
 	ConferenceLive,
 	ConferenceRoom,
 	ConferenceRoomPage,
@@ -274,7 +284,14 @@ const PAIRS: [string, unknown, string][] = [
 	['MyQueue', MyQueue, 'MyQueue'],
 	['MyQueuePage', MyQueuePage, 'MyQueuePage'],
 	['MyAgent', MyAgent, 'MyAgent'],
-	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials'],
+	['Call', Call, 'Call'],
+	['CallLeg', CallLeg, 'CallLeg'],
+	['CallSegment', CallSegment, 'CallSegment'],
+	['CallPage', CallPage, 'CallPage'],
+	['CallFilters', CallFilters, 'CallFilters'],
+	['LiveCall', LiveCall, 'LiveCall'],
+	['LiveCallPage', LiveCallPage, 'LiveCallPage'],
+	['Overview', Overview, 'Overview'],
 	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials'],
 	['ParkedParty', ParkedParty, 'ParkedParty'],
 	['ParkedCall', ParkedCall, 'ParkedCall'],
