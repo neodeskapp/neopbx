@@ -16,7 +16,7 @@
 		type PasswordPolicy,
 		type WeakPassword
 	} from '#lib/api/security.ts';
-	import { formatList } from '#lib/i18n/format.ts';
+	import { formatWords } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
@@ -153,7 +153,7 @@
 	<a href={link(`/users/${encodeURIComponent(w.account_id)}`)}>{w.name || w.username}</a>
 	{#if w.name}<span class="cell-sub">{w.username}</span>{/if}
 {/snippet}
-{#snippet reasonsCell(w: WeakPassword)}{formatList(w.reasons.map((r) => t(REASON_KEY[r] ?? r)))}{/snippet}
+{#snippet reasonsCell(w: WeakPassword)}{formatWords(w.reasons.map((r) => t(REASON_KEY[r] ?? r)))}{/snippet}
 {#snippet flaggedCell(w: WeakPassword)}<Time value={w.flagged_at} kind="dateTime" />{/snippet}
 
 {#if error}
