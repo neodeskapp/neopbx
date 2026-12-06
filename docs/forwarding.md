@@ -143,6 +143,8 @@ number and a number with the anonymous prefix are never dial codes.
 | `*00*` | `park`: parks a call, followed by a slot's number or alone ([parking.md](parking.md)) |
 | `*10*` | `park.retrieve`: takes a parked call ([parking.md](parking.md)) |
 | `*77*` | `hotdesk`: logs in at a shared phone or out ([hot-desking.md](hot-desking.md)) |
+| `*97` | `voicemail.menu`: the dial-in menu of voicemail ([voicemail.md](voicemail.md)) |
+| `*4` | `voicemail.leave`: followed by an extension's or a shared box's number, leaves a message there without ringing |
 
 Parking and hot desking resolve their codes in the engine's directory instead of a handler, because a phone also transfers calls to them; their own settings change the same rows.
 

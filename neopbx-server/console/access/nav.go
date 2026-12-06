@@ -114,12 +114,16 @@ var navigation = []navSection{
 		{page: "call-log", href: "/calls", icon: "history", core: true, bottom: true},
 		{page: "my-queues", href: "/my-queues", icon: "support_agent"},
 		{page: "voicemail", href: "/voicemail", icon: "voicemail", core: true, bottom: true},
+		{page: "voicemail-boxes", href: "/voicemail/boxes", icon: "voicemail", group: "records", permission: "voicemail.view", panel: "voicemail"},
 		{page: "live-calls", href: "/calls/live", icon: "phone_in_talk", core: true, permission: "call.view", panel: "live_calls"},
 		{page: "parking", href: "/parking", icon: "local_parking", permission: "parking.view", panel: "parking"},
 		{page: "conference-rooms", href: "/conference-rooms", icon: "groups", permission: "conference.view", panel: "conferences"},
 		{page: "chat", href: "/chat", icon: "chat", core: true},
 		{page: "meetings", href: "/meetings", icon: "videocam"},
-		{page: "recordings", href: "/recordings", icon: "mic", group: "records", permission: "recording.view", panel: "recordings"},
+		// Everyone has the page: the recordings of their own calls need no
+		// permission; recording.view adds the departments it reaches.
+		{page: "recordings", href: "/recordings", icon: "mic", group: "records"},
+		{page: "recording-rules", href: "/recording-rules", icon: "fact_check", group: "records", permission: "recording.edit", panel: "recordings"},
 		{page: "fax", href: "/fax", icon: "fax", group: "records"},
 		{page: "reports", href: "/reports", icon: "bar_chart", group: "records", permission: "report.view", panel: "reports"},
 		{page: "wallboard", href: "/wallboard", icon: "monitoring", group: "records", permission: "queue.view", panel: "queues"},
@@ -132,6 +136,7 @@ var navigation = []navSection{
 	{"system", "settings", []navPage{
 		{page: "settings", href: "/settings", icon: "settings", core: true, permission: "server.config", panel: "settings"},
 		{page: "phone-system", href: "/phone-system", icon: "dns", core: true, permission: "server.config", panel: "settings"},
+		{page: "security", href: "/security", icon: "shield", core: true, permission: "server.config", panel: "settings"},
 		{page: "integrations", href: "/integrations", icon: "hub", permission: "integration.view", panel: "integrations"},
 		{page: "tokens", href: "/tokens", icon: "key", permission: "token.create", panel: "tokens"},
 		{page: "audit", href: "/audit", icon: "policy", group: "logs", permission: "audit.view", panel: "audit"},

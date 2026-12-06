@@ -8,16 +8,20 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 )
 
 // folder is a target folder on the server, such as a mounted network
 // drive.
-type folder struct{ dir string }
+type folder struct {
+	dir   string
+	names *regexp.Regexp
+}
 
 func (f *folder) Put(ctx context.Context, name, path string) error {
-	if !IsBackupName(name) {
-		return fmt.Errorf("target: %q is not a backup's name", name)
+	if !validName(f.names, name) {
+		return fmt.Errorf("target: %q is not a name this target takes", name)
 	}
 	if err := os.MkdirAll(f.dir, 0o700); err != nil {
 		return err
@@ -59,7 +63,7 @@ func (f *folder) List(ctx context.Context) ([]Object, error) {
 	}
 	out := []Object{}
 	for _, e := range entries {
-		if !e.Type().IsRegular() || !IsBackupName(e.Name()) {
+		if !e.Type().IsRegular() || !validName(f.names, e.Name()) {
 			continue
 		}
 		info, err := e.Info()
@@ -73,8 +77,8 @@ func (f *folder) List(ctx context.Context) ([]Object, error) {
 }
 
 func (f *folder) Get(ctx context.Context, name string, w io.Writer) error {
-	if !IsBackupName(name) {
-		return fmt.Errorf("target: %q is not a backup's name", name)
+	if !validName(f.names, name) {
+		return fmt.Errorf("target: %q is not a name this target takes", name)
 	}
 	in, err := os.Open(filepath.Join(f.dir, name))
 	if err != nil {
@@ -86,8 +90,8 @@ func (f *folder) Get(ctx context.Context, name string, w io.Writer) error {
 }
 
 func (f *folder) Delete(ctx context.Context, name string) error {
-	if !IsBackupName(name) {
-		return fmt.Errorf("target: %q is not a backup's name", name)
+	if !validName(f.names, name) {
+		return fmt.Errorf("target: %q is not a name this target takes", name)
 	}
 	return os.Remove(filepath.Join(f.dir, name))
 }

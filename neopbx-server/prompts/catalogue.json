@@ -681,7 +681,6 @@
    "about": "After a message played.",
    "vars": {
     "key_repeat": "key",
-    "key_call": "key",
     "key_delete": "key",
     "key_save": "key",
     "key_next": "key"
@@ -722,8 +721,7 @@
    "group": "voicemail",
    "about": "Dial-in: the settings.",
    "vars": {
-    "key_pin": "key",
-    "key_status": "key"
+    "key_pin": "key"
    }
   },
   {
@@ -755,6 +753,48 @@
    "id": "voicemail.back_to_menu",
    "group": "voicemail",
    "about": "How to get back.",
+   "vars": {
+    "key": "key"
+   }
+  },
+  {
+   "id": "voicemail.forward_option",
+   "group": "voicemail",
+   "about": "After a message: forwarding it.",
+   "vars": {
+    "key": "key"
+   }
+  },
+  {
+   "id": "voicemail.callback_option",
+   "group": "voicemail",
+   "about": "After a message: calling its caller back.",
+   "vars": {
+    "key": "key"
+   }
+  },
+  {
+   "id": "voicemail.forward_enter_box",
+   "group": "voicemail",
+   "about": "Dial-in: where to forward a message."
+  },
+  {
+   "id": "voicemail.message_forwarded",
+   "group": "voicemail",
+   "about": "A message was forwarded."
+  },
+  {
+   "id": "voicemail.temporary_option",
+   "group": "voicemail",
+   "about": "Dial-in: recording a greeting for a while.",
+   "vars": {
+    "key": "key"
+   }
+  },
+  {
+   "id": "voicemail.temporary_off_option",
+   "group": "voicemail",
+   "about": "Dial-in: switching the temporary greeting off.",
    "vars": {
     "key": "key"
    }
@@ -1029,6 +1069,11 @@
    "id": "recording.paused",
    "group": "recording",
    "about": "To both sides when it pauses."
+  },
+  {
+   "id": "recording.resumed",
+   "group": "recording",
+   "about": "To both sides when a paused recording goes on."
   },
   {
    "id": "tone.beep",

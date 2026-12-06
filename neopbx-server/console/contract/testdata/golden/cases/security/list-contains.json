@@ -1,0 +1,70 @@
+{
+ "id": "security/list-contains",
+ "request": {
+  "method": "GET",
+  "path": "/api/security/addresses?contains=203.0.113.15",
+  "notes": [
+   "header Authorization: Bearer {secret:security_token}",
+   "no cookies"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "action": "allow",
+        "address": "203.0.113.10-203.0.113.20",
+        "created_at": "<time>",
+        "created_by_id": "<id>",
+        "created_by_name": "e2e_system_admin",
+        "expires_at": null,
+        "id": "{allow_id}",
+        "reason": "Branch office",
+        "source": "manual"
+       },
+       {
+        "action": "block",
+        "address": "203.0.113.0/24",
+        "created_at": "<time>",
+        "created_by_id": null,
+        "created_by_name": "devseed",
+        "expires_at": null,
+        "id": "<id>",
+        "reason": "Scanner network seen on the test instance",
+        "source": "manual"
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 2
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

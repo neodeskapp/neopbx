@@ -146,16 +146,6 @@
          "write": "route.edit"
         },
         {
-         "key": "parking",
-         "read": "parking.view",
-         "write": "parking.edit"
-        },
-        {
-         "key": "conferences",
-         "read": "conference.view",
-         "write": "conference.edit"
-        },
-        {
          "key": "live_calls",
          "read": "call.view",
          "write": "call.control"
@@ -259,10 +249,6 @@
          "section": "phones"
         },
         {
-         "prefix": "/hot-desking",
-         "section": "phones"
-        },
-        {
          "prefix": "/prompts",
          "section": "prompts"
         },
@@ -279,19 +265,15 @@
          "section": "call_rules"
         },
         {
+         "prefix": "/voicemail/boxes",
+         "section": "voicemail"
+        },
+        {
          "prefix": "/calls/live",
          "section": "live_calls"
         },
         {
-         "prefix": "/parking",
-         "section": "parking"
-        },
-        {
-         "prefix": "/conference-rooms",
-         "section": "conferences"
-        },
-        {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -323,6 +305,10 @@
          "section": "settings"
         },
         {
+         "prefix": "/security",
+         "section": "settings"
+        },
+        {
          "prefix": "/integrations",
          "section": "integrations"
         },
@@ -349,7 +335,6 @@
         "call_flows": "none",
         "call_rules": "none",
         "chat": "read",
-        "conferences": "none",
         "departments": "none",
         "extensions": "none",
         "fax": "none",
@@ -359,7 +344,6 @@
         "meetings": "read",
         "numbers": "none",
         "office_hours": "none",
-        "parking": "none",
         "phonebook": "read",
         "phones": "none",
         "prompts": "none",
@@ -731,6 +715,17 @@
           "core": false,
           "external": false,
           "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -951,16 +946,6 @@
          "write": "route.edit"
         },
         {
-         "key": "parking",
-         "read": "parking.view",
-         "write": "parking.edit"
-        },
-        {
-         "key": "conferences",
-         "read": "conference.view",
-         "write": "conference.edit"
-        },
-        {
          "key": "live_calls",
          "read": "call.view",
          "write": "call.control"
@@ -1064,10 +1049,6 @@
          "section": "phones"
         },
         {
-         "prefix": "/hot-desking",
-         "section": "phones"
-        },
-        {
          "prefix": "/prompts",
          "section": "prompts"
         },
@@ -1084,19 +1065,15 @@
          "section": "call_rules"
         },
         {
+         "prefix": "/voicemail/boxes",
+         "section": "voicemail"
+        },
+        {
          "prefix": "/calls/live",
          "section": "live_calls"
         },
         {
-         "prefix": "/parking",
-         "section": "parking"
-        },
-        {
-         "prefix": "/conference-rooms",
-         "section": "conferences"
-        },
-        {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -1128,6 +1105,10 @@
          "section": "settings"
         },
         {
+         "prefix": "/security",
+         "section": "settings"
+        },
+        {
          "prefix": "/integrations",
          "section": "integrations"
         },
@@ -1154,7 +1135,6 @@
         "call_flows": "none",
         "call_rules": "none",
         "chat": "read",
-        "conferences": "read",
         "departments": "read",
         "extensions": "none",
         "fax": "write",
@@ -1164,7 +1144,6 @@
         "meetings": "read",
         "numbers": "none",
         "office_hours": "read",
-        "parking": "read",
         "phonebook": "write",
         "phones": "none",
         "prompts": "none",
@@ -1544,28 +1523,6 @@
          },
          {
           "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/parking",
-          "icon": "local_parking",
-          "keywords": "",
-          "page": "parking",
-          "text": "Parking"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/conference-rooms",
-          "icon": "groups",
-          "keywords": "",
-          "page": "conference-rooms",
-          "text": "Conference rooms"
-         },
-         {
-          "bottom": false,
           "core": true,
           "external": false,
           "group": "",
@@ -1585,6 +1542,17 @@
           "keywords": "",
           "page": "meetings",
           "text": "Meetings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
          },
          {
           "bottom": false,
@@ -1716,15 +1684,12 @@
        "call.control",
        "call.view",
        "chat.view",
-       "conference.moderate",
-       "conference.view",
        "department.view",
        "fax.send",
        "fax.view",
        "meeting.view",
        "officehours.override",
        "officehours.view",
-       "parking.view",
        "phonebook.edit",
        "phonebook.view",
        "presence.view",
@@ -1865,16 +1830,6 @@
          "write": "route.edit"
         },
         {
-         "key": "parking",
-         "read": "parking.view",
-         "write": "parking.edit"
-        },
-        {
-         "key": "conferences",
-         "read": "conference.view",
-         "write": "conference.edit"
-        },
-        {
          "key": "live_calls",
          "read": "call.view",
          "write": "call.control"
@@ -1978,10 +1933,6 @@
          "section": "phones"
         },
         {
-         "prefix": "/hot-desking",
-         "section": "phones"
-        },
-        {
          "prefix": "/prompts",
          "section": "prompts"
         },
@@ -1998,19 +1949,15 @@
          "section": "call_rules"
         },
         {
+         "prefix": "/voicemail/boxes",
+         "section": "voicemail"
+        },
+        {
          "prefix": "/calls/live",
          "section": "live_calls"
         },
         {
-         "prefix": "/parking",
-         "section": "parking"
-        },
-        {
-         "prefix": "/conference-rooms",
-         "section": "conferences"
-        },
-        {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -2042,6 +1989,10 @@
          "section": "settings"
         },
         {
+         "prefix": "/security",
+         "section": "settings"
+        },
+        {
          "prefix": "/integrations",
          "section": "integrations"
         },
@@ -2068,7 +2019,6 @@
         "call_flows": "write",
         "call_rules": "write",
         "chat": "write",
-        "conferences": "write",
         "departments": "write",
         "extensions": "write",
         "fax": "read",
@@ -2078,7 +2028,6 @@
         "meetings": "read",
         "numbers": "write",
         "office_hours": "write",
-        "parking": "write",
         "phonebook": "write",
         "phones": "write",
         "prompts": "write",
@@ -2476,17 +2425,6 @@
           "core": false,
           "external": false,
           "group": "Devices",
-          "href": "/hot-desking",
-          "icon": "desk",
-          "keywords": "",
-          "page": "hot-desking",
-          "text": "Hot desking"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Devices",
           "href": "/prompts",
           "icon": "record_voice_over",
           "keywords": "",
@@ -2586,28 +2524,6 @@
          },
          {
           "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/parking",
-          "icon": "local_parking",
-          "keywords": "",
-          "page": "parking",
-          "text": "Parking"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/conference-rooms",
-          "icon": "groups",
-          "keywords": "",
-          "page": "conference-rooms",
-          "text": "Conference rooms"
-         },
-         {
-          "bottom": false,
           "core": true,
           "external": false,
           "group": "",
@@ -2627,6 +2543,17 @@
           "keywords": "",
           "page": "meetings",
           "text": "Meetings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
          },
          {
           "bottom": false,
@@ -2798,9 +2725,6 @@
        "callflow.view",
        "chat.edit",
        "chat.view",
-       "conference.edit",
-       "conference.moderate",
-       "conference.view",
        "department.edit",
        "department.members",
        "department.view",
@@ -2817,8 +2741,6 @@
        "number.view",
        "officehours.edit",
        "officehours.view",
-       "parking.edit",
-       "parking.view",
        "phonebook.edit",
        "phonebook.view",
        "presence.view",
@@ -2969,16 +2891,6 @@
          "write": "route.edit"
         },
         {
-         "key": "parking",
-         "read": "parking.view",
-         "write": "parking.edit"
-        },
-        {
-         "key": "conferences",
-         "read": "conference.view",
-         "write": "conference.edit"
-        },
-        {
          "key": "live_calls",
          "read": "call.view",
          "write": "call.control"
@@ -3082,10 +2994,6 @@
          "section": "phones"
         },
         {
-         "prefix": "/hot-desking",
-         "section": "phones"
-        },
-        {
          "prefix": "/prompts",
          "section": "prompts"
         },
@@ -3102,19 +3010,15 @@
          "section": "call_rules"
         },
         {
+         "prefix": "/voicemail/boxes",
+         "section": "voicemail"
+        },
+        {
          "prefix": "/calls/live",
          "section": "live_calls"
         },
         {
-         "prefix": "/parking",
-         "section": "parking"
-        },
-        {
-         "prefix": "/conference-rooms",
-         "section": "conferences"
-        },
-        {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -3146,6 +3050,10 @@
          "section": "settings"
         },
         {
+         "prefix": "/security",
+         "section": "settings"
+        },
+        {
          "prefix": "/integrations",
          "section": "integrations"
         },
@@ -3172,7 +3080,6 @@
         "call_flows": "write",
         "call_rules": "read",
         "chat": "write",
-        "conferences": "write",
         "departments": "read",
         "extensions": "write",
         "fax": "write",
@@ -3182,7 +3089,6 @@
         "meetings": "write",
         "numbers": "read",
         "office_hours": "write",
-        "parking": "write",
         "phonebook": "write",
         "phones": "write",
         "prompts": "write",
@@ -3580,17 +3486,6 @@
           "core": false,
           "external": false,
           "group": "Devices",
-          "href": "/hot-desking",
-          "icon": "desk",
-          "keywords": "",
-          "page": "hot-desking",
-          "text": "Hot desking"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Devices",
           "href": "/prompts",
           "icon": "record_voice_over",
           "keywords": "",
@@ -3679,6 +3574,17 @@
          },
          {
           "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/voicemail/boxes",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail-boxes",
+          "text": "Mailboxes"
+         },
+         {
+          "bottom": false,
           "core": true,
           "external": false,
           "group": "",
@@ -3687,28 +3593,6 @@
           "keywords": "",
           "page": "live-calls",
           "text": "Live calls"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/parking",
-          "icon": "local_parking",
-          "keywords": "",
-          "page": "parking",
-          "text": "Parking"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/conference-rooms",
-          "icon": "groups",
-          "keywords": "",
-          "page": "conference-rooms",
-          "text": "Conference rooms"
          },
          {
           "bottom": false,
@@ -3742,6 +3626,17 @@
           "keywords": "",
           "page": "recordings",
           "text": "Recordings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/recording-rules",
+          "icon": "fact_check",
+          "keywords": "",
+          "page": "recording-rules",
+          "text": "Recording rules"
          },
          {
           "bottom": false,
@@ -3926,9 +3821,6 @@
        "callflow.view",
        "chat.edit",
        "chat.view",
-       "conference.edit",
-       "conference.moderate",
-       "conference.view",
        "department.members",
        "department.view",
        "device.edit",
@@ -3946,8 +3838,6 @@
        "officehours.edit",
        "officehours.override",
        "officehours.view",
-       "parking.edit",
-       "parking.view",
        "phonebook.edit",
        "phonebook.view",
        "presence.view",
@@ -3957,6 +3847,7 @@
        "queue.edit",
        "queue.view",
        "recording.delete",
+       "recording.edit",
        "recording.view",
        "report.schedule",
        "report.view",
@@ -4105,16 +3996,6 @@
          "write": "route.edit"
         },
         {
-         "key": "parking",
-         "read": "parking.view",
-         "write": "parking.edit"
-        },
-        {
-         "key": "conferences",
-         "read": "conference.view",
-         "write": "conference.edit"
-        },
-        {
          "key": "live_calls",
          "read": "call.view",
          "write": "call.control"
@@ -4218,10 +4099,6 @@
          "section": "phones"
         },
         {
-         "prefix": "/hot-desking",
-         "section": "phones"
-        },
-        {
          "prefix": "/prompts",
          "section": "prompts"
         },
@@ -4238,19 +4115,15 @@
          "section": "call_rules"
         },
         {
+         "prefix": "/voicemail/boxes",
+         "section": "voicemail"
+        },
+        {
          "prefix": "/calls/live",
          "section": "live_calls"
         },
         {
-         "prefix": "/parking",
-         "section": "parking"
-        },
-        {
-         "prefix": "/conference-rooms",
-         "section": "conferences"
-        },
-        {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -4282,6 +4155,10 @@
          "section": "settings"
         },
         {
+         "prefix": "/security",
+         "section": "settings"
+        },
+        {
          "prefix": "/integrations",
          "section": "integrations"
         },
@@ -4308,7 +4185,6 @@
         "call_flows": "write",
         "call_rules": "write",
         "chat": "write",
-        "conferences": "write",
         "departments": "write",
         "extensions": "write",
         "fax": "write",
@@ -4318,7 +4194,6 @@
         "meetings": "write",
         "numbers": "write",
         "office_hours": "write",
-        "parking": "write",
         "phonebook": "write",
         "phones": "write",
         "prompts": "write",
@@ -4716,17 +4591,6 @@
           "core": false,
           "external": false,
           "group": "Devices",
-          "href": "/hot-desking",
-          "icon": "desk",
-          "keywords": "",
-          "page": "hot-desking",
-          "text": "Hot desking"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Devices",
           "href": "/prompts",
           "icon": "record_voice_over",
           "keywords": "",
@@ -4815,6 +4679,17 @@
          },
          {
           "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/voicemail/boxes",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail-boxes",
+          "text": "Mailboxes"
+         },
+         {
+          "bottom": false,
           "core": true,
           "external": false,
           "group": "",
@@ -4823,28 +4698,6 @@
           "keywords": "",
           "page": "live-calls",
           "text": "Live calls"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/parking",
-          "icon": "local_parking",
-          "keywords": "",
-          "page": "parking",
-          "text": "Parking"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/conference-rooms",
-          "icon": "groups",
-          "keywords": "",
-          "page": "conference-rooms",
-          "text": "Conference rooms"
          },
          {
           "bottom": false,
@@ -4867,6 +4720,17 @@
           "keywords": "",
           "page": "meetings",
           "text": "Meetings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
          },
          {
           "bottom": false,
@@ -4958,6 +4822,17 @@
           "keywords": "",
           "page": "phone-system",
           "text": "Asterisk"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/security",
+          "icon": "shield",
+          "keywords": "",
+          "page": "security",
+          "text": "Security"
          },
          {
           "bottom": false,
@@ -5097,9 +4972,6 @@
        "callflow.view",
        "chat.edit",
        "chat.view",
-       "conference.edit",
-       "conference.moderate",
-       "conference.view",
        "department.create",
        "department.delete",
        "department.edit",
@@ -5125,8 +4997,6 @@
        "officehours.edit",
        "officehours.override",
        "officehours.view",
-       "parking.edit",
-       "parking.view",
        "phonebook.edit",
        "phonebook.view",
        "presence.view",
@@ -5135,6 +5005,7 @@
        "queue.agents",
        "queue.edit",
        "queue.view",
+       "recording.edit",
        "ringgroup.edit",
        "ringgroup.view",
        "role.assign",
@@ -5589,17 +5460,6 @@
           "core": false,
           "external": false,
           "group": "Devices",
-          "href": "/hot-desking",
-          "icon": "desk",
-          "keywords": "",
-          "page": "hot-desking",
-          "text": "Hot desking"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Devices",
           "href": "/prompts",
           "icon": "record_voice_over",
           "keywords": "",
@@ -5688,6 +5548,17 @@
          },
          {
           "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/voicemail/boxes",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail-boxes",
+          "text": "Mailboxes"
+         },
+         {
+          "bottom": false,
           "core": true,
           "external": false,
           "group": "",
@@ -5696,28 +5567,6 @@
           "keywords": "",
           "page": "live-calls",
           "text": "Live calls"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/parking",
-          "icon": "local_parking",
-          "keywords": "",
-          "page": "parking",
-          "text": "Parking"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/conference-rooms",
-          "icon": "groups",
-          "keywords": "",
-          "page": "conference-rooms",
-          "text": "Conference rooms"
          },
          {
           "bottom": false,
@@ -5751,6 +5600,17 @@
           "keywords": "",
           "page": "recordings",
           "text": "Recordings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/recording-rules",
+          "icon": "fact_check",
+          "keywords": "",
+          "page": "recording-rules",
+          "text": "Recording rules"
          },
          {
           "bottom": false,
@@ -5853,6 +5713,17 @@
           "keywords": "",
           "page": "phone-system",
           "text": "Asterisk"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/security",
+          "icon": "shield",
+          "keywords": "",
+          "page": "security",
+          "text": "Security"
          },
          {
           "bottom": false,
@@ -5994,9 +5865,6 @@
        "callflow.view",
        "chat.edit",
        "chat.view",
-       "conference.edit",
-       "conference.moderate",
-       "conference.view",
        "department.create",
        "department.delete",
        "department.edit",
@@ -6022,8 +5890,6 @@
        "officehours.edit",
        "officehours.override",
        "officehours.view",
-       "parking.edit",
-       "parking.view",
        "phonebook.edit",
        "phonebook.view",
        "presence.view",
@@ -6033,6 +5899,7 @@
        "queue.edit",
        "queue.view",
        "recording.delete",
+       "recording.edit",
        "recording.view",
        "report.schedule",
        "report.view",

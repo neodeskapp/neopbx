@@ -93,6 +93,12 @@ type Options struct {
 	// does, ConnectionRestored and EndpointStateChange included. It must
 	// not block.
 	Observe func(asterisk.Event)
+	// Companions picks what runs next to an answered call (call
+	// recording); nil means nothing.
+	Companions engine.Companions
+	// BridgeDTMF passes the parties' DTMF of a call to the engine
+	// (engine.Config.BridgeDTMF).
+	BridgeDTMF bool
 	// Resolvers are the destination kinds of later features (IVR menus,
 	// ring groups, queues) besides the extension, by kind.
 	Resolvers map[engine.DestinationKind]engine.Resolver
@@ -100,6 +106,9 @@ type Options struct {
 	// is made: later parts add their destination kinds, parking and
 	// conference rooms there.
 	Tune func(*engine.Config)
+	// Next picks what follows when an application gives up (voicemail
+	// after no answer); nil ends the call.
+	Next engine.Next
 }
 
 // RestartWhen says when Asterisk restarts.
@@ -381,6 +390,9 @@ func New(o Options) (*Service, error) {
 		RingTimeout:  o.RingTimeout,
 		Pickup:       o.Pickup,
 		DialCodes:    o.DialCodes,
+		Companions:   o.Companions,
+		BridgeDTMF:   o.BridgeDTMF,
+		Next:         o.Next,
 	}
 	if o.Tune != nil {
 		o.Tune(&ecfg)

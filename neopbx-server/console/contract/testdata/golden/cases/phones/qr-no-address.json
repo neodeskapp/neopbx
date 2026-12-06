@@ -2,7 +2,11 @@
  "id": "phones/qr-no-address",
  "request": {
   "method": "GET",
-  "path": "/api/phones/{phone}/provisioning/qr"
+  "path": "/api/phones/{phone}/provisioning/qr",
+  "notes": [
+   "header Authorization: Bearer {secret:phones_token}",
+   "no cookies"
+  ]
  },
  "answers": [
   {

@@ -321,6 +321,12 @@
 				"about": "Delete recordings."
 			},
 			{
+				"name": "recording.edit",
+				"section": "recordings",
+				"system": false,
+				"about": "Change recording rules: which calls are recorded and how."
+			},
+			{
 				"name": "voicemail.view",
 				"section": "voicemail",
 				"system": false,

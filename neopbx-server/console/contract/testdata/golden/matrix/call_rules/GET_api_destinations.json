@@ -103,7 +103,7 @@
         "department_id": "<id>",
         "id": "<id>",
         "kind": "queue",
-        "name": "",
+        "name": "Sales",
         "number": "710"
        }
       ],
@@ -173,15 +173,15 @@
         "department_id": "<id>",
         "id": "<id>",
         "kind": "ring_group",
-        "name": "",
+        "name": "Support line",
         "number": "600"
        },
        {
         "department_id": "<id>",
         "id": "<id>",
-        "kind": "conference_room",
+        "kind": "voicemail",
         "name": "",
-        "number": "851"
+        "number": "690"
        }
       ],
       "limit": 50,
@@ -274,13 +274,6 @@
         "department_id": "<id>",
         "id": "<id>",
         "kind": "extension",
-        "name": "Hot desk",
-        "number": "290"
-       },
-       {
-        "department_id": "<id>",
-        "id": "<id>",
-        "kind": "extension",
         "name": "Mira Novak",
         "number": "300"
        },
@@ -323,90 +316,76 @@
         "department_id": "<id>",
         "id": "<id>",
         "kind": "ring_group",
-        "name": "",
+        "name": "Support line",
         "number": "600"
        },
        {
         "department_id": "<id>",
         "id": "<id>",
         "kind": "ring_group",
-        "name": "",
+        "name": "Front desk",
         "number": "601"
        },
        {
         "department_id": "<id>",
         "id": "<id>",
         "kind": "paging_group",
-        "name": "",
+        "name": "Workshop speakers",
         "number": "650"
        },
        {
         "department_id": "<id>",
         "id": "<id>",
-        "kind": "queue",
+        "kind": "voicemail",
         "name": "",
+        "number": "690"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "queue",
+        "name": "Support line",
         "number": "700"
        },
        {
         "department_id": "<id>",
         "id": "<id>",
         "kind": "queue",
-        "name": "",
+        "name": "Sales",
         "number": "710"
        },
        {
         "department_id": "<id>",
         "id": "<id>",
         "kind": "queue",
-        "name": "",
+        "name": "Billing questions",
         "number": "720"
        },
        {
         "department_id": "<id>",
         "id": "<id>",
         "kind": "ivr_menu",
-        "name": "",
+        "name": "Main menu",
         "number": "800"
        },
        {
         "department_id": "<id>",
         "id": "<id>",
         "kind": "ivr_menu",
-        "name": "",
+        "name": "Support menu",
         "number": "801"
        },
        {
         "department_id": "<id>",
         "id": "<id>",
         "kind": "ivr_menu",
-        "name": "",
+        "name": "After hours",
         "number": "802"
-       },
-       {
-        "department_id": "<id>",
-        "id": "<id>",
-        "kind": "conference_room",
-        "name": "",
-        "number": "850"
-       },
-       {
-        "department_id": "<id>",
-        "id": "<id>",
-        "kind": "conference_room",
-        "name": "",
-        "number": "851"
-       },
-       {
-        "department_id": "<id>",
-        "id": "<id>",
-        "kind": "conference_room",
-        "name": "",
-        "number": "852"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 26
+      "total": 23
      },
      "success": true
     }

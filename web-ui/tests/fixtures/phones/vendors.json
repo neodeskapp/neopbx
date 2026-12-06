@@ -1,0 +1,360 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"id": "fanvil",
+				"name": "Fanvil",
+				"client_certificate": false,
+				"redirect": "",
+				"pnp": false,
+				"unconfirmed": [
+					"user_agent_form",
+					"common_files",
+					"notify_events",
+					"device_ca_missing",
+					"redirect_partner"
+				],
+				"models": 11,
+				"sources": [
+					{
+						"title": "How to use auto config to automatically batch production configuration files",
+						"version": "V1.1, 2021-11-03",
+						"url": "https://www.fanvil.com/service/help/faq/auto%20provision/20220120/7073.html"
+					},
+					{
+						"title": "User guide for static provision",
+						"version": "V1.1, 2021-11-03",
+						"url": "https://www.fanvil.com/service/help/faq/auto%20provision/20220120/7074.html"
+					},
+					{
+						"title": "DHCP Option 66 auto provision",
+						"version": "V1.1, 2021-11-03",
+						"url": "https://www.fanvil.com/service/help/faq/auto%20provision/20220120/7072.html"
+					},
+					{
+						"title": "X303/X303P/X303G User Manual",
+						"version": "2024-10-24 edition",
+						"url": "https://www.fanvil.com/upload/files/20241024/1701l680h6.pdf"
+					},
+					{
+						"title": "XU V2 Series User Manual",
+						"version": "software 1.0.0, 2022-06-10 edition",
+						"url": "https://www.fanvil.com/upload/files/20220610/10070tj2t2.pdf"
+					},
+					{
+						"title": "V64 and V65 User Manual",
+						"version": "2024-07-16 edition",
+						"url": "https://www.fanvil.com/upload/files/20240716/15406f0n0d.pdf"
+					},
+					{
+						"title": "V62G and V62W User Manual",
+						"version": "2024-08-13 edition",
+						"url": "https://www.fanvil.com/upload/files/20240813/11506ft8pj.pdf"
+					},
+					{
+						"title": "i6X User Manual",
+						"version": "V1.0, software 2.4.9",
+						"url": "https://www.fanvil.com/upload/files/20221011/13546rt648.pdf"
+					},
+					{
+						"title": "H3W and H5W User Manual",
+						"version": "software 2.4.2, 2024-07-16 edition",
+						"url": "https://www.fanvil.com/upload/files/20240716/153488fhfj.pdf"
+					},
+					{
+						"title": "X303 data sheet",
+						"version": "2025-08-13 edition",
+						"url": "https://www.fanvil.com/upload/files/20250813/14318xfb48.pdf"
+					},
+					{
+						"title": "X303P data sheet",
+						"version": "2025-08-13 edition",
+						"url": "https://www.fanvil.com/upload/files/20250813/14318xfb48.pdf"
+					},
+					{
+						"title": "X4U-V2 data sheet",
+						"version": "2024-12-31 edition",
+						"url": "https://www.fanvil.com/upload/files/20241231/1643j08zf6.pdf"
+					},
+					{
+						"title": "X6U-V2 data sheet",
+						"version": "2024-12-31 edition",
+						"url": "https://www.fanvil.com/upload/files/20241231/1642066v20.pdf"
+					},
+					{
+						"title": "V62G data sheet",
+						"version": "2024-12-31 edition",
+						"url": "https://www.fanvil.com/upload/files/20241231/1633644464.pdf"
+					},
+					{
+						"title": "V64 data sheet",
+						"version": "2024-12-31 edition",
+						"url": "https://www.fanvil.com/upload/files/20241231/1632p2288z.pdf"
+					},
+					{
+						"title": "V65 data sheet",
+						"version": "V1.1, 2026-06-02",
+						"url": "https://www.fanvil.com/upload/files/20260608/1925vtrjzt.pdf"
+					},
+					{
+						"title": "i16S data sheet",
+						"version": "V1, 2023-07-27 edition",
+						"url": "https://www.fanvil.com/upload/files/20230727/1126rd0044.pdf"
+					},
+					{
+						"title": "i16SV data sheet",
+						"version": "V1, 2023-07-27 edition",
+						"url": "https://www.fanvil.com/upload/files/20230727/1126rd0044.pdf"
+					},
+					{
+						"title": "i63 data sheet",
+						"version": "V1.0, 2026-04-14 edition",
+						"url": "https://www.fanvil.com/upload/files/20260414/1722rphr0x.pdf"
+					},
+					{
+						"title": "H5W data sheet",
+						"version": "V1, 2023-07-27 edition",
+						"url": "https://www.fanvil.com/upload/files/20230727/11344b2dp6.pdf"
+					},
+					{
+						"title": "X303/X303P release notes",
+						"version": "2.12.24.19",
+						"url": "https://www.fanvil.com/upload/files/20260709/1736plb8t4.pdf"
+					},
+					{
+						"title": "X6U V2 release notes",
+						"version": "2.12.26.4",
+						"url": "https://www.fanvil.com/upload/files/20260929/1339zzfrnp.pdf"
+					},
+					{
+						"title": "V64 release notes",
+						"version": "2.12.26.11",
+						"url": "https://www.fanvil.com/upload/files/20261009/1355jphn62.pdf"
+					},
+					{
+						"title": "i63 release notes",
+						"version": "2.12.56",
+						"url": "https://www.fanvil.com/upload/files/20261113/1110dvzjpr.pdf"
+					}
+				]
+			},
+			{
+				"id": "grandstream",
+				"name": "Grandstream",
+				"client_certificate": false,
+				"redirect": "",
+				"pnp": false,
+				"unconfirmed": [
+					"user_agent_form",
+					"first_contact_switch",
+					"notify_auth",
+					"device_ca_missing",
+					"redirect_partner"
+				],
+				"models": 46,
+				"sources": [
+					{
+						"title": "SIP Device Provisioning Guide",
+						"version": "2026-03-12",
+						"url": "https://documentation.grandstream.com/knowledge-base/sip-device-provisioning-guide/"
+					},
+					{
+						"title": "Configuration Template archive, GRP26xx, GRP26xx Pro, GRP261x legacy, GRP260x and GXP21xx P-values and XML aliases",
+						"version": "1.0.15.23, 1.0.13.127, 1.0.7.71, 1.0.11.106, archive 2026-12-02",
+						"url": "https://www.grandstream.com/hubfs/Support%20Tools/config-template-12022026.zip"
+					},
+					{
+						"title": "Configuration Template archive, DP75x, HT8xx V2 and GDS372x P-values",
+						"version": "1.0.21.33, 1.0.15.3, 1.0.3.9, archive 2026-12-02",
+						"url": "https://www.grandstream.com/hubfs/Support%20Tools/config-template-12022026.zip"
+					},
+					{
+						"title": "GRP261x/GRP262x/GRP263x/GRP2670/GRP2650 Administration Guide",
+						"version": "2026-11-20",
+						"url": "https://documentation.grandstream.com/knowledge-base/grp261x-grp262x-grp263x-series-administration-guide/"
+					},
+					{
+						"title": "GRP260x Administration Guide",
+						"version": "2026-10-22",
+						"url": "https://documentation.grandstream.com/knowledge-base/grp260x-series-administration-guide/"
+					},
+					{
+						"title": "GXP21xx Administration Guide",
+						"version": "online edition",
+						"url": "https://documentation.grandstream.com/knowledge-base/gxp21xx-series-administration-guide/"
+					},
+					{
+						"title": "DP750 Administration Guide",
+						"version": "online edition",
+						"url": "https://documentation.grandstream.com/knowledge-base/dp750-administration-guide/"
+					},
+					{
+						"title": "DP752 Administration Guide",
+						"version": "online edition",
+						"url": "https://documentation.grandstream.com/knowledge-base/dp752-administration-guide/"
+					},
+					{
+						"title": "HT80x V2 Administration Guide",
+						"version": "online edition",
+						"url": "https://documentation.grandstream.com/knowledge-base/ht80x-v2-administration-guide/"
+					},
+					{
+						"title": "HT81x V2 Administration Guide",
+						"version": "online edition",
+						"url": "https://documentation.grandstream.com/knowledge-base/ht81x-v2-administration-guide/"
+					},
+					{
+						"title": "GRP26xx Pro Administration Guide",
+						"version": "online edition",
+						"url": "https://documentation.grandstream.com/knowledge-base/grp26xx-pro-series-administration-guide/"
+					},
+					{
+						"title": "GDS372x User Manual",
+						"version": "online edition",
+						"url": "https://documentation.grandstream.com/knowledge-base/gds372x-user-manual/"
+					},
+					{
+						"title": "GBX20 Quick Installation Guide",
+						"version": "online edition",
+						"url": "https://documentation.grandstream.com/knowledge-base/gbx20-quick-installation-guide/"
+					},
+					{
+						"title": "GDMS API Guide",
+						"version": "2024-03-15",
+						"url": "https://documentation.grandstream.com/knowledge-base/gdms-api-guide/"
+					},
+					{
+						"title": "GRP26xx firmware release notes",
+						"version": "1.0.15.23",
+						"url": "https://firmware.grandstream.com/Release_Note_GRP26xx_1.0.15.23.pdf"
+					},
+					{
+						"title": "GRP26xx Pro firmware release notes",
+						"version": "1.0.15.23",
+						"url": "https://firmware.grandstream.com/Release_Note_GRP26xxPro_1.0.15.23.pdf"
+					},
+					{
+						"title": "GRP260x firmware release notes",
+						"version": "1.0.7.71",
+						"url": "https://firmware.grandstream.com/Release_Note_GRP260x_1.0.7.71.pdf"
+					},
+					{
+						"title": "GXP21xx firmware release notes",
+						"version": "1.0.11.106",
+						"url": "https://firmware.grandstream.com/Release_Note_GXP21xxColor_1.0.11.106.pdf"
+					},
+					{
+						"title": "HT8xx V2 firmware release notes",
+						"version": "1.0.15.3",
+						"url": "https://firmware.grandstream.com/Release_Note_HT8xxV2_1.0.15.3.pdf"
+					},
+					{
+						"title": "GDS372x firmware release notes",
+						"version": "1.0.3.9",
+						"url": "https://firmware.grandstream.com/Release_Note_GDS372x_1.0.3.9.pdf"
+					}
+				]
+			},
+			{
+				"id": "snom",
+				"name": "Snom",
+				"client_certificate": true,
+				"redirect": "snom-sraps",
+				"pnp": true,
+				"unconfirmed": [
+					"user_agent_firmware",
+					"device_certificate_mac",
+					"phonebook_paging",
+					"sha1_certificates",
+					"redirect_not_built",
+					"pnp_next_to_asterisk"
+				],
+				"models": 7,
+				"sources": [
+					{
+						"title": "Snom Service Hub: Auto Provisioning",
+						"version": "page of 2024-11-20",
+						"url": "https://service.snom.com/display/wiki/Auto+Provisioning"
+					},
+					{
+						"title": "Snom Service Hub: Desk Phone Configuration Files and the tag pages",
+						"version": "firmware 10.1",
+						"url": "https://service.snom.com/spaces/wiki/pages/234339806/Desk+Phone+Configuration+Files"
+					},
+					{
+						"title": "Snom Service Hub: setting pages (setting_server, user_*, codec_priority_list and the rest)",
+						"version": "firmware 10.1",
+						"url": "https://service.snom.com/display/wiki/setting_server"
+					},
+					{
+						"title": "Snom Service Hub: Function Key Index Ranges and Function Key Types",
+						"version": "firmware 10.1",
+						"url": "https://service.snom.com/spaces/wiki/pages/234339798/Function+Key+Index+Ranges"
+					},
+					{
+						"title": "Snom Service Hub: Supported Codecs on Snom Desk Phones",
+						"version": "10.1.226.13",
+						"url": "https://service.snom.com/spaces/wiki/pages/392464129/Codecs+-+10.1.226.13"
+					},
+					{
+						"title": "Snom Service Hub: Deskphone Comparison List",
+						"version": "page as of 2026-12-05",
+						"url": "https://service.snom.com/spaces/wiki/pages/234329288/Deskphone+Comparison+List"
+					},
+					{
+						"title": "Snom Service Hub: TLS Support (device certificates and the Snom CA)",
+						"version": "page of 2024-11-20",
+						"url": "https://service.snom.com/display/wiki/TLS+Support"
+					},
+					{
+						"title": "Snom Service Hub: Overview SIP Plug & Play",
+						"version": "firmware 10.1",
+						"url": "https://service.snom.com/spaces/wiki/pages/234339774/Overview+SIP+Plug+Play"
+					},
+					{
+						"title": "Snom Service Hub: How to trigger the phone to reset or synchronize its settings via provisioning",
+						"version": "firmware 10.1",
+						"url": "https://service.snom.com/display/wiki/How+to+trigger+the+phone+to+reset+or+synchronize+its+settings+via+provisioning+-+mass+deployment"
+					}
+				]
+			},
+			{
+				"id": "yealink",
+				"name": "Yealink",
+				"client_certificate": false,
+				"redirect": "yealink-rps",
+				"pnp": true,
+				"unconfirmed": [
+					"user_agent_mac",
+					"bootstrap_reboot",
+					"device_ca_missing",
+					"self_signed_trust",
+					"redirect_answers",
+					"pnp_next_to_asterisk"
+				],
+				"models": 10,
+				"sources": [
+					{
+						"title": "Administrator's Guide for SIP-T2 & T3 & T4 & T5 & CP92X & CP935W IP Phones",
+						"version": "86.60, November 2022",
+						"url": "https://support.yealink.com/docs/sip-t26p/administrators-guide-for-sip-t2-t3-t4-t5-cp92x-cp935w-ip-phones-v86-60-pdf/5668c336f8264079b3311d6facbb5754"
+					},
+					{
+						"title": "Yealink SIP IP Phones Auto Provisioning Guide",
+						"version": "1.3",
+						"url": "https://support-cdn.yealink.com/attachment/upload/attachment/2021-5-26/3/4f5307bc-1b1d-4cb9-aadf-b6981b76d9f7/Yealink+SIP+IP+Phones+Auto+Provisioning+Guide+V1.3.pdf"
+					},
+					{
+						"title": "API for Yealink Management Cloud Service",
+						"version": "38.10.0.2",
+						"url": "https://support-cdn.yealink.com/attachment/document/20230424/e25e1e2a-1d55-48ee-ad4e-99ab1bef51ea.pdf"
+					}
+				]
+			}
+		],
+		"total": 4,
+		"limit": 200,
+		"offset": 0
+	}
+}

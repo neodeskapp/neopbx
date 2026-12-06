@@ -1,0 +1,76 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"id": "6",
+				"kind": "extension",
+				"department_id": "2",
+				"extension_id": "6",
+				"number": "301",
+				"name": "Ben Schulz",
+				"enabled": true,
+				"take_unanswered": true,
+				"pin_set": false,
+				"locked_until": null,
+				"skip_pin_own_device": true,
+				"play_caller_id": true,
+				"play_received_at": true,
+				"language": "",
+				"temporary_greeting": false,
+				"temporary_until": null,
+				"delivery": "notify",
+				"mail_address": "",
+				"operator": {
+					"kind": "",
+					"id": ""
+				},
+				"max_messages": 0,
+				"members": [],
+				"new_messages": 1,
+				"total_messages": 2,
+				"size_bytes": 288088,
+				"greetings": [],
+				"created_at": "2026-12-05T23:24:30.653Z",
+				"updated_at": "2026-12-05T23:24:30.653Z",
+				"own": true
+			},
+			{
+				"id": "10",
+				"kind": "shared",
+				"department_id": "2",
+				"extension_id": null,
+				"number": "690",
+				"name": "Support mailbox",
+				"enabled": true,
+				"take_unanswered": true,
+				"pin_set": false,
+				"locked_until": null,
+				"skip_pin_own_device": false,
+				"play_caller_id": true,
+				"play_received_at": true,
+				"language": "",
+				"temporary_greeting": false,
+				"temporary_until": null,
+				"delivery": "notify",
+				"mail_address": "",
+				"operator": {
+					"kind": "",
+					"id": ""
+				},
+				"max_messages": 0,
+				"members": ["5", "6"],
+				"new_messages": 2,
+				"total_messages": 2,
+				"size_bytes": 464088,
+				"greetings": [],
+				"created_at": "2026-12-05T23:24:30.653Z",
+				"updated_at": "2026-12-05T23:24:30.653Z",
+				"own": false
+			}
+		],
+		"total": 2,
+		"limit": 50,
+		"offset": 0
+	}
+}

@@ -170,7 +170,7 @@
       ],
       "limit": 3,
       "offset": 0,
-      "total": 7
+      "total": 6
      },
      "success": true
     }
@@ -230,7 +230,7 @@
       ],
       "limit": 3,
       "offset": 0,
-      "total": 29
+      "total": 23
      },
      "success": true
     }

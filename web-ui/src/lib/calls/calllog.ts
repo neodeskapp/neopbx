@@ -126,7 +126,8 @@ export const OUTCOME_KEY: Readonly<Record<string, string>> = {
 	failed: 'calls.outcome_failed',
 	blocked: 'calls.outcome_blocked',
 	barred: 'calls.outcome_barred',
-	trunks_failed: 'calls.outcome_trunks_failed'
+	trunks_failed: 'calls.outcome_trunks_failed',
+	voicemail: 'calls.outcome_voicemail'
 };
 const OUTCOME_VALUES = Object.keys(OUTCOME_KEY);
 
@@ -143,6 +144,7 @@ export function outcomeTone(outcome: string): string {
 		case 'no_answer':
 		case 'busy':
 		case 'unavailable':
+		case 'voicemail':
 			return 'warning';
 		case '':
 			return 'waiting';
@@ -170,14 +172,21 @@ export const RESULT_KEY: Readonly<Record<string, string>> = {
 	cancelled: 'calls.result_cancelled',
 	failed: 'calls.result_failed',
 	hung_up: 'calls.result_hung_up',
-	transfer_unsupported: 'calls.result_transfer_unsupported'
+	transfer_unsupported: 'calls.result_transfer_unsupported',
+	// What a voicemail segment ended with
+	message: 'calls.result_vm_message',
+	box_full: 'calls.result_vm_box_full',
+	operator: 'calls.result_vm_operator',
+	call_back: 'calls.result_vm_call_back',
+	call_back_refused: 'calls.result_vm_call_back_refused'
 };
 
 /** What a segment was; a kind a later part adds shows as it is */
 export const SEGMENT_KEY: Readonly<Record<string, string>> = {
 	ring: 'calls.segment_ring',
 	talk: 'calls.segment_talk',
-	dial: 'calls.segment_dial'
+	dial: 'calls.segment_dial',
+	voicemail: 'calls.segment_voicemail'
 };
 
 export const ROLE_KEY: Readonly<Record<string, string>> = {

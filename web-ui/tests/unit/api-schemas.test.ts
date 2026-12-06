@@ -62,7 +62,30 @@ import {
 	ParkSlot,
 	ParkSlotPage
 } from '../../src/lib/api/parking.ts';
+import {
+	CallRecordingState,
+	Recording,
+	RecordingPage,
+	RecordingParty,
+	RecordingPause,
+	RecordingRule,
+	RecordingRulePage,
+	RecordingSettings,
+	RecordingStorage
+} from '../../src/lib/api/recordings.ts';
 import { CatalogSection, PermissionCatalog, Role, RolePage } from '../../src/lib/api/roles.ts';
+import {
+	Box as VoicemailBox,
+	BoxPage as VoicemailBoxPage,
+	Greeting as VoicemailGreeting,
+	GreetingPage as VoicemailGreetingPage,
+	Message as VoicemailMessage,
+	MessagePage as VoicemailMessagePage,
+	MyBox as VoicemailMyBox,
+	MyBoxPage as VoicemailMyBoxPage,
+	Settings as VoicemailSettings,
+	Usage as VoicemailUsage
+} from '../../src/lib/api/voicemail.ts';
 import {
 	AuthState,
 	Languages,
@@ -70,6 +93,17 @@ import {
 	LoginResult,
 	TotpStart as SignInTotpStart
 } from '../../src/lib/api/signin.ts';
+import {
+	Phone,
+	PhoneConfig,
+	PhoneFetch,
+	PhoneFetchPage,
+	PhoneModel,
+	PhonePage,
+	PhoneProvisioning,
+	PhoneVendor,
+	ProvisioningSettings
+} from '../../src/lib/api/phones.ts';
 import { IVRGreeting, IVRLanguageRule, IVRMenu, IVRMenuPage, IVROption } from '../../src/lib/api/ivr.ts';
 import {
 	DID,
@@ -119,6 +153,20 @@ import {
 	PhonebookImport,
 	PhonebookLookup
 } from '../../src/lib/api/phonebook.ts';
+import {
+	CallLimitsAnswer,
+	Country,
+	PasswordPolicy,
+	SecurityCheck,
+	SecurityEntry,
+	SecurityEntryPage,
+	SecurityEventPage,
+	SecurityFeedAnswer,
+	SecurityFeedPage,
+	SecuritySettings,
+	SecurityStatus,
+	WeakPasswordPage
+} from '../../src/lib/api/security.ts';
 import {
 	Ended,
 	Membership,
@@ -279,6 +327,15 @@ const PAIRS: [string, unknown, string][] = [
 	['RecoveryCodes', RecoveryCodes, 'RecoveryCodes'],
 	['StepUp', StepUp, 'StepUp'],
 	['TotpStart', TotpStart, 'TOTPStart'],
+	['Recording', Recording, 'Recording'],
+	['RecordingPage', RecordingPage, 'RecordingPage'],
+	['RecordingParty', RecordingParty, 'RecordingParty'],
+	['RecordingPause', RecordingPause, 'RecordingPause'],
+	['RecordingRule', RecordingRule, 'RecordingRule'],
+	['RecordingRulePage', RecordingRulePage, 'RecordingRulePage'],
+	['RecordingSettings', RecordingSettings, 'RecordingSettings'],
+	['RecordingStorage', RecordingStorage, 'RecordingStorage'],
+	['CallRecordingState', CallRecordingState, 'CallRecordingState'],
 	['CatalogSection', CatalogSection, 'CatalogEntry'],
 	['PermissionCatalog', PermissionCatalog, 'PermissionCatalog'],
 	['Role', Role, 'Role'],
@@ -368,6 +425,37 @@ const PAIRS: [string, unknown, string][] = [
 	['CallingSettings', CallingSettings, 'CallingSettings'],
 	['CountryPlan', CountryPlan, 'CountryPlan'],
 	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials'],
+	['Phone', Phone, 'Phone'],
+	['PhonePage', PhonePage, 'PhonePage'],
+	['PhoneProvisioning', PhoneProvisioning, 'PhoneProvisioning'],
+	['PhoneConfig', PhoneConfig, 'PhoneConfig'],
+	['PhoneFetch', PhoneFetch, 'PhoneFetch'],
+	['PhoneFetchPage', PhoneFetchPage, 'PhoneFetchPage'],
+	['PhoneVendor', PhoneVendor, 'PhoneVendor'],
+	['PhoneModel', PhoneModel, 'PhoneModel'],
+	['ProvisioningSettings', ProvisioningSettings, 'ProvisioningSettings'],
+	['SecurityEntry', SecurityEntry, 'SecurityEntry'],
+	['SecurityEntryPage', SecurityEntryPage, 'SecurityEntryPage'],
+	['SecurityStatus', SecurityStatus, 'SecurityStatus'],
+	['SecurityCheck', SecurityCheck, 'SecurityCheck'],
+	['SecuritySettings', SecuritySettings, 'SecuritySettings'],
+	['SecurityEventPage', SecurityEventPage, 'SecurityEventPage'],
+	['SecurityFeedPage', SecurityFeedPage, 'SecurityFeedPage'],
+	['SecurityFeedAnswer', SecurityFeedAnswer, 'SecurityFeedAnswer'],
+	['PasswordPolicy', PasswordPolicy, 'SecurityPasswordPolicy'],
+	['WeakPasswordPage', WeakPasswordPage, 'SecurityWeakPasswordPage'],
+	['CallLimitsAnswer', CallLimitsAnswer, 'SecurityCallLimitsAnswer'],
+	['Country', Country, 'SecurityCountry'],
+	['VoicemailBox', VoicemailBox, 'VoicemailBox'],
+	['VoicemailBoxPage', VoicemailBoxPage, 'VoicemailBoxPage'],
+	['VoicemailMyBox', VoicemailMyBox, 'VoicemailMyBox'],
+	['VoicemailMyBoxPage', VoicemailMyBoxPage, 'VoicemailMyBoxPage'],
+	['VoicemailMessage', VoicemailMessage, 'VoicemailMessage'],
+	['VoicemailMessagePage', VoicemailMessagePage, 'VoicemailMessagePage'],
+	['VoicemailGreeting', VoicemailGreeting, 'VoicemailGreeting'],
+	['VoicemailGreetingPage', VoicemailGreetingPage, 'VoicemailGreetingPage'],
+	['VoicemailSettings', VoicemailSettings, 'VoicemailSettings'],
+	['VoicemailUsage', VoicemailUsage, 'VoicemailUsage'],
 	['ParkedParty', ParkedParty, 'ParkedParty'],
 	['ParkedCall', ParkedCall, 'ParkedCall'],
 	['ParkSlot', ParkSlot, 'ParkSlot'],
