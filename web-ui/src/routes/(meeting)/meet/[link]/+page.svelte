@@ -192,7 +192,7 @@
 			</aside>
 		{/if}
 
-		<div class="captions" aria-live="polite" aria-label={t('meet.captions')}>
+		<div class="captions" role="log" aria-live="polite" aria-label={t('meet.captions')}>
 			{#each session.captions as c (c.at)}
 				<p><span class="speaker">{c.speaker}</span> {c.text}</p>
 			{/each}

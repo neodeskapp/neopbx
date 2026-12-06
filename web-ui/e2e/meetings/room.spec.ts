@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium, request, type Browser, type Page } from '@playwright/test';
-import { test, expect } from '../fixtures.ts';
+import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 
 test.skip(process.env.E2E_MEET !== '1', 'needs a server with meetings on and its SFU (E2E_MEET=1)');
 test.describe.configure({ mode: 'serial', timeout: 300_000 });
@@ -229,6 +229,8 @@ test('two browsers: the guest waits in the lobby, then both see and hear each ot
 	await anna.getByRole('button', { name: /People, 1 waiting/ }).click({ timeout: 30_000 });
 	await anna.locator('li.lobby-row', { hasText: 'Kai Guest' }).getByRole('button', { name: 'Admit' }).click();
 	await live(kai);
+	// The meeting itself, with the people panel open
+	await expectNoAxeViolations(anna);
 	await expectVideo(anna, 'Kai Guest');
 	await expectVideo(kai, 'Anna Organiser');
 	await expectHears(anna, 'Kai Guest', TONES.kai);
