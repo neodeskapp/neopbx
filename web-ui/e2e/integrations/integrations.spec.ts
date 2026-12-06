@@ -40,9 +40,11 @@ test.describe('Webhooks', () => {
 		const log = dialog(page, /Delivery log/);
 		await expect(log).toBeVisible();
 		await log.getByRole('button', { name: 'Failed', exact: true }).click();
-		await expect(log.getByRole('row', { name: /signin\.failed/ })).toBeVisible();
+		await expect(log.getByRole('row', { name: /signin\.failed Failed/ }).first()).toBeVisible();
 		await log
-			.getByRole('rowheader', { name: /signin\.failed/ })
+			.getByRole('row', { name: /signin\.failed Failed/ })
+			.first()
+			.getByRole('rowheader')
 			.getByRole('button')
 			.click();
 		await expect(log.getByText('X-NeoPBX-Signature: sha256=')).toBeVisible();
