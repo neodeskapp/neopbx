@@ -53,6 +53,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [office-hours](office-hours.md) | Office hours: weekly hours, breaks, holidays and public holiday sets, opened or closed by hand. | 10 |
 | [ivr-menus](ivr-menus.md) | Digital receptionists: IVR menus with greetings, keys and office hours. | 8 |
 | [bridges](bridges.md) | Bridges to other phone systems: pairing codes, the prefix to dial, what calls from there reach, their state. | 9 |
+| [sites](sites.md) | Remote sites whose phones reach the server through a gateway: pairing codes, devices, the tunnel's state. | 12 |
 | [media](media.md) | Media settings: codecs, SRTP, TLS, DTMF and NAT per device kind, for trunks and per device or trunk; STUN, TURN and the tone zone. | 8 |
 | [music](music.md) | Music on hold: classes, their files, how they play, and the class of each department. | 11 |
 | [parking](parking.md) | Shared parking slots, the calls parked on them, and parking and retrieving calls. | 9 |

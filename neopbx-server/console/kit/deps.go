@@ -24,6 +24,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"github.com/neodeskapp/neopbx/neopbx-server/recording"
+	"github.com/neodeskapp/neopbx/neopbx-server/sites"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 )
 
@@ -95,6 +96,9 @@ type Deps struct {
 	Secret string
 	// Recording records calls (package recording). Nil without a store.
 	Recording *recording.Service
+	// Sites is the server's end of the remote site gateways' tunnels
+	// (package sites). The sites routes make one when it is nil.
+	Sites *sites.Service
 
 	// Version, Commit and BuildDate describe the running build.
 	Version, Commit, BuildDate string

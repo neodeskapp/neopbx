@@ -44,6 +44,8 @@ var publicRoutes = map[string]bool{
 	// certificate, not a sign-in (docs/provisioning.md)
 	"GET /provisioning/{id}/{token}/{file}": true,
 	"GET /provisioning/mac/{file}":          true,
+	// A remote site's gateway redeems its one-time code (docs/sbc.md)
+	"POST /api/sites/pair": true,
 }
 
 // Every route that needs a sign-in answers 401 signed out, every route

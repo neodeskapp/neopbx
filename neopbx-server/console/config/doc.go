@@ -127,6 +127,10 @@
 //	NEOPBX_PROVISIONING_HTTP_PORT 0                  Plain HTTP port for desk phones only; it serves the files
 //	                                                 without secrets (the vendors' empty probes), never a file with a
 //	                                                 password or a phone's URL. 0 for none.
+//	NEOPBX_SITES_TUNNEL_PORT     443                 UDP port of the remote site gateways' tunnel over QUIC
+//	                                                 (docs/sbc.md), with the server's certificate. 0 for none: the
+//	                                                 gateways then use the WebSocket on the console's address. A
+//	                                                 port that cannot be opened is logged and the start goes on.
 //	NEOPBX_CERT_SOURCE           self_signed         Where the certificate comes from: acme, uploaded, files or
 //	                                                 self_signed. Saved: certs.source.
 //	NEOPBX_CERT_FILE             (none)              The certificate (PEM, leaf first, with its chain) of the source

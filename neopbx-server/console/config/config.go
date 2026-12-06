@@ -98,6 +98,7 @@ var Settings = []Setting{
 	{Env: "NEOPBX_HTTP_PORT", Default: "80", About: "Port that answers ACME's challenges and sends the rest to HTTPS; 0 for none."},
 	{Env: "NEOPBX_PROVISIONING_PORT", Default: "0", About: "HTTPS port for desk phones only, which asks for their device certificates; 0 for none."},
 	{Env: "NEOPBX_PROVISIONING_HTTP_PORT", Default: "0", About: "Plain HTTP port for desk phones only, for the files without secrets; 0 for none."},
+	{Env: "NEOPBX_SITES_TUNNEL_PORT", Default: "443", About: "UDP port of the remote site gateways' QUIC tunnel; 0 for none (gateways then use the WebSocket)."},
 	{Env: "NEOPBX_CERT_SOURCE", Default: "self_signed", About: "Where the certificate comes from: acme, uploaded, files or self_signed.", Saved: "certs.source"},
 	{Env: "NEOPBX_CERT_FILE", About: "Certificate file (PEM, with its chain) of the source files.", Saved: "certs.cert_file"},
 	{Env: "NEOPBX_CERT_KEY_FILE", About: "Private key file (PEM) of the source files.", Saved: "certs.key_file"},
@@ -219,14 +220,17 @@ type Config struct {
 	// desk phones only, 0 for none.
 	ProvisioningPort     int
 	ProvisioningHTTPPort int
-	CertSource           string
-	CertFile             string
-	CertKeyFile          string
-	CertWarnDays         int
-	ACMEDirectory        string
-	ACMEEmail            string
-	ACMEChallenge        string
-	ACMECAFile           string
+	// SitesTunnelPort is the UDP port of the gateways' QUIC tunnel
+	// (docs/sbc.md), 0 for none.
+	SitesTunnelPort int
+	CertSource      string
+	CertFile        string
+	CertKeyFile     string
+	CertWarnDays    int
+	ACMEDirectory   string
+	ACMEEmail       string
+	ACMEChallenge   string
+	ACMECAFile      string
 	// Sign-in and sessions (console/authn reads the saved values again
 	// at use, so a change in the console applies at once).
 	SessionIdleSeconds      int64
@@ -540,6 +544,7 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 
 		ProvisioningPort:     int(r.number("NEOPBX_PROVISIONING_PORT", 0, 65535)),
 		ProvisioningHTTPPort: int(r.number("NEOPBX_PROVISIONING_HTTP_PORT", 0, 65535)),
+		SitesTunnelPort:      int(r.number("NEOPBX_SITES_TUNNEL_PORT", 0, 65535)),
 		CertWarnDays:         int(r.number("NEOPBX_CERT_WARN_DAYS", 0, 365)),
 		ACMEEmail:            r.text("NEOPBX_ACME_EMAIL"),
 		ACMECAFile:           r.text("NEOPBX_ACME_CA_FILE"),

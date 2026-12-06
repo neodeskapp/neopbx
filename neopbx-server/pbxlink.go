@@ -37,6 +37,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/ringgroups"
 	"github.com/neodeskapp/neopbx/neopbx-server/schedules"
 	"github.com/neodeskapp/neopbx/neopbx-server/security"
+	"github.com/neodeskapp/neopbx/neopbx-server/sites"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 )
@@ -106,6 +107,9 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	source.Add(calls.MusicPart())
 	// Fax writes its dialplan helpers and T.38 on analogue adapters.
 	source.Add(faxes.Part())
+	// The devices of remote sites reach Asterisk through the gateways'
+	// relay: UDP, NAT helpers on, plain RTP (docs/sbc.md).
+	source.Add(sites.Part{DB: db})
 	// Parking slots get their BLF hints, shared phones follow who is
 	// logged in at them.
 	feats.addParts(source)

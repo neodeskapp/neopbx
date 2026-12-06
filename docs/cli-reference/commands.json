@@ -13759,6 +13759,390 @@
       ]
     },
     {
+      "name": "sites",
+      "summary": "Remote sites whose phones reach the server through a gateway: pairing codes, devices, the tunnel's state.",
+      "commands": [
+        {
+          "name": "sites code",
+          "action": "code",
+          "summary": "Make a one-time pairing code for the site's gateway, with the lines that install and pair it.",
+          "description": "The code works once, for 24 hours. Run the install line on the gateway machine as it is.",
+          "usage": "neopbx sites code \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/sites/{id}/code",
+          "args": [
+            {
+              "name": "id",
+              "help": "the site's id, from neopbx sites list"
+            }
+          ],
+          "flags": [],
+          "permission": "trunk.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": true,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx sites code 2 --value install_command"
+          ]
+        },
+        {
+          "name": "sites create",
+          "action": "create",
+          "summary": "Add a remote site; pair its gateway with neopbx sites code.",
+          "usage": "neopbx sites create --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/sites",
+          "args": [],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the site's name",
+              "required": true
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department whose devices the site may carry; empty for all",
+              "field": "department_id"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "false refuses the site's gateway"
+            },
+            {
+              "name": "settings",
+              "in": "body",
+              "type": "json",
+              "help": "the gateway's settings as JSON: sip_port, media_ports, provisioning_port, provisioning_http_port, pnp, log_level"
+            }
+          ],
+          "permission": "trunk.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx sites create --name 'Hamburg office' --settings '{\"pnp\":true}'"
+          ]
+        },
+        {
+          "name": "sites delete",
+          "action": "delete",
+          "summary": "Delete a remote site; its gateway is cut off.",
+          "usage": "neopbx sites delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/sites/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the site's id, from neopbx sites list"
+            }
+          ],
+          "flags": [],
+          "permission": "trunk.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx sites delete 2 --yes"
+          ]
+        },
+        {
+          "name": "sites devices",
+          "action": "devices",
+          "summary": "List the devices that may come through the site's gateway.",
+          "usage": "neopbx sites devices \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/sites/{id}/devices",
+          "args": [
+            {
+              "name": "id",
+              "help": "the site's id, from neopbx sites list"
+            }
+          ],
+          "flags": [],
+          "permission": "trunk.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx sites devices 2"
+          ]
+        },
+        {
+          "name": "sites discovered",
+          "action": "discovered",
+          "summary": "List the phones that asked over SIP plug and play on the site's LAN.",
+          "usage": "neopbx sites discovered \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/sites/{id}/discovered",
+          "args": [
+            {
+              "name": "id",
+              "help": "the site's id, from neopbx sites list"
+            }
+          ],
+          "flags": [],
+          "permission": "trunk.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx sites discovered 2"
+          ]
+        },
+        {
+          "name": "sites list",
+          "action": "list",
+          "summary": "List the remote sites with their gateway's state.",
+          "usage": "neopbx sites list [flags]",
+          "method": "GET",
+          "path": "/api/sites",
+          "args": [],
+          "flags": [],
+          "permission": "trunk.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx sites list"
+          ]
+        },
+        {
+          "name": "sites phones",
+          "action": "phones",
+          "summary": "List the phones that registered through the site's gateway.",
+          "usage": "neopbx sites phones \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/sites/{id}/phones",
+          "args": [
+            {
+              "name": "id",
+              "help": "the site's id, from neopbx sites list"
+            }
+          ],
+          "flags": [],
+          "permission": "trunk.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx sites phones 2"
+          ]
+        },
+        {
+          "name": "sites set-devices",
+          "action": "set-devices",
+          "summary": "Set every device of the site at once.",
+          "usage": "neopbx sites set-devices \u003cid\u003e --devices A,B [flags]",
+          "method": "PUT",
+          "path": "/api/sites/{id}/devices",
+          "args": [
+            {
+              "name": "id",
+              "help": "the site's id, from neopbx sites list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "devices",
+              "in": "body",
+              "type": "list",
+              "help": "the device ids, comma separated; empty frees them all",
+              "required": true,
+              "field": "device_ids"
+            }
+          ],
+          "permission": "trunk.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx sites set-devices 2 --devices 14,15,16"
+          ]
+        },
+        {
+          "name": "sites show",
+          "action": "show",
+          "summary": "Show a remote site.",
+          "usage": "neopbx sites show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/sites/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the site's id, from neopbx sites list"
+            }
+          ],
+          "flags": [],
+          "permission": "trunk.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx sites show 2"
+          ]
+        },
+        {
+          "name": "sites status",
+          "action": "status",
+          "summary": "Show whether the site's tunnel is up, over what, and the last request it refused.",
+          "usage": "neopbx sites status \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/sites/{id}/status",
+          "args": [
+            {
+              "name": "id",
+              "help": "the site's id, from neopbx sites list"
+            }
+          ],
+          "flags": [],
+          "permission": "trunk.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx sites status 2"
+          ]
+        },
+        {
+          "name": "sites unpair",
+          "action": "unpair",
+          "summary": "Forget the site's gateway; it must pair again with a new code.",
+          "usage": "neopbx sites unpair \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/sites/{id}/unpair",
+          "args": [
+            {
+              "name": "id",
+              "help": "the site's id, from neopbx sites list"
+            }
+          ],
+          "flags": [],
+          "permission": "trunk.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx sites unpair 2 --yes"
+          ]
+        },
+        {
+          "name": "sites update",
+          "action": "update",
+          "summary": "Change a remote site and its gateway's settings. Give only what changes.",
+          "description": "A connected gateway gets new settings at once. --enabled false cuts its tunnel.",
+          "usage": "neopbx sites update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/sites/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the site's id, from neopbx sites list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the site's name"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department whose devices the site may carry; empty for all",
+              "field": "department_id"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "false refuses the site's gateway"
+            },
+            {
+              "name": "settings",
+              "in": "body",
+              "type": "json",
+              "help": "the gateway's settings as JSON: sip_port, media_ports, provisioning_port, provisioning_http_port, pnp, log_level"
+            }
+          ],
+          "permission": "trunk.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx sites update 2 --settings '{\"log_level\":\"debug\"}'"
+          ]
+        }
+      ]
+    },
+    {
       "name": "media",
       "summary": "Media settings: codecs, SRTP, TLS, DTMF and NAT per device kind, for trunks and per device or trunk; STUN, TURN and the tone zone.",
       "commands": [
@@ -19924,11 +20308,15 @@
     {
       "route": "POST /api/webcaller/push/subscriptions",
       "reason": "A browser subscribes itself with the keys of its push service; only the web caller in that browser can do it, with its session."
+    },
+    {
+      "route": "POST /api/sites/pair",
+      "reason": "The gateway calls it with its one-time code (neopbx-sbc pair); people make codes with neopbx sites code."
     }
   ],
   "counts": {
-    "commands": 439,
-    "excluded": 53,
-    "groups": 53
+    "commands": 451,
+    "excluded": 54,
+    "groups": 54
   }
 }

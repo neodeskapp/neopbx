@@ -138,6 +138,7 @@
     {"name": "queues", "x-displayName": "Queues", "description": "Call queues: their settings and agents, the live state and counters, supervisors logging agents in and out, and an agent's own queues and break."},
     {"name": "overview", "x-displayName": "Overview", "description": "The console's start page: the state of the phone system as far as the person's permissions reach."},
     {"name": "bridges", "x-displayName": "Bridges", "description": "Trunks to other phone systems, most often a second NeoPBX server: pairing codes, the prefix, what calls from there reach."},
+    {"name": "sites", "x-displayName": "Remote sites", "description": "Offices whose phones reach the server through a gateway (neopbx-sbc): the sites, pairing codes, their devices, the tunnel's state."},
     {"name": "media", "x-displayName": "Media", "description": "Codecs, SRTP, TLS, DTMF and NAT per device kind, for trunks and per device or trunk; STUN, TURN and ICE; tone zones."},
     {"name": "music", "x-displayName": "Music on hold", "description": "Music on hold classes, their files and the class of each department."},
     {"name": "security", "x-displayName": "Security", "description": "The attack protection: the address list of allowed and blocked addresses, the automatic blocks after failed SIP requests and sign-ins, address feeds, the security events, the password rules and the limits of outside calls."},
@@ -35161,6 +35162,1033 @@
           }
         }
       }
+    },
+    "/api/sites": {
+      "get": {
+        "operationId": "listSites",
+        "tags": [
+          "sites"
+        ],
+        "summary": "List remote sites",
+        "description": "The sites the account's trunk.view reaches, by name, with their gateway's state.",
+        "x-permission": "trunk.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SitePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createSite",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Add a remote site",
+        "description": "From a system role. A gateway pairs with it through a code (createSiteCode).",
+        "x-permission": "trunk.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "The site's name, unique."
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "The department whose devices the site may carry; empty for every department. Required in multi-company mode."
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "false refuses the site's gateway."
+                  },
+                  "settings": {
+                    "$ref": "#/components/schemas/SiteSettings"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Site"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/sites/pair": {
+      "post": {
+        "operationId": "pairSiteGateway",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Pair a gateway with its code",
+        "description": "The gateway (neopbx-sbc pair) redeems a one-time code here. Needs no sign-in: the code is the proof, and the sign-in rate limit counts the attempts. The answer carries the gateway's secret once.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "description": "The code from the console, with or without hyphens."
+                  },
+                  "version": {
+                    "type": "string",
+                    "description": "The gateway's version."
+                  },
+                  "host": {
+                    "type": "string",
+                    "description": "The gateway machine's host name."
+                  },
+                  "arch": {
+                    "type": "string",
+                    "description": "The gateway's architecture, as Go names it (arm64, arm, amd64)."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SitePairAnswer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/sites/{id}": {
+      "get": {
+        "operationId": "getSite",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Show a remote site",
+        "description": "One site with its gateway's state.",
+        "x-permission": "trunk.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Site"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateSite",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Change a remote site",
+        "description": "From a system role. A connected gateway gets new settings at once; a site switched off drops its gateway.",
+        "x-permission": "trunk.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "The site's name, unique."
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "The department whose devices the site may carry; empty for every department. Required in multi-company mode."
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "false refuses the site's gateway."
+                  },
+                  "settings": {
+                    "$ref": "#/components/schemas/SiteSettings"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Site"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteSite",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Delete a remote site",
+        "description": "From a system role. Its gateway is cut off and its devices are free again.",
+        "x-permission": "trunk.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/sites/{id}/code": {
+      "post": {
+        "operationId": "createSiteCode",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Make a pairing code for a site's gateway",
+        "description": "From a system role. A browser session needs a step-up; an API token does not. The code works once, for 24 hours; a new one replaces an open one. The answer has the lines that pair or install the gateway.",
+        "x-permission": "trunk.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SiteCode"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/sites/{id}/unpair": {
+      "post": {
+        "operationId": "unpairSite",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Forget a site's gateway",
+        "description": "From a system role. Its secret and any open code stop working, and its tunnel ends.",
+        "x-permission": "trunk.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Site"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/sites/{id}/status": {
+      "get": {
+        "operationId": "getSiteStatus",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Show the state of a site's tunnel",
+        "description": "Connected or not, the transport, the round trip, the gateway's counters and the last request the server refused.",
+        "x-permission": "trunk.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SiteStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/sites/{id}/devices": {
+      "get": {
+        "operationId": "listSiteDevices",
+        "tags": [
+          "sites"
+        ],
+        "summary": "List the devices of a site",
+        "description": "The devices that may come through the site's gateway, by extension number.",
+        "x-permission": "trunk.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SiteDevicePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "setSiteDevices",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Set the devices of a site",
+        "description": "From a system role, with device.edit in the department of every device that comes or goes. Desk phones, adapters and SIP devices only; a device belongs to one site.",
+        "x-permission": "trunk.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "device_ids"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "device_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Every device of the site; an empty list frees them all."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SiteDevicePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/sites/{id}/phones": {
+      "get": {
+        "operationId": "listSitePhones",
+        "tags": [
+          "sites"
+        ],
+        "summary": "List the phones seen at a site",
+        "description": "Devices that registered through the site's gateway, newest first.",
+        "x-permission": "trunk.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SitePhonePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/sites/{id}/discovered": {
+      "get": {
+        "operationId": "listSiteDiscovered",
+        "tags": [
+          "sites"
+        ],
+        "summary": "List the phones found at a site",
+        "description": "Phones that asked for their provisioning server over SIP plug and play on the site's LAN, newest first.",
+        "x-permission": "trunk.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SiteDiscoveredPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -35248,6 +36276,583 @@
       }
     },
     "schemas": {
+      "SiteSettings": {
+        "type": "object",
+        "required": [
+          "sip_port",
+          "media_ports",
+          "provisioning_port",
+          "provisioning_http_port",
+          "pnp",
+          "log_level"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "sip_port": {
+            "type": "integer",
+            "description": "UDP port phones register at on the LAN; 0 for 5060."
+          },
+          "media_ports": {
+            "type": "string",
+            "description": "Ports of the audio on the LAN, as 20000-20999; empty for that range."
+          },
+          "provisioning_port": {
+            "type": "integer",
+            "description": "TCP port phones fetch their files from over HTTPS, passed to the server unread; 0 for none."
+          },
+          "provisioning_http_port": {
+            "type": "integer",
+            "description": "TCP port for plain HTTP probes of phones; 0 for none."
+          },
+          "pnp": {
+            "type": "boolean",
+            "description": "Answer SIP plug and play on the LAN with the gateway's provisioning address."
+          },
+          "log_level": {
+            "type": "string",
+            "enum": [
+              "",
+              "error",
+              "info",
+              "debug"
+            ],
+            "description": "How much the gateway logs; empty for info."
+          }
+        },
+        "description": "A gateway's settings, pushed to it over the tunnel."
+      },
+      "Site": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "department_id",
+          "enabled",
+          "settings",
+          "paired",
+          "gateway_host",
+          "gateway_version",
+          "gateway_arch",
+          "paired_at",
+          "last_seen_at",
+          "last_address",
+          "code_expires_at",
+          "device_count",
+          "phone_count",
+          "state",
+          "transport",
+          "connected_since",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The department whose devices the site may carry; null for every department."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/SiteSettings"
+          },
+          "paired": {
+            "type": "boolean",
+            "description": "Whether a gateway paired with the site."
+          },
+          "gateway_host": {
+            "type": "string",
+            "description": "The gateway machine's host name."
+          },
+          "gateway_version": {
+            "type": "string"
+          },
+          "gateway_arch": {
+            "type": "string"
+          },
+          "paired_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "last_seen_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "last_address": {
+            "type": "string",
+            "description": "The address the gateway last connected from."
+          },
+          "code_expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the open pairing code stops working; null for none."
+          },
+          "device_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "phone_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "disconnected",
+              "not_paired",
+              "off"
+            ]
+          },
+          "transport": {
+            "type": "string",
+            "enum": [
+              "",
+              "quic",
+              "websocket"
+            ],
+            "description": "The tunnel's transport while connected."
+          },
+          "connected_since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "A remote site and its gateway (docs/sbc.md)."
+      },
+      "SitePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Site"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "SiteCode": {
+        "type": "object",
+        "required": [
+          "site_id",
+          "code",
+          "expires_at",
+          "server",
+          "pin",
+          "pair_command",
+          "install_command"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "site_id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "The one-time code, 20 characters in groups of four."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "server": {
+            "type": "string",
+            "description": "The console's address the gateway pairs with."
+          },
+          "pin": {
+            "type": "string",
+            "description": "sha256: and the hex SHA-256 of the server certificate's key; empty without a certificate."
+          },
+          "pair_command": {
+            "type": "string",
+            "description": "The line that pairs an installed gateway."
+          },
+          "install_command": {
+            "type": "string",
+            "description": "The line that installs and pairs the gateway on Debian, Ubuntu or Raspberry Pi OS."
+          }
+        },
+        "description": "A new pairing code. It works once."
+      },
+      "SitePairAnswer": {
+        "type": "object",
+        "required": [
+          "site_id",
+          "site_name",
+          "secret",
+          "tunnel_port",
+          "pins",
+          "settings"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "site_id": {
+            "type": "string"
+          },
+          "site_name": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "string",
+            "description": "The gateway's secret. The server keeps only its hash."
+          },
+          "tunnel_port": {
+            "type": "integer",
+            "description": "The server's UDP port for QUIC; 0 when the gateway must use the WebSocket."
+          },
+          "pins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Pins of the server certificate's key."
+          },
+          "settings": {
+            "$ref": "#/components/schemas/SiteSettings"
+          }
+        },
+        "description": "What a gateway gets for its code."
+      },
+      "SiteStatus": {
+        "type": "object",
+        "required": [
+          "site_id",
+          "state",
+          "connected",
+          "transport",
+          "connected_since",
+          "remote_address",
+          "rtt_ms",
+          "phones",
+          "media_sessions",
+          "packets_in",
+          "packets_out",
+          "bytes_in",
+          "bytes_out",
+          "refusals",
+          "last_refusal"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "site_id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "disconnected",
+              "not_paired",
+              "off"
+            ]
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "transport": {
+            "type": "string",
+            "enum": [
+              "",
+              "quic",
+              "websocket"
+            ]
+          },
+          "connected_since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "remote_address": {
+            "type": "string",
+            "description": "Where the tunnel comes from."
+          },
+          "rtt_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The round trip the gateway measured."
+          },
+          "phones": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Phones that sent SIP to the gateway in the last 10 minutes."
+          },
+          "media_sessions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "packets_in": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Media packets the gateway sent to its phones."
+          },
+          "packets_out": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Media packets the gateway sent to the server."
+          },
+          "bytes_in": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bytes_out": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "refusals": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Requests refused since the tunnel came up, because they spoke for a device that is not the site's."
+          },
+          "last_refusal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SiteRefusal"
+              }
+            ]
+          }
+        },
+        "description": "The tunnel of a site, from the server's memory."
+      },
+      "SiteRefusal": {
+        "type": "object",
+        "required": [
+          "at",
+          "address",
+          "user",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "address": {
+            "type": "string",
+            "description": "The phone's address on the site's LAN."
+          },
+          "user": {
+            "type": "string",
+            "description": "The SIP user the request named."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "device_not_of_site",
+              "no_device",
+              "auth_user_mismatch",
+              "device_disabled",
+              "malformed"
+            ]
+          }
+        }
+      },
+      "SiteDevice": {
+        "type": "object",
+        "required": [
+          "device_id",
+          "name",
+          "kind",
+          "extension_id",
+          "extension_number",
+          "extension_name",
+          "department_id",
+          "enabled"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "device_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "desk_phone",
+              "web",
+              "app",
+              "adapter",
+              "sip"
+            ]
+          },
+          "extension_id": {
+            "type": "string"
+          },
+          "extension_number": {
+            "type": "string"
+          },
+          "extension_name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "description": "A device that may come through a site's gateway."
+      },
+      "SiteDevicePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SiteDevice"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "SitePhone": {
+        "type": "object",
+        "required": [
+          "device_id",
+          "name",
+          "extension_number",
+          "lan_address",
+          "user_agent",
+          "last_seen_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "device_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "extension_number": {
+            "type": "string"
+          },
+          "lan_address": {
+            "type": "string",
+            "description": "The address and port on the site's LAN it registered from."
+          },
+          "user_agent": {
+            "type": "string"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "A device that registered through a site's gateway."
+      },
+      "SitePhonePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SitePhone"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "SiteDiscovered": {
+        "type": "object",
+        "required": [
+          "mac",
+          "vendor",
+          "model",
+          "firmware",
+          "lan_address",
+          "last_seen_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "mac": {
+            "type": "string"
+          },
+          "vendor": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "firmware": {
+            "type": "string"
+          },
+          "lan_address": {
+            "type": "string"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "A phone that asked over SIP plug and play on a site's LAN."
+      },
+      "SiteDiscoveredPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SiteDiscovered"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
       "ParkedParty": {
         "type": "object",
         "required": [

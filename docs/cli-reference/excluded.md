@@ -86,6 +86,10 @@ The console's texts in one language, which the web app loads for itself. Transla
 
 - `GET /api/i18n/strings/{code}`
 
+The gateway calls it with its one-time code (neopbx-sbc pair); people make codes with neopbx sites code.
+
+- `POST /api/sites/pair`
+
 The identity provider calls it during a browser sign-in; nobody calls it by hand.
 
 - `GET /api/auth/oidc/callback`
