@@ -61,6 +61,10 @@
    "about": "Call recording notices. German law (section 201 of the Criminal Code and the GDPR) asks that callers learn of a recording before it starts and can object."
   },
   {
+   "name": "flow",
+   "about": "Call flows: what the designer's components say, and the values they speak."
+  },
+  {
    "name": "tone",
    "about": "Tones the phone system plays. They are made from their frequencies, not spoken."
   },
@@ -1133,6 +1137,84 @@
    "id": "recording.paused",
    "group": "recording",
    "about": "To both sides when it pauses."
+  },
+  {
+   "id": "flow.say_number",
+   "group": "flow",
+   "about": "Speaks a number a call flow worked out.",
+   "vars": {
+    "value": "number"
+   }
+  },
+  {
+   "id": "flow.say_digits",
+   "group": "flow",
+   "about": "Speaks digits one by one, such as an order number.",
+   "vars": {
+    "value": "digits"
+   }
+  },
+  {
+   "id": "flow.say_phone",
+   "group": "flow",
+   "about": "Speaks a phone number.",
+   "vars": {
+    "value": "phone"
+   }
+  },
+  {
+   "id": "flow.say_date",
+   "group": "flow",
+   "about": "Speaks a date.",
+   "vars": {
+    "value": "date"
+   }
+  },
+  {
+   "id": "flow.say_time",
+   "group": "flow",
+   "about": "Speaks a time of day.",
+   "vars": {
+    "value": "time"
+   }
+  },
+  {
+   "id": "flow.say_duration",
+   "group": "flow",
+   "about": "Speaks a duration.",
+   "vars": {
+    "value": "duration"
+   }
+  },
+  {
+   "id": "flow.enter_digits",
+   "group": "flow",
+   "about": "Asks for a number on the keypad."
+  },
+  {
+   "id": "flow.please_wait",
+   "group": "flow",
+   "about": "Before the flow looks something up."
+  },
+  {
+   "id": "flow.record_after_tone",
+   "group": "flow",
+   "about": "Before a recording starts."
+  },
+  {
+   "id": "flow.recorded",
+   "group": "flow",
+   "about": "After a recording was kept."
+  },
+  {
+   "id": "flow.not_available",
+   "group": "flow",
+   "about": "When a call flow cannot help the caller: none is published, or it failed."
+  },
+  {
+   "id": "flow.order_shipped",
+   "group": "flow",
+   "about": "The order status template: the order is on its way."
   },
   {
    "id": "recording.resumed",

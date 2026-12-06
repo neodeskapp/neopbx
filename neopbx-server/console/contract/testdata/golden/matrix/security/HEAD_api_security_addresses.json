@@ -1,15 +1,23 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/security/HEAD_api_security_addresses.json
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/security/HEAD_api_security_weak-passwords.json
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/meetings/PUT_api_meetings_settings.json
+ "id": "PUT /api/meetings/settings",
+ "request": {
+  "method": "PUT",
+  "path": "/api/meetings/settings",
+  "body": {}
+========
+ "id": "HEAD /api/security/weak-passwords",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/security/weak-passwords"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/security/HEAD_api_security_weak-passwords.json
+========
  "id": "HEAD /api/security/addresses",
  "request": {
   "method": "HEAD",
   "path": "/api/security/addresses"
-========
- "id": "HEAD /api/recording-rules",
- "request": {
-  "method": "HEAD",
-  "path": "/api/recording-rules"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/recordings/HEAD_api_recording-rules.json
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/security/HEAD_api_security_addresses.json
  },
  "answers": [
   {
@@ -34,14 +42,20 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
     "user",
     "receptionist",
-    "group_admin"
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -61,16 +75,20 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "manager",
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 403,
    "headers": {
     "cache-control": "no-store",
     "content-encoding": "gzip",
@@ -90,7 +108,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "step_up_required",
+     "error": "Confirm your password first.",
+     "success": false
+    }
    }
   }
  ]

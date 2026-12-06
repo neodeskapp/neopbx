@@ -152,6 +152,10 @@
         "prompts": 7
        },
        {
+        "name": "flow",
+        "prompts": 12
+       },
+       {
         "name": "tone",
         "prompts": 6
        },

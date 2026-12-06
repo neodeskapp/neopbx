@@ -1,0 +1,214 @@
+{
+	"result": "disconnect",
+	"path": ["start", "ask", "wait", "shop", "shipped", "on_its_way"],
+	"events": [
+		{
+			"at": "2027-03-03T10:00:00.000Z",
+			"node_id": "start",
+			"type": "start",
+			"event": "entered",
+			"port": "",
+			"detail": ""
+		},
+		{
+			"at": "2027-03-03T10:00:00.000Z",
+			"node_id": "start",
+			"type": "start",
+			"event": "port",
+			"port": "next",
+			"detail": ""
+		},
+		{
+			"at": "2027-03-03T10:00:00.000Z",
+			"node_id": "ask",
+			"type": "input",
+			"event": "entered",
+			"port": "",
+			"detail": ""
+		},
+		{
+			"at": "2027-03-03T10:00:00.000Z",
+			"node_id": "ask",
+			"type": "input",
+			"event": "said",
+			"port": "",
+			"detail": "flow.enter_digits"
+		},
+		{
+			"at": "2027-03-03T10:00:01.000Z",
+			"node_id": "ask",
+			"type": "input",
+			"event": "heard",
+			"port": "",
+			"detail": "4"
+		},
+		{
+			"at": "2027-03-03T10:00:01.000Z",
+			"node_id": "ask",
+			"type": "input",
+			"event": "heard",
+			"port": "",
+			"detail": "7"
+		},
+		{
+			"at": "2027-03-03T10:00:01.000Z",
+			"node_id": "ask",
+			"type": "input",
+			"event": "heard",
+			"port": "",
+			"detail": "1"
+		},
+		{
+			"at": "2027-03-03T10:00:01.000Z",
+			"node_id": "ask",
+			"type": "input",
+			"event": "heard",
+			"port": "",
+			"detail": "1"
+		},
+		{
+			"at": "2027-03-03T10:00:01.000Z",
+			"node_id": "ask",
+			"type": "input",
+			"event": "heard",
+			"port": "",
+			"detail": "#"
+		},
+		{
+			"at": "2027-03-03T10:00:01.000Z",
+			"node_id": "ask",
+			"type": "input",
+			"event": "set",
+			"port": "",
+			"detail": "order = 4711"
+		},
+		{
+			"at": "2027-03-03T10:00:01.000Z",
+			"node_id": "ask",
+			"type": "input",
+			"event": "port",
+			"port": "valid",
+			"detail": "4711"
+		},
+		{
+			"at": "2027-03-03T10:00:01.000Z",
+			"node_id": "wait",
+			"type": "play",
+			"event": "entered",
+			"port": "",
+			"detail": ""
+		},
+		{
+			"at": "2027-03-03T10:00:01.000Z",
+			"node_id": "wait",
+			"type": "play",
+			"event": "said",
+			"port": "",
+			"detail": "flow.please_wait"
+		},
+		{
+			"at": "2027-03-03T10:00:03.000Z",
+			"node_id": "wait",
+			"type": "play",
+			"event": "port",
+			"port": "next",
+			"detail": ""
+		},
+		{
+			"at": "2027-03-03T10:00:03.000Z",
+			"node_id": "shop",
+			"type": "http_request",
+			"event": "entered",
+			"port": "",
+			"detail": ""
+		},
+		{
+			"at": "2027-03-03T10:00:03.000Z",
+			"node_id": "shop",
+			"type": "http_request",
+			"event": "request",
+			"port": "",
+			"detail": "GET https://shop.example/api/orders/4711"
+		},
+		{
+			"at": "2027-03-03T10:00:03.000Z",
+			"node_id": "shop",
+			"type": "http_request",
+			"event": "request",
+			"port": "",
+			"detail": "status 200"
+		},
+		{
+			"at": "2027-03-03T10:00:03.000Z",
+			"node_id": "shop",
+			"type": "http_request",
+			"event": "set",
+			"port": "",
+			"detail": "status = 200"
+		},
+		{
+			"at": "2027-03-03T10:00:03.000Z",
+			"node_id": "shop",
+			"type": "http_request",
+			"event": "set",
+			"port": "",
+			"detail": "state = shipped"
+		},
+		{
+			"at": "2027-03-03T10:00:03.000Z",
+			"node_id": "shop",
+			"type": "http_request",
+			"event": "port",
+			"port": "ok",
+			"detail": "200"
+		},
+		{
+			"at": "2027-03-03T10:00:03.000Z",
+			"node_id": "shipped",
+			"type": "condition",
+			"event": "entered",
+			"port": "",
+			"detail": ""
+		},
+		{
+			"at": "2027-03-03T10:00:03.000Z",
+			"node_id": "shipped",
+			"type": "condition",
+			"event": "port",
+			"port": "shipped",
+			"detail": "state == 'shipped'"
+		},
+		{
+			"at": "2027-03-03T10:00:03.000Z",
+			"node_id": "on_its_way",
+			"type": "disconnect",
+			"event": "entered",
+			"port": "",
+			"detail": ""
+		},
+		{
+			"at": "2027-03-03T10:00:03.000Z",
+			"node_id": "on_its_way",
+			"type": "disconnect",
+			"event": "said",
+			"port": "",
+			"detail": "flow.order_shipped"
+		},
+		{
+			"at": "2027-03-03T10:00:05.000Z",
+			"node_id": "on_its_way",
+			"type": "disconnect",
+			"event": "end",
+			"port": "",
+			"detail": "disconnect"
+		}
+	],
+	"variables": {
+		"order": "4711",
+		"state": "shipped",
+		"status": 200
+	},
+	"inputs_used": 1,
+	"duration_ms": 5000,
+	"mails": []
+}
