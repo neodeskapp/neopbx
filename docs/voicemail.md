@@ -210,6 +210,9 @@ neopbx voicemail set-settings --retention-days 90 --callback true
   the account reaches, `?message=` one message (the mail's link).
 - **Mailboxes** (`/voicemail/boxes`, voicemail.view): every box, Add shared mailbox
   (voicemail.edit), and the tab Settings (server.config) with the server's settings and the usage.
+- **My status** and an extension's status page: a forwarding rule or an exception can send calls
+  to Voicemail and a mailbox. The list holds every box with voicemail.view, else the account's own
+  boxes; a box the list lacks stays as it is and shows as a mailbox the account cannot see.
 
 ## Tests
 
@@ -218,7 +221,7 @@ cd neopbx-server
 go test ./voicemail/ ./asterisk/ari/ ./console/mail/
 go test -run 'Voicemail' ./console/
 go test -tags calls -run TestACallerLeavesAToneAndTheOwnerHearsItInTheMenu ./calls/
-cd ../web-ui && npx vitest run tests/unit/voicemail
+cd ../web-ui && npx vitest run tests/unit/voicemail tests/unit/forwarding
 NEOPBX_URL=... E2E_SECRETS_DIR=... npx playwright test e2e/voicemail
 ```
 
@@ -226,7 +229,7 @@ The engine's rules run against the fake Asterisk on a real store (`voicemail/eng
 `menu_test.go`): unanswered and busy calls ending in the box with the right greeting, a box that
 takes no unanswered calls, send, listen and record again, short messages dropped, a full box, a
 recorded and a temporary greeting, the operator key, a shared box with its members' lamps, a blind
-transfer ending in the box, the menu with and without the PIN, the lockout across calls, an
+transfer ending in the box, a forwarding rule sending the call to another box, the menu with and without the PIN, the lockout across calls, an
 unknown box, delete, forward, call back on and off, a greeting and a new PIN by phone. The call
 test places the calls through the real Asterisk: Alice leaves her tone, Bob's lamp goes on, Bob
 hears the tone in the menu, the lamp goes off, and 7 deletes the message.

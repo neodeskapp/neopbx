@@ -52,23 +52,26 @@ export function statusMark(s: Pick<ExtensionStatus, 'status' | 'on_call'>): { to
 }
 
 /** The kinds a forwarding target picker offers, in order; '' forwards nowhere */
-export const TARGET_KINDS = ['', 'extension', 'my_mobile', 'external_number', 'busy'] as const;
+export const TARGET_KINDS = ['', 'extension', 'voicemail', 'my_mobile', 'external_number', 'busy'] as const;
 export type TargetKind = (typeof TARGET_KINDS)[number];
 
 /** The language key of each target kind */
 export const TARGET_KEY: Record<TargetKind, string> = {
 	'': 'forwarding.target_none',
 	extension: 'forwarding.target_extension',
+	voicemail: 'forwarding.target_voicemail',
 	my_mobile: 'forwarding.target_my_mobile',
 	external_number: 'forwarding.target_external',
 	busy: 'forwarding.target_busy'
 };
 
-/** A target as the form edits it: the kind and the two values a kind may need */
+/** A target as the form edits it: the kind and the value a kind may need */
 export interface TargetForm {
 	kind: TargetKind;
 	extension: string;
 	number: string;
+	/** The mailbox of a voicemail target (a box id) */
+	box?: string;
 }
 
 export function targetForm(t: ForwardTarget | null): TargetForm {
@@ -78,6 +81,8 @@ export function targetForm(t: ForwardTarget | null): TargetForm {
 			return { kind: 'extension', extension: t.id, number: '' };
 		case 'external_number':
 			return { kind: 'external_number', extension: '', number: t.id };
+		case 'voicemail':
+			return { kind: 'voicemail', extension: '', number: '', box: t.id };
 		case 'my_mobile':
 		case 'busy':
 			return { kind: t.kind, extension: '', number: '' };
@@ -93,6 +98,8 @@ export function targetOf(f: TargetForm): ForwardTarget | null {
 			return f.extension ? { kind: 'extension', id: f.extension } : null;
 		case 'external_number':
 			return f.number.trim() ? { kind: 'external_number', id: f.number.trim() } : null;
+		case 'voicemail':
+			return f.box ? { kind: 'voicemail', id: f.box } : null;
 		case 'my_mobile':
 			return { kind: 'my_mobile', id: '' };
 		case 'busy':
@@ -103,7 +110,11 @@ export function targetOf(f: TargetForm): ForwardTarget | null {
 
 /** Whether a form misses the value its kind needs */
 export function targetIncomplete(f: TargetForm): boolean {
-	return (f.kind === 'extension' && !f.extension) || (f.kind === 'external_number' && !f.number.trim());
+	return (
+		(f.kind === 'extension' && !f.extension) ||
+		(f.kind === 'external_number' && !f.number.trim()) ||
+		(f.kind === 'voicemail' && !f.box)
+	);
 }
 
 export const CONDITIONS = ['no_answer', 'busy', 'unregistered'] as const;
@@ -136,7 +147,10 @@ export interface ProfileForm extends Omit<StatusProfile, 'forward'> {
 }
 
 const sameTarget = (a: TargetForm, b: TargetForm) =>
-	a.kind === b.kind && a.extension === b.extension && a.number === b.number;
+	a.kind === b.kind &&
+	a.extension === b.extension &&
+	a.number === b.number &&
+	(a.box ?? '') === (b.box ?? '');
 
 export function profileForm(p: StatusProfile): ProfileForm {
 	const { forward, ...rest } = p;

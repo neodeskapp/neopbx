@@ -34,18 +34,20 @@
 		type Condition,
 		type ProfileForm
 	} from './forwarding.ts';
-	import TargetPicker, { type ExtensionChoice } from './TargetPicker.svelte';
+	import TargetPicker, { type BoxChoice, type ExtensionChoice } from './TargetPicker.svelte';
 
 	interface Props {
 		forwarding: Forwarding;
 		/** The server's names of the custom statuses */
 		serverNames: StatusNames;
 		extensions: readonly ExtensionChoice[];
+		/** The mailboxes a rule may name */
+		boxes?: readonly BoxChoice[];
 		writable: boolean;
 		onsaved: (f: Forwarding) => void;
 	}
 
-	let { forwarding, serverNames, extensions, writable, onsaved }: Props = $props();
+	let { forwarding, serverNames, extensions, boxes = [], writable, onsaved }: Props = $props();
 
 	interface Values {
 		mobile_number: string;
@@ -179,6 +181,7 @@
 											label={t('forwarding.all_callers', { when: t(CONDITION_KEY[c]) })}
 											bind:value={p.rules[c].internal}
 											{extensions}
+											{boxes}
 											selfId={forwarding.extension_id}
 										/>
 									{:else}
@@ -187,6 +190,7 @@
 											label={t('forwarding.internal_callers', { when: t(CONDITION_KEY[c]) })}
 											bind:value={p.rules[c].internal}
 											{extensions}
+											{boxes}
 											selfId={forwarding.extension_id}
 										/>
 										<TargetPicker
@@ -194,6 +198,7 @@
 											label={t('forwarding.external_callers', { when: t(CONDITION_KEY[c]) })}
 											bind:value={p.rules[c].external}
 											{extensions}
+											{boxes}
 											selfId={forwarding.extension_id}
 										/>
 									{/if}
