@@ -41,5 +41,7 @@ func (c *memConn) WriteMessage(b []byte) error {
 	}
 }
 
-func (c *memConn) Close() error         { c.stop(); return nil }
-func (c *memConn) RemoteAddr() net.Addr { return &net.TCPAddr{IP: net.IPv4(192, 0, 2, 50), Port: 40000} }
+func (c *memConn) Close() error { c.stop(); return nil }
+func (c *memConn) RemoteAddr() net.Addr {
+	return &net.TCPAddr{IP: net.IPv4(192, 0, 2, 50), Port: 40000}
+}

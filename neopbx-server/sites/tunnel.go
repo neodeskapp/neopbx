@@ -49,9 +49,10 @@ type Options struct {
 type Service struct {
 	o Options
 
-	mu    sync.Mutex
-	live  map[int64]*siteConn
-	fails map[string][]time.Time
+	mu       sync.Mutex
+	live     map[int64]*siteConn
+	fails    map[string][]time.Time
+	quicPort int
 
 	amu      sync.Mutex
 	assign   Assignment
@@ -708,4 +709,47 @@ func (sc *siteConn) sawRegistration(f *flow, msg *sbc.Message) {
 	if err := SawPhone(sc.ctx, sc.s.o.DB, sc.id, dev, f.id, ua, sc.s.o.Now()); err != nil {
 		log.Printf("WARN: sites: note a phone of %q: %v", sc.name, err)
 	}
+}
+
+// TunnelPort is the UDP port gateways reach QUIC on, 0 when it is off.
+func (s *Service) TunnelPort() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.quicPort
+}
+
+// SetTunnelPort records the port the QUIC listener took, for the pairing
+// answer.
+func (s *Service) SetTunnelPort(p int) {
+	s.mu.Lock()
+	s.quicPort = p
+	s.mu.Unlock()
+}
+
+// Pair redeems a gateway's code and answers what it needs.
+func (s *Service) Pair(ctx context.Context, req sbc.PairRequest, address string) (sbc.PairAnswer, Site, error) {
+	if s.failed(address, false) {
+		return sbc.PairAnswer{}, Site{}, ErrCode
+	}
+	var site Site
+	var secret string
+	err := s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+		var err error
+		site, secret, err = Redeem(ctx, tx, req.Code, Gateway{Host: req.Host, Version: req.Version, Arch: req.Arch, Address: address}, s.o.Now())
+		return err
+	})
+	if errors.Is(err, ErrCode) {
+		s.failed(address, true)
+	}
+	if err != nil {
+		return sbc.PairAnswer{}, Site{}, err
+	}
+	// A gateway paired anew replaces the one connected before.
+	s.Drop(site.ID)
+	a := sbc.PairAnswer{SiteID: itoa(site.ID), SiteName: site.Name, Secret: secret, TunnelPort: s.TunnelPort(), Pins: []string{},
+		Settings: site.Settings}
+	if s.o.Pins != nil {
+		a.Pins = s.o.Pins()
+	}
+	return a, site, nil
 }

@@ -186,6 +186,9 @@ type PairAnswer struct {
 	// TunnelPort is the server's UDP port for QUIC, 0 when QUIC is off.
 	TunnelPort int      `json:"tunnel_port"`
 	Pins       []string `json:"pins"`
+	// Settings are the site's gateway settings, so the gateway opens the
+	// right ports from its first start.
+	Settings Settings `json:"settings"`
 }
 
 // HashSecret is the form a secret or a code is stored in.
