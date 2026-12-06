@@ -431,6 +431,7 @@ func (e *Engine) routeNumber(c *Call, dev Device, from Extension, number string,
 		if routing.Guard != nil {
 			c.limitFor = routing.Guard.MaxDuration(from)
 		}
+		c.lookUpName(d.Number, false)
 		c.save()
 		c.Enter(newOutboundDial(d, false))
 		return
