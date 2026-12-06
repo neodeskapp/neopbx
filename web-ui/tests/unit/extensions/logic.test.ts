@@ -57,6 +57,10 @@ const did = (id: string, number: string, dest: string | null = null, department 
 	department_id: department,
 	name: '',
 	destination: dest ? { kind: 'extension', id: dest } : null,
+	schedule_id: '',
+	closed_destination: null,
+	break_destination: null,
+	holiday_destination: null,
 	created_at: '2026-12-05T09:00:00.000Z',
 	updated_at: '2026-12-05T09:00:00.000Z'
 });

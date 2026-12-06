@@ -11,6 +11,7 @@
 
 import * as v from 'valibot';
 import { Ok, api, wrapped } from './client.ts';
+import { DID, DIDPage } from './schedules.ts';
 import { pageOf } from './users.ts';
 
 const Time = v.string();
@@ -129,19 +130,8 @@ export const NumberSpace = v.object({
 });
 export type NumberSpace = v.InferOutput<typeof NumberSpace>;
 
-export const Destination = v.object({ kind: v.string(), id: v.string() });
-export const DID = v.object({
-	id: v.string(),
-	number: v.string(),
-	trunk_id: v.string(),
-	department_id: v.string(),
-	name: v.string(),
-	destination: v.nullable(Destination),
-	created_at: Time,
-	updated_at: Time
-});
-export type DID = v.InferOutput<typeof DID>;
-export const DIDPage = pageOf(DID);
+/* DIDs have one schema, the office hours members included (schedules.ts) */
+export { DID, DIDPage, Destination } from './schedules.ts';
 
 /* ── Extensions ── */
 

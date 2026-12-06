@@ -24,8 +24,6 @@ import {
 import { Bootstrap, NavPage, NavSection, PanelAccess } from '../../src/lib/api/console.ts';
 import { Department, DepartmentPage, Member, MemberPage, MemberSet } from '../../src/lib/api/departments.ts';
 import {
-	DID,
-	DIDPage,
 	Device,
 	DevicePage,
 	DeviceRegistrations,
@@ -58,13 +56,7 @@ import {
 	LoginResult,
 	TotpStart as SignInTotpStart
 } from '../../src/lib/api/signin.ts';
-import {
-	IVRGreeting,
-	IVRLanguageRule,
-	IVRMenu,
-	IVRMenuPage,
-	IVROption
-} from '../../src/lib/api/ivr.ts';
+import { IVRGreeting, IVRLanguageRule, IVRMenu, IVRMenuPage, IVROption } from '../../src/lib/api/ivr.ts';
 import {
 	DID,
 	DIDPage,
@@ -300,8 +292,6 @@ const PAIRS: [string, unknown, string][] = [
 	['NumberPage', NumberPage, 'NumberPage'],
 	['FreeNumbers', FreeNumbers, 'FreeNumbers'],
 	['NumberSpace', NumberSpace, 'NumberSpace'],
-	['DID', DID, 'DID'],
-	['DIDPage', DIDPage, 'DIDPage'],
 	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials']
 ];
 
