@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/call_rules/HEAD_api_refused-ranges.json
- "id": "HEAD /api/refused-ranges",
+ "id": "HEAD /api/ring-groups/{id}",
  "request": {
   "method": "HEAD",
-  "path": "/api/refused-ranges"
-========
- "id": "HEAD /api/queues/{id}/live",
- "request": {
-  "method": "HEAD",
-  "path": "/api/queues/999999999/live"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/queues/HEAD_api_queues__id_live.json
+  "path": "/api/ring-groups/999999999"
  },
  "answers": [
   {

@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/live-chat/delete.json
- "id": "live-chat/delete",
- "request": {
-  "method": "DELETE",
-  "path": "/api/live-chat/widgets/{second}"
-========
  "id": "chat/sms",
  "request": {
   "method": "GET",
   "path": "/api/chat/sms"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/chat/sms.json
  },
  "answers": [
   {
@@ -86,7 +79,7 @@
     "group_admin",
     "manager"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -110,11 +103,6 @@
    "body": {
     "kind": "json",
     "json": {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/live-chat/delete.json
-     "code": "widget_not_found",
-     "error": "This chat widget does not exist or is switched off.",
-     "success": false
-========
      "data": {
       "api_key_set": false,
       "can_edit": false,
@@ -128,7 +116,6 @@
       "webhook_url": "<volatile>"
      },
      "success": true
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/chat/sms.json
     }
    }
   },
@@ -161,8 +148,6 @@
    "body": {
     "kind": "json",
     "json": {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/live-chat/delete.json
-========
      "data": {
       "api_key_set": false,
       "can_edit": true,
@@ -175,7 +160,6 @@
       "webhook_path": "<volatile>",
       "webhook_url": "<volatile>"
      },
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/chat/sms.json
      "success": true
     }
    }

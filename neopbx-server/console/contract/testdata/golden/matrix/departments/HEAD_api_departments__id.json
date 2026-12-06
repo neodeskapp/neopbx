@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/live_chat/HEAD_api_live-chat_widgets__id_embed.json
- "id": "HEAD /api/live-chat/widgets/{id}/embed",
- "request": {
-  "method": "HEAD",
-  "path": "/api/live-chat/widgets/999999999/embed"
-========
  "id": "HEAD /api/departments/{id}",
  "request": {
   "method": "HEAD",
   "path": "/api/departments/999999999"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/departments/HEAD_api_departments__id.json
  },
  "answers": [
   {
@@ -39,12 +32,7 @@
   },
   {
    "roles": [
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/live_chat/HEAD_api_live-chat_widgets__id_embed.json
-    "user",
-    "receptionist"
-========
     "user"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/departments/HEAD_api_departments__id.json
    ],
    "status": 403,
    "headers": {
@@ -69,10 +57,7 @@
   },
   {
    "roles": [
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/live_chat/HEAD_api_live-chat_widgets__id_embed.json
-========
     "receptionist",
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/departments/HEAD_api_departments__id.json
     "group_admin",
     "manager",
     "system_admin",

@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/phonebook/HEAD_api_phonebook__id.json
- "id": "HEAD /api/phonebook/{id}",
- "request": {
-  "method": "HEAD",
-  "path": "/api/phonebook/999999999"
-========
  "id": "HEAD /api/chat/quick-replies",
  "request": {
   "method": "HEAD",
   "path": "/api/chat/quick-replies"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/chat/HEAD_api_chat_quick-replies.json
  },
  "answers": [
   {

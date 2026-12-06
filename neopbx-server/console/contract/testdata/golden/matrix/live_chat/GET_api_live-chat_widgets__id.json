@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/live_chat/GET_api_live-chat_widgets__id.json
  "id": "GET /api/live-chat/widgets/{id}",
  "request": {
   "method": "GET",
   "path": "/api/live-chat/widgets/999999999"
-========
- "id": "HEAD /api/settings/oidc/providers",
- "request": {
-  "method": "HEAD",
-  "path": "/api/settings/oidc/providers"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_oidc_providers.json
  },
  "answers": [
   {
@@ -33,12 +26,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/live_chat/GET_api_live-chat_widgets__id.json
-========
-   "volatile": [
-    "data.items[*].issuer_url"
-   ],
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_oidc_providers.json
    "body": {
     "kind": "json",
     "json": {
@@ -51,13 +38,7 @@
   {
    "roles": [
     "user",
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/live_chat/GET_api_live-chat_widgets__id.json
     "receptionist"
-========
-    "receptionist",
-    "group_admin",
-    "manager"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_oidc_providers.json
    ],
    "status": 403,
    "headers": {
@@ -76,12 +57,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/live_chat/GET_api_live-chat_widgets__id.json
-========
-   "volatile": [
-    "data.items[*].issuer_url"
-   ],
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_oidc_providers.json
    "body": {
     "kind": "json",
     "json": {
@@ -93,15 +68,12 @@
   },
   {
    "roles": [
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/live_chat/GET_api_live-chat_widgets__id.json
     "group_admin",
     "manager",
-========
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_oidc_providers.json
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -118,12 +90,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/live_chat/GET_api_live-chat_widgets__id.json
-========
-   "volatile": [
-    "data.items[*].issuer_url"
-   ],
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_oidc_providers.json
    "body": {
     "kind": "json",
     "json": {
