@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"strconv"
 	"syscall"
+	"unsafe"
 )
 
 // LimitedExecArg is the first argument that makes the server's binary set
@@ -51,14 +52,39 @@ func LimitedExecMain(args []string) int {
 		}
 		vals[i] = v
 	}
-	limits := []struct {
+	// Everything exec needs is made before the limits: once the address
+	// space is limited, the Go runtime of this process may not get more
+	// memory (its reservations already count), and an allocation would
+	// end it with "out of memory" instead of starting the program.
+	path, err := exec.LookPath(args[3])
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "fax-limited-exec: %v\n", err)
+		return 127
+	}
+	pathp, err := syscall.BytePtrFromString(path)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "fax-limited-exec: %v\n", err)
+		return 126
+	}
+	argv, err := syscall.SlicePtrFromStrings(args[3:])
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "fax-limited-exec: %v\n", err)
+		return 126
+	}
+	envv, err := syscall.SlicePtrFromStrings([]string{"PATH=/usr/local/bin:/usr/bin:/bin", "LANG=C"})
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "fax-limited-exec: %v\n", err)
+		return 126
+	}
+	limits := [...]struct {
 		which int
 		value uint64
 	}{
 		{syscall.RLIMIT_CPU, vals[0]},
-		{syscall.RLIMIT_AS, vals[1]},
 		{syscall.RLIMIT_FSIZE, vals[2]},
 		{syscall.RLIMIT_CORE, 0},
+		// The address space last, right before exec.
+		{syscall.RLIMIT_AS, vals[1]},
 	}
 	for _, l := range limits {
 		if err := syscall.Setrlimit(l.which, &syscall.Rlimit{Cur: l.value, Max: l.value}); err != nil {
@@ -66,13 +92,9 @@ func LimitedExecMain(args []string) int {
 			return 1
 		}
 	}
-	path, err := exec.LookPath(args[3])
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "fax-limited-exec: %v\n", err)
-		return 127
-	}
-	err = syscall.Exec(path, args[3:], []string{"PATH=/usr/local/bin:/usr/bin:/bin", "LANG=C"})
-	fmt.Fprintf(os.Stderr, "fax-limited-exec: %v\n", err)
+	_, _, errno := syscall.RawSyscall(syscall.SYS_EXECVE, uintptr(unsafe.Pointer(pathp)),
+		uintptr(unsafe.Pointer(&argv[0])), uintptr(unsafe.Pointer(&envv[0])))
+	fmt.Fprintf(os.Stderr, "fax-limited-exec: %v\n", errno)
 	return 126
 }
 
