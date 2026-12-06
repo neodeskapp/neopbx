@@ -107,7 +107,9 @@ type NumberFilter struct {
 func ListNumbers(ctx context.Context, q store.Querier, scope access.Scope, f NumberFilter, limit, offset int) ([]NumberEntry, int, error) {
 	cond, args := scope.SQL("n.department_id")
 	if f.Search != "" {
-		cond += ` AND (n.number LIKE ? ESCAPE '\' OR lower(COALESCE(e.name, '')) LIKE ? ESCAPE '\')`
+		// The name of what owns the number: an extension's, a ring group's,
+		// a queue's, an IVR menu's.
+		cond += ` AND (n.number LIKE ? ESCAPE '\' OR lower(` + numberNameSQL() + `) LIKE ? ESCAPE '\')`
 		args = append(args, store.EscapeLike(f.Search)+"%", "%"+store.EscapeLike(strings.ToLower(f.Search))+"%")
 	}
 	if f.Kind != "" {

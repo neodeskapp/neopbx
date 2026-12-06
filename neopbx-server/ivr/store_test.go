@@ -67,6 +67,11 @@ func TestTheStoreKeepsMenusInTheNumberSpace(t *testing.T) {
 		if !named {
 			t.Errorf("the number space does not name the menu's number: %+v", numbers)
 		}
+		// The number plan's search finds the menu by its name.
+		byName, _, err := calling.ListNumbers(ctx, db, access.Scope{All: true}, calling.NumberFilter{Search: "mai"}, 100, 0)
+		if err != nil || len(byName) != 1 || byName[0].Number != "500" {
+			t.Errorf("a search for the menu's name: %+v %v", byName, err)
+		}
 		got, err := Get(ctx, db, id)
 		if err != nil {
 			t.Fatal(err)
