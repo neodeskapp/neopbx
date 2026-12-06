@@ -618,19 +618,20 @@ func readPIN(ctx context.Context, q store.Querier, boxID int64) (pinState, error
 	return p, err
 }
 
-// pinFailed counts a wrong PIN and locks the box after max of them.
+// pinFailed counts a wrong PIN and locks the box after max of them. The
+// count goes up in the database, so wrong PINs of calls at the same time
+// all count, and only the one that reaches max locks the box.
 func pinFailed(ctx context.Context, q store.Querier, boxID int64, max int, lockout time.Duration, now time.Time) (bool, error) {
-	var failures int
-	if err := q.QueryRow(ctx, `SELECT pin_failures FROM voicemail_boxes WHERE id = ?`, boxID).Scan(&failures); err != nil {
+	if _, err := q.Exec(ctx, `UPDATE voicemail_boxes SET pin_failures = pin_failures + 1 WHERE id = ?`, boxID); err != nil {
 		return false, err
 	}
-	failures++
-	if failures >= max {
-		_, err := q.Exec(ctx, `UPDATE voicemail_boxes SET pin_failures = 0, locked_until = ? WHERE id = ?`, store.TimeValue(now.Add(lockout)), boxID)
-		return true, err
+	res, err := q.Exec(ctx, `UPDATE voicemail_boxes SET pin_failures = 0, locked_until = ? WHERE id = ? AND pin_failures >= ?`,
+		store.TimeValue(now.Add(lockout)), boxID, max)
+	if err != nil {
+		return false, err
 	}
-	_, err := q.Exec(ctx, `UPDATE voicemail_boxes SET pin_failures = ? WHERE id = ?`, failures, boxID)
-	return false, err
+	n, err := res.RowsAffected()
+	return n > 0, err
 }
 
 func pinPassed(ctx context.Context, q store.Querier, boxID int64) error {
