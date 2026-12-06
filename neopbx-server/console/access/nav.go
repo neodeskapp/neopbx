@@ -118,6 +118,8 @@ var navigation = []navSection{
 		{page: "fax", href: "/fax", icon: "fax", group: "records"},
 		{page: "reports", href: "/reports", icon: "bar_chart", group: "records", permission: "report.view", panel: "reports"},
 		{page: "wallboard", href: "/wallboard", icon: "monitoring", group: "records", permission: "queue.view", panel: "queues"},
+		{page: "queue-monitor", href: "/queue-monitor", icon: "dashboard", permission: "queue.view", panel: "queues"},
+		{page: "switchboard", href: "/switchboard", icon: "swap_horiz", permission: "presence.view"},
 	}},
 	{"people", "groups", []navPage{
 		{page: "users", href: "/users", icon: "badge", core: true, permission: "account.view", panel: "users"},

@@ -135,6 +135,9 @@ func (h *handlers) liveCalls(w http.ResponseWriter, r *http.Request) {
 		if !h.mayRead(r, c.DepartmentID, callExtensions(c)...) {
 			continue
 		}
+		if c.Monitor != nil && !h.mayReadMonitor(r, c) {
+			continue
+		}
 		lc := live.CallOf(c, names)
 		h.nameAnswered(r, &lc)
 		out.Items = append(out.Items, lc)
@@ -288,4 +291,15 @@ func (h *handlers) hangUp(w http.ResponseWriter, r *http.Request) {
 		return audit(r, tx, auditlog.Entry{Action: "call.ended", TargetType: "call", TargetID: id, DepartmentID: dept})
 	})
 	kit.OK(w, r, nil)
+}
+
+// mayReadMonitor decides who sees a call that listens to another call:
+// the supervisor's own extension, and call.listen in the department of
+// the call listened to.
+func (h *handlers) mayReadMonitor(r *http.Request, c engine.CallSnapshot) bool {
+	if id, ok := routeutil.ParseID(c.Monitor.DepartmentID); ok && authn.Grants(r).HasIn("call.listen", id) {
+		return true
+	}
+	x, ok := h.ownExtension(r)
+	return ok && c.From.ExtensionID == idText(x.ID)
 }

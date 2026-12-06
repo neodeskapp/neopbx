@@ -1,6 +1,22 @@
 {
   "groups": [
     {
+      "name": "monitor",
+      "summary": "Listen, whisper and barge: a supervisor joins a live call."
+    },
+    {
+      "name": "supervisor",
+      "summary": "The live queue monitor: queues, their agents and who waits."
+    },
+    {
+      "name": "wallboards",
+      "summary": "Wallboards of queues and their kiosk links."
+    },
+    {
+      "name": "switchboard",
+      "summary": "The receptionist's view: extensions, their calls and the calls that wait."
+    },
+    {
       "name": "account",
       "summary": "You: the account the token acts as."
     },
@@ -158,6 +174,475 @@
     }
   ],
   "commands": [
+    {
+      "name": "monitor start",
+      "summary": "Listen, whisper or barge into a live call; your device rings first.",
+      "description": "Needs call.listen in the department of the party's extension, or being a supervisor of a queue the call went through. Never on an emergency call. Without --extension it listens to the party that answered.",
+      "route": "POST /api/calls/{id}/monitor",
+      "args": [
+        {
+          "name": "id",
+          "help": "the call's id, from neopbx calls live"
+        }
+      ],
+      "flags": [
+        {
+          "name": "mode",
+          "in": "body",
+          "type": "string",
+          "help": "how you take part",
+          "required": true,
+          "enum": [
+            "listen",
+            "whisper",
+            "barge"
+          ]
+        },
+        {
+          "name": "extension",
+          "in": "body",
+          "type": "string",
+          "help": "the party's extension id",
+          "field": "extension_id"
+        },
+        {
+          "name": "device",
+          "in": "body",
+          "type": "string",
+          "help": "your device that rings; every device of your extension when left out",
+          "field": "device_id"
+        }
+      ],
+      "examples": [
+        "neopbx monitor start 3f2a9c1e0b7d4a55 --mode listen",
+        "neopbx monitor start 3f2a9c1e0b7d4a55 --mode whisper --extension 6"
+      ]
+    },
+    {
+      "name": "monitor sessions",
+      "summary": "List the listen-in sessions you may see.",
+      "route": "GET /api/monitor/sessions",
+      "rows": "data.items",
+      "columns": [
+        "call_id",
+        "mode",
+        "supervisor.name",
+        "party.name",
+        "started_at"
+      ],
+      "examples": [
+        "neopbx monitor sessions"
+      ]
+    },
+    {
+      "name": "monitor set-mode",
+      "summary": "Change a listen-in session's mode.",
+      "route": "PATCH /api/monitor/sessions/{id}",
+      "args": [
+        {
+          "name": "id",
+          "help": "the supervisor's call, from neopbx monitor sessions"
+        }
+      ],
+      "flags": [
+        {
+          "name": "mode",
+          "in": "body",
+          "type": "string",
+          "help": "how the supervisor takes part",
+          "required": true,
+          "enum": [
+            "listen",
+            "whisper",
+            "barge"
+          ]
+        }
+      ],
+      "examples": [
+        "neopbx monitor set-mode 9d0c2b7a11e4f350 --mode barge"
+      ]
+    },
+    {
+      "name": "monitor stop",
+      "summary": "End a listen-in session; the call listened to goes on.",
+      "route": "DELETE /api/monitor/sessions/{id}",
+      "args": [
+        {
+          "name": "id",
+          "help": "the supervisor's call, from neopbx monitor sessions"
+        }
+      ],
+      "destructive": true,
+      "exec": true,
+      "examples": [
+        "neopbx monitor stop 9d0c2b7a11e4f350 --yes"
+      ]
+    },
+    {
+      "name": "monitor settings",
+      "summary": "Show the listen-in settings.",
+      "route": "GET /api/settings/monitor",
+      "permission": "server.config",
+      "examples": [
+        "neopbx monitor settings"
+      ]
+    },
+    {
+      "name": "monitor update-settings",
+      "summary": "Change the listen-in settings.",
+      "route": "PATCH /api/settings/monitor",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "tone",
+          "in": "body",
+          "type": "bool",
+          "help": "true plays a short tone into the call when someone starts to listen in",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx monitor update-settings --tone true"
+      ]
+    },
+    {
+      "name": "queues supervisors",
+      "summary": "List a queue's supervisors.",
+      "route": "GET /api/queues/{id}/supervisors",
+      "permission": "queue.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the queue's id, from neopbx queues list or neopbx supervisor queues"
+        }
+      ],
+      "rows": "data.items",
+      "columns": [
+        "extension_id",
+        "number",
+        "name"
+      ],
+      "examples": [
+        "neopbx queues supervisors 3"
+      ]
+    },
+    {
+      "name": "queues set-supervisors",
+      "summary": "Replace a queue's supervisors.",
+      "route": "PUT /api/queues/{id}/supervisors",
+      "permission": "queue.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the queue's id, from neopbx queues list or neopbx supervisor queues"
+        }
+      ],
+      "flags": [
+        {
+          "name": "extensions",
+          "in": "body",
+          "type": "list",
+          "help": "the supervisors' extension ids, comma-separated; empty for none",
+          "required": true,
+          "field": "extension_ids"
+        }
+      ],
+      "examples": [
+        "neopbx queues set-supervisors 3 --extensions 4,9"
+      ]
+    },
+    {
+      "name": "supervisor queues",
+      "summary": "List the queues you may watch, with what you may do in each.",
+      "route": "GET /api/supervisor/queues",
+      "rows": "data.items",
+      "columns": [
+        "id",
+        "number",
+        "name",
+        "waiting",
+        "supervised"
+      ],
+      "examples": [
+        "neopbx supervisor queues"
+      ]
+    },
+    {
+      "name": "supervisor queue",
+      "summary": "Show a queue's callers and agents with their calls.",
+      "route": "GET /api/supervisor/queues/{id}",
+      "args": [
+        {
+          "name": "id",
+          "help": "the queue's id, from neopbx queues list or neopbx supervisor queues"
+        }
+      ],
+      "rows": "data.agents",
+      "columns": [
+        "extension_id",
+        "number",
+        "name",
+        "state",
+        "logged_in",
+        "on_break",
+        "call_id"
+      ],
+      "examples": [
+        "neopbx supervisor queue 3",
+        "neopbx supervisor queue 3 --json"
+      ]
+    },
+    {
+      "name": "supervisor set-agent",
+      "summary": "Log an agent into or out of a queue, or start or end their break.",
+      "route": "PATCH /api/supervisor/queues/{id}/agents/{extension_id}",
+      "args": [
+        {
+          "name": "id",
+          "help": "the queue's id, from neopbx queues list or neopbx supervisor queues"
+        },
+        {
+          "name": "extension_id",
+          "help": "the agent's extension id, from neopbx supervisor queue"
+        }
+      ],
+      "flags": [
+        {
+          "name": "logged-in",
+          "in": "body",
+          "type": "bool",
+          "help": "true logs the agent into this queue, false out",
+          "field": "logged_in"
+        },
+        {
+          "name": "on-break",
+          "in": "body",
+          "type": "bool",
+          "help": "true starts the agent's break in every queue, false ends it",
+          "field": "on_break"
+        }
+      ],
+      "examples": [
+        "neopbx supervisor set-agent 3 6 --logged-in false",
+        "neopbx supervisor set-agent 3 6 --on-break true"
+      ]
+    },
+    {
+      "name": "wallboards list",
+      "summary": "List the wallboards you may see.",
+      "route": "GET /api/wallboards",
+      "rows": "data.items",
+      "columns": [
+        "id",
+        "name",
+        "queue_ids",
+        "kiosk"
+      ],
+      "examples": [
+        "neopbx wallboards list"
+      ]
+    },
+    {
+      "name": "wallboards get",
+      "summary": "Show a wallboard.",
+      "route": "GET /api/wallboards/{id}",
+      "args": [
+        {
+          "name": "id",
+          "help": "the wallboard's id, from neopbx wallboards list"
+        }
+      ],
+      "examples": [
+        "neopbx wallboards get 1"
+      ]
+    },
+    {
+      "name": "wallboards create",
+      "summary": "Make a wallboard of queues of one department.",
+      "route": "POST /api/wallboards",
+      "permission": "queue.edit",
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the board's name",
+          "required": true
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department the queues belong to",
+          "required": true,
+          "field": "department_id"
+        },
+        {
+          "name": "queues",
+          "in": "body",
+          "type": "list",
+          "help": "the queue ids, comma-separated, at most 20",
+          "required": true,
+          "field": "queue_ids"
+        }
+      ],
+      "examples": [
+        "neopbx wallboards create --name \"Support floor\" --department 1 --queues 3,4"
+      ]
+    },
+    {
+      "name": "wallboards update",
+      "summary": "Change a wallboard's name or queues.",
+      "route": "PATCH /api/wallboards/{id}",
+      "permission": "queue.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the wallboard's id, from neopbx wallboards list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the board's name"
+        },
+        {
+          "name": "queues",
+          "in": "body",
+          "type": "list",
+          "help": "the queue ids, comma-separated",
+          "field": "queue_ids"
+        }
+      ],
+      "examples": [
+        "neopbx wallboards update 1 --queues 3,4,5"
+      ]
+    },
+    {
+      "name": "wallboards delete",
+      "summary": "Delete a wallboard; its kiosk link stops working.",
+      "route": "DELETE /api/wallboards/{id}",
+      "permission": "queue.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the wallboard's id, from neopbx wallboards list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx wallboards delete 1 --yes"
+      ]
+    },
+    {
+      "name": "wallboards live",
+      "summary": "Show a wallboard's numbers now, per queue.",
+      "route": "GET /api/wallboards/{id}/live",
+      "args": [
+        {
+          "name": "id",
+          "help": "the wallboard's id, from neopbx wallboards list"
+        }
+      ],
+      "rows": "data.queues",
+      "columns": [
+        "number",
+        "name",
+        "numbers.waiting",
+        "numbers.answered",
+        "numbers.abandoned",
+        "numbers.service_level_percent"
+      ],
+      "examples": [
+        "neopbx wallboards live 1",
+        "neopbx wallboards live 1 --json"
+      ]
+    },
+    {
+      "name": "wallboards kiosk-link",
+      "summary": "Make a new kiosk link for a wallboard; the old one stops working.",
+      "description": "The token is shown once. Open the console address with /kiosk#<token> on the screen that shows the board.",
+      "route": "POST /api/wallboards/{id}/kiosk-link",
+      "permission": "queue.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the wallboard's id, from neopbx wallboards list"
+        }
+      ],
+      "secrets": true,
+      "destructive": true,
+      "examples": [
+        "neopbx wallboards kiosk-link 1 --yes --value path"
+      ]
+    },
+    {
+      "name": "wallboards kiosk-revoke",
+      "summary": "End a wallboard's kiosk link.",
+      "route": "DELETE /api/wallboards/{id}/kiosk-link",
+      "permission": "queue.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the wallboard's id, from neopbx wallboards list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx wallboards kiosk-revoke 1 --yes"
+      ]
+    },
+    {
+      "name": "switchboard show",
+      "summary": "Show every extension you may see with its presence and calls.",
+      "route": "GET /api/switchboard",
+      "permission": "presence.view",
+      "rows": "data.extensions",
+      "columns": [
+        "number",
+        "name",
+        "status",
+        "line"
+      ],
+      "examples": [
+        "neopbx switchboard show",
+        "neopbx switchboard show --json"
+      ]
+    },
+    {
+      "name": "calls divert",
+      "summary": "Send a call that rings or waits in a queue to another number.",
+      "description": "A divert to your own number picks the call up. A call ringing at your extension needs no permission; any other needs call.control.",
+      "route": "POST /api/calls/{id}/divert",
+      "args": [
+        {
+          "name": "id",
+          "help": "the call's id, from neopbx calls live"
+        }
+      ],
+      "flags": [
+        {
+          "name": "number",
+          "in": "body",
+          "type": "string",
+          "help": "where the call goes",
+          "required": true
+        },
+        {
+          "name": "extension",
+          "in": "body",
+          "type": "string",
+          "help": "the extension whose rights the number is dialled with; yours when left out",
+          "field": "extension_id"
+        }
+      ],
+      "exec": true,
+      "examples": [
+        "neopbx calls divert 3f2a9c1e0b7d4a55 --number 201"
+      ]
+    },
     {
       "name": "account show",
       "summary": "Show the account the token acts as, with its departments and roles.",
@@ -9507,6 +9992,10 @@
     }
   ],
   "excluded": [
+    {
+      "route": "GET /api/kiosk/wallboard",
+      "reason": "The board of a kiosk link, for the kiosk screen in a browser; neopbx wallboards live shows the same numbers with an API token."
+    },
     {
       "route": "GET /api/i18n/strings/{code}",
       "reason": "The console's texts in one language, which the web app loads for itself. Translators work in the language files; neopbx api GET /api/i18n/strings/<code> still reads them."

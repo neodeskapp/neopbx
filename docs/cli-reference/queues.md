@@ -226,6 +226,46 @@ Needs a signed-in account; changes something, so the token needs read and write 
 neopbx queues set-agent-state --on-break=true
 ```
 
+### neopbx queues set-supervisors
+
+Replace a queue's supervisors.
+
+```sh
+neopbx queues set-supervisors <id> --extensions A,B [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the queue's id, from neopbx queues list or neopbx supervisor queues |
+
+| Flag | What it is |
+|---|---|
+| `--extensions A,B` | the supervisors' extension ids, comma-separated; empty for none (required) |
+
+Needs the permission queue.edit; changes something, so the token needs read and write access. Calls `PUT /api/queues/{id}/supervisors`.
+
+```sh
+neopbx queues set-supervisors 3 --extensions 4,9
+```
+
+### neopbx queues supervisors
+
+List a queue's supervisors.
+
+```sh
+neopbx queues supervisors <id> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the queue's id, from neopbx queues list or neopbx supervisor queues |
+
+Needs the permission queue.view; only reads. Calls `GET /api/queues/{id}/supervisors`.
+
+```sh
+neopbx queues supervisors 3
+```
+
 ### neopbx queues update
 
 Change a queue. Give only what changes.

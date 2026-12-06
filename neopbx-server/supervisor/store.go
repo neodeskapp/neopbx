@@ -33,6 +33,7 @@ var (
 	ErrWallboardQueues   = &calling.Problem{Status: http.StatusBadRequest, Code: "wallboard_queues_invalid"}
 	ErrSupervisorInvalid = &calling.Problem{Status: http.StatusBadRequest, Code: "queue_supervisor_invalid"}
 	ErrKioskInvalid      = &calling.Problem{Status: http.StatusUnauthorized, Code: "kiosk_token_invalid"}
+	ErrNoExtension       = &calling.Problem{Status: http.StatusConflict, Code: "monitor_no_extension"}
 )
 
 // MaxWallboardQueues is the most queues one wallboard shows.

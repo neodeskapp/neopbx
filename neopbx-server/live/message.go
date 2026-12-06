@@ -33,6 +33,8 @@ const (
 	TypeTrunk           = "trunk.state"
 	TypePresence        = "extension.presence"
 	TypeLink            = "pbx.link"
+	// TypeQueue carries a queue's live numbers (live/queue.go).
+	TypeQueue = "queue.changed"
 )
 
 // Message is one change of the live state, as the browsers get it. Only
@@ -45,6 +47,7 @@ type Message struct {
 	Trunk     *Trunk     `json:"trunk,omitempty"`
 	Extension *Presence  `json:"extension,omitempty"`
 	Link      *LinkState `json:"link,omitempty"`
+	Queue     *Queue     `json:"queue,omitempty"`
 	Audience  Audience   `json:"-"`
 }
 
@@ -60,6 +63,8 @@ func (m *Message) Key() string {
 		return "trunk:" + m.Trunk.ID
 	case m.Extension != nil:
 		return "extension:" + m.Extension.ID
+	case m.Queue != nil:
+		return "queue:" + m.Queue.ID
 	}
 	return m.Type
 }
