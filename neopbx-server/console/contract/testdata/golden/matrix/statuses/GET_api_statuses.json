@@ -181,6 +181,22 @@
         "until": null
        },
        {
+        "changed_at": null,
+        "department_id": "<id>",
+        "extension_id": "<id>",
+        "message": "",
+        "name": "Hot desk",
+        "names": {
+         "custom_1": "",
+         "custom_2": ""
+        },
+        "number": "290",
+        "on_call": false,
+        "revert_to": "",
+        "status": "available",
+        "until": null
+       },
+       {
         "changed_at": "<time>",
         "department_id": "<id>",
         "extension_id": "<id>",
@@ -279,7 +295,7 @@
       ],
       "limit": 100,
       "offset": 0,
-      "total": 13
+      "total": 14
      },
      "success": true
     }

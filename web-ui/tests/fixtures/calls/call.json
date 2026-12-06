@@ -70,7 +70,8 @@
 				"result": "failed",
 				"target_kind": "",
 				"target_id": "",
-				"detail": ""
+				"detail": "",
+				"recording_id": ""
 			}
 		]
 	}

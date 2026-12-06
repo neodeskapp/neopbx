@@ -42,6 +42,7 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -53,6 +54,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -62,10 +64,24 @@
      "data": {
       "items": [
        {
+        "code": "*00*",
+        "enabled": true,
+        "feature": "park",
+        "id": "{code}",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*10*",
+        "enabled": true,
+        "feature": "park.retrieve",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*20*",
         "enabled": true,
         "feature": "pickup",
-        "id": "{code}",
+        "id": "<id>",
         "updated_at": "<time>"
        },
        {
@@ -109,11 +125,32 @@
         "feature": "status.dnd_toggle",
         "id": "{own}",
         "updated_at": "<time>"
+       },
+       {
+        "code": "*4",
+        "enabled": true,
+        "feature": "voicemail.leave",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*77*",
+        "enabled": true,
+        "feature": "hotdesk",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*97",
+        "enabled": true,
+        "feature": "voicemail.menu",
+        "id": "<id>",
+        "updated_at": "<time>"
        }
       ],
-      "limit": 7,
+      "limit": 12,
       "offset": 0,
-      "total": 7
+      "total": 12
      },
      "success": true
     }
@@ -126,6 +163,7 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -137,6 +175,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -146,10 +185,24 @@
      "data": {
       "items": [
        {
+        "code": "*00*",
+        "enabled": true,
+        "feature": "park",
+        "id": "{code}",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*10*",
+        "enabled": true,
+        "feature": "park.retrieve",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*20*",
         "enabled": true,
         "feature": "pickup",
-        "id": "{code}",
+        "id": "<id>",
         "updated_at": "<time>"
        },
        {
@@ -193,11 +246,32 @@
         "feature": "status.dnd_toggle",
         "id": "<id>",
         "updated_at": "<time>"
+       },
+       {
+        "code": "*4",
+        "enabled": true,
+        "feature": "voicemail.leave",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*77*",
+        "enabled": true,
+        "feature": "hotdesk",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*97",
+        "enabled": true,
+        "feature": "voicemail.menu",
+        "id": "<id>",
+        "updated_at": "<time>"
        }
       ],
-      "limit": 7,
+      "limit": 12,
       "offset": 0,
-      "total": 7
+      "total": 12
      },
      "success": true
     }
@@ -210,6 +284,7 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -221,6 +296,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -230,10 +306,24 @@
      "data": {
       "items": [
        {
+        "code": "*00*",
+        "enabled": true,
+        "feature": "park",
+        "id": "{code}",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*10*",
+        "enabled": true,
+        "feature": "park.retrieve",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*20*",
         "enabled": true,
         "feature": "pickup",
-        "id": "{code}",
+        "id": "<id>",
         "updated_at": "<time>"
        },
        {
@@ -277,11 +367,32 @@
         "feature": "status.dnd_toggle",
         "id": "{entry}",
         "updated_at": "<time>"
+       },
+       {
+        "code": "*4",
+        "enabled": true,
+        "feature": "voicemail.leave",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*77*",
+        "enabled": true,
+        "feature": "hotdesk",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*97",
+        "enabled": true,
+        "feature": "voicemail.menu",
+        "id": "{own}",
+        "updated_at": "<time>"
        }
       ],
-      "limit": 7,
+      "limit": 12,
       "offset": 0,
-      "total": 7
+      "total": 12
      },
      "success": true
     }
@@ -294,6 +405,7 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -305,6 +417,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -314,10 +427,24 @@
      "data": {
       "items": [
        {
+        "code": "*00*",
+        "enabled": true,
+        "feature": "park",
+        "id": "{code}",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*10*",
+        "enabled": true,
+        "feature": "park.retrieve",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*20*",
         "enabled": true,
         "feature": "pickup",
-        "id": "{code}",
+        "id": "{entry}",
         "updated_at": "<time>"
        },
        {
@@ -361,11 +488,32 @@
         "feature": "status.dnd_toggle",
         "id": "{exc}",
         "updated_at": "<time>"
+       },
+       {
+        "code": "*4",
+        "enabled": true,
+        "feature": "voicemail.leave",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*77*",
+        "enabled": true,
+        "feature": "hotdesk",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*97",
+        "enabled": true,
+        "feature": "voicemail.menu",
+        "id": "<id>",
+        "updated_at": "<time>"
        }
       ],
-      "limit": 7,
+      "limit": 12,
       "offset": 0,
-      "total": 7
+      "total": 12
      },
      "success": true
     }
@@ -378,6 +526,7 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -389,6 +538,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -398,10 +548,24 @@
      "data": {
       "items": [
        {
+        "code": "*00*",
+        "enabled": true,
+        "feature": "park",
+        "id": "{code}",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*10*",
+        "enabled": true,
+        "feature": "park.retrieve",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*20*",
         "enabled": true,
         "feature": "pickup",
-        "id": "{code}",
+        "id": "{exc}",
         "updated_at": "<time>"
        },
        {
@@ -445,11 +609,32 @@
         "feature": "status.dnd_toggle",
         "id": "<id>",
         "updated_at": "<time>"
+       },
+       {
+        "code": "*4",
+        "enabled": true,
+        "feature": "voicemail.leave",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*77*",
+        "enabled": true,
+        "feature": "hotdesk",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*97",
+        "enabled": true,
+        "feature": "voicemail.menu",
+        "id": "{entry}",
+        "updated_at": "<time>"
        }
       ],
-      "limit": 7,
+      "limit": 12,
       "offset": 0,
-      "total": 7
+      "total": 12
      },
      "success": true
     }
@@ -462,6 +647,7 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -473,6 +659,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -482,10 +669,31 @@
      "data": {
       "items": [
        {
+        "code": "*00*",
+        "enabled": true,
+        "feature": "park",
+        "id": "{code}",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*10*",
+        "enabled": true,
+        "feature": "park.retrieve",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*20*",
+        "enabled": true,
+        "feature": "pickup",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*30",
         "enabled": true,
         "feature": "status.available",
-        "id": "{code}",
+        "id": "{ext200}",
         "updated_at": "<time>"
        },
        {
@@ -524,16 +732,30 @@
         "updated_at": "<time>"
        },
        {
-        "code": "*70",
+        "code": "*4",
         "enabled": true,
-        "feature": "pickup",
+        "feature": "voicemail.leave",
+        "id": "{entry}",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*77*",
+        "enabled": true,
+        "feature": "hotdesk",
         "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*97",
+        "enabled": true,
+        "feature": "voicemail.menu",
+        "id": "{exc}",
         "updated_at": "<time>"
        }
       ],
-      "limit": 7,
+      "limit": 12,
       "offset": 0,
-      "total": 7
+      "total": 12
      },
      "success": true
     }

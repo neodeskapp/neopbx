@@ -153,7 +153,7 @@ makes a new password and deletes.
 - The contract suite's group `bridges`.
 
 The seed (`cmd/devseed`, step `bridges`) adds "Hamburg office" (registers here, prefix 88,
-reaches 200-299, 8 calls at once) and "Munich branch" (by address 198.51.100.40, prefix 77, off,
+reaches 200-299, 8 calls at once) and "Munich branch" (by address 198.51.100.40, prefix 79, off,
 Sales only).
 
 ## What is not there yet

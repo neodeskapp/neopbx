@@ -197,6 +197,10 @@ go eng.Run(ctx)
   `call.resumed`, `call.changed`, `call.ended`, `asterisk.lost`, `asterisk.restored`). It must not
   block.
 - `Features` gives the settings for hold and transfer (`engine.Features`); nil means the defaults.
+- `Companions` gives the companions of an answered call (below); nil means none.
+- `BridgeDTMF` makes every call's bridge pass the parties' digits to the engine
+  (`dtmf_events`). Without it Asterisk may bridge the media natively and the digits never reach
+  the engine. The server sets it, since the recording codes are dialled during a call.
 
 ### The call model
 
@@ -273,6 +277,24 @@ call, the cause, every leg with its times and result, and the segments (ringing,
 form follows the formats standard: snake_case names, timestamps in RFC 3339 UTC with milliseconds
 and `Z`, `ring_ms` and `talk_ms` in whole milliseconds, null for what has not happened.
 
+### Companions
+
+A companion (`engine.Companion`) runs next to a call's application from the answer to the end,
+without the application knowing it; call recording is one ([recording.md](recording.md)). The
+engine attaches them on the first answer and then calls, always inside its loop:
+
+- `Changed(c)` after any event that changed the call's parties (`Call.Parties`) or bridge;
+- `Event(c, leg, ev)` with every event of the call's legs (DTMF too), and with the events of the
+  playbacks, recordings and snoop channels the companion started (`leg` is nil for those);
+- `End(c)` once, before the call's legs hang up.
+
+Its tools on the call: `PlayFor` and `StopPlaybackFor`, `RecordFor` and `StopRecordingFor` (a
+channel, or the bridge), `SnoopFor` and `HangupSnoop`, and `AddSpan` and `UpdateSpan` for journal
+segments. A snoop channel enters the application with the arguments `snoop` and the call id; the
+engine hands it to its companion, never starts a call for it, and the orphan check leaves it alone.
+Snoops and companion media still running when the call ends are cleaned up with it.
+`Engine.WithCall` runs a function on a live call inside the loop, for an API that acts on a call.
+
 ## Adding an application
 
 A new feature (queue, IVR menu, voicemail, parking, conference) is a new type that implements
@@ -293,7 +315,9 @@ type Application interface {
   timers set with `c.After(name, d)`. `Leave` stops what the application started; it runs before
   the call moves on or ends.
 - The application acts only through the `*Call`: `c.Dial`, `c.Hangup`, `c.Answer`, `c.Connect`,
-  `c.Play`, `c.StartRecording`, `c.After`, `c.Cancel`, and `c.Do` for any other port operation with
+  `c.Play`, `c.StartRecording`, `c.After`, `c.Cancel`, `c.Background` (work outside the loop, such
+  as the store, with its result back in the loop), `c.DialAs` (a number placed as an extension
+  dials it), `c.StartSegment` and `c.EndSegment`, `c.LeaveBridge`, and `c.Do` for any other port operation with
   the command timeout.
 - An application that rings or pages many devices of many extensions (ring groups, paging,
   intercom) has more in `engine/groups.go`: `c.DialWith` (a dial with channel variables such as
@@ -309,6 +333,13 @@ type Application interface {
   feature that sends a call on uses it.
 - A destination kind maps to an application in `Config.Route`. What follows a give-up (forwarding,
   voicemail after no answer) comes from `Config.Next`.
+
+Parking (`park.go`) and conference rooms (`conference.go`) are applications of the engine itself,
+because they move channels between calls and keep bridges of their own; `Config.Parking` and
+`Config.Conferences` turn them on ([parking.md](parking.md), [conferences.md](conferences.md)).
+Applications that speak take an `engine.Speaker`, which the server makes from the prompt
+catalogue. The port reports talk detection as `ChannelTalkingStarted` and
+`ChannelTalkingFinished` once `TALK_DETECT(set)` is set on a channel.
 
 A sketch of an announcement that plays a prompt and hangs up, as `engine/next_test.go` has it:
 

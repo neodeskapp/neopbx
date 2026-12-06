@@ -107,11 +107,16 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "devseed: the server's secret: %v\n", err)
 		return 1
 	}
+	mediaDir = cfg.MediaDir
 	if err := seed(ctx, db, secret, args[1], stdout); err != nil {
 		fmt.Fprintf(stderr, "devseed: %v\n", err)
 		return 1
 	}
 	if err := seedBackupFiles(ctx, db, cfg, args[1], stdout); err != nil {
+		fmt.Fprintf(stderr, "devseed: %v\n", err)
+		return 1
+	}
+	if err := seedRecordingFiles(ctx, db, cfg, stdout); err != nil {
 		fmt.Fprintf(stderr, "devseed: %v\n", err)
 		return 1
 	}

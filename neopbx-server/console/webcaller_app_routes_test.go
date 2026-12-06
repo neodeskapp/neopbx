@@ -11,12 +11,31 @@ import (
 	"testing"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/webcaller"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 )
 
 // The web caller app's routes: what it may offer, push subscriptions and
 // the push settings, through the whole pipeline.
+
+// The app offers a control only when the server has the route it calls
+// (features in GET /api/webcaller/me): each of them is a route of a server
+// with every part on, so none stays hidden for good. Record calls the
+// recording part's control route (#399).
+func TestTheWebCallersControlsAreRoutesOfTheServer(t *testing.T) {
+	s := newServer(t, storetest.Migrated(t), nil)
+	have := map[string]bool{}
+	for _, rt := range s.srv.Deps().Router.Routes() {
+		have[rt.Method+" "+rt.Path] = true
+	}
+	for _, route := range []string{webcaller.RouteStatus, webcaller.RouteRecord, webcaller.RouteMerge} {
+		if !have[route] {
+			t.Errorf("the web caller looks for %s, which the server does not have", route)
+		}
+	}
+}
 
 func browserSubscription(endpoint string) map[string]any {
 	priv, _ := ecdh.P256().GenerateKey(rand.Reader)

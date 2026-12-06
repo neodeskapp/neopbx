@@ -123,9 +123,8 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
-        "name": "Phones script",
+        "name": "Security script",
         "permissions": [
-         "device.edit",
          "server.config"
         ],
         "read_only": false,
@@ -140,8 +139,9 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
-        "name": "Media script",
+        "name": "Phones script",
         "permissions": [
+         "device.edit",
          "server.config"
         ],
         "read_only": false,
@@ -172,22 +172,6 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
-        "name": "Bridge script",
-        "permissions": [
-         "trunk.edit"
-        ],
-        "read_only": false,
-        "revoked_at": "<time>",
-        "user_id": "<id>",
-        "username": "e2e_system_admin"
-       },
-       {
-        "created_at": "<time>",
-        "expires_at": null,
-        "full": false,
-        "id": "<id>",
-        "last_used_at": "<time>",
-        "last_used_ip": "<client-ip>",
         "name": "Backup script",
         "permissions": [
          "backup.run",
@@ -201,7 +185,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 6
+      "total": 5
      },
      "success": true
     }
@@ -214,6 +198,7 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -225,6 +210,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -240,10 +226,58 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
+        "name": "Recording script",
+        "permissions": [
+         "server.config"
+        ],
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_owner"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
+        "name": "Call features script",
+        "permissions": [
+         "server.config"
+        ],
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_owner"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
         "name": "Identity script",
         "permissions": [
          "integration.edit",
          "integration.view"
+        ],
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_owner"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
+        "name": "Call features script",
+        "permissions": [
+         "server.config"
         ],
         "read_only": false,
         "revoked_at": "<time>",
@@ -271,7 +305,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 2
+      "total": 5
      },
      "success": true
     }

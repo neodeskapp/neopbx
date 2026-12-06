@@ -1,0 +1,127 @@
+package livepush
+
+import (
+	"encoding/json"
+	"testing"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
+)
+
+// published returns the live messages a publish put on the bus.
+func published(t *testing.T, publish func(bus *events.Bus)) []*live.Message {
+	t.Helper()
+	bus := events.NewBus()
+	sub := bus.SubscribeBuffered(live.BusType, 10)
+	publish(bus)
+	var out []*live.Message
+	for {
+		select {
+		case ev := <-sub.Ch:
+			out = append(out, ev.Payload.(*live.Message))
+		default:
+			return out
+		}
+	}
+}
+
+// frameOf sends the messages to a socket of g and extension ext and
+// returns the frame it got, "" for none.
+func frameOf(t *testing.T, g *access.Grants, ext string, ms []*live.Message) string {
+	t.Helper()
+	s := New(Options{MaxBatch: 10})
+	out := &sent{}
+	s.add(&client{send: out.send, grants: g, extension: ext})
+	for _, m := range ms {
+		s.Handle(m)
+	}
+	s.Flush()
+	if len(out.frames) == 0 {
+		return ""
+	}
+	return out.frames[0]
+}
+
+func TestParkingConferenceAndHotDeskMessagesReachWhoMaySeeThem(t *testing.T) {
+	viewer := access.TestGrants(map[int64][]string{7: {"parking.view", "conference.view", "device.view"}})
+	nobody := access.TestGrants(map[int64][]string{7: {"call.view"}})
+
+	slot := published(t, func(bus *events.Bus) {
+		live.PublishParking(bus, live.ParkSlot{ID: "3", DepartmentID: "7", Number: "700", Calls: 1})
+	})
+	if len(slot) != 1 || slot[0].Type != live.TypeParking {
+		t.Fatalf("parking published %+v", slot)
+	}
+	var m struct {
+		Type string        `json:"type"`
+		Slot live.ParkSlot `json:"slot"`
+	}
+	f := frameOf(t, viewer, "", slot)
+	if err := json.Unmarshal([]byte(f), &m); err != nil || m.Type != "parking.changed" || m.Slot.Number != "700" || m.Slot.Calls != 1 {
+		t.Errorf("parking frame %q", f)
+	}
+	if f := frameOf(t, nobody, "", slot); f != "" {
+		t.Errorf("a socket without parking.view got %s", f)
+	}
+	other := published(t, func(bus *events.Bus) {
+		live.PublishParking(bus, live.ParkSlot{ID: "4", DepartmentID: "8", Number: "800"})
+	})
+	if f := frameOf(t, viewer, "", other); f != "" {
+		t.Errorf("a slot of another department reached the socket: %s", f)
+	}
+	// Changes of two slots within a frame both arrive.
+	two := published(t, func(bus *events.Bus) {
+		live.PublishParking(bus, live.ParkSlot{ID: "3", DepartmentID: "7", Number: "700", Calls: 1})
+		live.PublishParking(bus, live.ParkSlot{ID: "6", DepartmentID: "7", Number: "701", Calls: 2})
+	})
+	var batch struct {
+		Type   string            `json:"type"`
+		Events []json.RawMessage `json:"events"`
+	}
+	f = frameOf(t, viewer, "", two)
+	if err := json.Unmarshal([]byte(f), &batch); err != nil || batch.Type != "batch" || len(batch.Events) != 2 {
+		t.Errorf("two slots made the frame %q", f)
+	}
+
+	// Two changes of one room within a frame arrive once, as the newer.
+	room := published(t, func(bus *events.Bus) {
+		live.PublishConference(bus, live.ConferenceRoom{ID: "5", DepartmentID: "8", Participants: 2}, []string{"12"})
+		live.PublishConference(bus, live.ConferenceRoom{ID: "5", DepartmentID: "8", Participants: 3, Talking: []string{"c1"}}, []string{"12"})
+	})
+	if f := frameOf(t, viewer, "", room); f != "" {
+		t.Errorf("a room of another department reached conference.view in 7: %s", f)
+	}
+	var r struct {
+		Type string              `json:"type"`
+		Room live.ConferenceRoom `json:"room"`
+	}
+	f = frameOf(t, nobody, "12", room)
+	if err := json.Unmarshal([]byte(f), &r); err != nil || r.Type != "conference.changed" || r.Room.Participants != 3 || len(r.Room.Talking) != 1 {
+		t.Errorf("the moderator extension's frame %q", f)
+	}
+	if f := frameOf(t, nobody, "13", room); f != "" {
+		t.Errorf("an extension that does not moderate got %s", f)
+	}
+
+	desk := published(t, func(bus *events.Bus) {
+		live.PublishHotDesk(bus, live.HotDesk{DeviceID: "9", DepartmentID: "8", ExtensionID: "21", By: "phone"})
+	})
+	var d struct {
+		Type string       `json:"type"`
+		Desk live.HotDesk `json:"desk"`
+	}
+	f = frameOf(t, nobody, "21", desk)
+	if err := json.Unmarshal([]byte(f), &d); err != nil || d.Type != "hotdesk.changed" || d.Desk.DeviceID != "9" || d.Desk.By != "phone" {
+		t.Errorf("the logged-in person's frame %q", f)
+	}
+	if f := frameOf(t, viewer, "", desk); f != "" {
+		t.Errorf("a desk of another department reached device.view in 7: %s", f)
+	}
+	inSeven := published(t, func(bus *events.Bus) {
+		live.PublishHotDesk(bus, live.HotDesk{DeviceID: "10", DepartmentID: "7", By: "automatic"})
+	})
+	if f := frameOf(t, viewer, "", inSeven); f == "" {
+		t.Error("a logout in the viewer's department did not reach device.view")
+	}
+}

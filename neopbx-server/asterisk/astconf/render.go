@@ -26,6 +26,8 @@ const (
 	FileCDR            = "cdr.conf"
 	FileCEL            = "cel.conf"
 	FileIndications    = "indications.conf"
+	FilePJSIPACL       = "pjsip_acl.conf"
+	FileManager        = "manager.conf"
 )
 
 // staticFiles are written so that every module NeoPBX's Asterisk build
@@ -39,7 +41,6 @@ var staticFiles = map[string]struct {
 	"ccss.conf":           {comment: "Call completion keeps Asterisk's defaults.", sections: []staticSection{{name: "general"}}},
 	"chan_websocket.conf": {comment: "No WebSocket media channels are configured."},
 	"features.conf":       {comment: "The call engine does transfers, parking and pickup; Asterisk's feature codes keep their defaults.", sections: []staticSection{{name: "general"}}},
-	"manager.conf":        {comment: "The manager interface (AMI) is off. NeoPBX uses ARI.", sections: []staticSection{{name: "general", options: [][2]string{{"enabled", "no"}, {"webenabled", "no"}}}}},
 	"pjproject.conf": {comment: "pjproject's errors (level 1) go to the log as warnings: any packet from the internet can make its SIP parser fail.", sections: []staticSection{{name: "log_mappings", options: [][2]string{
 		{"type", "log_mappings"}, {"asterisk_error", "0"}, {"asterisk_warning", "1,2"}}}}},
 	"pjsip_notify.conf": {comment: "NOTIFY types for desk phones (docs/provisioning.md).", sections: []staticSection{
@@ -100,6 +101,8 @@ func Render(cfg Config) (Files, error) {
 		FileCDR:            renderCDR,
 		FileCEL:            renderCEL,
 		FileIndications:    renderIndications,
+		FilePJSIPACL:       renderACL,
+		FileManager:        renderManager,
 	} {
 		b, err := fn(cfg).bytes()
 		if err != nil {
@@ -255,6 +258,7 @@ func renderPJSIP(cfg Config) *confWriter {
 	}
 	w.blank()
 	w.directive("include", FilePJSIPTransport)
+	w.directive("include", FilePJSIPACL)
 	w.directive("include", FilePJSIPDevices)
 	w.directive("include", FilePJSIPTrunks)
 	w.blank()
@@ -674,6 +678,90 @@ func renderRTP(cfg Config) *confWriter {
 			w.obj(h.Local, v)
 		}
 	}
+	return w
+}
+
+// renderACL writes the address list of every SIP request. Asterisk reads
+// the rules in order and the last that holds the address decides, so the
+// networks to permit come after those to deny.
+func renderACL(cfg Config) *confWriter {
+	w := newConfWriter(FilePJSIPACL)
+	w.comment("", "Addresses whose SIP requests Asterisk refuses with 403 before anything else,",
+		"from NeoPBX's address list (docs/security.md). The last rule that holds an",
+		"address decides, so the permitted networks come last.")
+	if len(cfg.ACL.Deny) == 0 {
+		return w
+	}
+	w.section(ACLName)
+	w.set("type", "acl")
+	for _, n := range sortedNetworks(cfg.ACL.Deny) {
+		w.set("deny", n)
+	}
+	for _, n := range sortedNetworks(cfg.ACL.Permit) {
+		w.set("permit", n)
+	}
+	return w
+}
+
+// sortedNetworks returns the networks in canonical form, sorted, without
+// duplicates.
+func sortedNetworks(list []string) []string {
+	seen := map[netip.Prefix]bool{}
+	var ps []netip.Prefix
+	for _, s := range list {
+		p, err := netip.ParsePrefix(s)
+		if err != nil {
+			continue
+		}
+		p = p.Masked()
+		if !seen[p] {
+			seen[p] = true
+			ps = append(ps, p)
+		}
+	}
+	sort.Slice(ps, func(i, j int) bool {
+		if c := ps[i].Addr().Compare(ps[j].Addr()); c != 0 {
+			return c < 0
+		}
+		return ps[i].Bits() < ps[j].Bits()
+	})
+	out := make([]string, len(ps))
+	for i, p := range ps {
+		out[i] = p.String()
+	}
+	return out
+}
+
+// renderManager writes the manager interface: off, or on the HTTP
+// server's address with one user that reads the security events and may
+// send no command.
+func renderManager(cfg Config) *confWriter {
+	w := newConfWriter(FileManager)
+	s := cfg.System
+	w.section("general")
+	if s.AMI.Port == 0 {
+		w.comment("The manager interface (AMI) is off. NeoPBX uses ARI.")
+		w.setBool("enabled", false)
+		w.setBool("webenabled", false)
+		return w
+	}
+	w.comment("Only NeoPBX's server reads Asterisk's security events here. Calls go through ARI.")
+	w.setBool("enabled", true)
+	w.setBool("webenabled", false)
+	w.set("bindaddr", s.HTTP.Address)
+	w.setInt("port", s.AMI.Port)
+	w.setBool("displayconnects", false)
+	// A server that starts again logs in while Asterisk may still hold
+	// the old connection.
+	w.setBool("allowmultiplelogin", true)
+	w.setInt("authtimeout", 5)
+	w.setInt("authlimit", 5)
+	w.section(AMIUser)
+	w.set("secret", s.AMI.Secret)
+	w.set("read", "security")
+	// The user may send no action but Login, Logoff and Ping, which need
+	// no class.
+	w.set("write", "none")
 	return w
 }
 

@@ -234,6 +234,8 @@ func TestEventsAreDecodedFromTheWireFormat(t *testing.T) {
 		{"ChannelDtmfReceived", asterisk.ChannelDTMF{At: at("2026-12-05T10:00:10Z"), Channel: sampleCaller, Digit: "#", Duration: 120 * time.Millisecond}},
 		{"ChannelHold", asterisk.ChannelHold{At: at("2026-12-05T10:00:20Z"), Channel: sampleCaller, MusicClass: "default"}},
 		{"ChannelUnhold", asterisk.ChannelUnhold{At: at("2026-12-05T10:00:25Z"), Channel: sampleCaller}},
+		{"ChannelTalkingStarted", asterisk.ChannelTalkingStarted{At: at("2026-12-05T10:00:30Z"), Channel: sampleCaller}},
+		{"ChannelTalkingFinished", asterisk.ChannelTalkingFinished{At: at("2026-12-05T10:00:33Z"), Channel: sampleCaller, Duration: 2840 * time.Millisecond}},
 		{"ChannelVarset", asterisk.ChannelVarset{At: at("2026-12-05T10:00:01Z"), Channel: &sampleCaller, Variable: "NEOPBX_CALL", Value: "c1"}},
 		{"PlaybackStarted", asterisk.PlaybackStarted{At: at("2026-12-05T10:00:05Z"), Playback: asterisk.Playback{ID: "c1-p2", MediaURI: "sound:vm-nobodyavail", Target: "channel:1764928800.12", State: asterisk.PlaybackPlaying}}},
 		{"PlaybackFinished", asterisk.PlaybackFinished{At: at("2026-12-05T10:00:07Z"), Playback: asterisk.Playback{ID: "c1-p2", MediaURI: "sound:vm-nobodyavail", Target: "channel:1764928800.12", State: asterisk.PlaybackDone}}},

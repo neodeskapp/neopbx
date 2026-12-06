@@ -1,0 +1,142 @@
+/**
+ * Logic of the desk phone pages without DOM: reading a MAC address that
+ * was typed or scanned, the state a phone is in, the words for the fetch
+ * log's reasons and for what each vendor leaves unconfirmed, and the
+ * list's view in the address. The language keys are literal here so the
+ * language test finds them.
+ */
+
+import type { FetchReason, Phone, PhoneModel } from '#lib/api/phones.ts';
+
+/**
+ * The MAC address in what a person typed or a barcode scanner sent:
+ * twelve hex digits with or without separators, also inside a longer
+ * text such as "MAC: 00-04-13-AA-BB-01" or "S/N 1234 MAC 000413AABB01".
+ * Returns it as aa:bb:cc:dd:ee:ff, or null when there is none or more
+ * than one.
+ */
+export function readMAC(input: string): string | null {
+	const text = input.trim().toLowerCase();
+	if (!text) return null;
+	const plain = text.replace(/[:\-.\s]/g, '');
+	let hex: string | null = /^[0-9a-f]{12}$/.test(plain) ? plain : null;
+	if (!hex) {
+		const found = [
+			...text.matchAll(
+				/(?<![0-9a-f])(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}(?![0-9a-f])|(?<![0-9a-f])[0-9a-f]{12}(?![0-9a-f])/g
+			)
+		].map((m) => m[0].replace(/[:-]/g, ''));
+		const unique = [...new Set(found)];
+		if (unique.length !== 1) return null;
+		hex = unique[0] ?? null;
+		if (!hex) return null;
+	}
+	if (hex === '000000000000' || hex === 'ffffffffffff') return null;
+	return (hex.match(/../g) ?? []).join(':');
+}
+
+export type PhoneStateKey =
+	| 'phones.state_no_device'
+	| 'phones.state_window'
+	| 'phones.state_window_bound'
+	| 'phones.state_never'
+	| 'phones.state_fetched';
+
+/** What the list and the phone's page say about a phone, and the tone of it */
+export function phoneState(p: Phone, now: number): { key: PhoneStateKey; tone: string } {
+	if (!p.device_id) return { key: 'phones.state_no_device', tone: 'warning' };
+	const open = p.window_until !== null && Date.parse(p.window_until) > now;
+	if (open && p.window_address) return { key: 'phones.state_window_bound', tone: 'waiting' };
+	if (open && !p.last_fetch) return { key: 'phones.state_window', tone: 'waiting' };
+	if (!p.last_fetch) return { key: 'phones.state_never', tone: 'neutral' };
+	return { key: 'phones.state_fetched', tone: 'good' };
+}
+
+/** The sentence for each reason of the fetch log */
+export const REASON_KEY: Record<FetchReason, string> = {
+	config: 'phones.reason_config',
+	bootstrap: 'phones.reason_bootstrap',
+	placeholder: 'phones.reason_placeholder',
+	address_locked: 'phones.reason_address_locked',
+	rate_limited: 'phones.reason_rate_limited',
+	unknown_phone: 'phones.reason_unknown_phone',
+	wrong_token: 'phones.reason_wrong_token',
+	unknown_file: 'phones.reason_unknown_file',
+	user_agent_mismatch: 'phones.reason_user_agent_mismatch',
+	mac_mismatch: 'phones.reason_mac_mismatch',
+	certificate_invalid: 'phones.reason_certificate_invalid',
+	certificate_required: 'phones.reason_certificate_required',
+	needs_https: 'phones.reason_needs_https',
+	first_contact: 'phones.reason_first_contact',
+	not_ready: 'phones.reason_not_ready',
+	untrusted_proxy: 'phones.reason_untrusted_proxy',
+	error: 'phones.reason_error'
+};
+
+/**
+ * The sentence for each code of a vendor's "unconfirmed" list
+ * (provisioning.UnconfirmedCodes on the server). A code the console does
+ * not know yet is left out rather than shown raw.
+ */
+export const UNCONFIRMED_KEY: Record<string, string> = {
+	user_agent_mac: 'phones.unconfirmed_user_agent_mac',
+	bootstrap_reboot: 'phones.unconfirmed_bootstrap_reboot',
+	device_ca_missing: 'phones.unconfirmed_device_ca_missing',
+	self_signed_trust: 'phones.unconfirmed_self_signed_trust',
+	redirect_answers: 'phones.unconfirmed_redirect_answers',
+	pnp_next_to_asterisk: 'phones.unconfirmed_pnp_next_to_asterisk',
+	user_agent_firmware: 'phones.unconfirmed_user_agent_firmware',
+	device_certificate_mac: 'phones.unconfirmed_device_certificate_mac',
+	phonebook_paging: 'phones.unconfirmed_phonebook_paging',
+	sha1_certificates: 'phones.unconfirmed_sha1_certificates',
+	redirect_not_built: 'phones.unconfirmed_redirect_not_built',
+	user_agent_form: 'phones.unconfirmed_user_agent_form',
+	common_files: 'phones.unconfirmed_common_files',
+	notify_events: 'phones.unconfirmed_notify_events',
+	first_contact_switch: 'phones.unconfirmed_first_contact_switch',
+	notify_auth: 'phones.unconfirmed_notify_auth',
+	redirect_partner: 'phones.unconfirmed_redirect_partner'
+};
+
+export function unconfirmedKeys(codes: readonly string[]): string[] {
+	return codes.map((c) => UNCONFIRMED_KEY[c]).filter((k): k is string => !!k);
+}
+
+/** The model's name, or its id while the catalogue has not come */
+export function modelName(id: string, models: readonly PhoneModel[]): string {
+	return models.find((m) => m.id === id)?.name ?? id;
+}
+
+export const TABS = ['phones', 'models', 'log', 'settings'] as const;
+export type PhonesTab = (typeof TABS)[number];
+
+export interface PhonesView {
+	tab: PhonesTab;
+	search: string;
+	vendor: string;
+	page: number;
+}
+
+/** The view of /phones from its address: ?tab=&q=&vendor=&page= */
+export function phonesViewFromParams(params: { get(name: string): string | null }): PhonesView {
+	const tab = params.get('tab') ?? '';
+	const page = Number(params.get('page'));
+	const vendor = params.get('vendor') ?? '';
+	return {
+		tab: (TABS as readonly string[]).includes(tab) ? (tab as PhonesTab) : 'phones',
+		search: params.get('q')?.trim() ?? '',
+		vendor: /^[a-z0-9]{1,32}$/.test(vendor) ? vendor : '',
+		page: Number.isInteger(page) && page > 1 ? page : 1
+	};
+}
+
+/** The address search of a view, empty values left out */
+export function phonesViewSearch(v: PhonesView): string {
+	const p = new URLSearchParams();
+	if (v.tab !== 'phones') p.set('tab', v.tab);
+	if (v.search) p.set('q', v.search);
+	if (v.vendor) p.set('vendor', v.vendor);
+	if (v.page > 1) p.set('page', String(v.page));
+	const s = p.toString();
+	return s ? `?${s}` : '';
+}

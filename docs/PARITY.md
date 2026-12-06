@@ -12,8 +12,8 @@ it names exist and pass.
 
 | Status | Rows |
 |---|---:|
-| planned | 448 |
-| done | 32 |
+| planned | 441 |
+| done | 39 |
 | deferred by owner | 27 |
 | not applicable | 11 |
 | total | 518 |
@@ -23,9 +23,9 @@ it names exist and pass.
 | 0 | Foundation | 20 | 0 |
 | 1 | Core calling | 78 | 20 |
 | 2 | Web caller | 22 | 0 |
-| 3 | Groups and call centre | 73 | 12 |
+| 3 | Groups and call centre | 73 | 18 |
 | 4 | Voicemail, recording, fax | 31 | 0 |
-| 5 | Desk phones | 34 | 0 |
+| 5 | Desk phones | 34 | 1 |
 | 6 | Reports and logs | 29 | 0 |
 | 7 | Security and system | 40 | 0 |
 | 8 | Chat and messaging | 26 | 0 |
@@ -66,17 +66,17 @@ it names exist and pass.
 | EXT-22 | Forwarding evaluation order | planned | 3 | `go:TestExceptionsByCallerAndHours` | Exceptions come before the status rules now; Boss-Secretary and allowed direct callers come with EXT-21. |
 | EXT-23 | Missed call email | planned | 1 |  |  |
 | EXT-24 | Per-user language and prompt set | planned | 7 |  |  |
-| EXT-25 | Per-user recording mode | planned | 4 |  |  |
-| EXT-26 | Recording rights per user | planned | 4 |  |  |
-| EXT-27 | Recording protection | planned | 4 |  |  |
-| EXT-28 | Per-user transcription | planned | 10 |  |  |
+| EXT-25 | Per-user recording mode | planned | 4 | `go:TestDecideFollowsTheRules`<br>`go:TestAlwaysRuleRecordsTheCallInStereo`<br>`go:TestNeverAndNoRuleRecordNothing`<br>`go:TestRecordingRulesKeepDepartmentsApart`<br>`e2e:adds a rule for an extension, turns it off and deletes it` | Recording rules per extension, queue, trunk, department and server (always, on demand, never; all, external, inbound, outbound, internal, emergency) are built in docs/recording.md; waits for the website docs page. |
+| EXT-26 | Recording rights per user | planned | 4 | `go:TestRecordingsAreSeenByTheirPartiesAndTheirDepartment`<br>`e2e:sees only the recordings of calls of their own extension, and cannot delete` | Own recordings without a permission, recording.view and recording.delete per department are built; the mail with a link to a new recording is missing. |
+| EXT-27 | Recording protection | planned | 4 | `go:TestProtectedExtensionIsNotRecordedByOthers`<br>`go:TestDecideFollowsTheRules` | An extension rule with protect keeps others from recording the extension; waits for the website docs page. |
+| EXT-28 | Per-user transcription | planned | 10 |  | recording.Service.SetTranscriber is the seam; no transcription provider and no per-user switch yet. |
 | EXT-29 | View rights per user | planned | 3 | `go:TestAnExtensionSeesItsDepartmentThePublishedAndTheSharedOnes` | Presence visibility follows presence.view, published departments and per-department shares. |
 | EXT-30 | Hide in phonebook | planned | 2 |  |  |
 | EXT-31 | Enable/disable extension | planned | 1 |  |  |
 | EXT-32 | SRTP mode per extension | planned | 1 | `go:TestPartHoldsADeviceThatCannotMeetARequiredSettingToEmergencyCalls`<br>`go:TestMediaSettingsThroughTheAPI` | SRTP per device kind and per device is built (docs/media.md). |
 | EXT-33 | Network restrictions per extension | planned | 1 |  |  |
 | EXT-34 | E911 location per user | planned | 1 |  |  |
-| EXT-35 | Allow hot desking | planned | 3 |  |  |
+| EXT-35 | Allow hot desking | planned | 3 | `e2e:a simple PIN is refused before it is sent`<br>`e2e:sets her own PIN on My status`<br>`go:TestHotDeskingNeedsAnAllowedExtensionAndKeepsThePINToItsPerson`<br>`web:a PIN is 4 to 12 digits, not one digit repeated and not a run`<br>`web:a simple PIN is refused before it is sent, a good one is saved and said` | Per-extension permission and PIN for hot desking on the Hot desking page; people set their own PIN on My status. |
 | EXT-36 | SSO and 2FA per user | planned | 0 |  | Sign-in through any OIDC provider. |
 | EXT-37 | Credentials | planned | 1 | `go:TestDevicePasswordIsShownOnceAndRevealNeedsAStepUp`<br>`e2e:adds a device and shows its SIP login once, again after a step-up, and a new one`<br>`web:puts user, password, server and transport into the QR text` | Device logins shown once with Copy and a QR code, shown again after a step-up, made new per device; bulk resets and voicemail PINs come with their features. |
 | EXT-38 | Personal call and meeting link name | planned | 11 |  |  |
@@ -105,26 +105,26 @@ it names exist and pass.
 | ROLE-10 | Role: System Administrator | planned | 0 |  |  |
 | ROLE-11 | Role: System Owner | planned | 0 |  |  |
 | ROLE-12 | Rights matrix | planned | 0 |  |  |
-| ROLE-13 | Separate report and recording rights | planned | 0 |  |  |
+| ROLE-13 | Separate report and recording rights | planned | 0 | `go:TestRecordingsAreSeenByTheirPartiesAndTheirDepartment`<br>`go:TestRecordingRulesKeepDepartmentsApart` | recording.view, recording.delete and recording.edit are separate from the report permissions and scoped per department. |
 | ROLE-14 | Multi-company mode | planned | 0 |  |  |
 
 ## Phones and devices (PHN)
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| PHN-01 | Auto-provisioning | planned | 5 | `go:TestGoldenFiles`<br>`go:TestAPhoneGetsItsFilesInTheVendorsOrder`<br>`go:TestASnomPhoneProvisionsRegistersAndResyncs` | Engine, API and goldens for Yealink and Snom (docs/provisioning.md); console page and user docs to come. |
-| PHN-02 | Provisioning through vendor redirect services | planned | 5 | `go:TestTheYealinkRPSClient`<br>`go:TestRedirectGivesTheServiceThePhonesOwnURL` | Yealink RPS client built; Snom SRAPS waits for its API reference and an account. |
+| PHN-01 | Auto-provisioning | planned | 5 | `go:TestGoldenFiles`<br>`go:TestAPhoneGetsItsFilesInTheVendorsOrder`<br>`go:TestASnomPhoneProvisionsRegistersAndResyncs`<br>`go:TestPhonesAreStoredWithTheirDepartmentAndSealedAdminPassword`<br>`go:TestASnomPhoneProvisionsFromTheDatabaseThroughThePhonesListener`<br>`e2e:adds a phone with a scanned MAC address on a new desk phone device, then deletes it` | Engine, store, phones' listener, console pages and goldens for four vendors (docs/provisioning.md); website docs page missing. |
+| PHN-02 | Provisioning through vendor redirect services | planned | 5 | `go:TestTheYealinkRPSClient`<br>`go:TestRedirectGivesTheServiceThePhonesOwnURL`<br>`go:TestTheRedirectServiceFollowsANewURLAMoveAndADelete` | Yealink RPS client built and kept in step on rotate, move and delete (#247); Snom SRAPS has no public API reference (#222). |
 | PHN-03 | Plug and play discovery | planned | 5 | `go:TestPnPAnswersASubscribeWithTheURL` | SIP PnP answered by the server, list at GET /api/provisioning/discovered; not tried next to Asterisk on port 5060. |
 | PHN-04 | DHCP option 66 | planned | 5 | `go:TestTheMACPath` | The MAC path /provisioning/mac/ serves under the first-contact rules. |
 | PHN-05 | Manual configuration | planned | 5 | `go:TestNewDeviceSaysWhereToRegister`<br>`e2e:adds a device and shows its SIP login once, again after a step-up, and a new one` | A generic SIP device shows server, port, transport, user, auth name, password and a QR code on the extension page; phones get the manual member of GET /api/phones/{id}/provisioning; the SBC address comes with phase 14. |
 | PHN-06 | Connection path | planned | 5 |  | NAT handling (automatic, off, ICE) per device kind and per device is on Settings › Media (docs/media.md); provisioning the path into the phone is open. |
-| PHN-07 | Secure provisioning | planned | 5 | `go:TestRefusalsLookAlike`<br>`go:TestDeviceCertificates`<br>`go:TestTheFirstContactRules` | Per-phone tokens, device certificates, first-contact rules, lockout; threat model in docs/provisioning.md. |
-| PHN-08 | Phones page | planned | 5 | `go:TestDeviceRegistrationsFollowTheEndpointEvents` | Registration of each device live on the extension's page; the phones inventory comes with provisioning. |
+| PHN-07 | Secure provisioning | planned | 5 | `go:TestRefusalsLookAlike`<br>`go:TestDeviceCertificates`<br>`go:TestTheFirstContactRules`<br>`go:TestAResyncOpensAShortWindowForThePhonesAddressOnly`<br>`go:TestBehindAnUntrustedProxyTheAddressRulesFailClosed`<br>`go:TestThePhonesListenersServeOnlyProvisioningAndAskForACertificate` | Per-phone tokens, device certificates on the phones' own HTTPS port, address-bound resync windows, fail closed behind untrusted proxies. |
+| PHN-08 | Phones page | planned | 5 | `e2e:lists Fernhill's desk phones with their extension, last fetch and state, and axe finds nothing`<br>`web:adds a phone with a scanned MAC address on the extension's desk phone`<br>`go:TestDeviceRegistrationsFollowTheEndpointEvents` | Console page /phones: list, add sheet with capabilities, phone page, fetch log; registration of each device live on the extension's page; website docs page missing. |
 | PHN-09 | Bulk phone actions | planned | 5 |  |  |
 | PHN-10 | Move phone | planned | 5 |  |  |
 | PHN-11 | Switch template | planned | 5 |  |  |
-| PHN-12 | View configuration | planned | 5 |  | GET /api/phones/{id}/config renders the files with passwords replaced. |
-| PHN-13 | Phone web console access | planned | 5 |  | A unique admin password per phone in GET /api/phones/{id}/provisioning. |
+| PHN-12 | View configuration | planned | 5 |  | GET /api/phones/{id}/config renders the files with passwords replaced; shown on the phone's console page. |
+| PHN-13 | Phone web console access | planned | 5 | `e2e:shows a phone's facts and keys, and its URL only after the password again` | A unique admin password per phone in GET /api/phones/{id}/provisioning, behind a step-up in the console. |
 | PHN-14 | Per-phone settings | planned | 5 |  | Codecs, SRTP, TLS, DTMF and NAT per device are built as media overrides (docs/media.md); the other phone settings are open. |
 | PHN-15 | Firmware library | planned | 5 |  |  |
 | PHN-16 | Per-phone firmware exception | planned | 5 |  |  |
@@ -136,13 +136,13 @@ it names exist and pass.
 | PHN-22 | DND key remap | planned | 5 |  | Not built yet: needs the status part; status keys (kind status) exist. |
 | PHN-23 | BLF keys | planned | 5 | `e2e:adds a BLF key, moves it up and removes it again`<br>`go:TestAChangeOfModelChangesTheFiles`<br>`go:TestDeviceKeysBelongToTheirPersonAndShowOnlyWhatTheyMaySee`<br>`go:TestKeysAreCheckedNumberedAndKeptInOrder` | Line, BLF, speed dial, DTMF, intercom, voicemail and park keys, expansion modules. Keys per device in the store, API, CLI and console; provisioning still renders its own keys. |
 | PHN-24 | Default BLF transfer method | planned | 5 |  | Not built yet: the key data has no transfer method; provisioning adds it with the phone templates. |
-| PHN-25 | Hot desking phones | planned | 5 |  |  |
-| PHN-26 | Hot desking admin | planned | 5 |  |  |
+| PHN-25 | Hot desking phones | planned | 5 | `go:TestAPhoneLogsInWithTheCodeAndThePINAndOutWithTheCodeAlone`<br>`go:TestASharedDeskPhoneRingsForWhoLoggedIn`<br>`go:TestWrongPINsLockTheExtensionOut` | Shared desk phones log in with *77*&lt;extension> and PIN, out with *77*; the endpoint stays dev-&lt;id>, the directory and Asterisk follow the person; provisioning of the person's keys is open. |
+| PHN-26 | Hot desking admin | done | 5 | `e2e:changes the logout time of a desk`<br>`e2e:shows a login made elsewhere at once, because the server pushes it`<br>`go:TestParkingConferenceAndHotDeskMessagesReachWhoMaySeeThem`<br>`e2e:lists the shared phones, who is logged in and the dial code, and axe finds nothing`<br>`e2e:logs Jonas in at the free desk and out again`<br>`e2e:shares a new desk phone and stops sharing it`<br>`go:TestOnlyDeskPhonesAreSharedAndALoginNeedsThePermission`<br>`go:TestTheLogoutTimeLogsThePhoneOutOnceADay`<br>`web:only desk phones, adapters and SIP devices that are not shared yet can be shared`<br>`web:the logout time and who is logged in` | Hot desking page with who is logged in, log in or out remotely and a daily logout time. |
 | PHN-27 | DECT | planned | 5 |  |  |
 | PHN-28 | ATAs (FXS) | planned | 5 |  |  |
 | PHN-29 | Door phones, PA, conference phones | planned | 5 |  |  |
 | PHN-30 | Router phones | planned | 14 |  |  |
-| PHN-31 | Supported vendors | planned | 5 |  | Yealink and Snom built; Fanvil and Grandstream follow on the same engine. |
+| PHN-31 | Supported vendors | planned | 5 | `e2e:lists the supported phones with their capabilities and what each vendor leaves unconfirmed` | Yealink, Snom, Fanvil and Grandstream built; the console lists what each still has to confirm on a real phone. |
 | PHN-32 | Hotel phones | deferred by owner | none |  | The hotel and PMS module is left out for now. |
 | PHN-33 | Multicast paging config | planned | 5 |  |  |
 | PHN-34 | Headset integration | planned | 12 |  |  |
@@ -188,7 +188,7 @@ it names exist and pass.
 | TRK-33 | Call types | planned | 1 |  |  |
 | TRK-34 | Hide caller ID per call | planned | 1 | `go:TestAnonymousCallHidesTheCallerID`<br>`go:TestAnonymousCallHidesTheNumberAtTheSimulator` | #31# from the country data, or anonymous per call through the API. |
 | TRK-35 | Number blacklist | done | 1 | `go:TestBlockedCallerNeverRings`<br>`go:TestBlockedNumberNeverReachesATrunk`<br>`e2e:blocks a number pattern and unblocks it after asking` | Blocked numbers and patterns, inbound, outbound or both, per server or department. |
-| TRK-36 | Allowed country codes | planned | 1 | `go:TestBlockedRefusedAndBarredNumbersNeverReachATrunk` | Refused ranges (premium rate by default) and national-only barring per extension; the console lists and edits refused ranges, no browser test of them yet. |
+| TRK-36 | Allowed country codes | planned | 1 | `go:TestBlockedRefusedAndBarredNumbersNeverReachATrunk`<br>`go:TestTheCallGuardRefusesCountriesBeforeAnyTrunk`<br>`go:TestCallLimitsFollowTheServerAndTheDepartment`<br>`e2e:gives a department its own limit and takes it away again`<br>`go:TestCallLimitsHoldOnRealCalls` | Refused ranges (premium rate by default) and national-only barring per extension, and allowed countries per server and department in the call guard (docs/security.md); the console lists and edits refused ranges, no browser test of them yet. |
 | TRK-37 | Emergency numbers | done | 1 | `go:TestEmergencyCallFromABarredExtensionTakesTheEmergencyRoute`<br>`go:TestEmergencyCallFromABarredDeviceThroughTheEngine`<br>`go:TestCountriesNameTheirEmergencyNumbers`<br>`e2e:the emergency tab names the numbers, warns that the emergency trunk is off, and tries 112`<br>`web:with every trunk off it warns that emergency calls cannot go out`<br>`go:TestFailsafeFromTheStorePlacesEmergencyCalls`<br>`go:TestPartRoutesEmergencyCallsWithoutAServerTrunk`<br>`go:TestAnEmergencyCallGoesOutWhileTheStoreHangs`<br>`go:TestACallWithoutDirectoryGoesToTheFailsafe` | Emergency calls skip every rule and limit; server and department routes, numbers from the country plan, a warning and a dry run in the console. |
 | TRK-38 | Emergency notifications | planned | 8 |  |  |
 | TRK-39 | E911 geolocation | planned | 1 |  |  |
@@ -206,29 +206,29 @@ it names exist and pass.
 | CALL-04 | Divert | planned | 1 |  |  |
 | CALL-05 | Hold and music on hold | planned | 1 | `go:TestPhoneHoldIsJournalledAsSegments`<br>`go:TestHoldThroughTheAPI`<br>`go:TestHoldPlaysMusicToTheOtherSide`<br>`go:TestMusicPartSetsTheDevicesClass`<br>`go:TestDepartmentClassReachesItsDevicesAndKeepsTheClass`<br>`go:TestHoldPlaysTheUploadedClassOfTheHoldingPhone` | Hold from phones and the API plays the department's class, else the default class (docs/media.md). |
 | CALL-06 | New call / second line | planned | 1 | `go:TestCallWaitingAndSwitchingBetweenCalls` | A device takes several calls and switches with hold; the web caller's second line is phase 2. |
-| CALL-07 | Park orbits | planned | 3 |  |  |
-| CALL-08 | Shared parking | planned | 3 |  |  |
-| CALL-09 | Park auto-pickup | planned | 3 |  |  |
-| CALL-10 | Parking MOH per department | planned | 3 |  | A class per department is built (docs/media.md); parking itself is open. |
-| CALL-11 | Max parked calls | planned | 3 |  |  |
+| CALL-07 | Park orbits | done | 3 | `e2e:adds a slot, changes how many calls it holds and deletes it`<br>`e2e:codes that start each other are refused; the limit is saved after the password again`<br>`go:TestParkNumbersAndCodesResolve`<br>`go:TestTheRetrieveCodeTakesTheCallOneExtensionParked`<br>`web:the park and retrieve codes may not start each other` | Slots with a capacity are park orbits; park by transfer to *00*&lt;slot>, take with *10*&lt;slot> or *10*&lt;slot>*&lt;extension>; console page Parking. |
+| CALL-08 | Shared parking | done | 3 | `e2e:lists the seeded slots, no parked calls and the dial codes, and axe finds nothing`<br>`e2e:shows with its slot and who parked it, and Take says why the phone does not ring`<br>`go:TestABlindTransferToASlotParksTheCallAndDiallingTheSlotTakesIt`<br>`go:TestAPhoneParksACallAndAnotherDialsTheSlot`<br>`go:TestTheLampsAreSetAgainAfterAReconnect`<br>`web:a new slot sends everything, an edit only what changed`<br>`web:the calls that wait come oldest first, with their slot` | Shared slots as internal numbers with a BLF hint and lamp; park by REFER or API, take by dialling or on the Parking page. |
+| CALL-09 | Park auto-pickup | done | 3 | `e2e:adds a slot, changes how many calls it holds and deletes it`<br>`go:TestAParkedCallComesBackToTheParkerWhenItsTimeIsUp`<br>`go:TestAParkedCallComesBackToTheParkersPhone` | A parked call comes back to the parker or the slot's return destination after its timeout; then Next (forwarding, voicemail). |
+| CALL-10 | Parking MOH per department | done | 3 | `go:TestASlotWithItsOwnMusicPlaysIt` | Each slot plays its own music on hold class (docs/parking.md), and each department has its class (docs/media.md). |
+| CALL-11 | Max parked calls | done | 3 | `e2e:codes that start each other are refused; the limit is saved after the password again`<br>`go:TestAFullSlotRefusesTheTransferAndThePhoneKeepsItsCall`<br>`go:TestTheParkingSettingsRefuseCodesThatHideEachOther` | Slot capacity and the server-wide max_parked_calls setting. |
 | CALL-12 | Directed and group pickup | done | 3 | `go:TestDirectedPickupTakesTheCallThatRingsAtTheExtension`<br>`go:TestGroupPickupTakesTheCallThatRangLongest`<br>`go:TestDirectedPickupAcrossDepartmentsIsRefused`<br>`go:TestPickupFollowsTheDepartmentsRuleAndCallControl`<br>`go:TestDirectedPickupFromABLFKeyConnectsTheCaller`<br>`go:TestGroupPickupByCodeConnectsTheCaller`<br>`go:TestPickupFromAnotherDepartmentIsRefused`<br>`web:saves the pickup rule, and the shares only when they changed`<br>`e2e:Support’s pickup rule changes and goes back, and axe finds nothing` | *20*&lt;ext> and *20* in the engine; who may pick up is a rule per department (presence.md). |
 | CALL-13 | Intercom | planned | 3 | `go:TestIntercomCodeCallsTheExtensionWithAutoAnswerAndTalksBothWays`<br>`go:TestIntercomFollowsTheScope`<br>`go:TestIntercomToAnExtensionInAnEmergencyCallIsBusy`<br>`go:TestIntercomAsksThePhoneToAnswerAndTalksBothWays`<br>`e2e:changes the intercom code and who may call whom, then back` | Intercom code (*9 by default) and an extension, auto-answer headers per vendor from ringgroups/autoanswer.json, scope off, department or everyone; never reaches an emergency call. |
 | CALL-14 | Paging group | planned | 3 | `go:TestPagePutsEveryDeviceIntoOneBridgeListenOnly`<br>`go:TestPageNeverReachesAMemberInAnEmergencyCall`<br>`go:TestPageRefusesCallersWhoMayNotPage`<br>`go:TestPageCarriesTheCallersVoiceOneWayToEveryPhone`<br>`e2e:adds a paging group that only listed people may page` | Paging groups: one-way audio to every member device through one bridge, senders everyone, department or listed, busy devices left out unless set, never an emergency call. |
 | CALL-15 | Multicast paging | planned | 3 |  | Multicast paging is configured on the phones by provisioning (PHN-33); the server side pages over SIP (CALL-14). |
 | CALL-16 | Ad hoc conference in call | planned | 2 | `go:TestMergeMakesAConferenceOfThree` | Merge of two calls into a call of three through the API and CLI; adding a party directly and the console are open. |
-| CALL-17 | Conference shortcut | planned | 3 |  |  |
-| CALL-18 | Scheduled audio conference | planned | 3 |  |  |
-| CALL-19 | Conference DTMF relay | planned | 3 |  |  |
-| CALL-20 | On-demand recording | planned | 4 |  |  |
-| CALL-21 | Stereo recording | planned | 4 |  |  |
+| CALL-17 | Conference shortcut | planned | 3 | `e2e:mutes a person and says so`<br>`e2e:shows who is in the room, moderators first, and who speaks`<br>`go:TestAModeratorMutesLocksRemovesAndEnds`<br>`go:TestAnInvitedExtensionJoinsWhenItAnswers`<br>`go:TestThreePhonesMeetInAConferenceRoom`<br>`web:people show as speaking, muted or listening, moderators first` | Rooms with live participants, mute one or all, remove, lock, call an extension in, end; outside numbers cannot be called in yet. |
+| CALL-18 | Scheduled audio conference | planned | 3 | `e2e:lists the seeded rooms, opens one with its settings, and axe finds nothing`<br>`go:TestAConferenceRoomAsksForItsPIN`<br>`go:TestAScheduledRoomTakesNobodyOutsideItsTimes`<br>`go:TestThePINDecidesTheRoleAndThreeWrongPINsEndTheCall`<br>`web:the form refuses what the server would`<br>`web:the opening times go between the local fields and RFC 3339 in the zone` | Dial-in rooms with participant and moderator PINs, opening times and music; calling a list of people at the start is open. |
+| CALL-19 | Conference DTMF relay | done | 3 | `e2e:adds a room with a PIN, refuses a simple one first, and deletes the room`<br>`go:TestKeysMuteOneselfAndLetAModeratorLockTheRoom`<br>`go:TestKeysPassToTheOthersWhenTheRoomSaysSo` | A room passes keys on (dtmf_passthrough) or uses them for its own controls. |
+| CALL-20 | On-demand recording | planned | 4 | `go:TestControlThroughTheEngineLoop`<br>`go:TestPausedSpanHoldsNoAudio`<br>`go:TestPausedSpanOfARecordingHoldsNeitherParty` | Start, stop, pause and resume by dial codes (*1, *2) and POST /api/calls/{id}/recording are built; no record button in the web caller yet. |
+| CALL-21 | Stereo recording | planned | 4 | `go:TestAlwaysRuleRecordsTheCallInStereo`<br>`go:TestMergeLinesTracksUpByTheirOffsets`<br>`go:TestRecordingHoldsEachPartyInItsOwnChannel` | Calls of two are recorded with a channel per party through snoop channels; calls of three are mixed. |
 | CALL-22 | Music on hold files and playlists | planned | 1 | `go:TestMusicOnHoldLinksTheMusicPack`<br>`go:TestUploadedClassPlaysItsFilesInOrder`<br>`go:TestUploadsThatAreNoMusicAreRefused`<br>`go:TestMusicOnHoldThroughTheAPI`<br>`e2e:a class made with its order of play takes an uploaded file` | Uploaded classes through the converter, shuffled or in order, with their files reordered, are built (docs/media.md). |
-| CALL-23 | Dial codes | planned | 3 | `go:TestFeatureCodesRunTheirHandler`<br>`go:TestStatusDialCodeSetsDoNotDisturb` | Feature code table and engine.Features; status codes *30 to *35 done; park, pickup and the rest add their codes. |
+| CALL-23 | Dial codes | planned | 3 | `go:TestFeatureCodesRunTheirHandler`<br>`go:TestStatusDialCodeSetsDoNotDisturb`<br>`go:TestTheDialCodeFollowsTheFeatureCodeTable`<br>`go:TestTheSettingsKeepTheCodesApart` | Feature code table and engine.Features; status codes *30 to *35, pickup *20*, park *00*, retrieve *10* and hot desking *77* done; the rest add their codes. |
 | CALL-24 | Call control by dial codes from the mobile | planned | 3 |  |  |
 | CALL-25 | Echo test | planned | 1 |  |  |
 | CALL-26 | Operator extension | planned | 1 |  |  |
 | CALL-27 | Barge, listen, whisper | planned | 3 |  |  |
 | CALL-28 | Call takeover | planned | 1 |  |  |
-| CALL-29 | Max call duration | planned | 1 |  |  |
+| CALL-29 | Max call duration | planned | 1 | `go:TestTheCallGuardEndsAnOutsideCallAtItsMaximumDuration`<br>`go:TestCallLimitsHoldOnRealCalls` | Outside calls end after the call guard's maximum duration; internal calls open (#406). |
 | CALL-30 | Loop protection | done | 1 | `go:TestForwardLoopsEnd`<br>`go:TestForwardChainsEndAfterTheLimit`<br>`go:TestForwardRefusesLoopsAndEndsAfterMaxForwards` | Forwards refuse a destination the call was at and end after 5 (engine.MaxForwards); queues use the same count later. |
 | CALL-31 | Codec priority for apps | planned | 12 |  | Apps have their own codec order on Settings › Media (docs/media.md); the app itself is a later phase. |
 | CALL-32 | Video calls | planned | 2 |  |  |
@@ -252,7 +252,7 @@ it names exist and pass.
 | QUE-13 | Holiday prompt | planned | 3 |  |  |
 | QUE-14 | Queue callback | planned | 3 |  | Callback on request and after the maximum wait, prefix and failed count are built; the failed-callback mail is open. |
 | QUE-15 | Callback on request | planned | 3 |  | Plays through the prompt resolver; offered and booked in calls/queues_test.go. |
-| QUE-16 | Caller recording consent | planned | 4 |  |  |
+| QUE-16 | Caller recording consent | planned | 4 | `go:TestAnnouncementPlaysBeforeTheRecordingStarts`<br>`go:TestObjectionKeyKeepsTheCallUnrecorded`<br>`go:TestQueueRulesMatchTheQueuesOfTheJournal` | Queue rules with a notice and an objection key are built; asking callers to opt in is missing. |
 | QUE-17 | Wrap-up time | done | 3 | `go:TestWrapUpHoldsTheAgentBack`<br>`e2e:a new queue is made with its agent, changed and deleted` |  |
 | QUE-18 | Max callers in queue | done | 3 | `go:TestAFullQueueSendsCallersOn`<br>`go:TestQueueSettingsAreChecked` |  |
 | QUE-19 | Priority queue | done | 3 | `go:TestAnAgentInTwoQueuesServesTheHigherPriorityFirst`<br>`go:TestPriorityCallersWaitAhead` |  |
@@ -315,21 +315,21 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| VM-01 | Voicemail per user | planned | 4 |  |  |
-| VM-02 | Greetings per status | planned | 4 |  |  |
-| VM-03 | Email delivery | planned | 4 |  |  |
-| VM-04 | Voicemail in clients | planned | 4 |  |  |
-| VM-05 | Voicemail menu | planned | 4 |  |  |
-| VM-06 | Dial out from voicemail | planned | 4 |  |  |
-| VM-07 | Leave message directly | planned | 4 |  |  |
-| VM-08 | Operator from voicemail | planned | 4 |  |  |
-| VM-09 | Minimum length | planned | 4 |  |  |
-| VM-10 | Quota and cleanup | planned | 4 |  |  |
-| VM-11 | Remote storage | planned | 4 |  |  |
-| VM-12 | MWI | planned | 4 | `go:TestTheMessageLampFollowsTheMailbox`<br>`go:TestSetMessagesSetsTheMailboxOfTheExtension` | Lamp plumbing done (presence.Mailboxes, SetMessages); the voicemail part feeds it. |
-| VM-13 | Voicemail transcription | planned | 10 |  |  |
-| VM-14 | Shared voicemail | planned | 4 |  |  |
-| VM-15 | Self-identification name | planned | 4 |  |  |
+| VM-01 | Voicemail per user | planned | 4 | `go:TestACallNobodyAnswersEndsInTheBoxAndLightsTheLamp`<br>`go:TestAForwardingRuleSendsTheCallToAnotherBox`<br>`go:TestVoicemailBoxesBelongToTheirPersonAndAdminsSeeTheirDepartments`<br>`go:TestThePINIsAskedAndALockoutFollowsWrongOnes`<br>`e2e:changes the mail and refuses a trivial PIN before it takes a good one` | API, CLI, console, all built (#387); the website docs page is missing |
+| VM-02 | Greetings per status | planned | 4 | `go:TestARecordedGreetingPlaysInsteadOfTheDefault`<br>`go:TestABusyExtensionPlaysTheBusyGreeting`<br>`go:TestAGreetingAndANewPINByPhone`<br>`go:TestVoicemailGreetingsAndSettings`<br>`e2e:uploads a busy greeting, then deletes it; the default plays again` | Upload, record by phone and delete built (#387); recording in the browser is not built |
+| VM-03 | Email delivery | planned | 4 | `go:TestMailBuildCarriesAnAttachmentAfterTheText` | None, notice, attachment, attachment and delete built (#387) |
+| VM-04 | Voicemail in clients | planned | 4 | `go:TestVoicemailBoxesBelongToTheirPersonAndAdminsSeeTheirDepartments`<br>`web:playing a new message marks it heard once`<br>`e2e:a message opens with its player; playing it marks it heard` | Console list, player, mark, forward, call back, delete built (#387); web caller and apps not yet |
+| VM-05 | Voicemail menu | planned | 4 | `go:TestTheOwnPhoneListensWithoutAPINAndTheLampGoesOut`<br>`go:TestDeleteForwardAndCallBackFromTheMenu`<br>`go:TestACallerLeavesAToneAndTheOwnerHearsItInTheMenu` | Menu by *97 and from a DID built (#387); changing the status by phone is not in the menu yet |
+| VM-06 | Dial out from voicemail | planned | 4 | `go:TestNoCallBackWhileTheSettingIsOff` | Calling a message's caller back from the menu, off by default (#387); free dial-out from the menu not built |
+| VM-07 | Leave message directly | planned | 4 | `go:TestTheCallerSendsListensAndRecordsAgain` | Dial code *4 plus the box's number (#387) |
+| VM-08 | Operator from voicemail | planned | 4 | `go:TestTheOperatorKeyLeavesTheGreeting` | * during the greeting goes to the box's operator (#387) |
+| VM-09 | Minimum length | planned | 4 | `go:TestAShortMessageIsDiscarded` | Shortest message setting (#387) |
+| VM-10 | Quota and cleanup | planned | 4 | `go:TestHousekeepingDeletesOldMessagesAndBoxesOfDeletedExtensions`<br>`go:TestAFullBoxSaysSoAndRecordsNothing` | Quota with a warning mail, retention, box limits built (#387); purge all is not built |
+| VM-11 | Remote storage | planned | 4 |  | Not built: voicemail goes into backups, but not into the archive targets of recordings |
+| VM-12 | MWI | planned | 4 | `go:TestACallerLeavesAToneAndTheOwnerHearsItInTheMenu`<br>`go:TestASharedBoxTakesMessagesOnItsNumberAndLightsItsMembers` | Lamps through res_mwi_external (#387) |
+| VM-13 | Voicemail transcription | planned | 10 |  | Seam only: voicemail.Transcriber and the transcript column (#387); the speech part fills it |
+| VM-14 | Shared voicemail | planned | 4 | `go:TestASharedBoxTakesMessagesOnItsNumberAndLightsItsMembers`<br>`go:TestASharedVoicemailBoxHasANumberAndMembers` | Shared boxes with a number and members built (#387) |
+| VM-15 | Self-identification name | planned | 4 |  | The name greeting is recorded and played (#387); call by name does not use it yet |
 
 ## Fax (FAX)
 
@@ -356,7 +356,7 @@ it names exist and pass.
 | CLI-08 | BLF panel | planned | 2 | `web:a free colleague is called, a ringing one is picked up` | Favourites are the web device's BLF keys with lamps; Pick up while a call rings there. |
 | CLI-09 | Call history | planned | 2 | `e2e:history lists the calls of the own extension, and the filter is in the address`<br>`web:incoming, outgoing and missed, with call back` | History of one's own extension from the journal, all or missed, with call back; transcription snippets come with phase 10. |
 | CLI-10 | Contacts view | planned | 2 | `e2e:adds a contact to the personal phonebook, finds it and deletes it`<br>`go:TestPhonebookRoutesKeepPersonalBooksPrivateAndCompanyBooksToTheirPermissions` | Contacts with the personal and company phonebooks: add, edit, delete, CSV and vCard import and export (docs/phonebook.md). |
-| CLI-11 | Recordings view | planned | 4 |  |  |
+| CLI-11 | Recordings view | planned | 4 | `e2e:lists the seeded recordings with direction, length and state; axe finds nothing`<br>`e2e:opens a stereo recording with its player, its paused span and a download` | The console page Recordings lists, plays and downloads a person's own recordings; the web caller and apps have no view of their own yet. |
 | CLI-12 | Settings: forwarding | planned | 2 |  | The web caller's bar sets one's status and links to the forwarding rules (/status). |
 | CLI-13 | Settings: greetings, BLF, call link, chat, audio and video | planned | 2 |  | Settings: microphone with level meter, speaker and ringing device with test tones, ring tones; greetings and chat settings come with their parts. |
 | CLI-14 | Notifications | planned | 2 | `go:TestARingingCallIsPushedOnceWithoutTheCallerUnlessTheSettingSaysSo`<br>`web:a call push names no caller unless the server sent one, and opens the call` | Incoming calls as browser notifications in a hidden tab, and Web Push when no tab is open (docs/web-push.md). |
@@ -504,7 +504,7 @@ it names exist and pass.
 | REP-28 | Call record output | planned | 6 |  |  |
 | REP-29 | Event log | planned | 6 |  |  |
 | REP-30 | Activity log | planned | 6 |  |  |
-| REP-31 | Recordings management | planned | 6 |  |  |
+| REP-31 | Recordings management | planned | 6 | `go:TestRecordingsAreSeenByTheirPartiesAndTheirDepartment`<br>`e2e:filters by direction and searches by number, kept in the address`<br>`e2e:deletes the failed recording after asking` | List with filters, ranged play, download and delete, each audited, are built; bulk actions and transcribing on demand are missing. |
 
 ## AI features (AI)
 
@@ -525,7 +525,7 @@ it names exist and pass.
 | AI-13 | Department-aware routing | planned | 10 |  |  |
 | AI-14 | CSV import of agents | planned | 10 |  |  |
 | AI-15 | Call screening display | planned | 10 |  |  |
-| AI-16 | Recording transcription | planned | 10 |  |  |
+| AI-16 | Recording transcription | planned | 10 |  | recording.Service.SetTranscriber stores text and state per recording; no speech provider yet. |
 | AI-17 | Call summaries | planned | 10 |  |  |
 | AI-18 | Sentiment | planned | 10 |  |  |
 | AI-19 | Diarization | planned | 10 |  |  |
@@ -539,17 +539,17 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| SEC-01 | IP blocklist | planned | 7 |  |  |
-| SEC-02 | Anti-hacking tuning | planned | 7 |  |  |
-| SEC-03 | Shared list of attacker addresses | planned | 7 |  |  |
-| SEC-04 | Console restrictions | planned | 7 |  |  |
+| SEC-01 | IP blocklist | planned | 7 | `go:TestRepeatedWrongSIPPasswordsBlockTheAddress`<br>`go:TestASIPScannerIsBlockedAndARealPhoneKeepsCalling`<br>`go:TestTheAddressListCannotLockTheAdminOut`<br>`web:sends the block with its reason and end, and checks the address first`<br>`e2e:blocks a network with an end and removes it again` | Address list for SIP (Asterisk ACL) and the console, automatic blocks from security events and sign-ins; bulk delete open (#410). |
+| SEC-02 | Anti-hacking tuning | planned | 7 | `go:TestFailuresSpreadWiderThanTheWindowDoNotBlock`<br>`go:TestFailedSignInsBlockAnAddressForTheWholeConsole`<br>`web:shows the thresholds in minutes and saves the change in seconds`<br>`e2e:saves a threshold and puts it back` | Thresholds, windows and block times for SIP and the web (Security › Automatic blocks); request rate barriers open (#409). |
+| SEC-03 | Shared list of attacker addresses | planned | 7 | `go:TestAFeedBlocksItsAddressesButNeverAKnownOrTheCreatorsOne`<br>`e2e:adds a feed that is off and removes it` | Generic form: address feeds fetched from an https address the admin names (3CX's shared list is its own service). |
+| SEC-04 | Console restrictions | planned | 7 | `go:TestTheAllowListLocksTheConsole`<br>`go:TestConsoleAllowFromClear` | The console allow list of Settings › Sign-in with its lock-out guard; the address list also refuses blocked addresses before sign-in. |
 | SEC-05 | 2FA | planned | 0 | `e2e:a passkey is added on Your account and then signs in alone, after the password and at a step-up`<br>`go:TestPasskeySignsInWithAndWithoutAPassword`<br>`go:TestTheMandatorySecondFactorCountsAPasskey` | TOTP and passkeys are built: second factor, sign-in without a password, step-up; the docs page is open. |
 | SEC-06 | SSO | planned | 0 |  | Sign-in through any OIDC provider. |
-| SEC-07 | Password policy | planned | 7 |  |  |
+| SEC-07 | Password policy | planned | 7 | `go:TestThePasswordRulesApplyToNewPasswords`<br>`go:TestPasswordPolicyNamesEveryBrokenRule`<br>`go:TestWeakPasswordsAreFlaggedUntilThePasswordChanges`<br>`e2e:shows the password rules and the call limits of each department` | Password rules on every path that sets a local password, weak passwords flagged at sign-in; hints on the password pages open (#408). |
 | SEC-08 | Credential reset | planned | 7 |  |  |
 | SEC-09 | Certificates | planned | 1 |  |  |
-| SEC-10 | Secure SIP | planned | 1 | `go:TestApplyDeviceFollowsTheProfileOrHoldsTheDevice`<br>`go:TestDeviceHeldToEmergencyCallsStillReachesTheEmergencySink` | TLS off, optional or required per device kind and trunk is built (docs/media.md); a device that cannot meet it keeps emergency calls only. |
-| SEC-11 | SRTP | planned | 1 | `go:TestApplyDeviceFollowsTheProfileOrHoldsTheDevice`<br>`go:TestProfilesThatNoDeviceCouldFollowAreRefused` | SDES SRTP off, optional or required per device kind, trunk and device is built (docs/media.md). |
+| SEC-10 | Secure SIP | planned | 1 | `go:TestApplyDeviceFollowsTheProfileOrHoldsTheDevice`<br>`go:TestDeviceHeldToEmergencyCallsStillReachesTheEmergencySink` | TLS for trunks and phones exists in core calling; TLS off, optional or required per device kind and trunk is built (docs/media.md), and a device that cannot meet it keeps emergency calls only. |
+| SEC-11 | SRTP | planned | 1 | `go:TestApplyDeviceFollowsTheProfileOrHoldsTheDevice`<br>`go:TestProfilesThatNoDeviceCouldFollowAreRefused` | SDES SRTP off, optional or required per device kind, trunk and device is built (docs/media.md); the three 3CX modes are open (#436). |
 | SEC-12 | Encrypted tunnel | planned | 14 |  |  |
 | SEC-13 | Session tokens | planned | 0 |  |  |
 | SEC-14 | OAuth clients | planned | 9 |  |  |
@@ -572,12 +572,12 @@ it names exist and pass.
 | SYS-08 | Restore | planned | 7 | `go:TestARestoreBringsBackTheDatabaseKeysAndFiles`<br>`go:TestAnInterruptedRestoreLeavesTheInstallAsItWas` | Restore with a safety backup and a staged swap, across machines (#237); from a target is #251. |
 | SYS-09 | Backup by command line | planned | 7 | `go:TestTheLocalCommandsBackUpAndRestore` | neopbx-server backup and restore, neopbx-docker.sh backup and restore (#237). |
 | SYS-10 | Active-passive failover | planned | 7 |  |  |
-| SYS-11 | Remote storage and archive | planned | 7 |  |  |
-| SYS-12 | Recording storage | planned | 4 |  |  |
-| SYS-13 | Disk protect mode | planned | 4 |  |  |
+| SYS-11 | Remote storage and archive | planned | 7 | `go:TestArchiveMovesOldRecordingsToTheTargetAndPlaysThemFromThere` | Recordings are copied or moved after N days to a backup target (folder, SFTP, S3) and played back from there; waits for the website docs page. |
+| SYS-12 | Recording storage | planned | 4 | `go:TestRetentionDeletesExpiredRecordings`<br>`go:TestEncryptedFilesAnswerRanges`<br>`go:TestEncryptedRecordingOpensWithTheKey` | Files in media/recordings, retention per rule or setting, encryption at rest with the server secret and the optional backup group are built; waits for the website docs page. |
+| SYS-13 | Disk protect mode | planned | 4 | `go:TestStorageFullSkipsTheRecordingAndNotTheCall` | A quota or too little free disk stops new recordings with a mail to the admins and never blocks a call; waits for the website docs page. |
 | SYS-14 | Maintenance purge | planned | 7 |  |  |
 | SYS-15 | Updates | planned | 7 |  |  |
-| SYS-16 | Alerts | planned | 7 |  |  |
+| SYS-16 | Alerts | planned | 7 | `go:TestNoticesGoOutAtMostOncePerInterval` | A mail to the admins when the attack protection blocks addresses, rate-limited (docs/security.md); the other alerts are open. |
 | SYS-17 | Email server | planned | 7 | `e2e:shows the seeded mail server and outbox, and a test mail arrives`<br>`go:TestMailQueueRetriesAndSurvivesARestart`<br>`go:TestMailSettingsKeepThePasswordAndSendATestMail` | SMTP settings, a queue with retries, the test mail and the security notices are built; the docs page is open. |
 | SYS-18 | Email templates | planned | 7 |  |  |
 | SYS-19 | Language and time zone | planned | 0 |  |  |

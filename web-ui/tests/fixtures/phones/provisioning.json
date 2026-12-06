@@ -1,0 +1,19 @@
+{
+	"success": true,
+	"data": {
+		"url": "https://pbx.fernhill.example/provisioning/1/fixture-token-not-a-real-one-0000000000000/",
+		"mac_url": "https://pbx.fernhill.example/provisioning/mac/",
+		"window_until": null,
+		"known_addresses": ["192.0.2.21"],
+		"admin_user": "admin",
+		"admin_password": "FixtureAdminPw000000",
+		"manual": {
+			"sip_server": "pbx.fernhill.example",
+			"sip_port": 5061,
+			"transport": "tls",
+			"user": "dev-4",
+			"password": "fixture-sip-password-not-real"
+		},
+		"redirect_error": null
+	}
+}

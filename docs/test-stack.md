@@ -100,7 +100,11 @@ the seed), and extension 200 has forwarding rules, a mobile number from +49 30 2
 exceptions and a status schedule (forwarding.md). The step `extension-pages`
 adds extensions of rooms and things without a person (210 Meeting room, 211 Door phone switched
 off, 212 Warehouse, 310 Support hotline desk) with call barring and devices of every kind, and gives
-200, 202 and 400 an outbound caller ID from their DIDs.
+200, 202 and 400 an outbound caller ID from their DIDs. Desk phones (provisioning.md): a Yealink T54W on
+Lea's desk phone and a Snom D385 on Clara's that fetched their files, a Fanvil X303 on Lukas's
+waiting for its first fetch with its window open, and a Grandstream GRP2624 without a device; the
+fetch log has their requests, one refusal and a scanner's guess, and the address for phones is
+`https://pbx.fernhill.example`.
 
 Ring groups (ring-groups.md): 600 "Support line" rings 300 to 302 at once and sends unanswered
 calls to 202; 601 "Front desk" hunts 202, 203 and 200 in that order and then goes to the support
@@ -108,13 +112,20 @@ line; the paging group 650 "Workshop speakers" reaches 200, 201 and 203, and onl
 The DID +49 30 23125 005 rings the support line.
 
 Bridges (bridges.md): "Hamburg office" registers here (prefix 88, reaches 200 to 299, 8 calls at
-once), "Munich branch" is by address 198.51.100.40 (prefix 77, off, Sales only). Media settings
+once), "Munich branch" is by address 198.51.100.40 (prefix 79, off, Sales only). Media settings
 (media.md): desk phones offer SRTP and TLS as optional, the STUN server is
 `stun.example.net:3478`, and the first desk phone sends DTMF over SIP INFO. Music on hold: the
 classes `fernhill-lobby` (in order, two files) and `fernhill-sales` (shuffled, one file), and
 Sales plays `fernhill-sales`. The files go into the media folder only when the environment names
 `NEOPBX_DATA_DIR` or `NEOPBX_MEDIA_DIR`, as up.sh does; otherwise the classes are rows without
 sound.
+
+Parking, conference rooms and hot
+desking (parking.md, conferences.md, hot-desking.md): the slots 770 and 771 of Fernhill IT and 780
+of Support (which returns calls to Mira, 300), the rooms 850 (with both PINs, Clara as moderator,
+names announced), 851 and 852 (open for two hours tomorrow), and two shared desk phones of the
+extension "Hot desk" (290) with a logout time of 18:00; Mira is logged in at the first, and Mira and
+Jonas may log in. The PINs devseed made are in the secrets folder (`dialled_pins`).
 
 Trunks and call rules pages (trunks-and-call-rules.md): the step `calling-pages` adds "Fernhill
 backup line", a generic trunk that is on (off when the server drives a real Asterisk, see
@@ -176,7 +187,7 @@ sudo groupadd --system --gid 5060 neopbx-asterisk
 sudo usermod -aG neopbx-asterisk "$USER"
 mkdir -p "$a"
 sudo install -d -m 2750 -o "$USER" -g 5060 "$a/etc"
-sudo install -d -m 0750 -o 5060 -g 5060 "$a/spool" "$a/lib" "$a/run"
+sudo install -d -m 0750 -o 5060 -g 5060 "$a/spool" "$a/spool/recording" "$a/lib" "$a/run"
 sg neopbx-asterisk -c ".github/test-stack/up.sh start main /tmp/neopbx-bin NEOPBX_ASTERISK=on \
   NEOPBX_ASTERISK_CONFIG_DIR=$a/etc NEOPBX_ASTERISK_SPOOL_DIR=$a/spool \
   NEOPBX_ASTERISK_CONTROL=$a/run/asterisk.ctl \

@@ -1,0 +1,221 @@
+package recording
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
+)
+
+// testSecret stands in for the server secret.
+const testSecret = "test-only-server-secret-of-some-length"
+
+var start = time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)
+
+// harness runs the engine on the fake Asterisk with a recording service on
+// a migrated SQLite store.
+type harness struct {
+	t       *testing.T
+	clk     *clock.Manual
+	ast     *fake.Fake
+	dir     *engine.MemoryDirectory
+	journal *engine.MemoryJournal
+	eng     *engine.Engine
+	svc     *Service
+	db      *store.DB
+	media   string
+	stop    context.CancelFunc
+	done    chan struct{}
+	ids     int
+	alerts  []bool
+}
+
+func newHarness(t *testing.T, rules []Rule, change ...func(*Settings)) *harness {
+	t.Helper()
+	h := &harness{t: t, clk: clock.NewManual(start), done: make(chan struct{})}
+	h.ast = fake.New(h.clk, fake.Options{MediaLength: 4 * time.Second})
+	h.dir = engine.NewMemoryDirectory()
+	h.journal = engine.NewMemoryJournal()
+	h.db = storetest.Migrated(t)
+	h.media = t.TempDir()
+	svc, err := New(Options{Store: h.db, MediaDir: h.media, Secret: testSecret, Now: h.clk.Now,
+		Notice: func(key, objection string) ([]string, error) { return []string{"sound:" + key}, nil },
+		Alert:  func(_ context.Context, full bool, _ StorageStatus) { h.alerts = append(h.alerts, full) },
+		Logger: slog.New(slog.NewTextHandler(testLog{t}, nil))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.svc = svc
+	set := DefaultSettings()
+	set.MinFreeBytes = 0
+	for _, fn := range change {
+		fn(&set)
+	}
+	if err := SaveSettings(context.Background(), h.db, set, start); err != nil {
+		t.Fatal(err)
+	}
+	h.svc.Sync(context.Background())
+	Sort(rules)
+	h.svc.rulesV.Store(&rules)
+	h.svc.CheckStorage(context.Background())
+	h.svc.SetPort(h.ast)
+	h.eng, err = engine.New(engine.Config{
+		Asterisk: h.ast, Directory: h.dir, Journal: h.journal, Clock: h.clk, RingTimeout: 30 * time.Second,
+		Logger:     slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Companions: h.svc.Companions,
+		NewID: func() string {
+			h.ids++
+			return fmt.Sprintf("c%d", h.ids)
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	h.stop = cancel
+	go func() { _ = h.eng.Run(ctx); close(h.done) }()
+	t.Cleanup(func() { cancel(); <-h.done })
+	return h
+}
+
+func (h *harness) settle() {
+	h.t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := h.eng.Sync(ctx); err != nil {
+		h.t.Fatal(err)
+	}
+	h.svc.Sync(ctx)
+}
+
+func (h *harness) advance(d time.Duration) {
+	h.t.Helper()
+	target := h.clk.Now().Add(d)
+	for {
+		h.settle()
+		next, ok := h.clk.Next()
+		if !ok || next.After(target) {
+			break
+		}
+		h.clk.Set(next)
+	}
+	h.clk.Set(target)
+	h.settle()
+}
+
+func (h *harness) ext(id, number, dept string) engine.Extension {
+	x := engine.Extension{ID: id, Number: number, Name: "Ext " + number, DepartmentID: dept}
+	h.dir.AddExtension(x)
+	return x
+}
+
+func (h *harness) phone(x engine.Extension, dev string, b fake.Behaviour) *fake.Phone {
+	h.dir.AddDevice(engine.Device{ID: dev, ExtensionID: x.ID, Name: dev})
+	return h.ast.AddPhone(engine.EndpointPrefix+dev, asterisk.Party{Name: x.Name, Number: x.Number}, b)
+}
+
+// recordings reads every recording row.
+func (h *harness) recordings() []Row {
+	h.t.Helper()
+	rows, _, err := List(context.Background(), h.db, Filter{Scope: "1=1", Limit: 100})
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	return rows
+}
+
+// file reads a ready recording's file and its WAV header.
+func (h *harness) file(r Row) (wavInfo, []int16) {
+	h.t.Helper()
+	rs, _, err := h.svc.Open(context.Background(), r)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	defer rs.Close()
+	data, err := io.ReadAll(rs)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	tmp := filepath.Join(h.t.TempDir(), "f.wav")
+	if err := os.WriteFile(tmp, data, 0o600); err != nil {
+		h.t.Fatal(err)
+	}
+	f, _ := os.Open(tmp)
+	defer f.Close()
+	info, err := readWAVHeader(f)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	pcm := make([]int16, info.DataBytes/2)
+	for i := range pcm {
+		off := info.DataOffset + int64(2*i)
+		pcm[i] = int16(uint16(data[off]) | uint16(data[off+1])<<8)
+	}
+	return info, pcm
+}
+
+func (h *harness) segments(callID, kind string) []engine.Segment {
+	rec, ok := h.journal.Get(callID)
+	if !ok {
+		h.t.Fatalf("no record of %s", callID)
+	}
+	var out []engine.Segment
+	for _, s := range rec.Segments {
+		if s.Kind == kind {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func (h *harness) assertClean() {
+	h.t.Helper()
+	h.settle()
+	if left := h.ast.Leftovers(); len(left) != 0 {
+		h.t.Errorf("left in Asterisk: %v", left)
+	}
+	st, err := h.eng.Stats(context.Background())
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	if st != (engine.Stats{}) {
+		h.t.Errorf("left in the engine: %+v", st)
+	}
+}
+
+// loud reports whether a stretch of samples holds sound.
+func loud(pcm []int16) bool {
+	for _, v := range pcm {
+		if v > 1000 || v < -1000 {
+			return true
+		}
+	}
+	return false
+}
+
+func serverRule(mode string, change ...func(*Rule)) Rule {
+	r := Rule{ID: "1", Name: "All calls", Enabled: true, AppliesTo: AppliesServer, Direction: DirectionAll, Mode: mode,
+		Announcement: AnnounceNone, AllowControl: true}
+	for _, fn := range change {
+		fn(&r)
+	}
+	return r
+}
+
+type testLog struct{ t *testing.T }
+
+func (w testLog) Write(p []byte) (int, error) {
+	w.t.Log(string(p))
+	return len(p), nil
+}

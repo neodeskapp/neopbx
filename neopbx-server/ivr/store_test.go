@@ -72,6 +72,14 @@ func TestTheStoreKeepsMenusInTheNumberSpace(t *testing.T) {
 		if err != nil || len(byName) != 1 || byName[0].Number != "500" {
 			t.Errorf("a search for the menu's name: %+v %v", byName, err)
 		}
+		// The pickers of the trunk and number pages name it too.
+		dests, _, err := calling.ListDestinations(ctx, db, access.Scope{All: true}, calling.DestinationQuery{Kind: string(Kind)}, 100, 0)
+		if err != nil || len(dests) != 1 || dests[0].Name == "" || dests[0].Number != "500" {
+			t.Errorf("the destinations name the menu: %+v %v", dests, err)
+		}
+		if found, _, err := calling.ListDestinations(ctx, db, access.Scope{All: true}, calling.DestinationQuery{Search: "mai"}, 100, 0); err != nil || len(found) != 1 {
+			t.Errorf("a search of the destinations for the menu's name: %+v %v", found, err)
+		}
 		got, err := Get(ctx, db, id)
 		if err != nil {
 			t.Fatal(err)

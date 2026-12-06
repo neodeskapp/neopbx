@@ -22,6 +22,8 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
+	"github.com/neodeskapp/neopbx/neopbx-server/recording"
+	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 )
 
 // Deps is what a route group gets in Register: the route table, the
@@ -67,6 +69,10 @@ type Deps struct {
 	// a store.
 	Presence *presence.Service
 
+	// Voicemail is the voicemail service (package voicemail). Nil without
+	// a store.
+	Voicemail *voicemail.Service
+
 	// HasPage reports whether the web app's build has a page at a path;
 	// known is false when it cannot tell (webui.Host.HasPage). nil in
 	// tests without a web app.
@@ -79,6 +85,13 @@ type Deps struct {
 	// Media is the media folder: sound packs, prompt sets and recordings,
 	// music on hold. nil on a server without a store.
 	Media *media.Service
+
+	// Secret is the server secret, for keys made from it (the PINs of
+	// conference rooms and hot desking). Empty in tests that do not need
+	// it.
+	Secret string
+	// Recording records calls (package recording). Nil without a store.
+	Recording *recording.Service
 
 	// Version, Commit and BuildDate describe the running build.
 	Version, Commit, BuildDate string

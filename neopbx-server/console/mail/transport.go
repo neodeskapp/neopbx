@@ -182,7 +182,16 @@ type SinkMail struct {
 	Subject  string `json:"subject"`
 	Text     string `json:"text"`
 	HTML     string `json:"html"`
-	SentAt   string `json:"sent_at"`
+	// Attachments names the files the mail carries and their sizes.
+	Attachments []SinkAttachment `json:"attachments,omitempty"`
+	SentAt      string           `json:"sent_at"`
+}
+
+// SinkAttachment is a file of a mail the Sink wrote.
+type SinkAttachment struct {
+	Name        string `json:"name"`
+	ContentType string `json:"content_type"`
+	SizeBytes   int    `json:"size_bytes"`
 }
 
 // Send writes the mail. The file appears whole: it is written under
@@ -192,8 +201,12 @@ func (k *Sink) Send(_ context.Context, _ Settings, m Message, _ []byte) error {
 		return err
 	}
 	now := time.Now().UTC()
+	var files []SinkAttachment
+	for _, a := range m.Attachments {
+		files = append(files, SinkAttachment{Name: a.Name, ContentType: a.ContentType, SizeBytes: len(a.Data)})
+	}
 	body, err := json.MarshalIndent(SinkMail{Kind: m.Kind, From: m.From.Address, To: m.To, Language: m.Lang, Subject: m.Subject,
-		Text: m.Text, HTML: m.HTML, SentAt: now.Format("2006-01-02T15:04:05.000Z")}, "", "  ")
+		Text: m.Text, HTML: m.HTML, Attachments: files, SentAt: now.Format("2006-01-02T15:04:05.000Z")}, "", "  ")
 	if err != nil {
 		return err
 	}

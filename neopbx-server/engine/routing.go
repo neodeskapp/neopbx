@@ -162,6 +162,9 @@ type Routing struct {
 	// Hours answers the state of office hours; nil counts every schedule
 	// as open.
 	Hours HoursSource
+	// Guard holds the limits against toll fraud (CallGuard); nil allows
+	// every call.
+	Guard CallGuard
 }
 
 // RoutingSource gives the current Routing.

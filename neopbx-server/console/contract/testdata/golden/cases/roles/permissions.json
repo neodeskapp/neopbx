@@ -356,6 +356,36 @@
         "system": false
        },
        {
+        "about": "See parking slots and the calls parked on them.",
+        "name": "parking.view",
+        "section": "parking",
+        "system": false
+       },
+       {
+        "about": "Add and change parking slots.",
+        "name": "parking.edit",
+        "section": "parking",
+        "system": false
+       },
+       {
+        "about": "See conference rooms and who is in them.",
+        "name": "conference.view",
+        "section": "conferences",
+        "system": false
+       },
+       {
+        "about": "Add and change conference rooms and their PINs.",
+        "name": "conference.edit",
+        "section": "conferences",
+        "system": false
+       },
+       {
+        "about": "Mute, remove and call in people, lock and end conferences.",
+        "name": "conference.moderate",
+        "section": "conferences",
+        "system": false
+       },
+       {
         "about": "See the calls of others, live and in the log.",
         "name": "call.view",
         "section": "live_calls",
@@ -382,6 +412,12 @@
        {
         "about": "Delete recordings.",
         "name": "recording.delete",
+        "section": "recordings",
+        "system": false
+       },
+       {
+        "about": "Change recording rules: which calls are recorded and how.",
+        "name": "recording.edit",
         "section": "recordings",
         "system": false
        },
@@ -587,6 +623,16 @@
         "key": "call_rules",
         "read": "route.view",
         "write": "route.edit"
+       },
+       {
+        "key": "parking",
+        "read": "parking.view",
+        "write": "parking.edit"
+       },
+       {
+        "key": "conferences",
+        "read": "conference.view",
+        "write": "conference.edit"
        },
        {
         "key": "live_calls",

@@ -1,0 +1,298 @@
+package console
+
+import (
+	"context"
+	"math"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/audio"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
+)
+
+// The routes of voicemail, through the whole pipeline.
+
+func voicemailTone(seconds float64) []byte {
+	pcm := make([]int16, int(seconds*8000))
+	for i := range pcm {
+		pcm[i] = int16(9000 * math.Sin(2*math.Pi*700*float64(i)/8000))
+	}
+	return audio.WAVFromPCM(8000, pcm)
+}
+
+// leaveMessage stores a message in a box as a caller would leave it.
+func leaveMessage(t *testing.T, s *server, boxID string, from string) string {
+	t.Helper()
+	files, err := voicemail.NewFiles(s.srv.Deps().Config.MediaDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var id int64
+	err = s.db.InTx(context.Background(), func(tx *store.Tx) error {
+		b, err := voicemail.GetBox(context.Background(), tx, vmID(t, boxID))
+		if err != nil {
+			return err
+		}
+		id, err = files.PutMessage(context.Background(), tx, b, voicemail.SeedMessage{CallerNumber: from, ReceivedAt: time.Date(2026, 12, 5, 8, 0, 0, 0, time.UTC), WAV: voicemailTone(3)})
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return idString(id)
+}
+
+func vmID(t *testing.T, s string) int64 {
+	t.Helper()
+	id, err := strconv.ParseInt(s, 10, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+func idString(id int64) string { return strconv.FormatInt(id, 10) }
+
+// A person listens to, marks and deletes the messages of their own box
+// without any permission; another person's box answers 404; voicemail.view
+// listens but may not delete; the PIN is checked, stored hashed and never
+// in the audit log; the recording streams with ranges and the listen is
+// audited.
+func TestVoicemailBoxesBelongToTheirPersonAndAdminsSeeTheirDepartments(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		main := defaultDepartment(t, owner)
+		ben := s.addUser(owner, "ben", main, "user")
+		benExt := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Ben", "account_id": ben}).want(t, 201, "ben's extension").data()["id"].(string)
+		ada := s.addUser(owner, "ada", main, "user")
+		owner.do("POST", "/api/extensions", map[string]any{"number": "202", "name": "Ada", "account_id": ada}).want(t, 201, "ada's extension")
+		// A custom role that listens to the department's voicemail only.
+		owner.stepUp(ownerPassword)
+		owner.do("POST", "/api/roles", map[string]any{"key": "listener", "name": "Listener", "base_role": "user",
+			"permissions": []string{"voicemail.view"}}).want(t, 201, "listener role")
+		s.addUser(owner, "mia", main, "listener")
+		b := s.login("ben", "ben-password", "192.0.2.181")
+		a := s.login("ada", "ada-password", "192.0.2.182")
+		m := s.login("mia", "mia-password", "192.0.2.183")
+
+		mine := b.do("GET", "/api/voicemail/my-boxes", nil).want(t, 200, "ben's boxes").items()
+		if len(mine) != 1 {
+			t.Fatalf("ben has %d boxes", len(mine))
+		}
+		box := mine[0].(map[string]any)
+		boxID := box["id"].(string)
+		if box["extension_id"] != benExt || box["own"] != true || box["number"] != "201" || box["delivery"] != "notify" || box["pin_set"] != false {
+			t.Fatalf("ben's box %v", box)
+		}
+		msg := leaveMessage(t, s, boxID, "+493023125017")
+
+		// Ben reads his messages and the box; Ada may not see them.
+		if items := b.do("GET", "/api/voicemail/boxes/"+boxID+"/messages", nil).want(t, 200, "messages").items(); len(items) != 1 {
+			t.Fatalf("messages %v", items)
+		}
+		for _, p := range []string{"/api/voicemail/boxes/" + boxID, "/api/voicemail/boxes/" + boxID + "/messages", "/api/voicemail/messages/" + msg, "/api/voicemail/messages/" + msg + "/audio"} {
+			if got := a.do("GET", p, nil); got.status != 404 {
+				t.Errorf("ada GET %s: %d", p, got.status)
+			}
+		}
+		if got := a.do("DELETE", "/api/voicemail/messages/"+msg, nil); got.status != 404 {
+			t.Errorf("ada deleted ben's message: %d", got.status)
+		}
+		if got := a.do("GET", "/api/voicemail/boxes", nil); got.status != 403 {
+			t.Errorf("a user listed every box: %d", got.status)
+		}
+
+		// The recording streams with ranges; a listen from the start is
+		// audited, a later range is not.
+		full := b.do("GET", "/api/voicemail/messages/"+msg+"/audio", nil)
+		if full.status != 200 || full.header.Get("Content-Type") != "audio/wav" || len(full.raw) != len(voicemailTone(3)) || full.header.Get("Accept-Ranges") != "bytes" {
+			t.Fatalf("listen: %d %s %d bytes", full.status, full.header.Get("Content-Type"), len(full.raw))
+		}
+		b.headers["Range"] = "bytes=100-199"
+		part := b.do("GET", "/api/voicemail/messages/"+msg+"/audio", nil)
+		delete(b.headers, "Range")
+		if part.status != 206 || len(part.raw) != 100 {
+			t.Fatalf("a range: %d %d bytes", part.status, len(part.raw))
+		}
+
+		// Marking heard and back.
+		if got := b.do("PATCH", "/api/voicemail/messages/"+msg, map[string]any{"heard": true}).want(t, 200, "heard").data(); got["heard"] != true || got["heard_at"] == nil {
+			t.Fatalf("heard %v", got)
+		}
+
+		// The PIN rules, and the PIN never shows.
+		for pin, code := range map[string]string{"12": "voicemail_pin_length_invalid", "1234": "voicemail_pin_too_simple", "12a4": "voicemail_pin_digits_invalid", "2201": "voicemail_pin_too_simple"} {
+			if got := b.do("PUT", "/api/voicemail/boxes/"+boxID+"/pin", map[string]any{"pin": pin}); got.status != 400 || got.code() != code {
+				t.Errorf("PIN %q: %d %s", pin, got.status, got.raw)
+			}
+		}
+		if got := b.do("PUT", "/api/voicemail/boxes/"+boxID+"/pin", map[string]any{"pin": "4826"}).want(t, 200, "pin").data(); got["pin_set"] != true {
+			t.Fatalf("pin %v", got)
+		}
+		var hash string
+		if err := db.QueryRow(context.Background(), `SELECT pin_hash FROM voicemail_boxes WHERE id = ?`, vmID(t, boxID)).Scan(&hash); err != nil || hash == "" || strings.Contains(hash, "4826") {
+			t.Fatalf("stored PIN %q %v", hash, err)
+		}
+
+		// The owner may change his own settings but not the admin ones.
+		if got := b.do("PATCH", "/api/voicemail/boxes/"+boxID, map[string]any{"delivery": "attach", "mail_address": "ben@fernhill-it.example"}).want(t, 200, "own settings").data(); got["delivery"] != "attach" {
+			t.Fatalf("settings %v", got)
+		}
+		if got := b.do("PATCH", "/api/voicemail/boxes/"+boxID, map[string]any{"max_messages": 5}); got.status != 403 {
+			t.Errorf("a user changed the size of his box: %d", got.status)
+		}
+		if got := b.do("PATCH", "/api/voicemail/boxes/"+boxID, map[string]any{"mail_address": "not an address"}); got.status != 400 || got.code() != "voicemail_mail_address_invalid" {
+			t.Errorf("a bad address: %d %s", got.status, got.raw)
+		}
+
+		// voicemail.view listens to the department's boxes and may not delete.
+		if items := m.do("GET", "/api/voicemail/boxes", nil).want(t, 200, "manager's list").items(); len(items) != 2 {
+			t.Errorf("the manager lists %d boxes", len(items))
+		}
+		m.do("GET", "/api/voicemail/messages/"+msg+"/audio", nil).want(t, 200, "manager listens")
+		if got := m.do("DELETE", "/api/voicemail/messages/"+msg, nil); got.status != 403 {
+			t.Errorf("voicemail.view deleted a message: %d", got.status)
+		}
+		// Nor move it to another box, which takes it from its owner too.
+		adaBox := ""
+		for _, it := range m.do("GET", "/api/voicemail/boxes", nil).want(t, 200, "listener's list").items() {
+			if bx := it.(map[string]any); bx["number"] == "202" {
+				adaBox = bx["id"].(string)
+			}
+		}
+		if got := m.do("POST", "/api/voicemail/messages/"+msg+"/move", map[string]any{"box_id": adaBox}); got.status != 403 {
+			t.Errorf("voicemail.view moved a message out of its box: %d", got.status)
+		}
+		b.do("DELETE", "/api/voicemail/messages/"+msg, nil).want(t, 200, "ben deletes")
+		if n := len(b.do("GET", "/api/voicemail/boxes/"+boxID+"/messages", nil).want(t, 200, "messages").items()); n != 0 {
+			t.Errorf("%d messages left", n)
+		}
+
+		log := string(owner.do("GET", "/api/audit-log?limit=100", nil).want(t, 200, "audit").raw)
+		for _, action := range []string{"voicemail.message_listened", "voicemail.message_updated", "voicemail.pin_changed", "voicemail.box_updated", "voicemail.message_deleted"} {
+			if !strings.Contains(log, `"`+action+`"`) {
+				t.Errorf("no audit entry %s", action)
+			}
+		}
+		if n := strings.Count(log, `"voicemail.message_listened"`); n != 2 {
+			t.Errorf("%d listens audited, want 2 (ben from the start, the manager)", n)
+		}
+		if strings.Contains(log, "4826") {
+			t.Error("the PIN is in the audit log")
+		}
+	})
+}
+
+// A shared box gets a number of its own, its members listen to it, and it
+// goes with its number when deleted.
+func TestASharedVoicemailBoxHasANumberAndMembers(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		main := defaultDepartment(t, owner)
+		ben := s.addUser(owner, "ben", main, "user")
+		benExt := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Ben", "account_id": ben}).want(t, 201, "ben's extension").data()["id"].(string)
+		b := s.login("ben", "ben-password", "192.0.2.184")
+		if got := b.do("POST", "/api/voicemail/boxes", map[string]any{"number": "600", "name": "Support"}); got.status != 403 {
+			t.Errorf("a user made a shared box: %d", got.status)
+		}
+		box := owner.do("POST", "/api/voicemail/boxes", map[string]any{"number": "600", "name": "Support", "members": []string{benExt}}).want(t, 201, "shared box").data()
+		id := box["id"].(string)
+		if box["kind"] != "shared" || box["number"] != "600" || len(box["members"].([]any)) != 1 {
+			t.Fatalf("shared box %v", box)
+		}
+		if got := owner.do("POST", "/api/voicemail/boxes", map[string]any{"number": "600", "name": "Again"}); got.status != 409 || got.code() != "number_taken" {
+			t.Errorf("a taken number: %d %s", got.status, got.raw)
+		}
+		if got := owner.do("POST", "/api/extensions", map[string]any{"number": "600", "name": "Clash"}); got.status != 409 {
+			t.Errorf("an extension took the box's number: %d %s", got.status, got.raw)
+		}
+		mine := b.do("GET", "/api/voicemail/my-boxes", nil).want(t, 200, "ben's boxes").items()
+		if len(mine) != 2 {
+			t.Fatalf("ben lists %d boxes", len(mine))
+		}
+		msg := leaveMessage(t, s, id, "+493023125044")
+		b.do("GET", "/api/voicemail/messages/"+msg, nil).want(t, 200, "a member reads")
+		if got := b.do("PATCH", "/api/voicemail/boxes/"+id, map[string]any{"name": "Mine now"}); got.status != 403 {
+			t.Errorf("a member renamed the box: %d", got.status)
+		}
+		// Forward a copy into Ben's own box.
+		own := ""
+		for _, it := range mine {
+			if it.(map[string]any)["own"] == true {
+				own = it.(map[string]any)["id"].(string)
+			}
+		}
+		copied := b.do("POST", "/api/voicemail/messages/"+msg+"/forward", map[string]any{"box_id": own}).want(t, 201, "forward").data()
+		if copied["box_id"] != own || copied["forwarded_from_box_id"] != id {
+			t.Fatalf("copy %v", copied)
+		}
+		if got := owner.do("DELETE", "/api/voicemail/boxes/"+own, nil); got.status != 409 || got.code() != "voicemail_box_personal" {
+			t.Errorf("deleting an extension's box: %d %s", got.status, got.raw)
+		}
+		owner.do("DELETE", "/api/voicemail/boxes/"+id, nil).want(t, 200, "delete the shared box")
+		owner.do("POST", "/api/extensions", map[string]any{"number": "600", "name": "Now free"}).want(t, 201, "the number is free again")
+		if got := b.do("GET", "/api/voicemail/messages/"+copied["id"].(string), nil); got.status != 200 || got.data()["forwarded_from_box_id"] != nil {
+			t.Errorf("the copy after the delete: %d %s", got.status, got.raw)
+		}
+	})
+}
+
+// Greetings upload through the prompts' converter, play back as WAV and
+// go again; the settings check their ranges.
+func TestVoicemailGreetingsAndSettings(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		me := owner.do("GET", "/api/me", nil).want(t, 200, "me").data()
+		owner.do("POST", "/api/extensions", map[string]any{"number": "200", "name": "Olivia", "account_id": me["id"]}).want(t, 201, "own extension")
+		box := owner.do("GET", "/api/voicemail/my-boxes", nil).want(t, 200, "boxes").items()[0].(map[string]any)["id"].(string)
+		up := owner.uploadWith("PUT", "/api/voicemail/boxes/"+box+"/greetings/busy", "file", "busy.wav", voicemailTone(2))
+		if up.status != 200 || up.data()["kind"] != "busy" || up.data()["source"] != "upload" {
+			t.Fatalf("upload %d %s", up.status, up.raw)
+		}
+		if got := owner.uploadWith("PUT", "/api/voicemail/boxes/"+box+"/greetings/busy", "file", "notes.txt", []byte("hello")); got.status != 400 || got.code() != "voicemail_recording_format" {
+			t.Errorf("a text file: %d %s", got.status, got.raw)
+		}
+		if got := owner.uploadWith("PUT", "/api/voicemail/boxes/"+box+"/greetings/shout", "file", "busy.wav", voicemailTone(2)); got.status != 404 {
+			t.Errorf("an unknown greeting: %d", got.status)
+		}
+		play := owner.do("GET", "/api/voicemail/boxes/"+box+"/greetings/busy/audio", nil)
+		if play.status != 200 || !strings.HasPrefix(string(play.raw), "RIFF") {
+			t.Fatalf("greeting audio %d", play.status)
+		}
+		if g := owner.do("GET", "/api/voicemail/boxes/"+box, nil).want(t, 200, "box").data(); len(g["greetings"].([]any)) != 1 {
+			t.Errorf("greetings %v", g["greetings"])
+		}
+		owner.do("DELETE", "/api/voicemail/boxes/"+box+"/greetings/busy", nil).want(t, 200, "delete greeting")
+		if got := owner.do("DELETE", "/api/voicemail/boxes/"+box+"/greetings/busy", nil); got.status != 404 {
+			t.Errorf("deleting it again: %d", got.status)
+		}
+		// Recording by phone needs the link to Asterisk.
+		if got := owner.do("POST", "/api/voicemail/boxes/"+box+"/greetings/name/record", nil); got.status != 409 || got.code() != "voicemail_no_phone" {
+			t.Errorf("record by phone without Asterisk: %d %s", got.status, got.raw)
+		}
+
+		set := owner.do("GET", "/api/voicemail/settings", nil).want(t, 200, "settings").data()
+		if set["max_message_seconds"] != float64(180) || set["default_delivery"] != "notify" {
+			t.Fatalf("settings %v", set)
+		}
+		// A browser session proves the password again first.
+		if got := owner.do("PATCH", "/api/voicemail/settings", map[string]any{"retention_days": 30}); got.status != 403 || got.code() != "step_up_required" {
+			t.Fatalf("settings without a step-up: %d %s", got.status, got.raw)
+		}
+		owner.stepUp(ownerPassword)
+		got := owner.do("PATCH", "/api/voicemail/settings", map[string]any{"retention_days": 30, "callback": true}).want(t, 200, "save").data()
+		if got["retention_days"] != float64(30) || got["callback"] != true || got["max_message_seconds"] != float64(180) {
+			t.Fatalf("saved %v", got)
+		}
+		if bad := owner.do("PATCH", "/api/voicemail/settings", map[string]any{"min_message_seconds": 200}); bad.status != 400 || bad.code() != "voicemail_min_length_invalid" {
+			t.Errorf("a minimum above the maximum: %d %s", bad.status, bad.raw)
+		}
+		owner.do("GET", "/api/voicemail/usage", nil).want(t, 200, "usage")
+	})
+}

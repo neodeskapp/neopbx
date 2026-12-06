@@ -88,6 +88,7 @@ func (c *checker) add(field, format string, args ...any) {
 func Validate(cfg Config) error {
 	c := &checker{}
 	c.system(cfg.System)
+	c.acl(cfg.ACL, cfg.System.HTTP)
 
 	moh := map[string]bool{}
 	for i, m := range cfg.MusicOnHold {
@@ -569,6 +570,12 @@ func (c *checker) system(s System) {
 	if s.HTTP.Port < 1 || s.HTTP.Port > 65535 {
 		c.add("system.http.port", "must be 1 to 65535")
 	}
+	if s.AMI.Port != 0 {
+		if s.AMI.Port < 1 || s.AMI.Port > 65535 || s.AMI.Port == s.HTTP.Port {
+			c.add("system.ami.port", "must be 1 to 65535 and not the HTTP server's port")
+		}
+		c.password("system.ami.secret", s.AMI.Secret, minARIPasswordLen)
+	}
 	if s.UserAgent != "" && !reUserAgent.MatchString(s.UserAgent) {
 		c.add("system.user_agent", "must be 1 to 64 of A-Z a-z 0-9 space . _ / ( ) -, without space at either end")
 	}
@@ -577,6 +584,43 @@ func (c *checker) system(s System) {
 	}
 	if s.Realm != "" && !reToken.MatchString(s.Realm) {
 		c.add("system.realm", "must be 1 to 64 of A-Z a-z 0-9 . _ -")
+	}
+}
+
+// acl checks the address list: networks in CIDR form, at most
+// MaxACLEntries, and no network to deny that holds a loopback address or
+// the address of Asterisk's HTTP server: the server's own requests and
+// the web callers' come from there.
+func (c *checker) acl(a ACL, http HTTPServer) {
+	if len(a.Deny)+len(a.Permit) > MaxACLEntries {
+		c.add("acl", "holds more than %d networks", MaxACLEntries)
+		return
+	}
+	own := []netip.Addr{netip.MustParseAddr("127.0.0.1"), netip.IPv6Loopback()}
+	if ip, err := netip.ParseAddr(http.Address); err == nil {
+		own = append(own, ip.Unmap())
+	}
+	for _, l := range []struct {
+		name string
+		list []string
+	}{{"deny", a.Deny}, {"permit", a.Permit}} {
+		for i, n := range l.list {
+			f := fmt.Sprintf("acl.%s[%d]", l.name, i)
+			p, err := netip.ParsePrefix(n)
+			if err != nil || p.Addr().Zone() != "" {
+				c.add(f, "is not a network in CIDR form")
+				continue
+			}
+			if l.name != "deny" {
+				continue
+			}
+			for _, ip := range own {
+				if p.Masked().Contains(ip) {
+					c.add(f, "holds %s, which the server's own requests come from", ip)
+					break
+				}
+			}
+		}
 	}
 }
 

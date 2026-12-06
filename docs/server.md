@@ -61,10 +61,14 @@ migration, a setting or an environment variable.
 | `numbering` | Number plans per country as data: E.164 conversions, emergency numbers, refused ranges ([calling.md](calling.md)) |
 | `bridges`, `console/routes/bridges` | Bridges to other phone systems: the table, the pairing code, the trunks in Asterisk and the engine's routing source ([bridges.md](bridges.md)) |
 | `mediaconf`, `music`, `console/routes/mediasettings`, `console/routes/music` | Media settings per device kind, trunk and device, the restrictions for what cannot meet them, and music on hold classes ([media.md](media.md)) |
+| `recording`, `console/routes/recordings` | Call recording: rules, the recorder that runs next to each answered call, files, storage, retention, archive, encryption ([recording.md](recording.md)) |
 | `phonebook`, `console/routes/phonebook` | The personal and company phonebooks, CSV and vCard, the lookup of a caller ([phonebook.md](phonebook.md)) |
 | `webpush`, `console/routes/webcaller` | Web Push for incoming calls: VAPID keys, encryption, subscriptions, the notifier; the web caller app's profile ([web-push.md](web-push.md)) |
+| `security`, `asterisk/ami`, `console/routes/security` | Attack protection: the address list in the console's pipeline and Asterisk's SIP ACL, automatic blocks from Asterisk's security events and failed sign-ins, feeds, password rules, limits of outside calls ([security.md](security.md)) |
 | `presence`, `console/routes/presence` | BLF and presence: what each extension is doing, who may see whom, hints and subscribe scopes, pickup rules, device keys, message lamps ([presence.md](presence.md)) |
 | `queues`, `queues/queuestore`, `console/routes/queues` | Call queues: the state machine inside the call engine, the tables and the API ([queues.md](queues.md)) |
+| `parking`, `conferences`, `hotdesk`, `pinhash`, `console/routes/callfeatures` | Call parking, conference rooms and hot desking, and the stored form of PINs people dial ([parking.md](parking.md), [conferences.md](conferences.md), [hot-desking.md](hot-desking.md)) |
+| `voicemail`, `console/routes/voicemail` | Voicemail: boxes, greetings, messages, the engine applications that take a message and run the dial-in menu, PINs, mails, retention and quota ([voicemail.md](voicemail.md)) |
 
 Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit and what changed.
 
@@ -106,7 +110,7 @@ Commands: `neopbx-server version`, `help`, `migrate [--status]`, `config check`,
 `env template`, `env add-missing FILE`, `reset-password USERNAME`, `console-allow-from show|clear`,
 `api-token create|revoke` ([accounts.md](accounts.md)),
 `realnet run|probe|status` ([real-network-test.md](real-network-test.md)),
-`backup`, `backup list`, `restore FILE`,
+`backup`, `backup list`, `restore FILE`, `security list|show|unblock`,
 and `cli ...`, the command line, which also runs when the binary is started as `neopbx`
 ([cli.md](cli.md)).
 
@@ -120,7 +124,7 @@ names the link's state.
 
 ## The request pipeline
 
-`console/pipeline.go`: body deadline, security headers, CORS, sign-in (seam), CSRF token, access
+`console/pipeline.go`: body deadline, security headers, address list ([security.md](security.md)), CORS, sign-in (seam), CSRF token, access
 (seam), rate limits, request language, no-store, CSRF gate, JSON rule, bodies, routes, web app,
 404. Websocket upgrades to a registered path skip it.
 

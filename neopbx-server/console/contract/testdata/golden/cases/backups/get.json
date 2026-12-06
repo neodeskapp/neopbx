@@ -39,7 +39,8 @@
      "data": {
       "contents": [
        "database",
-       "keys"
+       "keys",
+       "voicemail"
       ],
       "created_at": "<time>",
       "database": "<volatile>",
@@ -56,7 +57,7 @@
       ],
       "name": "Before the phone rollout",
       "product_version": "<version>",
-      "schema_version": 17,
+      "schema_version": 20,
       "secret_matches": true,
       "size_bytes": 0
      },
