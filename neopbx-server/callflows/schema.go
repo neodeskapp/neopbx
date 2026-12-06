@@ -40,12 +40,12 @@ func Schemas(ref func(name string) string) map[string]any {
 			"edges":     arrayOf(r("CallFlowEdge"), "The connections from a node's port to another node."),
 			"limits":    r("CallFlowLimits"),
 			"fallback":  nullable(r("Destination"), "Where the call goes when the flow fails or reaches a limit; null ends the call."),
-		}, "format", "version", "nodes", "edges")
+		}, "format", "version", "time_zone", "language", "variables", "nodes", "edges", "limits", "fallback")
 	out["CallFlowVariable"] = object("A variable of the flow.", map[string]any{
 		"name":    map[string]any{"type": "string", "pattern": `^[a-z][a-z0-9_]{0,39}$`},
 		"type":    map[string]any{"enum": []any{"string", "number", "boolean"}},
 		"default": str("The starting value as text; empty is the type's zero."),
-	}, "name", "type")
+	}, "name", "type", "default")
 	out["CallFlowEdge"] = object("A connection from an output port of a node to another node.", map[string]any{
 		"from": str("The node the edge starts at."),
 		"port": str("The output port of that node."),
@@ -57,7 +57,7 @@ func Schemas(ref func(name string) string) map[string]any {
 		"max_requests": integer("HTTP requests and lookups of one call, up to 50; 10 by default."),
 		"max_mails":    integer("Mails one call may send, up to 10; 3 by default."),
 		"max_calls":    integer("Calls one call may place, up to 5; 2 by default."),
-	})
+	}, "max_steps", "max_seconds", "max_requests", "max_mails", "max_calls")
 	out["CallFlowItem"] = object("One thing a component says: a prompt with its placeholders, a text for text to speech, or a recording.",
 		map[string]any{
 			"prompt":    str("A prompt of the catalogue."),
@@ -89,7 +89,8 @@ func Schemas(ref func(name string) string) map[string]any {
 		"from": map[string]any{"type": "string", "pattern": `^[0-9]{4}-[0-9]{2}-[0-9]{2}$`},
 		"to":   map[string]any{"type": "string", "pattern": `^[0-9]{4}-[0-9]{2}-[0-9]{2}$`},
 	}, "from", "to")
-	var alternatives []any
+	var configs []any
+	var types []any
 	for _, c := range Components {
 		name := "CallFlowConfig" + camel(c.Type)
 		props := map[string]any{}
@@ -97,16 +98,18 @@ func Schemas(ref func(name string) string) map[string]any {
 			props[f.Name] = fieldSchema(f, r, nullable)
 		}
 		out[name] = object("The settings of a "+strings.ReplaceAll(c.Type, "_", " ")+" component.", props)
-		alternatives = append(alternatives, object("A "+strings.ReplaceAll(c.Type, "_", " ")+" component.", map[string]any{
+		configs = append(configs, r(name))
+		types = append(types, c.Type)
+	}
+	out["CallFlowNode"] = object("A component on the canvas. Its config holds the settings of its type (CallFlowConfig<Type>).",
+		map[string]any{
 			"id":     map[string]any{"type": "string", "pattern": `^[a-z0-9][a-z0-9_-]{0,39}$`},
-			"type":   map[string]any{"const": c.Type},
+			"type":   map[string]any{"enum": types},
 			"label":  str("What the designer shows; empty shows the component's name."),
 			"x":      integer("The place on the canvas, across."),
 			"y":      integer("The place on the canvas, down."),
-			"config": r(name),
-		}, "id", "type", "config"))
-	}
-	out["CallFlowNode"] = map[string]any{"oneOf": alternatives, "description": "A component on the canvas, by its type."}
+			"config": map[string]any{"anyOf": configs, "description": "The settings of the node's type."},
+		}, "id", "type", "label", "x", "y", "config")
 	return out
 }
 

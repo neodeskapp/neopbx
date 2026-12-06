@@ -30,8 +30,11 @@ func init() {
 		contract.Case{Name: "templates", Path: "/api/call-flows/templates"},
 		contract.Case{
 			Name: "check", Method: "POST", Path: "/api/call-flows/check",
-			Body: map[string]any{"document": map[string]any{"format": "neopbx.call_flow", "version": 1, "nodes": []any{
-				map[string]any{"id": "start", "type": "start", "config": map[string]any{}}}, "edges": []any{}}},
+			Body: map[string]any{"document": map[string]any{"format": "neopbx.call_flow", "version": 1, "time_zone": "", "language": "",
+				"variables": []any{}, "nodes": []any{
+					map[string]any{"id": "start", "type": "start", "label": "", "x": 0, "y": 0, "config": map[string]any{}}},
+				"edges": []any{}, "fallback": nil,
+				"limits": map[string]any{"max_steps": 0, "max_seconds": 0, "max_requests": 0, "max_mails": 0, "max_calls": 0}}},
 		},
 		contract.Case{
 			Name: "create", Method: "POST", Path: "/api/call-flows",

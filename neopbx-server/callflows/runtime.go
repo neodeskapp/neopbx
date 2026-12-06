@@ -144,8 +144,8 @@ func (r *Runtime) Wait() { r.pending.Wait() }
 // TraceEvent is one step of a call in a flow.
 type TraceEvent struct {
 	At     httpx.Time `json:"at"`
-	NodeID string    `json:"node_id"`
-	Type   string    `json:"type"`
+	NodeID string     `json:"node_id"`
+	Type   string     `json:"type"`
 	// Event is entered, port, said, heard, request, set, log, end.
 	Event string `json:"event"`
 	// Port is the output the node left by.
