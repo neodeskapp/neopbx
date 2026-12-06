@@ -102,6 +102,11 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// extension without a ring time of its own rings 30 seconds.
 	dests := engine.NewDestinations(30 * time.Second)
 	forwarding.Register(dests, forwarding.Options{Source: statuses})
+	// Office hours, ring groups and IVR menus are read again in the
+	// background after each change, like the directory, so the engine
+	// never waits for the database (#383).
+	registry.Add("office hours", calls.Schedules().Run)
+	registry.Add("ring groups", ringgroups.For(calls).Run)
 	groups := &ringgroups.Runtime{Source: ringgroups.For(calls), Bus: bus}
 	groups.Register(dests)
 	dialCodes := engine.NewDialCodes(statuses)
@@ -111,6 +116,7 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// its uploaded greeting and takes keys.
 	menus := ivr.New(db)
 	calls.OnChange(menus.Invalidate)
+	registry.Add("ivr menus", menus.Run)
 	var speaker ivr.Speaker = ivr.RecordingsOnly
 	if voice != nil {
 		speaker = ivr.PromptSpeaker{Library: voice}

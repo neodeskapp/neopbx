@@ -366,6 +366,11 @@ follows it over its events socket ([live-events.md](live-events.md)). The consol
   reads the tables in the background and swaps the new reading in when it is complete. The engine
   only ever reads the current reading, so no call waits for the database; while the database is
   slow or down, calls go on with the last good reading and Run tries again with a growing pause.
+- Office hours (`schedules.Store`), IVR menus (`ivr.Store`) and ring and paging groups
+  (`ringgroups.Store`) keep their readings the same way, through `internal/refresh.Cache`: each
+  change makes the job ("office hours", "ivr menus", "ring groups") read the tables again in the
+  background, and the engine answers from the last good reading (#383). Office hours read the
+  departments' time zones in one query.
 - `Directory.Fresh` waits for a reading that includes every change made before it was called. The
   `pbx.Part` and the dry runs of the API use it, so Asterisk's configuration and the engine come
   from the same reading. Without Run (tests, tools) the directory reads the tables on demand.

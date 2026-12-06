@@ -10,7 +10,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -19,6 +18,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/refresh"
 	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
 )
 
@@ -30,9 +30,10 @@ type Store struct {
 	db  *store.DB
 	now func() time.Time
 
-	mu    sync.Mutex
-	cache map[int64]cached
-	dirty bool
+	// cache is every schedule with its zone, read again in the
+	// background after each change (Run), so the engine never waits for
+	// the database (#383).
+	cache *refresh.Cache[map[int64]cached]
 }
 
 // cached is a schedule with the zone it is read in.
@@ -44,14 +45,22 @@ type cached struct {
 var _ engine.HoursSource = (*Store)(nil)
 
 // New returns the store of the schedules.
-func New(db *store.DB) *Store { return &Store{db: db, now: time.Now, dirty: true} }
-
-// Invalidate makes the next question of the engine read the table again.
-func (s *Store) Invalidate() {
-	s.mu.Lock()
-	s.dirty = true
-	s.mu.Unlock()
+func New(db *store.DB) *Store {
+	s := &Store{db: db, now: time.Now}
+	s.cache = refresh.New("schedules", s.load)
+	return s
 }
+
+// Invalidate says the schedules changed: Run reads them again in the
+// background, or without Run the next question does.
+func (s *Store) Invalidate() { s.cache.Invalidate() }
+
+// Run keeps the engine's reading of the schedules current until ctx ends;
+// the server runs it as a job.
+func (s *Store) Run(ctx context.Context) { s.cache.Run(ctx) }
+
+// Reads counts the readings of the table, for tests.
+func (s *Store) Reads() int64 { return s.cache.Reads() }
 
 const columns = `s.id, s.department_id, s.name, s.time_zone, s.department_hours, s.code, s.hours, s.breaks, s.holidays,
 	s.holiday_sets, s.override_state, s.override_until, s.override_by, s.override_at, s.created_at, s.updated_at`
@@ -390,7 +399,12 @@ func (s *Store) ClearOverride(ctx context.Context, tx *store.Tx, id int64) error
 // Location is the zone a schedule is read in: its own, else its
 // department's, else the server's.
 func Location(ctx context.Context, q store.Querier, x Schedule) *time.Location {
-	for _, name := range []string{x.TimeZone, departmentZone(ctx, q, x.DepartmentID)} {
+	return locationIn(x, departmentZone(ctx, q, x.DepartmentID))
+}
+
+// locationIn is Location with the department's zone given.
+func locationIn(x Schedule, departmentZone string) *time.Location {
+	for _, name := range []string{x.TimeZone, departmentZone} {
 		if name == "" {
 			continue
 		}
@@ -416,31 +430,35 @@ func (s *Store) HoursState(ctx context.Context, id string, at time.Time) (engine
 	if err != nil {
 		return "", ErrNotFound
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.dirty || s.cache == nil {
-		if err := s.load(ctx); err != nil {
-			return "", err
-		}
+	all, err := s.cache.Get(ctx)
+	if err != nil {
+		return "", err
 	}
-	c, ok := s.cache[n]
+	c, ok := all[n]
 	if !ok {
 		return "", ErrNotFound
 	}
 	return c.s.HoursAt(at, c.loc), nil
 }
 
-func (s *Store) load(ctx context.Context) error {
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
+// load reads every schedule and the departments' time zones, the zones
+// in one query.
+func (s *Store) load(ctx context.Context) (map[int64]cached, error) {
 	list, _, err := List(ctx, s.db, access.Scope{All: true}, 0, 1000000, 0)
 	if err != nil {
-		return err
+		return nil, err
+	}
+	depts, _, err := access.ListDepartments(ctx, s.db, access.Scope{All: true}, 1000000, 0)
+	if err != nil {
+		return nil, err
+	}
+	zones := make(map[int64]string, len(depts))
+	for _, d := range depts {
+		zones[d.ID] = d.TimeZone
 	}
 	m := make(map[int64]cached, len(list))
 	for _, x := range list {
-		m[x.ID] = cached{s: x, loc: Location(ctx, s.db, x)}
+		m[x.ID] = cached{s: x, loc: locationIn(x, zones[x.DepartmentID])}
 	}
-	s.cache, s.dirty = m, false
-	return nil
+	return m, nil
 }
