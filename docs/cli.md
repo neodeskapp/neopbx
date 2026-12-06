@@ -294,7 +294,8 @@ network (`console/routes/mcp`, `pbxcli/mcphttp.go`):
   `&agent_confirm=1`, `&groups=calls,webhooks`, `&compact=1`. Without them only the commands that
   read are offered.
 - Each tool runs as a request of the same token through the whole request pipeline, so the token's
-  permissions, its read-only setting, the allow list and the rate limits hold.
+  permissions, its read-only setting, the allow list and the rate limits hold. A read-only token
+  may post to the endpoint and gets an error from every tool that writes.
 
 ```json
 {"mcpServers": {"neopbx": {"type": "http", "url": "https://pbx.example.com/api/mcp?writes=1&groups=calls",
