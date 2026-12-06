@@ -11,6 +11,16 @@ import * as v from 'valibot';
 import { describe, expect, test } from 'vitest';
 import { AccountSettings } from '../../src/lib/api/accountSettings.ts';
 import { AuditEntry, AuditPage } from '../../src/lib/api/audit.ts';
+import {
+	Call,
+	CallFilters,
+	CallLeg,
+	CallPage,
+	CallSegment,
+	LiveCall,
+	LiveCallPage,
+	Overview
+} from '../../src/lib/api/calls.ts';
 import { Bootstrap, NavPage, NavSection, PanelAccess } from '../../src/lib/api/console.ts';
 import { Department, DepartmentPage, Member, MemberPage, MemberSet } from '../../src/lib/api/departments.ts';
 import {
@@ -70,6 +80,21 @@ import {
 	ScheduleState,
 	ScheduleUse
 } from '../../src/lib/api/schedules.ts';
+import {
+	MyAgent,
+	MyQueue,
+	MyQueuePage,
+	Queue,
+	QueueAgent,
+	QueueAgentCounts,
+	QueueCaller,
+	QueueCounters,
+	QueueListItem,
+	QueueLive,
+	QueueLiveAgent,
+	QueueLiveSummary,
+	QueuePage
+} from '../../src/lib/api/queues.ts';
 import { Token, TokenCreated, TokenPage } from '../../src/lib/api/tokens.ts';
 import { WebCallerCredentials } from '../../src/lib/api/webcaller.ts';
 import {
@@ -242,6 +267,27 @@ const PAIRS: [string, unknown, string][] = [
 	['PagingGroupPage', PagingGroupPage, 'PagingGroupPage'],
 	['IntercomSettings', IntercomSettings, 'IntercomSettings'],
 	['ExtensionChoice', ExtensionChoice, 'Extension'],
+	['Queue', Queue, 'Queue'],
+	['QueueAgent', QueueAgent, 'QueueAgent'],
+	['QueueListItem', QueueListItem, 'QueueListItem'],
+	['QueuePage', QueuePage, 'QueuePage'],
+	['QueueCounters', QueueCounters, 'QueueCounters'],
+	['QueueAgentCounts', QueueAgentCounts, 'QueueAgentCounts'],
+	['QueueLiveSummary', QueueLiveSummary, 'QueueLiveSummary'],
+	['QueueCaller', QueueCaller, 'QueueCaller'],
+	['QueueLiveAgent', QueueLiveAgent, 'QueueLiveAgent'],
+	['QueueLive', QueueLive, 'QueueLive'],
+	['MyQueue', MyQueue, 'MyQueue'],
+	['MyQueuePage', MyQueuePage, 'MyQueuePage'],
+	['MyAgent', MyAgent, 'MyAgent'],
+	['Call', Call, 'Call'],
+	['CallLeg', CallLeg, 'CallLeg'],
+	['CallSegment', CallSegment, 'CallSegment'],
+	['CallPage', CallPage, 'CallPage'],
+	['CallFilters', CallFilters, 'CallFilters'],
+	['LiveCall', LiveCall, 'LiveCall'],
+	['LiveCallPage', LiveCallPage, 'LiveCallPage'],
+	['Overview', Overview, 'Overview'],
 	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials'],
 	['FaxBox', FaxBox, 'FaxBox'],
 	['FaxBoxPage', FaxBoxPage, 'FaxBoxPage'],

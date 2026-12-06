@@ -419,7 +419,10 @@
         "closed_destination": null,
         "created_at": "<time>",
         "department_id": "<id>",
-        "destination": null,
+        "destination": {
+         "id": "<id>",
+         "kind": "queue"
+        },
         "holiday_destination": null,
         "id": "<id>",
         "name": "",

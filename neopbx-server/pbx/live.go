@@ -1,0 +1,89 @@
+package pbx
+
+import (
+	"strings"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
+)
+
+// LiveListener hears what the link learns about registrations: each
+// device's, and each trunk's from the polls and the endpoint events.
+// *live.Hub is one. Its methods must not block.
+type LiveListener interface {
+	DeviceRegistered(resource string, online bool)
+	DevicesRegistered(online map[string]bool)
+	TrunksRegistered(regs map[string]live.Registration)
+}
+
+var _ LiveListener = (*live.Hub)(nil)
+
+// liveEndpoint passes an endpoint's change on: a device's registration at
+// once, a trunk's reachability together with its registration.
+func (s *Service) liveEndpoint(e asterisk.EndpointStateChange) {
+	if s.o.Live == nil || e.Endpoint.Tech != "PJSIP" {
+		return
+	}
+	online := e.Endpoint.State == asterisk.EndpointOnline
+	switch {
+	case strings.HasPrefix(e.Endpoint.Resource, engine.EndpointPrefix):
+		s.o.Live.DeviceRegistered(e.Endpoint.Resource, online)
+	case strings.HasPrefix(e.Endpoint.Resource, engine.TrunkEndpointPrefix):
+		s.mu.Lock()
+		if s.st.trunkReach == nil {
+			s.st.trunkReach = map[string]bool{}
+		}
+		s.st.trunkReach[e.Endpoint.Resource] = online
+		s.mu.Unlock()
+		s.liveTrunks()
+	}
+}
+
+// liveDevices passes on every device's registration after a connect.
+func (s *Service) liveDevices(online map[string]bool) {
+	if s.o.Live != nil {
+		s.o.Live.DevicesRegistered(online)
+	}
+}
+
+// liveTrunks passes on what is known of every trunk: the polled
+// registrations and the endpoints' reachability.
+func (s *Service) liveTrunks() {
+	if s.o.Live == nil {
+		return
+	}
+	out := map[string]live.Registration{}
+	if m := s.regs.Load(); m != nil {
+		for name, status := range *m {
+			out[name] = live.Registration{Status: status}
+		}
+	}
+	s.mu.Lock()
+	for name, up := range s.st.trunkReach {
+		reg := out[name]
+		reach := up
+		reg.Reachable = &reach
+		out[name] = reg
+	}
+	s.mu.Unlock()
+	if len(out) > 0 {
+		s.o.Live.TrunksRegistered(out)
+	}
+}
+
+// Registered lists the devices' endpoints that are registered now.
+func (s *Service) Registered() map[string]bool {
+	out := map[string]bool{}
+	if s == nil {
+		return out
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for r, on := range s.st.online {
+		if on {
+			out[r] = true
+		}
+	}
+	return out
+}

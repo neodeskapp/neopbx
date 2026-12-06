@@ -68,6 +68,8 @@ var steps = []step{
 	{"ring-groups", "two ring groups, a paging group and a DID that rings the support line", seedRingGroups},
 	{"office-hours", "office hours of the company and the support hotline, with Berlin's public holidays", seedOfficeHours},
 	{"ivr", "IVR menus 800, 801 and 802, the main number to the main menu, the sales line by office hours", seedIVR},
+	{"queues", "three call queues with agents, and a DID that leads to the support line", seedQueues},
+	{"call-log", "calls of every kind on the five days before the seed, with legs and segments", seedCallLog},
 	{"fax", "fax boxes of a department, a person and accounting with faxes received and sent, the office fax number and fax detection", seedFax},
 	{"backups", "a folder target, a daily schedule, and after the steps two backups (one encrypted)", seedBackupSettings},
 }

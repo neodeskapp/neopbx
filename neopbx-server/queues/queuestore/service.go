@@ -1,0 +1,156 @@
+package queuestore
+
+import (
+	"context"
+	"strconv"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+	"github.com/neodeskapp/neopbx/neopbx-server/queues"
+)
+
+// EventQueueChanged is the bus event with a queue's live numbers. Its data:
+// queue_id, waiting, longest_waiting_since (RFC 3339, "" when nobody
+// waits) and agents_<state> for each agent state.
+const EventQueueChanged events.Type = "queue_changed"
+
+// Service ties the store to the engine's queue Manager: it loads the
+// queues into the Manager after every change, writes what the engine
+// changed (feature codes, automatic logouts) with an audit entry, and puts
+// the live numbers on the event bus.
+type Service struct {
+	Store   *Store
+	Manager *queues.Manager
+	db      *store.DB
+	bus     *events.Bus
+
+	wake    chan struct{}
+	changes chan queues.AgentChange
+}
+
+// NewService makes the store and the Manager. location is the server's
+// time zone for the counter resets; bus may be nil.
+func NewService(db *store.DB, bus *events.Bus, location *time.Location, announcer queues.Announcer) *Service {
+	s := &Service{
+		Store: New(db), db: db, bus: bus,
+		wake:    make(chan struct{}, 1),
+		changes: make(chan queues.AgentChange, 1024),
+	}
+	s.Manager = queues.New(queues.Options{
+		Announcer: announcer,
+		Location:  location,
+		Publish:   s.publish,
+		Persist:   s.persist,
+	})
+	s.Store.OnChange(s.Reload)
+	return s
+}
+
+// Reload asks for the queues to be read again; Run does it.
+func (s *Service) Reload() {
+	select {
+	case s.wake <- struct{}{}:
+	default:
+	}
+}
+
+// Run loads the queues now and after every change, and writes the
+// engine's changes, until ctx ends.
+func (s *Service) Run(ctx context.Context) {
+	s.Reload()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-s.wake:
+			s.load(ctx)
+		case c := <-s.changes:
+			s.write(ctx, c)
+		}
+	}
+}
+
+func (s *Service) load(ctx context.Context) {
+	snap, err := s.Store.Snapshot(ctx)
+	if err != nil {
+		logging.Logf("queues", "WARN: could not read the queues: %v", err)
+		return
+	}
+	lctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	if err := s.Manager.Load(lctx, snap); err != nil && err != queues.ErrNotRunning {
+		logging.Logf("queues", "WARN: could not load the queues into the engine: %v", err)
+	}
+}
+
+// persist queues a change of the engine for Run. It never blocks.
+func (s *Service) persist(c queues.AgentChange) {
+	select {
+	case s.changes <- c:
+	default:
+		logging.Logf("queues", "WARN: dropped an agent change of extension %s", c.ExtensionID)
+	}
+}
+
+// write stores a change the engine made, with its audit entry.
+func (s *Service) write(ctx context.Context, c queues.AgentChange) {
+	if c.LoggedIn == nil {
+		return
+	}
+	ext, err := strconv.ParseInt(c.ExtensionID, 10, 64)
+	if err != nil {
+		return
+	}
+	queueID, _ := strconv.ParseInt(c.QueueID, 10, 64)
+	actor := auditlog.Actor{Via: auditlog.ViaSystem}
+	err = s.db.InTx(ctx, func(tx *store.Tx) error {
+		changed, err := s.Store.SetLogin(ctx, tx, queueID, ext, *c.LoggedIn)
+		if err != nil {
+			return err
+		}
+		for _, q := range changed {
+			var dept int64
+			if err := tx.QueryRow(ctx, `SELECT department_id FROM queues WHERE id = ?`, q).Scan(&dept); err != nil {
+				return err
+			}
+			e := auditlog.Entry{TargetType: "queue", TargetID: strconv.FormatInt(q, 10), DepartmentID: dept,
+				Details: map[string]any{"extension_id": c.ExtensionID, "reason": c.Reason}}
+			if *c.LoggedIn {
+				e.Action = "queue.agent_logged_in"
+			} else {
+				e.Action = "queue.agent_logged_out"
+			}
+			if err := auditlog.Write(ctx, tx, actor, e); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		logging.Logf("queues", "WARN: could not save an agent change: %v", err)
+	}
+	// Read the tables again so the engine's own change counts as stored.
+	s.Reload()
+}
+
+func (s *Service) publish(l queues.LiveSummary) {
+	if s.bus == nil {
+		return
+	}
+	data := map[string]string{
+		"queue_id":              l.QueueID,
+		"waiting":               strconv.Itoa(l.Waiting),
+		"longest_waiting_since": "",
+	}
+	if !l.LongestSince.IsZero() {
+		data["longest_waiting_since"] = httpx.Time{Time: l.LongestSince}.String()
+	}
+	for st, n := range l.Agents {
+		data["agents_"+string(st)] = strconv.Itoa(n)
+	}
+	s.bus.Publish(events.Event{Type: EventQueueChanged, Data: data})
+}

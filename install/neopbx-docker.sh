@@ -18,7 +18,7 @@ fi
 
 set -Eeuo pipefail
 
-VERSION="0.0.55"
+VERSION="0.0.58"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 
@@ -29,6 +29,11 @@ SERVER_ID=5061
 SERVER_CONTAINER=neopbx-server
 ASTERISK_CONTAINER=neopbx-asterisk
 FIRST_PASSWORD_FILE=first-owner-password
+# The real-network smoke test (docs/real-network-test.md), off until
+# realnet-timer on. Tests point UNIT_DIR at a scratch folder.
+UNIT_DIR=/etc/systemd/system
+REALNET_SERVICE=neopbx-realnet.service
+REALNET_TIMER=neopbx-realnet.timer
 
 DIR=/opt/neopbx
 COMMAND=""
@@ -46,6 +51,7 @@ HEALTH_TIMEOUT=240
 PASSPHRASE_FILE=""
 BACKUP_NAME=""
 RESTORE_FILE=""
+REALNET_ACTION=""
 
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-}" != dumb ]; then
 	RED=$'\033[0;31m' GREEN=$'\033[0;32m' YELLOW=$'\033[0;33m' BOLD=$'\033[1m' NC=$'\033[0m'
@@ -88,6 +94,9 @@ Commands:
                           (--passphrase-file FILE encrypts it and adds the keys)
   restore FILE            Stop the server, restore the backup FILE (a safety backup
                           comes first), start the server again
+  realnet-timer on|off|status
+                          Run the real-network smoke test every night, stop that, or show
+                          the timer and the last result (docs/real-network-test.md)
   version                 Print this script's version
 
 Options:
@@ -110,11 +119,15 @@ EOF
 parse_args() {
 	while [ $# -gt 0 ]; do
 		case "$1" in
-		install | update | status | logs | stop | start | uninstall | owner-password | backup | restore | version | help)
+		install | update | status | logs | stop | start | uninstall | owner-password | backup | restore | realnet-timer | version | help)
 			[ -z "$COMMAND" ] || die "Name one command, not \"$COMMAND\" and \"$1\"."
 			COMMAND=$1
 			if [ "$1" = restore ] && [ $# -gt 1 ] && [ "${2#-}" = "$2" ]; then
 				RESTORE_FILE=$2
+				shift
+			fi
+			if [ "$1" = realnet-timer ] && [ $# -gt 1 ]; then
+				REALNET_ACTION=$2
 				shift
 			fi
 			;;
@@ -150,6 +163,12 @@ parse_args() {
 		esac
 	fi
 	case "$TAIL" in '' | *[!0-9]*) die "--tail takes a number." ;; esac
+	if [ "$COMMAND" = realnet-timer ]; then
+		case "$REALNET_ACTION" in
+		on | off | status) ;;
+		*) die "realnet-timer takes on, off or status." ;;
+		esac
+	fi
 	if [ "$COMMAND" = restore ] && [ -z "$RESTORE_FILE" ]; then
 		die "restore needs the backup file: neopbx-docker.sh restore FILE"
 	fi
@@ -854,6 +873,7 @@ cmd_uninstall() {
 	else
 		ask "Remove NeoPBX's containers? The data in $root and the settings in $DIR/.env stay." || die "Nothing removed."
 	fi
+	realnet_timer_off
 	local server="" asterisk=""
 	if [ -f "$DIR/compose.yml" ]; then
 		server=$(image_of server)
@@ -958,6 +978,93 @@ cmd_restore() {
 	ok "Restored. Everyone signs in again, with the accounts of the backup."
 }
 
+# realnet_service_unit DOCKER prints neopbx-realnet.service: one run of
+# the real-network smoke test in the server's container, as the server's
+# user, with the docker command DOCKER.
+realnet_service_unit() {
+	cat <<EOF
+# Written by neopbx-docker.sh $VERSION (realnet-timer on); realnet-timer off removes it.
+# docs/real-network-test.md describes the test.
+[Unit]
+Description=NeoPBX real-network smoke test
+Documentation=https://github.com/neodeskapp/neopbx/blob/main/docs/real-network-test.md
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=$1 exec -u neopbx $SERVER_CONTAINER neopbx-server realnet run
+TimeoutStartSec=20min
+EOF
+}
+
+# realnet_timer_unit prints neopbx-realnet.timer: every night at a moment
+# between 03:40 and 04:00 local time.
+realnet_timer_unit() {
+	cat <<EOF
+# Written by realnet-timer on; realnet-timer off removes it.
+[Unit]
+Description=Run the NeoPBX real-network smoke test every night
+Documentation=https://github.com/neodeskapp/neopbx/blob/main/docs/real-network-test.md
+
+[Timer]
+OnCalendar=*-*-* 03:40:00
+RandomizedDelaySec=20min
+Persistent=false
+Unit=$REALNET_SERVICE
+
+[Install]
+WantedBy=timers.target
+EOF
+}
+
+cmd_realnet_timer() {
+	need_root
+	need_docker
+	[ -f "$DIR/compose.yml" ] || die "NeoPBX is not installed in $DIR."
+	command -v systemctl >/dev/null 2>&1 || die "The timer needs systemd."
+	local settings
+	settings="$(data_root)/neopbx/realnet/settings.json"
+	case "$REALNET_ACTION" in
+	on)
+		[ -f "$settings" ] || die "There is no $settings yet." "docs/real-network-test.md says how a setup job writes it."
+		running "$SERVER_CONTAINER" || die "The server does not run. Start it first: neopbx-docker.sh start"
+		docker exec -u neopbx "$SERVER_CONTAINER" neopbx-server realnet status >/dev/null ||
+			die "The settings do not read; see the line above." \
+				"Check them: docker exec -u neopbx $SERVER_CONTAINER neopbx-server realnet run --dry-run"
+		mkdir -p "$UNIT_DIR"
+		realnet_service_unit "$(command -v docker)" >"$UNIT_DIR/$REALNET_SERVICE"
+		realnet_timer_unit >"$UNIT_DIR/$REALNET_TIMER"
+		chmod 644 "$UNIT_DIR/$REALNET_SERVICE" "$UNIT_DIR/$REALNET_TIMER"
+		systemctl daemon-reload
+		systemctl enable --now "$REALNET_TIMER" >/dev/null
+		ok "The real-network smoke test runs every night. Once by hand: systemctl start $REALNET_SERVICE"
+		;;
+	off)
+		realnet_timer_off
+		ok "The real-network smoke test no longer runs by itself. Its settings and results stay in $(dirname "$settings")."
+		;;
+	status)
+		if systemctl is-enabled --quiet "$REALNET_TIMER" 2>/dev/null; then
+			systemctl list-timers "$REALNET_TIMER" --no-pager || true
+		else
+			say "The nightly run is off (realnet-timer on switches it on)."
+		fi
+		if [ -f "$settings" ] && running "$SERVER_CONTAINER"; then
+			docker exec -u neopbx "$SERVER_CONTAINER" neopbx-server realnet status || true
+		fi
+		;;
+	esac
+}
+
+# realnet_timer_off removes the timer and its service, when they are there.
+realnet_timer_off() {
+	[ -f "$UNIT_DIR/$REALNET_TIMER" ] || [ -f "$UNIT_DIR/$REALNET_SERVICE" ] || return 0
+	systemctl disable --now "$REALNET_TIMER" >/dev/null 2>&1 || true
+	rm -f "$UNIT_DIR/$REALNET_TIMER" "$UNIT_DIR/$REALNET_SERVICE"
+	systemctl daemon-reload || true
+}
+
 main() {
 	parse_args "$@"
 	case "$COMMAND" in
@@ -971,6 +1078,7 @@ main() {
 	owner-password) cmd_owner_password ;;
 	backup) cmd_backup ;;
 	restore) cmd_restore ;;
+	realnet-timer) cmd_realnet_timer ;;
 	version) say "$VERSION" ;;
 	help) usage ;;
 	esac

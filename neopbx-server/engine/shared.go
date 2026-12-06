@@ -1,0 +1,302 @@
+package engine
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+)
+
+// This file holds what features that work across calls need from the
+// engine: queues hand callers to agents that other calls compete for,
+// so they run code in the loop that belongs to no call, keep timers of
+// their own, ask which extensions are on a call, place new calls and learn
+// when a call ends.
+//
+// Methods marked "loop only" may only be called from the engine's loop:
+// from an application, a timer set with AfterFunc, or a function run with
+// Exec.
+
+// Exec runs fn in the engine's loop and returns once it ran. It returns
+// ErrStopped when the engine does not run and ctx's error when ctx ends
+// first; fn may still run later then.
+func (e *Engine) Exec(ctx context.Context, fn func()) error {
+	done := make(chan struct{})
+	if !e.post(func() { fn(); close(done) }) {
+		return ErrStopped
+	}
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-e.done:
+		return ErrStopped
+	}
+}
+
+// AfterFunc runs fn in the loop once d has passed and returns a function
+// that cancels it. Loop only. The timer counts in Stats until it fired
+// or was cancelled.
+func (e *Engine) AfterFunc(d time.Duration, fn func()) (cancel func()) {
+	tm := e.after(d, fn)
+	return func() { e.cancel(tm) }
+}
+
+// Now returns the engine clock's time.
+func (e *Engine) Now() time.Time { return e.now() }
+
+// BusyExtensions returns the extensions that have a leg on a call that is
+// not over: talking, ringing or calling. Loop only.
+func (e *Engine) BusyExtensions() map[string]bool {
+	out := map[string]bool{}
+	for _, l := range e.legs {
+		if l.Gone || l.Device.ExtensionID == "" || l.call.ended {
+			continue
+		}
+		out[l.Device.ExtensionID] = true
+	}
+	return out
+}
+
+// Place makes a call for an extension as MakeCall does (it rings the
+// extension's devices and dials Number from the one that answers) and
+// returns the call. onEnd, when set, runs when the call ends. Loop only.
+func (e *Engine) Place(req CallRequest, onEnd func(CallRecord)) (*Call, error) {
+	id, err := e.makeCall(req)
+	if err != nil {
+		return nil, err
+	}
+	c := e.calls[id]
+	if c == nil {
+		return nil, ErrCallNotFound
+	}
+	if onEnd != nil {
+		c.OnEnd(func(c *Call) { onEnd(c.Record()) })
+	}
+	return c, nil
+}
+
+// Engine returns the engine the call belongs to.
+func (c *Call) Engine() *Engine { return c.e }
+
+// OnEnd adds a function that runs once when the call ends, after its last
+// record was saved. A call that already ended runs it at once.
+func (c *Call) OnEnd(fn func(*Call)) {
+	if c.ended {
+		fn(c)
+		return
+	}
+	c.onEnd = append(c.onEnd, fn)
+}
+
+func (c *Call) runOnEnd() {
+	fns := c.onEnd
+	c.onEnd = nil
+	for _, fn := range fns {
+		fn(c)
+	}
+	for _, fn := range c.e.endWatchers {
+		fn(c)
+	}
+}
+
+// OpenSegmentFor starts a stretch of the call in the journal for an
+// extension and device, such as "queue" while the caller waits in the
+// queue target; it closes the one that was open.
+func (c *Call) OpenSegmentFor(kind string, target Ref, userID, deviceID string) {
+	c.openSegment(kind, userID, deviceID)
+	c.rec.Segments[c.segment].Target = target
+}
+
+// SegmentKind returns the kind of the open segment, "" when none is open.
+func (c *Call) SegmentKind() string {
+	if c.segment < 0 {
+		return ""
+	}
+	return c.rec.Segments[c.segment].Kind
+}
+
+// OnCallEnd adds a function that runs when any call ends, after the call's
+// own OnEnd functions. Loop only, or before Run.
+func (e *Engine) OnCallEnd(fn func(*Call)) {
+	e.endWatchers = append(e.endWatchers, fn)
+}
+
+// HoldID returns the id of the call's holding bridge, "" when it has none.
+func (c *Call) HoldID() asterisk.BridgeID {
+	if !c.holdBridgeAlive {
+		return ""
+	}
+	return c.holdBridge
+}
+
+// WaitWithMusic answers the caller and puts them into a holding bridge of
+// their own with music on hold of class ("" is the default class), where
+// they wait until Connect moves them into the call's mixing bridge or
+// ReleaseHold lets them go. Prompts played to the caller's leg interrupt
+// the music for them alone.
+func (c *Call) WaitWithMusic(class string) error {
+	if err := c.Answer(); err != nil {
+		return err
+	}
+	if !c.holdBridgeAlive {
+		// A call that goes from one queue to the next waits in a new
+		// bridge each time, while the last one's BridgeDestroyed may still
+		// be on its way.
+		c.holds++
+		id := asterisk.BridgeID(c.ID + "-hold")
+		if c.holds > 1 {
+			id = asterisk.BridgeID(fmt.Sprintf("%s-hold%d", c.ID, c.holds))
+		}
+		if err := c.Do("create holding bridge", func(ctx context.Context, p asterisk.Port) error {
+			_, err := p.CreateBridge(ctx, asterisk.BridgeRequest{ID: id, Type: asterisk.BridgeHolding, Name: "wait " + c.ID})
+			return err
+		}); err != nil {
+			return err
+		}
+		c.holdBridge, c.holdBridgeAlive = id, true
+		c.e.bridges[id] = c
+	}
+	caller := c.caller.Channel
+	if err := c.Do("add to holding bridge", func(ctx context.Context, p asterisk.Port) error {
+		return p.AddToBridge(ctx, c.holdBridge, caller, asterisk.BridgeOptions{Role: "participant"})
+	}); err != nil {
+		return err
+	}
+	return c.Do("start bridge music on hold", func(ctx context.Context, p asterisk.Port) error {
+		return p.StartBridgeMOH(ctx, c.holdBridge, class)
+	})
+}
+
+// ReleaseHold destroys the call's holding bridge; the caller stays in the
+// call without music. A call that moves on to another destination calls
+// it first.
+func (c *Call) ReleaseHold() {
+	if !c.holdBridgeAlive {
+		return
+	}
+	err := c.Do("destroy holding bridge", func(ctx context.Context, p asterisk.Port) error {
+		return p.DestroyBridge(ctx, c.holdBridge)
+	})
+	if err == nil || errors.Is(err, asterisk.ErrNotFound) {
+		c.holdBridgeAlive = false
+	}
+}
+
+// Ringer rings the devices of one extension as legs of a call that stays in
+// its application: the shared "ring an extension" step of queues and ring
+// groups. The application hands it the events of its legs (Update) and
+// stops it when it moves on (Stop). It rings the extension's own devices
+// and never follows the extension's forwarding.
+type Ringer struct {
+	Extension Extension
+	Legs      []*Leg
+}
+
+// RingOutcome is what an event meant for a Ringer.
+type RingOutcome int
+
+// The outcomes of Ringer.Update.
+const (
+	// RingPending: still ringing, or the event was not about it.
+	RingPending RingOutcome = iota
+	// RingAnswered: a device answered; Update returns its leg.
+	RingAnswered
+	// RingFailed: no device rings any more; Update returns why.
+	RingFailed
+)
+
+// RingDevices dials the devices of x as RingExtension does, each with
+// Asterisk's ring limit set from timeout. It returns nil when no device
+// could ring.
+func (c *Call) RingDevices(x Extension, timeout time.Duration) *Ringer {
+	ctx, cancel := c.e.command()
+	devices, err := c.Directory().Devices(ctx, x.ID)
+	cancel()
+	if err != nil {
+		c.Logger().Warn("could not list the extension's devices", "extension", x.ID, "err", err)
+		return nil
+	}
+	r := &Ringer{Extension: x}
+	for _, dev := range devices {
+		known, on := endpointState(c, dev)
+		if !known {
+			continue
+		}
+		leg, err := c.Dial(dev, timeout)
+		if err != nil {
+			if !on {
+				c.dropLeg(leg)
+			}
+			continue
+		}
+		r.Legs = append(r.Legs, leg)
+	}
+	if len(r.Legs) == 0 {
+		return nil
+	}
+	return r
+}
+
+// Owns reports whether the leg is one of the ringer's.
+func (r *Ringer) Owns(l *Leg) bool {
+	for _, m := range r.Legs {
+		if m == l {
+			return true
+		}
+	}
+	return false
+}
+
+// Update looks at the ringer's legs after an event. It hangs up a leg
+// whose dial ended without an answer. RingAnswered comes with the leg that
+// answered; RingFailed with the result that sums up why nobody answered
+// (busy, rejected, no answer or unavailable).
+func (r *Ringer) Update(c *Call) (RingOutcome, *Leg, LegResult) {
+	for _, l := range r.Legs {
+		if l.State == LegUp && !l.Gone {
+			return RingAnswered, l, ""
+		}
+	}
+	alive := 0
+	for _, l := range r.Legs {
+		if !l.Gone && l.DialStatus.Final() && l.DialStatus != asterisk.DialAnswer {
+			c.Hangup(l, asterisk.CauseNormal, resultFor(l))
+		}
+		if !l.Gone {
+			alive++
+		}
+	}
+	if alive > 0 {
+		return RingPending, nil, ""
+	}
+	result := LegUnavailable
+	for _, l := range r.Legs {
+		switch l.Result {
+		case LegBusy:
+			result = LegBusy
+		case LegRejected:
+			if result != LegBusy {
+				result = LegRejected
+			}
+		case LegNoAnswer:
+			if result == LegUnavailable {
+				result = LegNoAnswer
+			}
+		}
+	}
+	return RingFailed, nil, result
+}
+
+// Stop hangs up every leg that still rings, except keep, with result.
+func (r *Ringer) Stop(c *Call, keep *Leg, cause asterisk.Cause, result LegResult) {
+	for _, l := range r.Legs {
+		if l == keep || l.Gone {
+			continue
+		}
+		c.Hangup(l, cause, result)
+	}
+}

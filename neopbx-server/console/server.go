@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"net/http"
 	"time"
 
@@ -31,6 +32,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/fax"
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
@@ -50,8 +52,14 @@ type Options struct {
 	Jobs    *jobs.Registry
 	// PBX is the link to Asterisk, nil when NEOPBX_ASTERISK is off.
 	PBX *pbx.Service
+	// Live is the live state the push service sends (package live); nil
+	// sends nothing.
+	Live *live.Hub
 	// Calling is the store of core calling; nil makes one on Store.
 	Calling *calling.Store
+	// Queues is the call queues' service; nil makes one on Store, without
+	// an engine.
+	Queues *queuestore.Service
 	// Forwarding is the store of statuses and forwarding rules; nil makes
 	// one on Store.
 	Forwarding *forwarding.Store
@@ -207,6 +215,9 @@ func New(o Options) (*Server, error) {
 				return nil, err
 			}
 		}
+		if o.Queues == nil {
+			o.Queues = queuestore.NewService(o.Store, o.Bus, nil, nil)
+		}
 		if o.Presence == nil {
 			o.Presence = presence.New(presence.Options{DB: o.Store, Bus: o.Bus})
 			o.Calling.OnChange(o.Presence.Invalidate)
@@ -268,7 +279,9 @@ func New(o Options) (*Server, error) {
 		Metrics:      o.Metrics,
 		Mail:         mailer,
 		PBX:          o.PBX,
+		Live:         o.Live,
 		Calling:      o.Calling,
+		Queues:       o.Queues,
 		Forwarding:   o.Forwarding,
 		Presence:     o.Presence,
 		Fax:          o.Fax,
@@ -292,6 +305,9 @@ func New(o Options) (*Server, error) {
 		}
 	}
 	registerRoutes(d, auth, phones)
+	if auth != nil {
+		startLivePush(d, auth)
+	}
 	s := &Server{deps: d, auth: auth, sockets: sockets}
 	if o.WebCaller.Devices == nil && o.Calling != nil {
 		// The web caller's devices are core calling's (#214).

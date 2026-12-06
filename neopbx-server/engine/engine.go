@@ -144,6 +144,8 @@ type Engine struct {
 
 	dests         *Destinations
 	trunkFailures map[string]trunkFailure
+	// endWatchers run when any call ends (OnCallEnd).
+	endWatchers []func(*Call)
 }
 
 // mediaRef ties a playback or recording to its call and target leg.
@@ -440,7 +442,7 @@ func (e *Engine) handle(ev asterisk.Event) {
 		return
 	case asterisk.BridgeDestroyed:
 		if c, ok := e.bridges[ev.Bridge.ID]; ok {
-			c.bridgeGone()
+			c.bridgeGone(ev.Bridge.ID)
 		}
 		return
 	case asterisk.PlaybackStarted:
@@ -540,7 +542,7 @@ const leftGrace = 2 * time.Second
 // come, the engine waits leftGrace for it, to keep the cause it carries,
 // and then forgets the call.
 func (e *Engine) maybeRemove(c *Call) {
-	if !c.ended || c.bridgeAlive {
+	if !c.ended || c.bridgeAlive || c.holdBridgeAlive {
 		return
 	}
 	waiting := false
@@ -590,6 +592,11 @@ func (e *Engine) forgetCall(c *Call) {
 	}
 	if c.bridge != "" {
 		delete(e.bridges, c.bridge)
+	}
+	for id, oc := range e.bridges {
+		if oc == c {
+			delete(e.bridges, id)
+		}
 	}
 	for key, ref := range e.media {
 		if ref.call == c {

@@ -29,9 +29,12 @@ migration, a setting or an environment variable.
 | `certs` | The server's certificate: the store in the data folder, the sources (ACME, uploaded, files, self-signed), renewal, the HTTPS listener's TLS settings, the copy for Asterisk ([certificates.md](certificates.md)) |
 | `pbx` | The link to Asterisk: writes its configuration, keeps the ARI connection, runs the call engine, restarts Asterisk on request ([pbx-link.md](pbx-link.md)) |
 | `asterisk`, `asterisk/ari`, `asterisk/astconf`, `asterisk/fake`, `engine` | The port to Asterisk, the configuration writer and the call engine ([engine.md](engine.md), [asterisk-config.md](asterisk-config.md)) |
+| `asterisk/simulated` | An Asterisk in memory for the test stack and demos (`NEOPBX_ASTERISK_SIMULATED`, [live-events.md](live-events.md)) |
 | `prompts`, `prompts/say`, `prompts/pack`, `console/media`, `audio`, `cmd/soundpack` | The prompt catalogue, the rules for speaking numbers and dates, sound packs, the media folder Asterisk plays from, audio formats and loudness, the sound pack build ([prompts.md](prompts.md)) |
 | `provisioning` | Desk phones: the profile, the vendors' data, drivers and templates, the rules for phones' requests, resync, redirect services, SIP PnP ([provisioning.md](provisioning.md)) |
 | `events` | The in-process event bus |
+| `live`, `console/livepush` | The live state of calls, registrations, trunks and presence, and the console's events socket that sends it ([live-events.md](live-events.md)) |
+| `console/routes/overview` | The start page's state of the phone system ([calls.md](calls.md)) |
 | `metrics` | Prometheus metrics, nil-safe recorders |
 | `logging`, `reload`, `timesync`, `serverzone`, `humanize`, `money`, `exportfile`, `gate` | Generic helpers |
 | `internal/envvar`, `internal/envfile`, `internal/cron`, `internal/sqliteuri`, `internal/clientaddr`, `internal/testports`, `internal/productversion` | Small helpers only this module uses |
@@ -47,6 +50,7 @@ migration, a setting or an environment variable.
 | `console/contract` | The contract suite: one request per route and role, cases per area, goldens, and the check of every answer against openapi.json ([contract-tests.md](contract-tests.md)) |
 | `pbxcli`, `cmd/clidocs` | The command line `neopbx`, its command table and its reference ([cli.md](cli.md)) |
 | `calls`, `calls/sandbox`, `calls/docker`, `carriersim` | Test tools: calls through a real Asterisk, the carrier simulator ([call-tests.md](call-tests.md)) |
+| `realnet` | The real-network smoke test and the probe through a real trunk, `neopbx-server realnet` ([real-network-test.md](real-network-test.md)) |
 | `cmd/repotool` | Repository checks: `bump-version`, `check-js`, `i18n-check` |
 | `cmd/devseed` | Fills a marked test database with the sample company Fernhill IT ([test-stack.md](test-stack.md)) |
 | `calling`, `console/routes/calling` | Core calling: extensions, devices, the number space, trunks, DIDs, call rules, the emergency route, the call journal, the engine's directory and the `pbx.Part` ([calling.md](calling.md)) |
@@ -57,6 +61,7 @@ migration, a setting or an environment variable.
 | `fax`, `fax/document`, `fax/ccitt`, `console/routes/fax` | Fax: boxes, received and sent faxes, the queue, TIFF and PDF conversion, mails and retention ([fax.md](fax.md)) |
 | `numbering` | Number plans per country as data: E.164 conversions, emergency numbers, refused ranges ([calling.md](calling.md)) |
 | `presence`, `console/routes/presence` | BLF and presence: what each extension is doing, who may see whom, hints and subscribe scopes, pickup rules, device keys, message lamps ([presence.md](presence.md)) |
+| `queues`, `queues/queuestore`, `console/routes/queues` | Call queues: the state machine inside the call engine, the tables and the API ([queues.md](queues.md)) |
 
 Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit and what changed.
 
@@ -96,6 +101,8 @@ telling it anything (calls go on, new calls take the failsafe), then closes the 
 
 Commands: `neopbx-server version`, `help`, `migrate [--status]`, `config check`, `cert ...`,
 `env template`, `env add-missing FILE`, `reset-password USERNAME`, `console-allow-from show|clear`,
+`api-token create|revoke` ([accounts.md](accounts.md)),
+`realnet run|probe|status` ([real-network-test.md](real-network-test.md)),
 `backup`, `backup list`, `restore FILE`,
 and `cli ...`, the command line, which also runs when the binary is started as `neopbx`
 ([cli.md](cli.md)).

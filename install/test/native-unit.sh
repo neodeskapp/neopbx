@@ -456,6 +456,19 @@ check "--from goes with install and update only" "ERROR: --from and --download g
 reset_args
 check "a target goes with stop, start and logs only" "ERROR: \"server\" goes with logs, stop and start only." "$(args update server)"
 reset_args
+check "realnet-timer on" "realnet-timer|on" "$( (parse_args realnet-timer on && echo "$COMMAND|$REALNET_ACTION") 2>&1)"
+reset_args
+check "realnet-timer without on, off or status is refused" "ERROR: realnet-timer takes on, off or status." "$(args realnet-timer | head -n 1)"
+reset_args
+svc=$(realnet_service_unit)
+check "the realnet service runs the test once as the server's user with its settings file" \
+	"Type=oneshot User=neopbx Environment=NEOPBX_ENV_FILE=/etc/neopbx/neopbx.env ExecStart=/opt/neopbx/bin/neopbx-server realnet run" \
+	"$(grep -E '^(Type|User|Environment|ExecStart)=' <<<"$svc" | xargs)"
+check "the realnet service writes only its own folder and holds no capability" "CapabilityBoundingSet= NoNewPrivileges=yes ProtectSystem=strict ReadWritePaths=/var/lib/neopbx/realnet" \
+	"$(grep -E '^(ReadWritePaths|CapabilityBoundingSet|ProtectSystem|NoNewPrivileges)=' <<<"$svc" | sort | xargs)"
+check "the realnet timer runs every night and names its service" "OnCalendar=*-*-* 03:40:00 Unit=neopbx-realnet.service WantedBy=timers.target" \
+	"$(realnet_timer_unit | grep -E '^(OnCalendar|Unit|WantedBy)=' | xargs)"
+reset_args
 check "an owner name the server refuses is refused" "ERROR: --owner takes 1 to 64 lower-case letters, digits, dots, dashes, underscores and @, starting with a letter or digit." \
 	"$(args install --owner 'x","role":"y')"
 
