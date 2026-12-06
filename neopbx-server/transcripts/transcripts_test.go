@@ -444,6 +444,45 @@ func TestSummariesFollowTheDepartments(t *testing.T) {
 	}
 }
 
+// TestAQuickSummaryIsNotLeftPending: an engine that answers at once
+// finishes the job right after it is queued; the summary's pending state
+// is written before that, never over the result.
+func TestAQuickSummaryIsNotLeftPending(t *testing.T) {
+	e := newEnv(t, storetest.Migrated(t), nil)
+	set := e.svc.Settings()
+	set.TextGeneration = "fake-text"
+	set.SummaryDepartmentIDs = []string{"1"}
+	// fake-text is no engine the settings know: set it past Check.
+	e.svc.Apply(set)
+	b := e.box(e.extension("201", 1), 1, voicemail.DeliveryNone)
+	m := e.message(b, 300, "Please call me back.")
+	id := fmt.Sprint(m.ID)
+	for i := range 200 {
+		if err := e.svc.RequestSummary(e.ctx, SourceVoicemail, id, "1"); err != nil {
+			t.Fatal(err)
+		}
+		deadline := time.Now().Add(5 * time.Second)
+		for {
+			r, err := e.svc.Result(e.ctx, SourceVoicemail, id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if r.SummaryState == SummaryDone {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("request %d: the summary stayed %q after its job ran", i, r.SummaryState)
+			}
+			time.Sleep(2 * time.Millisecond)
+		}
+		// The next request only once the job is out of the queue.
+		e.until("an empty queue", func() bool {
+			q, _ := e.svc.QueueList()
+			return len(q) == 0
+		})
+	}
+}
+
 // TestNothingLeavesTheServerWithTheServiceOff: with every role off or
 // local, no request reaches the service an admin configured, whatever
 // the server does; set to the service, the same work reaches it.

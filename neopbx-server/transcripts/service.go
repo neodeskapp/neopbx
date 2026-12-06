@@ -270,18 +270,32 @@ func (s *Service) kick() {
 // add puts a job into the queue unless the same one waits or runs. It
 // reports whether the job is queued now.
 func (s *Service) add(j *job) bool {
+	ok, _ := s.addMarked(j, nil)
+	return ok
+}
+
+// addMarked is add that first runs mark, which writes the source's
+// pending state, when the job is new and fits. mark runs under the
+// queue's lock, so the job cannot start, and write its result, before
+// the pending state is stored. A failing mark queues nothing.
+func (s *Service) addMarked(j *job, mark func() error) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if _, ok := s.running[j.key()]; ok {
-		return true
+		return true, nil
 	}
 	for _, q := range s.queue {
 		if q.key() == j.key() {
-			return true
+			return true, nil
 		}
 	}
 	if len(s.queue) >= MaxQueue {
-		return false
+		return false, nil
+	}
+	if mark != nil {
+		if err := mark(); err != nil {
+			return false, err
+		}
 	}
 	j.QueuedAt = httpx.TimeOf(s.o.Now())
 	s.queue = append(s.queue, j)
@@ -289,7 +303,7 @@ func (s *Service) add(j *job) bool {
 	// inside one kind, the oldest first.
 	sort.SliceStable(s.queue, func(a, b int) bool { return s.queue[a].Priority < s.queue[b].Priority })
 	s.kick()
-	return true
+	return true, nil
 }
 
 // next takes the first job, when fewer than the settings' jobs run.

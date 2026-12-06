@@ -55,13 +55,13 @@ func (r recordingSeam) Queue(row recording.Row) {
 }
 
 func (s *Service) queueRecording(id string) bool {
-	if !s.add(&job{Kind: JobTranscript, Source: SourceRecording, SourceID: id, Priority: 1}) {
-		return false
-	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	_, _ = s.o.Store.Exec(ctx, `UPDATE recordings SET transcript_state = ? WHERE id = ?`, recording.TranscriptPending, id)
-	return true
+	ok, _ := s.addMarked(&job{Kind: JobTranscript, Source: SourceRecording, SourceID: id, Priority: 1}, func() error {
+		_, err := s.o.Store.Exec(ctx, `UPDATE recordings SET transcript_state = ? WHERE id = ?`, recording.TranscriptPending, id)
+		return err
+	})
+	return ok
 }
 
 // language is the language a transcript expects: the settings' language,
@@ -111,11 +111,17 @@ func (s *Service) RequestTranscript(ctx context.Context, source, id string) erro
 		if err != nil {
 			return err
 		}
-		if !s.add(&job{Kind: JobTranscript, Source: source, SourceID: id, Language: s.language(b.Language), Priority: 0}) {
+		ok, err := s.addMarked(&job{Kind: JobTranscript, Source: source, SourceID: id, Language: s.language(b.Language), Priority: 0}, func() error {
+			_, err := s.o.Store.Exec(ctx, `UPDATE voicemail_messages SET transcript_status = ? WHERE id = ?`, voicemail.TranscriptPending, n)
+			return err
+		})
+		if err != nil {
+			return err
+		}
+		if !ok {
 			return ErrQueueFull
 		}
-		_, err = s.o.Store.Exec(ctx, `UPDATE voicemail_messages SET transcript_status = ? WHERE id = ?`, voicemail.TranscriptPending, n)
-		return err
+		return nil
 	case SourceRecording:
 		row, err := recording.Get(ctx, s.o.Store, id)
 		if err != nil {
@@ -152,10 +158,16 @@ func (s *Service) RequestSummary(ctx context.Context, source, id, department str
 }
 
 func (s *Service) queueSummary(ctx context.Context, source, id string) error {
-	if !s.add(&job{Kind: JobSummary, Source: source, SourceID: id, Priority: 2}) {
+	ok, err := s.addMarked(&job{Kind: JobSummary, Source: source, SourceID: id, Priority: 2}, func() error {
+		return setSummary(ctx, s.o.Store, source, id, SummaryPending, "", "", "", "", s.o.Now())
+	})
+	if err != nil {
+		return err
+	}
+	if !ok {
 		return ErrQueueFull
 	}
-	return setSummary(ctx, s.o.Store, source, id, SummaryPending, "", "", "", "", s.o.Now())
+	return nil
 }
 
 // sourceText is the transcript text of a message or a recording.
