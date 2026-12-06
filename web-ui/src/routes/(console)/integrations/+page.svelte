@@ -168,7 +168,7 @@
 
 	const columns = $derived<Column<Webhook>[]>([
 		{ id: 'name', label: t('webhooks.name'), cell: nameCell, primary: true, minWidth: '14rem' },
-		{ id: 'events', label: t('webhooks.events'), cell: eventsCell },
+		{ id: 'events', label: t('webhooks.events'), cell: eventsCell, class: 'col-nowrap' },
 		{ id: 'state', label: t('webhooks.state'), cell: stateCell, class: 'col-nowrap' },
 		{ id: 'last', label: t('webhooks.last_delivery'), cell: lastCell },
 		{
