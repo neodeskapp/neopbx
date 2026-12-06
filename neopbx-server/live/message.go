@@ -93,7 +93,8 @@ type Audience struct {
 // (chat.message); a change of the conversation itself only its id, and
 // the page loads it as the viewer sees it (chat.conversation); a read mark
 // names the account and the newest message it read (chat.read); typing
-// names who types (chat.typing).
+// names who types (chat.typing). A conversation the reader lost comes as
+// chat.conversation with gone set.
 type Chat struct {
 	ConversationID string          `json:"conversation_id"`
 	MessageID      string          `json:"message_id,omitempty"`
@@ -101,6 +102,10 @@ type Chat struct {
 	Name           string          `json:"name,omitempty"`
 	LastReadID     string          `json:"last_read_id,omitempty"`
 	Message        json.RawMessage `json:"message,omitempty"`
+	// Gone says the reader can no longer read the conversation (removed
+	// from a group, another agent took it, deleted): the page drops it
+	// without asking for it.
+	Gone bool `json:"gone,omitempty"`
 }
 
 // Party is one side of a live call.

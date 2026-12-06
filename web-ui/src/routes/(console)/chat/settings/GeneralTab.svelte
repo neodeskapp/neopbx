@@ -23,7 +23,14 @@
 	let busy = $state(false);
 	let status = $state('');
 	let tone = $state<'ok' | 'error'>('ok');
-	let values = $state({ retention: '0', closeAfter: '0', edit: '60', maxMB: '25', digest: '0', clamd: '' });
+	let values = $state<Record<'retention' | 'closeAfter' | 'edit' | 'maxMB' | 'digest' | 'clamd', string | number>>({
+		retention: '0',
+		closeAfter: '0',
+		edit: '60',
+		maxMB: '25',
+		digest: '0',
+		clamd: ''
+	});
 
 	function fill(s: ChatSettings) {
 		settings = s;
@@ -50,7 +57,8 @@
 	}
 	$effect(() => untrack(() => void load()));
 
-	const num = (s: string) => Math.max(0, Math.round(Number(s.trim() || '0')));
+	/** Number inputs bind numbers, text inputs text */
+	const num = (s: string | number) => Math.max(0, Math.round(Number(String(s).trim() || '0')));
 
 	async function save(e: SubmitEvent) {
 		e.preventDefault();
@@ -62,9 +70,9 @@
 					retention_days: num(values.retention),
 					close_after_days: num(values.closeAfter),
 					edit_minutes: num(values.edit),
-					max_file_bytes: Math.round(Number(values.maxMB || '0') * 1024 * 1024),
+					max_file_bytes: Math.round(Number(values.maxMB || 0) * 1024 * 1024),
 					digest_minutes: num(values.digest),
-					clamd_address: values.clamd.trim()
+					clamd_address: String(values.clamd).trim()
 				})
 			);
 			fill(s);

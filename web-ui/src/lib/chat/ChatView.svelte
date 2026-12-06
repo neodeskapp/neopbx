@@ -11,7 +11,6 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import {
-		getChatSettings,
 		getPreferences,
 		listQuickReplies,
 		setPreferences,
@@ -128,11 +127,11 @@
 		const onFocus = () => void chat.read();
 		window.addEventListener('focus', onFocus);
 		document.addEventListener('visibilitychange', onFocus);
-		void getChatSettings()
-			.then((s) => (accept = acceptOf(s.file_types)))
-			.catch(() => {});
 		void getPreferences()
-			.then((p) => (prefs = p))
+			.then((p) => {
+				prefs = p;
+				accept = acceptOf(p.file_types);
+			})
 			.catch(() => {});
 		if (agent)
 			void listQuickReplies()

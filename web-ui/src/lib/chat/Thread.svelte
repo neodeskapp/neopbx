@@ -161,7 +161,7 @@
 		{/if}
 		{#each chat.messages as m, i (m.id)}
 			{#if breaks.has(m.id)}
-				<li class="day" role="separator" aria-label={formatDate(m.created_at)}>
+				<li class="day">
 					<span>{formatDate(m.created_at)}</span>
 				</li>
 			{/if}

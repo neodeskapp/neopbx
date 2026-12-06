@@ -202,7 +202,12 @@ export const ChatSearchResultPage = pageOf(ChatSearchResult);
 export const ChatUnread = v.object({ conversations: v.number(), messages: v.number(), waiting: v.number() });
 export type ChatUnread = v.InferOutput<typeof ChatUnread>;
 
-export const ChatPreferences = v.object({ digest_mail: v.boolean(), digest_minutes: v.number() });
+export const ChatPreferences = v.object({
+	digest_mail: v.boolean(),
+	digest_minutes: v.number(),
+	file_types: v.array(v.string()),
+	max_file_bytes: v.number()
+});
 export type ChatPreferences = v.InferOutput<typeof ChatPreferences>;
 
 export const ChatQuickReply = v.object({

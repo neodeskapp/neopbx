@@ -286,6 +286,7 @@ export class ChatState {
 					name?: string;
 					last_read_id?: string;
 					message?: ChatMessage;
+					gone?: boolean;
 			  }
 			| undefined;
 		if (!chat?.conversation_id) return;
@@ -341,7 +342,9 @@ export class ChatState {
 				return;
 			}
 			case 'chat.conversation':
-				void this.reload(id);
+				// A conversation the reader lost goes without asking the server
+				if (chat.gone) this.drop(id);
+				else void this.reload(id);
 				return;
 			case 'chat.read':
 				if (open && chat.account_id && chat.last_read_id) {

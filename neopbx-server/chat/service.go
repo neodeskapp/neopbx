@@ -3,11 +3,13 @@ package chat
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strconv"
 	"sync"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/chat/channel"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
@@ -83,6 +85,9 @@ type event struct {
 	// the typist).
 	accounts []int64
 	skip     int64
+	// lost: the accounts may have lost the conversation; those that can no
+	// longer read it get it as gone, the others as a change.
+	lost bool
 }
 
 // publish sends the events on the bus, each to whoever may read its
@@ -91,7 +96,7 @@ func (s *Service) publish(ctx context.Context, evs []event) {
 	if s.o.Bus == nil {
 		return
 	}
-	for _, ev := range evs {
+	for _, ev := range s.splitLost(ctx, evs) {
 		accounts := ev.accounts
 		if accounts == nil {
 			var err error
@@ -110,7 +115,7 @@ func (s *Service) publish(ctx context.Context, evs []event) {
 			accounts = kept
 		}
 		aud := live.Audience{Accounts: accounts}
-		if ev.conv.Kind == KindExternal {
+		if ev.conv.Kind == KindExternal && !ev.chat.Gone {
 			aud.Permission, aud.Department = PermSupervisor, ev.conv.DepartmentID.Int64
 		}
 		if len(accounts) == 0 && aud.Permission == "" {
@@ -133,10 +138,50 @@ func conversationEvent(c conversationRow) event {
 	return event{typ: live.TypeChatConversation, conv: c}
 }
 
-// conversationEventTo tells accounts that lost a conversation (removed
-// from a group, an agent after a transfer) to load it again.
+// conversationEventTo tells accounts that may have lost a conversation
+// (removed from a group, other agents after a take or a transfer, a
+// deleted one): those that can no longer read it get it as gone.
 func conversationEventTo(c conversationRow, accounts []int64) event {
-	return event{typ: live.TypeChatConversation, conv: c, accounts: accounts}
+	return event{typ: live.TypeChatConversation, conv: c, accounts: accounts, lost: true}
+}
+
+// splitLost turns each lost event into a gone event for the accounts that
+// can no longer read the conversation and a change for the others.
+func (s *Service) splitLost(ctx context.Context, evs []event) []event {
+	out := make([]event, 0, len(evs))
+	for _, ev := range evs {
+		if !ev.lost {
+			out = append(out, ev)
+			continue
+		}
+		var gone, still []int64
+		current, err := getConversationRow(ctx, s.o.DB, ev.conv.ID)
+		deleted := errors.Is(err, ErrNotFound)
+		for _, a := range ev.accounts {
+			readable := false
+			if !deleted && err == nil {
+				if g, gerr := access.Load(ctx, s.o.DB, a); gerr == nil {
+					if v, verr := ViewerOf(ctx, s.o.DB, a, g); verr == nil {
+						if acc, aerr := accessOf(ctx, s.o.DB, v, current); aerr == nil {
+							readable = acc.Read
+						}
+					}
+				}
+			}
+			if readable {
+				still = append(still, a)
+			} else {
+				gone = append(gone, a)
+			}
+		}
+		if len(gone) > 0 {
+			out = append(out, event{typ: live.TypeChatConversation, conv: ev.conv, accounts: gone, chat: live.Chat{Gone: true}})
+		}
+		if len(still) > 0 {
+			out = append(out, event{typ: live.TypeChatConversation, conv: ev.conv, accounts: still})
+		}
+	}
+	return out
 }
 
 // Settings are the chat's settings in server_config.

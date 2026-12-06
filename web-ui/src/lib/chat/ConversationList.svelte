@@ -10,7 +10,7 @@
 	import ListRow from '#lib/ui/ListRow.svelte';
 	import RowList from '#lib/ui/RowList.svelte';
 	import SearchField from '#lib/ui/SearchField.svelte';
-	import SegmentedFilter from '#lib/ui/SegmentedFilter.svelte';
+	import Select from '#lib/ui/Select.svelte';
 	import States from '#lib/ui/States.svelte';
 	import Time from '#lib/ui/Time.svelte';
 	import type { ChatState } from './chat.svelte.ts';
@@ -55,7 +55,13 @@
 			oninput={(e) => typed(e.currentTarget.value)}
 		/>
 		{#if options.length > 2}
-			<SegmentedFilter label={t('chat.show_label')} {options} value={chat.show} onchange={(v) => onshow(v)} />
+			<Select
+				aria-label={t('chat.show_label')}
+				small
+				{options}
+				value={chat.show}
+				onchange={(e) => onshow(e.currentTarget.value as Show)}
+			/>
 		{/if}
 	</div>
 	{#if chat.listLoading && !chat.conversations.length}

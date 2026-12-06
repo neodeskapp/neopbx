@@ -145,6 +145,10 @@ type Preferences struct {
 	// DigestMinutes is the server's setting, so the page can say whether
 	// digests are sent at all.
 	DigestMinutes int `json:"digest_minutes"`
+	// FileTypes and MaxFileBytes are the files the chat takes, for the
+	// file picker.
+	FileTypes    []string `json:"file_types"`
+	MaxFileBytes int64    `json:"max_file_bytes"`
 }
 
 // PreferencesOf reads an account's chat settings.
@@ -158,7 +162,7 @@ func (s *Service) PreferencesOf(ctx context.Context, account int64) (Preferences
 		return p, err
 	}
 	st, err := ReadSettings(ctx, s.o.DB)
-	p.DigestMinutes = st.DigestMinutes
+	p.DigestMinutes, p.FileTypes, p.MaxFileBytes = st.DigestMinutes, AllowedExtensions(), st.MaxFileBytes
 	return p, err
 }
 

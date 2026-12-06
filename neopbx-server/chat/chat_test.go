@@ -973,3 +973,33 @@ func TestQuickRepliesFollowChatEditInTheirDepartment(t *testing.T) {
 		wantErr(t, "mira changes main's reply", err, ErrQuickReplyNotFound)
 	})
 }
+
+func TestAReaderWhoLostAConversationIsToldItIsGone(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		w := newSMSWorld(t, db)
+		w.inbound("+49176231250008", "Hello")
+		id := mustID(w.only(w.viewer(w.ben), "waiting")[0].ID)
+		sub := w.bus.SubscribeBuffered(live.BusType, 64)
+		defer w.bus.Unsubscribe(sub)
+		must(w.s.Take(w.ctx, w.viewer(w.ben), act, id))
+		var gone []int64
+		deadline := time.After(5 * time.Second)
+		for gone == nil {
+			select {
+			case ev := <-sub.Ch:
+				m := ev.Payload.(*live.Message)
+				if m.Type == live.TypeChatConversation && m.Chat.Gone {
+					gone = m.Audience.Accounts
+					if m.Audience.Permission != "" {
+						t.Errorf("a gone event reaches supervisors too: %+v", m.Audience)
+					}
+				}
+			case <-deadline:
+				t.Fatal("no gone event")
+			}
+		}
+		if !slices.Equal(gone, []int64{w.carl}) {
+			t.Errorf("gone for %v, want carl, the other agent", gone)
+		}
+	})
+}

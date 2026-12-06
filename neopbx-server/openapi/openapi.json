@@ -35374,7 +35374,9 @@
         "description": "The account's own chat settings.",
         "required": [
           "digest_mail",
-          "digest_minutes"
+          "digest_minutes",
+          "file_types",
+          "max_file_bytes"
         ],
         "additionalProperties": false,
         "properties": {
@@ -35386,6 +35388,18 @@
             "type": "integer",
             "minimum": 0,
             "description": "The server's setting: 0 sends no digests."
+          },
+          "file_types": {
+            "type": "array",
+            "description": "The file extensions the chat takes.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "max_file_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The largest file the chat takes."
           }
         }
       },

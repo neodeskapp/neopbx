@@ -161,3 +161,17 @@ describe('ChatState', () => {
 		expect(api.sendTyping).toHaveBeenCalledTimes(1);
 	});
 });
+
+describe('a conversation the reader lost', () => {
+	test('goes from the list without asking the server', async () => {
+		const s = state();
+		await s.loadList('failed');
+		await s.select('8', 'failed');
+		api.getConversation.mockClear();
+		s.onEvent({ type: 'chat.conversation', chat: { conversation_id: '8', gone: true } });
+		expect(api.getConversation).not.toHaveBeenCalled();
+		expect(s.conversations.map((c) => c.id)).toEqual(['7']);
+		expect(s.current).toBeNull();
+		expect(lost).toHaveBeenCalledTimes(1);
+	});
+});

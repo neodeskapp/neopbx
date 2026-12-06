@@ -191,6 +191,7 @@
 					type="file"
 					class="sr-only"
 					tabindex="-1"
+					aria-label={t('chat.attach')}
 					multiple
 					{accept}
 					onchange={() => void pick()}
