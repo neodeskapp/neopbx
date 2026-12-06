@@ -48,6 +48,29 @@ test.describe('call flows as the owner', () => {
 		await expectNoAxeViolations(page);
 	});
 
+	test('in Arabic the canvas still opens at the start of the flow', async ({ page, browser }) => {
+		await openFlow(page, 'Order line');
+		const url = page.url();
+		const ctx = await browser.newContext({
+			storageState: await page.context().storageState(),
+			viewport: { width: 390, height: 844 }
+		});
+		try {
+			await ctx.addCookies([{ name: 'neopbx_lang', value: 'ar', url: new URL(url).origin }]);
+			const p = await ctx.newPage();
+			await p.goto(url);
+			const canvas = p.locator('.canvas');
+			await expect(canvas).toBeVisible();
+			await canvas.scrollIntoViewIfNeeded();
+			const frame = (await canvas.boundingBox())!;
+			const start = (await p.locator('[data-node="start"] rect').first().boundingBox())!;
+			expect(start.x).toBeGreaterThanOrEqual(frame.x);
+			expect(start.x + start.width).toBeLessThanOrEqual(frame.x + frame.width);
+		} finally {
+			await ctx.close();
+		}
+	});
+
 	test('the outline lists the nodes in the order a call meets them', async ({ page }) => {
 		await openFlow(page, 'Order line');
 		await page.getByRole('tab', { name: 'Outline' }).click();

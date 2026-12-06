@@ -373,7 +373,7 @@
 		{/each}
 	</svg>
 	<div class="sr-only">
-		{#each doc.nodes as n (n.id)}<span id={`${uid}-${n.id}`}>{nodeDescription(n)}</span>{/each}
+		{#each doc.nodes as n (n.id)}<span id={`${uid}-${n.id}`} dir="auto">{nodeDescription(n)}</span>{/each}
 	</div>
 </div>
 
@@ -388,6 +388,9 @@
 		background-image: radial-gradient(var(--rule) 1px, transparent 1px);
 		background-size: 16px 16px;
 		touch-action: none;
+		/* The graph runs left to right in every language, so the start is in
+		   sight in right-to-left pages too */
+		direction: ltr;
 	}
 	/* SVG coordinates run left to right in every language */
 	svg {
