@@ -26,6 +26,10 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.pdf",
+    "data.types"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -61,6 +65,10 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.pdf",
+    "data.types"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -79,16 +87,8 @@
       ],
       "max_pages": 50,
       "max_upload_bytes": 20000000,
-      "pdf": true,
-      "types": [
-       "pdf",
-       "png",
-       "jpeg",
-       "gif",
-       "webp",
-       "bmp",
-       "tiff"
-      ]
+      "pdf": false,
+      "types": []
      },
      "success": true
     }

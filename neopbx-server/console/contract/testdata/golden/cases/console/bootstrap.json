@@ -628,6 +628,17 @@
           "keywords": "",
           "page": "statuses",
           "text": "Statuses"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/phonebook",
+          "icon": "contacts",
+          "keywords": "",
+          "page": "phonebook",
+          "text": "Phonebook"
          }
         ],
         "text": "Phone system"
@@ -636,6 +647,61 @@
         "icon": "call",
         "id": "<id>",
         "pages": [
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/calls",
+          "icon": "history",
+          "keywords": "",
+          "page": "call-log",
+          "text": "Call log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/my-queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "my-queues",
+          "text": "My queues"
+         },
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/voicemail",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail",
+          "text": "Voicemail"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/chat",
+          "icon": "chat",
+          "keywords": "",
+          "page": "chat",
+          "text": "Chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/meetings",
+          "icon": "videocam",
+          "keywords": "",
+          "page": "meetings",
+          "text": "Meetings"
+         },
          {
           "bottom": false,
           "core": false,
@@ -1346,6 +1412,17 @@
          },
          {
           "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "queues",
+          "text": "Queues"
+         },
+         {
+          "bottom": false,
           "core": false,
           "external": false,
           "group": "Routing",
@@ -1354,6 +1431,17 @@
           "keywords": "",
           "page": "office-hours",
           "text": "Office hours"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/phonebook",
+          "icon": "contacts",
+          "keywords": "",
+          "page": "phonebook",
+          "text": "Phonebook"
          }
         ],
         "text": "Phone system"
@@ -1362,6 +1450,72 @@
         "icon": "call",
         "id": "<id>",
         "pages": [
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/calls",
+          "icon": "history",
+          "keywords": "",
+          "page": "call-log",
+          "text": "Call log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/my-queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "my-queues",
+          "text": "My queues"
+         },
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/voicemail",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail",
+          "text": "Voicemail"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/calls/live",
+          "icon": "phone_in_talk",
+          "keywords": "",
+          "page": "live-calls",
+          "text": "Live calls"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/chat",
+          "icon": "chat",
+          "keywords": "",
+          "page": "chat",
+          "text": "Chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/meetings",
+          "icon": "videocam",
+          "keywords": "",
+          "page": "meetings",
+          "text": "Meetings"
+         },
          {
           "bottom": false,
           "core": false,
@@ -1372,6 +1526,17 @@
           "keywords": "",
           "page": "fax",
           "text": "Fax"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/wallboard",
+          "icon": "monitoring",
+          "keywords": "",
+          "page": "wallboard",
+          "text": "Wallboard"
          }
         ],
         "text": "Calls"
@@ -2111,6 +2276,17 @@
           "text": "Statuses"
          },
          {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/extensions",
+          "icon": "person",
+          "keywords": "",
+          "page": "extensions",
+          "text": "Extensions"
+         },
+         {
           "bottom": false,
           "core": true,
           "external": false,
@@ -2134,6 +2310,17 @@
          },
          {
           "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "queues",
+          "text": "Queues"
+         },
+         {
+          "bottom": false,
           "core": false,
           "external": false,
           "group": "Routing",
@@ -2148,19 +2335,169 @@
           "core": false,
           "external": false,
           "group": "Routing",
+          "href": "/call-flows",
+          "icon": "account_tree",
+          "keywords": "",
+          "page": "call-flows",
+          "text": "Call flows"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Routing",
           "href": "/office-hours",
           "icon": "schedule",
           "keywords": "",
           "page": "office-hours",
           "text": "Office hours"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/phonebook",
+          "icon": "contacts",
+          "keywords": "",
+          "page": "phonebook",
+          "text": "Phonebook"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/phones",
+          "icon": "deskphone",
+          "keywords": "",
+          "page": "phones",
+          "text": "Phones"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/prompts",
+          "icon": "record_voice_over",
+          "keywords": "",
+          "page": "prompts",
+          "text": "Prompts"
          }
         ],
         "text": "Phone system"
        },
        {
+        "icon": "router",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/trunks",
+          "icon": "router",
+          "keywords": "",
+          "page": "trunks",
+          "text": "Trunks"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/numbers",
+          "icon": "pin",
+          "keywords": "",
+          "page": "numbers",
+          "text": "Numbers"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/call-rules",
+          "icon": "alt_route",
+          "keywords": "",
+          "page": "call-rules",
+          "text": "Call rules"
+         }
+        ],
+        "text": "Lines"
+       },
+       {
         "icon": "call",
         "id": "<id>",
         "pages": [
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/calls",
+          "icon": "history",
+          "keywords": "",
+          "page": "call-log",
+          "text": "Call log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/my-queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "my-queues",
+          "text": "My queues"
+         },
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/voicemail",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail",
+          "text": "Voicemail"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/calls/live",
+          "icon": "phone_in_talk",
+          "keywords": "",
+          "page": "live-calls",
+          "text": "Live calls"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/chat",
+          "icon": "chat",
+          "keywords": "",
+          "page": "chat",
+          "text": "Chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/meetings",
+          "icon": "videocam",
+          "keywords": "",
+          "page": "meetings",
+          "text": "Meetings"
+         },
          {
           "bottom": false,
           "core": false,
@@ -2171,6 +2508,17 @@
           "keywords": "",
           "page": "fax",
           "text": "Fax"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/wallboard",
+          "icon": "monitoring",
+          "keywords": "",
+          "page": "wallboard",
+          "text": "Wallboard"
          }
         ],
         "text": "Calls"
@@ -2972,6 +3320,17 @@
           "text": "Statuses"
          },
          {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/extensions",
+          "icon": "person",
+          "keywords": "",
+          "page": "extensions",
+          "text": "Extensions"
+         },
+         {
           "bottom": false,
           "core": true,
           "external": false,
@@ -2995,6 +3354,17 @@
          },
          {
           "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "queues",
+          "text": "Queues"
+         },
+         {
+          "bottom": false,
           "core": false,
           "external": false,
           "group": "Routing",
@@ -3009,19 +3379,180 @@
           "core": false,
           "external": false,
           "group": "Routing",
+          "href": "/call-flows",
+          "icon": "account_tree",
+          "keywords": "",
+          "page": "call-flows",
+          "text": "Call flows"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Routing",
           "href": "/office-hours",
           "icon": "schedule",
           "keywords": "",
           "page": "office-hours",
           "text": "Office hours"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/phonebook",
+          "icon": "contacts",
+          "keywords": "",
+          "page": "phonebook",
+          "text": "Phonebook"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/phones",
+          "icon": "deskphone",
+          "keywords": "",
+          "page": "phones",
+          "text": "Phones"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/prompts",
+          "icon": "record_voice_over",
+          "keywords": "",
+          "page": "prompts",
+          "text": "Prompts"
          }
         ],
         "text": "Phone system"
        },
        {
+        "icon": "router",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/trunks",
+          "icon": "router",
+          "keywords": "",
+          "page": "trunks",
+          "text": "Trunks"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/numbers",
+          "icon": "pin",
+          "keywords": "",
+          "page": "numbers",
+          "text": "Numbers"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/call-rules",
+          "icon": "alt_route",
+          "keywords": "",
+          "page": "call-rules",
+          "text": "Call rules"
+         }
+        ],
+        "text": "Lines"
+       },
+       {
         "icon": "call",
         "id": "<id>",
         "pages": [
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/calls",
+          "icon": "history",
+          "keywords": "",
+          "page": "call-log",
+          "text": "Call log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/my-queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "my-queues",
+          "text": "My queues"
+         },
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/voicemail",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail",
+          "text": "Voicemail"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/calls/live",
+          "icon": "phone_in_talk",
+          "keywords": "",
+          "page": "live-calls",
+          "text": "Live calls"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/chat",
+          "icon": "chat",
+          "keywords": "",
+          "page": "chat",
+          "text": "Chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/meetings",
+          "icon": "videocam",
+          "keywords": "",
+          "page": "meetings",
+          "text": "Meetings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
+         },
          {
           "bottom": false,
           "core": false,
@@ -3032,6 +3563,28 @@
           "keywords": "",
           "page": "fax",
           "text": "Fax"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/reports",
+          "icon": "bar_chart",
+          "keywords": "",
+          "page": "reports",
+          "text": "Reports"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/wallboard",
+          "icon": "monitoring",
+          "keywords": "",
+          "page": "wallboard",
+          "text": "Wallboard"
          }
         ],
         "text": "Calls"
@@ -3842,6 +4395,17 @@
           "text": "Statuses"
          },
          {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/extensions",
+          "icon": "person",
+          "keywords": "",
+          "page": "extensions",
+          "text": "Extensions"
+         },
+         {
           "bottom": false,
           "core": true,
           "external": false,
@@ -3865,6 +4429,17 @@
          },
          {
           "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "queues",
+          "text": "Queues"
+         },
+         {
+          "bottom": false,
           "core": false,
           "external": false,
           "group": "Routing",
@@ -3879,19 +4454,169 @@
           "core": false,
           "external": false,
           "group": "Routing",
+          "href": "/call-flows",
+          "icon": "account_tree",
+          "keywords": "",
+          "page": "call-flows",
+          "text": "Call flows"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Routing",
           "href": "/office-hours",
           "icon": "schedule",
           "keywords": "",
           "page": "office-hours",
           "text": "Office hours"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/phonebook",
+          "icon": "contacts",
+          "keywords": "",
+          "page": "phonebook",
+          "text": "Phonebook"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/phones",
+          "icon": "deskphone",
+          "keywords": "",
+          "page": "phones",
+          "text": "Phones"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/prompts",
+          "icon": "record_voice_over",
+          "keywords": "",
+          "page": "prompts",
+          "text": "Prompts"
          }
         ],
         "text": "Phone system"
        },
        {
+        "icon": "router",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/trunks",
+          "icon": "router",
+          "keywords": "",
+          "page": "trunks",
+          "text": "Trunks"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/numbers",
+          "icon": "pin",
+          "keywords": "",
+          "page": "numbers",
+          "text": "Numbers"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/call-rules",
+          "icon": "alt_route",
+          "keywords": "",
+          "page": "call-rules",
+          "text": "Call rules"
+         }
+        ],
+        "text": "Lines"
+       },
+       {
         "icon": "call",
         "id": "<id>",
         "pages": [
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/calls",
+          "icon": "history",
+          "keywords": "",
+          "page": "call-log",
+          "text": "Call log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/my-queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "my-queues",
+          "text": "My queues"
+         },
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/voicemail",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail",
+          "text": "Voicemail"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/calls/live",
+          "icon": "phone_in_talk",
+          "keywords": "",
+          "page": "live-calls",
+          "text": "Live calls"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/chat",
+          "icon": "chat",
+          "keywords": "",
+          "page": "chat",
+          "text": "Chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/meetings",
+          "icon": "videocam",
+          "keywords": "",
+          "page": "meetings",
+          "text": "Meetings"
+         },
          {
           "bottom": false,
           "core": false,
@@ -3902,6 +4627,17 @@
           "keywords": "",
           "page": "fax",
           "text": "Fax"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/wallboard",
+          "icon": "monitoring",
+          "keywords": "",
+          "page": "wallboard",
+          "text": "Wallboard"
          }
         ],
         "text": "Calls"
@@ -3977,6 +4713,17 @@
           "core": false,
           "external": false,
           "group": "",
+          "href": "/integrations",
+          "icon": "hub",
+          "keywords": "",
+          "page": "integrations",
+          "text": "Integrations"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
           "href": "/tokens",
           "icon": "key",
           "keywords": "",
@@ -3993,6 +4740,17 @@
           "keywords": "",
           "page": "audit",
           "text": "Audit log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Logs",
+          "href": "/logs",
+          "icon": "receipt_long",
+          "keywords": "",
+          "page": "logs",
+          "text": "Event log"
          },
          {
           "bottom": false,
@@ -4473,6 +5231,17 @@
           "text": "Statuses"
          },
          {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/extensions",
+          "icon": "person",
+          "keywords": "",
+          "page": "extensions",
+          "text": "Extensions"
+         },
+         {
           "bottom": false,
           "core": true,
           "external": false,
@@ -4496,6 +5265,17 @@
          },
          {
           "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "queues",
+          "text": "Queues"
+         },
+         {
+          "bottom": false,
           "core": false,
           "external": false,
           "group": "Routing",
@@ -4510,19 +5290,180 @@
           "core": false,
           "external": false,
           "group": "Routing",
+          "href": "/call-flows",
+          "icon": "account_tree",
+          "keywords": "",
+          "page": "call-flows",
+          "text": "Call flows"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Routing",
           "href": "/office-hours",
           "icon": "schedule",
           "keywords": "",
           "page": "office-hours",
           "text": "Office hours"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/phonebook",
+          "icon": "contacts",
+          "keywords": "",
+          "page": "phonebook",
+          "text": "Phonebook"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/phones",
+          "icon": "deskphone",
+          "keywords": "",
+          "page": "phones",
+          "text": "Phones"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/prompts",
+          "icon": "record_voice_over",
+          "keywords": "",
+          "page": "prompts",
+          "text": "Prompts"
          }
         ],
         "text": "Phone system"
        },
        {
+        "icon": "router",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/trunks",
+          "icon": "router",
+          "keywords": "",
+          "page": "trunks",
+          "text": "Trunks"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/numbers",
+          "icon": "pin",
+          "keywords": "",
+          "page": "numbers",
+          "text": "Numbers"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/call-rules",
+          "icon": "alt_route",
+          "keywords": "",
+          "page": "call-rules",
+          "text": "Call rules"
+         }
+        ],
+        "text": "Lines"
+       },
+       {
         "icon": "call",
         "id": "<id>",
         "pages": [
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/calls",
+          "icon": "history",
+          "keywords": "",
+          "page": "call-log",
+          "text": "Call log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/my-queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "my-queues",
+          "text": "My queues"
+         },
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/voicemail",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail",
+          "text": "Voicemail"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/calls/live",
+          "icon": "phone_in_talk",
+          "keywords": "",
+          "page": "live-calls",
+          "text": "Live calls"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/chat",
+          "icon": "chat",
+          "keywords": "",
+          "page": "chat",
+          "text": "Chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/meetings",
+          "icon": "videocam",
+          "keywords": "",
+          "page": "meetings",
+          "text": "Meetings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
+         },
          {
           "bottom": false,
           "core": false,
@@ -4533,6 +5474,28 @@
           "keywords": "",
           "page": "fax",
           "text": "Fax"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/reports",
+          "icon": "bar_chart",
+          "keywords": "",
+          "page": "reports",
+          "text": "Reports"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/wallboard",
+          "icon": "monitoring",
+          "keywords": "",
+          "page": "wallboard",
+          "text": "Wallboard"
          }
         ],
         "text": "Calls"
@@ -4608,6 +5571,17 @@
           "core": false,
           "external": false,
           "group": "",
+          "href": "/integrations",
+          "icon": "hub",
+          "keywords": "",
+          "page": "integrations",
+          "text": "Integrations"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
           "href": "/tokens",
           "icon": "key",
           "keywords": "",
@@ -4624,6 +5598,17 @@
           "keywords": "",
           "page": "audit",
           "text": "Audit log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Logs",
+          "href": "/logs",
+          "icon": "receipt_long",
+          "keywords": "",
+          "page": "logs",
+          "text": "Event log"
          },
          {
           "bottom": false,
