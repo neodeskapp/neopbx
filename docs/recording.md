@@ -110,7 +110,8 @@ has room again). The service measures every minute and after each file.
   the call with `call.control` may control it unless a party is protected.
 - The strictest announcement of the rules that do not say `never` plays.
 - **Emergency calls are matched only by rules with the direction `emergency`.** No other rule
-  records them, on demand neither.
+  records them, on demand neither, and without such a rule nobody may start a recording of one,
+  not through the API with `call.control` either.
 
 Rules of the whole server (`server`, `trunk`) change only with `recording.edit` from a system role;
 department, queue and extension rules with `recording.edit` in their department.

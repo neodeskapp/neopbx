@@ -133,12 +133,18 @@ type Decision struct {
 	// Winners is the rule that applies to each party ("" for a call
 	// without an extension).
 	Winners map[string]*Rule
+	// closed is set for an emergency call no rule for emergency calls
+	// records, on demand neither: nobody may start its recording.
+	closed bool
 }
 
 // MayStart reports whether extension may start or stop a recording of the
 // call itself. An empty extension stands for someone outside the call
 // (call.control through the API): allowed unless a party is protected.
 func (d Decision) MayStart(extension string) bool {
+	if d.closed {
+		return false
+	}
 	for p := range d.Protected {
 		if p != extension {
 			return false
@@ -265,6 +271,14 @@ func Decide(rules []Rule, f Facts) Decision {
 		if r.Mode == ModeAlways {
 			auto = append(auto, r)
 			autoParties[ext] = true
+		}
+	}
+	if f.Emergency || f.Direction == DirectionEmergency {
+		d.closed = true
+		for _, r := range d.Winners {
+			if r.Mode != ModeNever {
+				d.closed = false
+			}
 		}
 	}
 	if d.Announcement == "" {
