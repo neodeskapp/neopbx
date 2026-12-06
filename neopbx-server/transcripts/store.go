@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
@@ -276,6 +277,13 @@ func snippet(text, query string) string {
 	}
 	start := max(at-80, 0)
 	end := min(at+len(q)+120, len(runes))
+	// Cut between words, not inside one.
+	for start > 0 && start < at && !unicode.IsSpace(runes[start-1]) {
+		start++
+	}
+	for end < len(runes) && end > at+len(q) && !unicode.IsSpace(runes[end]) {
+		end--
+	}
 	out := strings.TrimSpace(string(runes[start:end]))
 	if start > 0 {
 		out = "…" + out

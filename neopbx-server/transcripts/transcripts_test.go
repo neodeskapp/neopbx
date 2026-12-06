@@ -712,6 +712,14 @@ func TestSnippet(t *testing.T) {
 	if !strings.HasPrefix(s, "…") || !strings.HasSuffix(s, "…") || !strings.Contains(s, "needle") || len([]rune(s)) > 220 {
 		t.Fatalf("snippet %q", s)
 	}
+	// The cut falls between words.
+	long := strings.Repeat("abcdefghij ", 20) + "needle " + strings.Repeat("klmnopqrst ", 30)
+	cut := strings.Trim(snippet(long, "needle"), "…")
+	for _, w := range strings.Fields(cut) {
+		if w != "abcdefghij" && w != "needle" && w != "klmnopqrst" {
+			t.Fatalf("snippet %q cuts the word %q", cut, w)
+		}
+	}
 	if snippet("short text", "short") != "short text" {
 		t.Fatal("a short text is cut")
 	}
