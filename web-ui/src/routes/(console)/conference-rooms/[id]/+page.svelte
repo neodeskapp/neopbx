@@ -32,6 +32,7 @@
 	import { failureText } from '#lib/people/step-up.svelte.ts';
 	import { setPageTitle } from '#lib/shell/page.svelte.ts';
 	import { poll } from '#lib/state/live.ts';
+	import { reloadOnPush } from '#lib/callfeatures/live.ts';
 	import { canWrite } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import CountLine from '#lib/ui/CountLine.svelte';
@@ -92,10 +93,18 @@
 		});
 	});
 
-	// Who is in the room and who speaks changes by itself.
+	// Who is in the room and who speaks changes by itself: the server says
+	// when, and the list loads again every 15 s in case a message was lost.
 	$effect(() => {
-		void id;
-		return untrack(() => poll(loadLive, { every: 2000 }));
+		const room = id;
+		return untrack(() => {
+			const stop = poll(loadLive, { every: 15_000 });
+			const off = reloadOnPush('conference', loadLive, room);
+			return () => {
+				stop();
+				off();
+			};
+		});
 	});
 
 	$effect(() => setPageTitle(room ? room.name : null));

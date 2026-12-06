@@ -25,6 +25,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/pinhash"
 )
 
@@ -190,7 +191,8 @@ func (s *Store) Invalidate() {
 // Asterisk's configuration follow.
 func (s *Store) Changed() { s.calls.Changed() }
 
-// Publish sends EventChanged.
+// Publish sends EventChanged, and the live message the console's pages
+// listen for.
 func (s *Store) Publish(deviceID, extensionID, departmentID, by string) {
 	s.mu.Lock()
 	bus := s.bus
@@ -199,6 +201,7 @@ func (s *Store) Publish(deviceID, extensionID, departmentID, by string) {
 		bus.Publish(events.Event{Type: EventChanged, Data: map[string]string{
 			"device_id": deviceID, "extension_id": extensionID, "department_id": departmentID, "by": by,
 		}})
+		live.PublishHotDesk(bus, live.HotDesk{DeviceID: deviceID, DepartmentID: departmentID, ExtensionID: extensionID, By: by})
 	}
 }
 

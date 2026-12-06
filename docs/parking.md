@@ -81,7 +81,8 @@ device keys of kind `park` hold the slot's number (presence.md).
 ## Live state
 
 The engine tells the server after every change of a slot; the server publishes the bus event
-`parking_changed` with `slot_id`, `department_id`, `number` and `calls`. `GET /api/park-slots`
+`parking_changed` with `slot_id`, `department_id`, `number` and `calls`, and the live event
+`parking.changed` ([live-events.md](live-events.md)), on which the Parking page loads again. `GET /api/park-slots`
 answers each slot with the calls parked on it now (`calls`: who waits, who parked, since when,
 when it comes back).
 

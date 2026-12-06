@@ -25,6 +25,7 @@
 	import { failureText } from '#lib/people/step-up.svelte.ts';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
 	import { poll } from '#lib/state/live.ts';
+	import { reloadOnPush } from '#lib/callfeatures/live.ts';
 	import { can, canWrite } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import CountLine from '#lib/ui/CountLine.svelte';
@@ -75,10 +76,18 @@
 		}
 	}
 
-	// People log in and out at the phones themselves.
+	// People log in and out at the phones themselves: the server says
+	// when, and the list loads again every 30 s in case a message was lost.
 	$effect(() => {
 		if (!allowed) return;
-		return untrack(() => poll(load, { every: 10000 }));
+		return untrack(() => {
+			const stop = poll(load, { every: 30_000 });
+			const off = reloadOnPush('hotdesk', load);
+			return () => {
+				stop();
+				off();
+			};
+		});
 	});
 
 	$effect(() => {

@@ -16,8 +16,10 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 )
 
@@ -263,6 +265,9 @@ func (w *engineWorld) settle() {
 
 func TestAPhoneLogsInWithTheCodeAndThePINAndOutWithTheCodeAlone(t *testing.T) {
 	w := newEngineWorld(t)
+	bus := events.NewBus()
+	sub := bus.SubscribeBuffered(live.BusType, 10)
+	w.s.UseBus(bus)
 	w.phone.Dial("*77*201")
 	w.settle()
 	w.phone.SendDTMF("8264#")
@@ -276,6 +281,18 @@ func TestAPhoneLogsInWithTheCodeAndThePINAndOutWithTheCodeAlone(t *testing.T) {
 	}
 	if !slices.Contains(w.said, "phone.hotdesk_in") {
 		t.Errorf("said %v", w.said)
+	}
+	// The console's sockets learn of it: device.view in the phone's
+	// department, and alice herself.
+	select {
+	case ev := <-sub.Ch:
+		m := ev.Payload.(*live.Message)
+		if m.Type != live.TypeHotDesk || m.HotDesk == nil || m.HotDesk.DeviceID != w.deskID || m.HotDesk.ExtensionID != idText(w.alice) ||
+			m.HotDesk.By != "phone" || m.Audience.Permission != "device.view" || !slices.Equal(m.Audience.Extensions, []string{idText(w.alice)}) {
+			t.Errorf("live message %+v %+v", m, m.HotDesk)
+		}
+	default:
+		t.Error("no live message after the login")
 	}
 	// A call to alice rings the shared phone now, with alice's number as
 	// what bob called.

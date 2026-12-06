@@ -6,6 +6,7 @@ import (
 
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
 )
 
 // EventChanged is the bus event after someone joined or left a room,
@@ -26,18 +27,22 @@ func (s *Store) Engine(bus *events.Bus, speak engine.Speaker) *engine.Conference
 				return
 			}
 			talking := ""
+			speakers := []string{}
 			for _, m := range st.Members {
 				if m.Talking {
 					if talking != "" {
 						talking += ","
 					}
 					talking += m.CallID
+					speakers = append(speakers, m.CallID)
 				}
 			}
 			bus.Publish(events.Event{Type: EventChanged, Data: map[string]string{
 				"room_id": st.RoomID, "department_id": st.DepartmentID, "participants": strconv.Itoa(len(st.Members)),
 				"locked": strconv.FormatBool(st.Locked), "talking": talking,
 			}})
+			live.PublishConference(bus, live.ConferenceRoom{ID: st.RoomID, DepartmentID: st.DepartmentID,
+				Participants: len(st.Members), Locked: st.Locked, Talking: speakers}, s.moderators(st.RoomID))
 		},
 	}
 }
@@ -62,4 +67,12 @@ func (d directory) ResolveNumber(ctx context.Context, number string) (engine.Des
 		}
 	}
 	return d.Directory.ResolveNumber(ctx, number)
+}
+
+// moderators are the moderator extensions of a room as last loaded. It
+// reads no database: OnChange runs in the engine's loop.
+func (s *Store) moderators(roomID string) []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.rooms[roomID].ModeratorExtensionIDs
 }

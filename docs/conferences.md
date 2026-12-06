@@ -85,8 +85,10 @@ and number, and the first to answer joins without a PIN, as a participant or a m
 
 The engine tells the server after every join, leave, start and end of talking and every
 moderator's change; the server publishes the bus event `conference_changed` with `room_id`,
-`department_id`, `participants`, `locked` and `talking` (the call ids of who speaks). The console
-page reads the participants again on each event.
+`department_id`, `participants`, `locked` and `talking` (the call ids of who speaks), and the
+live event `conference.changed` ([live-events.md](live-events.md)), which also reaches the people of
+the room's moderator extensions. The console pages read the rooms and the participants again on
+each one.
 
 ## The API
 

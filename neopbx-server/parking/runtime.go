@@ -7,6 +7,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 )
 
@@ -43,6 +44,7 @@ func (s *Store) Engine(bus *events.Bus, speak engine.Speaker) *engine.Parking {
 			bus.Publish(events.Event{Type: EventChanged, Data: map[string]string{
 				"slot_id": slot.ID, "department_id": slot.DepartmentID, "number": slot.Number, "calls": strconv.Itoa(len(calls)),
 			}})
+			live.PublishParking(bus, live.ParkSlot{ID: slot.ID, DepartmentID: slot.DepartmentID, Number: slot.Number, Calls: len(calls)})
 		},
 	}
 }

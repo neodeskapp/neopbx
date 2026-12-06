@@ -39,6 +39,7 @@
 	import type { Column } from '#lib/ui/table.ts';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import { poll } from '#lib/state/live.ts';
+	import { reloadOnPush } from '#lib/callfeatures/live.ts';
 	import { ICONS } from '#lib/util/display.ts';
 	import SettingsDialog from './SettingsDialog.svelte';
 	import SlotSheet from './SlotSheet.svelte';
@@ -72,10 +73,18 @@
 		}
 	}
 
-	// The calls that wait change by themselves: read them again every few seconds.
+	// The calls that wait change by themselves: the server says when, and
+	// the list loads again every 30 s in case a message was lost.
 	$effect(() => {
 		if (!allowed) return;
-		return untrack(() => poll(load, { every: 5000 }));
+		return untrack(() => {
+			const stop = poll(load, { every: 30_000 });
+			const off = reloadOnPush('parking', load);
+			return () => {
+				stop();
+				off();
+			};
+		});
 	});
 
 	$effect(() => {
