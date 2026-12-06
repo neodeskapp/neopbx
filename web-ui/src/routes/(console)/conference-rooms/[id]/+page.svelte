@@ -248,8 +248,8 @@
 	]);
 </script>
 
-{#snippet personCell(p: Participant)}{p.name || p.number}{#if p.name && p.number}<span class="number">
-			{p.number}</span
+{#snippet personCell(p: Participant)}{p.name || p.number}{#if p.name && p.number}<span class="cell-sub"
+			>{p.number}</span
 		>{/if}{/snippet}
 {#snippet roleCell(p: Participant)}{p.role === 'moderator'
 		? t('conferences.role_moderator')
@@ -442,9 +442,6 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);
-	}
-	.number {
-		color: var(--text-muted);
 	}
 	.page > p {
 		margin: 0;
