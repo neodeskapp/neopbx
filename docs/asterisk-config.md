@@ -157,10 +157,18 @@ The names the call engine relies on (decision P8):
 - Devices get `send_pai = yes`: after a transfer the engine sets the connected line of the phone's
   channel, and Asterisk sends it to the phone (re-INVITE or UPDATE with P-Asserted-Identity) only
   with it (transfers.md).
+- Every SIP listener binds to `Listener.Address`, `0.0.0.0` by default. `System.MediaAddress`
+  (`NEOPBX_SIP_BIND`, which sets the listeners too) binds the audio of every device and trunk to one
+  address (`media_address` with `bind_rtp_to_media_address`) and leaves out the IPv6 transports, so
+  an instance listens on one address only (#278).
 - The TLS transport speaks TLS 1.2 and 1.3 (`method = sslv23`), as server for phones and as client
   towards providers. `sslv23` takes every version OpenSSL allows, and the OpenSSL configuration of
   the Asterisk build sets TLS 1.2 as the lowest (see asterisk-build.md). Without a method pjproject
-  would speak TLS 1.0 only.
+  would speak TLS 1.0 only. For TLS 1.2 it takes only ECDHE suites with AEAD (AES-GCM and
+  ChaCha20-Poly1305, for RSA and ECDSA keys; `cipher`, `astconf.DefaultTLSCiphers`), the suites of
+  the HTTPS listener, so a client that knows only CBC suites is refused (#300). TLS 1.3 has only
+  AEAD suites. `NEOPBX_SIP_TLS_CIPHERS` (`System.TLSCiphers`) names others for a desk phone whose
+  firmware knows none of them.
 - The certificate and key of the TLS transport are one file the server writes,
   `keys/neopbx-tls.pem` (`System.TLSCertFile` and `TLSKeyFile`, the same path). `System.TLSCertID`,
   the certificate's SHA-256, goes into `pjsip.conf` as a comment: a new certificate changes that

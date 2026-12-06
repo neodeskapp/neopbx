@@ -123,6 +123,15 @@ func TestStatusAndForwardingRoutesFollowOwnershipAndDepartments(t *testing.T) {
 		if a := r.do("PATCH", "/api/feature-codes/"+id, map[string]any{"code": "*70"}); a.status != 403 {
 			t.Errorf("receptionist changes a dial code: %d", a.status)
 		}
+		// A settings write: a browser session proves its password first
+		// (#370).
+		if a := owner.do("PATCH", "/api/feature-codes/"+id, map[string]any{"code": "*70"}); a.status != 403 || a.code() != "step_up_required" {
+			t.Errorf("dial code without a step-up: %d %s", a.status, a.raw)
+		}
+		if a := owner.do("PATCH", "/api/status-settings", map[string]any{"custom1_name": "Workshop"}); a.status != 403 || a.code() != "step_up_required" {
+			t.Errorf("status names without a step-up: %d %s", a.status, a.raw)
+		}
+		owner.stepUp(ownerPassword)
 		owner.do("PATCH", "/api/feature-codes/"+id, map[string]any{"code": "*70"}).want(t, 200, "owner changes a dial code")
 
 		log := string(owner.do("GET", "/api/audit-log?limit=100", nil).want(t, 200, "audit").raw)

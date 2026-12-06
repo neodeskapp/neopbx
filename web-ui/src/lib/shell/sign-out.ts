@@ -8,6 +8,7 @@ import { t } from '#lib/i18n/i18n.svelte.ts';
 import { clearSession } from '#lib/state/session.svelte.ts';
 import { confirm } from '#lib/ui/dialogs.svelte.ts';
 import { toast } from '#lib/ui/toasts.svelte.ts';
+import { browserPushSubscription, forgetPush } from '#lib/webcaller/push.ts';
 import { logout } from './api.ts';
 import { resetLiveEvents } from './live-events.svelte.ts';
 import { resetNotifications } from './notifications.svelte.ts';
@@ -25,6 +26,8 @@ export async function signOut(): Promise<void> {
 		toast.error(t('errors.logout_failed'));
 		return;
 	}
+	// This browser gets no more calls of the person who left it (#464)
+	await forgetPush(browserPushSubscription);
 	stopGuard();
 	resetLiveEvents();
 	resetNotifications();

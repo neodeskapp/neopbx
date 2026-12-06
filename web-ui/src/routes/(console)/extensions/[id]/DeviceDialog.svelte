@@ -33,6 +33,7 @@
 	import Select from '#lib/ui/Select.svelte';
 	import Switch from '#lib/ui/Switch.svelte';
 	import { FormError, createForm } from '#lib/ui/form.svelte.ts';
+	import { StepUpCancelled, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 
 	interface Props {
@@ -67,12 +68,16 @@
 		submit: async (v) => {
 			try {
 				if (!device) {
-					const made = await createDevice({
-						extension_id: extensionId,
-						name: v.name.trim(),
-						kind: v.kind,
-						transport: v.transport
-					});
+					// A new device comes with a working SIP login: a browser session
+					// proves the password first, as for Show password.
+					const made = await withStepUp(() =>
+						createDevice({
+							extension_id: extensionId,
+							name: v.name.trim(),
+							kind: v.kind,
+							transport: v.transport
+						})
+					);
 					oncreated(made);
 					return;
 				}
@@ -86,6 +91,7 @@
 				toast.success(t('extensions.device_saved', { name: saved.name }));
 				onclose();
 			} catch (err) {
+				if (err instanceof StepUpCancelled) return;
 				if (err instanceof ApiError && err.code === 'transport_invalid')
 					throw new FormError(err.message, 'transport');
 				throw err;

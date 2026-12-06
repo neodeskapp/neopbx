@@ -118,3 +118,26 @@ function sameKey(sub: PushSubscription, key: Uint8Array): boolean {
 	const a = new Uint8Array(k);
 	return a.length === key.length && a.every((b, i) => b === key[i]);
 }
+
+/**
+ * Ends this browser's push subscription at sign-out, so a shared computer
+ * shows the next person none of the calls of the one who left (#464). The
+ * server drops the subscription with the session anyway; this also tells
+ * the push service. Nothing here may stop the sign-out, so every failure
+ * is ignored.
+ */
+export async function forgetPush(current: () => Promise<PushSubscription | null>): Promise<boolean> {
+	try {
+		const sub = await current();
+		return sub ? await sub.unsubscribe() : false;
+	} catch {
+		return false;
+	}
+}
+
+/** The service worker's push subscription, null without one or without push */
+export async function browserPushSubscription(): Promise<PushSubscription | null> {
+	if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return null;
+	const reg = await navigator.serviceWorker.getRegistration();
+	return (await reg?.pushManager?.getSubscription()) ?? null;
+}

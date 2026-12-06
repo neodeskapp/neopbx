@@ -2,6 +2,7 @@ package forwarding
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
@@ -169,6 +170,12 @@ func (r *ringer) dialMobile(c *engine.Call) {
 			continue
 		}
 		leg, err := c.DialTrunk(choice, false)
+		if errors.Is(err, engine.ErrLimited) {
+			// A call limit against toll fraud holds for the mobile too
+			// (#461): the devices ring without it.
+			c.Logger().Warn("the mobile does not ring", "extension", r.ext.ID, "err", err)
+			break
+		}
 		if err != nil {
 			c.ReleaseTrunk()
 			continue

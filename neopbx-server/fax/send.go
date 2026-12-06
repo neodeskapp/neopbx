@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
@@ -177,6 +178,17 @@ func (s *Service) Submit(ctx context.Context, in SendInput, audit func(tx *store
 	}
 	if internal && target.ID == in.Box.ID {
 		return Fax{}, ErrRecipientInvalid
+	}
+	// In multi-company mode another company's box is a number this one
+	// does not know (#493).
+	if internal && target.DepartmentID != in.Box.DepartmentID {
+		multi, err := access.MultiCompany(ctx, s.o.DB)
+		if err != nil {
+			return Fax{}, err
+		}
+		if multi {
+			return Fax{}, ErrRecipientInvalid
+		}
 	}
 	ext, err := senderExtension(ctx, s.o.DB, in.AccountID)
 	if err != nil && !internal {

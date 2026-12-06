@@ -74,12 +74,18 @@ func (d *Destinations) Kinds() []DestinationKind {
 }
 
 // Application resolves a reference to the application a call enters.
+// Every path that sends a call on goes through it, so it holds the reach
+// rule of multi-company mode (Call.MayReach): a destination of another
+// company is ErrUnreachable.
 func (d *Destinations) Application(c *Call, ref Ref) (Application, error) {
 	d.mu.RLock()
 	r, ok := d.m[ref.Kind]
 	d.mu.RUnlock()
 	if !ok {
 		return nil, fmt.Errorf("%w: %q", ErrNoResolver, ref.Kind)
+	}
+	if c != nil && !c.MayReach(ref) {
+		return nil, fmt.Errorf("%w: %s %s", ErrUnreachable, ref.Kind, ref.ID)
 	}
 	return r.Resolve(c, ref)
 }

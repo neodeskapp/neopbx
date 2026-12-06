@@ -392,20 +392,44 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 		DIDs: map[string]engine.DID{}, DepartmentEmergency: map[string]engine.EmergencyRoute{}, Hours: s.schedules, Guard: s.Guard()}
 	snap.routing = r
 
+	// The department of every record a call can reach, for the reach
+	// rule of multi-company mode: every record of a registered kind, and
+	// the owner of every number.
+	r.Departments, r.DepartmentKinds = map[engine.Ref]string{}, map[engine.DestinationKind]bool{}
+	for _, k := range RegisteredDestinationKinds() {
+		r.DepartmentKinds[engine.DestinationKind(k.Name)] = true
+		if k.Departments == nil {
+			continue
+		}
+		depts, err := k.Departments(ctx, q)
+		if err != nil {
+			return nil, fmt.Errorf("departments of %s: %w", k.Name, err)
+		}
+		for id, dept := range depts {
+			r.Departments[engine.Ref{Kind: engine.DestinationKind(k.Name), ID: idText(id)}] = idText(dept)
+		}
+	}
 	// The numbers of other kinds resolve to their destination; the
 	// engine's registry finds the application.
-	rows, err := q.Query(ctx, `SELECT number, kind, owner_id FROM numbers WHERE kind <> ?`, KindExtension)
+	rows, err := q.Query(ctx, `SELECT number, kind, owner_id, department_id FROM numbers`)
 	if err != nil {
 		return nil, err
 	}
 	for rows.Next() {
 		var number, kind string
-		var owner int64
-		if err := rows.Scan(&number, &kind, &owner); err != nil {
+		var owner, dept int64
+		if err := rows.Scan(&number, &kind, &owner, &dept); err != nil {
 			rows.Close()
 			return nil, err
 		}
-		snap.others[number] = engine.Ref{Kind: engine.DestinationKind(kind), ID: idText(owner)}
+		ref := engine.Ref{Kind: engine.DestinationKind(kind), ID: idText(owner)}
+		r.DepartmentKinds[ref.Kind] = true
+		if _, ok := r.Departments[ref]; !ok {
+			r.Departments[ref] = idText(dept)
+		}
+		if kind != KindExtension {
+			snap.others[number] = ref
+		}
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
@@ -416,8 +440,15 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
+	schedDept := map[string]string{}
+	for _, x := range scheds {
+		schedDept[idText(x.ID)] = idText(x.DepartmentID)
+	}
 	for number, ref := range schedules.CodeNumbers(scheds) {
 		snap.others[number] = ref
+		r.DepartmentKinds[ref.Kind] = true
+		id, _, _ := strings.Cut(ref.ID, ":")
+		r.Departments[ref] = schedDept[id]
 	}
 
 	exts, _, err := ListExtensions(ctx, q, all, ExtensionFilter{}, 1000000, 0)

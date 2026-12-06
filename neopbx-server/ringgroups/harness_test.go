@@ -37,6 +37,8 @@ type harness struct {
 	done    chan error
 	ids     int
 	routing *engine.Routing
+	// depts are the departments of the extensions by id.
+	depts map[string]string
 }
 
 // groupDirectory is a memory directory that also knows group numbers.
@@ -159,6 +161,10 @@ func (h *harness) user(id, number string, devices ...fake.Behaviour) []*fake.Pho
 func (h *harness) userIn(dept, id, number string, devices ...fake.Behaviour) []*fake.Phone {
 	u := engine.Extension{ID: id, Number: number, Name: "Person " + number, DepartmentID: dept}
 	h.dir.AddExtension(u)
+	if h.depts == nil {
+		h.depts = map[string]string{}
+	}
+	h.depts[id] = dept
 	var out []*fake.Phone
 	for i, b := range devices {
 		dev := fmt.Sprintf("%s%c", id, 'a'+i)

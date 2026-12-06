@@ -9,7 +9,7 @@ the live numbers and the reports come from NeoPBX itself.
 | Package | What it is |
 |---|---|
 | `neopbx-server/queues` | The Manager: the state machine that runs every queue inside the call engine |
-| `neopbx-server/queues/queuestore` | The tables, the checks, the Snapshot the Manager runs on, and the Service that ties them together |
+| `neopbx-server/queues/queuestore` | The tables, the checks, the Snapshot the Manager runs on, and the Service that ties them together: it gives the Manager a new Snapshot after every change of a queue and, through `Service.Follow`, after every change of core calling (a deleted agent's extension, a cleared destination, #361) |
 | `neopbx-server/console/routes/queues` | The API |
 | `web-ui/src/routes/(console)/queues`, `my-queues` | The console pages |
 

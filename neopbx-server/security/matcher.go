@@ -2,6 +2,7 @@ package security
 
 import (
 	"net/netip"
+	"slices"
 	"sort"
 )
 
@@ -34,47 +35,146 @@ type Verdict struct {
 // Blocked reports whether the address is blocked.
 func (v Verdict) Blocked() bool { return v.Action == ActionBlock }
 
-// Matcher answers for an address from a set of rules. An allow entry wins
-// over every block entry. It is read-only after NewMatcher and safe for
-// any number of readers.
-type Matcher struct {
-	allowHosts map[netip.Addr]Rule
-	blockHosts map[netip.Addr]Rule
-	allowNets  []Rule
-	blockNets  []Rule
-	// rules are every rule, masked, in the order given.
-	rules []Rule
+// table holds networks by their prefix and knows the prefix lengths it
+// holds per address family, so a lookup costs one map read per length (at
+// most 33 for IPv4, 129 for IPv6) however many networks a feed brings
+// (#462). The longest prefix that holds an address wins.
+type table struct {
+	nets map[netip.Prefix]Rule
+	// lens are the prefix lengths present, longest first: [0] IPv4, [1]
+	// IPv6.
+	lens [2][]int
 }
 
-// NewMatcher builds a matcher. Single addresses go into a map; networks
-// are checked one by one, the narrowest first, so the entry named is the
-// most specific one.
-func NewMatcher(rules []Rule) *Matcher {
-	m := &Matcher{allowHosts: map[netip.Addr]Rule{}, blockHosts: map[netip.Addr]Rule{}}
-	for _, r := range rules {
-		p := r.Prefix.Masked()
-		r.Prefix = p
-		m.rules = append(m.rules, r)
-		host := p.Bits() == p.Addr().BitLen()
-		switch {
-		case r.Action == ActionAllow && host:
-			m.allowHosts[p.Addr()] = r
-		case r.Action == ActionAllow:
-			m.allowNets = append(m.allowNets, r)
-		case host:
-			if _, ok := m.blockHosts[p.Addr()]; !ok || r.EntryID != "" {
-				m.blockHosts[p.Addr()] = r
-			}
-		default:
-			m.blockNets = append(m.blockNets, r)
+func newTable() *table { return &table{nets: map[netip.Prefix]Rule{}} }
+
+func family(a netip.Addr) int {
+	if a.Is4() {
+		return 0
+	}
+	return 1
+}
+
+// add puts a rule in. For a network held twice the first rule stays,
+// except that an entry takes the place of a feed's address, so the
+// verdict names the entry.
+func (t *table) add(r Rule) {
+	if have, ok := t.nets[r.Prefix]; ok {
+		if have.EntryID == "" && r.EntryID != "" {
+			t.nets[r.Prefix] = r
+		}
+		return
+	}
+	t.nets[r.Prefix] = r
+	f := family(r.Prefix.Addr())
+	bits := r.Prefix.Bits()
+	i, found := slices.BinarySearchFunc(t.lens[f], bits, func(have, want int) int { return want - have })
+	if !found {
+		t.lens[f] = slices.Insert(t.lens[f], i, bits)
+	}
+}
+
+// find returns the rule of the longest prefix that holds a.
+func (t *table) find(a netip.Addr) (Rule, bool) {
+	if t == nil {
+		return Rule{}, false
+	}
+	for _, bits := range t.lens[family(a)] {
+		p, err := a.Prefix(bits)
+		if err != nil {
+			continue
+		}
+		if r, ok := t.nets[p]; ok {
+			return r, true
 		}
 	}
-	narrowFirst := func(l []Rule) {
-		sort.SliceStable(l, func(i, j int) bool { return l[i].Prefix.Bits() > l[j].Prefix.Bits() })
+	return Rule{}, false
+}
+
+// covers reports whether a network of the table holds all of p.
+func (t *table) covers(p netip.Prefix) bool {
+	if t == nil {
+		return false
 	}
-	narrowFirst(m.allowNets)
-	narrowFirst(m.blockNets)
+	for _, bits := range t.lens[family(p.Addr())] {
+		if bits > p.Bits() {
+			continue
+		}
+		q, err := p.Addr().Prefix(bits)
+		if err != nil {
+			continue
+		}
+		if _, ok := t.nets[q]; ok {
+			return true
+		}
+	}
+	return false
+}
+
+// clone copies the table.
+func (t *table) clone() *table {
+	c := &table{nets: make(map[netip.Prefix]Rule, len(t.nets)+1)}
+	for p, r := range t.nets {
+		c.nets[p] = r
+	}
+	c.lens[0], c.lens[1] = slices.Clone(t.lens[0]), slices.Clone(t.lens[1])
+	return c
+}
+
+// Matcher answers for an address from a set of rules. An allow entry wins
+// over every block entry. It is read-only after NewMatcher and safe for
+// any number of readers; With makes a new one with a block more.
+type Matcher struct {
+	allow, block *table
+	// added holds the blocks With added since NewMatcher, a small table
+	// next to the large one, so an automatic block during an attack does
+	// not copy or read the whole list again (#462).
+	added *table
+	// rules are every rule, masked, in the order given; extra those of
+	// With.
+	rules []Rule
+	extra []Rule
+}
+
+// NewMatcher builds a matcher.
+func NewMatcher(rules []Rule) *Matcher {
+	m := &Matcher{allow: newTable(), block: newTable()}
+	for _, r := range rules {
+		r.Prefix = r.Prefix.Masked()
+		m.rules = append(m.rules, r)
+		if r.Action == ActionAllow {
+			m.allow.add(r)
+		} else {
+			m.block.add(r)
+		}
+	}
 	return m
+}
+
+// With returns a matcher that also blocks r's network. The large tables
+// are shared, only the blocks added since NewMatcher are copied.
+func (m *Matcher) With(r Rule) *Matcher {
+	if m == nil {
+		m = NewMatcher(nil)
+	}
+	r.Action, r.Prefix = ActionBlock, r.Prefix.Masked()
+	n := *m
+	if m.added == nil {
+		n.added = newTable()
+	} else {
+		n.added = m.added.clone()
+	}
+	n.added.add(r)
+	n.extra = append(slices.Clip(m.extra), r)
+	return &n
+}
+
+// all is every rule, those of With last.
+func (m *Matcher) all() []Rule {
+	if len(m.extra) == 0 {
+		return m.rules
+	}
+	return append(slices.Clip(m.rules), m.extra...)
 }
 
 // Check says what the list does with an address.
@@ -83,25 +183,17 @@ func (m *Matcher) Check(a netip.Addr) Verdict {
 		return Verdict{}
 	}
 	a = a.Unmap().WithZone("")
-	if r, ok := m.find(a, m.allowHosts, m.allowNets); ok {
+	if r, ok := m.allow.find(a); ok {
 		return Verdict{Action: ActionAllow, EntryID: r.EntryID, FeedID: r.FeedID}
 	}
-	if r, ok := m.find(a, m.blockHosts, m.blockNets); ok {
+	r, ok := m.block.find(a)
+	if x, found := m.added.find(a); found && (!ok || x.Prefix.Bits() > r.Prefix.Bits()) {
+		r, ok = x, true
+	}
+	if ok {
 		return Verdict{Action: ActionBlock, EntryID: r.EntryID, FeedID: r.FeedID}
 	}
 	return Verdict{}
-}
-
-func (m *Matcher) find(a netip.Addr, hosts map[netip.Addr]Rule, nets []Rule) (Rule, bool) {
-	if r, ok := hosts[a]; ok {
-		return r, true
-	}
-	for _, r := range nets {
-		if r.Prefix.Contains(a) {
-			return r, true
-		}
-	}
-	return Rule{}, false
 }
 
 // AllowsAll reports whether an allow entry holds the whole network p, so a
@@ -110,18 +202,7 @@ func (m *Matcher) AllowsAll(p netip.Prefix) bool {
 	if m == nil {
 		return false
 	}
-	p = p.Masked()
-	if p.Bits() == p.Addr().BitLen() {
-		if _, ok := m.allowHosts[p.Addr()]; ok {
-			return true
-		}
-	}
-	for _, r := range m.allowNets {
-		if r.Prefix.Bits() <= p.Bits() && r.Prefix.Contains(p.Addr()) {
-			return true
-		}
-	}
-	return false
+	return m.allow.covers(p.Masked())
 }
 
 // Lists returns the blocked and the allowed networks, each sorted and
@@ -130,19 +211,18 @@ func (m *Matcher) Lists() (blocked, allowed []netip.Prefix) {
 	if m == nil {
 		return nil, nil
 	}
-	collect := func(hosts map[netip.Addr]Rule, nets []Rule) []netip.Prefix {
+	collect := func(tables ...*table) []netip.Prefix {
 		seen := map[netip.Prefix]bool{}
 		var out []netip.Prefix
-		for _, r := range hosts {
-			if !seen[r.Prefix] {
-				seen[r.Prefix] = true
-				out = append(out, r.Prefix)
+		for _, t := range tables {
+			if t == nil {
+				continue
 			}
-		}
-		for _, r := range nets {
-			if !seen[r.Prefix] {
-				seen[r.Prefix] = true
-				out = append(out, r.Prefix)
+			for p := range t.nets {
+				if !seen[p] {
+					seen[p] = true
+					out = append(out, p)
+				}
 			}
 		}
 		sort.Slice(out, func(i, j int) bool {
@@ -153,7 +233,7 @@ func (m *Matcher) Lists() (blocked, allowed []netip.Prefix) {
 		})
 		return out
 	}
-	return collect(m.blockHosts, m.blockNets), collect(m.allowHosts, m.allowNets)
+	return collect(m.block, m.added), collect(m.allow)
 }
 
 // Size is the number of networks in the matcher.
@@ -161,5 +241,9 @@ func (m *Matcher) Size() int {
 	if m == nil {
 		return 0
 	}
-	return len(m.allowHosts) + len(m.blockHosts) + len(m.allowNets) + len(m.blockNets)
+	n := len(m.allow.nets) + len(m.block.nets)
+	if m.added != nil {
+		n += len(m.added.nets)
+	}
+	return n
 }

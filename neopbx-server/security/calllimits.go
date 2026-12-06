@@ -436,8 +436,11 @@ func (c *CallLimits) Refresh(ctx context.Context) error {
 	y, m, d := now.In(c.zone()).Date()
 	start := time.Date(y, m, d, 0, 0, 0, 0, c.zone())
 	used := map[string]map[string]int64{}
-	rows, err := c.db.Query(ctx, `SELECT from_extension_id, to_number, talk_ms FROM calls
-		WHERE direction = 'outbound' AND talk_ms > 0 AND from_extension_id <> '' AND started_at >= ?`, store.TimeValue(start))
+	// Every call that went out counts for whom it went out for: the
+	// extension that dialled, transferred or forwarded it, or the
+	// department of a DID or rule that points outside (#461).
+	rows, err := c.db.Query(ctx, `SELECT outside_for, outside_number, talk_ms FROM calls
+		WHERE outside_for <> '' AND talk_ms > 0 AND started_at >= ?`, store.TimeValue(start))
 	if err != nil {
 		return err
 	}

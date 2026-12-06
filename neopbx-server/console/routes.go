@@ -72,7 +72,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	bridgeroutes.Register(d, a)
 	mediasettings.Register(d, a)
 	musicroutes.Register(d, a)
-	forwarding.Register(d)
+	forwarding.Register(d, a)
 	officehours.Register(d, a)
 	ivrmenus.Register(d, a)
 	callfeatures.Register(d, a)

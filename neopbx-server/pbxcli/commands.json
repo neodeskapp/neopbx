@@ -3529,6 +3529,13 @@
           "field": "device_id"
         },
         {
+          "name": "new-device",
+          "in": "body",
+          "type": "json",
+          "help": "a new desk phone device for the phone instead of --device-id, as JSON: {\"extension_id\":\"5\",\"name\":\"Front desk\"}",
+          "field": "new_device"
+        },
+        {
           "name": "keys",
           "in": "body",
           "type": "json",
@@ -3543,7 +3550,8 @@
       ],
       "examples": [
         "neopbx phones create --mac 00:15:65:aa:bb:01 --model yealink-t54w --device-id 17",
-        "neopbx phones create --mac 000413aabb01 --model snom-d385 --device-id 18 --keys '[{\"index\":3,\"kind\":\"blf\",\"value\":\"202\"}]'"
+        "neopbx phones create --mac 000413aabb01 --model snom-d385 --device-id 18 --keys '[{\"index\":3,\"kind\":\"blf\",\"value\":\"202\"}]'",
+        "neopbx phones create --mac 805ec0a1b201 --model yealink-t54w --new-device '{\"extension_id\":\"5\"}'"
       ]
     },
     {

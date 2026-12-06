@@ -423,31 +423,32 @@ func (e *Engine) routeNumber(c *Call, dev Device, from Extension, number string,
 	case DecideOutbound:
 		c.rec.Direction, c.rec.OutboundRuleID = DirectionOutbound, d.RuleID
 		c.rec.To = Party{Number: d.Number}
-		if reason := e.guardRefusal(routing, c, from, d.Number); reason != "" {
+		if reason := c.AdmitOutside(from, d.Number); reason != "" {
 			e.log.Warn("outside call refused by a call limit", "call", c.ID, "extension", from.Number, "reason", reason)
-			c.End(OutcomeLimited, EndedBySystem, asterisk.CauseRejected)
+			c.Refuse(OutcomeLimited, asterisk.CauseRejected, PromptCallLimit)
 			return
-		}
-		if routing.Guard != nil {
-			c.limitFor = routing.Guard.MaxDuration(from)
 		}
 		c.save()
 		c.Enter(newOutboundDial(d, false))
 		return
-	case DecideBlocked, DecideRefused, DecideCountry:
+	case DecideCountry:
 		c.rec.Direction, c.rec.To = DirectionOutbound, Party{Number: d.Number}
-		c.End(OutcomeBlocked, EndedBySystem, asterisk.CauseRejected)
+		c.Refuse(OutcomeBlocked, asterisk.CauseRejected, PromptCountry)
+		return
+	case DecideBlocked, DecideRefused:
+		c.rec.Direction, c.rec.To = DirectionOutbound, Party{Number: d.Number}
+		c.Refuse(OutcomeBlocked, asterisk.CauseRejected, PromptBarred)
 		return
 	case DecideBarred:
 		c.rec.Direction, c.rec.To = DirectionOutbound, Party{Number: d.Number}
-		c.End(OutcomeBarred, EndedBySystem, asterisk.CauseRejected)
+		c.Refuse(OutcomeBarred, asterisk.CauseRejected, PromptBarred)
 		return
 	case DecideNoRoute:
 		c.rec.Direction, c.rec.To, c.rec.OutboundRuleID = DirectionOutbound, Party{Number: d.Number}, d.RuleID
-		c.End(OutcomeNoRoute, EndedBySystem, asterisk.CauseNoRoute)
+		c.Refuse(OutcomeNoRoute, asterisk.CauseNoRoute, PromptNoRoute)
 		return
 	default:
-		c.End(OutcomeUnknownNumber, EndedBySystem, asterisk.CauseUnallocated)
+		c.Refuse(OutcomeUnknownNumber, asterisk.CauseUnallocated, PromptUnknown)
 		return
 	}
 	dest := d.Destination
@@ -878,6 +879,9 @@ func (c *Call) Connect(leg *Leg) {
 		c.showEachOther()
 	}
 	c.publish(LiveCallAnswered)
+	if leg.Trunk == "" {
+		c.dropOutside()
+	}
 	c.startDurationLimit()
 	c.app = &Talk{Callee: leg}
 	c.app.Enter(c)

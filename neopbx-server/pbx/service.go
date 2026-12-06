@@ -86,6 +86,9 @@ type Options struct {
 	Destinations *engine.Destinations
 	// DialCodes runs dial codes; nil means none.
 	DialCodes *engine.DialCodes
+	// Announcements resolves the prompts a refused call plays; nil
+	// refuses calls without one.
+	Announcements engine.Announcements
 	// Pickup sets the engine's pickup codes; the zero value turns them
 	// off.
 	Pickup engine.Pickup
@@ -390,9 +393,11 @@ func New(o Options) (*Service, error) {
 		RingTimeout:  o.RingTimeout,
 		Pickup:       o.Pickup,
 		DialCodes:    o.DialCodes,
-		Companions:   o.Companions,
-		BridgeDTMF:   o.BridgeDTMF,
-		Next:         o.Next,
+		// A refused call says why before it ends (#276).
+		Announcements: o.Announcements,
+		Companions:    o.Companions,
+		BridgeDTMF:    o.BridgeDTMF,
+		Next:          o.Next,
 	}
 	if o.Tune != nil {
 		o.Tune(&ecfg)
