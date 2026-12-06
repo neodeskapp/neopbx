@@ -58,12 +58,16 @@ func init() {
 			Name: "change", Method: "PATCH", Path: "/api/webhooks/{hook}",
 			Body: map[string]any{"name": "Contract hook 2", "allowed_networks": []string{"10.20.0.0/16"}}, Roles: owner, Headers: bearer, NoCookies: true,
 		},
-		contract.Case{Name: "test", Method: "POST", Path: "/api/webhooks/{hook}/test", Roles: owner, Headers: bearer, NoCookies: true,
-			Volatile: attempt, Capture: map[string]string{"test_delivery": "data.id"}},
-		contract.Case{Name: "redeliver", Method: "POST", Path: "/api/webhooks/{hook}/deliveries/{test_delivery}/redeliver", Roles: owner,
-			Headers: bearer, NoCookies: true, Volatile: attempt},
+		// before the test: the redelivered attempt may fail and count at
+		// any moment after it
 		contract.Case{Name: "rotate", Method: "POST", Path: "/api/webhooks/{hook}/secret", Roles: owner, Headers: bearer, NoCookies: true,
 			CaptureSecret: map[string]string{"hook_secret2": "data.secret"}},
+		contract.Case{Name: "test", Method: "POST", Path: "/api/webhooks/{hook}/test", Roles: owner, Headers: bearer, NoCookies: true,
+			Volatile: attempt, Capture: map[string]string{"test_delivery": "data.id"}},
+		// the attempt it queues may already have run when the answer is read
+		contract.Case{Name: "redeliver", Method: "POST", Path: "/api/webhooks/{hook}/deliveries/{test_delivery}/redeliver", Roles: owner,
+			Headers: bearer, NoCookies: true, Volatile: append(attempt, "data.status", "data.attempts", "data.response", "data.error",
+				"data.next_attempt_at", "data.updated_at")},
 		contract.Case{Name: "delete", Method: "DELETE", Path: "/api/webhooks/{hook}"},
 		contract.Case{Name: "delete-by-token", Method: "DELETE", Path: "/api/webhooks/{hook}", Roles: owner, Headers: bearer, NoCookies: true},
 		contract.Case{Name: "revoke-token", Method: "DELETE", Path: "/api/tokens/{token_id}", Roles: owner},

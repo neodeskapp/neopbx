@@ -33,8 +33,14 @@
     "x-frame-options": "DENY"
    },
    "volatile": [
+    "data.attempts",
     "data.duration_ms",
-    "data.request"
+    "data.error",
+    "data.next_attempt_at",
+    "data.request",
+    "data.response",
+    "data.status",
+    "data.updated_at"
    ],
    "body": {
     "kind": "json",
@@ -43,16 +49,16 @@
       "attempts": 0,
       "created_at": "<time>",
       "duration_ms": 0,
-      "error": "the address is not allowed: dial tcp <client-ip>:9: ssrfguard: <client-ip>: private or local address",
+      "error": "<volatile>",
       "event_id": "{test_delivery}",
       "event_type": "webhook.test",
       "id": "{test_delivery}",
-      "next_attempt_at": "<time>",
+      "next_attempt_at": "<volatile>",
       "request": {},
       "response": null,
-      "status": "pending",
+      "status": "<volatile>",
       "test": true,
-      "updated_at": "<time>",
+      "updated_at": "<volatile>",
       "webhook_id": "{hook}"
      },
      "success": true

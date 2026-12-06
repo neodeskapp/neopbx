@@ -27,7 +27,8 @@ type seededDelivery struct {
 }
 
 // seedWebhooks gives Fernhill IT a webhook for its ticket system that
-// delivers, and one for the support wallboard that the server paused
+// delivers (subscribed to events a server without Asterisk does not make,
+// so the test stack's answers stay the same), and one for the support wallboard that the server paused
 // after failures, each with a delivery log; and two route points.
 func seedWebhooks(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 	sealer, err := auth.NewSealerFor(s.serverSecret, "neopbx webhook secrets")
@@ -36,7 +37,7 @@ func seedWebhooks(ctx context.Context, s *seeder, tx *store.Tx) (string, error) 
 	}
 	svc := webhooks.New(webhooks.Options{Sealer: sealer, Now: func() time.Time { return s.now }, ServerName: func() string { return "Fernhill IT" }})
 	tickets, ticketSecret, err := svc.Create(ctx, tx, webhooks.Input{Name: "Ticket system", URL: "https://tickets.fernhill.example/neopbx/hooks",
-		Events: []string{webhooks.TypeCallRecord, webhooks.TypeCallEnded, webhooks.TypeSignInFailed}, Enabled: true})
+		Events: []string{webhooks.TypeCallRecord, webhooks.TypeCallEnded, webhooks.TypeRoutePointOffered}, Enabled: true})
 	if err != nil {
 		return "", fmt.Errorf("ticket system: %w", err)
 	}
@@ -117,13 +118,19 @@ func seedDelivery(ctx context.Context, tx *store.Tx, s *seeder, w webhooks.Webho
 	if err != nil {
 		return err
 	}
+	// a delivery that waits is tried next in six hours, so a server that
+	// starts on the seed does not try it at once
+	next := when.Add(time.Duration(d.attempts) * time.Minute)
+	if d.status == webhooks.StatusPending {
+		next = s.now.Add(6 * time.Hour)
+	}
 	test := 0
 	if d.event == webhooks.TypeWebhookTest {
 		test = 1
 	}
 	id, err := tx.Insert(ctx, `INSERT INTO webhook_deliveries (webhook_id, event_id, event_type, status, test, attempts, next_attempt_at,
 		created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, w.ID, eventID, d.event, d.status, test, d.attempts,
-		store.TimeValue(when.Add(25*time.Minute)), store.TimeValue(when), store.TimeValue(when.Add(time.Duration(d.attempts)*time.Minute)))
+		store.TimeValue(next), store.TimeValue(when), store.TimeValue(when.Add(time.Duration(d.attempts)*time.Minute)))
 	if err != nil {
 		return err
 	}
@@ -137,7 +144,6 @@ func seedDelivery(ctx context.Context, tx *store.Tx, s *seeder, w webhooks.Webho
 	respHeaders := map[string]string{}
 	if d.answer != 0 {
 		respHeaders["Content-Type"] = "application/json"
-		respHeaders["Date"] = when.Format(time.RFC1123)
 	}
 	reqHeaders, _ := json.Marshal(headers)
 	rh, _ := json.Marshal(respHeaders)

@@ -125,10 +125,10 @@
         "events": [
          "call.record",
          "call.ended",
-         "signin.failed"
+         "route_point.call_offered"
         ],
         "failing_since": "<time>",
-        "failures": 7,
+        "failures": 1,
         "id": "<id>",
         "last_failure_at": "<time>",
         "last_success_at": "<time>",

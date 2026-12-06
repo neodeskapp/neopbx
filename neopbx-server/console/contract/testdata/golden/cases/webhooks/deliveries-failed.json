@@ -135,8 +135,7 @@
         "response": {
          "body": "<html><body><h1>502 Bad Gateway</h1></body></html>",
          "headers": {
-          "Content-Type": "application/json",
-          "Date": "Sun, 06 Dec 2026 01:36:09 CET"
+          "Content-Type": "application/json"
          },
          "status": 502
         },
