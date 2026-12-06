@@ -123,11 +123,12 @@ run="sudo docker exec -i -u neopbx neopbx-server"
 # 1. A folder for the test and a token for the setup, ending in an hour
 ssh "$host" "$run mkdir -p -m 0700 /var/lib/neopbx/realnet"
 ssh "$host" "$run neopbx-server api-token create owner --name realnet-setup \
-  --permission trunk.view,trunk.edit,number.view,server.config --expires-in 1h \
+  --permission trunk.view,trunk.edit,number.view,number.edit,server.config --expires-in 1h \
   --out /var/lib/neopbx/realnet/setup-token"
 
 # 2. The trunk: its settings (with the login) as one JSON line, then the
-#    password, both on standard input
+#    password, both on standard input. The numbers are not needed yet:
+#    the registration can be checked before they are known.
 login=$(secret-get plusnet login)
 password=$(secret-get plusnet password)
 proxy=$(secret-get plusnet proxy)        # proxyNN.sip.plusnet.de
@@ -138,28 +139,43 @@ proxy=$(secret-get plusnet proxy)        # proxyNN.sip.plusnet.de
   printf '%s\n' "$password"
 } | ssh "$host" "$run neopbx --url http://127.0.0.1:3376 --token-file /var/lib/neopbx/realnet/setup-token \
   trunks create --name 'Plusnet test' --template generic --transport udp \
-  --numbers +49...,+49... --main-number +49... --settings-stdin --password-stdin --value id"
+  --settings-stdin --password-stdin --value id"
 unset login password proxy
-# prints the trunk's id
+# prints the trunk's id, 3 below
 
-# 3. The token of the nightly run, for 90 days
+# 3. Does it register? "registration" says Registered once the provider
+#    took the login. "reachable" is unknown (null) for a trunk Asterisk
+#    does not qualify with OPTIONS; it does not mean the provider is down.
+ssh "$host" "$run neopbx --url http://127.0.0.1:3376 --token-file /var/lib/neopbx/realnet/setup-token \
+  trunks status 3"
+
+# 4. The trunk's own numbers, once they are known: each becomes a DID,
+#    and the first is the trunk's main number
+for n in +49... +49...; do
+  ssh "$host" "$run neopbx --url http://127.0.0.1:3376 --token-file /var/lib/neopbx/realnet/setup-token \
+    dids create --number $n --trunk 3"
+done
+ssh "$host" "$run neopbx --url http://127.0.0.1:3376 --token-file /var/lib/neopbx/realnet/setup-token \
+  trunks update 3 --main-number +49..."
+
+# 5. The token of the nightly run, for 90 days
 ssh "$host" "$run neopbx-server api-token create owner --name realnet \
   --permission call.view,device.edit,extension.delete,extension.edit,extension.view,number.edit,number.view,route.edit,route.view,server.config,trunk.view,trunk.edit \
   --expires-in 90d --out /var/lib/neopbx/realnet/token"
 
-# 4. The settings file
+# 6. The settings file
 jq -n --arg trunk 3 \
   '{url: "http://127.0.0.1:3376", token_file: "/var/lib/neopbx/realnet/token", trunk_id: $trunk,
     own_numbers: ["+49...", "+49..."], daily_call_cap: 15}' |
   ssh "$host" "$run sh -c 'umask 077 && cat > /var/lib/neopbx/realnet/settings.json'"
 
-# 5. Check everything but the call, find the settings the provider takes,
+# 7. Check everything but the call, find the settings the provider takes,
 #    then the first real run
 ssh "$host" "$run neopbx-server realnet run --dry-run"
 ssh "$host" "$run neopbx-server realnet probe --apply"
 ssh "$host" "$run neopbx-server realnet run"
 
-# 6. Back to the nightly cap, and the timer on
+# 8. Back to the nightly cap, and the timer on
 jq -n --arg trunk 3 \
   '{url: "http://127.0.0.1:3376", token_file: "/var/lib/neopbx/realnet/token", trunk_id: $trunk,
     own_numbers: ["+49...", "+49..."], daily_call_cap: 4}' |

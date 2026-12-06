@@ -182,7 +182,9 @@ DIDs, inbound rules and IVR menus that follow them in `schedules.Store.Update`.
   `call_limit` limits that department's calls on it.
 - `GET /api/trunks/{id}/status` answers whether the registration holds (from Asterisk's
   `pjsip show registrations` over the control socket), whether Asterisk reaches the provider, how
-  many calls are up and why the trunk last could not take a call.
+  many calls are up and why the trunk last could not take a call. Reachability is null (unknown)
+  for a trunk whose contacts Asterisk does not qualify (`NonQual` in `pjsip show contacts`), so a
+  registered trunk without OPTIONS never shows as unreachable (#428).
 
 ### Numbers of the outside world
 

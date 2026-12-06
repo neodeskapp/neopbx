@@ -28166,7 +28166,7 @@
             "description": "Whether the registration holds; null for a trunk that does not register or while Asterisk cannot be asked."
           },
           "registration": { "type": "string", "description": "The registration's state as Asterisk names it." },
-          "reachable": { "type": ["boolean", "null"], "description": "Whether Asterisk reaches the provider." },
+          "reachable": { "type": ["boolean", "null"], "description": "Whether Asterisk reaches the provider; null when nothing measures it, as for a trunk Asterisk does not qualify with OPTIONS (its contact shows NonQual)." },
           "calls_up": { "type": "integer" },
           "last_error": {
             "type": "string",
