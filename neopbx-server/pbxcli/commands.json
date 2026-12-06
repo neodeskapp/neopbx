@@ -215,6 +215,14 @@
     {
       "name": "updates",
       "summary": "Updates of the server: what is available, installing a signed release, the channel."
+    },
+    {
+      "name": "storage",
+      "summary": "What the server keeps on disk, how long, and how full the disks are."
+    },
+    {
+      "name": "alerts",
+      "summary": "System notifications: which events of the event log are mailed to the admins."
     }
   ],
   "commands": [
@@ -14894,6 +14902,116 @@
       ],
       "examples": [
         "neopbx updates set-settings --channel prerelease"
+      ]
+    },
+    {
+      "name": "storage show",
+      "summary": "Show the disks and what each kind of data takes, with its retention.",
+      "route": "GET /api/system/storage",
+      "permission": "server.config",
+      "examples": [
+        "neopbx storage show",
+        "neopbx storage show --json"
+      ]
+    },
+    {
+      "name": "storage measure",
+      "summary": "Measure every kind of data now.",
+      "route": "POST /api/system/storage/measure",
+      "permission": "server.config",
+      "examples": [
+        "neopbx storage measure"
+      ]
+    },
+    {
+      "name": "storage thresholds",
+      "summary": "Show when a disk counts as low and as full.",
+      "route": "GET /api/settings/storage",
+      "permission": "server.config",
+      "examples": [
+        "neopbx storage thresholds"
+      ]
+    },
+    {
+      "name": "storage set-thresholds",
+      "summary": "Change when a disk counts as low and as full. Give only what changes.",
+      "route": "PUT /api/settings/storage",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "low",
+          "in": "body",
+          "type": "int",
+          "help": "free percent below which a disk is low, at most 50",
+          "field": "low_free_percent"
+        },
+        {
+          "name": "full",
+          "in": "body",
+          "type": "int",
+          "help": "free percent below which a disk is full, below --low",
+          "field": "full_free_percent"
+        }
+      ],
+      "examples": [
+        "neopbx storage set-thresholds --low 20 --full 5"
+      ]
+    },
+    {
+      "name": "alerts show",
+      "summary": "Show which events are mailed, to whom and how often at most.",
+      "route": "GET /api/settings/alerts",
+      "permission": "server.config",
+      "examples": [
+        "neopbx alerts show"
+      ]
+    },
+    {
+      "name": "alerts update",
+      "summary": "Change the system notifications. Give only what changes.",
+      "route": "PUT /api/settings/alerts",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "to-admins",
+          "in": "body",
+          "type": "bool",
+          "help": "mail the owners and system admins with an address",
+          "field": "to_admins"
+        },
+        {
+          "name": "addresses",
+          "in": "body",
+          "type": "list",
+          "help": "the extra recipients, comma separated, at most 10; replaces the list",
+          "field": "addresses"
+        },
+        {
+          "name": "topics",
+          "in": "body",
+          "type": "json",
+          "help": "topics to switch, as JSON: {\"disk\": true, \"attack\": false}",
+          "field": "topics"
+        },
+        {
+          "name": "interval",
+          "in": "body",
+          "type": "int",
+          "help": "least minutes between two mails about the same event, 5 to 1440",
+          "field": "interval_minutes"
+        }
+      ],
+      "examples": [
+        "neopbx alerts update --addresses oncall@example.com --interval 30"
+      ]
+    },
+    {
+      "name": "alerts test",
+      "summary": "Send a test notification to every recipient.",
+      "route": "POST /api/settings/alerts/test",
+      "permission": "server.config",
+      "examples": [
+        "neopbx alerts test"
       ]
     }
   ],

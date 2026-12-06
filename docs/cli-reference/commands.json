@@ -19868,6 +19868,217 @@
           ]
         }
       ]
+    },
+    {
+      "name": "storage",
+      "summary": "What the server keeps on disk, how long, and how full the disks are.",
+      "commands": [
+        {
+          "name": "storage measure",
+          "action": "measure",
+          "summary": "Measure every kind of data now.",
+          "usage": "neopbx storage measure [flags]",
+          "method": "POST",
+          "path": "/api/system/storage/measure",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx storage measure"
+          ]
+        },
+        {
+          "name": "storage set-thresholds",
+          "action": "set-thresholds",
+          "summary": "Change when a disk counts as low and as full. Give only what changes.",
+          "usage": "neopbx storage set-thresholds [flags]",
+          "method": "PUT",
+          "path": "/api/settings/storage",
+          "args": [],
+          "flags": [
+            {
+              "name": "low",
+              "in": "body",
+              "type": "int",
+              "help": "free percent below which a disk is low, at most 50",
+              "field": "low_free_percent"
+            },
+            {
+              "name": "full",
+              "in": "body",
+              "type": "int",
+              "help": "free percent below which a disk is full, below --low",
+              "field": "full_free_percent"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx storage set-thresholds --low 20 --full 5"
+          ]
+        },
+        {
+          "name": "storage show",
+          "action": "show",
+          "summary": "Show the disks and what each kind of data takes, with its retention.",
+          "usage": "neopbx storage show [flags]",
+          "method": "GET",
+          "path": "/api/system/storage",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx storage show",
+            "neopbx storage show --json"
+          ]
+        },
+        {
+          "name": "storage thresholds",
+          "action": "thresholds",
+          "summary": "Show when a disk counts as low and as full.",
+          "usage": "neopbx storage thresholds [flags]",
+          "method": "GET",
+          "path": "/api/settings/storage",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx storage thresholds"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "alerts",
+      "summary": "System notifications: which events of the event log are mailed to the admins.",
+      "commands": [
+        {
+          "name": "alerts show",
+          "action": "show",
+          "summary": "Show which events are mailed, to whom and how often at most.",
+          "usage": "neopbx alerts show [flags]",
+          "method": "GET",
+          "path": "/api/settings/alerts",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx alerts show"
+          ]
+        },
+        {
+          "name": "alerts test",
+          "action": "test",
+          "summary": "Send a test notification to every recipient.",
+          "usage": "neopbx alerts test [flags]",
+          "method": "POST",
+          "path": "/api/settings/alerts/test",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx alerts test"
+          ]
+        },
+        {
+          "name": "alerts update",
+          "action": "update",
+          "summary": "Change the system notifications. Give only what changes.",
+          "usage": "neopbx alerts update [flags]",
+          "method": "PUT",
+          "path": "/api/settings/alerts",
+          "args": [],
+          "flags": [
+            {
+              "name": "to-admins",
+              "in": "body",
+              "type": "bool",
+              "help": "mail the owners and system admins with an address",
+              "field": "to_admins"
+            },
+            {
+              "name": "addresses",
+              "in": "body",
+              "type": "list",
+              "help": "the extra recipients, comma separated, at most 10; replaces the list",
+              "field": "addresses"
+            },
+            {
+              "name": "topics",
+              "in": "body",
+              "type": "json",
+              "help": "topics to switch, as JSON: {\"disk\": true, \"attack\": false}",
+              "field": "topics"
+            },
+            {
+              "name": "interval",
+              "in": "body",
+              "type": "int",
+              "help": "least minutes between two mails about the same event, 5 to 1440",
+              "field": "interval_minutes"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx alerts update --addresses oncall@example.com --interval 30"
+          ]
+        }
+      ]
     }
   ],
   "excluded": [
@@ -20085,8 +20296,8 @@
     }
   ],
   "counts": {
-    "commands": 445,
+    "commands": 452,
     "excluded": 53,
-    "groups": 54
+    "groups": 56
   }
 }

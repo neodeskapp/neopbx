@@ -40,6 +40,24 @@ func init() {
 			BadBody: "the channel is not one of the two"}),
 		write(contract.Case{Name: "update-settings-save", Method: "PUT", Path: "/api/settings/updates", Body: map[string]any{"channel": "prerelease"}}),
 		write(contract.Case{Name: "update-settings-back", Method: "PUT", Path: "/api/settings/updates", Body: map[string]any{"channel": "stable"}}),
+
+		// Storage: the sizes and the disks differ on every machine
+		{Name: "storage", Path: "/api/system/storage", Roles: admins, Volatile: []string{"data.measured_at", "data.disks", "data.areas"}},
+		write(contract.Case{Name: "storage-measure", Method: "POST", Path: "/api/system/storage/measure",
+			Volatile: []string{"data.measured_at", "data.disks", "data.areas"}}),
+		{Name: "storage-settings", Path: "/api/settings/storage", Roles: admins},
+		write(contract.Case{Name: "storage-settings-bad", Method: "PUT", Path: "/api/settings/storage", Body: map[string]any{"low_free_percent": 4}}),
+		write(contract.Case{Name: "storage-settings-save", Method: "PUT", Path: "/api/settings/storage", Body: map[string]any{"low_free_percent": 20}}),
+		write(contract.Case{Name: "storage-settings-back", Method: "PUT", Path: "/api/settings/storage", Body: map[string]any{"low_free_percent": 15}}),
+
+		// System notifications
+		{Name: "alerts", Path: "/api/settings/alerts", Roles: admins},
+		write(contract.Case{Name: "alerts-bad-address", Method: "PUT", Path: "/api/settings/alerts", Body: map[string]any{"addresses": []string{"no address"}}}),
+		write(contract.Case{Name: "alerts-save", Method: "PUT", Path: "/api/settings/alerts",
+			Body: map[string]any{"addresses": []string{"oncall@fernhill-it.example"}, "topics": map[string]any{"attack": true}, "interval_minutes": 15}}),
+		write(contract.Case{Name: "alerts-test", Method: "POST", Path: "/api/settings/alerts/test"}),
+		write(contract.Case{Name: "alerts-back", Method: "PUT", Path: "/api/settings/alerts",
+			Body: map[string]any{"addresses": []string{}, "topics": map[string]any{"attack": false}, "interval_minutes": 60}}),
 	}
 	cases = append(cases, contract.Case{Name: "token-revoke", Method: "DELETE", Path: "/api/tokens/{sysadmin_token_id}", Roles: admin})
 	contract.Group("sysadmin", cases...)

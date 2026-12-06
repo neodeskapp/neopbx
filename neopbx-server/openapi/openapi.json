@@ -35540,6 +35540,463 @@
           }
         }
       }
+    },
+    "/api/system/storage": {
+      "get": {
+        "operationId": "getStorage",
+        "tags": [
+          "system"
+        ],
+        "summary": "Read the storage",
+        "description": "The disks with their free space and state, and each kind of data with its size, rows and retention.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StorageReport"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/system/storage/measure": {
+      "post": {
+        "operationId": "measureStorage",
+        "tags": [
+          "system"
+        ],
+        "summary": "Measure the storage now",
+        "description": "Measures every kind of data again instead of waiting for the next measurement.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StorageReport"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/settings/storage": {
+      "get": {
+        "operationId": "getStorageSettings",
+        "tags": [
+          "system"
+        ],
+        "summary": "Read the disk thresholds",
+        "description": "When a disk counts as low and as full.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StorageThresholds"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveStorageSettings",
+        "tags": [
+          "system"
+        ],
+        "summary": "Change the disk thresholds",
+        "description": "Members left out keep their value. The event log and the system notifications follow the new thresholds within a minute. A browser session needs a step-up first; an API token with `server.config` does not.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "low_free_percent": {
+                    "type": "integer"
+                  },
+                  "full_free_percent": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StorageThresholds"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/settings/alerts": {
+      "get": {
+        "operationId": "getAlertSettings",
+        "tags": [
+          "system"
+        ],
+        "summary": "Read the system notifications",
+        "description": "Which events are mailed, to whom and how often at most.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlertSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveAlertSettings",
+        "tags": [
+          "system"
+        ],
+        "summary": "Change the system notifications",
+        "description": "Members left out keep their value; `topics` changes the topics it names. Applies right away. A browser session needs a step-up first; an API token with `server.config` does not.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "topics": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "boolean"
+                    }
+                  },
+                  "to_admins": {
+                    "type": "boolean"
+                  },
+                  "addresses": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "interval_minutes": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlertSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/settings/alerts/test": {
+      "post": {
+        "operationId": "testAlerts",
+        "tags": [
+          "system"
+        ],
+        "summary": "Send a test notification",
+        "description": "Queues a test notification to every recipient of the saved settings.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "sent"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "sent": {
+                          "type": "integer",
+                          "description": "How many mails were queued."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "The server has no mail settings (`mail_not_configured`), or nobody would get the mail (`alerts_no_recipients`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -49307,6 +49764,231 @@
           }
         },
         "description": "Which releases are offered and whether the server looks for them daily."
+      },
+      "StorageDisk": {
+        "type": "object",
+        "required": [
+          "path",
+          "total_bytes",
+          "free_bytes",
+          "free_percent",
+          "state"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "A folder on the disk: the data folder, the media folder or the backup folder."
+          },
+          "total_bytes": {
+            "type": "integer"
+          },
+          "free_bytes": {
+            "type": "integer"
+          },
+          "free_percent": {
+            "type": "integer",
+            "description": "The free share, rounded down."
+          },
+          "state": {
+            "enum": [
+              "ok",
+              "low",
+              "full"
+            ]
+          }
+        },
+        "description": "A disk the server writes to. Each disk is listed once."
+      },
+      "StorageArea": {
+        "type": "object",
+        "required": [
+          "key",
+          "size_bytes",
+          "rows",
+          "retention_days",
+          "retention_count",
+          "settings_path"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "enum": [
+              "database",
+              "recordings",
+              "voicemail",
+              "fax",
+              "backups",
+              "prompts",
+              "call_journal",
+              "event_log"
+            ]
+          },
+          "size_bytes": {
+            "type": "integer",
+            "description": "What its folder or the database takes; -1 when it has no folder of its own."
+          },
+          "rows": {
+            "type": "integer",
+            "description": "The rows of its table; -1 for an area without one."
+          },
+          "retention_days": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "description": "Days its data is kept; 0 keeps everything."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "retention_count": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "description": "For backups: how many scheduled backups are kept; 0 for any number."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "settings_path": {
+            "type": "string",
+            "description": "The console page that sets the retention, empty for none."
+          }
+        },
+        "description": "One kind of data the server keeps, with its retention."
+      },
+      "StorageThresholds": {
+        "type": "object",
+        "required": [
+          "low_free_percent",
+          "full_free_percent"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "low_free_percent": {
+            "type": "integer",
+            "description": "Below this free share a disk counts as low (at most 50)."
+          },
+          "full_free_percent": {
+            "type": "integer",
+            "description": "Below this free share a disk counts as full (1 to 49, below the low one)."
+          }
+        },
+        "description": "When a disk counts as low and as full."
+      },
+      "StorageReport": {
+        "type": "object",
+        "required": [
+          "measured_at",
+          "disks",
+          "areas",
+          "thresholds"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "measured_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "disks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageDisk"
+            }
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageArea"
+            }
+          },
+          "thresholds": {
+            "$ref": "#/components/schemas/StorageThresholds"
+          }
+        },
+        "description": "How full the disks are and what each kind of data takes. The disks are current, the areas from the last measurement (every 30 minutes)."
+      },
+      "AlertTopic": {
+        "type": "object",
+        "required": [
+          "key",
+          "on",
+          "codes"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "enum": [
+              "trunk_down",
+              "asterisk",
+              "disk",
+              "certificate",
+              "backup_failed",
+              "attack",
+              "updates",
+              "failover"
+            ]
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The event codes of the event log it mails."
+          }
+        },
+        "description": "A kind of system notification."
+      },
+      "AlertSettings": {
+        "type": "object",
+        "required": [
+          "topics",
+          "to_admins",
+          "addresses",
+          "interval_minutes",
+          "mail_ready",
+          "admin_recipients"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "topics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlertTopic"
+            }
+          },
+          "to_admins": {
+            "type": "boolean",
+            "description": "Mail the active owners and system admins that have a mail address."
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "More recipients, at most 10."
+          },
+          "interval_minutes": {
+            "type": "integer",
+            "description": "The least time between two mails about the same event code, 5 to 1440."
+          },
+          "mail_ready": {
+            "type": "boolean",
+            "description": "Whether the server can send mail."
+          },
+          "admin_recipients": {
+            "type": "integer",
+            "description": "How many owners and system admins have a mail address."
+          }
+        },
+        "description": "Which events of the event log are mailed, and to whom."
       }
     }
   }
