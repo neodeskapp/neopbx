@@ -4018,7 +4018,7 @@
     "schedule_saved": "{name}을(를) 저장했습니다.",
     "schedule_this": "예약",
     "schedule_when": "발송 시기",
-    "schedules_description": "예약에 따라 메일로 발송되는 보고서입니다. 각 보고서는 만든 사람이 볼 수 있는 범위로 실행됩니다.",
+    "schedules_description": "예약에 따라 메일로 발송되는 보고서입니다. 각 보고서는 마지막으로 저장한 사람이 볼 수 있는 범위로 실행됩니다.",
     "schedules_empty": "아직 예약된 보고서가 없습니다.",
     "schedules_failed": "예약 보고서를 불러오지 못했습니다.",
     "schedules_loading": "예약 보고서를 불러오는 중…",

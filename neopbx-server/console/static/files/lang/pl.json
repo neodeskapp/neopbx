@@ -4018,7 +4018,7 @@
     "schedule_saved": "Zapisano {name}.",
     "schedule_this": "Zaplanuj",
     "schedule_when": "Kiedy jest wysyłany",
-    "schedules_description": "Raporty wysyłane e-mailem według harmonogramu. Każdy działa z tym, co może widzieć osoba, która go utworzyła.",
+    "schedules_description": "Raporty wysyłane e-mailem według harmonogramu. Każdy działa z tym, co może widzieć osoba, która go ostatnio zapisała.",
     "schedules_empty": "Jeszcze nie zaplanowano raportów.",
     "schedules_failed": "Nie udało się wczytać zaplanowanych raportów.",
     "schedules_loading": "Wczytywanie zaplanowanych raportów…",

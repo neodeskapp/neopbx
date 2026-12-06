@@ -4018,7 +4018,7 @@
     "schedule_saved": "{name} foi salvo.",
     "schedule_this": "Agendar",
     "schedule_when": "Quando é enviado",
-    "schedules_description": "Relatórios enviados por e-mail conforme um agendamento. Cada um é executado com o que a pessoa que o criou pode ver.",
+    "schedules_description": "Relatórios enviados por e-mail conforme um agendamento. Cada um é executado com o que a última pessoa que o salvou pode ver.",
     "schedules_empty": "Ainda não há relatórios agendados.",
     "schedules_failed": "Não foi possível carregar os relatórios agendados.",
     "schedules_loading": "Carregando os relatórios agendados…",

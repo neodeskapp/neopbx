@@ -4018,7 +4018,7 @@
     "schedule_saved": "已保存 {name}。",
     "schedule_this": "设置计划",
     "schedule_when": "发送时间",
-    "schedules_description": "按计划通过邮件发送的报表。每个报表按其创建者可查看的范围运行。",
+    "schedules_description": "按计划通过邮件发送的报表。每个报表按最后保存它的人可查看的范围运行。",
     "schedules_empty": "尚无定时报表。",
     "schedules_failed": "无法加载定时报表。",
     "schedules_loading": "正在加载定时报表…",

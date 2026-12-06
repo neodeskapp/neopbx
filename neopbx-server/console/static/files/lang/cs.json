@@ -4018,7 +4018,7 @@
     "schedule_saved": "{name} byl uložen.",
     "schedule_this": "Naplánovat",
     "schedule_when": "Kdy se posílá",
-    "schedules_description": "Přehledy posílané e-mailem podle plánu. Každý běží s tím, co smí vidět ten, kdo ho vytvořil.",
+    "schedules_description": "Přehledy posílané e-mailem podle plánu. Každý běží s tím, co smí vidět ten, kdo ho naposledy uložil.",
     "schedules_empty": "Zatím nejsou naplánované žádné přehledy.",
     "schedules_failed": "Plánované přehledy se nepodařilo načíst.",
     "schedules_loading": "Načítání plánovaných přehledů…",

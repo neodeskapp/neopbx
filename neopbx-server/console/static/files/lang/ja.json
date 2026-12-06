@@ -4018,7 +4018,7 @@
     "schedule_saved": "{name} を保存しました。",
     "schedule_this": "スケジュール",
     "schedule_when": "送信日時",
-    "schedules_description": "スケジュールに沿ってメールで送られるレポートです。それぞれ作成者が閲覧できる範囲で実行されます。",
+    "schedules_description": "スケジュールに沿ってメールで送られるレポートです。それぞれ最後に保存した人が閲覧できる範囲で実行されます。",
     "schedules_empty": "スケジュールレポートはまだありません。",
     "schedules_failed": "スケジュールレポートを読み込めませんでした。",
     "schedules_loading": "スケジュールレポートを読み込んでいます…",
