@@ -245,8 +245,11 @@ reachable without a mouse.
 
 ## Not built yet
 
-- A speech engine: text to speech and recognition go through a seam with no engine behind it.
-- Parallel branches, a queue status component and agent login components.
-- Mail attachments (a recording sent with the `email` component).
-- Power and predictive dialers, call processing scripts per trunk or extension, and route points.
-- Journal segments per node; the path is in the flow's one segment.
+- A speech engine: text to speech and recognition go through a seam with no engine behind it
+  (#542).
+- Parallel branches (#543), and queue status and agent login components (#544).
+- Mail attachments, such as a recording sent with the `email` component (#545).
+- Recordings through the recording part, with its retention and encryption (#546).
+- Power and predictive dialers (#547), call processing scripts per trunk or extension, route
+  points and a holiday script type (#548).
+- Journal segments per node; the path is in the flow's one segment (#549).
