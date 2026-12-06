@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
+	"io"
 	"os"
 	"strings"
 	"time"
@@ -97,18 +98,34 @@ func (s *Service) saveRecorded(ctx context.Context, r recorded) (int64, error) {
 	}
 	keep := true
 	var id int64
+	// With a transcriber that takes the message, the message waits for
+	// its transcript and the mail waits with it (FinishTranscript).
+	s.mu.Lock()
+	tr := s.transcriber
+	s.mu.Unlock()
+	transcribe := tr != nil && tr.Takes(box)
+	if transcribe {
+		m.TranscriptStatus = TranscriptPending
+		m.mailWaits = box.Delivery != DeliveryNone && box.Delivery != ""
+	}
 	err = s.o.DB.InTx(ctx, func(tx *store.Tx) error {
 		var err error
 		if id, err = insertMessage(ctx, tx, m); err != nil {
 			return err
 		}
 		m.ID = id
-		mailed, err := s.queueMail(ctx, tx, box, m, data, set)
-		if err != nil {
-			logging.Logf("voicemail", "WARN: the mail about message %d: %v", id, err)
-			mailed = false
+		mailed := false
+		if !m.mailWaits {
+			mailed, err = s.queueMail(ctx, tx, box, m, data, set)
+			if err != nil {
+				logging.Logf("voicemail", "WARN: the mail about message %d: %v", id, err)
+				mailed = false
+			}
 		}
 		details := map[string]any{"call_id": r.callID, "duration_ms": m.DurationMS, "mailed": mailed}
+		if m.mailWaits {
+			details["mail_waits_for_transcript"] = true
+		}
 		if mailed && box.Delivery == DeliveryAttachDelete {
 			keep = false
 			if _, err := deleteMessage(ctx, tx, id); err != nil {
@@ -128,8 +145,11 @@ func (s *Service) saveRecorded(ctx context.Context, r recorded) (int64, error) {
 	}
 	s.wakeMail()
 	s.Changed()
-	if keep {
-		s.transcribe(m, data, box)
+	if keep && transcribe {
+		s.mu.Lock()
+		snap := s.snap
+		s.mu.Unlock()
+		tr.Queue(m, box, s.player(snap, box).Languages[0])
 	}
 	return id, nil
 }
@@ -238,31 +258,114 @@ func (s *Service) wakeMail() {
 	}
 }
 
-func (s *Service) transcribe(m Message, data []byte, b Box) {
-	s.mu.Lock()
-	t := s.transcriber
-	snap := s.snap
-	s.mu.Unlock()
-	if t == nil {
-		return
+// The states of a message's transcript.
+const (
+	TranscriptNone    = ""
+	TranscriptPending = "pending"
+	TranscriptDone    = "done"
+	TranscriptFailed  = "failed"
+)
+
+// FinishTranscript stores a message's transcript and its state (done,
+// failed, or none when the speech part gave up without trying) and sends
+// the mail that waited for it, with the text. A message whose box deletes
+// messages once mailed is deleted then. A message that is gone is no
+// error.
+func (s *Service) FinishTranscript(ctx context.Context, id int64, text, state string) error {
+	if state == TranscriptFailed || state == TranscriptNone {
+		text = ""
 	}
-	lang := s.player(snap, b).Languages[0]
-	s.jobs.Add(1)
-	go func() {
-		defer s.jobs.Done()
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-		defer cancel()
-		_, _ = s.o.DB.Exec(ctx, `UPDATE voicemail_messages SET transcript_status = 'pending' WHERE id = ?`, m.ID)
-		text, err := t.Transcribe(ctx, data, lang)
-		status := "done"
+	var remove string
+	err := s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+		m, err := GetMessage(ctx, tx, id)
+		if errors.Is(err, ErrMessageNotFound) {
+			return nil
+		}
 		if err != nil {
-			status, text = "failed", ""
-			logging.Logf("voicemail", "WARN: the transcript of message %d: %v", m.ID, err)
+			return err
 		}
-		if _, err := s.o.DB.Exec(ctx, `UPDATE voicemail_messages SET transcript = ?, transcript_status = ? WHERE id = ?`, text, status, m.ID); err != nil {
-			logging.Logf("voicemail", "WARN: saving the transcript of message %d: %v", m.ID, err)
+		var waits int
+		if err := tx.QueryRow(ctx, `SELECT mail_waits FROM voicemail_messages WHERE id = ?`, id).Scan(&waits); err != nil {
+			return err
 		}
-	}()
+		if _, err := tx.Exec(ctx, `UPDATE voicemail_messages SET transcript = ?, transcript_status = ?, mail_waits = 0 WHERE id = ?`,
+			text, state, id); err != nil {
+			return err
+		}
+		if waits == 0 {
+			return nil
+		}
+		m.Transcript, m.TranscriptStatus = text, state
+		box, err := GetBox(ctx, tx, m.BoxID)
+		if err != nil {
+			return err
+		}
+		set, err := LoadSettings(ctx, tx)
+		if err != nil {
+			return err
+		}
+		data, err := s.readMessage(m)
+		if err != nil {
+			logging.Logf("voicemail", "WARN: the mail about message %d: %v", id, err)
+			return nil
+		}
+		mailed, err := s.queueMail(ctx, tx, box, m, data, set)
+		if err != nil {
+			logging.Logf("voicemail", "WARN: the mail about message %d: %v", id, err)
+			return nil
+		}
+		details := map[string]any{"message_id": idText(id), "transcript": state}
+		if mailed && box.Delivery == DeliveryAttachDelete {
+			if remove, err = deleteMessage(ctx, tx, id); err != nil {
+				return err
+			}
+			details["deleted_after_mail"] = true
+		}
+		if !mailed {
+			return nil
+		}
+		return s.writeAudit(ctx, tx, "voicemail.message_mailed", box, details)
+	})
+	if err != nil {
+		return err
+	}
+	if remove != "" {
+		s.removeFile(remove)
+	}
+	s.wakeMail()
+	s.Changed()
+	return nil
+}
+
+// readMessage reads a message's file.
+func (s *Service) readMessage(m Message) ([]byte, error) {
+	f, err := s.ReadMessageFile(m)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return io.ReadAll(f)
+}
+
+// PendingTranscripts lists the messages whose transcript was asked for
+// and not finished, oldest first: after a restart the speech part asks
+// again.
+func PendingTranscripts(ctx context.Context, q store.Querier, limit int) ([]Message, error) {
+	rows, err := q.Query(ctx, `SELECT `+messageColumns+` FROM voicemail_messages m WHERE m.transcript_status = ? ORDER BY m.id LIMIT ?`,
+		TranscriptPending, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Message
+	for rows.Next() {
+		m, err := scanMessage(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, rows.Err()
 }
 
 // SetHeard marks a message heard or new in the transaction.
