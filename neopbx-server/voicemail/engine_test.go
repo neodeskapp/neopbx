@@ -8,9 +8,37 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 )
 
 func httpxTime(t time.Time) httpx.Time { return httpx.TimeOf(t) }
+
+// TestAForwardingRuleSendsTheCallToAnotherBox: Bob's rule for calls he
+// does not answer points at Carol's box. Alice calls Bob, nobody answers,
+// and her message lands in Carol's box, not in Bob's.
+func TestAForwardingRuleSendsTheCallToAnotherBox(t *testing.T) {
+	src := forwarding.NewMemorySource()
+	h := newHarness(t, src)
+	_, a1 := h.extension("201", "Alice Example", "a1", fake.Behaviour{})
+	bob, _ := h.extension("202", "Bob Example", "b1", fake.Behaviour{})
+	carol, _ := h.extension("203", "Carol Example", "c1", fake.Behaviour{})
+	st := forwarding.DefaultState(idText(bob.id))
+	p := st.Profile(forwarding.Available)
+	p.Forward.NoAnswer.Internal = &forwarding.Target{Kind: KindVoicemail, ID: idText(h.box(carol).ID)}
+	st.Profiles = map[forwarding.Status]forwarding.Profile{forwarding.Available: p}
+	src.Set(st)
+	a1.Dial("202")
+	h.advance(21 * time.Second)
+	if !h.played("voicemail/greeting_extension") {
+		t.Fatalf("the rule did not send the call to a box: %v", h.ast.Actions())
+	}
+	h.advance(6 * time.Second)
+	a1.HangUp()
+	h.until("the message in Carol's box", func() bool { return len(h.messages(h.box(carol))) == 1 })
+	if n := len(h.messages(h.box(bob))); n != 0 {
+		t.Fatalf("Bob's box has %d messages", n)
+	}
+}
 
 // TestACallNobodyAnswersEndsInTheBoxAndLightsTheLamp: Alice calls Bob,
 // nobody answers, the call goes to Bob's box, Alice hears the default

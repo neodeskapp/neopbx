@@ -20,6 +20,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts/pack"
@@ -150,7 +151,9 @@ type extension struct {
 	number string
 }
 
-func newHarness(t *testing.T) *harness {
+// With a forwarding source, the forwarding part rings the extensions and
+// applies their rules, as in the server.
+func newHarness(t *testing.T, fwd ...*forwarding.MemorySource) *harness {
 	t.Helper()
 	h := &harness{t: t, ctx: context.Background(), clk: clock.NewManual(start), db: storetest.Migrated(t),
 		rec: &recordings{Length: 5 * time.Second, lengths: map[string]time.Duration{}}, lamps: &lamps{}, media: t.TempDir()}
@@ -171,6 +174,9 @@ func newHarness(t *testing.T) *harness {
 		return nil
 	})
 	dests := engine.NewDestinations(30 * time.Second)
+	if len(fwd) > 0 {
+		forwarding.Register(dests, forwarding.Options{Source: fwd[0], RingTimeout: 20 * time.Second})
+	}
 	svc.Register(dests)
 	codes := engine.NewDialCodes(engine.StaticDialCodes{{Code: "*97", Feature: FeatureMenu}, {Code: "*4", Feature: FeatureLeave}})
 	svc.RegisterDialCodes(codes)
