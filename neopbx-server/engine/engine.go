@@ -114,6 +114,9 @@ type Config struct {
 	// Features gives the settings for hold and transfer. Nil means
 	// DefaultFeatures.
 	Features FeatureSource
+	// Announcements resolves the prompts a refused call plays to its
+	// caller before it ends (Call.Refuse). Nil refuses calls without one.
+	Announcements Announcements
 }
 
 // Engine is the call engine. Make one with New and start it with Run.

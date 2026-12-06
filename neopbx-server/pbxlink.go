@@ -120,19 +120,25 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// Queues add their destination kinds and numbers, and run inside the
 	// engine.
 	qs.Manager.Register(dests)
+	// A refused call plays the prompt that says why before it ends.
+	var refusals engine.Announcements
+	if voice != nil {
+		refusals = prompts.Refusals{Library: voice, DepartmentLanguage: menus.DepartmentLanguage, ServerLanguage: cfg.DefaultLanguage}
+	}
 	svc, err := pbx.New(pbx.Options{
-		Destinations: dests,
-		DialCodes:    dialCodes,
-		Directory:    qs.Manager.Directory(groups.Directory(calls.Directory())),
-		Routing:      calls.Directory(),
-		Features:     calls.Features(),
-		Journal:      journal,
-		ConfigDir:    configDir,
-		Source:       source,
-		Link:         link,
-		Control:      control,
-		Bus:          bus,
-		Metrics:      mc.Asterisk(),
+		Announcements: refusals,
+		Destinations:  dests,
+		DialCodes:     dialCodes,
+		Directory:     qs.Manager.Directory(groups.Directory(calls.Directory())),
+		Routing:       calls.Directory(),
+		Features:      calls.Features(),
+		Journal:       journal,
+		ConfigDir:     configDir,
+		Source:        source,
+		Link:          link,
+		Control:       control,
+		Bus:           bus,
+		Metrics:       mc.Asterisk(),
 		// The console's live events, presence and the web caller's push
 		// all follow the engine's live state.
 		Sink:    sinks{hub, pres, push},

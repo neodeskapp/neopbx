@@ -407,18 +407,18 @@ func (e *Engine) routeNumber(c *Call, dev Device, from Extension, number string,
 		return
 	case DecideBlocked, DecideRefused:
 		c.rec.Direction, c.rec.To = DirectionOutbound, Party{Number: d.Number}
-		c.End(OutcomeBlocked, EndedBySystem, asterisk.CauseRejected)
+		c.Refuse(OutcomeBlocked, asterisk.CauseRejected, PromptBarred)
 		return
 	case DecideBarred:
 		c.rec.Direction, c.rec.To = DirectionOutbound, Party{Number: d.Number}
-		c.End(OutcomeBarred, EndedBySystem, asterisk.CauseRejected)
+		c.Refuse(OutcomeBarred, asterisk.CauseRejected, PromptBarred)
 		return
 	case DecideNoRoute:
 		c.rec.Direction, c.rec.To, c.rec.OutboundRuleID = DirectionOutbound, Party{Number: d.Number}, d.RuleID
-		c.End(OutcomeNoRoute, EndedBySystem, asterisk.CauseNoRoute)
+		c.Refuse(OutcomeNoRoute, asterisk.CauseNoRoute, PromptNoRoute)
 		return
 	default:
-		c.End(OutcomeUnknownNumber, EndedBySystem, asterisk.CauseUnallocated)
+		c.Refuse(OutcomeUnknownNumber, asterisk.CauseUnallocated, PromptUnknown)
 		return
 	}
 	dest := d.Destination

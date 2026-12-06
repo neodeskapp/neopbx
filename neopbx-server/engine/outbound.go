@@ -99,7 +99,11 @@ func (o *OutboundDial) tryNext(c *Call) {
 		outcome = OutcomeNoRoute
 	}
 	if o.emergency {
+		// The caller hears why nothing happens, then the phone shows the
+		// failure (#276).
 		c.Logger().Error("an emergency call found no trunk that took it", "number", o.d.Number)
+		c.Refuse(outcome, asterisk.CauseCongestion, PromptEmergencyNoRoute)
+		return
 	}
 	c.GiveUp(outcome, asterisk.CauseCongestion)
 }

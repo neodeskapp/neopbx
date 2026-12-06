@@ -235,6 +235,22 @@ from a device with it, and the dry runs of the API answer with it, so both alway
    call carries the number restricted: Asterisk then sends `Privacy: id` with P-Asserted-Identity
    and an anonymous From.
 
+A call from a device that the engine refuses says why before it ends (#276): `Call.Refuse` sends
+early media (183 with audio), plays the prompt and then ends the call with the cause the phone
+shows, so the phone still sees the same failure. The prompts (`engine.Prompt*`, keys of
+[prompts.md](prompts.md)):
+
+| Refusal | Prompt | Cause |
+|---|---|---|
+| `no_route` | `error.call_failed` | 3 |
+| `barred`, `blocked`, `refused` | `error.number_blocked` | 21 |
+| `unknown_number`, also another company's number | `error.not_in_service` | 1 |
+| an emergency call no trunk took | `emergency.no_route` | 34 |
+
+`prompts.Refusals` resolves them in the call's language, then its department's, then the server's,
+then English; without a sound pack the call ends at once, as before. A refusal plays at most 20
+seconds and closes the journal segment `refusal` with the prompt's key.
+
 At call time the engine tries the trunks in order (`engine.OutboundDial`):
 
 - A trunk at its call limit, or at its department's, is skipped. A trunk whose registration
