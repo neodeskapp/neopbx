@@ -399,9 +399,10 @@ func TestStallHangsAnOperationUntilItsContextEnds(t *testing.T) {
 	f, _ := newFake()
 	f.AddPhone("dev-b1", asterisk.Party{}, Behaviour{})
 	f.Stall("originate", 1)
+	// Taken before the context, whose deadline counts from its making
+	began := time.Now()
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
 	defer cancel()
-	began := time.Now()
 	_, err := f.Originate(ctx, asterisk.OriginateRequest{ID: "c1-1", Endpoint: "PJSIP/dev-b1"})
 	if !errors.Is(err, asterisk.ErrUnavailable) {
 		t.Fatalf("error %v, want unavailable", err)
