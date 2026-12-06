@@ -140,7 +140,7 @@ test('nobody to chat with: the visitor leaves a message, and the agent finds it 
 	await expectNoAxeViolations(page);
 });
 
-test('with a destination the visitor fills the form before the chat; without the chat the widget says it failed', async ({
+test('with a destination but without the chat the widget still offers only the offline form', async ({
 	browser
 }) => {
 	const queue = await owner.ctx.get('/api/queues?limit=10');
@@ -152,16 +152,10 @@ test('with a destination the visitor fills the form before the chat; without the
 	});
 	const visitor = await visitorPage(browser, site.origin);
 	await visitor.getByRole('button', { name: 'Chat with us' }).click();
-	await expect(visitor.getByText('Hello! How can we help you?')).toBeVisible();
-	await expect(visitor.getByLabel('Name')).toHaveAttribute('required', '');
-	await expect(visitor.getByLabel(/Mail \(optional\)/)).toBeVisible();
-	await visitor.getByLabel('Name').fill('Jonas Keller');
-	await visitor.getByLabel('Message', { exact: true }).fill('Hello');
-	await visitor.getByRole('button', { name: 'Start the chat' }).click();
 	// The test stack runs without the team chat, which carries the
 	// conversation (docs/live-chat.md, "Chats in the agents' chat").
-	await expect(visitor.getByRole('alert')).toHaveText('Something went wrong. Try again.', {
-		timeout: 30_000
-	});
+	await expect(visitor.getByText('We are not available right now.', { exact: false })).toBeVisible();
+	await expect(visitor.getByRole('button', { name: 'Send message' })).toBeVisible();
+	await expect(visitor.getByRole('button', { name: 'Start the chat' })).toHaveCount(0);
 	await visitor.context().close();
 });

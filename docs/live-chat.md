@@ -160,9 +160,10 @@ The first message of a session opens an external conversation in the widget's de
 waits for the widget's destination by the rules of [chat.md](chat.md): an extension's account gets
 it at once, the members of a ring group or the logged-in agents of a queue are offered it, and the
 first who answers takes it. `Service.Reply` carries an agent's answer back to the visitor, and
-`Service.AgentEnded` ends the visitor's side when the agent closes the conversation. A server
-without an inbox refuses new chats with `widget_chat_unavailable` and still takes offline messages
-and calls.
+`Service.AgentEnded` ends the visitor's side when the agent closes the conversation. On a server
+without an inbox the widget counts as offline: it shows its offline form, a new chat with a message
+is refused with `widget_offline` before a session is kept, and offline messages and calls still
+work.
 
 `GET /api/live-chat/conversations/{id}/visitor` gives the agent's chat what it shows next to a
 visitor's conversation: the name, mail address and phone the visitor gave, the page they are on

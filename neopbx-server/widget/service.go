@@ -155,11 +155,13 @@ func (s *Service) Public(ctx context.Context, key, origin string) (Widget, error
 	return w, nil
 }
 
-// Online reports whether a widget takes chats now: it has a destination
-// and its office hours are open. A schedule that cannot be read counts
-// as open, so a broken schedule never hides the company.
+// Online reports whether a widget takes chats now: the server has the
+// chat that carries them (Inbox), the widget has a destination and its
+// office hours are open. A schedule that cannot be read counts as open,
+// so a broken schedule never hides the company. Without the chat the
+// widget offers its offline form, which still reaches the company.
 func (s *Service) Online(ctx context.Context, w Widget) bool {
-	if w.Destination == nil {
+	if w.Destination == nil || s.o.Inbox == nil {
 		return false
 	}
 	return s.open(ctx, w)

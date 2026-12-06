@@ -460,6 +460,38 @@ func TestLiveChatOfflineFormAndHours(t *testing.T) {
 	})
 }
 
+// A server without the chat that carries visitors' conversations shows
+// the offline form, refuses a chat before it keeps a session, and still
+// takes the message of the form.
+func TestLiveChatWithoutTheChatOffersTheOfflineForm(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		lc := &liveChat{}
+		lc.server = newServerWith(t, db, nil, func(o *Options) {
+			lc.svc = widget.NewService(widget.Options{DB: db, Challenge: widget.NewProofOfWork(6), PollWait: 300 * time.Millisecond})
+			o.Widgets = lc.svc
+		})
+		lc.owner = lc.setup()
+		_, key := lc.widget(t, nil)
+		v := lc.visitor("198.51.100.75")
+		if cfg := v.do("GET", "/widget/v1/w/"+key+"/config", nil).want(t, 200, "config").data(); cfg["online"] != false {
+			t.Errorf("a server without the chat offers a chat: %v", cfg)
+		}
+		ch := v.plain("POST", "/widget/v1/w/"+key+"/challenge", map[string]any{}).data()
+		ans := widget.SolveProofOfWork(ch["token"].(string), int(ch["bits"].(float64)))
+		if a := v.plain("POST", "/widget/v1/w/"+key+"/sessions", map[string]any{"challenge": ch["token"], "answer": ans, "text": "Hi"}); a.code() != "widget_offline" {
+			t.Errorf("a chat without the chat: %d %s", a.status, a.raw)
+		}
+		var n int
+		if err := db.QueryRow(context.Background(), `SELECT COUNT(*) FROM chat_widget_sessions`).Scan(&n); err != nil || n != 0 {
+			t.Errorf("a refused chat left %d sessions (%v)", n, err)
+		}
+		ch = v.plain("POST", "/widget/v1/w/"+key+"/challenge", map[string]any{}).data()
+		ans = widget.SolveProofOfWork(ch["token"].(string), int(ch["bits"].(float64)))
+		v.plain("POST", "/widget/v1/w/"+key+"/offline", map[string]any{"challenge": ch["token"], "answer": ans, "name": "Pia Krause",
+			"email": "pia@fernhill.example", "text": "Please call me back."}).want(t, 201, "offline")
+	})
+}
+
 func TestLiveChatBlocksAVisitorThroughTheAddressList(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		lc := newLiveChat(t, db)
