@@ -53,6 +53,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [ivr-menus](ivr-menus.md) | Digital receptionists: IVR menus with greetings, keys and office hours. | 8 |
 | [phonebook](phonebook.md) | The personal and the company phonebooks: people and companies outside the phone system. | 8 |
 | [webcaller](webcaller.md) | The web caller: what it offers you, the browsers that get your calls by push, and the push settings. | 7 |
+| [chat](chat.md) | Team chat, conversations with people outside the company, SMS numbers, quick replies and the chat settings. | 40 |
 
 ## Commands of the command line itself
 

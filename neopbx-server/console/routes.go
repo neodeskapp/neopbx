@@ -10,6 +10,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/backups"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/certificates"
+	chatroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/chat"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/departments"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/identity"
@@ -43,13 +44,13 @@ import (
 // registerRoutes switches the route groups on. A new group is one line
 // here; its routes go into openapi/openapi.json in the same change. The
 // account groups need the sign-in service, which exists when the server
-// has a store.
-func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service, push *webpush.Service) {
+// has a store. It answers the chat, which learns later who is online.
+func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service, push *webpush.Service) *chatroutes.Chat {
 	system.Register(d)
 	languages.Register(d)
 	pbx.Register(d, a)
 	if a == nil {
-		return
+		return nil
 	}
 	brand := newBranding(d)
 	signin.Register(d, a)
@@ -76,6 +77,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	backups.Register(d, a)
 	prompts.Register(d, d.Media)
 	provroutes.Register(d, a, phones)
+	return chatroutes.Register(d, a, push)
 }
 
 // newBranding is the console's appearance over the store, with the

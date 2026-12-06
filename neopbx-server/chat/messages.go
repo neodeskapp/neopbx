@@ -715,3 +715,61 @@ func (s *Service) Search(ctx context.Context, v Viewer, q string, limit, offset 
 	}
 	return out, total, nil
 }
+
+// Page is a page of a conversation's messages, oldest first. Offset
+// counts back from the newest message, so offset 0 is the newest page.
+type Page struct {
+	Items   []Message
+	Total   int
+	HasMore bool
+}
+
+// MessagesPage reads a page of a conversation: limit messages, offset
+// back from the newest, oldest first; with afterID, the messages after it
+// (offset is ignored), for a page catching up after a lost socket.
+func (s *Service) MessagesPage(ctx context.Context, v Viewer, id, afterID int64, limit, offset int) (Page, error) {
+	c, _, err := readable(ctx, s.o.DB, v, id)
+	if err != nil {
+		return Page{}, err
+	}
+	var total int
+	if err := s.o.DB.QueryRow(ctx, `SELECT COUNT(*) FROM chat_messages WHERE conversation_id = ?`, c.ID).Scan(&total); err != nil {
+		return Page{}, err
+	}
+	if afterID > 0 {
+		p, err := s.Messages(ctx, v, id, 0, afterID, limit)
+		return Page{Items: p.Items, Total: total, HasMore: false}, err
+	}
+	st, err := ReadSettings(ctx, s.o.DB)
+	if err != nil {
+		return Page{}, err
+	}
+	rows, err := s.o.DB.Query(ctx, `SELECT `+messageColumns+` FROM chat_messages m WHERE m.conversation_id = ? ORDER BY m.id DESC LIMIT ? OFFSET ?`,
+		c.ID, limit, offset)
+	if err != nil {
+		return Page{}, err
+	}
+	var list []messageRow
+	for rows.Next() {
+		r, err := scanMessage(rows)
+		if err != nil {
+			rows.Close()
+			return Page{}, err
+		}
+		list = append(list, r)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return Page{}, err
+	}
+	slices.Reverse(list)
+	p := Page{Items: []Message{}, Total: total, HasMore: offset+len(list) < total}
+	for _, r := range list {
+		m, err := s.fill(ctx, s.o.DB, r, st.EditMinutes)
+		if err != nil {
+			return Page{}, err
+		}
+		p.Items = append(p.Items, m)
+	}
+	return p, nil
+}

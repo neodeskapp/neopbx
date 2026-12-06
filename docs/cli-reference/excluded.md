@@ -71,6 +71,14 @@ Takes a backup file as the raw body. On the server, neopbx-server restore FILE t
 
 - `POST /api/backups/upload`
 
+Tells the other readers that someone types right now; only the chat apps show it.
+
+- `POST /api/chat/conversations/{id}/typing`
+
+The SMS provider calls it with incoming messages and delivery reports; nobody calls it by hand.
+
+- `POST /api/chat/sms/webhook/{token}`
+
 The console's colours and icon, which every page of the web console loads in the browser.
 
 - `GET /branding/favicon.svg`

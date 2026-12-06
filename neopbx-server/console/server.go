@@ -301,9 +301,11 @@ func New(o Options) (*Server, error) {
 			return nil, err
 		}
 	}
-	registerRoutes(d, auth, phones, o.Push)
+	chat := registerRoutes(d, auth, phones, o.Push)
 	if auth != nil {
-		startLivePush(d, auth)
+		if lp := startLivePush(d, auth); lp != nil {
+			chat.SetOnline(lp.Connected)
+		}
 	}
 	s := &Server{deps: d, auth: auth, sockets: sockets}
 	if o.WebCaller.Devices == nil && o.Calling != nil {
