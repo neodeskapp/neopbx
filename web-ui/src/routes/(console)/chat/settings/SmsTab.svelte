@@ -291,11 +291,11 @@
 						{#if !sms.signing_key_set}<Notice tone="warning" message={t('chat.sms.unsigned_warning')} />{/if}
 					{/if}
 				</fieldset>
-				<div class="webhook">
-					<ValueCopy value={webhookUrl} copy mono label={t('chat.sms.webhook')} />
-					<p class="webhook-hint">{t('chat.sms.webhook_hint')}</p>
-				</div>
 				{#if sms.can_edit}
+					<div class="webhook">
+						<ValueCopy value={webhookUrl} copy mono label={t('chat.sms.webhook')} />
+						<p class="webhook-hint">{t('chat.sms.webhook_hint')}</p>
+					</div>
 					<div class="form-actions">
 						<Button type="submit" variant="primary" {busy}>{t('chat.sms.save')}</Button>
 						<Button variant="danger-quiet" onclick={() => void newAddress()}

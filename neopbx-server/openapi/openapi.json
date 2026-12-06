@@ -45612,7 +45612,8 @@
             "type": "boolean"
           },
           "webhook_path": {
-            "type": "string"
+            "type": "string",
+            "description": "The webhook's path with its token; empty unless can_edit."
           },
           "providers": {
             "type": "array",
@@ -45623,7 +45624,7 @@
           },
           "webhook_url": {
             "type": "string",
-            "description": "The address to give the provider for incoming messages and delivery reports."
+            "description": "The address to give the provider for incoming messages and delivery reports; empty unless can_edit."
           },
           "can_edit": {
             "type": "boolean"

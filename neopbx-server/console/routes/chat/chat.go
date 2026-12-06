@@ -1090,12 +1090,19 @@ func (h *handlers) smsOf(r *http.Request) (smsAnswer, error) {
 	if err != nil {
 		return smsAnswer{}, err
 	}
+	ans := smsAnswer{Settings: st, CanEdit: authn.Grants(r).HasSystem(chat.PermSupervisor)}
+	if !ans.CanEdit {
+		// The token in the address lets anyone hand the server SMS for
+		// every department, so only those who set the provider up see it.
+		ans.WebhookPath = ""
+		return ans, nil
+	}
 	public := ""
 	if h.d.Config != nil {
 		public = h.d.Config.PublicURL
 	}
-	return smsAnswer{Settings: st, WebhookURL: routeutil.BaseURL(r, public) + st.WebhookPath,
-		CanEdit: authn.Grants(r).HasSystem(chat.PermSupervisor)}, nil
+	ans.WebhookURL = routeutil.BaseURL(r, public) + st.WebhookPath
+	return ans, nil
 }
 
 func (h *handlers) smsSettings(w http.ResponseWriter, r *http.Request) {

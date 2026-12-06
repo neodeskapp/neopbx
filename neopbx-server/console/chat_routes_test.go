@@ -167,6 +167,15 @@ func chatSettingsAreTheServersAndNeedASystemRoleAndAStepUp(t *testing.T, s *live
 	if err := db.QueryRow(t.Context(), `SELECT details FROM audit_log WHERE action = 'chat.sms_settings_changed'`).Scan(&details); err != nil || strings.Contains(details, "a-seven-key") {
 		t.Errorf("the audit entry %q %v", details, err)
 	}
+	// The webhook's token is the server's: a department's manager does not
+	// learn it.
+	token := strings.TrimPrefix(st["webhook_path"].(string), "/api/chat/sms/webhook/")
+	if len(token) < 32 {
+		t.Fatalf("the owner's webhook path %v", st["webhook_path"])
+	}
+	if a := mia.do("GET", "/api/chat/sms", nil).want(t, 200, "mia reads sms"); strings.Contains(string(a.raw), token) {
+		t.Errorf("a manager reads the webhook's token: %s", a.raw)
+	}
 }
 
 // anSMSComesInThroughTheWebhookAndTheAnswerGoesOut: the webhook, the outbox, STOP.

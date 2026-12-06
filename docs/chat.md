@@ -149,7 +149,7 @@ owner tests it with an account later.
 Setting it up: an admin chooses seven under Chat settings, SMS, enters the API key and the signing
 key from seven's developer settings, and gives seven the webhook address the page shows, for the
 events `sms_mo` and `dlr`. The address holds a random token; Make a new webhook address replaces
-it. It works only when the console's address is reachable from the internet
+it. Only those who may change the provider see the address. It works only when the console's address is reachable from the internet
 (`server.public_url`); the signature covers that address.
 
 The keys are sealed in `server_config` (`sms.seven.api_key`, `sms.seven.signing_key`) and never
