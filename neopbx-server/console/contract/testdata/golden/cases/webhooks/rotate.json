@@ -1,0 +1,65 @@
+{
+ "id": "webhooks/rotate",
+ "request": {
+  "method": "POST",
+  "path": "/api/webhooks/{hook}/secret",
+  "notes": [
+   "header Authorization: Bearer {secret:token}",
+   "no cookies"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "secret": "{secret:hook_secret2}",
+      "webhook": {
+       "allowed_networks": [
+        "10.20.0.0/16"
+       ],
+       "created_at": "<time>",
+       "department_id": "",
+       "enabled": true,
+       "events": [
+        "call.ended",
+        "call.record"
+       ],
+       "failing_since": null,
+       "failures": 0,
+       "id": "{hook}",
+       "last_failure_at": null,
+       "last_success_at": null,
+       "name": "Contract hook 2",
+       "paused_reason": "",
+       "updated_at": "<time>",
+       "url": "http://<client-ip>:9/hook"
+      }
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

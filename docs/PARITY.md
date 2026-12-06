@@ -468,7 +468,7 @@ it names exist and pass.
 | INT-21 | Hotel module | deferred by owner | none |  | The hotel and PMS module is left out for now. |
 | INT-22 | PMS protocols | deferred by owner | none |  | The hotel and PMS module is left out for now. |
 | INT-23 | Amazon S3 storage | planned | 7 |  |  |
-| INT-24 | Outgoing webhooks | planned | 9 |  |  |
+| INT-24 | Outgoing webhooks | planned | 9 | `go:TestADeliveryIsSignedAndLogged`<br>`go:TestFailedDeliveriesAreRetriedWithBackoff`<br>`go:TestAWebhookIsPausedAfterRepeatedFailures`<br>`go:TestWebhookRoutes`<br>`web:a webhook says whether it runs, why the server paused it, or that it is off` | Webhooks with department scope, signed deliveries, retries, a delivery log and pausing (docs/webhooks.md); voicemail, fax and recording events come with their parts. |
 
 ## Reporting and logs (REP)
 
@@ -530,7 +530,7 @@ it names exist and pass.
 | AI-18 | Sentiment | planned | 10 |  |  |
 | AI-19 | Diarization | planned | 10 |  |  |
 | AI-20 | Separate AI server | planned | 10 |  | Local speech engines as an optional download. |
-| AI-21 | MCP server | planned | 9 |  |  |
+| AI-21 | MCP server | planned | 9 | `go:TestMCPOverHTTP` | The MCP server runs on stdio (neopbx mcp) and over HTTP (POST /api/mcp). |
 | AI-22 | AI call scripts | planned | 10 |  |  |
 | AI-23 | Programmable extensions | planned | 10 |  |  |
 | AI-24 | Voicemail transcription in every installation | planned | 10 |  | No edition gates. |
@@ -605,19 +605,19 @@ it names exist and pass.
 |---|---|---|---|---|---|
 | API-01 | Configuration API | planned | 9 |  |  |
 | API-02 | Configuration API sign-in | planned | 9 |  |  |
-| API-03 | Configuration API coverage | planned | 9 |  |  |
+| API-03 | Configuration API coverage | planned | 9 | `go:TestEveryConsoleActionHasARouteAndACommand` | TestEveryConsoleActionHasARouteAndACommand checks that every console action has a route in openapi.json and a command or a reason. |
 | API-04 | Configuration API bulk operations | planned | 9 |  |  |
 | API-05 | Configuration API report functions | planned | 9 |  |  |
 | API-06 | Multi-company provisioning by API | planned | 9 |  |  |
-| API-07 | Call Control API | planned | 9 | `go:TestConsoleEventsSocketFollowsThePermissions`<br>`go:TestTwoHundredCallsMakeABoundedStream` | The live state of calls, registrations, trunks and presence is pushed over the console's events socket (live-events.md); the call control API is phase 9. |
-| API-08 | Call state reads | planned | 9 |  |  |
+| API-07 | Call Control API | planned | 9 | `go:TestConsoleEventsSocketFollowsThePermissions`<br>`go:TestTwoHundredCallsMakeABoundedStream`<br>`go:TestAPIEventsSocketFollowsTheToken`<br>`go:TestAnApplicationRoutesAWaitingCall` | Call control API with route points, DTMF, the live state and the token events socket /ws/api-events (docs/call-control.md); park, record, pickup and listen through the API are open. |
+| API-08 | Call state reads | planned | 9 | `go:TestRoutePointRoutes` | GET /api/call-control/state and GET /api/calls/live answer calls, devices and extensions as the token may see them. |
 | API-09 | Make call | planned | 9 |  |  |
-| API-10 | Participant actions | planned | 9 |  |  |
+| API-10 | Participant actions | planned | 9 | `go:TestAnApplicationRoutesAWaitingCall`<br>`go:TestACallNobodyRoutesGoesToTheFallback`<br>`go:TestAnApplicationRejectsAWaitingCall`<br>`go:TestDTMFThroughTheAPIReachesTheOtherParty` | Route points route and reject waiting calls with a fallback after a timeout; hold, transfer, merge, DTMF and hangup act on calls; answer and divert of a ringing call are open. |
 | API-11 | Audio streaming | planned | 9 |  |  |
-| API-12 | WebSocket events | planned | 9 |  |  |
+| API-12 | WebSocket events | planned | 9 | `go:TestAPIEventsSocketFollowsTheToken`<br>`go:TestFramesAreEventsWithTheirAudience` | /ws/api-events sends the live events and route point offers to API tokens, scoped like the token; requests over the socket are open. |
 | API-13 | Click-to-call API | planned | 9 |  |  |
 | API-14 | DN properties | planned | 9 |  |  |
-| API-15 | MCP server in the API | planned | 9 | `go:TestMCPModernRequestsWithoutAHandshake`<br>`go:TestMCPLegacyHandshake`<br>`go:TestMCPModernClientsAskThePerson` | neopbx mcp serves the command table over stdio; an MCP endpoint over HTTP in the server is still open. |
+| API-15 | MCP server in the API | planned | 9 | `go:TestMCPModernRequestsWithoutAHandshake`<br>`go:TestMCPLegacyHandshake`<br>`go:TestMCPModernClientsAskThePerson`<br>`go:TestMCPOverHTTP` | neopbx mcp on stdio and POST /api/mcp over HTTP serve the same tools (docs/cli.md). |
 | API-16 | APIs in every installation | planned | 9 |  | No edition gates. |
 
 ## Hosting and operations (HOST)

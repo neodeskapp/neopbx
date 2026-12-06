@@ -41,12 +41,14 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 	"github.com/neodeskapp/neopbx/neopbx-server/provisioning"
 	"github.com/neodeskapp/neopbx/neopbx-server/provisioning/dbstore"
+	"github.com/neodeskapp/neopbx/neopbx-server/routepoints"
 	"github.com/neodeskapp/neopbx/neopbx-server/security"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	secroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/security"
 	"github.com/neodeskapp/neopbx/neopbx-server/recording"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
+	"github.com/neodeskapp/neopbx/neopbx-server/webhooks"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 )
 
@@ -129,6 +131,13 @@ type Options struct {
 	// Push sends the web caller's Web Push messages; nil makes one on
 	// Store (webpush).
 	Push *webpush.Service
+
+	// Webhooks sends events to other systems; nil makes one on Store
+	// (NewWebhooks). The console runs its jobs either way.
+	Webhooks *webhooks.Service
+	// RoutePoints runs the route points in the call engine; nil makes one
+	// without an engine, which keeps them in the store only.
+	RoutePoints *routepoints.Runtime
 
 	// The seams where the sign-in part plugs in. When all are nil and the
 	// server has a store, console/authn fills them; a test may set its own.
@@ -402,6 +411,10 @@ func New(o Options) (*Server, error) {
 		}
 	}
 	registerRoutes(d, auth, phones, o.Push)
+	bindMCP, err := startWebhooks(d, auth, &o)
+	if err != nil {
+		return nil, err
+	}
 	if auth != nil {
 		startLivePush(d, auth)
 	}
@@ -417,6 +430,7 @@ func New(o Options) (*Server, error) {
 		s.webCaller = sipws.Register(d, auth, o.WebCaller)
 	}
 	s.pipeline = s.buildPipeline(o, protector)
+	bindMCP(s)
 	s.handler = s.measured(o.Metrics)
 	return s, nil
 }
