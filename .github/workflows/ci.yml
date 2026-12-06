@@ -67,7 +67,7 @@ jobs:
   go:
     name: go vet and test
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -94,7 +94,9 @@ jobs:
 
       - name: go test
         working-directory: neopbx-server
-        run: go test -race -count=1 ./...
+        # The console package runs past Go's default of 10 minutes with the
+        # race detector (#480)
+        run: go test -race -count=1 -timeout 25m ./...
 
   phonefarm:
     name: phone farm
@@ -125,7 +127,7 @@ jobs:
   go-foundation:
     name: go store on PostgreSQL and checks
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     services:
       postgres:
         image: postgres:17-alpine
@@ -180,7 +182,7 @@ jobs:
           NEOPBX_TEST_POSTGRES_DSN: postgres://neopbx:neopbx@127.0.0.1:5432/neopbx_test?sslmode=disable
         run: |
           set -o pipefail
-          go test -race -count=1 -timeout 15m -v -run . ./console/store/... ./console/housekeeping/... ./backup/... ./console/ . 2>&1 | tee "$RUNNER_TEMP/store.log"
+          go test -race -count=1 -timeout 25m -v -run . ./console/store/... ./console/housekeeping/... ./backup/... ./console/ . 2>&1 | tee "$RUNNER_TEMP/store.log"
           if grep -q -- "--- SKIP" "$RUNNER_TEMP/store.log"; then
             echo "A PostgreSQL test was skipped although the server runs"
             exit 1
