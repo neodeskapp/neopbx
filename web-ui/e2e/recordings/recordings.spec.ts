@@ -192,7 +192,7 @@ test.describe('Settings › Recordings', () => {
 		expect(bodyOf(await sent)).toEqual({ retention_days: 30 });
 		// A browser session proves the password before a settings change,
 		// unless a step-up of an earlier test still counts
-		const saved = page.locator('.toast-message', { hasText: /^Saved/ });
+		const saved = page.locator('.toast-message', { hasText: /Saved: Keep recordings for \(days\) 30/ });
 		const asked = dialog(page, 'Confirm it is you');
 		await expect(asked.or(saved).first()).toBeVisible();
 		if (await asked.isVisible()) await stepUp(page, e2ePassword());
