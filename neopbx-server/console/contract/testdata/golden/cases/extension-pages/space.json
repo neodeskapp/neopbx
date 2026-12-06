@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/ivr-menus",
+ "id": "extension-pages/space",
  "request": {
-  "method": "HEAD",
-  "path": "/api/ivr-menus"
+  "method": "GET",
+  "path": "/api/numbers/space"
  },
  "answers": [
   {
@@ -27,7 +27,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -53,7 +58,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission extension.view.",
+     "success": false
+    }
    }
   },
   {
@@ -61,7 +71,7 @@
     "group_admin",
     "manager"
    ],
-   "status": 200,
+   "status": 400,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -79,7 +89,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "department_invalid",
+     "error": "This department does not exist.",
+     "success": false
+    }
    }
   },
   {
@@ -90,7 +105,6 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
-    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -102,12 +116,105 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "department_id": "{account200}",
+      "end": "999",
+      "free": 874,
+      "own_range": false,
+      "ranges": [
+       {
+        "count": 10,
+        "end": "109",
+        "start": "100"
+       },
+       {
+        "count": 1,
+        "end": "111",
+        "start": "111"
+       },
+       {
+        "count": 87,
+        "end": "199",
+        "start": "113"
+       },
+       {
+        "count": 6,
+        "end": "209",
+        "start": "204"
+       },
+       {
+        "count": 87,
+        "end": "299",
+        "start": "213"
+       },
+       {
+        "count": 7,
+        "end": "309",
+        "start": "303"
+       },
+       {
+        "count": 89,
+        "end": "399",
+        "start": "311"
+       },
+       {
+        "count": 99,
+        "end": "499",
+        "start": "401"
+       },
+       {
+        "count": 99,
+        "end": "599",
+        "start": "501"
+       },
+       {
+        "count": 48,
+        "end": "649",
+        "start": "602"
+       },
+       {
+        "count": 49,
+        "end": "699",
+        "start": "651"
+       },
+       {
+        "count": 9,
+        "end": "709",
+        "start": "701"
+       },
+       {
+        "count": 9,
+        "end": "719",
+        "start": "711"
+       },
+       {
+        "count": 79,
+        "end": "799",
+        "start": "721"
+       },
+       {
+        "count": 84,
+        "end": "886",
+        "start": "803"
+       },
+       {
+        "count": 111,
+        "end": "999",
+        "start": "889"
+       }
+      ],
+      "reserved": 2,
+      "start": "100",
+      "taken": 24
+     },
+     "success": true
+    }
    }
   }
  ]

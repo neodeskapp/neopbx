@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/faxes",
+ "id": "extension-pages/numbers-search",
  "request": {
-  "method": "HEAD",
-  "path": "/api/faxes"
+  "method": "GET",
+  "path": "/api/numbers?kind=extension&q=20"
  },
  "answers": [
   {
@@ -27,47 +27,88 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
     "user",
-    "receptionist",
-    "manager",
+    "receptionist"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission extension.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin",
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [],
+      "limit": 100,
+      "offset": 0,
+      "total": 0
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
     "system_admin",
     "owner"
    ],
    "status": 200,
    "headers": {
     "cache-control": "no-store",
-    "content-encoding": "gzip",
-    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-    "content-type": "application/json; charset=utf-8",
-    "cross-origin-opener-policy": "same-origin",
-    "cross-origin-resource-policy": "same-origin",
-    "etag": "<present>",
-    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
-    "ratelimit-limit": "1000000",
-    "ratelimit-policy": "1000000;w=60",
-    "ratelimit-remaining": "<n>",
-    "ratelimit-reset": "<n>",
-    "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
-    "x-content-type-options": "nosniff",
-    "x-frame-options": "DENY"
-   },
-   "body": {
-    "kind": "empty"
-   }
-  },
-  {
-   "roles": [
-    "group_admin"
-   ],
-   "status": 200,
-   "headers": {
-    "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -83,7 +124,49 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "created_at": "<time>",
+        "department_id": "{account200}",
+        "kind": "extension",
+        "name": "Clara Fernhill",
+        "number": "200",
+        "owner_id": "{account200}"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "{account200}",
+        "kind": "extension",
+        "name": "Jonas Weber",
+        "number": "201",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "{account200}",
+        "kind": "extension",
+        "name": "Lea Brandt",
+        "number": "202",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "{account200}",
+        "kind": "extension",
+        "name": "Lukas Meyer",
+        "number": "203",
+        "owner_id": "<id>"
+       }
+      ],
+      "limit": 100,
+      "offset": 0,
+      "total": 4
+     },
+     "success": true
+    }
    }
   }
  ]

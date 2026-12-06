@@ -24,6 +24,20 @@ import {
 import { Bootstrap, NavPage, NavSection, PanelAccess } from '../../src/lib/api/console.ts';
 import { Department, DepartmentPage, Member, MemberPage, MemberSet } from '../../src/lib/api/departments.ts';
 import {
+	Device,
+	DevicePage,
+	DeviceRegistrations,
+	DeviceSecret,
+	Extension,
+	ExtensionBulkCheck,
+	ExtensionList,
+	ExtensionPage,
+	FreeNumbers,
+	NumberEntry,
+	NumberPage,
+	NumberSpace
+} from '../../src/lib/api/extensions.ts';
+import {
 	Fax,
 	FaxBox,
 	FaxBoxPage,
@@ -52,16 +66,7 @@ import {
 	LoginResult,
 	TotpStart as SignInTotpStart
 } from '../../src/lib/api/signin.ts';
-import {
-	Extension,
-	ExtensionPage,
-	FreeNumbers,
-	IVRGreeting,
-	IVRLanguageRule,
-	IVRMenu,
-	IVRMenuPage,
-	IVROption
-} from '../../src/lib/api/ivr.ts';
+import { IVRGreeting, IVRLanguageRule, IVRMenu, IVRMenuPage, IVROption } from '../../src/lib/api/ivr.ts';
 import {
 	DID,
 	DIDPage,
@@ -218,9 +223,6 @@ const PAIRS: [string, unknown, string][] = [
 	['IVROption', IVROption, 'IVROption'],
 	['IVRGreeting', IVRGreeting, 'IVRGreeting'],
 	['IVRLanguageRule', IVRLanguageRule, 'IVRLanguageRule'],
-	['Extension', Extension, 'Extension'],
-	['ExtensionPage', ExtensionPage, 'ExtensionPage'],
-	['FreeNumbers', FreeNumbers, 'FreeNumbers'],
 	['AccountSettings', AccountSettings, 'AccountSettings'],
 	['AuditEntry', AuditEntry, 'AuditEntry'],
 	['AuditPage', AuditPage, 'AuditPage'],
@@ -288,6 +290,18 @@ const PAIRS: [string, unknown, string][] = [
 	['LiveCall', LiveCall, 'LiveCall'],
 	['LiveCallPage', LiveCallPage, 'LiveCallPage'],
 	['Overview', Overview, 'Overview'],
+	['Extension', Extension, 'Extension'],
+	['ExtensionPage', ExtensionPage, 'ExtensionPage'],
+	['ExtensionList', ExtensionList, 'ExtensionList'],
+	['ExtensionBulkCheck', ExtensionBulkCheck, 'ExtensionBulkCheck'],
+	['Device', Device, 'Device'],
+	['DevicePage', DevicePage, 'DevicePage'],
+	['DeviceSecret', DeviceSecret, 'DeviceSecret'],
+	['DeviceRegistrations', DeviceRegistrations, 'DeviceRegistrations'],
+	['NumberEntry', NumberEntry, 'NumberEntry'],
+	['NumberPage', NumberPage, 'NumberPage'],
+	['FreeNumbers', FreeNumbers, 'FreeNumbers'],
+	['NumberSpace', NumberSpace, 'NumberSpace'],
 	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials'],
 	['FaxBox', FaxBox, 'FaxBox'],
 	['FaxBoxPage', FaxBoxPage, 'FaxBoxPage'],

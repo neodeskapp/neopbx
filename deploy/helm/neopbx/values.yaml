@@ -1,0 +1,133 @@
+# The kubernetes.io/hostname label of the one Linux node reserved for NeoPBX.
+nodeHostname: pbx-node
+
+# Registry credentials for either image, as a list of existing Secret names.
+imagePullSecrets: []
+
+# The NeoPBX server image and pull policy.
+serverImage:
+  # Repository holding the server image.
+  repository: ghcr.io/neodeskapp/neopbx
+  # Empty uses the product version in Chart.yaml.
+  tag: ""
+  # Use Never when you have loaded the image on the node yourself.
+  pullPolicy: IfNotPresent
+
+# The separate Asterisk image and pull policy.
+asteriskImage:
+  # Repository holding NeoPBX's Asterisk build.
+  repository: ghcr.io/neodeskapp/neopbx-asterisk
+  # The recipe tag from docker/asterisk/ref.sh.
+  tag: "24.0.0-c934711dd5b0"
+  # Use Never when you have loaded the image on the node yourself.
+  pullPolicy: IfNotPresent
+
+# One filesystem volume for the server and Asterisk data.
+persistence:
+  # An existing claim with ReadWriteOnce or ReadWriteOncePod access, in this namespace.
+  existingClaim: ""
+  # Empty uses the cluster's default StorageClass when creating a claim.
+  storageClassName: ""
+  # Initial requested capacity. Size for your recordings, faxes and backups too.
+  size: 10Gi
+
+# First-run account. The server reads this Secret only while setup is needed.
+owner:
+  # The owner's login name.
+  username: owner
+  # Existing Secret with a random password of at least 24 hex characters.
+  secretName: neopbx-owner
+  # Key in the Secret that holds the password.
+  secretKey: password
+
+# SQLite uses the persistent volume by default.
+database:
+  # Existing Secret with a PostgreSQL connection URL. Empty keeps SQLite.
+  secretName: ""
+  # Key in that Secret. Maps to NEOPBX_DATABASE_URL.
+  secretKey: url
+
+# SIP and media use the node's network directly.
+sip:
+  # DNS name or IPv4 address advertised outside local networks. Empty uses the node IP.
+  externalAddress: ""
+  # Local IPv4 CIDRs that reach the node without NAT. Maps to NEOPBX_LOCAL_NETWORKS.
+  localNetworks: []
+  # SIP over both TCP and UDP. Maps to NEOPBX_SIP_PORT.
+  port: 5060
+  # Enable SIP over TLS. Maps to NEOPBX_SIP_TLS.
+  tls: true
+  # TCP port for SIP over TLS. Maps to NEOPBX_SIP_TLS_PORT.
+  tlsPort: 5061
+  # First UDP port for RTP, inclusive. Maps to NEOPBX_RTP_PORT_START.
+  rtpStart: 10000
+  # Last UDP port for RTP, inclusive. Maps to NEOPBX_RTP_PORT_END.
+  rtpEnd: 10999
+
+# Console and API, including optional HTTPS on the node itself.
+console:
+  # Plain HTTP behind an Ingress or other reverse proxy. Maps to NEOPBX_PORT.
+  port: 3376
+  # Trusted source IPs/CIDRs of the reverse proxy. Maps to NEOPBX_TRUST_PROXY.
+  trustProxy: "off"
+  # Public console URL. Empty lets the server derive it when possible.
+  publicURL: ""
+  # The name on the server certificate. Required for ACME if publicURL has no host.
+  publicHost: ""
+  # Serve HTTPS on the node. Maps to NEOPBX_HTTPS.
+  https: false
+  # TCP port for the server's own HTTPS.
+  httpsPort: 443
+  # TCP port for HTTP redirects and ACME HTTP-01. Zero disables it.
+  httpPort: 80
+  # Send Strict-Transport-Security on HTTPS responses.
+  hsts: false
+
+# The server certificate is also used for SIP over TLS.
+certificate:
+  # Choose self_signed, acme, files or uploaded. See docs/certificates.md.
+  source: self_signed
+  # ACME directory name or URL. Use letsencrypt-staging when testing.
+  acmeDirectory: letsencrypt
+  # Optional ACME account email address.
+  acmeEmail: ""
+  # Existing TLS Secret (tls.crt, tls.key) when source is files.
+  secretName: ""
+
+# Optional HTTPS Ingress for the console Service. The controller must pass WebSockets.
+ingress:
+  # Create an Ingress. Configure console.trustProxy when enabling this.
+  enabled: false
+  # IngressClass of the controller.
+  className: ""
+  # Host name routed to the console.
+  host: pbx.example.com
+  # Existing TLS Secret for the Ingress controller.
+  tlsSecretName: ""
+  # Controller-specific annotations, such as a proxy timeout.
+  annotations: {}
+
+# Optional ingress allowlist. It requires a CNI that enforces policies on hostNetwork
+# Pods and supports endPort. The node firewall is still required.
+networkPolicy:
+  # Apply the ingress allowlist, which omits ARI on TCP 8088.
+  enabled: false
+
+# Container requests and optional limits. Tune Asterisk for call and transcoding load.
+resources:
+  # Resources for the NeoPBX server.
+  server:
+    # Capacity reserved for the server.
+    requests:
+      cpu: 100m # CPU reserved during normal console and call-engine work.
+      memory: 256Mi # Memory reserved for the server.
+    # Optional CPU and memory ceilings.
+    limits: {}
+  # Resources for Asterisk.
+  asterisk:
+    # Capacity reserved for Asterisk.
+    requests:
+      cpu: 250m # CPU reserved for signaling and audio.
+      memory: 256Mi # Memory reserved for Asterisk.
+    # Optional CPU and memory ceilings.
+    limits: {}
