@@ -805,12 +805,15 @@ func (h *handlers) discovered(w http.ResponseWriter, r *http.Request) {
 // newDeviceExtension reads the extension a new device is made on: it
 // must exist and device.edit must reach its department.
 func (h *handlers) newDeviceExtension(w http.ResponseWriter, r *http.Request, in newDeviceInput) (calling.Extension, bool) {
-	id, err := strconv.ParseInt(in.ExtensionID, 10, 64)
 	var x calling.Extension
-	if err == nil && h.d.Store != nil {
+	id, err := strconv.ParseInt(in.ExtensionID, 10, 64)
+	if err != nil {
+		// No id of an extension: the same answer as an unknown one.
+		err = calling.ErrExtensionNotFound
+	} else if h.d.Store != nil {
 		x, err = calling.GetExtension(r.Context(), h.d.Store, id)
 	}
-	if err != nil && !errors.Is(err, calling.ErrExtensionNotFound) && !errors.Is(err, strconv.ErrSyntax) {
+	if err != nil && !errors.Is(err, calling.ErrExtensionNotFound) {
 		routeutil.Internal(w, r, "extension", err)
 		return x, false
 	}

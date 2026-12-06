@@ -73,6 +73,12 @@ func TestANewPhoneMakesItsDeviceAndLeavesNoneWhenRefused(t *testing.T) {
 			"new_device": map[string]any{"extension_id": own}}); a.status != 400 || a.code() != "device_choice" {
 			t.Errorf("a device and a new device: %d %s", a.status, a.raw)
 		}
+		for _, bad := range []string{"", "x", "99999999999999999999"} {
+			if a := mia.do("POST", "/api/phones", map[string]any{"mac": "001565aabb21", "model": "yealink-t54w",
+				"new_device": map[string]any{"extension_id": bad}}); a.status != 400 || a.code() != "device_not_found" {
+				t.Errorf("the extension id %q: %d %s", bad, a.status, a.raw)
+			}
+		}
 		if devices(other) != 0 || devices(own) != 1 {
 			t.Error("a refused phone made a device")
 		}
