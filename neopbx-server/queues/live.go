@@ -2,6 +2,7 @@ package queues
 
 import (
 	"context"
+	"maps"
 	"sort"
 	"time"
 )
@@ -66,6 +67,11 @@ type LiveSummary struct {
 	// Agents counts the agents by state.
 	Agents   map[AgentState]int
 	Counters Counters
+	// Members is the state of each agent of the queue by extension id, and
+	// At the engine's time of the summary; the reports keep how long agents
+	// spend in each state from them.
+	Members map[string]AgentState
+	At      time.Time
 }
 
 // LiveCaller is one caller waiting.
@@ -126,7 +132,7 @@ func (m *Manager) agentState(q *queueState, mb *member, busy map[string]bool, no
 }
 
 func (m *Manager) summary(q *queueState, busy map[string]bool, now time.Time) LiveSummary {
-	s := LiveSummary{QueueID: q.cfg.ID, Agents: map[AgentState]int{}, Counters: q.stats}
+	s := LiveSummary{QueueID: q.cfg.ID, Agents: map[AgentState]int{}, Counters: q.stats, Members: map[string]AgentState{}, At: now}
 	for _, st := range AgentStates {
 		s.Agents[st] = 0
 	}
@@ -140,7 +146,9 @@ func (m *Manager) summary(q *queueState, busy map[string]bool, now time.Time) Li
 		}
 	}
 	for _, mb := range q.members {
-		s.Agents[m.agentState(q, mb, busy, now)]++
+		st := m.agentState(q, mb, busy, now)
+		s.Agents[st]++
+		s.Members[mb.ext] = st
 	}
 	return s
 }
@@ -150,7 +158,27 @@ func (m *Manager) publish(q *queueState) {
 	if m.opts.Publish == nil || m.eng == nil {
 		return
 	}
-	m.opts.Publish(m.summary(q, m.eng.BusyExtensions(), m.eng.Now()))
+	s := m.summary(q, m.eng.BusyExtensions(), m.eng.Now())
+	q.published = s.Members
+	m.opts.Publish(s)
+}
+
+// republish sends the numbers of each queue whose agents' states differ
+// from its last summary: after a call ended, an agent who still had a leg
+// on it when the queue last published is free now.
+func (m *Manager) republish() {
+	if m.opts.Publish == nil || m.eng == nil {
+		return
+	}
+	busy, now := m.eng.BusyExtensions(), m.eng.Now()
+	for _, q := range m.queues {
+		s := m.summary(q, busy, now)
+		if maps.Equal(s.Members, q.published) {
+			continue
+		}
+		q.published = s.Members
+		m.opts.Publish(s)
+	}
 }
 
 // publishAgent sends the live numbers of every queue an agent is in.

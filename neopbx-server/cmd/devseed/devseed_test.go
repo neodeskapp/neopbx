@@ -17,6 +17,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/passwordlinks"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+	"github.com/neodeskapp/neopbx/neopbx-server/mediaconf"
 	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
 )
 
@@ -301,7 +302,8 @@ func TestTheSettingsNetworkIsNotOverwritten(t *testing.T) {
 
 // The backup trunk is on for the test stack (no Asterisk, or a simulated
 // one) and off for a server with a real Asterisk, where it would be the
-// one trunk Asterisk gets.
+// one trunk Asterisk gets. The made-up STUN server is left out there too:
+// a real Asterisk asks it for every call's media and waits for it.
 func TestTheBackupTrunkIsOffWithARealAsterisk(t *testing.T) {
 	for _, tc := range []struct {
 		asterisk, simulated string
@@ -331,6 +333,13 @@ func TestTheBackupTrunkIsOffWithARealAsterisk(t *testing.T) {
 			}
 			if on != 0 {
 				t.Errorf("%d other seeded trunks are on", on)
+			}
+			stun, _, err := db.GetConfig(ctx, mediaconf.KeySTUN)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if (stun != "") != tc.on {
+				t.Errorf("the STUN server is %q, want one only without a real Asterisk", stun)
 			}
 		})
 	}

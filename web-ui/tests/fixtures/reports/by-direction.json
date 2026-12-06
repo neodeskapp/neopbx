@@ -1,0 +1,144 @@
+{
+	"success": true,
+	"data": {
+		"report": "calls_by_direction",
+		"name": "Calls by direction",
+		"from": "2026-11-30",
+		"to": "2026-12-06",
+		"time_zone": "Europe/Berlin",
+		"note": "",
+		"columns": [
+			{
+				"key": "direction",
+				"label": "Direction",
+				"type": "word"
+			},
+			{
+				"key": "calls",
+				"label": "Calls",
+				"type": "count"
+			},
+			{
+				"key": "answered",
+				"label": "Answered",
+				"type": "count"
+			},
+			{
+				"key": "missed",
+				"label": "Missed",
+				"type": "count"
+			},
+			{
+				"key": "abandoned",
+				"label": "Abandoned",
+				"type": "count"
+			},
+			{
+				"key": "failed",
+				"label": "Failed",
+				"type": "count"
+			},
+			{
+				"key": "answered_percent",
+				"label": "Answered %",
+				"type": "percent"
+			},
+			{
+				"key": "ring_ms_avg",
+				"label": "Average ring time",
+				"type": "duration_ms"
+			},
+			{
+				"key": "talk_ms",
+				"label": "Talk time",
+				"type": "duration_ms"
+			},
+			{
+				"key": "talk_ms_avg",
+				"label": "Average talk time",
+				"type": "duration_ms"
+			},
+			{
+				"key": "talk_ms_max",
+				"label": "Longest call",
+				"type": "duration_ms"
+			}
+		],
+		"items": [
+			{
+				"abandoned": 11,
+				"answered": 20,
+				"answered_percent": 45.5,
+				"calls": 44,
+				"direction": "internal",
+				"failed": 0,
+				"missed": 13,
+				"ring_ms_avg": 5350,
+				"talk_ms": 2684000,
+				"talk_ms_avg": 134200,
+				"talk_ms_max": 596000
+			},
+			{
+				"abandoned": 18,
+				"answered": 37,
+				"answered_percent": 44,
+				"calls": 84,
+				"direction": "inbound",
+				"failed": 0,
+				"missed": 29,
+				"ring_ms_avg": 19492,
+				"talk_ms": 10617500,
+				"talk_ms_avg": 286959,
+				"talk_ms_max": 545000
+			},
+			{
+				"abandoned": 0,
+				"answered": 14,
+				"answered_percent": 63.6,
+				"calls": 22,
+				"direction": "outbound",
+				"failed": 5,
+				"missed": 3,
+				"ring_ms_avg": 7007,
+				"talk_ms": 5421000,
+				"talk_ms_avg": 387214,
+				"talk_ms_max": 700000
+			},
+			{
+				"abandoned": 0,
+				"answered": 0,
+				"answered_percent": null,
+				"calls": 0,
+				"direction": "emergency",
+				"failed": 0,
+				"missed": 0,
+				"ring_ms_avg": null,
+				"talk_ms": 0,
+				"talk_ms_avg": null,
+				"talk_ms_max": 0
+			}
+		],
+		"totals": {
+			"abandoned": 29,
+			"answered": 71,
+			"answered_percent": 47.3,
+			"calls": 150,
+			"direction": null,
+			"failed": 5,
+			"missed": 45,
+			"ring_ms_avg": 13046,
+			"talk_ms": 18722500,
+			"talk_ms_avg": 263697,
+			"talk_ms_max": 700000
+		},
+		"words": {
+			"emergency": "Emergency",
+			"inbound": "Inbound",
+			"internal": "Internal",
+			"outbound": "Outbound"
+		},
+		"total": 4,
+		"limit": 100,
+		"offset": 0
+	}
+}

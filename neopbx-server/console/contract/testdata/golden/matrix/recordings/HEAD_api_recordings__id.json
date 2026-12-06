@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/recordings/HEAD_api_recordings__id.json
  "id": "HEAD /api/recordings/{id}",
  "request": {
   "method": "HEAD",
   "path": "/api/recordings/999999999"
+========
+ "id": "HEAD /api/recordings/{id}/audio",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/recordings/999999999/audio"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/recordings/HEAD_api_recordings__id_audio.json
  },
  "answers": [
   {

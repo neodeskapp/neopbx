@@ -176,3 +176,25 @@ func TestLanguagesAreTheTwentySix(t *testing.T) {
 		t.Error("the table is not NeoPBX's list")
 	}
 }
+
+func TestACopyHasTheTextsAndADefaultOfItsOwn(t *testing.T) {
+	b := testBundle(t)
+	b.SetDefault("pl")
+	c := b.Copy()
+	if got := c.T("de", "common.save", nil); got != "Speichern" {
+		t.Errorf("the copy says %q", got)
+	}
+	if c.Default() != "pl" {
+		t.Errorf("the copy's default is %q, want the original's", c.Default())
+	}
+	c.SetDefault("de")
+	if b.Default() != "pl" {
+		t.Errorf("setting the copy's default changed the original's to %q", b.Default())
+	}
+	if err := c.Load(); err == nil {
+		t.Error("the copy reads its own files again")
+	}
+	if !b.Has("de") || !c.Has("pl") {
+		t.Error("a language went missing")
+	}
+}

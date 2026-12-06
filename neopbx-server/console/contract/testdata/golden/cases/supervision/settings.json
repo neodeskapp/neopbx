@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/supervision/settings.json
  "id": "supervision/settings",
  "request": {
   "method": "GET",
   "path": "/api/settings/monitor"
+========
+ "id": "HEAD /api/settings/network",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/settings/network"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/settings/HEAD_api_settings_network.json
  },
  "answers": [
   {

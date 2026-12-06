@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_provisioning_models.json
+ "id": "HEAD /api/provisioning/models",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/provisioning/models"
+========
  "id": "HEAD /api/prompts",
  "request": {
   "method": "HEAD",
   "path": "/api/prompts"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/prompts/HEAD_api_prompts.json
  },
  "answers": [
   {

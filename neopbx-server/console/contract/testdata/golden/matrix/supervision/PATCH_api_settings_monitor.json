@@ -1,9 +1,16 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/supervision/PATCH_api_settings_monitor.json
  "id": "PATCH /api/settings/monitor",
  "request": {
   "method": "PATCH",
   "path": "/api/settings/monitor",
   "body": {}
+========
+ "id": "HEAD /api/fax/settings",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/fax/settings"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/fax/HEAD_api_fax_settings.json
  },
  "answers": [
   {

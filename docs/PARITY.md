@@ -12,8 +12,8 @@ it names exist and pass.
 
 | Status | Rows |
 |---|---:|
-| planned | 439 |
-| done | 41 |
+| planned | 419 |
+| done | 61 |
 | deferred by owner | 27 |
 | not applicable | 11 |
 | total | 518 |
@@ -26,7 +26,7 @@ it names exist and pass.
 | 3 | Groups and call centre | 73 | 20 |
 | 4 | Voicemail, recording, fax | 31 | 0 |
 | 5 | Desk phones | 34 | 1 |
-| 6 | Reports and logs | 29 | 0 |
+| 6 | Reports and logs | 29 | 20 |
 | 7 | Security and system | 40 | 0 |
 | 8 | Chat and messaging | 26 | 0 |
 | 9 | Call flows and API | 31 | 0 |
@@ -475,35 +475,35 @@ it names exist and pass.
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
 | REP-01 | Call log | planned | 6 | `go:TestJournalWritesInBatchesAndKeepsTheNewestVersion`<br>`go:TestTheJournalFiltersByDepartmentAndHowACallEnded`<br>`go:TestTheSampleWeekHasEveryKindOfCallWithItsLegs`<br>`web:puts the ringing and the talk on one scale from the start`<br>`e2e:the call log filters by direction and shows a call with its timeline` | The call log page with filters, call details and the timeline of legs and segments, and its CSV export are built (calls.md); recordings, transcripts, summaries, quality and cost come with their parts. |
-| REP-02 | Inbound calls | planned | 6 |  |  |
-| REP-03 | Outbound calls | planned | 6 |  |  |
+| REP-02 | Inbound calls | planned | 6 | `go:TestReportsMatchTheScriptedMorning` | Inbound calls by number and calls by trunk and direction are reports (docs/reports.md); the journal does not keep the inbound rule a call took, and AI summaries come with the AI part. |
+| REP-03 | Outbound calls | planned | 6 | `go:TestReportsMatchTheScriptedMorning` | Outbound calls by rule and calls by trunk, answered and not, are reports (docs/reports.md); costs wait for call prices (REP-27). |
 | REP-04 | Chat log | planned | 8 |  |  |
-| REP-05 | Audit log | planned | 6 |  |  |
-| REP-06 | Inbound rules report | planned | 6 |  |  |
-| REP-07 | Abandoned queue calls | planned | 6 |  |  |
-| REP-08 | Answered by waiting time | planned | 6 |  |  |
-| REP-09 | Queue callbacks | planned | 6 |  |  |
-| REP-10 | Queue failed callbacks | planned | 6 |  |  |
-| REP-11 | SLA statistics | planned | 6 |  |  |
-| REP-12 | SLA breaches | planned | 6 |  |  |
-| REP-13 | Queue performance overview | planned | 6 |  |  |
-| REP-14 | Detailed queue statistics | planned | 6 |  |  |
-| REP-15 | Team queue statistics | planned | 6 |  |  |
-| REP-16 | Agent in queue statistics | planned | 6 |  |  |
-| REP-17 | Agent login history | planned | 6 |  |  |
-| REP-18 | Extension statistics | planned | 6 |  |  |
-| REP-19 | Extensions by ring group | planned | 6 |  |  |
-| REP-20 | Ring group report | planned | 6 |  |  |
-| REP-21 | User activity | planned | 6 |  |  |
-| REP-22 | Call distribution | planned | 6 |  |  |
-| REP-23 | Call cost by extension/department | planned | 6 |  |  |
+| REP-05 | Audit log | done | 6 | `go:TestReportsOverCallbacksMenusAndTheAuditLogCountWhatWasWritten`<br>`go:TestReportsNeedThePermissionAndCheckTheirParameters` | The audit log is a report with the action and department filters, for holders of audit.view, next to the audit page. |
+| REP-06 | Inbound rules report | done | 6 | `go:TestReportsMatchTheScriptedMorning`<br>`go:TestReportsReadOnlyTheDepartmentsOfTheReader` | The report "Where numbers go" lists each number with its trunk, department, destination and inbound rules. |
+| REP-07 | Abandoned queue calls | done | 6 | `go:TestReportsMatchTheScriptedMorning`<br>`go:TestEveryReportAnswersInASecondOverAMillionCalls` | Abandoned queue calls with the wait and the agents polled. |
+| REP-08 | Answered by waiting time | done | 6 | `go:TestReportsMatchTheScriptedMorning` | Answered queue calls in wait bands; sentiment comes with the AI part. |
+| REP-09 | Queue callbacks | done | 6 | `go:TestReportsOverCallbacksMenusAndTheAuditLogCountWhatWasWritten` | Callbacks booked, placed, answered, failed and not taken per queue. |
+| REP-10 | Queue failed callbacks | done | 6 | `go:TestReportsOverCallbacksMenusAndTheAuditLogCountWhatWasWritten` | Each callback an agent placed that nobody answered. |
+| REP-11 | SLA statistics | done | 6 | `go:TestReportsMatchTheScriptedMorning`<br>`e2e:a report shows its rows with the totals and follows its period and filters` | Calls in and out of the SLA per queue, with the SLA time and the short abandons left out as filters. |
+| REP-12 | SLA breaches | done | 6 | `go:TestReportsMatchTheScriptedMorning` | Each queue call that waited longer than the SLA. |
+| REP-13 | Queue performance overview | done | 6 | `go:TestReportsMatchTheScriptedMorning`<br>`e2e:a report shows its rows with the totals and follows its period and filters`<br>`e2e:the export downloads the report as a CSV file with the column names` | Received, handled and not handled per queue and per agent (Agents in queues). |
+| REP-14 | Detailed queue statistics | done | 6 | `go:TestReportsMatchTheScriptedMorning` | Answered, abandoned, serviced percent, talk and wait times and callbacks per queue. |
+| REP-15 | Team queue statistics | done | 6 | `go:TestReportsMatchTheScriptedMorning` | Each queue with its agent count, agents logged in and calls. |
+| REP-16 | Agent in queue statistics | done | 6 | `go:TestReportsMatchTheScriptedMorning`<br>`go:TestTheQueueSaysAnAgentIsFreeOnceTheCallIsOver` | Per agent and queue: offered, answered, talk time, and the time per state from the recorded agent states. |
+| REP-17 | Agent login history | done | 6 | `go:TestReportsOverCallbacksMenusAndTheAuditLogCountWhatWasWritten` | Queue logins, logouts and breaks from the audit log, with who did it and why. |
+| REP-18 | Extension statistics | done | 6 | `go:TestReportsMatchTheScriptedMorning`<br>`e2e:sees the extensions of her department only` | Calls, answered and talk time per extension; sentiment comes with the AI part. |
+| REP-19 | Extensions by ring group | done | 6 | `go:TestReportsMatchTheScriptedMorning` | Ring group calls per member: rung, answered and ring times. |
+| REP-20 | Ring group report | done | 6 | `go:TestReportsMatchTheScriptedMorning` | Received, answered, abandoned, talk and ring times per ring group. |
+| REP-21 | User activity | done | 6 | `go:TestReportsMatchTheScriptedMorning` | Answered and unanswered calls per extension and day. |
+| REP-22 | Call distribution | done | 6 | `go:TestReportsMatchTheScriptedMorning`<br>`e2e:a report of calls by hour has every hour of the day` | Inbound, outbound and internal calls per hour, weekday, day, week or month in the reader's time zone. |
+| REP-23 | Call cost by extension/department | planned | 6 | `go:TestReportsMatchTheScriptedMorning` | Call minutes by destination class are a report; prices from a rate table are missing (REP-27). |
 | REP-24 | Chat reports | planned | 8 |  |  |
-| REP-25 | Scheduled reports | planned | 6 |  |  |
-| REP-26 | Export | planned | 6 | `go:TestTheExportHoldsWhatTheListShowsAndIsAudited`<br>`e2e:the export writes the filtered calls into a CSV file and says how many` | The call log's CSV export (GET /api/calls/export, neopbx calls export) is built; report exports come with the reports. |
-| REP-27 | Call cost rates | planned | 6 |  |  |
-| REP-28 | Call record output | planned | 6 |  |  |
-| REP-29 | Event log | planned | 6 |  |  |
-| REP-30 | Activity log | planned | 6 |  |  |
+| REP-25 | Scheduled reports | done | 6 | `go:TestSchedulesRunAtTheirHourAndCoverThePeriodBefore`<br>`go:TestDueSchedulesRunOnceAndMoveOn`<br>`go:TestAScheduledReportIsMailedInTheRecipientsLanguageWithTheFile`<br>`go:TestScheduledReportsStayInTheirDepartmentAndKeepARunHistory`<br>`e2e:a scheduled report shows its runs, goes out now and is made and deleted` | Any report daily, weekly or monthly as CSV or PDF with a link, in each recipient's language and time zone, with a run history; hourly is not offered. |
+| REP-26 | Export | done | 6 | `go:TestTheExportHoldsWhatTheListShowsAndIsAudited`<br>`e2e:the export writes the filtered calls into a CSV file and says how many`<br>`go:TestReportExportsAreFilesInTheReadersLanguageAndAudited`<br>`e2e:the export downloads the report as a CSV file with the column names`<br>`go:TestTableRepeatsItsHeadersOnEveryPage` | Every report exports as CSV or PDF (GET /api/reports/{id}/export, neopbx reports export), audited; the call log has its CSV export. |
+| REP-27 | Call cost rates | planned | 6 |  | Not built; the reports count started minutes in the meantime. |
+| REP-28 | Call record output | planned | 6 |  | Not built. |
+| REP-29 | Event log | planned | 6 | `go:TestTheWatcherWritesLinkAndTrunkChangesOnce`<br>`go:TestTheWatcherWritesTheStartAndTheStop`<br>`go:TestTheEventLogIsForSystemRolesAndItsPurgeNeedsAStepUp`<br>`e2e:the event log filters by level and source and searches the values` | The event log with levels, codes, filters, CSV download, purge and retention is built (docs/reports.md); mail alerts on events are missing. |
+| REP-30 | Activity log | planned | 6 |  | Not built; the call log's timeline shows a call's legs and segments. |
 | REP-31 | Recordings management | planned | 6 | `go:TestRecordingsAreSeenByTheirPartiesAndTheirDepartment`<br>`e2e:filters by direction and searches by number, kept in the address`<br>`e2e:deletes the failed recording after asking` | List with filters, ranged play, download and delete, each audited, are built; bulk actions and transcribing on demand are missing. |
 
 ## AI features (AI)
