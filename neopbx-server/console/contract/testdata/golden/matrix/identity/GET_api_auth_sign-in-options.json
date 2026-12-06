@@ -36,8 +36,13 @@
     "kind": "json",
     "json": {
      "data": {
-      "directory": false,
-      "providers": []
+      "directory": true,
+      "providers": [
+       {
+        "id": "<id>",
+        "name": "Fernhill Login"
+       }
+      ]
      },
      "success": true
     }

@@ -114,7 +114,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 409,
+   "status": 201,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -134,9 +134,53 @@
    "body": {
     "kind": "json",
     "json": {
-     "code": "number_taken",
-     "error": "This internal number belongs to something else already.",
-     "success": false
+     "data": {
+      "agents": [
+       {
+        "extension_id": "{ext301}",
+        "logged_in": true,
+        "name": "Ben Schulz",
+        "number": "301",
+        "skill": 2
+       }
+      ],
+      "announce_wait": false,
+      "callback": "off",
+      "callback_after_seconds": 120,
+      "callback_key": "2",
+      "callback_on_timeout": false,
+      "callback_prefix": "",
+      "comfort_interval_seconds": 0,
+      "comfort_prompts": [],
+      "comfort_random": false,
+      "created_at": "<time>",
+      "department_id": "<id>",
+      "escalation": "availability",
+      "escalation_seconds": 30,
+      "full_destination": null,
+      "id": "{queue}",
+      "intro_full": false,
+      "intro_prompt": "",
+      "language": "",
+      "max_callers": 0,
+      "max_wait_seconds": 0,
+      "missed_calls_logout": 0,
+      "music_class": "",
+      "name": "Contract queue",
+      "no_agents_destination": null,
+      "number": "870",
+      "position_interval_seconds": 0,
+      "priority": 0,
+      "priority_callers": [],
+      "ring_seconds": 20,
+      "sla_seconds": 0,
+      "stats_reset": "daily",
+      "strategy": "hunt",
+      "timeout_destination": null,
+      "updated_at": "<time>",
+      "wrap_up_seconds": 10
+     },
+     "success": true
     }
    }
   }

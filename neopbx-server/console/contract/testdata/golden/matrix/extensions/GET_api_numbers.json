@@ -188,6 +188,14 @@
        {
         "created_at": "<time>",
         "department_id": "<id>",
+        "kind": "call_flow",
+        "name": "Support triage",
+        "number": "682",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
         "kind": "voicemail",
         "name": "",
         "number": "690",
@@ -207,14 +215,6 @@
         "kind": "conference_room",
         "name": "Support stand-up",
         "number": "851",
-        "owner_id": "<id>"
-       },
-       {
-        "created_at": "<time>",
-        "department_id": "<id>",
-        "kind": "call_flow",
-        "name": "Support triage",
-        "number": "872",
         "owner_id": "<id>"
        }
       ],
@@ -394,6 +394,30 @@
        {
         "created_at": "<time>",
         "department_id": "<id>",
+        "kind": "call_flow",
+        "name": "Order line",
+        "number": "680",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "call_flow",
+        "name": "After hours messages",
+        "number": "681",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "call_flow",
+        "name": "Support triage",
+        "number": "682",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
         "kind": "voicemail",
         "name": "",
         "number": "690",
@@ -493,30 +517,6 @@
         "kind": "conference_room",
         "name": "Customer workshop",
         "number": "852",
-        "owner_id": "<id>"
-       },
-       {
-        "created_at": "<time>",
-        "department_id": "<id>",
-        "kind": "call_flow",
-        "name": "Order line",
-        "number": "870",
-        "owner_id": "<id>"
-       },
-       {
-        "created_at": "<time>",
-        "department_id": "<id>",
-        "kind": "call_flow",
-        "name": "After hours messages",
-        "number": "871",
-        "owner_id": "<id>"
-       },
-       {
-        "created_at": "<time>",
-        "department_id": "<id>",
-        "kind": "call_flow",
-        "name": "Support triage",
-        "number": "872",
         "owner_id": "<id>"
        }
       ],

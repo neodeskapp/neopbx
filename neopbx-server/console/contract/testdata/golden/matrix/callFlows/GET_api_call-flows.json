@@ -135,7 +135,7 @@
         "draft_updated_by": "devseed",
         "id": "<id>",
         "name": "Support triage",
-        "number": "872",
+        "number": "682",
         "published_version": 0,
         "updated_at": "<time>"
        }
@@ -186,7 +186,7 @@
         "draft_updated_by": "e2e_manager",
         "id": "<id>",
         "name": "Order line",
-        "number": "870",
+        "number": "680",
         "published_version": 1,
         "updated_at": "<time>"
        },
@@ -199,7 +199,7 @@
         "draft_updated_by": "devseed",
         "id": "<id>",
         "name": "After hours messages",
-        "number": "871",
+        "number": "681",
         "published_version": 2,
         "updated_at": "<time>"
        },
@@ -212,7 +212,7 @@
         "draft_updated_by": "devseed",
         "id": "<id>",
         "name": "Support triage",
-        "number": "872",
+        "number": "682",
         "published_version": 0,
         "updated_at": "<time>"
        }
