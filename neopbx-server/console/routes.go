@@ -40,6 +40,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/settings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/shell"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/signin"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/supervision"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/system"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/tokens"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/users"
@@ -82,6 +83,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	faxroutes.Register(d, a)
 	ringgroups.Register(d, a)
 	queues.Register(d, a)
+	supervision.Register(d, a)
 	overview.Register(d)
 	phonebookroutes.Register(d)
 	webcallerroutes.Register(d, a, push)

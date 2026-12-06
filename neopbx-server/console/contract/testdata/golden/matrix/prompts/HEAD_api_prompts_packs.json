@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/prompts/HEAD_api_prompts_packs.json
  "id": "HEAD /api/prompts/packs",
  "request": {
   "method": "HEAD",
   "path": "/api/prompts/packs"
+========
+ "id": "HEAD /api/fax/detection",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/fax/detection"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/fax/HEAD_api_fax_detection.json
  },
  "answers": [
   {

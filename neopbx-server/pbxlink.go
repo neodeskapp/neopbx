@@ -36,8 +36,10 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"github.com/neodeskapp/neopbx/neopbx-server/recording"
 	"github.com/neodeskapp/neopbx/neopbx-server/ringgroups"
+	"github.com/neodeskapp/neopbx/neopbx-server/routepoints"
 	"github.com/neodeskapp/neopbx/neopbx-server/schedules"
 	"github.com/neodeskapp/neopbx/neopbx-server/security"
+	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 )
@@ -50,7 +52,8 @@ import (
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
 	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, pres *presence.Service, sec *security.Service, registry *jobs.Registry,
 	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub, vm *voicemail.Service, push *webpush.Notifier, rec *recording.Service,
-	feats *callFeatures, folder *media.Service, faxes *fax.Service, flows *callflows.Runtime) (*pbx.Service, error) {
+	feats *callFeatures, folder *media.Service, faxes *fax.Service, sup *supervisor.Service, points *routepoints.Runtime,
+	flows *callflows.Runtime) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -131,6 +134,8 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	groups.Register(dests)
 	dialCodes := engine.NewDialCodes(statuses)
 	forwarding.RegisterFeatures(dialCodes, statuses, statuses.SetStatusByCode)
+	// Listen, whisper and barge by dial code (docs/supervisor.md).
+	sup.Monitor.RegisterFeatures(dialCodes)
 	// IVR menus are a destination kind of their own. Their prompts play
 	// from the sound packs and prompt sets; without a library a menu plays
 	// its uploaded greeting and takes keys.
@@ -160,6 +165,8 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// nobody answered and no forwarding rule took.
 	vm.Register(dests)
 	vm.RegisterDialCodes(dialCodes)
+	// Route points wait for an application of the call control API.
+	points.Register(dests)
 	// A fax box answers and receives a fax.
 	dests.Register(engine.DestinationFax, faxes.Resolver())
 	// Devices and trunks that cannot meet a required media setting take
@@ -227,6 +234,8 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		return err
 	})
 	svc.Start(ctx)
+	points.Attach(svc.Engine())
+	sup.Monitor.Attach(svc.Engine())
 	if err := qs.Manager.Attach(ctx, svc.Engine()); err != nil {
 		log.Printf("WARN: the queues could not start in the call engine: %v", err)
 	}

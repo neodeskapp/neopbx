@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/ring_groups/HEAD_api_intercom_settings.json
  "id": "HEAD /api/intercom/settings",
  "request": {
   "method": "HEAD",
   "path": "/api/intercom/settings"
+========
+ "id": "HEAD /api/hotdesk/settings",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/hotdesk/settings"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/hotdesk/HEAD_api_hotdesk_settings.json
  },
  "answers": [
   {

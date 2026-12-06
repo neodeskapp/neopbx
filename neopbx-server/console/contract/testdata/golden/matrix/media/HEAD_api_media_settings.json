@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/media/HEAD_api_media_settings.json
  "id": "HEAD /api/media/settings",
  "request": {
   "method": "HEAD",
   "path": "/api/media/settings"
+========
+ "id": "HEAD /api/event-log",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/event-log"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/logs/HEAD_api_event-log.json
  },
  "answers": [
   {
@@ -26,6 +33,10 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items",
+    "data.total"
+   ],
    "body": {
     "kind": "empty"
    }
@@ -54,6 +65,10 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items",
+    "data.total"
+   ],
    "body": {
     "kind": "empty"
    }
@@ -82,6 +97,10 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items",
+    "data.total"
+   ],
    "body": {
     "kind": "empty"
    }

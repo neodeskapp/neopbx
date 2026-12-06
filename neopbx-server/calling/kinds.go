@@ -18,6 +18,10 @@ func init() {
 	// whether or not the package is linked in.
 	RegisterDestinationColumns(DestinationColumns{Table: "ring_groups",
 		KindColumn: "no_answer_destination_kind", IDColumn: "no_answer_destination_id", OnRelease: ReleaseClear})
+	// A route point whose fallback goes ends the calls nobody routed
+	// (package routepoints).
+	RegisterDestinationColumns(DestinationColumns{Table: "route_points",
+		KindColumn: "fallback_destination_kind", IDColumn: "fallback_destination_id", OnRelease: ReleaseClear})
 }
 
 var numberNames = struct {

@@ -144,6 +144,13 @@
        {
         "department_id": "<id>",
         "id": "<id>",
+        "kind": "route_point",
+        "name": "Order status line",
+        "number": "266"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
         "kind": "extension",
         "name": "Mira Novak",
         "number": "300"
@@ -175,13 +182,6 @@
         "kind": "ring_group",
         "name": "Support line",
         "number": "600"
-       },
-       {
-        "department_id": "<id>",
-        "id": "<id>",
-        "kind": "call_flow",
-        "name": "Support triage",
-        "number": "682"
        },
        {
         "department_id": "<id>",
@@ -287,6 +287,20 @@
        {
         "department_id": "<id>",
         "id": "<id>",
+        "kind": "route_point",
+        "name": "Hotline router",
+        "number": "265"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "route_point",
+        "name": "Order status line",
+        "number": "266"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
         "kind": "extension",
         "name": "Hot desk",
         "number": "290"
@@ -353,27 +367,6 @@
         "kind": "paging_group",
         "name": "Workshop speakers",
         "number": "650"
-       },
-       {
-        "department_id": "<id>",
-        "id": "<id>",
-        "kind": "call_flow",
-        "name": "Order line",
-        "number": "680"
-       },
-       {
-        "department_id": "<id>",
-        "id": "<id>",
-        "kind": "call_flow",
-        "name": "After hours messages",
-        "number": "681"
-       },
-       {
-        "department_id": "<id>",
-        "id": "<id>",
-        "kind": "call_flow",
-        "name": "Support triage",
-        "number": "682"
        },
        {
         "department_id": "<id>",
@@ -462,7 +455,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 32
+      "total": 31
      },
      "success": true
     }

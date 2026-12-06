@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/security/HEAD_api_security_status.json
  "id": "HEAD /api/security/status",
  "request": {
   "method": "HEAD",
   "path": "/api/security/status"
+========
+ "id": "HEAD /api/security/weak-passwords",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/security/weak-passwords"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/security/HEAD_api_security_weak-passwords.json
  },
  "answers": [
   {

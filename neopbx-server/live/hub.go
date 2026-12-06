@@ -215,9 +215,13 @@ func (h *Hub) engineEvent(ev engine.LiveEvent) {
 		h.calls[c.ID] = c
 	}
 	h.mu.Unlock()
-	dept := c.Department()
-	h.publish(&Message{Type: string(ev.Type), Call: &c,
-		Audience: Audience{Permission: "call.view", Department: dept, Extensions: c.Extensions()}})
+	audience := Audience{Permission: "call.view", Department: c.Department(), Extensions: c.Extensions()}
+	if m := ev.Call.Monitor; m != nil {
+		// A supervisor listening in: only those who may listen in, and
+		// the supervisor, learn of it (docs/supervisor.md).
+		audience = Audience{Permission: "call.listen", Department: parseID(m.DepartmentID), Extensions: []string{c.From.ExtensionID}}
+	}
+	h.publish(&Message{Type: string(ev.Type), Call: &c, Audience: audience})
 	exts := c.Extensions()
 	if had {
 		exts = append(exts, before.Extensions()...)

@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/fax/HEAD_api_faxes__id_document.json
  "id": "HEAD /api/faxes/{id}/document",
  "request": {
   "method": "HEAD",
   "path": "/api/faxes/999999999/document"
+========
+ "id": "HEAD /api/notifications",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/notifications"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/console/HEAD_api_notifications.json
  },
  "answers": [
   {

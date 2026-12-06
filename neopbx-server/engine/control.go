@@ -23,6 +23,10 @@ type CallRequest struct {
 	DeviceID    string
 	Number      string
 	Anonymous   bool
+	// Then, when set, is the application the call enters once a device
+	// answers, instead of dialling Number from it (a supervisor's device
+	// that rings to listen in, package monitor).
+	Then Application
 }
 
 // clickToCall rings the extension's devices and, when one answers, places
@@ -54,6 +58,10 @@ func (a *clickToCall) Event(c *Call, leg *Leg, ev asterisk.Event) {
 		c.syncLeg(leg)
 		c.app = nil
 		c.setCaller(leg.Device, a.extension)
+		if a.req.Then != nil {
+			c.Enter(a.req.Then)
+			return
+		}
 		c.e.routeNumber(c, leg.Device, a.extension, a.req.Number, a.req.Anonymous)
 		return
 	}

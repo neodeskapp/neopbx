@@ -1,0 +1,1014 @@
+{
+ "id": "webhooks/event-types",
+ "request": {
+  "method": "GET",
+  "path": "/api/event-types"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "description": "A call started.",
+        "example": {
+         "answered_at": null,
+         "answered_by": null,
+         "department_id": "<id>",
+         "direction": "internal",
+         "emergency": false,
+         "ended_at": null,
+         "ended_by": "",
+         "from": {
+          "device_id": "<id>",
+          "extension": "200",
+          "extension_id": "<id>",
+          "name": "Clara Fernhill",
+          "number": "",
+          "trunk_id": ""
+         },
+         "held_by": null,
+         "id": "<id>",
+         "on_hold": false,
+         "outcome": "",
+         "parties": [],
+         "ringing_device_ids": [],
+         "started_at": "<time>",
+         "state": "routing",
+         "to": {
+          "device_id": "",
+          "extension": "301",
+          "extension_id": "<id>",
+          "name": "Ben Schulz",
+          "number": "301",
+          "trunk_id": ""
+         },
+         "trunk_id": "",
+         "trunk_name": ""
+        },
+        "group": "calls",
+        "subscribable": true,
+        "type": "call.started"
+       },
+       {
+        "description": "A call rings at a device.",
+        "example": {
+         "answered_at": null,
+         "answered_by": null,
+         "department_id": "<id>",
+         "direction": "internal",
+         "emergency": false,
+         "ended_at": null,
+         "ended_by": "",
+         "from": {
+          "device_id": "<id>",
+          "extension": "200",
+          "extension_id": "<id>",
+          "name": "Clara Fernhill",
+          "number": "",
+          "trunk_id": ""
+         },
+         "held_by": null,
+         "id": "<id>",
+         "on_hold": false,
+         "outcome": "",
+         "parties": [],
+         "ringing_device_ids": [
+          "<id>"
+         ],
+         "started_at": "<time>",
+         "state": "ringing",
+         "to": {
+          "device_id": "",
+          "extension": "301",
+          "extension_id": "<id>",
+          "name": "Ben Schulz",
+          "number": "301",
+          "trunk_id": ""
+         },
+         "trunk_id": "",
+         "trunk_name": ""
+        },
+        "group": "calls",
+        "subscribable": true,
+        "type": "call.ringing"
+       },
+       {
+        "description": "A call was answered.",
+        "example": {
+         "answered_at": "<time>",
+         "answered_by": {
+          "device_id": "<id>",
+          "extension": "301",
+          "extension_id": "<id>",
+          "name": "Ben Schulz",
+          "number": "",
+          "trunk_id": ""
+         },
+         "department_id": "<id>",
+         "direction": "internal",
+         "emergency": false,
+         "ended_at": null,
+         "ended_by": "",
+         "from": {
+          "device_id": "<id>",
+          "extension": "200",
+          "extension_id": "<id>",
+          "name": "Clara Fernhill",
+          "number": "",
+          "trunk_id": ""
+         },
+         "held_by": null,
+         "id": "<id>",
+         "on_hold": false,
+         "outcome": "",
+         "parties": [
+          {
+           "device_id": "<id>",
+           "extension": "200",
+           "extension_id": "<id>",
+           "name": "Clara Fernhill",
+           "number": "",
+           "trunk_id": ""
+          },
+          {
+           "device_id": "<id>",
+           "extension": "301",
+           "extension_id": "<id>",
+           "name": "Ben Schulz",
+           "number": "",
+           "trunk_id": ""
+          }
+         ],
+         "ringing_device_ids": [],
+         "started_at": "<time>",
+         "state": "talking",
+         "to": {
+          "device_id": "",
+          "extension": "301",
+          "extension_id": "<id>",
+          "name": "Ben Schulz",
+          "number": "301",
+          "trunk_id": ""
+         },
+         "trunk_id": "",
+         "trunk_name": ""
+        },
+        "group": "calls",
+        "subscribable": true,
+        "type": "call.answered"
+       },
+       {
+        "description": "A party put a call on hold.",
+        "example": {
+         "answered_at": "<time>",
+         "answered_by": {
+          "device_id": "<id>",
+          "extension": "301",
+          "extension_id": "<id>",
+          "name": "Ben Schulz",
+          "number": "",
+          "trunk_id": ""
+         },
+         "department_id": "<id>",
+         "direction": "internal",
+         "emergency": false,
+         "ended_at": null,
+         "ended_by": "",
+         "from": {
+          "device_id": "<id>",
+          "extension": "200",
+          "extension_id": "<id>",
+          "name": "Clara Fernhill",
+          "number": "",
+          "trunk_id": ""
+         },
+         "held_by": {
+          "device_id": "<id>",
+          "extension": "301",
+          "extension_id": "<id>",
+          "name": "Ben Schulz",
+          "number": "",
+          "trunk_id": ""
+         },
+         "id": "<id>",
+         "on_hold": true,
+         "outcome": "",
+         "parties": [
+          {
+           "device_id": "<id>",
+           "extension": "200",
+           "extension_id": "<id>",
+           "name": "Clara Fernhill",
+           "number": "",
+           "trunk_id": ""
+          },
+          {
+           "device_id": "<id>",
+           "extension": "301",
+           "extension_id": "<id>",
+           "name": "Ben Schulz",
+           "number": "",
+           "trunk_id": ""
+          }
+         ],
+         "ringing_device_ids": [],
+         "started_at": "<time>",
+         "state": "talking",
+         "to": {
+          "device_id": "",
+          "extension": "301",
+          "extension_id": "<id>",
+          "name": "Ben Schulz",
+          "number": "301",
+          "trunk_id": ""
+         },
+         "trunk_id": "",
+         "trunk_name": ""
+        },
+        "group": "calls",
+        "subscribable": true,
+        "type": "call.held"
+       },
+       {
+        "description": "A call was taken off hold.",
+        "example": {
+         "answered_at": "<time>",
+         "answered_by": {
+          "device_id": "<id>",
+          "extension": "301",
+          "extension_id": "<id>",
+          "name": "Ben Schulz",
+          "number": "",
+          "trunk_id": ""
+         },
+         "department_id": "<id>",
+         "direction": "internal",
+         "emergency": false,
+         "ended_at": null,
+         "ended_by": "",
+         "from": {
+          "device_id": "<id>",
+          "extension": "200",
+          "extension_id": "<id>",
+          "name": "Clara Fernhill",
+          "number": "",
+          "trunk_id": ""
+         },
+         "held_by": null,
+         "id": "<id>",
+         "on_hold": false,
+         "outcome": "",
+         "parties": [
+          {
+           "device_id": "<id>",
+           "extension": "200",
+           "extension_id": "<id>",
+           "name": "Clara Fernhill",
+           "number": "",
+           "trunk_id": ""
+          },
+          {
+           "device_id": "<id>",
+           "extension": "301",
+           "extension_id": "<id>",
+           "name": "Ben Schulz",
+           "number": "",
+           "trunk_id": ""
+          }
+         ],
+         "ringing_device_ids": [],
+         "started_at": "<time>",
+         "state": "talking",
+         "to": {
+          "device_id": "",
+          "extension": "301",
+          "extension_id": "<id>",
+          "name": "Ben Schulz",
+          "number": "301",
+          "trunk_id": ""
+         },
+         "trunk_id": "",
+         "trunk_name": ""
+        },
+        "group": "calls",
+        "subscribable": true,
+        "type": "call.resumed"
+       },
+       {
+        "description": "The parties of a call changed, by a transfer or a merge.",
+        "example": {
+         "answered_at": "<time>",
+         "answered_by": {
+          "device_id": "<id>",
+          "extension": "301",
+          "extension_id": "<id>",
+          "name": "Ben Schulz",
+          "number": "",
+          "trunk_id": ""
+         },
+         "department_id": "<id>",
+         "direction": "internal",
+         "emergency": false,
+         "ended_at": null,
+         "ended_by": "",
+         "from": {
+          "device_id": "<id>",
+          "extension": "200",
+          "extension_id": "<id>",
+          "name": "Clara Fernhill",
+          "number": "",
+          "trunk_id": ""
+         },
+         "held_by": null,
+         "id": "<id>",
+         "on_hold": false,
+         "outcome": "",
+         "parties": [
+          {
+           "device_id": "<id>",
+           "extension": "200",
+           "extension_id": "<id>",
+           "name": "Clara Fernhill",
+           "number": "",
+           "trunk_id": ""
+          },
+          {
+           "device_id": "<id>",
+           "extension": "302",
+           "extension_id": "<id>",
+           "name": "Anna Weber",
+           "number": "",
+           "trunk_id": ""
+          }
+         ],
+         "ringing_device_ids": [],
+         "started_at": "<time>",
+         "state": "talking",
+         "to": {
+          "device_id": "",
+          "extension": "301",
+          "extension_id": "<id>",
+          "name": "Ben Schulz",
+          "number": "301",
+          "trunk_id": ""
+         },
+         "trunk_id": "",
+         "trunk_name": ""
+        },
+        "group": "calls",
+        "subscribable": true,
+        "type": "call.changed"
+       },
+       {
+        "description": "A phone transferred a call on its own.",
+        "example": {
+         "answered_at": "<time>",
+         "answered_by": {
+          "device_id": "<id>",
+          "extension": "301",
+          "extension_id": "<id>",
+          "name": "Ben Schulz",
+          "number": "",
+          "trunk_id": ""
+         },
+         "department_id": "<id>",
+         "direction": "internal",
+         "emergency": false,
+         "ended_at": "<time>",
+         "ended_by": "caller",
+         "from": {
+          "device_id": "<id>",
+          "extension": "200",
+          "extension_id": "<id>",
+          "name": "Clara Fernhill",
+          "number": "",
+          "trunk_id": ""
+         },
+         "held_by": null,
+         "id": "<id>",
+         "on_hold": false,
+         "outcome": "answered",
+         "parties": [],
+         "ringing_device_ids": [],
+         "started_at": "<time>",
+         "state": "ended",
+         "to": {
+          "device_id": "",
+          "extension": "301",
+          "extension_id": "<id>",
+          "name": "Ben Schulz",
+          "number": "301",
+          "trunk_id": ""
+         },
+         "trunk_id": "",
+         "trunk_name": ""
+        },
+        "group": "calls",
+        "subscribable": true,
+        "type": "call.transferred"
+       },
+       {
+        "description": "A call ended.",
+        "example": {
+         "answered_at": "<time>",
+         "answered_by": {
+          "device_id": "<id>",
+          "extension": "301",
+          "extension_id": "<id>",
+          "name": "Ben Schulz",
+          "number": "",
+          "trunk_id": ""
+         },
+         "department_id": "<id>",
+         "direction": "internal",
+         "emergency": false,
+         "ended_at": "<time>",
+         "ended_by": "caller",
+         "from": {
+          "device_id": "<id>",
+          "extension": "200",
+          "extension_id": "<id>",
+          "name": "Clara Fernhill",
+          "number": "",
+          "trunk_id": ""
+         },
+         "held_by": null,
+         "id": "<id>",
+         "on_hold": false,
+         "outcome": "answered",
+         "parties": [],
+         "ringing_device_ids": [],
+         "started_at": "<time>",
+         "state": "ended",
+         "to": {
+          "device_id": "",
+          "extension": "301",
+          "extension_id": "<id>",
+          "name": "Ben Schulz",
+          "number": "301",
+          "trunk_id": ""
+         },
+         "trunk_id": "",
+         "trunk_name": ""
+        },
+        "group": "calls",
+        "subscribable": true,
+        "type": "call.ended"
+       },
+       {
+        "description": "The call log's full record of a call that ended.",
+        "example": {
+         "anonymous": false,
+         "answered_at": "<time>",
+         "answered_device_id": "<id>",
+         "answered_extension_id": "<id>",
+         "caller_id_presented": "",
+         "caller_id_received": "+493023125017",
+         "cause": 16,
+         "department_id": "<id>",
+         "did": "+493023125000",
+         "direction": "inbound",
+         "emergency": false,
+         "ended_at": "<time>",
+         "ended_by": "caller",
+         "from_device_id": "",
+         "from_extension_id": "",
+         "from_name": "",
+         "from_number": "+493023125017",
+         "id": "<id>",
+         "legs": [
+          {
+           "answered_at": "<time>",
+           "cause": 16,
+           "channel_id": "<id>",
+           "device_id": "",
+           "ended_at": "<time>",
+           "extension_id": "",
+           "number": "+493023125017",
+           "result": "hung_up",
+           "ringing_at": null,
+           "role": "caller",
+           "started_at": "<time>",
+           "trunk_id": "<id>"
+          },
+          {
+           "answered_at": "<time>",
+           "cause": 16,
+           "channel_id": "<id>",
+           "device_id": "<id>",
+           "ended_at": "<time>",
+           "extension_id": "<id>",
+           "number": "",
+           "result": "answered",
+           "ringing_at": "<time>",
+           "role": "callee",
+           "started_at": "<time>",
+           "trunk_id": ""
+          }
+         ],
+         "outbound_rule_id": "",
+         "outcome": "answered",
+         "ring_ms": 6000,
+         "segments": [
+          {
+           "detail": "",
+           "device_id": "",
+           "duration_ms": 6000,
+           "ended_at": "<time>",
+           "extension_id": "<id>",
+           "kind": "ring",
+           "recording_id": "",
+           "result": "answered",
+           "started_at": "<time>",
+           "target_id": "<id>",
+           "target_kind": "extension",
+           "trunk_id": ""
+          },
+          {
+           "detail": "",
+           "device_id": "<id>",
+           "duration_ms": 83000,
+           "ended_at": "<time>",
+           "extension_id": "<id>",
+           "kind": "talk",
+           "recording_id": "",
+           "result": "hung_up",
+           "started_at": "<time>",
+           "target_id": "",
+           "target_kind": "",
+           "trunk_id": ""
+          }
+         ],
+         "started_at": "<time>",
+         "talk_ms": 83000,
+         "to_extension_id": "<id>",
+         "to_name": "Ben Schulz",
+         "to_number": "+493023125000",
+         "trunk_id": "<id>"
+        },
+        "group": "calls",
+        "subscribable": true,
+        "type": "call.record"
+       },
+       {
+        "description": "A device registered or lost its registration.",
+        "example": {
+         "department_id": "<id>",
+         "extension_id": "<id>",
+         "id": "<id>",
+         "registered": true
+        },
+        "group": "devices",
+        "subscribable": true,
+        "type": "device.registration"
+       },
+       {
+        "description": "A trunk went up or down.",
+        "example": {
+         "id": "<id>",
+         "name": "Main line",
+         "reachable": true,
+         "registration": "Registered",
+         "state": "up"
+        },
+        "group": "trunks",
+        "subscribable": true,
+        "type": "trunk.state"
+       },
+       {
+        "description": "An extension's presence changed.",
+        "example": {
+         "calls": 1,
+         "department_id": "<id>",
+         "extension": "301",
+         "id": "<id>",
+         "registered_devices": 1,
+         "state": "on_call"
+        },
+        "group": "presence",
+        "subscribable": true,
+        "type": "extension.presence"
+       },
+       {
+        "description": "The link to Asterisk was lost or came back.",
+        "example": {
+         "connected": false
+        },
+        "group": "system",
+        "subscribable": true,
+        "type": "pbx.link"
+       },
+       {
+        "description": "A queue's waiting callers or agents changed.",
+        "example": {
+         "agents": {
+          "available": 1,
+          "busy": 2,
+          "logged_out": 1
+         },
+         "department_id": "<id>",
+         "longest_waiting_since": "<time>",
+         "queue_id": "<id>",
+         "waiting": 2
+        },
+        "group": "queues",
+        "subscribable": true,
+        "type": "queue.changed"
+       },
+       {
+        "description": "A call waits at a route point for an application.",
+        "example": {
+         "call": {
+          "answered_at": null,
+          "answered_by": null,
+          "department_id": "<id>",
+          "direction": "inbound",
+          "emergency": false,
+          "ended_at": null,
+          "ended_by": "",
+          "from": {
+           "device_id": "",
+           "extension": "",
+           "extension_id": "",
+           "name": "",
+           "number": "+493023125017",
+           "trunk_id": "<id>"
+          },
+          "held_by": null,
+          "id": "<id>",
+          "on_hold": false,
+          "outcome": "",
+          "parties": [],
+          "ringing_device_ids": [],
+          "started_at": "<time>",
+          "state": "ringing",
+          "to": {
+           "device_id": "",
+           "extension": "",
+           "extension_id": "",
+           "name": "",
+           "number": "250",
+           "trunk_id": ""
+          },
+          "trunk_id": "<id>",
+          "trunk_name": "Main line"
+         },
+         "route_point_id": "<id>",
+         "route_point_number": "250",
+         "timeout_at": "<time>"
+        },
+        "group": "route_points",
+        "subscribable": true,
+        "type": "route_point.call_offered"
+       },
+       {
+        "description": "A new voicemail message arrived.",
+        "example": {
+         "action": "voicemail.message_received",
+         "actor_id": null,
+         "actor_name": "",
+         "at": "<time>",
+         "department_id": "<id>",
+         "details": {
+          "call_id": "<id>",
+          "duration_ms": 21400,
+          "mailed": true
+         },
+         "id": "<id>",
+         "impersonator_id": null,
+         "impersonator_name": "",
+         "ip": "",
+         "target_id": "<id>",
+         "target_type": "voicemail_box",
+         "via": "system"
+        },
+        "group": "voicemail",
+        "subscribable": true,
+        "type": "voicemail.received"
+       },
+       {
+        "description": "An account was created.",
+        "example": {
+         "action": "account.created",
+         "actor_id": "<id>",
+         "actor_name": "clara",
+         "at": "<time>",
+         "department_id": "<id>",
+         "details": {
+          "username": "ben"
+         },
+         "id": "<id>",
+         "impersonator_id": null,
+         "impersonator_name": "",
+         "ip": "192.0.2.10",
+         "target_id": "<id>",
+         "target_type": "account",
+         "via": "session"
+        },
+        "group": "accounts",
+        "subscribable": true,
+        "type": "account.created"
+       },
+       {
+        "description": "An account was changed.",
+        "example": {
+         "action": "account.updated",
+         "actor_id": "<id>",
+         "actor_name": "clara",
+         "at": "<time>",
+         "department_id": "<id>",
+         "details": {
+          "username": "ben"
+         },
+         "id": "<id>",
+         "impersonator_id": null,
+         "impersonator_name": "",
+         "ip": "192.0.2.10",
+         "target_id": "<id>",
+         "target_type": "account",
+         "via": "session"
+        },
+        "group": "accounts",
+        "subscribable": true,
+        "type": "account.updated"
+       },
+       {
+        "description": "An account was disabled.",
+        "example": {
+         "action": "account.disabled",
+         "actor_id": "<id>",
+         "actor_name": "clara",
+         "at": "<time>",
+         "department_id": "<id>",
+         "details": {
+          "username": "ben"
+         },
+         "id": "<id>",
+         "impersonator_id": null,
+         "impersonator_name": "",
+         "ip": "192.0.2.10",
+         "target_id": "<id>",
+         "target_type": "account",
+         "via": "session"
+        },
+        "group": "accounts",
+        "subscribable": true,
+        "type": "account.disabled"
+       },
+       {
+        "description": "An account was enabled again.",
+        "example": {
+         "action": "account.enabled",
+         "actor_id": "<id>",
+         "actor_name": "clara",
+         "at": "<time>",
+         "department_id": "<id>",
+         "details": {
+          "username": "ben"
+         },
+         "id": "<id>",
+         "impersonator_id": null,
+         "impersonator_name": "",
+         "ip": "192.0.2.10",
+         "target_id": "<id>",
+         "target_type": "account",
+         "via": "session"
+        },
+        "group": "accounts",
+        "subscribable": true,
+        "type": "account.enabled"
+       },
+       {
+        "description": "An account was deleted.",
+        "example": {
+         "action": "account.deleted",
+         "actor_id": "<id>",
+         "actor_name": "clara",
+         "at": "<time>",
+         "department_id": "<id>",
+         "details": {
+          "username": "ben"
+         },
+         "id": "<id>",
+         "impersonator_id": null,
+         "impersonator_name": "",
+         "ip": "192.0.2.10",
+         "target_id": "<id>",
+         "target_type": "account",
+         "via": "session"
+        },
+        "group": "accounts",
+        "subscribable": true,
+        "type": "account.deleted"
+       },
+       {
+        "description": "Someone signed in.",
+        "example": {
+         "action": "auth.signed_in",
+         "actor_id": "<id>",
+         "actor_name": "ben",
+         "at": "<time>",
+         "department_id": null,
+         "details": {
+          "method": "password"
+         },
+         "id": "<id>",
+         "impersonator_id": null,
+         "impersonator_name": "",
+         "ip": "192.0.2.10",
+         "target_id": "<id>",
+         "target_type": "account",
+         "via": "session"
+        },
+        "group": "security",
+        "subscribable": true,
+        "type": "signin.succeeded"
+       },
+       {
+        "description": "A sign-in failed.",
+        "example": {
+         "action": "auth.sign_in_failed",
+         "actor_id": null,
+         "actor_name": "",
+         "at": "<time>",
+         "department_id": null,
+         "details": {
+          "reason": "wrong_password",
+          "username": "ben"
+         },
+         "id": "<id>",
+         "impersonator_id": null,
+         "impersonator_name": "",
+         "ip": "192.0.2.10",
+         "target_id": "",
+         "target_type": "account",
+         "via": "session"
+        },
+        "group": "security",
+        "subscribable": true,
+        "type": "signin.failed"
+       },
+       {
+        "description": "An API token was made.",
+        "example": {
+         "action": "token.created",
+         "actor_id": "<id>",
+         "actor_name": "clara",
+         "at": "<time>",
+         "department_id": null,
+         "details": {
+          "name": "Ticket system",
+          "read_only": false
+         },
+         "id": "<id>",
+         "impersonator_id": null,
+         "impersonator_name": "",
+         "ip": "192.0.2.10",
+         "target_id": "<id>",
+         "target_type": "token",
+         "via": "session"
+        },
+        "group": "security",
+        "subscribable": true,
+        "type": "token.created"
+       },
+       {
+        "description": "An API token was revoked.",
+        "example": {
+         "action": "token.revoked",
+         "actor_id": "<id>",
+         "actor_name": "clara",
+         "at": "<time>",
+         "department_id": null,
+         "details": {
+          "name": "Ticket system",
+          "read_only": false
+         },
+         "id": "<id>",
+         "impersonator_id": null,
+         "impersonator_name": "",
+         "ip": "192.0.2.10",
+         "target_id": "<id>",
+         "target_type": "token",
+         "via": "session"
+        },
+        "group": "security",
+        "subscribable": true,
+        "type": "token.revoked"
+       },
+       {
+        "description": "Any entry of the audit log.",
+        "example": {
+         "action": "extension.updated",
+         "actor_id": "<id>",
+         "actor_name": "clara",
+         "at": "<time>",
+         "department_id": "<id>",
+         "details": {
+          "name": "Ben Schulz",
+          "number": "301"
+         },
+         "id": "<id>",
+         "impersonator_id": null,
+         "impersonator_name": "",
+         "ip": "192.0.2.10",
+         "target_id": "<id>",
+         "target_type": "extension",
+         "via": "session"
+        },
+        "group": "audit",
+        "subscribable": true,
+        "type": "audit.entry"
+       },
+       {
+        "description": "A webhook was paused after failed deliveries.",
+        "example": {
+         "name": "Ticket system",
+         "reason": "failures",
+         "webhook_id": "<id>"
+        },
+        "group": "webhooks",
+        "subscribable": true,
+        "type": "webhook.paused"
+       },
+       {
+        "description": "A test delivery from the test button.",
+        "example": {
+         "message": "This is a test delivery of the webhook Ticket system.",
+         "sent_by": "clara"
+        },
+        "group": "webhooks",
+        "subscribable": false,
+        "type": "webhook.test"
+       }
+      ],
+      "limit": 28,
+      "offset": 0,
+      "total": 28
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

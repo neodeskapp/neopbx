@@ -146,6 +146,14 @@
        {
         "created_at": "<time>",
         "department_id": "<id>",
+        "kind": "route_point",
+        "name": "Order status line",
+        "number": "266",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
         "kind": "extension",
         "name": "Mira Novak",
         "number": "300",
@@ -157,14 +165,6 @@
         "kind": "extension",
         "name": "Ben Schulz",
         "number": "301",
-        "owner_id": "<id>"
-       },
-       {
-        "created_at": "<time>",
-        "department_id": "<id>",
-        "kind": "extension",
-        "name": "Ada Kim",
-        "number": "302",
         "owner_id": "<id>"
        }
       ],
@@ -230,7 +230,7 @@
       ],
       "limit": 3,
       "offset": 0,
-      "total": 35
+      "total": 34
      },
      "success": true
     }
