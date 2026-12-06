@@ -6,6 +6,7 @@ import { describe, expect, test, vi } from 'vitest';
 import {
 	browserLabel,
 	enablePush,
+	forgetPush,
 	keyBytes,
 	pushSupport,
 	type PushDeps
@@ -127,5 +128,22 @@ describe('browserLabel', () => {
 				'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
 			)
 		).toBe('Safari, iOS');
+	});
+});
+
+describe('forgetPush at sign-out (#464)', () => {
+	test('ends the subscription of this browser', async () => {
+		const sub = fakeSub(null);
+		expect(await forgetPush(async () => sub)).toBe(true);
+		expect(sub.unsubscribe).toHaveBeenCalledOnce();
+	});
+
+	test('does nothing without a subscription and never throws', async () => {
+		expect(await forgetPush(async () => null)).toBe(false);
+		expect(
+			await forgetPush(async () => {
+				throw new Error('no service worker');
+			})
+		).toBe(false);
 	});
 });

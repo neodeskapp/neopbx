@@ -5,6 +5,7 @@ import (
 	"crypto/ecdh"
 	"crypto/rand"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -299,7 +300,15 @@ func (o *office) subscribe(account int64, path string) Subscription {
 	}
 	var saved Subscription
 	o.tx(func(tx *store.Tx) error {
-		saved, _, err = o.svc.Save(o.ctx, tx, account, sub)
+		// A browser subscribes in a session of its own, which the
+		// subscription goes with.
+		now := time.Now()
+		session, err := tx.Insert(o.ctx, `INSERT INTO sessions (token_hash, account_id, created_at, last_seen_at, expires_at) VALUES (?, ?, ?, ?, ?)`,
+			fmt.Sprintf("%s-%d", path, now.UnixNano()), account, store.TimeValue(now), store.TimeValue(now), store.TimeValue(now.Add(time.Hour)))
+		if err != nil {
+			return err
+		}
+		saved, _, err = o.svc.Save(o.ctx, tx, account, session, sub)
 		return err
 	})
 	return saved

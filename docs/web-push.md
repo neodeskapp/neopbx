@@ -44,6 +44,11 @@ open": it asks for notification permission when it was not given, subscribes wit
 - The browser's keys must be a P-256 point and a 16-byte secret (`push_keys_invalid`).
 - An endpoint the server knows moves to the account that subscribes with it. An account keeps at
   most 10; a new one beyond that replaces the oldest.
+- A subscription belongs to the browser session that made it (only a session may subscribe) and
+  goes with it: a sign-out, Sign out everywhere, a session an admin ends and the housekeeping of
+  ended sessions delete it, and nothing is pushed to a subscription whose session is past its end
+  (#464). The web caller also ends the browser's own subscription at the push service when the
+  person signs out, so a shared computer never shows the next person the calls of the one who left.
 - The list (`GET /api/webcaller/push/subscriptions`) names the push service's host, the label, when
   the last push went out and the last error; it never answers the endpoint or the keys.
 
@@ -57,7 +62,7 @@ holds 1024 events; a full queue drops an event rather than hold up the engine.
 |---|---|---|
 | `call.ringing` | `{"type":"call","call_id":"...","at":"..."}`, TTL 45 s, Urgency high, Topic the call's id | the accounts of the called extension and of every extension whose device rings, once per call and account |
 | `call.ended` without an answer | `{"type":"missed","call_id":"...","at":"..."}`, TTL 1 hour | the accounts that got the call's push |
-| `POST /api/webcaller/push/test` | `{"type":"test","at":"..."}` | the signed-in account |
+| `POST /api/webcaller/push/test` | `{"type":"test","at":"..."}`, at most 3 a minute per person (429 `push_test_rate_limited`, #465) | the signed-in account |
 
 - No push goes to the caller's own extension, to an extension without an account or switched off,
   or to an account whose web device holds an open SIP socket: that tab rings by itself.

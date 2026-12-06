@@ -45,6 +45,10 @@ func checkListed(plan *numbering.Plan, n string) error {
 	return nil
 }
 
+// refusedClasses are the classes of the country data (numbering.Classes)
+// an allowed number may not be in.
+var refusedClasses = map[string]bool{numbering.ClassSharedCost: true, numbering.ClassPersonal: true}
+
 // Guard decides what a run may dial: exactly one of the trunk's own
 // numbers or the allowed numbers, as written in the list. Every other
 // string is refused, also another way of writing a listed number.
@@ -65,6 +69,12 @@ func NewGuard(plan *numbering.Plan, own, allowed []string) (*Guard, error) {
 	for _, n := range allowed {
 		if err := checkListed(plan, n); err != nil {
 			return nil, err
+		}
+		// Shared-cost and personal numbers cost per minute, and a personal
+		// number can end abroad; the trunk's own numbers are its DIDs and
+		// never in such a range (#411, decided by the owner).
+		if c := plan.Class(n); refusedClasses[c] {
+			return nil, fmt.Errorf("%s is a %s number; test calls go to geographic, mobile, freephone or national numbers only", Mask(n), strings.ReplaceAll(c, "_", "-"))
 		}
 		g.allowed[n] = true
 	}

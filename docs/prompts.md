@@ -261,7 +261,9 @@ id, err := p.Play(c, c.Caller(),
 
 `Play` resolves the prompts to `sound:/<path>` references and plays them as one playback.
 `p.Announce(items...)` is a whole application: it answers, plays and ends the call.
-`p.Media(items...)` only resolves.
+`p.Media(items...)` only resolves. `prompts.Refusals` is the engine's `Announcements`: a refused
+call plays `error.call_failed`, `error.number_blocked`, `error.not_in_service` or
+`emergency.no_route` as early media before it ends ([calling.md](calling.md), #276).
 
 ## The API and the command line
 

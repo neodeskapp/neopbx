@@ -131,7 +131,7 @@ describe('PhoneSheet', () => {
 		await waitFor(() => expect(onsaved).toHaveBeenCalled());
 	});
 
-	test('makes a desk phone device first when the extension has none', async () => {
+	test('asks the server for a new desk phone device with the phone when the extension has none (#469)', async () => {
 		const sent: { url: string; body: unknown }[] = [];
 		stub(sent, [device('42', 'web')]);
 		render(PhoneSheet, {
@@ -158,10 +158,11 @@ describe('PhoneSheet', () => {
 			expect(screen.getByRole('radio', { name: new RegExp(en.phones.device_new) })).toBeChecked()
 		);
 		await fireEvent.click(screen.getByRole('button', { name: en.phones.add }));
-		await waitFor(() => expect(sent).toHaveLength(2));
-		expect(sent[0]!.url).toContain('/api/devices');
-		expect(sent[0]!.body).toMatchObject({ extension_id: '7', kind: 'desk_phone' });
-		expect(sent[1]!.body).toMatchObject({ device_id: '41' });
+		// One request: a refused phone leaves no device behind
+		await waitFor(() => expect(sent).toHaveLength(1));
+		expect(sent[0]!.url).toContain('/api/phones');
+		expect(sent[0]!.body).toMatchObject({ mac: '80:5e:c0:a1:b2:09', new_device: { extension_id: '7' } });
+		expect(sent[0]!.body).not.toHaveProperty('device_id');
 	});
 
 	test('a MAC address that is not one is refused before anything is sent', async () => {

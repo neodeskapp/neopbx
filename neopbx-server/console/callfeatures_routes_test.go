@@ -213,6 +213,7 @@ func TestHotDeskingNeedsAnAllowedExtensionAndKeepsThePINToItsPerson(t *testing.T
 		ulf := s.login("ulf", "ulf-password", "192.0.2.184")
 		home := owner.do("POST", "/api/extensions", map[string]any{"number": "290", "name": "Hot desk"}).want(t, 201, "home").data()["id"].(string)
 		ext := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Ulf", "account_id": uid}).want(t, 201, "ulf").data()["id"].(string)
+		owner.stepUp(ownerPassword) // adding a device hands out a SIP login (#372)
 		desk := owner.do("POST", "/api/devices", map[string]any{"extension_id": home, "name": "Window desk", "kind": "desk_phone"}).want(t, 201, "desk").data()["id"].(string)
 		web := owner.do("POST", "/api/devices", map[string]any{"extension_id": ext, "name": "Web", "kind": "web"}).want(t, 201, "web").data()["id"].(string)
 

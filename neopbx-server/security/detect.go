@@ -169,12 +169,14 @@ func (s *Service) Failed(ctx context.Context, at Attempt) bool {
 		s.o.Bus.Publish(events.Event{Type: EventAddressBlocked, Data: map[string]string{"address": text, "source": at.Kind, "entry_id": idText(id)}})
 	}
 	s.mu.Lock()
-	s.notices = append(s.notices, Notice{Address: text, Source: at.Kind, Attempts: count, Username: username, At: now, ExpiresAt: expires})
+	s.noticeSeq++
+	s.notices = append(s.notices, Notice{Address: text, Source: at.Kind, Attempts: count, Username: username, At: now, ExpiresAt: expires,
+		seq: s.noticeSeq})
 	if len(s.notices) > maxNotices {
 		s.notices = s.notices[len(s.notices)-maxNotices:]
 	}
 	s.mu.Unlock()
-	s.Changed(ctx)
+	s.block(ctx, Rule{Action: ActionBlock, Prefix: key, EntryID: idText(id)})
 	return true
 }
 

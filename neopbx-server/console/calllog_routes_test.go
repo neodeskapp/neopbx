@@ -158,6 +158,7 @@ func TestTheCallLogFiltersNameWhatThePersonMaySee(t *testing.T) {
 func TestTheOverviewFollowsThePermissionsOfEachPart(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		w := newJournalWorld(t, db)
+		w.owner.stepUp(ownerPassword) // adding a device hands out a SIP login (#372)
 		w.owner.do("POST", "/api/devices", map[string]any{"extension_id": w.salesX, "name": "Desk phone", "kind": "desk_phone"}).want(t, 201, "device")
 		w.owner.do("POST", "/api/devices", map[string]any{"extension_id": w.office, "name": "Reception phone", "kind": "desk_phone"}).want(t, 201, "device")
 		w.owner.do("POST", "/api/trunks", map[string]any{"name": "Carrier", "template_id": "generic", "transport": "udp",

@@ -15,7 +15,9 @@ func mayPage(c *engine.Call, g PagingGroup) bool {
 	from := c.From()
 	switch g.Senders {
 	case SendersEveryone:
-		return true
+		// In multi-company mode everyone means everyone of the group's
+		// company, and callers from outside on its own DIDs.
+		return c.MayReach(engine.Ref{Kind: KindPagingGroup, ID: idText(g.ID)})
 	case SendersListed:
 		return from.ExtensionID != "" && slices.ContainsFunc(g.SenderList, func(m Member) bool { return idText(m.ExtensionID) == from.ExtensionID })
 	}
@@ -58,7 +60,7 @@ func (p *pageApp) Enter(c *engine.Call) {
 	wait := p.rt.pageAnswer()
 	for _, m := range p.g.Members {
 		id := idText(m.ExtensionID)
-		if id == caller || c.ExtensionInEmergencyCall(id) {
+		if id == caller || c.ExtensionInEmergencyCall(id) || !c.MayReach(engine.Ref{Kind: engine.DestinationExtension, ID: id}) {
 			continue
 		}
 		_, online, err := devicesOf(c, id)

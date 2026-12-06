@@ -17,6 +17,8 @@ const live = { resetLiveEvents: vi.fn() };
 vi.mock('../../../src/lib/shell/live-events.svelte.ts', () => live);
 const bell = { resetNotifications: vi.fn() };
 vi.mock('../../../src/lib/shell/notifications.svelte.ts', () => bell);
+const push = { forgetPush: vi.fn(async () => true), browserPushSubscription: vi.fn(async () => null) };
+vi.mock('#lib/webcaller/push.ts', () => push);
 
 const { signOut } = await import('../../../src/lib/shell/sign-out.ts');
 
@@ -35,6 +37,8 @@ describe('sign-out', () => {
 		expect(live.resetLiveEvents).toHaveBeenCalledOnce();
 		expect(bell.resetNotifications).toHaveBeenCalledOnce();
 		expect(guard.broadcastExpired).toHaveBeenCalledWith('logout');
+		// This browser gets no more push notifications of the person (#464)
+		expect(push.forgetPush).toHaveBeenCalledWith(push.browserPushSubscription);
 		expect(location.assign).toHaveBeenCalledWith('/login');
 	});
 
@@ -60,6 +64,7 @@ describe('sign-out', () => {
 		await signOut();
 		expect(toast.error).toHaveBeenCalledWith('errors.logout_failed');
 		expect(guard.stopGuard).not.toHaveBeenCalled();
+		expect(push.forgetPush).not.toHaveBeenCalled();
 		expect(location.assign).not.toHaveBeenCalled();
 	});
 });

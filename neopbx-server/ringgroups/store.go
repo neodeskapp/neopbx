@@ -9,12 +9,12 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/refresh"
 )
 
 // Store reads and writes ring groups, paging groups and the intercom
@@ -25,9 +25,10 @@ type Store struct {
 	calls *calling.Store
 	now   func() time.Time
 
-	mu    sync.Mutex
-	snap  *snapshot
-	dirty bool
+	// cache is the groups and the intercom settings, read again in the
+	// background after each change (Run), so the engine never waits for
+	// the database (#383).
+	cache *refresh.Cache[*snapshot]
 }
 
 // storeKey is the key of this part's store in calling.Store.Shared.
@@ -37,7 +38,8 @@ type storeKey struct{}
 // the call engine share it.
 func For(c *calling.Store) *Store {
 	return c.Shared(storeKey{}, func() any {
-		s := &Store{calls: c, now: time.Now, dirty: true}
+		s := &Store{calls: c, now: time.Now}
+		s.cache = refresh.New("ringgroups", s.load)
 		c.OnChange(s.Invalidate)
 		return s
 	}).(*Store)
@@ -46,12 +48,13 @@ func For(c *calling.Store) *Store {
 // Calls is the calling store this store belongs to.
 func (s *Store) Calls() *calling.Store { return s.calls }
 
-// Invalidate makes the engine's next question read the tables again.
-func (s *Store) Invalidate() {
-	s.mu.Lock()
-	s.dirty = true
-	s.mu.Unlock()
-}
+// Invalidate says the groups changed: Run reads them again in the
+// background, or without Run the next question does.
+func (s *Store) Invalidate() { s.cache.Invalidate() }
+
+// Run keeps the engine's reading of the groups current until ctx ends;
+// the server runs it as a job.
+func (s *Store) Run(ctx context.Context) { s.cache.Run(ctx) }
 
 func idText(id int64) string { return strconv.FormatInt(id, 10) }
 
