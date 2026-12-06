@@ -81,14 +81,14 @@ func SaveSettings(ctx context.Context, tx *store.Tx, s Settings, now time.Time) 
 	return err
 }
 
-// EnsureBoxes makes the box of every extension that has none, with the
-// server's default delivery, and keeps the department of each extension's
+// EnsureBoxes makes the box of every extension that has none, in the
+// order of the extensions' ids, with the server's default delivery, and keeps the department of each extension's
 // box the extension's. It reports whether it changed anything.
 func EnsureBoxes(ctx context.Context, q store.Querier, delivery string, now time.Time) (bool, error) {
 	ts := store.TimeValue(now)
 	res, err := q.Exec(ctx, `INSERT INTO voicemail_boxes (kind, department_id, extension_id, delivery, created_at, updated_at)
 		SELECT 'extension', e.department_id, e.id, ?, ?, ? FROM extensions e
-		WHERE NOT EXISTS (SELECT 1 FROM voicemail_boxes b WHERE b.extension_id = e.id)`, delivery, ts, ts)
+		WHERE NOT EXISTS (SELECT 1 FROM voicemail_boxes b WHERE b.extension_id = e.id) ORDER BY e.id`, delivery, ts, ts)
 	if err != nil {
 		return false, err
 	}
