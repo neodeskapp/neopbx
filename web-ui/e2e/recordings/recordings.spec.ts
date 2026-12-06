@@ -9,7 +9,8 @@
  *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test recordings
  */
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
-import { bodyOf, confirm, nextRequest, open, rowMenu } from '../people/actions.ts';
+import { bodyOf, confirm, dialog, nextRequest, open, rowMenu, stepUp } from '../people/actions.ts';
+import { e2ePassword } from '../roles.ts';
 import { expectToast, sheet } from './actions.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
@@ -180,7 +181,7 @@ test.describe('as a manager of Support', () => {
 });
 
 test.describe('Settings › Recordings', () => {
-	test('shows the storage and saves the retention', async ({ page }) => {
+	test('shows the storage and saves the retention after the password again', async ({ page }) => {
 		await open(page, '/settings?tab=recordings', 'Settings');
 		await expect(page.getByText(/^\d+ recordings take .* on the server\./)).toBeVisible();
 		const retention = page.getByRole('textbox', { name: 'Keep recordings for (days)' });
@@ -189,6 +190,15 @@ test.describe('Settings › Recordings', () => {
 		const sent = nextRequest(page, 'PATCH', /^\/api\/recordings\/settings$/);
 		await page.getByRole('button', { name: /^Save/ }).click();
 		expect(bodyOf(await sent)).toEqual({ retention_days: 30 });
+		// A browser session proves the password before a settings change,
+		// unless a step-up of an earlier test still counts
+		const saved = page.locator('.toast-message', { hasText: /^Saved/ });
+		const asked = dialog(page, 'Confirm it is you');
+		await expect(asked.or(saved).first()).toBeVisible();
+		if (await asked.isVisible()) await stepUp(page, e2ePassword());
+		// The saved values replace the form when the save ends, so type the
+		// next change only after the bar of unsaved changes is gone
+		await expect(page.getByRole('region', { name: 'Unsaved changes' })).toBeHidden();
 		await expect(retention).toHaveValue('30');
 		await retention.fill('90');
 		await page.getByRole('button', { name: /^Save/ }).click();

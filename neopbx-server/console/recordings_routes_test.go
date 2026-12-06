@@ -226,6 +226,19 @@ func TestRecordingSettingsAreCheckedAndAudited(t *testing.T) {
 		if got["stereo"] != true || got["retention_days"].(float64) != 90 || got["storage"] == nil {
 			t.Fatalf("settings %v", got)
 		}
+		// A browser session proves the password first; an API token with
+		// server.config saves without (decisions P26 and P43).
+		if a := owner.do("PATCH", "/api/recordings/settings", map[string]any{"retention_days": 60}); a.status != 403 || a.code() != "step_up_required" {
+			t.Fatalf("a save without a step-up: %d %s", a.status, a.raw)
+		}
+		owner.stepUp(ownerPassword)
+		tok := owner.do("POST", "/api/tokens", map[string]any{"name": "recording script", "permissions": []string{"server.config"}}).
+			want(t, 201, "token").data()["token"].(string)
+		script := s.client("192.0.2.71")
+		script.bearer = tok
+		if got := script.do("PATCH", "/api/recordings/settings", map[string]any{"retention_days": 60}).want(t, 200, "a token saves").data(); got["retention_days"].(float64) != 60 {
+			t.Fatalf("saved by the token %v", got)
+		}
 		if a := owner.do("PATCH", "/api/recordings/settings", map[string]any{"toggle_code": "12"}); a.code() != "recording_setting_invalid" {
 			t.Errorf("a bad code: %d %s", a.status, a.raw)
 		}

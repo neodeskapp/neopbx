@@ -5,7 +5,11 @@
   "path": "/api/recordings/settings",
   "body": {
    "pause_code": "12"
-  }
+  },
+  "notes": [
+   "header Authorization: Bearer {secret:recording_token}",
+   "no cookies"
+  ]
  },
  "answers": [
   {

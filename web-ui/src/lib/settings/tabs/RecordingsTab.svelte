@@ -20,6 +20,8 @@
 	import { formatBytes, formatPercent } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
+	import StepUpHost from '#lib/people/StepUpHost.svelte';
+	import { withStepUp } from '#lib/people/step-up.svelte.ts';
 	import { codeOk, days, fromMegabytes, megabytes, quotaShare } from '#lib/recordings/recordings.ts';
 	import { can } from '#lib/state/session.svelte.ts';
 	import Input from '#lib/ui/Input.svelte';
@@ -137,12 +139,11 @@
 
 	async function save() {
 		await saveAndConfirm(draft, async (changes) => {
-			const saved = await saveRecordingSettings(
-				change(
-					draft.values,
-					changes.map((c) => c.field)
-				)
+			const body = change(
+				draft.values,
+				changes.map((c) => c.field)
 			);
+			const saved = await withStepUp(() => saveRecordingSettings(body));
 			draft.load(valuesOf(saved));
 			storage = saved.storage;
 		});
@@ -357,6 +358,7 @@
 		</SettingsGroup>
 		{#snippet bar()}<ChangesBar {draft} onsave={save} />{/snippet}
 	</SettingsBody>
+	<StepUpHost />
 {/if}
 
 <style>

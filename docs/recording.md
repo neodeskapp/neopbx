@@ -164,7 +164,7 @@ recording stays `none`.
 | `GET /api/recordings/{id}/audio` (ranges) | `neopbx recordings play -o file.wav` | own, recording.view |
 | `GET /api/recordings/{id}/download` | `neopbx recordings download -o file.wav` | own, recording.view |
 | `DELETE /api/recordings/{id}` | `neopbx recordings delete` | recording.delete |
-| `GET /api/recordings/settings`, `PATCH` | `neopbx recordings settings`, `update-settings` | server.config |
+| `GET /api/recordings/settings`, `PATCH` | `neopbx recordings settings`, `update-settings` | server.config; a change from a browser session needs a step-up, an API token does not |
 | `GET /api/calls/{id}/recording`, `POST` | `neopbx calls recording`, `calls record --action` | party, call.view, call.control |
 
 ## Settings

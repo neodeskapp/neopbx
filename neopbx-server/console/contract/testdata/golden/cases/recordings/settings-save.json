@@ -6,7 +6,11 @@
   "body": {
    "retention_days": 90,
    "stereo": true
-  }
+  },
+  "notes": [
+   "header Authorization: Bearer {secret:recording_token}",
+   "no cookies"
+  ]
  },
  "answers": [
   {

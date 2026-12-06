@@ -56,7 +56,7 @@ func Register(d *kit.Deps, a *authn.Service) {
 
 	d.Router.Get("/api/recordings", h.list, d.RequireAuth)
 	d.Router.Get("/api/recordings/settings", h.getSettings, d.RequirePermission("server.config"))
-	d.Router.Patch("/api/recordings/settings", h.setSettings, d.RequirePermission("server.config"))
+	d.Router.Patch("/api/recordings/settings", h.setSettings, d.RequirePermission("server.config"), a.StepUpForSessions)
 	d.Router.Get("/api/recordings/{id}", h.get, d.RequireAuth)
 	d.Router.Get("/api/recordings/{id}/audio", h.audio, d.RequireAuth)
 	d.Router.Get("/api/recordings/{id}/download", h.download, d.RequireAuth)

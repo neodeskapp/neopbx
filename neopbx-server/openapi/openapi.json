@@ -26121,7 +26121,7 @@
           "recordings"
         ],
         "summary": "Change the recording settings",
-        "description": "Give only what changes. 400 recording_setting_invalid names the field.",
+        "description": "Give only what changes. A browser session needs a step-up; an API token with the permission does not. 400 recording_setting_invalid names the field.",
         "x-permission": "server.config",
         "security": [
           {
