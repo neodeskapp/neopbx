@@ -23,7 +23,7 @@ func TestTheCatalogueIsComplete(t *testing.T) {
 	for _, p := range c.Prompts {
 		groups[p.Group]++
 	}
-	for _, g := range []string{"general", "unavailable", "error", "emergency", "hours", "ivr", "directory", "queue", "voicemail", "status", "park", "conference", "recording", "tone", "say"} {
+	for _, g := range []string{"general", "unavailable", "error", "emergency", "hours", "ivr", "directory", "queue", "voicemail", "status", "park", "conference", "recording", "flow", "tone", "say"} {
 		if groups[g] == 0 {
 			t.Errorf("group %s has no prompts", g)
 		}
