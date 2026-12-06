@@ -142,6 +142,7 @@
     {"name": "phonebook", "x-displayName": "Phonebook", "description": "The personal and the company phonebooks: people and companies outside the phone system, their import and export, and the name of a caller's number."},
     {"name": "recordings", "x-displayName": "Recordings", "description": "Call recording: the rules that say which calls are recorded, the recordings with their audio, and the recording settings with storage, retention, archive and encryption."},
     {"name": "voicemail", "x-displayName": "Voicemail", "description": "Voicemail boxes, messages, greetings and the settings."},
+    {"name": "meetings", "x-displayName": "Video meetings", "description": "Video meetings through the SFU next to the server: personal rooms, scheduled and ad hoc meetings, the lobby, roles, chat, recordings, dial-in and dial-out by phone. The meeting page uses /api/meet/{link} with the participant's key and connects to the SFU through the socket /sfu/rtc on the console's origin. docs/meetings.md describes them."},
     {
       "name": "webhooks",
       "x-displayName": "Webhooks",
@@ -39693,6 +39694,2316 @@
           }
         }
       }
+    },
+    "/api/meetings": {
+      "get": {
+        "operationId": "listMeetings",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "List meetings",
+        "description": "Your own meetings, newest first; scope=all adds the meetings of the departments meeting.view reaches. upcoming=true lists scheduled meetings that have not ended, personal rooms and ad hoc meetings that are open, soonest first. 400 `meeting_scope_invalid`, `meeting_kind_invalid`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mine",
+                "all"
+              ]
+            },
+            "description": "mine (the default) or all."
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "personal",
+                "scheduled",
+                "instant"
+              ]
+            },
+            "description": "Only this kind."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of the title or the meeting number."
+          },
+          {
+            "name": "upcoming",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "description": "true for meetings still to come."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to 200; 50 without it."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MeetingPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createMeeting",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Make a meeting",
+        "description": "A scheduled meeting needs starts_at and ends_at (at most 31 days apart), an ad hoc meeting has neither. You organise it; it goes into your first department unless department_id names one you are a member of or may edit meetings of. Writes `meeting.created`. 400 `meeting_kind_invalid`, `meeting_title_missing`, `meeting_text_too_long`, `meeting_profile_invalid`, `meeting_times_invalid`, `meeting_time_zone_invalid`, `meeting_passcode_invalid`, `meeting_invitee_invalid`; 409 `meeting_no_department`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeetingInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Meeting"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/meetings/personal": {
+      "get": {
+        "operationId": "getPersonalMeetingRoom",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Show your personal room",
+        "description": "404 `meeting_not_found` until you set it up with POST.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Meeting"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "ensurePersonalMeetingRoom",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Set up your personal room",
+        "description": "Makes your personal room with the lobby on, or answers the one you have (200). Writes `meeting.created` when it makes one. 409 `meeting_no_department`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Meeting"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Meeting"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/meetings/status": {
+      "get": {
+        "operationId": "getMeetingsStatus",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Show the state of meetings",
+        "description": "Whether the server runs meetings, whether the SFU answers, dial-in and recording, and how many meetings are live.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MeetingStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/meetings/settings": {
+      "get": {
+        "operationId": "getMeetingSettings",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Show the meeting settings",
+        "description": "",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "x-permission": "server.config",
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MeetingSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveMeetingSettings",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Save the meeting settings",
+        "description": "A browser session needs a step-up; an API token with server.config does not. Writes `meeting.settings_updated`. 400 `meeting_settings_invalid`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "x-permission": "server.config",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeetingSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MeetingSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/meetings/{id}": {
+      "get": {
+        "operationId": "getMeeting",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Show a meeting",
+        "description": "Your own meetings, and those of departments meeting.view reaches; others answer 404 `meeting_not_found`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The meeting's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Meeting"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateMeeting",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Change a meeting",
+        "description": "The organiser and meeting.edit in its department may. A personal room keeps its kind and title. Writes `meeting.updated` with the changed fields. 400 as for creation; 403 `meeting_not_organiser`; 409 `meeting_no_department`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The meeting's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeetingInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Meeting"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteMeeting",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Delete a meeting",
+        "description": "Ends it first when it is live, and deletes its recordings with their files. A personal room stays (409 `meeting_personal_kept`), and so does a live meeting while a recording of it runs (409 `meeting_recording_running`). Writes `meeting.deleted`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The meeting's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "deleted"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "deleted": {
+                          "const": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/meetings/{id}/participants": {
+      "get": {
+        "operationId": "listMeetingParticipants",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "List a meeting's participants",
+        "description": "The participants of the current session, for the organiser and meeting.edit in its department.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The meeting's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MeetingParticipantPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/meetings/{id}/participants/{pid}/actions": {
+      "post": {
+        "operationId": "actOnMeetingParticipant",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Act on a participant",
+        "description": "admit and deny someone in the lobby, remove someone (the SFU drops them, and an old token does not bring them back), mute their microphone, stop their camera or screen, make them a co-organiser or a participant again, lower their hand. Writes `meeting.participant_admitted`, `meeting.participant_denied`, `meeting.participant_removed`, `meeting.participant_muted`, `meeting.participant_camera_stopped`, `meeting.participant_screen_stopped`, `meeting.participant_promoted`, `meeting.participant_demoted` or `meeting.hand_lowered`. 400 `meeting_action_invalid`; 403 `meeting_not_organiser`, `meeting_not_admitted`; 404 `meeting_participant_not_found`; 409 `meeting_full`, `meeting_organiser_kept`; 503 `meetings_sfu_unavailable`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The meeting's id."
+          },
+          {
+            "name": "pid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The participant's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeetingParticipantAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MeetingParticipant"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/meetings/{id}/actions": {
+      "post": {
+        "operationId": "actOnMeeting",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Act on a meeting",
+        "description": "admit_all admits the lobby, lock and unlock take new participants or not, end closes the room for everybody (an ad hoc meeting for good), start_recording and stop_recording run the SFU's egress. Writes `meeting.lobby_admitted_all`, `meeting.locked`, `meeting.unlocked`, `meeting.ended`, `meeting.recording_started` or `meeting.recording_stopped`. 400 `meeting_action_invalid`; 403 `meeting_not_organiser`; 409 `meeting_not_live`, `meeting_recording_off`, `meeting_recording_running`, `meeting_recording_not_running`; 503 `meetings_off`, `meetings_sfu_unavailable`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The meeting's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeetingAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Meeting"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/meetings/{id}/dial-out": {
+      "post": {
+        "operationId": "dialOutFromMeeting",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Call a phone into a meeting",
+        "description": "Calls the number with the outbound rules, barring and caller ID of your extension and bridges the answer into the room as a participant. Emergency numbers and numbers your rules block are refused. Writes `meeting.dialled_out`. 400 `meeting_number_invalid`; 403 `meeting_not_organiser`, `meeting_dial_out_refused`; 409 `meeting_dial_out_off`; 503 `meetings_off`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The meeting's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeetingDialOut"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MeetingParticipant"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/meetings/{id}/invitations": {
+      "post": {
+        "operationId": "sendMeetingInvitations",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Mail the invitations",
+        "description": "Mails each invitee of a scheduled meeting (or those named) the invitation with the link, the meeting number, the passcode and a link to the calendar file. The links in the mail use the console address (server.public_url, NEOPBX_PUBLIC_URL), never the request's host. Writes `meeting.invitations_sent`. 400 `meeting_kind_invalid`; 409 `meeting_mail_off`, `meeting_no_invitees`, `meeting_invitations_need_address` (no console address is set).",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The meeting's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeetingInvite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MeetingInvited"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/meetings/{id}/invitation.ics": {
+      "get": {
+        "operationId": "getMeetingInvitationFile",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Download the calendar invitation",
+        "description": "An iCalendar file (RFC 5545) of a scheduled meeting, with the passcode for whoever may change the meeting. 400 `meeting_kind_invalid`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The meeting's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The calendar file.",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/meetings/{id}/recordings": {
+      "get": {
+        "operationId": "listMeetingRecordings",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "List a meeting's recordings",
+        "description": "For the organiser and recording.view in the meeting's department.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The meeting's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MeetingRecordingPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/meetings/recordings/{id}/file": {
+      "get": {
+        "operationId": "downloadMeetingRecording",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Download a recording",
+        "description": "The MP4 file of a finished recording. 404 `meeting_recording_not_found`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The recording's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The recording.",
+            "content": {
+              "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/meetings/recordings/{id}": {
+      "delete": {
+        "operationId": "deleteMeetingRecording",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Delete a recording",
+        "description": "The organiser and recording.delete in the meeting's department may. Writes `meeting.recording_deleted`. 409 `meeting_recording_running`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The recording's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "deleted"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "deleted": {
+                          "const": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/meet/{link}": {
+      "get": {
+        "operationId": "getMeetingByLink",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Show a meeting by its link",
+        "description": "No sign-in: what the meeting page shows before joining. With a session the role is the account's.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "link",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unguessable id in the meeting's address, /meet/<link>."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MeetingPublic"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/meet/{link}/join": {
+      "post": {
+        "operationId": "joinMeeting",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Join a meeting",
+        "description": "No sign-in: guests join with a name, and the passcode when the meeting has one. With a session the participant is the account's: the organiser and co-organisers come in at once and need no passcode. Others wait while the lobby is on, or until an organiser is there when the meeting says so. Ten wrong passcodes from one address in 15 minutes stop further tries. Writes `meeting.participant_joined` or `meeting.participant_waiting`. 400 `meeting_name_missing`, `meeting_text_too_long`; 403 `meeting_passcode_wrong`, `meeting_guests_not_allowed`, `meeting_locked`; 409 `meeting_full`; 410 `meeting_closed`; 429 `meeting_passcode_attempts`; 503 `meetings_off`, `meetings_sfu_unavailable`.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "link",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unguessable id in the meeting's address, /meet/<link>."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeetingJoin"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MeetingJoined"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/meet/{link}/me": {
+      "get": {
+        "operationId": "getMeetingParticipantState",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Show your state in a meeting",
+        "description": "The participant behind the key and the meeting. A participant who waits only for an organiser comes in once one is there. 401 `meeting_key_invalid`.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "link",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unguessable id in the meeting's address, /meet/<link>."
+          },
+          {
+            "name": "X-Meeting-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The participant's key from the join."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MeetingMe"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/meet/{link}/token": {
+      "post": {
+        "operationId": "getMeetingToken",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Get a token for the SFU",
+        "description": "A fresh token for an admitted participant. 401 `meeting_key_invalid`; 403 `meeting_not_admitted`; 503 `meetings_off`, `meetings_sfu_unavailable`.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "link",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unguessable id in the meeting's address, /meet/<link>."
+          },
+          {
+            "name": "X-Meeting-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The participant's key from the join."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MeetingConnection"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/meet/{link}/leave": {
+      "post": {
+        "operationId": "leaveMeeting",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Leave a meeting",
+        "description": "Writes `meeting.participant_left`. 401 `meeting_key_invalid`.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "link",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unguessable id in the meeting's address, /meet/<link>."
+          },
+          {
+            "name": "X-Meeting-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The participant's key from the join."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MeetingParticipant"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/meet/{link}/participants": {
+      "get": {
+        "operationId": "listMeetingParticipantsByLink",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "List the participants in a meeting",
+        "description": "Everybody admitted sees who is in the meeting; organisers also see the lobby, who left and callers' numbers. 401 `meeting_key_invalid`; 403 `meeting_not_admitted`.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "link",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unguessable id in the meeting's address, /meet/<link>."
+          },
+          {
+            "name": "X-Meeting-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The participant's key from the join."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MeetingParticipantPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/meet/{link}/participants/{pid}/actions": {
+      "post": {
+        "operationId": "actOnMeetingParticipantByLink",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Act on a participant from the meeting",
+        "description": "As POST /api/meetings/{id}/participants/{pid}/actions, for an admitted organiser or co-organiser on the meeting page. 401 `meeting_key_invalid`; 403 `meeting_not_organiser`.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "link",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unguessable id in the meeting's address, /meet/<link>."
+          },
+          {
+            "name": "pid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The participant's id."
+          },
+          {
+            "name": "X-Meeting-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The participant's key from the join."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeetingParticipantAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MeetingParticipant"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/meet/{link}/actions": {
+      "post": {
+        "operationId": "actOnMeetingByLink",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Act on the meeting from the meeting page",
+        "description": "As POST /api/meetings/{id}/actions, for an admitted organiser or co-organiser. 401 `meeting_key_invalid`; 403 `meeting_not_organiser`.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "link",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unguessable id in the meeting's address, /meet/<link>."
+          },
+          {
+            "name": "X-Meeting-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The participant's key from the join."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeetingAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MeetingState"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/meet/{link}/hand": {
+      "post": {
+        "operationId": "raiseMeetingHand",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Raise or lower your hand",
+        "description": "Everybody in the room sees it as the attribute neopbx.hand. Writes `meeting.hand_raised` or `meeting.hand_lowered`. 401 `meeting_key_invalid`; 403 `meeting_not_admitted`.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "link",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unguessable id in the meeting's address, /meet/<link>."
+          },
+          {
+            "name": "X-Meeting-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The participant's key from the join."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeetingHand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MeetingParticipant"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/meet/{link}/messages": {
+      "get": {
+        "operationId": "listMeetingMessages",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Read the meeting chat",
+        "description": "The messages of the current session after the id in after, oldest first, at most 200. 401 `meeting_key_invalid`; 403 `meeting_not_admitted`.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "link",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unguessable id in the meeting's address, /meet/<link>."
+          },
+          {
+            "name": "X-Meeting-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The participant's key from the join."
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only messages after this id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MeetingMessagePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postMeetingMessage",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Write in the meeting chat",
+        "description": "At most 2000 characters. The server sends the message into the room. 400 `meeting_message_invalid`; 401 `meeting_key_invalid`; 403 `meeting_not_admitted`, `meeting_chat_off`.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "link",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unguessable id in the meeting's address, /meet/<link>."
+          },
+          {
+            "name": "X-Meeting-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The participant's key from the join."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeetingMessageCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MeetingMessage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/meet/{link}/dial-out": {
+      "post": {
+        "operationId": "dialOutFromMeetingByLink",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Call a phone from the meeting page",
+        "description": "As POST /api/meetings/{id}/dial-out, for an organiser with an account; a guest co-organiser has no extension (403 `meeting_dial_out_refused`).",
+        "security": [],
+        "parameters": [
+          {
+            "name": "link",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unguessable id in the meeting's address, /meet/<link>."
+          },
+          {
+            "name": "X-Meeting-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The participant's key from the join."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeetingDialOut"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MeetingParticipant"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/meet/{link}/invitation.ics": {
+      "get": {
+        "operationId": "getMeetingInvitationFileByLink",
+        "tags": [
+          "meetings"
+        ],
+        "summary": "Download the calendar invitation by link",
+        "description": "No sign-in: the invitation of a scheduled meeting without its passcode, for the link in the invitation mail.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "link",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unguessable id in the meeting's address, /meet/<link>."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The calendar file.",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -57538,6 +59849,1050 @@
           }
         },
         "description": "What a file to send may be."
+      },
+      "MeetingRights": {
+        "type": "object",
+        "required": [
+          "audio",
+          "video",
+          "screen_share",
+          "chat"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "audio": {
+            "type": "boolean"
+          },
+          "video": {
+            "type": "boolean"
+          },
+          "screen_share": {
+            "type": "boolean"
+          },
+          "chat": {
+            "type": "boolean"
+          }
+        },
+        "description": "What participants who do not organise may send: their microphone, camera, screen and chat messages."
+      },
+      "MeetingInvitee": {
+        "type": "object",
+        "required": [
+          "email",
+          "name",
+          "account_id",
+          "role",
+          "invited_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "account_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "An id: digits as text."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "participant",
+              "co_organiser"
+            ]
+          },
+          "invited_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          }
+        },
+        "description": "Someone a scheduled meeting invites by mail; account_id names the account with that mail address, if there is one."
+      },
+      "MeetingInviteeInput": {
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "participant",
+              "co_organiser"
+            ]
+          }
+        }
+      },
+      "Meeting": {
+        "type": "object",
+        "required": [
+          "id",
+          "department_id",
+          "organiser",
+          "kind",
+          "title",
+          "description",
+          "link",
+          "url",
+          "number",
+          "has_passcode",
+          "passcode",
+          "profile",
+          "lobby",
+          "locked",
+          "wait_for_organiser",
+          "allow_guests",
+          "rights",
+          "starts_at",
+          "ends_at",
+          "time_zone",
+          "live_since",
+          "ended_at",
+          "invitees",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "organiser": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "An id: digits as text."
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            ],
+            "description": "The organiser's account; null when it was deleted."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "personal",
+              "scheduled",
+              "instant"
+            ],
+            "description": "A person's own room, a meeting with a start and an end, or one started now."
+          },
+          "title": {
+            "type": "string",
+            "description": "The title; a personal room says personal and pages show its owner's name instead."
+          },
+          "description": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string",
+            "description": "The unguessable id in the meeting's address: 26 lower case letters and digits."
+          },
+          "url": {
+            "type": "string",
+            "description": "The meeting's address as people open it."
+          },
+          "number": {
+            "type": "string",
+            "description": "The meeting number callers enter by phone: nine digits."
+          },
+          "has_passcode": {
+            "type": "boolean"
+          },
+          "passcode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The passcode, for the organiser and whoever may change the meeting; null for everyone else and without one."
+          },
+          "profile": {
+            "type": "string",
+            "enum": [
+              "meeting",
+              "webinar"
+            ]
+          },
+          "lobby": {
+            "type": "boolean",
+            "description": "Participants wait until an organiser admits them."
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "Only organisers may join now."
+          },
+          "wait_for_organiser": {
+            "type": "boolean",
+            "description": "Participants wait until an organiser is there."
+          },
+          "allow_guests": {
+            "type": "boolean",
+            "description": "People without an account of the meeting's company may join by link."
+          },
+          "rights": {
+            "$ref": "#/components/schemas/MeetingRights"
+          },
+          "starts_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "ends_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "time_zone": {
+            "type": "string",
+            "description": "IANA name for invitations, empty for the server's."
+          },
+          "live_since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "ended_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "invitees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeetingInvitee"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A video meeting."
+      },
+      "MeetingPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Meeting"
+            }
+          }
+        },
+        "unevaluatedProperties": false,
+        "description": "A page of meetings."
+      },
+      "MeetingInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "instant"
+            ],
+            "description": "On creation only; instant without it."
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string",
+            "enum": [
+              "meeting",
+              "webinar"
+            ]
+          },
+          "lobby": {
+            "type": "boolean"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "wait_for_organiser": {
+            "type": "boolean"
+          },
+          "allow_guests": {
+            "type": "boolean"
+          },
+          "rights": {
+            "$ref": "#/components/schemas/MeetingRights"
+          },
+          "starts_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "time_zone": {
+            "type": "string"
+          },
+          "passcode": {
+            "type": "string",
+            "description": "Four to ten digits, or empty for none."
+          },
+          "invitees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeetingInviteeInput"
+            }
+          },
+          "department_id": {
+            "type": "string",
+            "description": "The department; the account's first one without it."
+          }
+        },
+        "description": "A meeting as people give it; a field left out keeps its value or the default."
+      },
+      "MeetingParticipant": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "role",
+          "state",
+          "via",
+          "account_id",
+          "phone_number",
+          "hand_raised",
+          "in_room",
+          "created_at",
+          "admitted_at",
+          "left_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "organiser",
+              "co_organiser",
+              "participant"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "admitted",
+              "denied",
+              "removed",
+              "left"
+            ]
+          },
+          "via": {
+            "type": "string",
+            "enum": [
+              "browser",
+              "phone"
+            ]
+          },
+          "account_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "An id: digits as text."
+          },
+          "phone_number": {
+            "type": "string",
+            "description": "A caller's number in E.164; empty for browsers and for viewers who do not organise."
+          },
+          "hand_raised": {
+            "type": "boolean"
+          },
+          "in_room": {
+            "type": "boolean",
+            "description": "The SFU reports the participant in the room now."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "admitted_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "left_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          }
+        },
+        "description": "One person in the current session of a meeting."
+      },
+      "MeetingParticipantPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MeetingParticipant"
+            }
+          }
+        },
+        "unevaluatedProperties": false,
+        "description": "The participants of the current session: waiting first, then those in the meeting, then the rest."
+      },
+      "MeetingPublic": {
+        "type": "object",
+        "required": [
+          "title",
+          "kind",
+          "organiser",
+          "profile",
+          "needs_passcode",
+          "lobby",
+          "locked",
+          "allow_guests",
+          "wait_for_organiser",
+          "live",
+          "closed",
+          "starts_at",
+          "ends_at",
+          "role",
+          "available",
+          "viewer_name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "personal",
+              "scheduled",
+              "instant"
+            ]
+          },
+          "organiser": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string",
+            "enum": [
+              "meeting",
+              "webinar"
+            ]
+          },
+          "needs_passcode": {
+            "type": "boolean"
+          },
+          "lobby": {
+            "type": "boolean"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "allow_guests": {
+            "type": "boolean"
+          },
+          "wait_for_organiser": {
+            "type": "boolean"
+          },
+          "live": {
+            "type": "boolean"
+          },
+          "closed": {
+            "type": "boolean",
+            "description": "An ad hoc meeting that ended for good."
+          },
+          "starts_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "ends_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "organiser",
+              "co_organiser",
+              "participant"
+            ],
+            "description": "The role the requester would join with."
+          },
+          "available": {
+            "type": "boolean",
+            "description": "The server runs meetings (NEOPBX_MEETINGS)."
+          },
+          "viewer_name": {
+            "type": "string",
+            "description": "The signed-in person's name; empty for a guest."
+          }
+        },
+        "description": "What anyone with a meeting's link learns before joining."
+      },
+      "MeetingJoin": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "passcode": {
+            "type": "string"
+          }
+        }
+      },
+      "MeetingConnection": {
+        "type": "object",
+        "required": [
+          "url",
+          "token",
+          "room",
+          "identity",
+          "expires_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The SFU's signalling address on the console: wss://<console>/sfu."
+          },
+          "token": {
+            "type": "string",
+            "description": "The SFU token, a JWT valid for two minutes, with exactly the participant's rights."
+          },
+          "room": {
+            "type": "string"
+          },
+          "identity": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "What a browser connects to the SFU with."
+      },
+      "MeetingJoined": {
+        "type": "object",
+        "required": [
+          "participant",
+          "key",
+          "connection"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "participant": {
+            "$ref": "#/components/schemas/MeetingParticipant"
+          },
+          "key": {
+            "type": "string",
+            "description": "The participant's key, 64 hex digits; the meeting page sends it as X-Meeting-Key."
+          },
+          "connection": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MeetingConnection"
+              }
+            ],
+            "description": "Null while the participant waits."
+          }
+        }
+      },
+      "MeetingFeatures": {
+        "type": "object",
+        "required": [
+          "dial_out",
+          "recording"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "dial_out": {
+            "type": "boolean"
+          },
+          "recording": {
+            "type": "boolean"
+          }
+        },
+        "description": "What the server can do in this meeting for an organiser."
+      },
+      "MeetingState": {
+        "type": "object",
+        "required": [
+          "title",
+          "kind",
+          "profile",
+          "lobby",
+          "locked",
+          "live",
+          "rights",
+          "number",
+          "url",
+          "recording",
+          "features"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "personal",
+              "scheduled",
+              "instant"
+            ]
+          },
+          "profile": {
+            "type": "string",
+            "enum": [
+              "meeting",
+              "webinar"
+            ]
+          },
+          "lobby": {
+            "type": "boolean"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "live": {
+            "type": "boolean"
+          },
+          "rights": {
+            "$ref": "#/components/schemas/MeetingRights"
+          },
+          "number": {
+            "type": "string",
+            "description": "The meeting number; empty until the participant is admitted."
+          },
+          "url": {
+            "type": "string",
+            "description": "The meeting's address; empty until the participant is admitted."
+          },
+          "recording": {
+            "type": "boolean"
+          },
+          "features": {
+            "$ref": "#/components/schemas/MeetingFeatures"
+          }
+        },
+        "description": "The meeting as the meeting page sees it."
+      },
+      "MeetingMe": {
+        "type": "object",
+        "required": [
+          "participant",
+          "meeting"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "participant": {
+            "$ref": "#/components/schemas/MeetingParticipant"
+          },
+          "meeting": {
+            "$ref": "#/components/schemas/MeetingState"
+          }
+        }
+      },
+      "MeetingParticipantAction": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "admit",
+              "deny",
+              "remove",
+              "mute_audio",
+              "mute_video",
+              "stop_screen_share",
+              "make_co_organiser",
+              "make_participant",
+              "lower_hand"
+            ]
+          }
+        }
+      },
+      "MeetingAction": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "admit_all",
+              "lock",
+              "unlock",
+              "end",
+              "start_recording",
+              "stop_recording"
+            ]
+          }
+        }
+      },
+      "MeetingHand": {
+        "type": "object",
+        "required": [
+          "raised"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "raised": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MeetingMessage": {
+        "type": "object",
+        "required": [
+          "id",
+          "participant_id",
+          "name",
+          "body",
+          "created_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "participant_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A chat message of a meeting."
+      },
+      "MeetingMessagePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MeetingMessage"
+            }
+          }
+        },
+        "unevaluatedProperties": false,
+        "description": "Chat messages, oldest first."
+      },
+      "MeetingMessageCreate": {
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "type": "string"
+          }
+        }
+      },
+      "MeetingDialOut": {
+        "type": "object",
+        "required": [
+          "number"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "number": {
+            "type": "string",
+            "description": "A phone number as people dial it, or an internal number."
+          }
+        }
+      },
+      "MeetingRecording": {
+        "type": "object",
+        "required": [
+          "id",
+          "meeting_id",
+          "state",
+          "size_bytes",
+          "duration_ms",
+          "started_by",
+          "error",
+          "started_at",
+          "ended_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "meeting_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "starting",
+              "recording",
+              "done",
+              "failed"
+            ]
+          },
+          "size_bytes": {
+            "type": "integer"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "started_by": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "ended_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          }
+        },
+        "description": "A recording of a meeting by the SFU's egress."
+      },
+      "MeetingRecordingPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MeetingRecording"
+            }
+          }
+        },
+        "unevaluatedProperties": false,
+        "description": "A meeting's recordings, newest first."
+      },
+      "MeetingStatus": {
+        "type": "object",
+        "required": [
+          "on",
+          "sfu",
+          "dial_in",
+          "recording",
+          "live_meetings"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "on": {
+            "type": "boolean"
+          },
+          "sfu": {
+            "type": "string",
+            "enum": [
+              "off",
+              "ok",
+              "unreachable"
+            ]
+          },
+          "dial_in": {
+            "type": "boolean"
+          },
+          "recording": {
+            "type": "boolean"
+          },
+          "live_meetings": {
+            "type": "integer",
+            "description": "Live meetings of the departments meeting.view reaches."
+          }
+        },
+        "description": "The state of the meetings' processes."
+      },
+      "MeetingSettings": {
+        "type": "object",
+        "required": [
+          "max_participants",
+          "recording_retention_days",
+          "dial_in_number"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "max_participants": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 1000
+          },
+          "recording_retention_days": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3650,
+            "description": "0 keeps recordings."
+          },
+          "dial_in_number": {
+            "type": "string",
+            "description": "The number invitations name for dial-in; empty for none."
+          }
+        }
+      },
+      "MeetingInvite": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "emails": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The invitees to mail; all of them without it."
+          }
+        }
+      },
+      "MeetingInvited": {
+        "type": "object",
+        "required": [
+          "sent"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "sent": {
+            "type": "integer"
+          }
+        }
       }
     }
   }

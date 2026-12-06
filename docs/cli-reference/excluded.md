@@ -102,6 +102,22 @@ The language picker of the sign-in page; it sets a cookie for the browser. neopb
 
 - `PUT /api/console/language`
 
+The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings.
+
+- `GET /api/meet/{link}`
+- `GET /api/meet/{link}/invitation.ics`
+- `GET /api/meet/{link}/me`
+- `GET /api/meet/{link}/messages`
+- `GET /api/meet/{link}/participants`
+- `POST /api/meet/{link}/actions`
+- `POST /api/meet/{link}/dial-out`
+- `POST /api/meet/{link}/hand`
+- `POST /api/meet/{link}/join`
+- `POST /api/meet/{link}/leave`
+- `POST /api/meet/{link}/messages`
+- `POST /api/meet/{link}/participants/{pid}/actions`
+- `POST /api/meet/{link}/token`
+
 The public image on the sign-in page. neopbx oidc icon downloads the image from settings.
 
 - `GET /api/auth/oidc/{id}/icon`
