@@ -54,8 +54,16 @@ export function checkPairing(code: string): Promise<ClickToCallPairing> {
 }
 
 export function decidePairing(code: string, approve: boolean): Promise<ClickToCallPairing> {
-	const path = approve ? '/api/clicktocall/pairings/approve' : '/api/clicktocall/pairings/deny';
-	return api(wrapped(ClickToCallPairing), path, { method: 'POST', body: { code } });
+	if (approve) {
+		return api(wrapped(ClickToCallPairing), '/api/clicktocall/pairings/approve', {
+			method: 'POST',
+			body: { code }
+		});
+	}
+	return api(wrapped(ClickToCallPairing), '/api/clicktocall/pairings/deny', {
+		method: 'POST',
+		body: { code }
+	});
 }
 
 export function getClickToCallProfile(signal?: AbortSignal): Promise<ClickToCallProfile> {
