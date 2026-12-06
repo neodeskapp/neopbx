@@ -123,3 +123,28 @@ func TestABridgeCallIsNoOutsideCall(t *testing.T) {
 	h.a2.HangUp()
 	h.assertClean()
 }
+
+// An outside call that Alice hands to Bob's desk phone stays an outside
+// call: the trunk leg is still up, so it keeps counting for her and ends
+// at its longest duration.
+func TestAnOutsideCallTransferredToADeskPhoneStaysAnOutsideCall(t *testing.T) {
+	g := &testGuard{max: 90 * time.Second}
+	h := newRoutingHarness(t, func(r *Routing) { r.Guard = g })
+	h.a1.Dial("040 66969123")
+	h.advance(2 * time.Second)
+	if err := h.eng.Transfer(context.Background(), "c1", "alice", "202"); err != nil {
+		t.Fatal(err)
+	}
+	h.settle()
+	h.b1.Answer()
+	h.settle()
+	if rec := h.call("c1"); rec.OutsideFor != "alice" || rec.OutsideNumber != "+494066969123" {
+		t.Fatalf("the transferred call counts for %q %q", rec.OutsideFor, rec.OutsideNumber)
+	}
+	h.advance(100 * time.Second)
+	rec := h.call("c1")
+	if rec.EndedAt.IsZero() || rec.Segments[len(rec.Segments)-1].Result != SegmentMaxDuration {
+		t.Fatalf("the transferred outside call outlived its longest duration: %+v", rec.Segments)
+	}
+	h.assertClean()
+}

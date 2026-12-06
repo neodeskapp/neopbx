@@ -120,6 +120,34 @@ func TestTheMobileMeetsTheCallLimits(t *testing.T) {
 	h.assertClean()
 }
 
+// When a desk phone answers while "my mobile" rang too, the call is no
+// outside call: it does not count against the limits and does not end at
+// the longest duration of an outside call.
+func TestADeskPhoneAnswerIsNoOutsideCallWhenTheMobileRangToo(t *testing.T) {
+	g := &guard{maxCalls: 1, max: time.Minute}
+	h := newHarness(t, func(r *engine.Routing) { r.Guard = g })
+	h.state("alice", func(st *forwarding.State) {
+		st.MobileNumber = mobileAlice
+		profile(st, forwarding.Available, func(p *forwarding.Profile) { p.RingMobile = true })
+	})
+	h.c1.Dial("201")
+	h.advance(time.Second)
+	if d := h.carrier.Dials(); len(d) != 1 || d[0].Number != mobileAlice {
+		t.Fatalf("dials %+v, want the mobile", d)
+	}
+	h.a1.Answer()
+	h.advance(2 * time.Minute)
+	rec := h.call("c1")
+	if !rec.EndedAt.IsZero() {
+		t.Fatalf("the desk phone's call ended at the outside call's longest duration: %+v", rec.Segments)
+	}
+	if rec.OutsideFor != "" || rec.OutsideNumber != "" {
+		t.Fatalf("the desk phone's call counts as an outside call: %q %q", rec.OutsideFor, rec.OutsideNumber)
+	}
+	h.c1.HangUp()
+	h.assertClean()
+}
+
 // A DID that points straight at an outside number counts for its
 // department.
 func TestADIDToAnOutsideNumberCountsForItsDepartment(t *testing.T) {

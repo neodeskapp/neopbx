@@ -191,7 +191,9 @@ department, counted under `department:<id>`). A refused leg is not made (`engine
 call ends `limited`, and "my mobile" stays silent while the desk phones ring. An admitted call is
 one of that extension's outside calls for the calls at once, gets its longest duration, and is
 journalled with `outside_for` and `outside_number`, which the minutes of the day are summed from.
-The next trunk after a failover is no new call.
+The next trunk after a failover is no new call. When a phone of the phone system answers and no
+leg the call dialled out is up (the desk phone took a call while "my mobile" rang too), the call
+gives the admission back: it no longer counts and has no longest duration.
 
 | Limit | Per | What happens |
 |---|---|---|

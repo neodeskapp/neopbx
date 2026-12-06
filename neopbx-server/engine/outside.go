@@ -85,3 +85,21 @@ func (c *Call) AdmitOutside(u Extension, e164 string) string {
 	c.dirty = true
 	return ""
 }
+
+// dropOutside takes back the admission of AdmitOutside when a phone of
+// the phone system answered and no leg the call dialled out through a
+// trunk is up: "my mobile" rang next to the desk phones and the desk
+// phone took the call. The call then neither counts against the limits
+// nor ends at the longest duration of an outside call.
+func (c *Call) dropOutside() {
+	if c.rec.OutsideFor == "" {
+		return
+	}
+	for _, l := range c.legs {
+		if l.Trunk != "" && l.Role != RoleCaller && l.State == LegUp && !l.Gone {
+			return
+		}
+	}
+	c.rec.OutsideFor, c.rec.OutsideNumber, c.limitFor = "", "", 0
+	c.dirty = true
+}

@@ -879,6 +879,9 @@ func (c *Call) Connect(leg *Leg) {
 		c.showEachOther()
 	}
 	c.publish(LiveCallAnswered)
+	if leg.Trunk == "" {
+		c.dropOutside()
+	}
 	c.startDurationLimit()
 	c.app = &Talk{Callee: leg}
 	c.app.Enter(c)
