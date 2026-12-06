@@ -50860,6 +50860,7 @@
         "type": "object",
         "required": [
           "name",
+          "subject",
           "keys",
           "changed"
         ],
@@ -50867,6 +50868,10 @@
         "properties": {
           "name": {
             "type": "string"
+          },
+          "subject": {
+            "type": "string",
+            "description": "The mail's subject in the language, with its variables; empty for `common`."
           },
           "keys": {
             "type": "integer",
