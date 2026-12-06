@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/me/passkeys",
+ "id": "HEAD /api/feature-codes",
  "request": {
   "method": "HEAD",
-  "path": "/api/me/passkeys"
+  "path": "/api/feature-codes"
  },
  "answers": [
   {

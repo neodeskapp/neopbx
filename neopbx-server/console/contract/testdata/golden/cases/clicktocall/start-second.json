@@ -1,0 +1,60 @@
+{
+ "id": "clicktocall/start-second",
+ "request": {
+  "method": "POST",
+  "path": "/api/clicktocall/pairings",
+  "body": {
+   "client_name": "Another browser"
+  },
+  "notes": [
+   "header Authorization: Bearer contract-poll-secret-of-the-extension-0001",
+   "no cookies"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out",
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+   "status": 201,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=900",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.code"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "code": "<volatile>",
+      "expires_at": "<time>",
+      "id": "{pairing2}",
+      "interval_seconds": 3,
+      "verification_path": "/click-to-call/pair"
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

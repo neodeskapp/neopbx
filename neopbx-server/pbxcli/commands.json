@@ -9718,6 +9718,38 @@
     {
       "route": "POST /api/webcaller/push/subscriptions",
       "reason": "A browser subscribes itself with the keys of its push service; only the web caller in that browser can do it, with its session."
+    },
+    {
+      "route": "POST /api/clicktocall/pairings",
+      "reason": "The browser extension starts its own pairing with a poll secret it makes; nothing on the command line pairs."
+    },
+    {
+      "route": "POST /api/clicktocall/pairings/{id}/token",
+      "reason": "The browser extension asks for its own token with its poll secret; nothing on the command line pairs."
+    },
+    {
+      "route": "POST /api/clicktocall/pairings/check",
+      "reason": "The approval page of a browser session; the command line signs in with a token, which may not approve a pairing."
+    },
+    {
+      "route": "POST /api/clicktocall/pairings/approve",
+      "reason": "Approving a pairing needs a browser session; the command line signs in with a token, which may not approve one."
+    },
+    {
+      "route": "POST /api/clicktocall/pairings/deny",
+      "reason": "Denying a pairing is part of the approval page of a browser session; a pairing nobody approves ends after ten minutes."
+    },
+    {
+      "route": "GET /api/clicktocall/me",
+      "reason": "The browser extension's view of the account; neopbx account show and neopbx extensions list show the same on the command line."
+    },
+    {
+      "route": "GET /api/clicktocall/calls",
+      "reason": "The browser extension's short list of the last calls; neopbx calls list shows the journal on the command line."
+    },
+    {
+      "route": "POST /api/clicktocall/call",
+      "reason": "The browser extension's way to call; neopbx calls make places the same call on the command line."
     }
   ]
 }

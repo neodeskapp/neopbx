@@ -1,8 +1,11 @@
 {
- "id": "HEAD /api/devices/{id}/keys/targets",
+ "id": "clicktocall/deny",
  "request": {
-  "method": "HEAD",
-  "path": "/api/devices/999999999/keys/targets"
+  "method": "POST",
+  "path": "/api/clicktocall/pairings/deny",
+  "body": {
+   "code": "{code2}"
+  }
  },
  "answers": [
   {
@@ -27,7 +30,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -39,7 +47,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -48,8 +56,8 @@
     "cross-origin-resource-policy": "same-origin",
     "etag": "<present>",
     "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
-    "ratelimit-limit": "1000000",
-    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-limit": "2000000",
+    "ratelimit-policy": "2000000;w=900",
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
@@ -57,7 +65,18 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "client_ip": "<client-ip>",
+      "client_name": "Another browser",
+      "created_at": "<time>",
+      "expires_at": "<time>",
+      "id": "{pairing2}",
+      "status": "denied"
+     },
+     "success": true
+    }
    }
   }
  ]

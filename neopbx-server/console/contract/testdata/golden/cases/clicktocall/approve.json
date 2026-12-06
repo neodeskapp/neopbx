@@ -1,8 +1,11 @@
 {
- "id": "HEAD /api/phones/{id}/fetches",
+ "id": "clicktocall/approve",
  "request": {
-  "method": "HEAD",
-  "path": "/api/phones/999999999/fetches"
+  "method": "POST",
+  "path": "/api/clicktocall/pairings/approve",
+  "body": {
+   "code": "{code}"
+  }
  },
  "answers": [
   {
@@ -27,43 +30,24 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
     "user",
-    "receptionist"
-   ],
-   "status": 403,
-   "headers": {
-    "cache-control": "no-store",
-    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-    "content-type": "application/json; charset=utf-8",
-    "cross-origin-opener-policy": "same-origin",
-    "cross-origin-resource-policy": "same-origin",
-    "etag": "<present>",
-    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
-    "ratelimit-limit": "1000000",
-    "ratelimit-policy": "1000000;w=60",
-    "ratelimit-remaining": "<n>",
-    "ratelimit-reset": "<n>",
-    "referrer-policy": "strict-origin-when-cross-origin",
-    "x-content-type-options": "nosniff",
-    "x-frame-options": "DENY"
-   },
-   "body": {
-    "kind": "empty"
-   }
-  },
-  {
-   "roles": [
+    "receptionist",
     "group_admin",
     "manager",
     "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -72,8 +56,8 @@
     "cross-origin-resource-policy": "same-origin",
     "etag": "<present>",
     "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
-    "ratelimit-limit": "1000000",
-    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-limit": "2000000",
+    "ratelimit-policy": "2000000;w=900",
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
@@ -81,7 +65,18 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "client_ip": "<client-ip>",
+      "client_name": "Contract browser",
+      "created_at": "<time>",
+      "expires_at": "<time>",
+      "id": "{pairing}",
+      "status": "approved"
+     },
+     "success": true
+    }
    }
   }
  ]

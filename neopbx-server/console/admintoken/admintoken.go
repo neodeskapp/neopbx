@@ -19,6 +19,9 @@
 //     one the creator held then; at each use a permission counts only
 //     while the creator still holds it;
 //   - a read-only token makes GET and HEAD requests only;
+//   - a token made for one purpose (PurposeClickToCall) holds no
+//     permissions and reaches only the few routes of that purpose
+//     (authn.Access says which);
 //   - a token of a disabled or deleted account, a revoked one and an
 //     expired one are refused;
 //   - routes that change the signed-in account's own sign-in (password,
@@ -58,6 +61,11 @@ const (
 	secretAlphabet = upperLetters + lowerLetters + digits
 )
 
+// PurposeClickToCall is the purpose of a token the browser extension gets
+// through its pairing (console/routes/clicktocall): it places calls from
+// its account's own extension and does nothing else.
+const PurposeClickToCall = "click_to_call"
+
 // Limits of a token.
 const (
 	MaxNameLength = 80
@@ -70,18 +78,21 @@ var shape = regexp.MustCompile(`^npt_[a-km-z2-9]{12}_[A-Za-z0-9]{40}$`)
 
 // Token is a stored token without its secret.
 type Token struct {
-	ID          string      `json:"id"`
-	Name        string      `json:"name"`
-	UserID      int64       `json:"user_id,string"`
-	Username    string      `json:"username"`
-	Full        bool        `json:"full"`
-	Permissions []string    `json:"permissions"`
-	ReadOnly    bool        `json:"read_only"`
-	CreatedAt   httpx.Time  `json:"created_at"`
-	ExpiresAt   *httpx.Time `json:"expires_at"`
-	LastUsedAt  *httpx.Time `json:"last_used_at"`
-	LastUsedIP  string      `json:"last_used_ip"`
-	RevokedAt   *httpx.Time `json:"revoked_at"`
+	ID          string   `json:"id"`
+	Name        string   `json:"name"`
+	UserID      int64    `json:"user_id,string"`
+	Username    string   `json:"username"`
+	Full        bool     `json:"full"`
+	Permissions []string `json:"permissions"`
+	ReadOnly    bool     `json:"read_only"`
+	// Purpose is "" for a token people make, or the one thing it is for
+	// (PurposeClickToCall).
+	Purpose    string      `json:"purpose"`
+	CreatedAt  httpx.Time  `json:"created_at"`
+	ExpiresAt  *httpx.Time `json:"expires_at"`
+	LastUsedAt *httpx.Time `json:"last_used_at"`
+	LastUsedIP string      `json:"last_used_ip"`
+	RevokedAt  *httpx.Time `json:"revoked_at"`
 	// rowID is the table's id.
 	rowID int64
 }
@@ -93,6 +104,7 @@ var (
 	ErrTooMany    = errors.New("admintoken: the account holds the most tokens it may")
 	ErrPermission = errors.New("admintoken: a scoped token can hold only permissions its creator holds")
 	ErrNoPerms    = errors.New("admintoken: a scoped token needs at least one permission")
+	ErrPurpose    = errors.New("admintoken: a token of a purpose holds no permissions and is neither full nor read-only")
 	ErrNotFound   = errors.New("admintoken: no such token")
 	ErrInvalid    = errors.New("admintoken: the token is unknown, revoked or expired")
 	ErrBadAccount = errors.New("admintoken: the token's account is disabled")
@@ -120,6 +132,9 @@ type New struct {
 	Full        bool
 	Permissions []string
 	ReadOnly    bool
+	// Purpose makes a token for one purpose (PurposeClickToCall), with
+	// no permissions; "" is a token people make.
+	Purpose string
 	// ExpiresAt is the end; zero for none.
 	ExpiresAt time.Time
 	// Holds are the permissions the creator holds now.
@@ -137,7 +152,12 @@ func (s *Store) Create(ctx context.Context, n New) (string, Token, error) {
 		return "", Token{}, ErrExpiry
 	}
 	perms := []string{}
-	if !n.Full {
+	switch {
+	case n.Purpose != "":
+		if n.Purpose != PurposeClickToCall || n.Full || n.ReadOnly || len(n.Permissions) > 0 {
+			return "", Token{}, ErrPurpose
+		}
+	case !n.Full:
 		holds := auth.NewSet(n.Holds...)
 		seen := auth.Set{}
 		for _, p := range n.Permissions {
@@ -174,9 +194,9 @@ func (s *Store) Create(ctx context.Context, n New) (string, Token, error) {
 		if count >= MaxPerAccount {
 			return ErrTooMany
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO api_tokens (public_id, token_hash, account_id, name, full_access, permissions, read_only, created_at, expires_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, id, auth.HashToken(full), n.AccountID, name, boolInt(n.Full), string(permJSON),
-			boolInt(n.ReadOnly), store.TimeValue(now), expires); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO api_tokens (public_id, token_hash, account_id, name, full_access, permissions, read_only, purpose, created_at, expires_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, id, auth.HashToken(full), n.AccountID, name, boolInt(n.Full), string(permJSON),
+			boolInt(n.ReadOnly), n.Purpose, store.TimeValue(now), expires); err != nil {
 			return err
 		}
 		var found bool
@@ -199,7 +219,7 @@ func boolInt(b bool) int {
 	return 0
 }
 
-const columns = `t.id, t.public_id, t.name, t.account_id, a.username, t.full_access, t.permissions, t.read_only,
+const columns = `t.id, t.public_id, t.name, t.account_id, a.username, t.full_access, t.permissions, t.read_only, t.purpose,
 	t.created_at, t.expires_at, t.last_used_at, t.last_used_ip, t.revoked_at`
 
 func scan(s interface{ Scan(...any) error }) (Token, error) {
@@ -207,7 +227,7 @@ func scan(s interface{ Scan(...any) error }) (Token, error) {
 	var full, ro int
 	var perms string
 	var expires, used, revoked httpx.Time
-	err := s.Scan(&t.rowID, &t.ID, &t.Name, &t.UserID, &t.Username, &full, &perms, &ro, &t.CreatedAt, &expires, &used, &t.LastUsedIP, &revoked)
+	err := s.Scan(&t.rowID, &t.ID, &t.Name, &t.UserID, &t.Username, &full, &perms, &ro, &t.Purpose, &t.CreatedAt, &expires, &used, &t.LastUsedIP, &revoked)
 	if err != nil {
 		return t, err
 	}
@@ -295,7 +315,7 @@ func (s *Store) Verify(ctx context.Context, token, ip string) (Token, error) {
 		var full, ro int
 		var perms string
 		var expires, used, revoked httpx.Time
-		err = row.Scan(&t.rowID, &t.ID, &t.Name, &t.UserID, &t.Username, &full, &perms, &ro, &t.CreatedAt, &expires, &used, &t.LastUsedIP, &revoked, &hash, &status)
+		err = row.Scan(&t.rowID, &t.ID, &t.Name, &t.UserID, &t.Username, &full, &perms, &ro, &t.Purpose, &t.CreatedAt, &expires, &used, &t.LastUsedIP, &revoked, &hash, &status)
 		if errors.Is(err, sql.ErrNoRows) {
 			// Spend the time of a comparison all the same
 			subtle.ConstantTimeCompare([]byte(auth.HashToken(token)), []byte(auth.HashToken(token+"x")))
