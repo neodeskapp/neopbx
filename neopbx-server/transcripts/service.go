@@ -363,7 +363,7 @@ func (s *Service) recover(ctx context.Context) error {
 			if err != nil {
 				continue
 			}
-			s.queueVoicemail(m, b, "")
+			s.queueVoicemail(m, b, b.Language)
 		}
 	}
 	if s.o.Recording != nil {

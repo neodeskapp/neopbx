@@ -540,6 +540,11 @@ func TestUnfinishedWorkIsPickedUpAfterARestart(t *testing.T) {
 	db := storetest.Migrated(t)
 	e := newEnv(t, db, nil)
 	b := e.box(e.extension("201", 1), 1, voicemail.DeliveryNotify)
+	// The box speaks English on a German server: the transcript after
+	// the restart still expects the box's language.
+	if _, err := e.db.Exec(e.ctx, `UPDATE voicemail_boxes SET language = 'en' WHERE id = ?`, b.ID); err != nil {
+		t.Fatal(err)
+	}
 	e.close()
 	// A message stored while no speech service ran.
 	m := e.message(b, 300, "")
@@ -550,6 +555,13 @@ func TestUnfinishedWorkIsPickedUpAfterARestart(t *testing.T) {
 	})
 	if len(e.mail.mails()) != 1 {
 		t.Fatal("the mail that waited was not sent")
+	}
+	r, err := e.svc.Result(e.ctx, SourceVoicemail, fmt.Sprint(m.ID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Language != "en" {
+		t.Fatalf("the transcript after the restart expected %q, want the box's en", r.Language)
 	}
 }
 
