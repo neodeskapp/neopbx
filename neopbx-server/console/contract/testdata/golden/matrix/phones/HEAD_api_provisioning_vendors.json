@@ -1,8 +1,15 @@
 {
- "id": "HEAD /api/inbound-rules/{id}",
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_ldap.json
+ "id": "HEAD /api/settings/ldap",
  "request": {
   "method": "HEAD",
-  "path": "/api/inbound-rules/999999999"
+  "path": "/api/settings/ldap"
+========
+ "id": "HEAD /api/provisioning/vendors",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/provisioning/vendors"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_provisioning_vendors.json
  },
  "answers": [
   {
@@ -26,6 +33,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.port"
+   ],
    "body": {
     "kind": "empty"
    }
@@ -33,7 +43,9 @@
   {
    "roles": [
     "user",
-    "receptionist"
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -52,20 +64,30 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_ldap.json
+   "volatile": [
+    "data.port"
+   ],
+========
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_provisioning_vendors.json
    "body": {
     "kind": "empty"
    }
   },
   {
    "roles": [
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_ldap.json
+========
     "group_admin",
     "manager",
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_provisioning_vendors.json
     "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -77,9 +99,13 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.port"
+   ],
    "body": {
     "kind": "empty"
    }

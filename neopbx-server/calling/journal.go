@@ -382,8 +382,12 @@ type CallFilter struct {
 	TrunkID     string
 	// Number matches the caller's or the called number.
 	Number string
-	From   time.Time
-	To     time.Time
+	// DepartmentID matches the call's department; EndedBy who ended it
+	// (caller, callee, system).
+	DepartmentID string
+	EndedBy      string
+	From         time.Time
+	To           time.Time
 	// Own adds the calls of this extension to the scope: a person's own
 	// calls need no permission.
 	Own string
@@ -439,6 +443,12 @@ func ListCalls(ctx context.Context, q store.Querier, scope access.Scope, f CallF
 	}
 	if f.TrunkID != "" {
 		add("c.trunk_id = ?", f.TrunkID)
+	}
+	if f.DepartmentID != "" {
+		add("c.department_id = ?", deptID(f.DepartmentID))
+	}
+	if f.EndedBy != "" {
+		add("c.ended_by = ?", f.EndedBy)
 	}
 	if f.Number != "" {
 		like := "%" + store.EscapeLike(strings.TrimSpace(f.Number)) + "%"

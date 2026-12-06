@@ -297,8 +297,11 @@ The housekeeping rule "call journal" deletes calls older than `calling.journal_r
 (365 by default, 0 keeps every call) in batches of 500 (#24); legs and segments go with them.
 
 `GET /api/calls` lists the journal with filters (extension, direction, outcome, trunk, number,
-time). A person sees the calls of their own extension without a permission, and `call.view` adds
-the calls of the departments it reaches. `GET /api/calls/live` answers from the engine's state.
+department, who ended it, time); `GET /api/calls/export` writes the same as CSV. A person sees the
+calls of their own extension without a permission, and `call.view` adds the calls of the
+departments it reaches. `GET /api/calls/live` answers from the engine's state, and the console
+follows it over its events socket ([live-events.md](live-events.md)). The console's pages are in
+[calls.md](calls.md).
 
 ## The directory and Asterisk's configuration
 
@@ -336,7 +339,8 @@ the calls of the departments it reaches. `GET /api/calls/live` answers from the 
 | Blocked numbers, refused ranges | `/api/blocked-numbers`, `/api/refused-ranges` | route.view, route.edit |
 | Emergency | `/api/emergency`, `/api/emergency/departments/{id}`, `/api/emergency/dry-run` | route.view, route.edit, trunk.edit |
 | Settings | `/api/calling/settings` | server.config |
-| Calls | `/api/calls`, `/api/calls/live`, `/api/calls/{id}`, `/api/calls/{id}/hangup` | own calls, call.view, call.control |
+| Calls | `/api/calls`, `/api/calls/live`, `/api/calls/{id}`, `/api/calls/{id}/hangup`, `/api/calls/export`, `/api/calls/filters` | own calls, call.view, call.control |
+| Overview | `/api/overview` | own devices and calls, device.view, trunk.view, call.view |
 | Call control | `/api/calls/{id}/hold`, `/resume`, `/transfer`, `/merge` ([transfers.md](transfers.md)) | own calls, call.control |
 | Call handling | `/api/calling/call-handling` | server.config |
 
@@ -390,7 +394,7 @@ control API is phase 9.
 
 ## Left for the parts after this one
 
-Console pages for all of the above; BLF and presence are in [presence.md](presence.md); music on hold management; codec and SRTP settings pages; bridges
+Console pages for the above except the call log and the live calls (calls.md); BLF and presence are in [presence.md](presence.md); music on hold management; codec and SRTP settings pages; bridges
 between servers; the real-network test is in [real-network-test.md](real-network-test.md);
 provisioning; the web caller's routes on the short-lived credentials (#257); a second registrar
 and an alternative proxy for a trunk (#213); RFC 6140 bulk registration (Telekom's

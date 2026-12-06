@@ -78,6 +78,12 @@
 //	                                                 there and the server blocks the addresses they come from
 //	                                                 (docs/security.md). Its one user may read security events and
 //	                                                 send no command. 0 turns it off.
+//	NEOPBX_ASTERISK_SIMULATED    off                 On runs the call engine against an Asterisk simulated in memory
+//	                                                 (asterisk/simulated): every device and trunk is a phone that
+//	                                                 answers after a few seconds, nothing reaches the network. For
+//	                                                 the test stack, screenshots and demos, never for real calls.
+//	                                                 Needs NEOPBX_ASTERISK on; the configuration files go into the
+//	                                                 data folder instead of Asterisk's.
 //	NEOPBX_MEDIA_DIR             DATA_DIR/media      Folder of the installed sound packs, the prompts admins upload and
 //	                                                 music on hold. Asterisk plays from it, so it must read it under the
 //	                                                 same path, through its group (docs/prompts.md).
