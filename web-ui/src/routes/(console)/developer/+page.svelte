@@ -8,7 +8,14 @@
 <script lang="ts">
 	import { listEventTypes, type EventType } from '#lib/api/webhooks.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
-	import { GROUP_KEY, eventsSocketURL, groupEvents, prettyJSON } from '#lib/integrations/webhooks.ts';
+	import {
+		GROUP_KEY,
+		apiURL,
+		eventsSocketURL,
+		groupEvents,
+		mcpURL,
+		prettyJSON
+	} from '#lib/integrations/webhooks.ts';
 	import { link } from '#lib/nav.ts';
 	import { can } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -42,9 +49,9 @@
 	const groups = $derived(groupEvents(types));
 </script>
 
-{#snippet baseValue()}<ValueCopy value={origin + '/api'} label={t('api_page.base')} />{/snippet}
+{#snippet baseValue()}<ValueCopy value={apiURL(origin)} label={t('api_page.base')} />{/snippet}
 {#snippet socketValue()}<ValueCopy value={eventsSocketURL(origin)} label={t('api_page.socket')} />{/snippet}
-{#snippet mcpValue()}<ValueCopy value={origin + '/api/mcp'} label={t('api_page.mcp')} />{/snippet}
+{#snippet mcpValue()}<ValueCopy value={mcpURL(origin)} label={t('api_page.mcp')} />{/snippet}
 
 <div class="page api-page">
 	<div class="page-head">

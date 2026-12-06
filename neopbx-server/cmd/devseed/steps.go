@@ -71,16 +71,18 @@ var steps = []step{
 	{"office-hours", "office hours of the company and the support hotline, with Berlin's public holidays", seedOfficeHours},
 	{"ivr", "IVR menus 800, 801 and 802, the main number to the main menu, the sales line by office hours", seedIVR},
 	{"queues", "three call queues with agents, and a DID that leads to the support line", seedQueues},
+	{"voicemail", "a box per extension, the shared box 690 of Support, messages in three boxes, a greeting and a PIN of the owner's box", seedVoicemail},
 	{"call-log", "calls of every kind on the five days before the seed, with legs and segments", seedCallLog},
 	{"webcaller", "company phonebooks of Fernhill IT and Support, two personal books, and favourites on the owner's web caller", seedWebCaller},
+	{"phones", "desk phones of four vendors, their fetch log and the address for phones", seedPhones},
 	{"backups", "a folder target, a daily schedule, and after the steps two backups (one encrypted)", seedBackupSettings},
+	{"security", "blocked and allowed addresses, the events of automatic blocks, a feed that is off, and limits of outside calls", seedSecurity},
 	{"webhooks", "two webhooks with deliveries that worked, failed and wait, one paused, and two route points", seedWebhooks},
 }
 
 // seeder is what the steps share.
 type seeder struct {
-	// serverSecret is the server's secret, for parts that seal with a key
-	// of their own (webhooks).
+	// serverSecret seals what the parts keep sealed with their own key.
 	serverSecret string
 	secrets      string
 	sealer       *auth.Sealer

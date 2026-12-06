@@ -40,6 +40,7 @@ export const GROUP_KEY: Readonly<Record<string, string>> = {
 	system: 'webhooks.group_system',
 	queues: 'webhooks.group_queues',
 	route_points: 'webhooks.group_route_points',
+	voicemail: 'webhooks.group_voicemail',
 	accounts: 'webhooks.group_accounts',
 	security: 'webhooks.group_security',
 	audit: 'webhooks.group_audit',
@@ -115,4 +116,14 @@ export function headerLines(headers: Readonly<Record<string, string>>): string {
 /** The websocket address of the API's events socket on this console's origin */
 export function eventsSocketURL(origin: string): string {
 	return origin.replace(/^http/, 'ws') + '/ws/api-events';
+}
+
+/** The address of the MCP endpoint on this console's origin */
+export function mcpURL(origin: string): string {
+	return `${origin}/api/mcp`;
+}
+
+/** The base address of the API on this console's origin */
+export function apiURL(origin: string): string {
+	return `${origin}/api`;
 }

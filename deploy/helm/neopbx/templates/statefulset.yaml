@@ -69,6 +69,10 @@ spec:
               value: {{ .Values.console.httpsPort | quote }}
             - name: NEOPBX_HTTP_PORT
               value: {{ .Values.console.httpPort | quote }}
+            - name: NEOPBX_PROVISIONING_PORT
+              value: {{ .Values.provisioning.port | quote }}
+            - name: NEOPBX_PROVISIONING_HTTP_PORT
+              value: {{ .Values.provisioning.httpPort | quote }}
             - name: NEOPBX_HSTS
               value: {{ ternary "on" "off" .Values.console.hsts | quote }}
             - name: NEOPBX_TRUST_PROXY
@@ -130,6 +134,14 @@ spec:
             - name: http
               containerPort: {{ .Values.console.httpPort }}
             {{- end }}
+            {{- end }}
+            {{- if .Values.provisioning.port }}
+            - name: phones
+              containerPort: {{ .Values.provisioning.port }}
+            {{- end }}
+            {{- if .Values.provisioning.httpPort }}
+            - name: phones-http
+              containerPort: {{ .Values.provisioning.httpPort }}
             {{- end }}
           startupProbe:
             exec:

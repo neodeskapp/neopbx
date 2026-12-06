@@ -232,7 +232,8 @@ The account and security events come from the audit log: every entry is an `audi
 `account.enabled` or `account.deleted`; `auth.signed_in` is `signin.succeeded`;
 `auth.sign_in_failed` and `auth.provider_sign_in_failed` are `signin.failed`; `token.created` and
 `token.created_locally` are `token.created`; `token.revoked` and `token.revoked_locally` are
-`token.revoked`. Entries written before the server started are not sent.
+`token.revoked`; `voicemail.message_received` (a new message, with its box and call) is
+`voicemail.received`. Entries written before the server started are not sent.
 
 <!-- events:begin -->
 ### Calls
@@ -915,6 +916,34 @@ A call waits at a route point for an application.
 }
 ```
 
+### Voicemail
+
+#### `voicemail.received`
+
+A new voicemail message arrived.
+
+```json
+{
+  "id": "1520",
+  "at": "2026-12-05T09:14:03.120Z",
+  "actor_id": null,
+  "actor_name": "",
+  "impersonator_id": null,
+  "impersonator_name": "",
+  "via": "system",
+  "ip": "",
+  "action": "voicemail.message_received",
+  "target_type": "voicemail_box",
+  "target_id": "6",
+  "department_id": "2",
+  "details": {
+    "call_id": "8b77f6ec61610162",
+    "duration_ms": 21400,
+    "mailed": true
+  }
+}
+```
+
 ### Accounts
 
 #### `account.created`
@@ -1217,8 +1246,8 @@ npx playwright test e2e/integrations --project chromium   # with the stacks of t
 
 ## Not built yet
 
-- Voicemail, fax and recording events (`voicemail.received`, `fax.received`, `recording.ready`) come
-  with their parts, which emit through `Service.Emit` once they are merged (issue filed).
+- Fax and recording events (`fax.received`, `fax.sent`, `recording.ready`) come with their parts,
+  which emit through `Service.Emit` once they are merged (issue filed).
 - Notification channels (chat services by name) are left out, as the owner chose generic
   integrations only.
 - Custom request headers per webhook and mutual TLS are not offered.

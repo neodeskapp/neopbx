@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import type { EventType } from '#lib/api/webhooks.ts';
 import {
+	apiURL,
 	eventsSocketURL,
 	formatNetworks,
 	groupEvents,
 	headerLines,
+	mcpURL,
 	parseNetworks,
 	prettyJSON,
 	webhookState
@@ -58,6 +60,11 @@ describe('webhooks', () => {
 		expect(headerLines({ 'X-NeoPBX-Event': 'call.ended', 'Content-Type': 'application/json' })).toBe(
 			'Content-Type: application/json\nX-NeoPBX-Event: call.ended'
 		);
+	});
+
+	test('the API and the MCP endpoint live on the console origin', () => {
+		expect(apiURL('https://pbx.example.com')).toBe('https://pbx.example.com/api');
+		expect(mcpURL('https://pbx.example.com')).toBe('https://pbx.example.com/api/mcp');
 	});
 
 	test('the events socket lives on the console origin', () => {

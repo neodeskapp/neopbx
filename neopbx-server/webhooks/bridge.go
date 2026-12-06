@@ -184,6 +184,8 @@ func AuditType(action string) string {
 		return TypeTokenCreated
 	case "token.revoked", "token.revoked_locally":
 		return TypeTokenRevoked
+	case "voicemail.message_received":
+		return TypeVoicemailReceived
 	}
 	if strings.HasPrefix(action, "account.") {
 		return TypeAccountUpdated

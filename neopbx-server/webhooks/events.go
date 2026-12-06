@@ -46,6 +46,9 @@ const (
 	TypeTokenCreated    = "token.created"
 	TypeTokenRevoked    = "token.revoked"
 	TypeAuditEntry      = "audit.entry"
+	// TypeVoicemailReceived is a new voicemail message: the audit entry
+	// voicemail.message_received with the box and the call.
+	TypeVoicemailReceived = "voicemail.received"
 	// TypeWebhookPaused tells the other webhooks that one was paused.
 	TypeWebhookPaused = "webhook.paused"
 	// TypeWebhookTest is what the test button sends, to one webhook.
@@ -60,6 +63,7 @@ const (
 	groupSystem      = "system"
 	groupQueues      = "queues"
 	groupRoutePoints = "route_points"
+	groupVoicemail   = "voicemail"
 	groupAccounts    = "accounts"
 	groupSecurity    = "security"
 	groupAudit       = "audit"
@@ -78,7 +82,8 @@ const PayloadVersion = 1
 type EventType struct {
 	Type string
 	// Group sorts the catalogue: calls, devices, trunks, presence,
-	// system, queues, route_points, accounts, security, audit, webhooks.
+	// system, queues, route_points, voicemail, accounts, security, audit,
+	// webhooks.
 	Group string
 	// Subscribable is false for the events a webhook gets without
 	// asking (webhook.test).
@@ -119,6 +124,7 @@ var Catalogue = []EventType{
 			Agents: map[string]int{"available": 1, "busy": 2, "logged_out": 1}}
 	}},
 	{TypeRoutePointOffered, groupRoutePoints, true, func() any { return exampleOffer() }},
+	{TypeVoicemailReceived, groupVoicemail, true, func() any { return exampleAudit("voicemail.message_received", "voicemail_box", "6") }},
 	{TypeAccountCreated, groupAccounts, true, func() any { return exampleAudit("account.created", "account", "14") }},
 	{TypeAccountUpdated, groupAccounts, true, func() any { return exampleAudit("account.updated", "account", "14") }},
 	{TypeAccountDisabled, groupAccounts, true, func() any { return exampleAudit("account.disabled", "account", "14") }},
@@ -307,6 +313,9 @@ func exampleAudit(action, targetType, targetID string) auditlog.Row {
 		r.Details = map[string]any{"name": "Ticket system", "read_only": false}
 	case "extension.updated":
 		r.Details = map[string]any{"number": "301", "name": "Ben Schulz"}
+	case "voicemail.message_received":
+		r.ActorID, r.ActorName, r.Via, r.IP = nil, "", auditlog.ViaSystem, ""
+		r.Details = map[string]any{"call_id": exampleCallID, "duration_ms": 21400, "mailed": true}
 	default:
 		r.Details = map[string]any{"username": "ben"}
 	}

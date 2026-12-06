@@ -22,6 +22,11 @@ func sampleConfig() Config {
 	cfg.System.ExternalAddress = "203.0.113.10"
 	cfg.System.LocalNetworks = []string{"192.168.0.0/16", "10.0.0.0/8"}
 	cfg.System.ARIPassword = "test-only-ari-password"
+	cfg.System.AMI = AMIServer{Port: 5038, Secret: "test-only-ami-secret"}
+	cfg.ACL = ACL{
+		Deny:   []string{"203.0.113.0/24", "2001:db8:bad::/64", "198.51.100.7/32", "198.51.100.7/32"},
+		Permit: []string{"203.0.113.50/32"},
+	}
 
 	cfg.Devices = []Device{
 		{

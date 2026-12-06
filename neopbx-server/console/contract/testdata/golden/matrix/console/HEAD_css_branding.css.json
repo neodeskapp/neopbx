@@ -1,8 +1,8 @@
 {
- "id": "HEAD /branding/favicon.svg",
+ "id": "HEAD /css/branding.css",
  "request": {
   "method": "HEAD",
-  "path": "/branding/favicon.svg"
+  "path": "/css/branding.css"
  },
  "answers": [
   {
@@ -18,8 +18,8 @@
    "status": 200,
    "headers": {
     "cache-control": "no-cache",
-    "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
-    "content-type": "image/svg+xml",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "text/css; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
     "cross-origin-resource-policy": "same-origin",
     "etag": "<present>",
