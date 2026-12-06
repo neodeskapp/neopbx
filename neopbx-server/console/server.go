@@ -34,6 +34,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/fax"
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
+	"github.com/neodeskapp/neopbx/neopbx-server/lookup"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
@@ -107,6 +108,10 @@ type Options struct {
 	// Recording records calls; nil with a store makes one over the media
 	// folder.
 	Recording *recording.Service
+
+	// Lookup is the lookup providers (package lookup); nil with a store
+	// makes one.
+	Lookup *lookup.Service
 
 	// MailTransport sends the mails; nil is SMTP, or the sink when
 	// NEOPBX_MAIL_SINK_DIR is set. Tests set their own.
@@ -338,6 +343,13 @@ func New(o Options) (*Server, error) {
 		}
 		o.Jobs.Add("recording", rec.Run)
 	}
+	lookups := o.Lookup
+	if lookups == nil && o.Store != nil {
+		if lookups, err = lookup.New(lookup.Options{DB: o.Store, Secret: o.Secret}); err != nil {
+			return nil, err
+		}
+		o.Jobs.Add("lookup journal", lookups.Run)
+	}
 	d := &kit.Deps{
 		Router:       kit.NewRouter(),
 		Config:       cfg,
@@ -363,6 +375,7 @@ func New(o Options) (*Server, error) {
 		Media:        mediaFolder,
 		Secret:       o.Secret,
 		Recording:    rec,
+		Lookup:       lookups,
 		Version:      o.Version,
 		Commit:       o.Commit,
 		BuildDate:    o.BuildDate,

@@ -419,3 +419,25 @@ func Book(ctx context.Context, q store.Querier, v Viewer, scope string, departme
 	}
 	return out, loadNumbers(ctx, q, out)
 }
+
+// CompanyLookup finds the company entry of a department with an E.164
+// number, for the name of a call (package lookup): the oldest entry wins.
+// It sees no personal book, because a call belongs to a department, not
+// to a person.
+func CompanyLookup(ctx context.Context, q store.Querier, department int64, e164 string) (Match, bool, error) {
+	var id int64
+	var kind string
+	err := q.QueryRow(ctx, `SELECT p.id, n.kind FROM phonebook_numbers n JOIN phonebook_entries p ON p.id = n.entry_id
+		WHERE n.number = ? AND p.scope = 'company' AND p.department_id = ? ORDER BY p.id LIMIT 1`, e164, department).Scan(&id, &kind)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Match{}, false, nil
+	}
+	if err != nil {
+		return Match{}, false, err
+	}
+	e, err := scanEntry(q.QueryRow(ctx, `SELECT `+entryColumns+` FROM phonebook_entries p WHERE p.id = ?`, id))
+	if err != nil {
+		return Match{}, false, err
+	}
+	return Match{Entry: e, Kind: kind}, true, nil
+}
