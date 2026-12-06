@@ -126,7 +126,9 @@ func (s *Service) emitRecord(ctx context.Context, r recordWanted, delay time.Dur
 		}
 		c, found, err := calling.GetCall(ctx, s.o.DB, r.callID)
 		if err != nil {
-			logging.Logf("webhooks", "ERROR: read call %s: %v", r.callID, err)
+			if ctx.Err() == nil {
+				logging.Logf("webhooks", "ERROR: read call %s: %v", r.callID, err)
+			}
 			return
 		}
 		if found && c.EndedAt != nil {
@@ -217,7 +219,10 @@ func (s *Service) FollowAudit(ctx context.Context) {
 	for range 10 {
 		rows, last, err := auditAfter(ctx, s.o.DB, cursor, 200)
 		if err != nil {
-			logging.Logf("webhooks", "ERROR: read the audit log: %v", err)
+			// a stop of the server is no error
+			if ctx.Err() == nil {
+				logging.Logf("webhooks", "ERROR: read the audit log: %v", err)
+			}
 			return
 		}
 		if len(rows) == 0 {

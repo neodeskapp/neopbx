@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"io"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -458,4 +459,29 @@ func TestAuditActionsMapToTheirTypes(t *testing.T) {
 func mustID(s string) int64 {
 	n, _ := strconv.ParseInt(s, 10, 64)
 	return n
+}
+
+// A stop of the server ends the jobs' reads with a cancelled context;
+// that writes no ERROR line (the docker install test fails on unknown
+// ones).
+func TestAStopWritesNoError(t *testing.T) {
+	r := newRig(t, storetest.SQLite(t))
+	ctx := context.Background()
+	r.s.FollowAudit(ctx) // sets the cursor
+	if err := auditlog.Write(ctx, r.db, auditlog.Actor{Via: auditlog.ViaSystem}, auditlog.Entry{Action: "trunk.updated", TargetType: "trunk", TargetID: "1"}); err != nil {
+		t.Fatal(err)
+	}
+	r.s.Emit(ctx, TypeCallEnded, "", map[string]string{"id": "c1"})
+	var out strings.Builder
+	prev, flags := log.Writer(), log.Flags()
+	log.SetOutput(&out)
+	t.Cleanup(func() { log.SetOutput(prev); log.SetFlags(flags) })
+	stopped, cancel := context.WithCancel(ctx)
+	cancel()
+	r.s.FollowAudit(stopped)
+	r.s.Step(stopped, nil, nil)
+	r.s.Prune(stopped)
+	if strings.Contains(out.String(), "ERROR") {
+		t.Fatalf("a stop logged an error:\n%s", out.String())
+	}
 }

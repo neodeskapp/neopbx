@@ -331,7 +331,9 @@ func (s *Service) Step(ctx context.Context, sem chan struct{}, wg *sync.WaitGrou
 	for {
 		n, err := s.fanOut(ctx)
 		if err != nil {
-			logging.Logf("webhooks", "ERROR: hand out events: %v", err)
+			if ctx.Err() == nil {
+				logging.Logf("webhooks", "ERROR: hand out events: %v", err)
+			}
 			break
 		}
 		if n == 0 {
@@ -340,7 +342,9 @@ func (s *Service) Step(ctx context.Context, sem chan struct{}, wg *sync.WaitGrou
 	}
 	due, err := s.claimDue(ctx, 20)
 	if err != nil {
-		logging.Logf("webhooks", "ERROR: read the due deliveries: %v", err)
+		if ctx.Err() == nil {
+			logging.Logf("webhooks", "ERROR: read the due deliveries: %v", err)
+		}
 		return
 	}
 	for _, id := range due {
@@ -767,11 +771,13 @@ func (s *Service) Test(ctx context.Context, webhookID int64, by string) (Deliver
 func (s *Service) Prune(ctx context.Context) {
 	cut := store.TimeValue(s.o.Now().Add(-KeepDeliveries))
 	if _, err := s.o.DB.Exec(ctx, `DELETE FROM webhook_deliveries WHERE status <> 'pending' AND updated_at < ?`, cut); err != nil {
-		logging.Logf("webhooks", "ERROR: prune deliveries: %v", err)
+		if ctx.Err() == nil {
+			logging.Logf("webhooks", "ERROR: prune deliveries: %v", err)
+		}
 		return
 	}
 	if _, err := s.o.DB.Exec(ctx, `DELETE FROM webhook_events WHERE state = 1 AND created_at < ?
-		AND NOT EXISTS (SELECT 1 FROM webhook_deliveries d WHERE d.event_id = webhook_events.id)`, cut); err != nil {
+		AND NOT EXISTS (SELECT 1 FROM webhook_deliveries d WHERE d.event_id = webhook_events.id)`, cut); err != nil && ctx.Err() == nil {
 		logging.Logf("webhooks", "ERROR: prune events: %v", err)
 	}
 }
