@@ -112,6 +112,7 @@ var Settings = []Setting{
 	{Env: "NEOPBX_LOGIN_MAX_FAILURES", Default: "10", About: "Failed sign-ins that lock an account for one address.", Saved: "login.max_failures"},
 	{Env: "NEOPBX_LOGIN_LOCKOUT_SECONDS", Default: "900", About: "How long a lockout lasts, and the window failures count in.", Saved: "login.lockout_seconds"},
 	{Env: "NEOPBX_ADDRESS_MAX_FAILURES", Default: "30", About: "Failed sign-ins that block an address for every account.", Saved: "login.address_max_failures"},
+	{Env: "NEOPBX_REQUIRE_SECOND_FACTOR", Default: "off", About: "On makes a second factor mandatory for every local account.", Saved: "auth.require_second_factor"},
 	{Env: "NEOPBX_PUBLIC_URL", About: "The console's address as people reach it (https://pbx.example.com), for links in mails and passkeys behind a proxy.", Saved: "server.public_url"},
 	{Env: "NEOPBX_MAIL_SINK_DIR", About: "For tests: mails are written as files into this folder instead of going to the mail server."},
 	{Env: "NEOPBX_BACKUP_DIR", About: "Folder of the server's backups (default DATA_DIR/backups)."},
@@ -225,7 +226,10 @@ type Config struct {
 	ACMECAFile           string
 	// Sign-in and sessions (console/authn reads the saved values again
 	// at use, so a change in the console applies at once).
-	SessionIdleSeconds      int64
+	SessionIdleSeconds int64
+	// RequireSecondFactor is NEOPBX_REQUIRE_SECOND_FACTOR; a saved
+	// auth.require_second_factor wins over it.
+	RequireSecondFactor     bool
 	SessionMaxAgeSeconds    int64
 	SessionRememberSeconds  int64
 	SessionMaxPerAccount    int64
@@ -540,6 +544,7 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		ACMECAFile:           r.text("NEOPBX_ACME_CA_FILE"),
 
 		SessionIdleSeconds:      r.number("NEOPBX_SESSION_IDLE_SECONDS", 0, 366*86400),
+		RequireSecondFactor:     r.on("NEOPBX_REQUIRE_SECOND_FACTOR"),
 		SessionMaxAgeSeconds:    r.number("NEOPBX_SESSION_MAX_SECONDS", 0, 366*86400),
 		SessionRememberSeconds:  r.number("NEOPBX_REMEMBER_ME_SECONDS", 60, 366*86400),
 		SessionMaxPerAccount:    r.number("NEOPBX_SESSIONS_PER_ACCOUNT", 1, 1000),

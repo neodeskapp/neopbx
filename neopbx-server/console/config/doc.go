@@ -153,6 +153,9 @@
 //	                                                 window failures count in.
 //	NEOPBX_ADDRESS_MAX_FAILURES  30                  Saved login.address_max_failures. Failed sign-ins from one address
 //	                                                 within the window that block it for every account.
+//	NEOPBX_REQUIRE_SECOND_FACTOR off                 Saved auth.require_second_factor. On makes a second factor
+//	                                                 mandatory for every local account, so an install that faces the
+//	                                                 internet can ask for it before anyone signs in.
 //	NEOPBX_PUBLIC_URL            (each request's)    Saved server.public_url. The console's address as people reach it,
 //	                                                 such as https://pbx.example.com, without a path. Links in mails
 //	                                                 use it, and passkeys are bound to its host. Without it both use
