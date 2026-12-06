@@ -1,0 +1,143 @@
+/**
+ * The logic of the call rule pages without a DOM: moving a rule in the
+ * order, the words for a dry run's decision and for a skipped trunk, the
+ * names of destination kinds, a rule's conditions in one line, caller
+ * patterns, and whether emergency calls have a way out. Unit tested in
+ * tests/unit/callrules.
+ */
+
+import type { Emergency, OutboundRule } from '#lib/api/callrules.ts';
+import type { DestinationOption, Trunk } from '#lib/api/trunks.ts';
+import { formatNumber } from '#lib/i18n/format.ts';
+import type { Tone } from '#lib/util/display.ts';
+
+/** The list with the item at from moved to to; the same list when either is outside it */
+export function moved<T>(list: readonly T[], from: number, to: number): T[] {
+	const out = [...list];
+	if (from === to || from < 0 || to < 0 || from >= out.length || to >= out.length) return out;
+	out.splice(to, 0, ...out.splice(from, 1));
+	return out;
+}
+
+/** The words of a dry run's decision, by kind, and the tone it is shown in */
+export const DECISION: Readonly<Record<string, { key: string; tone: Tone }>> = {
+	internal: { key: 'callrules.decision_internal', tone: 'good' },
+	outbound: { key: 'callrules.decision_outbound', tone: 'good' },
+	emergency: { key: 'callrules.decision_emergency', tone: 'good' },
+	blocked: { key: 'callrules.decision_blocked', tone: 'danger' },
+	refused: { key: 'callrules.decision_refused', tone: 'danger' },
+	barred: { key: 'callrules.decision_barred', tone: 'danger' },
+	no_route: { key: 'callrules.decision_no_route', tone: 'warning' },
+	unknown_number: { key: 'callrules.decision_unknown', tone: 'warning' }
+};
+
+export function decision(kind: string): { key: string; tone: Tone } {
+	return DECISION[kind] ?? { key: 'callrules.decision_unknown', tone: 'warning' };
+}
+
+/** Why a trunk of a rule is not tried */
+export const SKIPPED: Readonly<Record<string, string>> = {
+	disabled: 'callrules.skipped_disabled',
+	outbound_off: 'callrules.skipped_outbound_off',
+	not_assigned: 'callrules.skipped_not_assigned',
+	unknown_trunk: 'callrules.skipped_unknown'
+};
+
+export function skippedKey(reason: string): string {
+	return SKIPPED[reason] ?? 'callrules.skipped_unknown';
+}
+
+/**
+ * The names of the destination kinds the console knows. A kind a later
+ * feature adds shows its own word until it gets a name here.
+ */
+export const KIND_KEY: Readonly<Record<string, string>> = {
+	extension: 'callrules.kind_extension'
+};
+
+/** A destination in one line: its kind's name, number and name */
+export function destinationParts(o: Pick<DestinationOption, 'kind' | 'number' | 'name'>): {
+	kindKey: string | null;
+	kind: string;
+	number: string;
+	name: string;
+} {
+	return { kindKey: KIND_KEY[o.kind] ?? null, kind: o.kind, number: o.number, name: o.name };
+}
+
+/** The conditions of an outbound rule as keys with their values, in the order they are checked */
+export function ruleConditions(r: OutboundRule): { key: string; values: Record<string, string> }[] {
+	const out: { key: string; values: Record<string, string> }[] = [];
+	if (r.prefix) out.push({ key: 'callrules.cond_prefix', values: { prefix: r.prefix } });
+	if (r.min_length && r.max_length)
+		out.push({
+			key: 'callrules.cond_length_between',
+			values: { min: formatNumber(r.min_length), max: formatNumber(r.max_length) }
+		});
+	else if (r.min_length)
+		out.push({ key: 'callrules.cond_length_min', values: { min: formatNumber(r.min_length) } });
+	else if (r.max_length)
+		out.push({ key: 'callrules.cond_length_max', values: { max: formatNumber(r.max_length) } });
+	if (r.extensions) out.push({ key: 'callrules.cond_extensions', values: { extensions: r.extensions } });
+	return out;
+}
+
+/** What an outbound rule does to the number, as keys with their values */
+export function ruleChanges(r: OutboundRule): { key: string; values: Record<string, string> }[] {
+	const out: { key: string; values: Record<string, string> }[] = [];
+	if (r.strip_digits)
+		out.push({ key: 'callrules.change_strip', values: { count: formatNumber(r.strip_digits) } });
+	if (r.prepend) out.push({ key: 'callrules.change_prepend', values: { digits: r.prepend } });
+	return out;
+}
+
+/**
+ * The number as a phone's keypad would send it: the spaces, dashes,
+ * dots, slashes and brackets people write numbers with go, since the
+ * rules match the digits as dialled.
+ */
+export function asDialled(s: string): string {
+	return s.replace(/[\s\-./()]/g, '');
+}
+
+/**
+ * A caller pattern of an inbound rule or a block, as the server takes it:
+ * anonymous, * (not for a block), or up to 15 digits with an optional +
+ * and a * at the start, the end or both (contains).
+ */
+export function patternOk(p: string, allowAll = true): boolean {
+	const s = p.trim();
+	if (s === 'anonymous') return true;
+	if (s === '*') return allowAll;
+	return /^\*?\+?[0-9]{1,15}\*?$/.test(s);
+}
+
+/** An E.164 prefix of a refused range: + and 1 to 15 digits */
+export function prefixOk(p: string): boolean {
+	return /^\+[1-9][0-9]{0,14}$/.test(p.trim());
+}
+
+/** Extension numbers and ranges an outbound rule names: 200-299,301 */
+export function extensionsOk(s: string): boolean {
+	return (
+		s.trim() === '' || /^[0-9]{1,8}(-[0-9]{1,8})?(,[0-9]{1,8}(-[0-9]{1,8})?)*$/.test(s.replace(/\s/g, ''))
+	);
+}
+
+/**
+ * Whether emergency calls have a way out, as the engine decides it: the
+ * department's or the server's emergency trunk, then every other trunk
+ * that is on and carries outbound calls. none: no trunk at all;
+ * no_trunk_set: calls go out, but on whichever trunk is on; '' when an
+ * emergency trunk is set and on.
+ */
+export function emergencyGap(
+	e: Pick<Emergency, 'trunk_id'>,
+	trunks: readonly Pick<Trunk, 'id' | 'enabled' | 'outbound'>[]
+): '' | 'none' | 'no_trunk_set' | 'trunk_off' {
+	const usable = trunks.filter((t) => t.enabled && t.outbound);
+	if (!usable.length) return 'none';
+	if (!e.trunk_id) return 'no_trunk_set';
+	if (!usable.some((t) => t.id === e.trunk_id)) return 'trunk_off';
+	return '';
+}

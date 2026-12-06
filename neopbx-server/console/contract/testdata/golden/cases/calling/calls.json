@@ -451,7 +451,7 @@
         "caller_id_presented": "",
         "caller_id_received": "",
         "cause": 16,
-        "department_id": "{blocked}",
+        "department_id": "{inbound}",
         "did": "",
         "direction": "inbound",
         "emergency": false,
@@ -496,7 +496,7 @@
         "ring_ms": 5000,
         "started_at": "<time>",
         "talk_ms": 26000,
-        "to_extension_id": "{outbound}",
+        "to_extension_id": "{blocked}",
         "to_name": "Lea Brandt",
         "to_number": "+493023125000",
         "trunk_id": "{ext200}"
@@ -562,7 +562,7 @@
         "ring_ms": 5000,
         "started_at": "<time>",
         "talk_ms": 12000,
-        "to_extension_id": "<id>",
+        "to_extension_id": "{outbound}",
         "to_name": "Mira Novak",
         "to_number": "+493023125003",
         "trunk_id": "{ext200}"
@@ -591,7 +591,7 @@
         "ring_ms": 5000,
         "started_at": "<time>",
         "talk_ms": 26000,
-        "to_extension_id": "{blocked}",
+        "to_extension_id": "{inbound}",
         "to_name": "Lea Brandt",
         "to_number": "+493023125000",
         "trunk_id": "{ext200}"

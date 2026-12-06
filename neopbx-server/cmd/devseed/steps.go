@@ -63,6 +63,7 @@ var steps = []step{
 	{"call-rules", "DID destinations, inbound and outbound rules, a blocked range, refused ranges, the emergency route", seedCallRules},
 	{"calls", "some calls in the call journal", seedCalls},
 	{"extension-pages", "extensions of rooms and things, one switched off, call barring, outbound caller IDs and devices of every kind", seedExtensionPages},
+	{"calling-pages", "a backup trunk that is on, an outbound rule for mobile numbers, a block of hidden callers for Sales", seedCallingPages},
 	{"transfers", "calls that were held, transferred blind and attended, and a conference of three, and the call handling settings", seedTransfers},
 	{"presence", "BLF and speed dial keys on two desk phones, a shared department and a pickup rule", seedPresence},
 	{"statuses", "statuses of some people, and forwarding rules, exceptions and a status schedule for extension 200", seedStatuses},

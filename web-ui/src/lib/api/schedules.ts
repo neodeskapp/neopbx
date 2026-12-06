@@ -194,6 +194,7 @@ export const DID = v.object({
 });
 export type DID = v.InferOutput<typeof DID>;
 export const DIDPage = pageOf(DID);
+export type DIDPage = v.InferOutput<typeof DIDPage>;
 
 export const InboundRule = v.object({
 	id: v.string(),
