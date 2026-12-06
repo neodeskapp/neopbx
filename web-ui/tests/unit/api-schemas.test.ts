@@ -158,6 +158,17 @@ import {
 	WebCallerSettings
 } from '../../src/lib/api/webcaller.ts';
 import {
+	LookupContact,
+	LookupContactPage,
+	LookupMapping,
+	LookupProvider,
+	LookupProviderPage,
+	LookupRequest,
+	LookupTemplate,
+	LookupTemplatePage,
+	LookupTest
+} from '../../src/lib/api/lookup.ts';
+import {
 	PhonebookEntry,
 	PhonebookEntryPage,
 	PhonebookImport,
@@ -386,6 +397,15 @@ const PAIRS: [string, unknown, string][] = [
 	['PhonebookEntryPage', PhonebookEntryPage, 'PhonebookEntryPage'],
 	['PhonebookLookup', PhonebookLookup, 'PhonebookLookup'],
 	['PhonebookImport', PhonebookImport, 'PhonebookImport'],
+	['LookupRequest', LookupRequest, 'LookupRequest'],
+	['LookupMapping', LookupMapping, 'LookupMapping'],
+	['LookupTemplate', LookupTemplate, 'LookupTemplate'],
+	['LookupTemplatePage', LookupTemplatePage, 'LookupTemplatePage'],
+	['LookupProvider', LookupProvider, 'LookupProvider'],
+	['LookupProviderPage', LookupProviderPage, 'LookupProviderPage'],
+	['LookupContact', LookupContact, 'LookupContact'],
+	['LookupContactPage', LookupContactPage, 'LookupContactPage'],
+	['LookupTest', LookupTest, 'LookupTest'],
 	['WebCallerProfile', WebCallerProfile, 'WebCallerProfile'],
 	['WebCallerPush', WebCallerPush, 'WebCallerPush'],
 	['WebCallerSettings', WebCallerSettings, 'WebCallerSettings'],
