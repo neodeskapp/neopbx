@@ -66,9 +66,21 @@ export function isDialable(n: unknown): n is string {
 }
 
 /**
+ * Text for the app: control characters become spaces and the text is cut
+ * to max characters, because the app refuses a whole report with a longer
+ * text or a control character in it.
+ */
+function plain(text: string, max: number): string {
+	// eslint-disable-next-line no-control-regex
+	return [...text.replace(/[\u0000-\u001f\u007f]/g, ' ')].slice(0, max).join('');
+}
+
+/**
  * What the app gets from a softphone snapshot. Names come from the
- * lookups the web caller made; a name is cut to 80 characters, the most
- * the app takes.
+ * lookups the web caller made. A caller's number and name come from the
+ * other side of the call, so they are made plain text of at most 64 and
+ * 80 characters, what the app takes; the app shows only the ten newest
+ * ringing calls.
  */
 export function desktopState(
 	s: Snapshot,
@@ -76,10 +88,11 @@ export function desktopState(
 ): DesktopState {
 	const ringing = s.calls
 		.filter((c) => c.state === 'ringing_in')
+		.slice(-10)
 		.map((c) => ({
 			call_id: c.id,
-			number: c.remote.number.slice(0, 64),
-			name: nameOf(c.remote.number, c.remote.name).slice(0, 80)
+			number: plain(c.remote.number, 64),
+			name: plain(nameOf(c.remote.number, c.remote.name), 80)
 		}));
 	const in_call = s.calls.some((c) => c.state !== 'ringing_in' && c.state !== 'ended');
 	return { registration: s.registration, in_call, ringing };

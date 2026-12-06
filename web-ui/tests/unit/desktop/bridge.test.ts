@@ -88,6 +88,32 @@ describe('the desktop bridge', () => {
 		expect(desktopState(snap([call('c', 'ended')]), (_n, f) => f).in_call).toBe(false);
 	});
 
+	it('reports what the app takes, whatever name and number the other side sends', () => {
+		// The app refuses a whole report with a control character, a name
+		// over 80 or a number over 64 characters, or more than ten ringing calls
+		const ringing = Array.from({ length: 12 }, (_, i) => call(`r${i}`, 'ringing_in'));
+		ringing[11] = call('r11', 'ringing_in', `+4930\t${'1'.repeat(70)}`, `Lena\nVogt ${'x'.repeat(90)}`);
+		const s = desktopState(snap(ringing), (_n, f) => f);
+		expect(s.ringing.map((r) => r.call_id)).toEqual([
+			'r2',
+			'r3',
+			'r4',
+			'r5',
+			'r6',
+			'r7',
+			'r8',
+			'r9',
+			'r10',
+			'r11'
+		]);
+		const last = s.ringing[9]!;
+		expect(last.number).toBe(`+4930 ${'1'.repeat(58)}`);
+		expect(last.name.startsWith('Lena Vogt x')).toBe(true);
+		expect([...last.name]).toHaveLength(80);
+		// eslint-disable-next-line no-control-regex
+		for (const r of s.ringing) expect(`${r.number}${r.name}`).not.toMatch(/[\u0000-\u001f\u007f]/);
+	});
+
 	it('reports a state only when it changed', () => {
 		const b = fakeBridge();
 		const h = fakeHost();
