@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/me/queues",
+ "id": "HEAD /api/webcaller/push/subscriptions",
  "request": {
   "method": "HEAD",
-  "path": "/api/me/queues"
+  "path": "/api/webcaller/push/subscriptions"
  },
  "answers": [
   {

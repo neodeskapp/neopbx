@@ -663,6 +663,17 @@
           "core": false,
           "external": false,
           "group": "",
+          "href": "/click-to-call",
+          "icon": "call_made",
+          "keywords": "",
+          "page": "click-to-call",
+          "text": "Click to call"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
           "href": "/statuses",
           "icon": "support_agent",
           "keywords": "",
@@ -1489,6 +1500,17 @@
           "keywords": "",
           "page": "my-status",
           "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/click-to-call",
+          "icon": "call_made",
+          "keywords": "",
+          "page": "click-to-call",
+          "text": "Click to call"
          },
          {
           "bottom": false,
@@ -2430,6 +2452,17 @@
           "keywords": "",
           "page": "my-status",
           "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/click-to-call",
+          "icon": "call_made",
+          "keywords": "",
+          "page": "click-to-call",
+          "text": "Click to call"
          },
          {
           "bottom": false,
@@ -3583,6 +3616,17 @@
           "keywords": "",
           "page": "my-status",
           "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/click-to-call",
+          "icon": "call_made",
+          "keywords": "",
+          "page": "click-to-call",
+          "text": "Click to call"
          },
          {
           "bottom": false,
@@ -4786,6 +4830,17 @@
           "core": false,
           "external": false,
           "group": "",
+          "href": "/click-to-call",
+          "icon": "call_made",
+          "keywords": "",
+          "page": "click-to-call",
+          "text": "Click to call"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
           "href": "/statuses",
           "icon": "support_agent",
           "keywords": "",
@@ -5709,6 +5764,17 @@
           "keywords": "",
           "page": "my-status",
           "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/click-to-call",
+          "icon": "call_made",
+          "keywords": "",
+          "page": "click-to-call",
+          "text": "Click to call"
          },
          {
           "bottom": false,

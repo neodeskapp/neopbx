@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/pbx/status",
+ "id": "HEAD /api/security/status",
  "request": {
   "method": "HEAD",
-  "path": "/api/pbx/status"
+  "path": "/api/security/status"
  },
  "answers": [
   {
