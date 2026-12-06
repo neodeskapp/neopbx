@@ -1,0 +1,366 @@
+{
+ "id": "GET /api/meetings",
+ "request": {
+  "method": "GET",
+  "path": "/api/meetings"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.items[*].link",
+    "data.items[*].number",
+    "data.items[*].url"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist",
+    "group_admin",
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.items[*].link",
+    "data.items[*].number",
+    "data.items[*].url"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [],
+      "limit": 50,
+      "offset": 0,
+      "total": 0
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.items[*].link",
+    "data.items[*].number",
+    "data.items[*].url"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "allow_guests": true,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "description": "",
+        "ended_at": null,
+        "ends_at": null,
+        "has_passcode": false,
+        "id": "<id>",
+        "invitees": [],
+        "kind": "instant",
+        "link": "<volatile>",
+        "live_since": null,
+        "lobby": false,
+        "locked": false,
+        "number": "<volatile>",
+        "organiser": {
+         "id": "<id>",
+         "name": "Mira Novak"
+        },
+        "passcode": null,
+        "profile": "meeting",
+        "rights": {
+         "audio": true,
+         "chat": true,
+         "screen_share": true,
+         "video": true
+        },
+        "starts_at": null,
+        "time_zone": "",
+        "title": "Support stand-up",
+        "updated_at": "<time>",
+        "url": "<volatile>",
+        "wait_for_organiser": false
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 1
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.items[*].link",
+    "data.items[*].number",
+    "data.items[*].url"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "allow_guests": true,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "description": "",
+        "ended_at": null,
+        "ends_at": null,
+        "has_passcode": true,
+        "id": "<id>",
+        "invitees": [],
+        "kind": "personal",
+        "link": "<volatile>",
+        "live_since": null,
+        "lobby": true,
+        "locked": false,
+        "number": "<volatile>",
+        "organiser": {
+         "id": "<id>",
+         "name": "Clara Fernhill"
+        },
+        "passcode": "482913",
+        "profile": "meeting",
+        "rights": {
+         "audio": true,
+         "chat": true,
+         "screen_share": true,
+         "video": true
+        },
+        "starts_at": null,
+        "time_zone": "",
+        "title": "personal",
+        "updated_at": "<time>",
+        "url": "<volatile>",
+        "wait_for_organiser": false
+       },
+       {
+        "allow_guests": true,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "description": "",
+        "ended_at": null,
+        "ends_at": "<time>",
+        "has_passcode": false,
+        "id": "<id>",
+        "invitees": [],
+        "kind": "scheduled",
+        "link": "<volatile>",
+        "live_since": null,
+        "lobby": false,
+        "locked": false,
+        "number": "<volatile>",
+        "organiser": {
+         "id": "<id>",
+         "name": "Clara Fernhill"
+        },
+        "passcode": null,
+        "profile": "webinar",
+        "rights": {
+         "audio": false,
+         "chat": true,
+         "screen_share": false,
+         "video": false
+        },
+        "starts_at": "<time>",
+        "time_zone": "Europe/Berlin",
+        "title": "Quarterly update for all staff",
+        "updated_at": "<time>",
+        "url": "<volatile>",
+        "wait_for_organiser": true
+       },
+       {
+        "allow_guests": true,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "description": "Walk through the new phone system with the office team.",
+        "ended_at": null,
+        "ends_at": "<time>",
+        "has_passcode": false,
+        "id": "<id>",
+        "invitees": [
+         {
+          "account_id": null,
+          "email": "sophie.albers@albers.example",
+          "invited_at": null,
+          "name": "Sophie Albers",
+          "role": "participant"
+         }
+        ],
+        "kind": "scheduled",
+        "link": "<volatile>",
+        "live_since": null,
+        "lobby": false,
+        "locked": false,
+        "number": "<volatile>",
+        "organiser": {
+         "id": "<id>",
+         "name": "Clara Fernhill"
+        },
+        "passcode": null,
+        "profile": "meeting",
+        "rights": {
+         "audio": true,
+         "chat": true,
+         "screen_share": true,
+         "video": true
+        },
+        "starts_at": "<time>",
+        "time_zone": "Europe/Berlin",
+        "title": "Customer onboarding: Albers & Partner",
+        "updated_at": "<time>",
+        "url": "<volatile>",
+        "wait_for_organiser": false
+       },
+       {
+        "allow_guests": true,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "description": "",
+        "ended_at": null,
+        "ends_at": "<time>",
+        "has_passcode": true,
+        "id": "<id>",
+        "invitees": [
+         {
+          "account_id": null,
+          "email": "lena.vogt@vogt.example",
+          "invited_at": null,
+          "name": "Lena Vogt",
+          "role": "participant"
+         },
+         {
+          "account_id": null,
+          "email": "malte.brenner@brenner.example",
+          "invited_at": null,
+          "name": "Malte Brenner",
+          "role": "participant"
+         }
+        ],
+        "kind": "scheduled",
+        "link": "<volatile>",
+        "live_since": null,
+        "lobby": true,
+        "locked": false,
+        "number": "<volatile>",
+        "organiser": {
+         "id": "<id>",
+         "name": "Clara Fernhill"
+        },
+        "passcode": "731905",
+        "profile": "meeting",
+        "rights": {
+         "audio": true,
+         "chat": true,
+         "screen_share": true,
+         "video": true
+        },
+        "starts_at": "<time>",
+        "time_zone": "Europe/Berlin",
+        "title": "Weekly team call",
+        "updated_at": "<time>",
+        "url": "<volatile>",
+        "wait_for_organiser": false
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 4
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

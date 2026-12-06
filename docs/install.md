@@ -55,6 +55,12 @@ through Docker's port mapping.
 | 10000 to 10999 | UDP | Asterisk | all addresses | `NEOPBX_RTP_PORT_START`, `NEOPBX_RTP_PORT_END` | Audio and video (RTP) |
 | 4000 to 4999 | UDP | Asterisk | all addresses, per fax call | (fixed) | T.38 fax |
 | 8088 | TCP | Asterisk | 127.0.0.1 only | `NEOPBX_ASTERISK_ARI_URL` | ARI, for the server only |
+| 50000 to 50999 | UDP | LiveKit | all addresses | `NEOPBX_MEETINGS_RTC_PORT_START`, `NEOPBX_MEETINGS_RTC_PORT_END` | Video meetings' audio and video, with `NEOPBX_MEETINGS` on ([meetings.md](meetings.md)) |
+| 7881 | TCP | LiveKit | all addresses | `NEOPBX_MEETINGS_RTC_TCP_PORT` | Video meetings' media over TCP for networks that block UDP |
+| 7880 | TCP | LiveKit | 127.0.0.1 only | `NEOPBX_MEETINGS_SFU_URL` | The SFU's API and signalling; browsers reach it through the server's `/sfu` socket |
+| 3378 | TCP | server | 127.0.0.1 only | `NEOPBX_MEETINGS_EVENTS_PORT` | The SFU's events (webhooks) |
+| 5070 | UDP | LiveKit SIP | 127.0.0.1 only | `NEOPBX_MEETINGS_SIP_PORT` | Phone callers in meetings, bridged by Asterisk (with `NEOPBX_MEETINGS_DIAL_IN`); its RTP on the 200 UDP ports after the media range, on 127.0.0.1 |
+| 6390 | TCP | Valkey | 127.0.0.1 only | `NEOPBX_MEETINGS_BUS_ADDRESS` | The bus of LiveKit SIP and Egress |
 
 Open 80, 443, 5060, 5061 and the RTP range in the firewall for phones, trunks and browsers, and
 3377 for desk phones that provision from outside the local network. Keep 3376 closed to the

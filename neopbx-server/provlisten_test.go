@@ -80,3 +80,21 @@ func TestThePortCheckKnowsThePhonesPorts(t *testing.T) {
 		t.Errorf("the phones' port on the console's: %v", err)
 	}
 }
+
+func TestThePortCheckKnowsTheMeetingsPorts(t *testing.T) {
+	env := map[string]string{"NEOPBX_PORT": "3376", "NEOPBX_MEETINGS_EVENTS_PORT": "3376"}
+	load := func() *config.Config {
+		cfg, err := config.Load(func(k string) string { return env[k] }, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return cfg
+	}
+	if err := checkPorts(startListeners(load())); err != nil {
+		t.Errorf("meetings are off, so their port is not taken: %v", err)
+	}
+	env["NEOPBX_MEETINGS"] = "on"
+	if err := checkPorts(startListeners(load())); err == nil || !strings.Contains(err.Error(), "NEOPBX_MEETINGS_EVENTS_PORT") {
+		t.Errorf("the SFU's events on the console's port: %v", err)
+	}
+}
