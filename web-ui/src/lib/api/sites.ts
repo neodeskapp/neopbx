@@ -150,14 +150,14 @@ export interface SiteFields {
 	settings?: SiteSettings;
 }
 
-const path = (id: string, rest = '') => `/api/sites/${encodeURIComponent(id)}${rest}`;
+const enc = encodeURIComponent;
 
 export async function listSites(signal?: AbortSignal): Promise<Site[]> {
 	return (await api(wrapped(SitePage), '/api/sites', { query: { limit: 1000 }, signal })).items;
 }
 
 export function getSite(id: string, signal?: AbortSignal): Promise<Site> {
-	return api(wrapped(Site), path(id), { signal });
+	return api(wrapped(Site), `/api/sites/${enc(id)}`, { signal });
 }
 
 export function createSite(fields: SiteFields): Promise<Site> {
@@ -165,32 +165,34 @@ export function createSite(fields: SiteFields): Promise<Site> {
 }
 
 export function updateSite(id: string, fields: SiteFields): Promise<Site> {
-	return api(wrapped(Site), path(id), { method: 'PATCH', body: fields });
+	return api(wrapped(Site), `/api/sites/${enc(id)}`, { method: 'PATCH', body: fields });
 }
 
 export async function deleteSite(id: string): Promise<void> {
-	await api(Ok, path(id), { method: 'DELETE' });
+	await api(Ok, `/api/sites/${enc(id)}`, { method: 'DELETE' });
 }
 
 export function makeSiteCode(id: string): Promise<SiteCode> {
-	return api(wrapped(SiteCode), path(id, '/code'), { method: 'POST' });
+	return api(wrapped(SiteCode), `/api/sites/${enc(id)}/code`, { method: 'POST' });
 }
 
 export function unpairSite(id: string): Promise<Site> {
-	return api(wrapped(Site), path(id, '/unpair'), { method: 'POST' });
+	return api(wrapped(Site), `/api/sites/${enc(id)}/unpair`, { method: 'POST' });
 }
 
 export function getSiteStatus(id: string, signal?: AbortSignal): Promise<SiteStatus> {
-	return api(wrapped(SiteStatus), path(id, '/status'), { signal });
+	return api(wrapped(SiteStatus), `/api/sites/${enc(id)}/status`, { signal });
 }
 
 export async function listSiteDevices(id: string, signal?: AbortSignal): Promise<SiteDevice[]> {
-	return (await api(wrapped(SiteDevicePage), path(id, '/devices'), { query: { limit: 1000 }, signal })).items;
+	return (
+		await api(wrapped(SiteDevicePage), `/api/sites/${enc(id)}/devices`, { query: { limit: 1000 }, signal })
+	).items;
 }
 
 export async function setSiteDevices(id: string, deviceIds: string[]): Promise<SiteDevice[]> {
 	return (
-		await api(wrapped(SiteDevicePage), path(id, '/devices'), {
+		await api(wrapped(SiteDevicePage), `/api/sites/${enc(id)}/devices`, {
 			method: 'PUT',
 			body: { device_ids: deviceIds }
 		})
@@ -198,12 +200,18 @@ export async function setSiteDevices(id: string, deviceIds: string[]): Promise<S
 }
 
 export async function listSitePhones(id: string, signal?: AbortSignal): Promise<SitePhone[]> {
-	return (await api(wrapped(SitePhonePage), path(id, '/phones'), { query: { limit: 1000 }, signal })).items;
+	return (
+		await api(wrapped(SitePhonePage), `/api/sites/${enc(id)}/phones`, { query: { limit: 1000 }, signal })
+	).items;
 }
 
 export async function listSiteDiscovered(id: string, signal?: AbortSignal): Promise<SiteDiscovered[]> {
-	return (await api(wrapped(SiteDiscoveredPage), path(id, '/discovered'), { query: { limit: 1000 }, signal }))
-		.items;
+	return (
+		await api(wrapped(SiteDiscoveredPage), `/api/sites/${enc(id)}/discovered`, {
+			query: { limit: 1000 },
+			signal
+		})
+	).items;
 }
 
 /** Every device the account may see, page after page, for the chooser of a site's devices */

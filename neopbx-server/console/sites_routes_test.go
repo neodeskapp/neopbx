@@ -36,6 +36,11 @@ func TestSitePairsAGatewayThroughTheAPI(t *testing.T) {
 			t.Fatalf("a bad port: %d %s", r.status, r.raw)
 		}
 
+		if r := owner.do("POST", "/api/sites/"+id+"/code", nil); r.status != 403 || r.code() != "step_up_required" {
+			t.Fatalf("a code without a step-up: %d %s", r.status, r.raw)
+		}
+		owner.stepUp(ownerPassword)
+
 		ext := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Anna"}).want(t, 201, "extension").data()
 		desk := owner.do("POST", "/api/devices", map[string]any{"extension_id": ext["id"], "name": "Desk", "kind": "desk_phone"}).
 			want(t, 201, "device").data()["id"].(string)
@@ -50,10 +55,6 @@ func TestSitePairsAGatewayThroughTheAPI(t *testing.T) {
 			t.Fatalf("devices %v", list)
 		}
 
-		if r := owner.do("POST", "/api/sites/"+id+"/code", nil); r.status != 403 || r.code() != "step_up_required" {
-			t.Fatalf("a code without a step-up: %d %s", r.status, r.raw)
-		}
-		owner.stepUp(ownerPassword)
 		code := owner.do("POST", "/api/sites/"+id+"/code", nil).want(t, 200, "code").data()
 		c := code["code"].(string)
 		if len(c) != 24 || !strings.Contains(code["install_command"].(string), "--code "+c) ||
@@ -138,6 +139,7 @@ func TestSitesBelongToTheWholeServer(t *testing.T) {
 			t.Fatalf("a department role changed a site: %d %s", r.status, r.raw)
 		}
 		// A device of Sales does not go into a site of the main department.
+		owner.stepUp(ownerPassword)
 		ext := owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Gina", "department_id": sales}).
 			want(t, 201, "extension").data()
 		dev := owner.do("POST", "/api/devices", map[string]any{"extension_id": ext["id"], "name": "Desk", "kind": "desk_phone"}).
