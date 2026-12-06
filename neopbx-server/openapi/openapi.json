@@ -8192,6 +8192,38 @@
         }
       }
     },
+    "/api/auth/oidc/{id}/icon": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string" },
+          "description": "The provider's id."
+        }
+      ],
+      "get": {
+        "operationId": "getSignInProviderIcon",
+        "tags": ["identity"],
+        "summary": "The icon on a provider's sign-in button",
+        "description": "Available for enabled providers with an icon. An unknown or disabled provider answers 404 icon_not_found. The URL with the current version can be cached for a year.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "v",
+            "in": "query",
+            "schema": { "type": "string" },
+            "description": "The icon's SHA-256 version. Omit it to read the current icon."
+          }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/OIDCProviderIconImage" },
+          "304": { "description": "The icon has not changed." },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
     "/api/auth/oidc/{id}/start": {
       "get": {
         "operationId": "startProviderSignIn",
@@ -8751,6 +8783,119 @@
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
           "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/settings/oidc/providers/{id}/icon": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string" },
+          "description": "The provider's id."
+        }
+      ],
+      "get": {
+        "operationId": "getOIDCProviderIcon",
+        "tags": ["identity"],
+        "summary": "Read the icon for a provider",
+        "description": "Reads the stored image for preview or download, even while the provider is disabled. A missing icon answers 404 icon_not_found.",
+        "x-permission": "integration.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "v",
+            "in": "query",
+            "schema": { "type": "string" },
+            "description": "The icon's SHA-256 version. Omit it to read the current icon."
+          }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/OIDCProviderIconImage" },
+          "304": { "description": "The icon has not changed." },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "put": {
+        "operationId": "setOIDCProviderIcon",
+        "tags": ["identity"],
+        "summary": "Upload a sign-in button icon",
+        "description": "Send the image as the entire request body. The limit is 131072 bytes. The server checks the bytes for SVG, PNG or WebP regardless of the request Content-Type. A browser session needs a step-up.",
+        "x-permission": "integration.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "*/*": {
+              "schema": { "type": "string", "format": "binary" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The stored icon.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/OIDCProviderIcon" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "delete": {
+        "operationId": "removeOIDCProviderIcon",
+        "tags": ["identity"],
+        "summary": "Remove a sign-in button icon",
+        "description": "Clears the icon if present. A browser session needs a step-up.",
+        "x-permission": "integration.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
           "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
@@ -47533,6 +47678,35 @@
       }
     },
     "responses": {
+      "OIDCProviderIconImage": {
+        "description": "The stored icon.",
+        "headers": {
+          "Content-Disposition": {
+            "schema": { "type": "string" },
+            "description": "Inline with a fixed file name for the detected image type."
+          },
+          "Content-Security-Policy": {
+            "schema": { "type": "string" },
+            "description": "Sandboxes the image and allows only inline styles."
+          },
+          "X-Content-Type-Options": {
+            "schema": { "type": "string", "const": "nosniff" }
+          },
+          "Cache-Control": {
+            "schema": { "type": "string" },
+            "description": "Versioned public images are immutable for one year. Other icon responses use no-store."
+          },
+          "ETag": {
+            "schema": { "type": "string" },
+            "description": "The content hash."
+          }
+        },
+        "content": {
+          "image/svg+xml": { "schema": { "type": "string", "format": "binary" } },
+          "image/png": { "schema": { "type": "string", "format": "binary" } },
+          "image/webp": { "schema": { "type": "string", "format": "binary" } }
+        }
+      },
       "Error": {
         "description": "An error in the answer envelope; the operation's description says when.",
         "content": {
@@ -50250,10 +50424,11 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["id", "name"],
+              "required": ["id", "name", "icon_url"],
               "properties": {
                 "id": { "type": "string" },
-                "name": { "type": "string" }
+                "name": { "type": "string" },
+                "icon_url": { "type": "string", "description": "The versioned public image URL, or an empty string." }
               }
             },
             "description": "Enabled providers in button order."
@@ -50283,6 +50458,8 @@
           "name",
           "enabled",
           "position",
+          "icon_set",
+          "icon_url",
           "issuer_url",
           "client_id",
           "scopes",
@@ -50313,6 +50490,8 @@
           "id": { "type": "string", "description": "An id: digits as text." },
           "name": { "type": "string", "description": "The text of the sign-in button, 1 to 80 characters." },
           "enabled": { "type": "boolean" },
+          "icon_set": { "type": "boolean", "description": "Whether an icon is stored." },
+          "icon_url": { "type": "string", "description": "The versioned settings image URL, or an empty string." },
           "position": { "type": "integer", "description": "Order of the sign-in buttons, lowest first." },
           "issuer_url": {
             "type": "string",
@@ -50378,6 +50557,15 @@
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds."
           }
+        }
+      },
+      "OIDCProviderIcon": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["icon_set", "icon_url"],
+        "properties": {
+          "icon_set": { "type": "boolean", "description": "Whether an icon is stored." },
+          "icon_url": { "type": "string", "description": "The versioned settings image URL, or an empty string." }
         }
       },
       "OIDCProviderPage": {

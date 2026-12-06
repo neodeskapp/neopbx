@@ -262,6 +262,7 @@ func New(o Options) (*Server, error) {
 		ClientIP: cfg.TrustProxy.ClientIP,
 		UserKey:  userKey,
 		API:      cfg.RateLimitAPI, Read: cfg.RateLimitRead, Write: cfg.RateLimitWrite, Login: cfg.RateLimitLogin,
+		SecondFactor: cfg.RateLimitSecondFactor,
 	})
 	var house *housekeeping.Service
 	var mailer *mail.Service

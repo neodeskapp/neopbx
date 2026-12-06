@@ -1110,3 +1110,43 @@ func TestAPISendsAnyRequest(t *testing.T) {
 		}
 	}
 }
+
+func TestOIDCIconFileCommands(t *testing.T) {
+	f := newFake(t)
+	cli := cliRun{env: map[string]string{EnvURL: f.srv.URL, EnvToken: testToken}}
+	path := filepath.Join(t.TempDir(), "icon.svg")
+	icon := []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`)
+	if err := os.WriteFile(path, icon, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, err := cli.run(t, "oidc", "set-icon", "1", "--file", path); code != 0 {
+		t.Fatalf("set icon: %d %s", code, err)
+	}
+	want := "PUT /api/settings/oidc/providers/1/icon"
+	if got := f.seen(); len(got) != 1 || got[0] != want {
+		t.Fatalf("requests: %v, want %s", got, want)
+	}
+	if got := f.reqs[0].Header.Get("Content-Type"); got != "application/octet-stream" || f.body[0] != string(icon) {
+		t.Errorf("upload: %q, %q", got, f.body[0])
+	}
+	if code, _, _ := cli.run(t, "oidc", "set-icon", "1", "--file", path, "--field", "extra=value"); code != ExitUsage {
+		t.Errorf("raw upload with a body field: %d", code)
+	}
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "GET" || r.URL.Path != "/api/settings/oidc/providers/1/icon" {
+			t.Errorf("download: %s %s", r.Method, r.URL)
+		}
+		w.Header().Set("Content-Type", "image/svg+xml")
+		_, _ = w.Write(icon)
+	}))
+	t.Cleanup(srv.Close)
+	cli.env[EnvURL] = srv.URL
+	out := filepath.Join(t.TempDir(), "downloaded.svg")
+	if code, _, err := cli.run(t, "oidc", "icon", "1", "--output", out); code != 0 {
+		t.Fatalf("download icon: %d %s", code, err)
+	}
+	if got, err := os.ReadFile(out); err != nil || !bytes.Equal(got, icon) {
+		t.Errorf("downloaded %q (%v), want %q", got, err, icon)
+	}
+}

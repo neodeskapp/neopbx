@@ -81,7 +81,8 @@ type Command struct {
 	// roles, departments, tokens, sign-in settings. An AI agent needs the
 	// person's yes before it runs.
 	ChangesAccess bool `json:"changes_access,omitempty"`
-	// Upload is the form field a file goes in (--file); empty for JSON.
+	// Upload is the multipart field a file goes in (--file), "*" for a raw
+	// file body, or empty for JSON.
 	Upload string `json:"upload,omitempty"`
 	// Merge marks a command that sets a whole group of settings, where the
 	// route takes a field left out as its default: before the change the
@@ -92,6 +93,8 @@ type Command struct {
 	Merge    string   `json:"merge,omitempty"`
 	Examples []string `json:"examples,omitempty"`
 }
+
+const rawUpload = "*"
 
 // Arg is a positional argument.
 type Arg struct {

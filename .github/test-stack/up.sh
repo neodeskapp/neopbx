@@ -115,6 +115,7 @@ case "$cmd" in
             echo "NEOPBX_RATE_LIMIT_READ=1000000"
             echo "NEOPBX_RATE_LIMIT_WRITE=1000000"
             echo "NEOPBX_RATE_LIMIT_LOGIN=1000000"
+            echo "NEOPBX_RATE_LIMIT_SECOND_FACTOR=1000000"
             echo "NEOPBX_ADDRESS_MAX_FAILURES=100000"
             if [ "${STACK_SESSION_LIMIT:-}" = "off" ]; then
                 echo "NEOPBX_SESSIONS_PER_ACCOUNT=1000"

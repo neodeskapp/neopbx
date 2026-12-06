@@ -2718,7 +2718,7 @@
         {
           "name": "oidc get",
           "action": "get",
-          "summary": "Show one OpenID Connect provider with the callback address to register at the provider.",
+          "summary": "Show one OpenID Connect provider, its callback address and whether it has a sign-in icon.",
           "usage": "neopbx oidc get \u003cid\u003e [flags]",
           "method": "GET",
           "path": "/api/settings/oidc/providers/{id}",
@@ -2741,6 +2741,33 @@
           "examples": [
             "neopbx oidc get 1",
             "neopbx oidc get 1 --value redirect_url"
+          ]
+        },
+        {
+          "name": "oidc icon",
+          "action": "icon",
+          "summary": "Download a provider's sign-in button icon (use --output).",
+          "usage": "neopbx oidc icon \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/settings/oidc/providers/{id}/icon",
+          "args": [
+            {
+              "name": "id",
+              "help": "the provider's id, from neopbx oidc list"
+            }
+          ],
+          "flags": [],
+          "permission": "integration.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx oidc icon 1 --output icon.svg"
           ]
         },
         {
@@ -2814,6 +2841,61 @@
           "asks_first": true,
           "examples": [
             "neopbx oidc remove 2 --yes"
+          ]
+        },
+        {
+          "name": "oidc remove-icon",
+          "action": "remove-icon",
+          "summary": "Remove a provider's sign-in button icon.",
+          "usage": "neopbx oidc remove-icon \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/settings/oidc/providers/{id}/icon",
+          "args": [
+            {
+              "name": "id",
+              "help": "the provider's id, from neopbx oidc list"
+            }
+          ],
+          "flags": [],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": true,
+          "asks_first": true,
+          "examples": [
+            "neopbx oidc remove-icon 1 --yes"
+          ]
+        },
+        {
+          "name": "oidc set-icon",
+          "action": "set-icon",
+          "summary": "Upload a sign-in button icon as SVG, PNG or WebP, up to 128 KiB.",
+          "usage": "neopbx oidc set-icon \u003cid\u003e --file PATH [flags]",
+          "method": "PUT",
+          "path": "/api/settings/oidc/providers/{id}/icon",
+          "args": [
+            {
+              "name": "id",
+              "help": "the provider's id, from neopbx oidc list"
+            }
+          ],
+          "flags": [],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": true,
+          "asks_first": true,
+          "upload": "*",
+          "examples": [
+            "neopbx oidc set-icon 1 --file icon.svg"
           ]
         }
       ]
@@ -24921,6 +25003,10 @@
       "reason": "The console's colours and icon, which every page of the web console loads in the browser."
     },
     {
+      "route": "GET /api/auth/oidc/{id}/icon",
+      "reason": "The public image on the sign-in page. neopbx oidc icon downloads the image from settings."
+    },
+    {
       "route": "GET /api/auth/oidc/{id}/start",
       "reason": "Starts a sign-in through a provider in the browser; neopbx oidc options lists the providers."
     },
@@ -25070,8 +25156,8 @@
     }
   ],
   "counts": {
-    "commands": 573,
-    "excluded": 83,
+    "commands": 576,
+    "excluded": 84,
     "groups": 64
   }
 }

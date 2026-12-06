@@ -4,7 +4,8 @@
 		"providers": [
 			{
 				"id": "1",
-				"name": "Fernhill Login"
+				"name": "Fernhill Login",
+				"icon_url": ""
 			}
 		],
 		"directory": true

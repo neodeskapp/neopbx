@@ -153,7 +153,12 @@
 </section>
 
 {#if editing !== undefined}
-	<ProviderSheet provider={editing} onclose={() => (editing = undefined)} onsaved={saved} />
+	<ProviderSheet
+		provider={editing}
+		onclose={() => (editing = undefined)}
+		onsaved={saved}
+		oniconchange={(id, icon) => (rows = rows.map((row) => (row.id === id ? { ...row, ...icon } : row)))}
+	/>
 {/if}
 <StepUpHost />
 

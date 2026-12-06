@@ -57,6 +57,9 @@ func PlanMatrix(routes []Route) MatrixPlan {
 		switch route.Method {
 		case http.MethodGet:
 			plan.Reads = append(plan.Reads, entry)
+			if matrixHeadInCases[route.ID] {
+				continue
+			}
 			if gets%headEvery == 0 {
 				head := entry
 				head.Method = http.MethodHead

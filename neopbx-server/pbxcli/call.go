@@ -133,6 +133,13 @@ func buildRequest(cmd *Command, o *options, stdin io.Reader) (request, error) {
 		if o.file == "" {
 			return req, usagef("%s needs --file PATH", cmd.Name)
 		}
+		if cmd.Upload == rawUpload {
+			if len(body) != 0 {
+				return req, usagef("%s takes only the file as its request body", cmd.Name)
+			}
+			req.upload = &upload{path: o.file}
+			break
+		}
 		fields := map[string]string{}
 		for k, v := range body {
 			switch x := v.(type) {
