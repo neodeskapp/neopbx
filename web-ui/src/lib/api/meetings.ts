@@ -1,0 +1,422 @@
+/**
+ * Video meetings: /api/meetings (the console: meetings, the personal room,
+ * participants, recordings, settings, status) and /api/meet/{link} (the
+ * meeting page, by a participant's key). Shapes as in openapi.json
+ * (Meeting, MeetingPage, MeetingParticipant, MeetingPublic, MeetingJoined,
+ * MeetingConnection, MeetingMe, MeetingState, MeetingMessage,
+ * MeetingRecording, MeetingStatus, MeetingSettings, MeetingInvited).
+ * docs/meetings.md describes the model.
+ */
+
+import * as v from 'valibot';
+import { api, wrapped } from './client.ts';
+import { pageOf } from './users.ts';
+
+export const KINDS = ['personal', 'scheduled', 'instant'] as const;
+export const PROFILES = ['meeting', 'webinar'] as const;
+export const ROLES = ['organiser', 'co_organiser', 'participant'] as const;
+export const STATES = ['waiting', 'admitted', 'denied', 'removed', 'left'] as const;
+
+export const Rights = v.object({
+	audio: v.boolean(),
+	video: v.boolean(),
+	screen_share: v.boolean(),
+	chat: v.boolean()
+});
+export type Rights = v.InferOutput<typeof Rights>;
+
+export const Invitee = v.object({
+	email: v.string(),
+	name: v.string(),
+	account_id: v.nullable(v.string()),
+	role: v.picklist(['participant', 'co_organiser']),
+	invited_at: v.nullable(v.string())
+});
+export type Invitee = v.InferOutput<typeof Invitee>;
+
+export const Meeting = v.object({
+	id: v.string(),
+	department_id: v.string(),
+	organiser: v.nullable(v.object({ id: v.string(), name: v.string() })),
+	kind: v.picklist(KINDS),
+	title: v.string(),
+	description: v.string(),
+	link: v.string(),
+	url: v.string(),
+	number: v.string(),
+	has_passcode: v.boolean(),
+	/** For the organiser and whoever may change the meeting */
+	passcode: v.nullable(v.string()),
+	profile: v.picklist(PROFILES),
+	lobby: v.boolean(),
+	locked: v.boolean(),
+	wait_for_organiser: v.boolean(),
+	allow_guests: v.boolean(),
+	rights: Rights,
+	starts_at: v.nullable(v.string()),
+	ends_at: v.nullable(v.string()),
+	time_zone: v.string(),
+	live_since: v.nullable(v.string()),
+	ended_at: v.nullable(v.string()),
+	invitees: v.array(Invitee),
+	created_at: v.string(),
+	updated_at: v.string()
+});
+export type Meeting = v.InferOutput<typeof Meeting>;
+export const MeetingPage = pageOf(Meeting);
+export type MeetingPage = v.InferOutput<typeof MeetingPage>;
+
+export const Participant = v.object({
+	id: v.string(),
+	name: v.string(),
+	role: v.picklist(ROLES),
+	state: v.picklist(STATES),
+	via: v.picklist(['browser', 'phone']),
+	account_id: v.nullable(v.string()),
+	phone_number: v.string(),
+	hand_raised: v.boolean(),
+	in_room: v.boolean(),
+	created_at: v.string(),
+	admitted_at: v.nullable(v.string()),
+	left_at: v.nullable(v.string())
+});
+export type Participant = v.InferOutput<typeof Participant>;
+export const ParticipantPage = pageOf(Participant);
+
+export const Public = v.object({
+	title: v.string(),
+	kind: v.picklist(KINDS),
+	organiser: v.string(),
+	profile: v.picklist(PROFILES),
+	needs_passcode: v.boolean(),
+	lobby: v.boolean(),
+	locked: v.boolean(),
+	allow_guests: v.boolean(),
+	wait_for_organiser: v.boolean(),
+	live: v.boolean(),
+	closed: v.boolean(),
+	starts_at: v.nullable(v.string()),
+	ends_at: v.nullable(v.string()),
+	role: v.picklist(ROLES),
+	available: v.boolean(),
+	viewer_name: v.string()
+});
+export type Public = v.InferOutput<typeof Public>;
+
+export const Connection = v.object({
+	url: v.string(),
+	token: v.string(),
+	room: v.string(),
+	identity: v.string(),
+	expires_at: v.string()
+});
+export type Connection = v.InferOutput<typeof Connection>;
+
+export const Joined = v.object({
+	participant: Participant,
+	key: v.string(),
+	connection: v.nullable(Connection)
+});
+export type Joined = v.InferOutput<typeof Joined>;
+
+export const State = v.object({
+	title: v.string(),
+	kind: v.picklist(KINDS),
+	profile: v.picklist(PROFILES),
+	lobby: v.boolean(),
+	locked: v.boolean(),
+	live: v.boolean(),
+	rights: Rights,
+	number: v.string(),
+	url: v.string(),
+	recording: v.boolean(),
+	features: v.object({ dial_out: v.boolean(), recording: v.boolean() })
+});
+export type State = v.InferOutput<typeof State>;
+
+export const Me = v.object({ participant: Participant, meeting: State });
+export type Me = v.InferOutput<typeof Me>;
+
+export const Message = v.object({
+	id: v.string(),
+	participant_id: v.nullable(v.string()),
+	name: v.string(),
+	body: v.string(),
+	created_at: v.string()
+});
+export type Message = v.InferOutput<typeof Message>;
+export const MessagePage = pageOf(Message);
+
+export const Recording = v.object({
+	id: v.string(),
+	meeting_id: v.string(),
+	state: v.picklist(['starting', 'recording', 'done', 'failed']),
+	size_bytes: v.number(),
+	duration_ms: v.number(),
+	started_by: v.string(),
+	error: v.string(),
+	started_at: v.string(),
+	ended_at: v.nullable(v.string())
+});
+export type Recording = v.InferOutput<typeof Recording>;
+export const RecordingPage = pageOf(Recording);
+
+export const Status = v.object({
+	on: v.boolean(),
+	sfu: v.picklist(['off', 'ok', 'unreachable']),
+	dial_in: v.boolean(),
+	recording: v.boolean(),
+	live_meetings: v.number()
+});
+export type Status = v.InferOutput<typeof Status>;
+
+export const Settings = v.object({
+	max_participants: v.number(),
+	recording_retention_days: v.number(),
+	dial_in_number: v.string()
+});
+export type Settings = v.InferOutput<typeof Settings>;
+
+export const Invited = v.object({ sent: v.number() });
+const Deleted = v.object({ deleted: v.literal(true) });
+
+export interface MeetingFields {
+	kind?: 'scheduled' | 'instant';
+	title?: string;
+	description?: string;
+	profile?: (typeof PROFILES)[number];
+	lobby?: boolean;
+	locked?: boolean;
+	wait_for_organiser?: boolean;
+	allow_guests?: boolean;
+	rights?: Rights;
+	starts_at?: string | null;
+	ends_at?: string | null;
+	time_zone?: string;
+	passcode?: string;
+	invitees?: { email: string; name?: string; role?: 'participant' | 'co_organiser' }[];
+}
+
+export interface MeetingQuery {
+	scope?: 'mine' | 'all';
+	kind?: string;
+	search?: string;
+	upcoming?: boolean;
+	limit?: number;
+	offset?: number;
+}
+
+/** GET /api/meetings */
+export function listMeetings(q: MeetingQuery, signal?: AbortSignal): Promise<MeetingPage> {
+	return api(wrapped(MeetingPage), '/api/meetings', {
+		query: { ...q, upcoming: q.upcoming === undefined ? undefined : String(q.upcoming) },
+		...(signal ? { signal } : {})
+	});
+}
+
+/** POST /api/meetings */
+export function createMeeting(body: MeetingFields): Promise<Meeting> {
+	return api(wrapped(Meeting), '/api/meetings', { method: 'POST', body });
+}
+
+/** GET /api/meetings/{id} */
+export function getMeeting(id: string): Promise<Meeting> {
+	return api(wrapped(Meeting), `/api/meetings/${encodeURIComponent(id)}`);
+}
+
+/** PATCH /api/meetings/{id} */
+export function updateMeeting(id: string, body: MeetingFields): Promise<Meeting> {
+	return api(wrapped(Meeting), `/api/meetings/${encodeURIComponent(id)}`, { method: 'PATCH', body });
+}
+
+/** DELETE /api/meetings/{id} */
+export async function deleteMeeting(id: string): Promise<void> {
+	await api(wrapped(Deleted), `/api/meetings/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+/** GET /api/meetings/personal: 404 meeting_not_found until it is set up */
+export function getPersonalRoom(): Promise<Meeting> {
+	return api(wrapped(Meeting), '/api/meetings/personal');
+}
+
+/** POST /api/meetings/personal */
+export function setUpPersonalRoom(): Promise<Meeting> {
+	return api(wrapped(Meeting), '/api/meetings/personal', { method: 'POST' });
+}
+
+/** GET /api/meetings/status */
+export function meetingsStatus(): Promise<Status> {
+	return api(wrapped(Status), '/api/meetings/status');
+}
+
+/** GET /api/meetings/settings (server.config) */
+export function meetingSettings(): Promise<Settings> {
+	return api(wrapped(Settings), '/api/meetings/settings');
+}
+
+/** PUT /api/meetings/settings (server.config, step-up) */
+export function saveMeetingSettings(body: Settings): Promise<Settings> {
+	return api(wrapped(Settings), '/api/meetings/settings', { method: 'PUT', body });
+}
+
+/** POST /api/meetings/{id}/invitations */
+export function sendInvitations(id: string): Promise<{ sent: number }> {
+	return api(wrapped(Invited), `/api/meetings/${encodeURIComponent(id)}/invitations`, {
+		method: 'POST',
+		body: {}
+	});
+}
+
+/** GET /api/meetings/{id}/recordings */
+export function listRecordings(id: string): Promise<v.InferOutput<typeof RecordingPage>> {
+	return api(wrapped(RecordingPage), `/api/meetings/${encodeURIComponent(id)}/recordings`);
+}
+
+/** DELETE /api/meetings/recordings/{id} */
+export async function deleteRecording(id: string): Promise<void> {
+	await api(wrapped(Deleted), `/api/meetings/recordings/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+/** The address of a recording's file */
+export function recordingFileURL(id: string): string {
+	return `/api/meetings/recordings/${encodeURIComponent(id)}/file`;
+}
+
+/** The address of a scheduled meeting's calendar file */
+export function invitationFileURL(id: string): string {
+	return `/api/meetings/${encodeURIComponent(id)}/invitation.ics`;
+}
+
+/* The meeting page: by link, with the participant's key */
+
+const base = (link: string) => `/api/meet/${encodeURIComponent(link)}`;
+const keyed = (key: string) => ({ 'X-Meeting-Key': key });
+
+/** GET /api/meet/{link} */
+export function meetingInfo(link: string): Promise<Public> {
+	return api(wrapped(Public), base(link), { allowAnonymous: true });
+}
+
+/** POST /api/meet/{link}/join */
+export function joinMeeting(link: string, name: string, passcode: string): Promise<Joined> {
+	return api(wrapped(Joined), `${base(link)}/join`, {
+		method: 'POST',
+		body: { name, passcode },
+		allowAnonymous: true
+	});
+}
+
+/** GET /api/meet/{link}/me */
+export function meetingMe(link: string, key: string, signal?: AbortSignal): Promise<Me> {
+	return api(wrapped(Me), `${base(link)}/me`, {
+		headers: keyed(key),
+		allowAnonymous: true,
+		...(signal ? { signal } : {})
+	});
+}
+
+/** POST /api/meet/{link}/token */
+export function meetingToken(link: string, key: string): Promise<Connection> {
+	return api(wrapped(Connection), `${base(link)}/token`, {
+		method: 'POST',
+		headers: keyed(key),
+		allowAnonymous: true
+	});
+}
+
+/** POST /api/meet/{link}/leave */
+export async function leaveMeeting(link: string, key: string): Promise<void> {
+	await api(wrapped(Participant), `${base(link)}/leave`, {
+		method: 'POST',
+		headers: keyed(key),
+		allowAnonymous: true,
+		keepalive: true
+	});
+}
+
+/** GET /api/meet/{link}/participants */
+export async function meetingParticipants(link: string, key: string): Promise<Participant[]> {
+	const page = await api(wrapped(ParticipantPage), `${base(link)}/participants`, {
+		headers: keyed(key),
+		allowAnonymous: true
+	});
+	return page.items;
+}
+
+export type ParticipantAction =
+	| 'admit'
+	| 'deny'
+	| 'remove'
+	| 'mute_audio'
+	| 'mute_video'
+	| 'stop_screen_share'
+	| 'make_co_organiser'
+	| 'make_participant'
+	| 'lower_hand';
+
+/** POST /api/meet/{link}/participants/{pid}/actions */
+export function actOnParticipant(
+	link: string,
+	key: string,
+	pid: string,
+	action: ParticipantAction
+): Promise<Participant> {
+	return api(wrapped(Participant), `${base(link)}/participants/${encodeURIComponent(pid)}/actions`, {
+		method: 'POST',
+		headers: keyed(key),
+		body: { action },
+		allowAnonymous: true
+	});
+}
+
+export type MeetingAction = 'admit_all' | 'lock' | 'unlock' | 'end' | 'start_recording' | 'stop_recording';
+
+/** POST /api/meet/{link}/actions */
+export function actOnMeeting(link: string, key: string, action: MeetingAction): Promise<State> {
+	return api(wrapped(State), `${base(link)}/actions`, {
+		method: 'POST',
+		headers: keyed(key),
+		body: { action },
+		allowAnonymous: true
+	});
+}
+
+/** POST /api/meet/{link}/hand */
+export function raiseHand(link: string, key: string, raised: boolean): Promise<Participant> {
+	return api(wrapped(Participant), `${base(link)}/hand`, {
+		method: 'POST',
+		headers: keyed(key),
+		body: { raised },
+		allowAnonymous: true
+	});
+}
+
+/** GET /api/meet/{link}/messages */
+export async function meetingMessages(link: string, key: string, after = ''): Promise<Message[]> {
+	const page = await api(wrapped(MessagePage), `${base(link)}/messages`, {
+		headers: keyed(key),
+		query: after ? { after } : {},
+		allowAnonymous: true
+	});
+	return page.items;
+}
+
+/** POST /api/meet/{link}/messages */
+export function postMessage(link: string, key: string, body: string): Promise<Message> {
+	return api(wrapped(Message), `${base(link)}/messages`, {
+		method: 'POST',
+		headers: keyed(key),
+		body: { body },
+		allowAnonymous: true
+	});
+}
+
+/** POST /api/meet/{link}/dial-out */
+export function dialOut(link: string, key: string, number: string): Promise<Participant> {
+	return api(wrapped(Participant), `${base(link)}/dial-out`, {
+		method: 'POST',
+		headers: keyed(key),
+		body: { number },
+		allowAnonymous: true
+	});
+}

@@ -27,6 +27,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/limits"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/media"
+	meetingroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/meetings"
 	provroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/provisioning"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/sipws"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
@@ -36,6 +37,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/fax"
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
+	"github.com/neodeskapp/neopbx/neopbx-server/meetings"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
@@ -138,6 +140,9 @@ type Options struct {
 	// Push sends the web caller's Web Push messages; nil makes one on
 	// Store (webpush).
 	Push *webpush.Service
+	// Meetings is the video meetings service; nil makes one over the
+	// store with meetings off (docs/meetings.md).
+	Meetings *meetings.Service
 
 	// Webhooks sends events to other systems; nil makes one on Store
 	// (NewWebhooks). The console runs its jobs either way.
@@ -425,6 +430,11 @@ func New(o Options) (*Server, error) {
 			return nil, err
 		}
 	}
+	if o.Meetings == nil && o.Store != nil {
+		if o.Meetings, err = meetings.New(meetings.Options{DB: o.Store, Secret: o.Secret}); err != nil {
+			return nil, err
+		}
+	}
 	var flows *callflows.Store
 	if o.Store != nil {
 		if flows, err = callflows.New(o.Store, o.Secret); err != nil {
@@ -432,6 +442,7 @@ func New(o Options) (*Server, error) {
 		}
 	}
 	registerRoutes(d, auth, phones, o.Push, flows)
+	meetingroutes.Register(d, auth, o.Meetings)
 	bindMCP, err := startWebhooks(d, auth, &o)
 	if err != nil {
 		return nil, err

@@ -18,7 +18,7 @@ fi
 
 set -Eeuo pipefail
 
-VERSION="0.0.81"
+VERSION="0.0.82"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 
@@ -319,6 +319,21 @@ NEOPBX_RTP_PORT_END=10999
 
 # error, warn, info or debug
 # NEOPBX_LOG_LEVEL=info
+
+# Video meetings through the SFU next to the server (docs/meetings.md). Turn
+# them on with NEOPBX_MEETINGS=on and the profile meetings; add the profile
+# meetings-dial-in and NEOPBX_MEETINGS_DIAL_IN=on for dial-in by phone, and
+# meetings-recording and NEOPBX_MEETINGS_RECORDING=on for recordings. Open
+# the UDP ports and the TCP port of the media in the firewall; set the public
+# address browsers reach them by when the machine is behind NAT.
+# NEOPBX_MEETINGS=off
+# COMPOSE_PROFILES=meetings
+# NEOPBX_MEETINGS_RTC_PORT_START=50000
+# NEOPBX_MEETINGS_RTC_PORT_END=50999
+# NEOPBX_MEETINGS_RTC_TCP_PORT=7881
+# NEOPBX_MEETINGS_NODE_IP=
+# NEOPBX_MEETINGS_DIAL_IN=off
+# NEOPBX_MEETINGS_RECORDING=off
 EOF
 }
 
@@ -593,6 +608,24 @@ check_ports() {
 			busy+=("UDP $p")
 		fi
 	done <<<"$udp"
+	# The meetings' SFU, when meetings are on (docs/meetings.md)
+	local meet_start meet_end meet_tcp
+	case "$(env_get NEOPBX_MEETINGS off)" in
+	on | ON | On | true | yes | 1)
+		meet_start=$(env_get NEOPBX_MEETINGS_RTC_PORT_START 50000)
+		meet_end=$(env_get NEOPBX_MEETINGS_RTC_PORT_END 50999)
+		meet_tcp=$(env_get NEOPBX_MEETINGS_RTC_TCP_PORT 7881)
+		for p in "$meet_tcp" 7880 "$(env_get NEOPBX_MEETINGS_EVENTS_PORT 3378)"; do
+			grep -qx "$p" <<<"$tcp" && ! running neopbx-livekit && busy+=("TCP $p")
+		done
+		while read -r p; do
+			[ -n "$p" ] || continue
+			if [ "$p" -ge "$meet_start" ] && [ "$p" -le "$meet_end" ] && ! running neopbx-livekit; then
+				busy+=("UDP $p")
+			fi
+		done <<<"$udp"
+		;;
+	esac
 	if [ ${#busy[@]} -gt 0 ]; then
 		die "Another program uses ports NeoPBX needs: ${busy[*]}." \
 			"See which: ss -ltnup" \

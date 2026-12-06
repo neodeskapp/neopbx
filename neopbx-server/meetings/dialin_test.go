@@ -1,0 +1,256 @@
+package meetings
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
+	"github.com/neodeskapp/neopbx/neopbx-server/ivr"
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
+)
+
+// The engine with dial-in on the fake Asterisk: a trunk brings calls to
+// +49 30 23125100, which points at dial-in of the meeting's department;
+// LiveKit SIP is a phone at 127.0.0.1:5070 that answers at once.
+
+var dialTones = map[string]float64{PromptWelcome: 1100, PromptNumber: 1200, PromptUnknown: 1300, PromptPasscode: 1400,
+	PromptWrongCode: 1500, PromptWaiting: 1600, PromptJoining: 1700, PromptRefused: 1800, PromptGoodbye: 1900}
+
+type dialHarness struct {
+	*world
+	t     *testing.T
+	clk   *clock.Manual
+	ast   *fake.Fake
+	eng   *engine.Engine
+	trunk *fake.Phone
+	sfu   *fake.Phone
+	bob   *fake.Phone
+	dept  int64
+	ids   int
+}
+
+func newDialHarness(t *testing.T) *dialHarness {
+	t.Helper()
+	w := newWorld(t)
+	h := &dialHarness{world: w, t: t}
+	h.dept = w.department("Sales")
+	h.clk = clock.NewManual(w.now)
+	h.ast = fake.New(h.clk, fake.Options{MediaLength: 2 * time.Second})
+	dir := engine.NewMemoryDirectory()
+	dir.AddExtension(engine.Extension{ID: "bob", Number: "202", Name: "Bob", DepartmentID: fmt.Sprint(h.dept)})
+	dir.AddDevice(engine.Device{ID: "b1", ExtensionID: "bob"})
+	plan, err := numbering.Get("DE")
+	if err != nil {
+		t.Fatal(err)
+	}
+	routing := &engine.Routing{Plan: plan,
+		Trunks: map[string]engine.Trunk{"1": {ID: "1", Name: "Carrier", Enabled: true, Inbound: true, Outbound: true,
+			InboundFormat: numbering.FormatE164, InboundSource: "request_uri"}},
+		DIDs: map[string]engine.DID{"+493023125100": {Number: "+493023125100", TrunkID: "1", DepartmentID: fmt.Sprint(h.dept),
+			Destination: engine.Ref{Kind: Kind, ID: fmt.Sprint(h.dept)}}},
+	}
+	d := &DialIn{Service: w.svc, Speaker: ivr.ToneSpeaker{Dir: "/t", Tones: dialTones}, DigitTimeout: 3 * time.Second, InputTimeout: 8 * time.Second}
+	dests := engine.NewDestinations(30 * time.Second)
+	dests.Register(Kind, d)
+	h.eng, err = engine.New(engine.Config{Asterisk: h.ast, Directory: dir, Journal: engine.NewMemoryJournal(), Clock: h.clk,
+		Routing: engine.StaticRouting{R: routing}, Destinations: dests,
+		Logger: slog.New(slog.NewTextHandler(logWriter{t}, &slog.HandlerOptions{Level: slog.LevelWarn})),
+		NewID:  func() string { h.ids++; return fmt.Sprintf("c%d", h.ids) }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.Engine = func() *engine.Engine { return h.eng }
+	w.svc.SetDialer(d, func(context.Context, int64) (string, error) { return "bob", nil })
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { _ = h.eng.Run(ctx); close(done) }()
+	t.Cleanup(func() { cancel(); <-done })
+	h.trunk = h.ast.AddPhone("trk-1", asterisk.Party{}, fake.Behaviour{})
+	h.sfu = h.ast.AddPhone("127.0.0.1:5070", asterisk.Party{}, fake.Behaviour{AnswerAfter: time.Millisecond})
+	h.bob = h.ast.AddPhone("dev-b1", asterisk.Party{Name: "Bob", Number: "202"}, fake.Behaviour{})
+	return h
+}
+
+type logWriter struct{ t *testing.T }
+
+func (w logWriter) Write(p []byte) (int, error) {
+	w.t.Log(strings.TrimRight(string(p), "\n"))
+	return len(p), nil
+}
+
+func (h *dialHarness) settle() {
+	h.t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := h.eng.Sync(ctx); err != nil {
+		h.t.Fatal(err)
+	}
+}
+
+func (h *dialHarness) advance(d time.Duration) {
+	h.t.Helper()
+	target := h.clk.Now().Add(d)
+	for {
+		h.settle()
+		next, ok := h.clk.Next()
+		if !ok || next.After(target) {
+			break
+		}
+		h.clk.Set(next)
+	}
+	h.clk.Set(target)
+	h.settle()
+}
+
+// until waits for a condition that work outside the engine's loop (the
+// store) brings about, with a generous deadline.
+func (h *dialHarness) until(what string, cond func() bool) {
+	h.t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for !cond() {
+		if time.Now().After(deadline) {
+			h.t.Fatalf("timed out waiting: %s; actions %v", what, h.ast.Actions())
+		}
+		h.settle()
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+// played reports whether a prompt's tone played.
+func (h *dialHarness) played(prompt string) bool {
+	tone := fmt.Sprintf("/t/%d", int(dialTones[prompt]))
+	for _, a := range h.ast.Actions() {
+		if strings.HasPrefix(a, "play ") && strings.Contains(a, tone) {
+			return true
+		}
+	}
+	return false
+}
+
+func (h *dialHarness) call() {
+	h.trunk.CallIn("+493023125100", asterisk.Party{Number: "+493023125017"}, nil)
+	h.until("the number prompt", func() bool { return h.played(PromptNumber) })
+}
+
+func TestACallerEntersNumberAndPasscodeAndIsBridgedIntoTheRoom(t *testing.T) {
+	h := newDialHarness(t)
+	anna := h.person("anna", h.dept, "user")
+	m := h.instant(anna, Input{Passcode: str("4711")})
+	h.call()
+	h.trunk.SendDTMF(m.Number + "#")
+	h.until("the passcode prompt", func() bool { return h.played(PromptPasscode) })
+	h.trunk.SendDTMF("4711#")
+	h.until("the joining notice", func() bool { return h.played(PromptJoining) })
+	if len(h.sfu.Dials()) != 0 {
+		t.Fatal("the room was dialled before the notice ended")
+	}
+	h.until("the dial to the room", func() bool { h.advance(time.Second); return len(h.sfu.Dials()) == 1 })
+	dial := h.sfu.Dials()[0]
+	if !strings.HasPrefix(dial.Number, "meet-sfu/sip:"+RoomName(m.id, 1)) {
+		t.Fatalf("dialled %q", dial.Number)
+	}
+	ps, _ := Participants(h.ctx, h.db, m)
+	if len(ps) != 1 || ps[0].Via != ViaPhone || ps[0].State != StateAdmitted || ps[0].PhoneNumber != "+493023125017" {
+		t.Fatalf("participants %+v", ps)
+	}
+	if dial.Variables["PJSIP_HEADER(add,"+SIPHeaderParticipant+")"] != ps[0].ID {
+		t.Fatalf("the room leg does not carry the participant: %v", dial.Variables)
+	}
+	h.advance(time.Second)
+	if !h.trunk.TalksTo(h.sfu) {
+		t.Fatalf("the caller is not bridged with the room; actions %v", h.ast.Actions())
+	}
+	if !h.world.sfu.HasRoom(RoomName(m.id, 1)) {
+		t.Fatal("the room was not opened")
+	}
+	h.trunk.HangUp()
+	h.settle()
+	if h.sfu.Calls() != 0 {
+		t.Error("the room leg stayed after the caller hung up")
+	}
+}
+
+func TestAWrongPasscodeThreeTimesEndsTheCall(t *testing.T) {
+	h := newDialHarness(t)
+	anna := h.person("anna", h.dept, "user")
+	m := h.instant(anna, Input{Passcode: str("4711")})
+	h.call()
+	h.trunk.SendDTMF(m.Number + "#")
+	h.until("the passcode prompt", func() bool { return h.played(PromptPasscode) })
+	for i := 0; i < 3; i++ {
+		h.trunk.SendDTMF("1234#")
+		h.settle()
+	}
+	h.until("the goodbye", func() bool { return h.played(PromptGoodbye) })
+	h.advance(5 * time.Second)
+	if h.trunk.Calls() != 0 || len(h.sfu.Dials()) != 0 {
+		t.Fatalf("calls %d, room dials %d", h.trunk.Calls(), len(h.sfu.Dials()))
+	}
+	if !h.played(PromptWrongCode) {
+		t.Error("no notice of the wrong passcode")
+	}
+}
+
+func TestAnUnknownNumberIsAskedAgainAndAnotherCompanysMeetingIsNotFound(t *testing.T) {
+	h := newDialHarness(t)
+	other := h.department("Other company")
+	olaf := h.person("olaf", other, "user")
+	theirs := h.instant(olaf, Input{})
+	h.call()
+	h.trunk.SendDTMF(theirs.Number + "#")
+	h.until("the unknown number notice", func() bool { return h.played(PromptUnknown) })
+	if len(h.sfu.Dials()) != 0 {
+		t.Fatal("the caller reached a meeting of another department")
+	}
+}
+
+func TestACallerWaitsInTheLobbyUntilAdmitted(t *testing.T) {
+	h := newDialHarness(t)
+	anna := h.person("anna", h.dept, "user")
+	m := h.instant(anna, Input{Lobby: yes()})
+	h.call()
+	h.trunk.SendDTMF(m.Number + "#")
+	h.until("the waiting notice", func() bool { return h.played(PromptWaiting) })
+	if len(h.sfu.Dials()) != 0 {
+		t.Fatal("a waiting caller reached the room")
+	}
+	ps, _ := Participants(h.ctx, h.db, m)
+	m, _ = Get(h.ctx, h.db, m.id)
+	if _, err := h.svc.ActOnParticipant(h.ctx, m, actor(anna), 0, ps[0].id, ActionAdmit); err != nil {
+		t.Fatal(err)
+	}
+	h.until("the dial after admission", func() bool { h.advance(time.Second); return len(h.sfu.Dials()) == 1 })
+}
+
+func TestDialOutCallsWithTheOrganisersRulesAndBridgesTheRoom(t *testing.T) {
+	h := newDialHarness(t)
+	anna := h.person("anna", h.dept, "user")
+	m := h.instant(anna, Input{})
+	if _, err := h.svc.DialOut(h.ctx, m, actor(anna), anna.AccountID, "112"); err != ErrDialOutRefused {
+		t.Fatalf("an emergency number from a meeting: %v", err)
+	}
+	p, err := h.svc.DialOut(h.ctx, m, actor(anna), anna.AccountID, "202")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.until("the room leg", func() bool { return len(h.sfu.Dials()) == 1 })
+	h.advance(time.Second)
+	if !h.bob.Ringing() {
+		t.Fatalf("bob does not ring; actions %v", h.ast.Actions())
+	}
+	h.bob.Answer()
+	h.settle()
+	if !h.sfu.TalksTo(h.bob) {
+		t.Fatal("the room and bob are not bridged")
+	}
+	if p.Via != ViaPhone || h.audit("meeting.dialled_out") != 1 {
+		t.Error("the dial-out was not recorded")
+	}
+}

@@ -17522,6 +17522,802 @@
       ]
     },
     {
+      "name": "meetings",
+      "summary": "Video meetings: your meetings and personal room, their participants, recordings and settings.",
+      "commands": [
+        {
+          "name": "meetings action",
+          "action": "action",
+          "summary": "Lock, unlock, end or record a meeting, or admit its lobby.",
+          "usage": "neopbx meetings action \u003cid\u003e --action admit_all|lock|unlock|end|start_recording|stop_recording [flags]",
+          "method": "POST",
+          "path": "/api/meetings/{id}/actions",
+          "args": [
+            {
+              "name": "id",
+              "help": "the meeting's id, from neopbx meetings list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "action",
+              "in": "body",
+              "type": "string",
+              "help": "what to do",
+              "required": true,
+              "enum": [
+                "admit_all",
+                "lock",
+                "unlock",
+                "end",
+                "start_recording",
+                "stop_recording"
+              ]
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings action 12 --action lock",
+            "neopbx meetings action 12 --action end"
+          ]
+        },
+        {
+          "name": "meetings create",
+          "action": "create",
+          "summary": "Make a scheduled or ad hoc meeting.",
+          "usage": "neopbx meetings create [flags]",
+          "method": "POST",
+          "path": "/api/meetings",
+          "args": [],
+          "flags": [
+            {
+              "name": "kind",
+              "in": "body",
+              "type": "string",
+              "help": "scheduled or instant (the default)",
+              "enum": [
+                "scheduled",
+                "instant"
+              ]
+            },
+            {
+              "name": "title",
+              "in": "body",
+              "type": "string",
+              "help": "the title"
+            },
+            {
+              "name": "description",
+              "in": "body",
+              "type": "string",
+              "help": "what the meeting is about"
+            },
+            {
+              "name": "profile",
+              "in": "body",
+              "type": "string",
+              "help": "meeting or webinar",
+              "enum": [
+                "meeting",
+                "webinar"
+              ]
+            },
+            {
+              "name": "lobby",
+              "in": "body",
+              "type": "bool",
+              "help": "participants wait until an organiser admits them"
+            },
+            {
+              "name": "wait-for-organiser",
+              "in": "body",
+              "type": "bool",
+              "help": "participants wait until an organiser is there",
+              "field": "wait_for_organiser"
+            },
+            {
+              "name": "allow-guests",
+              "in": "body",
+              "type": "bool",
+              "help": "people without an account may join by link",
+              "field": "allow_guests"
+            },
+            {
+              "name": "rights",
+              "in": "body",
+              "type": "json",
+              "help": "what participants may send, as JSON: {\"audio\":true,\"video\":true,\"screen_share\":false,\"chat\":true}"
+            },
+            {
+              "name": "starts-at",
+              "in": "body",
+              "type": "string",
+              "help": "the start of a scheduled meeting, RFC 3339",
+              "field": "starts_at"
+            },
+            {
+              "name": "ends-at",
+              "in": "body",
+              "type": "string",
+              "help": "the end of a scheduled meeting, RFC 3339",
+              "field": "ends_at"
+            },
+            {
+              "name": "time-zone",
+              "in": "body",
+              "type": "string",
+              "help": "the time zone of invitations, such as Europe/Berlin",
+              "field": "time_zone"
+            },
+            {
+              "name": "passcode",
+              "in": "body",
+              "type": "string",
+              "help": "four to ten digits, or empty for none"
+            },
+            {
+              "name": "invitees",
+              "in": "body",
+              "type": "json",
+              "help": "who to invite, as JSON: [{\"email\":\"kai@example.org\",\"name\":\"Kai\"}]"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department",
+              "field": "department_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings create --title \"Planning\" --kind scheduled --starts-at 2026-12-10T09:00:00Z --ends-at 2026-12-10T10:00:00Z --passcode 482913"
+          ]
+        },
+        {
+          "name": "meetings delete",
+          "action": "delete",
+          "summary": "Delete a meeting.",
+          "usage": "neopbx meetings delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/meetings/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the meeting's id, from neopbx meetings list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx meetings delete 12 --yes"
+          ]
+        },
+        {
+          "name": "meetings dial-out",
+          "action": "dial-out",
+          "summary": "Call a phone into a live meeting with your extension's rules.",
+          "usage": "neopbx meetings dial-out \u003cid\u003e --number NUMBER [flags]",
+          "method": "POST",
+          "path": "/api/meetings/{id}/dial-out",
+          "args": [
+            {
+              "name": "id",
+              "help": "the meeting's id, from neopbx meetings list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the number to call",
+              "required": true
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx meetings dial-out 12 --number 030 23125017"
+          ]
+        },
+        {
+          "name": "meetings get",
+          "action": "get",
+          "summary": "Show a meeting.",
+          "usage": "neopbx meetings get \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/meetings/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the meeting's id, from neopbx meetings list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": true,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings get 12"
+          ]
+        },
+        {
+          "name": "meetings ics",
+          "action": "ics",
+          "summary": "Save the calendar invitation of a scheduled meeting (use --output).",
+          "usage": "neopbx meetings ics \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/meetings/{id}/invitation.ics",
+          "args": [
+            {
+              "name": "id",
+              "help": "the meeting's id, from neopbx meetings list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings ics 12 -o meeting.ics"
+          ]
+        },
+        {
+          "name": "meetings invite",
+          "action": "invite",
+          "summary": "Mail the invitations of a scheduled meeting.",
+          "usage": "neopbx meetings invite \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/meetings/{id}/invitations",
+          "args": [
+            {
+              "name": "id",
+              "help": "the meeting's id, from neopbx meetings list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "emails",
+              "in": "body",
+              "type": "list",
+              "help": "only these invitees"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings invite 12"
+          ]
+        },
+        {
+          "name": "meetings list",
+          "action": "list",
+          "summary": "List your meetings.",
+          "description": "--everyone adds the meetings of the departments meeting.view reaches.",
+          "usage": "neopbx meetings list [flags]",
+          "method": "GET",
+          "path": "/api/meetings",
+          "args": [],
+          "flags": [
+            {
+              "name": "everyone",
+              "in": "query",
+              "type": "string",
+              "help": "also the meetings of the departments you may see",
+              "enum": [
+                "mine",
+                "all"
+              ],
+              "field": "scope"
+            },
+            {
+              "name": "kind",
+              "in": "query",
+              "type": "string",
+              "help": "only this kind",
+              "enum": [
+                "personal",
+                "scheduled",
+                "instant"
+              ]
+            },
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "part of the title or the meeting number"
+            },
+            {
+              "name": "upcoming",
+              "in": "query",
+              "type": "string",
+              "help": "only meetings still to come",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings list --upcoming true",
+            "neopbx meetings list --everyone all --search budget"
+          ]
+        },
+        {
+          "name": "meetings participant-action",
+          "action": "participant-action",
+          "summary": "Admit, deny, remove or mute a participant.",
+          "usage": "neopbx meetings participant-action \u003cid\u003e \u003cpid\u003e --action admit|deny|remove|mute_audio|mute_video|stop_screen_share|make_co_organiser|make_participant|lower_hand [flags]",
+          "method": "POST",
+          "path": "/api/meetings/{id}/participants/{pid}/actions",
+          "args": [
+            {
+              "name": "id",
+              "help": "the meeting's id, from neopbx meetings list"
+            },
+            {
+              "name": "pid",
+              "help": "the participant's id, from neopbx meetings participants"
+            }
+          ],
+          "flags": [
+            {
+              "name": "action",
+              "in": "body",
+              "type": "string",
+              "help": "what to do",
+              "required": true,
+              "enum": [
+                "admit",
+                "deny",
+                "remove",
+                "mute_audio",
+                "mute_video",
+                "stop_screen_share",
+                "make_co_organiser",
+                "make_participant",
+                "lower_hand"
+              ]
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings participant-action 12 40 --action admit"
+          ]
+        },
+        {
+          "name": "meetings participants",
+          "action": "participants",
+          "summary": "List the participants of a meeting's current session.",
+          "usage": "neopbx meetings participants \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/meetings/{id}/participants",
+          "args": [
+            {
+              "name": "id",
+              "help": "the meeting's id, from neopbx meetings list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings participants 12"
+          ]
+        },
+        {
+          "name": "meetings personal",
+          "action": "personal",
+          "summary": "Show your personal room.",
+          "usage": "neopbx meetings personal [flags]",
+          "method": "GET",
+          "path": "/api/meetings/personal",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings personal"
+          ]
+        },
+        {
+          "name": "meetings personal-setup",
+          "action": "personal-setup",
+          "summary": "Set up your personal room, or show the one you have.",
+          "usage": "neopbx meetings personal-setup [flags]",
+          "method": "POST",
+          "path": "/api/meetings/personal",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings personal-setup"
+          ]
+        },
+        {
+          "name": "meetings recording-delete",
+          "action": "recording-delete",
+          "summary": "Delete a recording.",
+          "usage": "neopbx meetings recording-delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/meetings/recordings/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the recording's id, from neopbx meetings recordings"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx meetings recording-delete 3 --yes"
+          ]
+        },
+        {
+          "name": "meetings recording-download",
+          "action": "recording-download",
+          "summary": "Save a recording (use --output).",
+          "usage": "neopbx meetings recording-download \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/meetings/recordings/{id}/file",
+          "args": [
+            {
+              "name": "id",
+              "help": "the recording's id, from neopbx meetings recordings"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings recording-download 3 -o meeting.mp4"
+          ]
+        },
+        {
+          "name": "meetings recordings",
+          "action": "recordings",
+          "summary": "List a meeting's recordings.",
+          "usage": "neopbx meetings recordings \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/meetings/{id}/recordings",
+          "args": [
+            {
+              "name": "id",
+              "help": "the meeting's id, from neopbx meetings list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings recordings 12"
+          ]
+        },
+        {
+          "name": "meetings settings",
+          "action": "settings",
+          "summary": "Show the meeting settings.",
+          "usage": "neopbx meetings settings [flags]",
+          "method": "GET",
+          "path": "/api/meetings/settings",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings settings"
+          ]
+        },
+        {
+          "name": "meetings settings-set",
+          "action": "settings-set",
+          "summary": "Change the meeting settings.",
+          "usage": "neopbx meetings settings-set [flags]",
+          "method": "PUT",
+          "path": "/api/meetings/settings",
+          "args": [],
+          "flags": [
+            {
+              "name": "max-participants",
+              "in": "body",
+              "type": "int",
+              "help": "the most people in one meeting, 2 to 1000",
+              "field": "max_participants"
+            },
+            {
+              "name": "recording-retention-days",
+              "in": "body",
+              "type": "int",
+              "help": "how long recordings are kept, 0 for ever",
+              "field": "recording_retention_days"
+            },
+            {
+              "name": "dial-in-number",
+              "in": "body",
+              "type": "string",
+              "help": "the number invitations name for dial-in",
+              "field": "dial_in_number"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings settings-set --max-participants 50 --dial-in-number +493023125100"
+          ]
+        },
+        {
+          "name": "meetings status",
+          "action": "status",
+          "summary": "Show whether the server runs meetings and whether the SFU answers.",
+          "usage": "neopbx meetings status [flags]",
+          "method": "GET",
+          "path": "/api/meetings/status",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings status"
+          ]
+        },
+        {
+          "name": "meetings update",
+          "action": "update",
+          "summary": "Change a meeting.",
+          "usage": "neopbx meetings update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/meetings/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the meeting's id, from neopbx meetings list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "title",
+              "in": "body",
+              "type": "string",
+              "help": "the title"
+            },
+            {
+              "name": "description",
+              "in": "body",
+              "type": "string",
+              "help": "what the meeting is about"
+            },
+            {
+              "name": "profile",
+              "in": "body",
+              "type": "string",
+              "help": "meeting or webinar",
+              "enum": [
+                "meeting",
+                "webinar"
+              ]
+            },
+            {
+              "name": "lobby",
+              "in": "body",
+              "type": "bool",
+              "help": "participants wait until an organiser admits them"
+            },
+            {
+              "name": "wait-for-organiser",
+              "in": "body",
+              "type": "bool",
+              "help": "participants wait until an organiser is there",
+              "field": "wait_for_organiser"
+            },
+            {
+              "name": "allow-guests",
+              "in": "body",
+              "type": "bool",
+              "help": "people without an account may join by link",
+              "field": "allow_guests"
+            },
+            {
+              "name": "rights",
+              "in": "body",
+              "type": "json",
+              "help": "what participants may send, as JSON: {\"audio\":true,\"video\":true,\"screen_share\":false,\"chat\":true}"
+            },
+            {
+              "name": "starts-at",
+              "in": "body",
+              "type": "string",
+              "help": "the start of a scheduled meeting, RFC 3339",
+              "field": "starts_at"
+            },
+            {
+              "name": "ends-at",
+              "in": "body",
+              "type": "string",
+              "help": "the end of a scheduled meeting, RFC 3339",
+              "field": "ends_at"
+            },
+            {
+              "name": "time-zone",
+              "in": "body",
+              "type": "string",
+              "help": "the time zone of invitations, such as Europe/Berlin",
+              "field": "time_zone"
+            },
+            {
+              "name": "passcode",
+              "in": "body",
+              "type": "string",
+              "help": "four to ten digits, or empty for none"
+            },
+            {
+              "name": "invitees",
+              "in": "body",
+              "type": "json",
+              "help": "who to invite, as JSON: [{\"email\":\"kai@example.org\",\"name\":\"Kai\"}]"
+            },
+            {
+              "name": "locked",
+              "in": "body",
+              "type": "bool",
+              "help": "only organisers may join"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department",
+              "field": "department_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings update 12 --lobby true"
+          ]
+        }
+      ]
+    },
+    {
       "name": "webhooks",
       "summary": "Webhooks: signed HTTP deliveries of events to other systems, and their delivery log.",
       "commands": [
@@ -22777,6 +23573,58 @@
       "reason": "A route of the widget on a website, for a visitor's browser on a site the widget lists; nobody calls it from a shell."
     },
     {
+      "route": "GET /api/meet/{link}",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "POST /api/meet/{link}/join",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "GET /api/meet/{link}/me",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "POST /api/meet/{link}/token",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "POST /api/meet/{link}/leave",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "GET /api/meet/{link}/participants",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "POST /api/meet/{link}/participants/{pid}/actions",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "POST /api/meet/{link}/actions",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "POST /api/meet/{link}/hand",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "GET /api/meet/{link}/messages",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "POST /api/meet/{link}/messages",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "POST /api/meet/{link}/dial-out",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "GET /api/meet/{link}/invitation.ics",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
       "route": "POST /api/mcp",
       "reason": "The MCP endpoint for AI agents: an MCP client talks to it, and neopbx mcp offers the same tools on standard input and output."
     },
@@ -22786,8 +23634,8 @@
     }
   ],
   "counts": {
-    "commands": 514,
-    "excluded": 68,
-    "groups": 62
+    "commands": 533,
+    "excluded": 81,
+    "groups": 63
   }
 }

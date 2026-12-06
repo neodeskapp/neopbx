@@ -93,6 +93,7 @@ func Render(cfg Config) (Files, error) {
 		FilePJSIPTransport: renderTransports,
 		FilePJSIPDevices:   renderDevices,
 		FilePJSIPTrunks:    renderTrunks,
+		FilePJSIPMeetings:  renderMeetings,
 		FileRTP:            renderRTP,
 		FileHTTP:           renderHTTP,
 		FileARI:            renderARI,
@@ -266,6 +267,7 @@ func renderPJSIP(cfg Config) *confWriter {
 	w.directive("include", FilePJSIPACL)
 	w.directive("include", FilePJSIPDevices)
 	w.directive("include", FilePJSIPTrunks)
+	w.directive("include", FilePJSIPMeetings)
 	w.blank()
 	w.comment("Sections in these files add PJSIP objects. They must not use the names above",
 		"(global, dev-, trk-, transport-); custom/README says why.")
