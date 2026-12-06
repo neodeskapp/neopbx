@@ -45,7 +45,7 @@
 					{#snippet actions()}
 						{#if d.open_url}
 							<a
-								class="btn btn-sm"
+								class="connect"
 								href={d.open_url}
 								target="_blank"
 								rel="noopener noreferrer"
@@ -74,7 +74,8 @@
 		justify-content: center;
 		color: var(--text-muted);
 	}
-	.from a {
+	.from a,
+	.connect {
 		display: inline-flex;
 		gap: var(--space-1);
 		align-items: center;

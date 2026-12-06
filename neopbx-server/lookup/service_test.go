@@ -522,3 +522,72 @@ func TestMappingsAreChecked(t *testing.T) {
 		}
 	}
 }
+
+func TestANewContactIsMadeAtTheProviderAndFoundAfterwards(t *testing.T) {
+	f := newFixture(t)
+	var mu sync.Mutex
+	var made []map[string]any
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-API-Key") != "key" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/contacts":
+			var b map[string]any
+			if err := json.NewDecoder(r.Body).Decode(&b); err != nil {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			made = append(made, b)
+			_, _ = io.WriteString(w, `{"id":"c-10","first_name":"Pia","last_name":"Krause","company":"Krause \"Bau\""}`)
+		case r.Method == http.MethodGet && r.URL.Path == "/contacts":
+			phone, search := r.URL.Query().Get("phone"), r.URL.Query().Get("search")
+			if len(made) > 0 && (phone == nobody || search == "krause") {
+				_, _ = io.WriteString(w, `{"contacts":[{"id":"c-10","first_name":"Pia","last_name":"Krause"}]}`)
+				return
+			}
+			_, _ = io.WriteString(w, `{"contacts":[]}`)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer api.Close()
+	tpl, _ := Shipped(TemplateRESTJSON)
+	p := Provider{Name: "CRM", Template: tpl.ID, Enabled: true, BaseURL: api.URL, AuthKind: AuthAPIKey, AuthHeader: tpl.AuthHeader,
+		AllowedNetworks: []string{"127.0.0.0/8"}, TimeoutMS: 1000, CacheSeconds: 300, Mapping: tpl.Mapping, Departments: []int64{}}
+	p.SealedSecret, _ = f.s.SealSecret("key", api.URL)
+	p = f.save(p)
+	ctx := context.Background()
+
+	// Nobody knows the number yet, and the miss is cached.
+	if c, _ := f.s.Providers(ctx, []int64{support}, nobody); c != nil {
+		t.Fatalf("before: %+v", c)
+	}
+	c, err := f.s.Create(ctx, p, NewContact{E164: nobody, FirstName: "Pia", LastName: "Krause", Company: `Krause "Bau"`})
+	if err != nil || c == nil || c.ID != "c-10" || c.Display() != "Pia Krause" {
+		t.Fatalf("made %+v, %v", c, err)
+	}
+	mu.Lock()
+	if len(made) != 1 || made[0]["phone"] != nobody || made[0]["company"] != `Krause "Bau"` || made[0]["first_name"] != "Pia" {
+		t.Errorf("sent %v", made)
+	}
+	mu.Unlock()
+	// Making it forgets the cached miss: the next call is named.
+	if c, _ := f.s.Providers(ctx, []int64{support}, nobody); c == nil || c.Display() != "Pia Krause" {
+		t.Errorf("after: %+v", c)
+	}
+	found, err := f.s.Search(ctx, []int64{support}, "krause", 5)
+	if err != nil || len(found) != 1 || found[0].ID != "c-10" {
+		t.Errorf("search %+v, %v", found, err)
+	}
+	nd, _ := Shipped(TemplateNeoDesk)
+	q := p
+	q.Mapping = nd.Mapping
+	q.Mapping.Create = nil
+	if _, err := f.s.Create(ctx, q, NewContact{E164: nobody, FirstName: "Pia"}); !errors.Is(err, ErrNoCreate) {
+		t.Errorf("without a create request: %v", err)
+	}
+}

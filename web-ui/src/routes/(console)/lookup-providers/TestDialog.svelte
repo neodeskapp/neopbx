@@ -115,7 +115,7 @@
 	h3 {
 		font-size: var(--text-md);
 	}
-	.result :global(.list-row-title) {
+	.result :global(.row-title) {
 		overflow-wrap: anywhere;
 	}
 </style>
