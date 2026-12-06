@@ -306,6 +306,7 @@
         "permissions": [
          "server.config"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -382,7 +383,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 5
+      "total": 6
      },
      "success": true
     }
