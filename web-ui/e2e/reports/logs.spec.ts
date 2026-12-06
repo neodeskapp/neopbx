@@ -33,26 +33,31 @@ test('the event log filters by level and source and searches the values', async 
 	await expect(rows(page)).toHaveCount(1);
 });
 
-test('the retention is saved after the password is confirmed', async ({ page }) => {
-	await open(page, '/logs?tab=retention', 'Event log');
-	const days = page.getByLabel('Event log, in days');
-	await expect(days).toHaveValue(/\d+/);
-	await expectNoAxeViolations(page);
-	await days.fill('0');
-	await expect(
-		main(page)
-			.getByText(/Enter a whole number from 1 to 3650\./)
-			.first()
-	).toBeVisible();
-	await days.fill('120');
-	await page.getByRole('button', { name: 'Save' }).click();
-	// The session asks for the password unless it proved it in the last minutes
-	const asked = page.getByRole('dialog', { name: 'Confirm it is you' });
-	await expect(asked.or(main(page).getByText('Saved.'))).toBeVisible();
-	if (await asked.isVisible()) await stepUp(page, e2ePassword());
-	await expect(main(page).getByText('Saved.')).toBeVisible();
-	await page.reload();
-	await expect(page.getByLabel('Event log, in days')).toHaveValue('120');
+test.describe('the retention', () => {
+	/** The step-up's first refusal is no failure */
+	test.use({ allowProblems: /http 403: PUT .*\/api\/settings\/logs|status of 403/ });
+
+	test('is saved after the password is confirmed', async ({ page }) => {
+		await open(page, '/logs?tab=retention', 'Event log');
+		const days = page.getByLabel('Event log, in days');
+		await expect(days).toHaveValue(/\d+/);
+		await expectNoAxeViolations(page);
+		await days.fill('0');
+		await expect(
+			main(page)
+				.getByText(/Enter a whole number from 1 to 3650\./)
+				.first()
+		).toBeVisible();
+		await days.fill('120');
+		await page.getByRole('button', { name: 'Save' }).click();
+		// The session asks for the password unless it proved it in the last minutes
+		const asked = page.getByRole('dialog', { name: 'Confirm it is you' });
+		await expect(asked.or(main(page).getByText('Saved.'))).toBeVisible();
+		if (await asked.isVisible()) await stepUp(page, e2ePassword());
+		await expect(main(page).getByText('Saved.')).toBeVisible();
+		await page.reload();
+		await expect(page.getByLabel('Event log, in days')).toHaveValue('120');
+	});
 });
 
 test.describe('the manager of Support', () => {
