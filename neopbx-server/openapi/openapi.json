@@ -29504,14 +29504,68 @@
         "unevaluatedProperties": false
       },
       "SecurityFeedAnswer": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/SecurityFeed"
-          }
-        ],
         "type": "object",
-        "required": ["fetch", "fetch_error"],
+        "description": "A feed with the result of the fetch that came with the change.",
+        "required": [
+          "id",
+          "name",
+          "url",
+          "enabled",
+          "refresh_seconds",
+          "fetched_at",
+          "last_error",
+          "entry_count",
+          "created_at",
+          "updated_at",
+          "fetch",
+          "fetch_error"
+        ],
+        "additionalProperties": false,
         "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "An https address; one address, network or range per line, comments after # or ;."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "refresh_seconds": {
+            "type": "integer",
+            "minimum": 900,
+            "maximum": 604800
+          },
+          "fetched_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null for never."
+          },
+          "last_error": {
+            "type": "string"
+          },
+          "entry_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
           "fetch": {
             "oneOf": [
               {
@@ -29523,10 +29577,10 @@
             ]
           },
           "fetch_error": {
-            "type": "string"
+            "type": "string",
+            "description": "Why the fetch failed; empty when it worked or did not run."
           }
-        },
-        "unevaluatedProperties": false
+        }
       }
     }
   }

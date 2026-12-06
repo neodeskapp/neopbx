@@ -82,7 +82,7 @@ func init() {
 		}),
 		write(contract.Case{
 			Name: "settings-bad", Method: "PATCH", Path: "/api/security/settings",
-			Body: map[string]any{"sip_window_seconds": 1},
+			Body: map[string]any{"sip_window_seconds": 1}, BadBody: "the window is at least 10 seconds",
 		}),
 		write(contract.Case{
 			Name: "settings-back", Method: "PATCH", Path: "/api/security/settings",
@@ -115,7 +115,8 @@ func init() {
 		}),
 		write(contract.Case{
 			Name: "password-policy-bad", Method: "PUT", Path: "/api/security/password-policy",
-			Body: map[string]any{"min_length": 4, "require_mixed_case": false, "require_digit": false, "require_symbol": false, "refuse_common": false, "refuse_username": false},
+			BadBody: "a password has at least 8 characters",
+			Body:    map[string]any{"min_length": 4, "require_mixed_case": false, "require_digit": false, "require_symbol": false, "refuse_common": false, "refuse_username": false},
 		}),
 		write(contract.Case{
 			Name: "password-policy-back", Method: "PUT", Path: "/api/security/password-policy",
