@@ -5261,6 +5261,9 @@
       "mute": "음소거",
       "other_calls": "다른 통화",
       "record": "녹음",
+      "record_not_found": "전화 시스템이 아직 이 통화를 알지 못합니다. 잠시 후 다시 시도하세요.",
+      "recording_off": "녹음을 멈췄습니다.",
+      "recording_on": "통화를 녹음하고 있습니다.",
       "switch": "전환",
       "title": "통화",
       "transfer_ask": "돌려주기…"

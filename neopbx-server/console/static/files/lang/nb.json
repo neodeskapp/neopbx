@@ -5261,6 +5261,9 @@
       "mute": "Demp",
       "other_calls": "Andre samtaler",
       "record": "Ta opp",
+      "record_not_found": "Telefonsystemet kjenner ikke denne samtalen ennå. Prøv igjen om et øyeblikk.",
+      "recording_off": "Opptaket er stoppet.",
+      "recording_on": "Samtalen blir tatt opp.",
       "switch": "Bytt",
       "title": "Samtale",
       "transfer_ask": "Sett over…"

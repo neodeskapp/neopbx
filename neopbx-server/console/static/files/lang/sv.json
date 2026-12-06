@@ -5261,6 +5261,9 @@
       "mute": "Ljud av",
       "other_calls": "Andra samtal",
       "record": "Spela in",
+      "record_not_found": "Telefonsystemet känner inte till samtalet ännu. Försök igen om en stund.",
+      "recording_off": "Inspelningen har stoppats.",
+      "recording_on": "Samtalet spelas in.",
       "switch": "Växla",
       "title": "Samtal",
       "transfer_ask": "Koppla vidare…"

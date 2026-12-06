@@ -5261,6 +5261,9 @@
       "mute": "Tắt tiếng",
       "other_calls": "Cuộc gọi khác",
       "record": "Ghi âm",
+      "record_not_found": "Hệ thống điện thoại chưa nhận ra cuộc gọi này. Hãy thử lại sau giây lát.",
+      "recording_off": "Đã dừng ghi âm.",
+      "recording_on": "Cuộc gọi đang được ghi âm.",
       "switch": "Chuyển qua",
       "title": "Cuộc gọi",
       "transfer_ask": "Chuyển tiếp…"

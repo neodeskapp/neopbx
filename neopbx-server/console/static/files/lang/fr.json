@@ -5261,6 +5261,9 @@
       "mute": "Muet",
       "other_calls": "Autres appels",
       "record": "Enregistrer",
+      "record_not_found": "Le standard ne connaît pas encore cet appel. Réessayez dans un instant.",
+      "recording_off": "L'enregistrement est arrêté.",
+      "recording_on": "L'appel est enregistré.",
       "switch": "Basculer",
       "title": "Appel",
       "transfer_ask": "Transférer…"

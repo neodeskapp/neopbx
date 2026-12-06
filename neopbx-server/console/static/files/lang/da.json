@@ -5261,6 +5261,9 @@
       "mute": "Slå lyd fra",
       "other_calls": "Andre opkald",
       "record": "Optag",
+      "record_not_found": "Telefonsystemet kender ikke opkaldet endnu. Prøv igen om et øjeblik.",
+      "recording_off": "Optagelsen af opkaldet er stoppet.",
+      "recording_on": "Opkaldet optages.",
       "switch": "Skift",
       "title": "Opkald",
       "transfer_ask": "Viderestil…"

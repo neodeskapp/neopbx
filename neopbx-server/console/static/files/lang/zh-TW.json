@@ -5261,6 +5261,9 @@
       "mute": "靜音",
       "other_calls": "其他通話",
       "record": "錄音",
+      "record_not_found": "電話系統還不知道這通電話。請稍後再試。",
+      "recording_off": "已停止錄製。",
+      "recording_on": "正在錄製通話。",
       "switch": "切換",
       "title": "通話",
       "transfer_ask": "轉接…"

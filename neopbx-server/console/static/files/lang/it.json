@@ -5261,6 +5261,9 @@
       "mute": "Muto",
       "other_calls": "Altre chiamate",
       "record": "Registra",
+      "record_not_found": "Il centralino non conosce ancora questa chiamata. Riprova tra un momento.",
+      "recording_off": "La registrazione è stata interrotta.",
+      "recording_on": "La chiamata viene registrata.",
       "switch": "Passa",
       "title": "Chiamata",
       "transfer_ask": "Trasferisci…"

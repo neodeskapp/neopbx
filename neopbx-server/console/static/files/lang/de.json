@@ -5261,6 +5261,9 @@
       "mute": "Stumm",
       "other_calls": "Weitere Anrufe",
       "record": "Aufnehmen",
+      "record_not_found": "Die Telefonanlage kennt dieses Gespräch noch nicht. Versuch es gleich noch einmal.",
+      "recording_off": "Die Aufzeichnung ist beendet.",
+      "recording_on": "Das Gespräch wird aufgezeichnet.",
       "switch": "Wechseln",
       "title": "Anruf",
       "transfer_ask": "Weiterleiten…"

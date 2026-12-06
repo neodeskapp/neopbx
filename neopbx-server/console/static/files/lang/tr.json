@@ -5261,6 +5261,9 @@
       "mute": "Sessiz",
       "other_calls": "Diğer aramalar",
       "record": "Kaydet",
+      "record_not_found": "Santral bu aramayı henüz tanımıyor. Biraz sonra yeniden dene.",
+      "recording_off": "Kayıt durduruldu.",
+      "recording_on": "Arama kaydediliyor.",
       "switch": "Geç",
       "title": "Arama",
       "transfer_ask": "Aktar…"

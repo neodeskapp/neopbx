@@ -5261,6 +5261,9 @@
       "mute": "Mute",
       "other_calls": "Other calls",
       "record": "Record",
+      "record_not_found": "The phone system does not know this call yet. Try again in a moment.",
+      "recording_off": "The recording has stopped.",
+      "recording_on": "The call is being recorded.",
       "switch": "Switch",
       "title": "Call",
       "transfer_ask": "Transfer…"

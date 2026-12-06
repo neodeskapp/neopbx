@@ -5261,6 +5261,9 @@
       "mute": "Bisukan",
       "other_calls": "Panggilan lain",
       "record": "Rekam",
+      "record_not_found": "Sistem telepon belum mengenali panggilan ini. Coba lagi sebentar lagi.",
+      "recording_off": "Perekaman berhenti.",
+      "recording_on": "Panggilan sedang direkam.",
       "switch": "Beralih",
       "title": "Panggilan",
       "transfer_ask": "Alihkan…"

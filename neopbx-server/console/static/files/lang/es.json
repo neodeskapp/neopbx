@@ -5261,6 +5261,9 @@
       "mute": "Silenciar",
       "other_calls": "Otras llamadas",
       "record": "Grabar",
+      "record_not_found": "La centralita aún no conoce esta llamada. Inténtalo de nuevo en un momento.",
+      "recording_off": "La grabación se ha detenido.",
+      "recording_on": "La llamada se está grabando.",
       "switch": "Cambiar",
       "title": "Llamada",
       "transfer_ask": "Transferir…"

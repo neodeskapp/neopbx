@@ -5261,6 +5261,9 @@
       "mute": "ミュート",
       "other_calls": "ほかの通話",
       "record": "録音",
+      "record_not_found": "電話システムはまだこの通話を認識していません。少し待ってからもう一度お試しください。",
+      "recording_off": "録音を停止しました。",
+      "recording_on": "通話を録音しています。",
       "switch": "切り替え",
       "title": "通話",
       "transfer_ask": "転送…"

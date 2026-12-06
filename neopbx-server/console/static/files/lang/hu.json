@@ -5261,6 +5261,9 @@
       "mute": "Némítás",
       "other_calls": "Egyéb hívások",
       "record": "Rögzítés",
+      "record_not_found": "A telefonrendszer még nem ismeri ezt a hívást. Próbáld újra egy pillanat múlva.",
+      "recording_off": "A rögzítés leállt.",
+      "recording_on": "A hívás rögzítése folyamatban.",
       "switch": "Váltás",
       "title": "Hívás",
       "transfer_ask": "Átadás…"

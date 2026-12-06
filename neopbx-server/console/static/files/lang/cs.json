@@ -5264,6 +5264,9 @@
       "mute": "Ztlumit",
       "other_calls": "Další hovory",
       "record": "Nahrávat",
+      "record_not_found": "Ústředna tento hovor zatím nezná. Zkuste to za chvíli znovu.",
+      "recording_off": "Nahrávání hovoru skončilo.",
+      "recording_on": "Hovor se nahrává.",
       "switch": "Přepnout",
       "title": "Hovor",
       "transfer_ask": "Přepojit…"

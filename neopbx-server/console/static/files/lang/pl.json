@@ -5267,6 +5267,9 @@
       "mute": "Wycisz",
       "other_calls": "Inne połączenia",
       "record": "Nagraj",
+      "record_not_found": "Centrala nie zna jeszcze tego połączenia. Spróbuj ponownie za chwilę.",
+      "recording_off": "Nagrywanie zostało zatrzymane.",
+      "recording_on": "Rozmowa jest nagrywana.",
       "switch": "Przełącz",
       "title": "Połączenie",
       "transfer_ask": "Przekaż…"

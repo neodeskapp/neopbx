@@ -5264,6 +5264,9 @@
       "mute": "Fără sunet",
       "other_calls": "Alte apeluri",
       "record": "Înregistrează",
+      "record_not_found": "Centrala nu cunoaște încă acest apel. Încearcă din nou peste un moment.",
+      "recording_off": "Înregistrarea s-a oprit.",
+      "recording_on": "Apelul este înregistrat.",
       "switch": "Comută",
       "title": "Apel",
       "transfer_ask": "Transferă…"

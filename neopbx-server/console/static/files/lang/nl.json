@@ -5261,6 +5261,9 @@
       "mute": "Dempen",
       "other_calls": "Andere gesprekken",
       "record": "Opnemen",
+      "record_not_found": "De telefooncentrale kent dit gesprek nog niet. Probeer het zo opnieuw.",
+      "recording_off": "De opname is gestopt.",
+      "recording_on": "Het gesprek wordt opgenomen.",
       "switch": "Wisselen",
       "title": "Gesprek",
       "transfer_ask": "Doorverbinden…"

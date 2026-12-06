@@ -5261,6 +5261,9 @@
       "mute": "Mykistä",
       "other_calls": "Muut puhelut",
       "record": "Tallenna",
+      "record_not_found": "Puhelinjärjestelmä ei vielä tunne tätä puhelua. Yritä hetken päästä uudelleen.",
+      "recording_off": "Tallennus on pysäytetty.",
+      "recording_on": "Puhelua tallennetaan.",
       "switch": "Vaihda",
       "title": "Puhelu",
       "transfer_ask": "Siirrä…"
