@@ -118,6 +118,32 @@ dests.Register("queue", engine.ResolverFunc(func(c *engine.Call, ref engine.Ref)
 }))
 ```
 
+### Companies at call time
+
+In multi-company mode (decision P14) no call crosses from one company to another. The store
+refuses a reference to another department's record when it is saved; the engine holds the same
+rule when the call is made, for references saved before the mode was switched on and for records
+that moved to another department since (#365, #368, #493).
+
+The rule is one function, `engine.Routing.Reaches(from, to)`, and `Call.MayReach(to)` asks it with
+the call's department: the calling extension's, or for a call from outside the department of the
+DID it came in on. A call without a department (a trunk's default destination, which only a system
+role sets) reaches every destination. The directory gives it the department of every record a call
+can reach (`Routing.Departments`): every record of each kind registered with
+`calling.RegisterDestinationKind` (its `Departments` lister) and the owner of every internal
+number. A kind no lister names, such as an outside number, is not checked here; calls to the
+outside world meet the trunks' assignments instead.
+
+It is asked on every internal call path:
+
+- `engine.Decide`: an internal number of another company is `unknown_number`, also with the
+  intercom code in front of it;
+- `Destinations.Application`, through which DIDs, inbound rules, forwards, menu keys, queue and
+  ring group overflows and every later destination resolve: `ErrUnreachable`;
+- `Call.Forward`: the forward is refused with the segment result `refused`;
+- ring groups, paging groups and queues leave out members and agents of another company, and a
+  paging group or intercom scope "everyone" means everyone of the company.
+
 ### Trunks
 
 - Trunks belong to the server, not to a department. `trunk_departments` says which departments
@@ -364,7 +390,9 @@ control API is phase 9.
 ## How a later feature plugs in
 
 - **A destination kind** (ring group, queue, IVR menu, voicemail, external number): register it
-  with `calling.RegisterDestinationKind` in an `init` of the package that owns its table, call
+  with `calling.RegisterDestinationKind` in an `init` of the package that owns its table, with
+  `Departments` (`calling.DepartmentsIn(table)` for a table with `id` and `department_id`, which
+  `TestEveryDestinationKindListsItsDepartments` asks for), call
   `calling.ReleaseDestination` in the transaction that deletes one, register a `Resolver` in
   `engine.Destinations` where the server builds the engine, and give the console the kind's name.
   DIDs, inbound rules and a trunk's default destination take it at once.

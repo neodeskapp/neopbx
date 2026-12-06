@@ -93,6 +93,12 @@ func Decide(ctx context.Context, dir Directory, r *Routing, u Extension, dev Dev
 	dest, err := dir.ResolveNumber(ctx, d.Dialled)
 	switch {
 	case err == nil:
+		// In multi-company mode another company's numbers are numbers
+		// this caller does not know.
+		if !r.Reaches(u.DepartmentID, reachRef(dest)) {
+			d.Kind = DecideUnknown
+			return d, nil
+		}
 		d.Kind, d.Destination, d.Number = DecideInternal, dest, d.Dialled
 		return d, nil
 	case !errors.Is(err, ErrUnknown):

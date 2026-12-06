@@ -159,6 +159,12 @@ type Routing struct {
 	// Hours answers the state of office hours; nil counts every schedule
 	// as open.
 	Hours HoursSource
+	// Departments names the department of every record a call can reach
+	// inside the phone system (extensions, ring groups, queues, menus, ...)
+	// and DepartmentKinds the kinds it lists, for the reach rule of
+	// multi-company mode (Reaches).
+	Departments     map[Ref]string
+	DepartmentKinds map[DestinationKind]bool
 }
 
 // RoutingSource gives the current Routing.

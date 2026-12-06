@@ -146,6 +146,11 @@ func (a *ringGroupApp) Enter(c *engine.Call) {
 		if _, err := c.Directory().Extension(ctx, id); err != nil {
 			continue // a disabled extension is no user of the engine
 		}
+		if !c.MayReach(engine.Ref{Kind: engine.DestinationExtension, ID: id}) {
+			// A member that moved to another company is not rung.
+			a.skip(c, id, engine.ForwardRefused)
+			continue
+		}
 		a.tried++
 		if !a.rt.takes(id) {
 			a.skip(c, id, resultStatus)

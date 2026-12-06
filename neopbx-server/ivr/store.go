@@ -29,7 +29,7 @@ func init() {
 				return 0, calling.ErrDestinationInvalid
 			}
 			return m.DepartmentID, err
-		}})
+		}, Departments: calling.DepartmentsIn("ivr_menus")})
 	for _, c := range []string{"timeout", "invalid", "closed", "break", "holiday"} {
 		calling.RegisterDestinationColumns(calling.DestinationColumns{Table: "ivr_menus", KindColumn: c + "_kind",
 			IDColumn: c + "_id", OnRelease: calling.ReleaseClear})

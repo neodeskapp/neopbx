@@ -39,6 +39,48 @@ type DestinationKind struct {
 	// it to check that a destination exists and, in multi-company mode,
 	// that it lies in the department of what points at it.
 	Department func(ctx context.Context, q store.Querier, id int64) (int64, error)
+	// Departments lists the department of every record of the kind by
+	// id. The engine's directory reads it for the reach rule of
+	// multi-company mode (engine.Routing.Reaches): no call reaches a
+	// record of another company, also when the reference to it was saved
+	// before the mode was on or the record moved since.
+	// TestEveryDestinationKindListsItsDepartments fails for a kind
+	// without it. DepartmentsIn makes one for a table with the columns id
+	// and department_id.
+	Departments func(ctx context.Context, q store.Querier) (map[int64]int64, error)
+}
+
+// DepartmentsIn is a DestinationKind.Departments for a table with the
+// columns id and department_id.
+func DepartmentsIn(table string) func(ctx context.Context, q store.Querier) (map[int64]int64, error) {
+	return func(ctx context.Context, q store.Querier) (map[int64]int64, error) {
+		rows, err := q.Query(ctx, `SELECT id, department_id FROM `+table)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		out := map[int64]int64{}
+		for rows.Next() {
+			var id, dept int64
+			if err := rows.Scan(&id, &dept); err != nil {
+				return nil, err
+			}
+			out[id] = dept
+		}
+		return out, rows.Err()
+	}
+}
+
+// RegisteredDestinationKinds lists the registered kinds by name.
+func RegisteredDestinationKinds() []DestinationKind {
+	destinations.RLock()
+	defer destinations.RUnlock()
+	out := make([]DestinationKind, 0, len(destinations.kinds))
+	for _, k := range destinations.kinds {
+		out = append(out, k)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
 }
 
 // OnRelease says what happens to a reference when the destination it
@@ -176,7 +218,7 @@ func init() {
 			return 0, ErrDestinationInvalid
 		}
 		return x.DepartmentID, err
-	}})
+	}, Departments: DepartmentsIn("extensions")})
 	RegisterDestinationColumns(DestinationColumns{Table: "dids", KindColumn: "destination_kind", IDColumn: "destination_id", OnRelease: ReleaseClear})
 	RegisterDestinationColumns(DestinationColumns{Table: "trunks", KindColumn: "default_destination_kind", IDColumn: "default_destination_id", OnRelease: ReleaseClear})
 	RegisterDestinationColumns(DestinationColumns{Table: "inbound_rules", KindColumn: "destination_kind", IDColumn: "destination_id", OnRelease: ReleaseDelete})
