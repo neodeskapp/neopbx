@@ -211,9 +211,13 @@ func (m *Media) Deliver(datagram []byte) {
 		return
 	}
 	s.last.Store(time.Now().UnixNano())
-	if _, err := c.WriteToUDPAddrPort(packet, t); err == nil {
-		m.PacketsIn.Add(1)
-		m.BytesIn.Add(uint64(len(packet)))
+	// Counted before the write, so a reader that saw the packet arrive
+	// also sees it counted.
+	m.PacketsIn.Add(1)
+	m.BytesIn.Add(uint64(len(packet)))
+	if _, err := c.WriteToUDPAddrPort(packet, t); err != nil {
+		m.PacketsIn.Add(^uint64(0))
+		m.BytesIn.Add(^uint64(len(packet) - 1))
 	}
 }
 
