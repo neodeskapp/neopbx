@@ -73,6 +73,11 @@
 //	                                                 must see it under this path.
 //	NEOPBX_ASTERISK_CONTROL      /run/asterisk/...   Asterisk's control socket (asterisk.ctl). The server restarts
 //	                                                 Asterisk through it when a change needs a restart.
+//	NEOPBX_ASTERISK_AMI_PORT     5038                Port of Asterisk's manager interface, on the address of
+//	                                                 NEOPBX_ASTERISK_ARI_URL. Asterisk reports failed SIP requests
+//	                                                 there and the server blocks the addresses they come from
+//	                                                 (docs/security.md). Its one user may read security events and
+//	                                                 send no command. 0 turns it off.
 //	NEOPBX_ASTERISK_SIMULATED    off                 On runs the call engine against an Asterisk simulated in memory
 //	                                                 (asterisk/simulated): every device and trunk is a phone that
 //	                                                 answers after a few seconds, nothing reaches the network. For

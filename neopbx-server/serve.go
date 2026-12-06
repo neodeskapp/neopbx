@@ -278,6 +278,9 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 			log.Printf("WARN: presence: %v", err)
 		}
 	})
+	// The attack protection and the limits of outside calls: core calling
+	// asks the limits, Asterisk gets the address list as its SIP ACL.
+	sec, callLimits := newSecurity(ctx, cfg, db, bus, calls)
 	queueService := queuestore.NewService(db, bus, serverzone.Location(),
 		queues.PromptPlayer{Library: mediaFolder.Library(), Language: cfg.DefaultLanguage})
 	registry.Add("queues", queueService.Run)
@@ -292,7 +295,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	}
 	notifier := webpush.NewNotifier(push)
 	registry.Add("web push", notifier.Run)
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, registry, mediaFolder.Library(), queueService, hub, notifier)
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, sec, registry, mediaFolder.Library(), queueService, hub, notifier)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
@@ -309,6 +312,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
 		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Certs: certManager, Media: mediaFolder, Push: push,
+		Security: sec, CallLimits: callLimits,
 		Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})
 	if err != nil {

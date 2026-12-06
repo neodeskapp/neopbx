@@ -38,6 +38,10 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 	"github.com/neodeskapp/neopbx/neopbx-server/provisioning"
+	"github.com/neodeskapp/neopbx/neopbx-server/security"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	secroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/security"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 )
 
@@ -92,6 +96,12 @@ type Options struct {
 	// NEOPBX_MAIL_SINK_DIR is set. Tests set their own.
 	MailTransport mail.Transport
 
+	// Security is the attack protection (docs/security.md); nil with a
+	// store makes one. CallLimits are the limits of outside calls; nil
+	// makes them over the store.
+	Security   *security.Service
+	CallLimits *security.CallLimits
+
 	// WebCaller configures the web caller's credentials and SIP socket;
 	// the zero value is the server's own (console/sipws).
 	WebCaller sipws.Options
@@ -143,6 +153,9 @@ type Server struct {
 	pipeline http.Handler
 	// webCaller is the web caller's socket, nil without a store.
 	webCaller *sipws.Proxy
+	// security refuses blocked addresses; nil without a store.
+	security *security.Service
+	trust    httpx.TrustProxy
 }
 
 // New builds the console: its services, its routes and the pipeline.
@@ -243,6 +256,26 @@ func New(o Options) (*Server, error) {
 		fw := o.Forwarding
 		o.Jobs.Add("status schedule", func(ctx context.Context) { fw.Run(ctx, 0) })
 		house.Add(calling.JournalRule(o.Store))
+		house.Add(security.HousekeepingRule())
+		if o.Security == nil {
+			o.Security = security.New(security.Options{DB: o.Store, Bus: o.Bus, Now: o.Now})
+			if err := o.Security.Load(context.Background()); err != nil {
+				return nil, err
+			}
+		}
+		if o.CallLimits == nil {
+			zone := cfg.TimeZone
+			o.CallLimits = security.NewCallLimits(o.Store, o.Now, func() *time.Location { return zone })
+			if o.Calling.Guard() == nil {
+				o.Calling.SetGuard(o.CallLimits)
+			}
+		}
+		o.Jobs.Add("attack protection", o.Security.Run)
+		o.Jobs.Add("call limits", o.CallLimits.Run)
+		if auth != nil {
+			sec := o.Security
+			auth.SetObservers(sec.HandleSignIn, secroutes.ObservePassword(o.Store))
+		}
 		o.Jobs.Add("device credentials", o.Calling.RunCredentialExpiry)
 		house.Register(o.Jobs)
 	}
@@ -296,6 +329,12 @@ func New(o Options) (*Server, error) {
 			return nil, err
 		}
 	}
+	if o.Security != nil && mailer != nil {
+		o.Security.SetNotifier(&security.MailNotifier{DB: o.Store, Mail: mailer, I18n: o.I18n,
+			Language: func() string { return cfg.DefaultLanguage },
+			BaseURL:  func() string { return cfg.PublicURL },
+			Zone:     func() *time.Location { return cfg.TimeZone }})
+	}
 	if o.Push == nil && o.Store != nil && auth != nil {
 		if o.Push, err = NewPush(o.Store, o.Secret, cfg); err != nil {
 			return nil, err
@@ -305,7 +344,10 @@ func New(o Options) (*Server, error) {
 	if auth != nil {
 		startLivePush(d, auth)
 	}
-	s := &Server{deps: d, auth: auth, sockets: sockets}
+	if auth != nil && o.Security != nil {
+		secroutes.Register(d, auth, o.Security, o.CallLimits)
+	}
+	s := &Server{deps: d, auth: auth, sockets: sockets, security: o.Security, trust: cfg.TrustProxy}
 	if o.WebCaller.Devices == nil && o.Calling != nil {
 		// The web caller's devices are core calling's (#214).
 		o.WebCaller.Devices = webDevices{s: o.Calling}
@@ -353,6 +395,12 @@ func (s *Server) Sockets() *ws.Registry { return s.sockets }
 // the registry, everything else through the pipeline.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if s.sockets.Serves(r) {
+		if s.security != nil && s.security.Check(s.trust.ClientIP(r)).Blocked() {
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte("Forbidden\n"))
+			return
+		}
 		s.sockets.ServeHTTP(w, r)
 		return
 	}

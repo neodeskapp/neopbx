@@ -188,7 +188,7 @@ it names exist and pass.
 | TRK-33 | Call types | planned | 1 |  |  |
 | TRK-34 | Hide caller ID per call | planned | 1 | `go:TestAnonymousCallHidesTheCallerID`<br>`go:TestAnonymousCallHidesTheNumberAtTheSimulator` | #31# from the country data, or anonymous per call through the API. |
 | TRK-35 | Number blacklist | done | 1 | `go:TestBlockedCallerNeverRings`<br>`go:TestBlockedNumberNeverReachesATrunk`<br>`e2e:blocks a number pattern and unblocks it after asking` | Blocked numbers and patterns, inbound, outbound or both, per server or department. |
-| TRK-36 | Allowed country codes | planned | 1 | `go:TestBlockedRefusedAndBarredNumbersNeverReachATrunk` | Refused ranges (premium rate by default) and national-only barring per extension; the console lists and edits refused ranges, no browser test of them yet. |
+| TRK-36 | Allowed country codes | planned | 1 | `go:TestBlockedRefusedAndBarredNumbersNeverReachATrunk`<br>`go:TestTheCallGuardRefusesCountriesBeforeAnyTrunk`<br>`go:TestCallLimitsFollowTheServerAndTheDepartment`<br>`e2e:gives a department its own limit and takes it away again`<br>`go:TestCallLimitsHoldOnRealCalls` | Refused ranges (premium rate by default) and national-only barring per extension, and allowed countries per server and department in the call guard (docs/security.md); the console lists and edits refused ranges, no browser test of them yet. |
 | TRK-37 | Emergency numbers | done | 1 | `go:TestEmergencyCallFromABarredExtensionTakesTheEmergencyRoute`<br>`go:TestEmergencyCallFromABarredDeviceThroughTheEngine`<br>`go:TestCountriesNameTheirEmergencyNumbers`<br>`e2e:the emergency tab names the numbers, warns that the emergency trunk is off, and tries 112`<br>`web:with every trunk off it warns that emergency calls cannot go out`<br>`go:TestFailsafeFromTheStorePlacesEmergencyCalls`<br>`go:TestPartRoutesEmergencyCallsWithoutAServerTrunk`<br>`go:TestAnEmergencyCallGoesOutWhileTheStoreHangs`<br>`go:TestACallWithoutDirectoryGoesToTheFailsafe` | Emergency calls skip every rule and limit; server and department routes, numbers from the country plan, a warning and a dry run in the console. |
 | TRK-38 | Emergency notifications | planned | 8 |  |  |
 | TRK-39 | E911 geolocation | planned | 1 |  |  |
@@ -228,7 +228,7 @@ it names exist and pass.
 | CALL-26 | Operator extension | planned | 1 |  |  |
 | CALL-27 | Barge, listen, whisper | planned | 3 |  |  |
 | CALL-28 | Call takeover | planned | 1 |  |  |
-| CALL-29 | Max call duration | planned | 1 |  |  |
+| CALL-29 | Max call duration | planned | 1 | `go:TestTheCallGuardEndsAnOutsideCallAtItsMaximumDuration`<br>`go:TestCallLimitsHoldOnRealCalls` | Outside calls end after the call guard's maximum duration; internal calls open (#406). |
 | CALL-30 | Loop protection | done | 1 | `go:TestForwardLoopsEnd`<br>`go:TestForwardChainsEndAfterTheLimit`<br>`go:TestForwardRefusesLoopsAndEndsAfterMaxForwards` | Forwards refuse a destination the call was at and end after 5 (engine.MaxForwards); queues use the same count later. |
 | CALL-31 | Codec priority for apps | planned | 12 |  |  |
 | CALL-32 | Video calls | planned | 2 |  |  |
@@ -539,17 +539,17 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| SEC-01 | IP blocklist | planned | 7 |  |  |
-| SEC-02 | Anti-hacking tuning | planned | 7 |  |  |
-| SEC-03 | Shared list of attacker addresses | planned | 7 |  |  |
-| SEC-04 | Console restrictions | planned | 7 |  |  |
+| SEC-01 | IP blocklist | planned | 7 | `go:TestRepeatedWrongSIPPasswordsBlockTheAddress`<br>`go:TestASIPScannerIsBlockedAndARealPhoneKeepsCalling`<br>`go:TestTheAddressListCannotLockTheAdminOut`<br>`web:sends the block with its reason and end, and checks the address first`<br>`e2e:blocks a network with an end and removes it again` | Address list for SIP (Asterisk ACL) and the console, automatic blocks from security events and sign-ins; bulk delete open (#410). |
+| SEC-02 | Anti-hacking tuning | planned | 7 | `go:TestFailuresSpreadWiderThanTheWindowDoNotBlock`<br>`go:TestFailedSignInsBlockAnAddressForTheWholeConsole`<br>`web:shows the thresholds in minutes and saves the change in seconds`<br>`e2e:saves a threshold and puts it back` | Thresholds, windows and block times for SIP and the web (Security › Automatic blocks); request rate barriers open (#409). |
+| SEC-03 | Shared list of attacker addresses | planned | 7 | `go:TestAFeedBlocksItsAddressesButNeverAKnownOrTheCreatorsOne`<br>`e2e:adds a feed that is off and removes it` | Generic form: address feeds fetched from an https address the admin names (3CX's shared list is its own service). |
+| SEC-04 | Console restrictions | planned | 7 | `go:TestTheAllowListLocksTheConsole`<br>`go:TestConsoleAllowFromClear` | The console allow list of Settings › Sign-in with its lock-out guard; the address list also refuses blocked addresses before sign-in. |
 | SEC-05 | 2FA | planned | 0 | `e2e:a passkey is added on Your account and then signs in alone, after the password and at a step-up`<br>`go:TestPasskeySignsInWithAndWithoutAPassword`<br>`go:TestTheMandatorySecondFactorCountsAPasskey` | TOTP and passkeys are built: second factor, sign-in without a password, step-up; the docs page is open. |
 | SEC-06 | SSO | planned | 0 |  | Sign-in through any OIDC provider. |
-| SEC-07 | Password policy | planned | 7 |  |  |
+| SEC-07 | Password policy | planned | 7 | `go:TestThePasswordRulesApplyToNewPasswords`<br>`go:TestPasswordPolicyNamesEveryBrokenRule`<br>`go:TestWeakPasswordsAreFlaggedUntilThePasswordChanges`<br>`e2e:shows the password rules and the call limits of each department` | Password rules on every path that sets a local password, weak passwords flagged at sign-in; hints on the password pages open (#408). |
 | SEC-08 | Credential reset | planned | 7 |  |  |
 | SEC-09 | Certificates | planned | 1 |  |  |
-| SEC-10 | Secure SIP | planned | 1 |  |  |
-| SEC-11 | SRTP | planned | 1 |  |  |
+| SEC-10 | Secure SIP | planned | 1 |  | TLS for trunks and phones exists in core calling; requiring TLS for phones is open (#436). |
+| SEC-11 | SRTP | planned | 1 |  | SRTP for trunks (required or optional); per device and the three 3CX modes are open (#436). |
 | SEC-12 | Encrypted tunnel | planned | 14 |  |  |
 | SEC-13 | Session tokens | planned | 0 |  |  |
 | SEC-14 | OAuth clients | planned | 9 |  |  |
@@ -577,7 +577,7 @@ it names exist and pass.
 | SYS-13 | Disk protect mode | planned | 4 |  |  |
 | SYS-14 | Maintenance purge | planned | 7 |  |  |
 | SYS-15 | Updates | planned | 7 |  |  |
-| SYS-16 | Alerts | planned | 7 |  |  |
+| SYS-16 | Alerts | planned | 7 | `go:TestNoticesGoOutAtMostOncePerInterval` | A mail to the admins when the attack protection blocks addresses, rate-limited (docs/security.md); the other alerts are open. |
 | SYS-17 | Email server | planned | 7 | `e2e:shows the seeded mail server and outbox, and a test mail arrives`<br>`go:TestMailQueueRetriesAndSurvivesARestart`<br>`go:TestMailSettingsKeepThePasswordAndSendATestMail` | SMTP settings, a queue with retries, the test mail and the security notices are built; the docs page is open. |
 | SYS-18 | Email templates | planned | 7 |  |  |
 | SYS-19 | Language and time zone | planned | 0 |  |  |

@@ -134,6 +134,7 @@
     {"name": "ivr", "x-displayName": "IVR menus", "description": "The digital receptionist: menus with a number, greetings per language, what each key does, direct dialling, timeouts and office hours."},
     {"name": "queues", "x-displayName": "Queues", "description": "Call queues: their settings and agents, the live state and counters, supervisors logging agents in and out, and an agent's own queues and break."},
     {"name": "overview", "x-displayName": "Overview", "description": "The console's start page: the state of the phone system as far as the person's permissions reach."},
+    {"name": "security", "x-displayName": "Security", "description": "The attack protection: the address list of allowed and blocked addresses, the automatic blocks after failed SIP requests and sign-ins, address feeds, the security events, the password rules and the limits of outside calls."},
     {"name": "phonebook", "x-displayName": "Phonebook", "description": "The personal and the company phonebooks: people and companies outside the phone system, their import and export, and the name of a caller's number."}
   ],
   "paths": {
@@ -13623,142 +13624,142 @@
         }
       }
     },
-      "/api/calling/call-handling": {
-        "get": {
-          "operationId": "getCallHandling",
-          "tags": [
-            "call_rules"
-          ],
-          "summary": "Read the call handling settings",
-          "description": "Music on hold and blind transfers.",
-          "x-permission": "server.config",
-          "security": [
-            {
-              "session": []
-            },
-            {
-              "apiToken": []
-            }
-          ],
-          "responses": {
-            "200": {
-              "description": "Done.",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "type": "object",
-                    "required": [
-                      "success",
-                      "data"
-                    ],
-                    "additionalProperties": false,
-                    "properties": {
-                      "success": {
-                        "const": true
-                      },
-                      "data": {
-                        "$ref": "#/components/schemas/CallHandling"
-                      }
-                    }
-                  }
-                }
-              }
-            },
-            "401": {
-              "$ref": "#/components/responses/SignInRequired"
-            },
-            "403": {
-              "$ref": "#/components/responses/Forbidden"
-            },
-            "429": {
-              "$ref": "#/components/responses/RateLimited"
-            }
+    "/api/calling/call-handling": {
+      "get": {
+        "operationId": "getCallHandling",
+        "tags": [
+          "call_rules"
+        ],
+        "summary": "Read the call handling settings",
+        "description": "Music on hold and blind transfers.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
           }
-        },
-        "patch": {
-          "operationId": "setCallHandling",
-          "tags": [
-            "call_rules"
-          ],
-          "summary": "Change the call handling settings",
-          "description": "Give only what changes. 400 music_class_invalid, setting_out_of_range.",
-          "x-permission": "server.config",
-          "security": [
-            {
-              "session": []
-            },
-            {
-              "apiToken": []
-            }
-          ],
-          "requestBody": {
-            "required": true,
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [],
+                  "required": [
+                    "success",
+                    "data"
+                  ],
                   "additionalProperties": false,
                   "properties": {
-                    "music_on_hold_class": {
-                      "type": "string"
+                    "success": {
+                      "const": true
                     },
-                    "transfer_ring_seconds": {
-                      "type": "integer"
-                    },
-                    "transfer_ring_back": {
-                      "type": "boolean"
+                    "data": {
+                      "$ref": "#/components/schemas/CallHandling"
                     }
                   }
                 }
               }
             }
           },
-          "responses": {
-            "200": {
-              "description": "Done.",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "type": "object",
-                    "required": [
-                      "success",
-                      "data"
-                    ],
-                    "additionalProperties": false,
-                    "properties": {
-                      "success": {
-                        "const": true
-                      },
-                      "data": {
-                        "$ref": "#/components/schemas/CallHandling"
-                      }
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "setCallHandling",
+        "tags": [
+          "call_rules"
+        ],
+        "summary": "Change the call handling settings",
+        "description": "Give only what changes. 400 music_class_invalid, setting_out_of_range.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "music_on_hold_class": {
+                    "type": "string"
+                  },
+                  "transfer_ring_seconds": {
+                    "type": "integer"
+                  },
+                  "transfer_ring_back": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallHandling"
                     }
                   }
                 }
               }
-            },
-            "400": {
-              "$ref": "#/components/responses/Error"
-            },
-            "401": {
-              "$ref": "#/components/responses/SignInRequired"
-            },
-            "403": {
-              "$ref": "#/components/responses/Forbidden"
-            },
-            "413": {
-              "$ref": "#/components/responses/PayloadTooLarge"
-            },
-            "415": {
-              "$ref": "#/components/responses/UnsupportedMediaType"
-            },
-            "429": {
-              "$ref": "#/components/responses/RateLimited"
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
           }
         }
-      },
+      }
+    },
     "/api/calling/countries": {
       "get": {
         "operationId": "listCallingCountries",
@@ -14206,399 +14207,399 @@
         }
       }
     },
-      "/api/calls/{id}/hold": {
-        "post": {
-          "operationId": "holdCall",
-          "tags": [
-            "calls"
-          ],
-          "summary": "Put a call on hold",
-          "description": "The other party hears music on hold and the extension's device hears nothing until resume. Only in an answered call of two. 409 call_party_not_found when the extension takes no part in the call, call_not_answered, call_has_three_parties, call_held_by_other.",
-          "security": [
-            {
-              "session": []
+    "/api/calls/{id}/hold": {
+      "post": {
+        "operationId": "holdCall",
+        "tags": [
+          "calls"
+        ],
+        "summary": "Put a call on hold",
+        "description": "The other party hears music on hold and the extension's device hears nothing until resume. Only in an answered call of two. 409 call_party_not_found when the extension takes no part in the call, call_not_answered, call_has_three_parties, call_held_by_other.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
             },
-            {
-              "apiToken": []
-            }
-          ],
-          "parameters": [
-            {
-              "name": "id",
-              "in": "path",
-              "required": true,
+            "description": "The call's id."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
               "schema": {
-                "type": "string"
-              },
-              "description": "The call's id."
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "extension_id": {
+                    "type": "string",
+                    "description": "The extension whose part of the call acts; your own when left out. Another extension needs call.control in its department."
+                  }
+                }
+              }
             }
-          ],
-          "requestBody": {
-            "required": false,
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [],
+                  "required": [
+                    "success"
+                  ],
                   "additionalProperties": false,
                   "properties": {
-                    "extension_id": {
-                      "type": "string",
-                      "description": "The extension whose part of the call acts; your own when left out. Another extension needs call.control in its department."
+                    "success": {
+                      "const": true
                     }
                   }
                 }
               }
             }
           },
-          "responses": {
-            "200": {
-              "description": "Done.",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "type": "object",
-                    "required": [
-                      "success"
-                    ],
-                    "additionalProperties": false,
-                    "properties": {
-                      "success": {
-                        "const": true
-                      }
-                    }
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/calls/{id}/resume": {
+      "post": {
+        "operationId": "resumeCall",
+        "tags": [
+          "calls"
+        ],
+        "summary": "Take a call off hold",
+        "description": "Ends the hold the same extension started with hold. 409 call_held_by_other when another party holds the call.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The call's id."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "extension_id": {
+                    "type": "string",
+                    "description": "The extension whose part of the call acts; your own when left out. Another extension needs call.control in its department."
                   }
                 }
               }
-            },
-            "400": {
-              "$ref": "#/components/responses/Error"
-            },
-            "401": {
-              "$ref": "#/components/responses/SignInRequired"
-            },
-            "403": {
-              "$ref": "#/components/responses/Forbidden"
-            },
-            "404": {
-              "$ref": "#/components/responses/Error"
-            },
-            "409": {
-              "$ref": "#/components/responses/Error"
-            },
-            "413": {
-              "$ref": "#/components/responses/PayloadTooLarge"
-            },
-            "415": {
-              "$ref": "#/components/responses/UnsupportedMediaType"
-            },
-            "429": {
-              "$ref": "#/components/responses/RateLimited"
-            },
-            "503": {
-              "$ref": "#/components/responses/Error"
             }
           }
-        }
-      },
-      "/api/calls/{id}/resume": {
-        "post": {
-          "operationId": "resumeCall",
-          "tags": [
-            "calls"
-          ],
-          "summary": "Take a call off hold",
-          "description": "Ends the hold the same extension started with hold. 409 call_held_by_other when another party holds the call.",
-          "security": [
-            {
-              "session": []
-            },
-            {
-              "apiToken": []
-            }
-          ],
-          "parameters": [
-            {
-              "name": "id",
-              "in": "path",
-              "required": true,
-              "schema": {
-                "type": "string"
-              },
-              "description": "The call's id."
-            }
-          ],
-          "requestBody": {
-            "required": false,
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [],
+                  "required": [
+                    "success"
+                  ],
                   "additionalProperties": false,
                   "properties": {
-                    "extension_id": {
-                      "type": "string",
-                      "description": "The extension whose part of the call acts; your own when left out. Another extension needs call.control in its department."
+                    "success": {
+                      "const": true
                     }
                   }
                 }
               }
             }
           },
-          "responses": {
-            "200": {
-              "description": "Done.",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "type": "object",
-                    "required": [
-                      "success"
-                    ],
-                    "additionalProperties": false,
-                    "properties": {
-                      "success": {
-                        "const": true
-                      }
-                    }
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/calls/{id}/transfer": {
+      "post": {
+        "operationId": "transferCall",
+        "tags": [
+          "calls"
+        ],
+        "summary": "Transfer a call",
+        "description": "With number, a blind transfer: the other party is handed to the number, which is resolved like a number the extension dials (barring, block lists, outbound rules, caller ID), and the extension leaves the call. When the target does not answer, the extension rings again if the call handling settings say so. With call_id, an attended transfer: the other parties of the extension's two calls talk to each other and the extension leaves both; a second call that still rings gets the first call blind. Give one of the two (400 transfer_target_missing). 409 transfer_refused when the number cannot be reached from the extension, calls_not_joinable.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The call's id."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "extension_id": {
+                    "type": "string",
+                    "description": "The extension whose part of the call acts; your own when left out. Another extension needs call.control in its department."
+                  },
+                  "number": {
+                    "type": "string",
+                    "maxLength": 40,
+                    "description": "The number to hand the call to."
+                  },
+                  "call_id": {
+                    "type": "string",
+                    "description": "The extension's other call; its other party takes the call."
                   }
                 }
               }
-            },
-            "400": {
-              "$ref": "#/components/responses/Error"
-            },
-            "401": {
-              "$ref": "#/components/responses/SignInRequired"
-            },
-            "403": {
-              "$ref": "#/components/responses/Forbidden"
-            },
-            "404": {
-              "$ref": "#/components/responses/Error"
-            },
-            "409": {
-              "$ref": "#/components/responses/Error"
-            },
-            "413": {
-              "$ref": "#/components/responses/PayloadTooLarge"
-            },
-            "415": {
-              "$ref": "#/components/responses/UnsupportedMediaType"
-            },
-            "429": {
-              "$ref": "#/components/responses/RateLimited"
-            },
-            "503": {
-              "$ref": "#/components/responses/Error"
             }
           }
-        }
-      },
-      "/api/calls/{id}/transfer": {
-        "post": {
-          "operationId": "transferCall",
-          "tags": [
-            "calls"
-          ],
-          "summary": "Transfer a call",
-          "description": "With number, a blind transfer: the other party is handed to the number, which is resolved like a number the extension dials (barring, block lists, outbound rules, caller ID), and the extension leaves the call. When the target does not answer, the extension rings again if the call handling settings say so. With call_id, an attended transfer: the other parties of the extension's two calls talk to each other and the extension leaves both; a second call that still rings gets the first call blind. Give one of the two (400 transfer_target_missing). 409 transfer_refused when the number cannot be reached from the extension, calls_not_joinable.",
-          "security": [
-            {
-              "session": []
-            },
-            {
-              "apiToken": []
-            }
-          ],
-          "parameters": [
-            {
-              "name": "id",
-              "in": "path",
-              "required": true,
-              "schema": {
-                "type": "string"
-              },
-              "description": "The call's id."
-            }
-          ],
-          "requestBody": {
-            "required": false,
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [],
+                  "required": [
+                    "success"
+                  ],
                   "additionalProperties": false,
                   "properties": {
-                    "extension_id": {
-                      "type": "string",
-                      "description": "The extension whose part of the call acts; your own when left out. Another extension needs call.control in its department."
-                    },
-                    "number": {
-                      "type": "string",
-                      "maxLength": 40,
-                      "description": "The number to hand the call to."
-                    },
-                    "call_id": {
-                      "type": "string",
-                      "description": "The extension's other call; its other party takes the call."
+                    "success": {
+                      "const": true
                     }
                   }
                 }
               }
             }
           },
-          "responses": {
-            "200": {
-              "description": "Done.",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "type": "object",
-                    "required": [
-                      "success"
-                    ],
-                    "additionalProperties": false,
-                    "properties": {
-                      "success": {
-                        "const": true
-                      }
-                    }
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/calls/{id}/merge": {
+      "post": {
+        "operationId": "mergeCalls",
+        "tags": [
+          "calls"
+        ],
+        "summary": "Merge two calls into a conference of three",
+        "description": "The other party of the extension's call call_id joins this call, and that call ends. The three talk until fewer than two are left.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The call's id."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "extension_id": {
+                    "type": "string",
+                    "description": "The extension whose part of the call acts; your own when left out. Another extension needs call.control in its department."
+                  },
+                  "call_id": {
+                    "type": "string",
+                    "description": "The extension's other call."
                   }
                 }
               }
-            },
-            "400": {
-              "$ref": "#/components/responses/Error"
-            },
-            "401": {
-              "$ref": "#/components/responses/SignInRequired"
-            },
-            "403": {
-              "$ref": "#/components/responses/Forbidden"
-            },
-            "404": {
-              "$ref": "#/components/responses/Error"
-            },
-            "409": {
-              "$ref": "#/components/responses/Error"
-            },
-            "413": {
-              "$ref": "#/components/responses/PayloadTooLarge"
-            },
-            "415": {
-              "$ref": "#/components/responses/UnsupportedMediaType"
-            },
-            "429": {
-              "$ref": "#/components/responses/RateLimited"
-            },
-            "503": {
-              "$ref": "#/components/responses/Error"
             }
           }
-        }
-      },
-      "/api/calls/{id}/merge": {
-        "post": {
-          "operationId": "mergeCalls",
-          "tags": [
-            "calls"
-          ],
-          "summary": "Merge two calls into a conference of three",
-          "description": "The other party of the extension's call call_id joins this call, and that call ends. The three talk until fewer than two are left.",
-          "security": [
-            {
-              "session": []
-            },
-            {
-              "apiToken": []
-            }
-          ],
-          "parameters": [
-            {
-              "name": "id",
-              "in": "path",
-              "required": true,
-              "schema": {
-                "type": "string"
-              },
-              "description": "The call's id."
-            }
-          ],
-          "requestBody": {
-            "required": false,
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [],
+                  "required": [
+                    "success"
+                  ],
                   "additionalProperties": false,
                   "properties": {
-                    "extension_id": {
-                      "type": "string",
-                      "description": "The extension whose part of the call acts; your own when left out. Another extension needs call.control in its department."
-                    },
-                    "call_id": {
-                      "type": "string",
-                      "description": "The extension's other call."
+                    "success": {
+                      "const": true
                     }
                   }
                 }
               }
             }
           },
-          "responses": {
-            "200": {
-              "description": "Done.",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "type": "object",
-                    "required": [
-                      "success"
-                    ],
-                    "additionalProperties": false,
-                    "properties": {
-                      "success": {
-                        "const": true
-                      }
-                    }
-                  }
-                }
-              }
-            },
-            "400": {
-              "$ref": "#/components/responses/Error"
-            },
-            "401": {
-              "$ref": "#/components/responses/SignInRequired"
-            },
-            "403": {
-              "$ref": "#/components/responses/Forbidden"
-            },
-            "404": {
-              "$ref": "#/components/responses/Error"
-            },
-            "409": {
-              "$ref": "#/components/responses/Error"
-            },
-            "413": {
-              "$ref": "#/components/responses/PayloadTooLarge"
-            },
-            "415": {
-              "$ref": "#/components/responses/UnsupportedMediaType"
-            },
-            "429": {
-              "$ref": "#/components/responses/RateLimited"
-            },
-            "503": {
-              "$ref": "#/components/responses/Error"
-            }
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
           }
         }
-      },
+      }
+    },
     "/api/me/status": {
       "get": {
         "operationId": "getMyStatus",
@@ -20305,6 +20306,1733 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/security/status": {
+      "get": {
+        "operationId": "getSecurityStatus",
+        "tags": ["security"],
+        "summary": "The state of the attack protection",
+        "description": "How many entries and feed networks there are, what Asterisk's SIP ACL holds, whether Asterisk's security events reach the server, and the request's own address.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecurityStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/security/addresses": {
+      "get": {
+        "operationId": "listSecurityAddresses",
+        "tags": ["security"],
+        "summary": "List the address list",
+        "description": "Entries that have not expired, newest first.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "allow or block."
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "One of the sources."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of the address or the reason."
+          },
+          {
+            "name": "contains",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only entries whose networks hold this address."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecurityEntryPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createSecurityAddress",
+        "tags": ["security"],
+        "summary": "Allow or block an address",
+        "description": "A block that would hold the request's own address is refused with 409 security_locks_you_out. A browser session needs a step-up; an API token with the permission does not (decision P26).",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["action", "address"],
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": ["allow", "block"]
+                  },
+                  "address": {
+                    "type": "string",
+                    "description": "One address, a network in CIDR form or a range of two addresses joined by a hyphen, IPv4 or IPv6; stored in its canonical form. Networks wider than /8 (IPv4) or /16 (IPv6) and the server's own loopback addresses are refused."
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "expires_at": {
+                    "type": ["string", "null"],
+                    "format": "date-time",
+                    "description": "When the entry ends, RFC 3339; null or left out for never."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecurityEntry"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/security/addresses/check": {
+      "post": {
+        "operationId": "checkSecurityAddress",
+        "tags": ["security"],
+        "summary": "Check an address",
+        "description": "Says whether the list allows or blocks an address, and which entry or feed decides.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["address"],
+                "additionalProperties": false,
+                "properties": {
+                  "address": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecurityCheck"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/security/addresses/{id}": {
+      "get": {
+        "operationId": "getSecurityAddress",
+        "tags": ["security"],
+        "summary": "Read an entry",
+        "description": "",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecurityEntry"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateSecurityAddress",
+        "tags": ["security"],
+        "summary": "Change an entry's reason or expiry",
+        "description": "expires_at null means never; left out keeps it. A browser session needs a step-up; an API token with the permission does not (decision P26).",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "reason": {
+                    "type": "string"
+                  },
+                  "expires_at": {
+                    "type": ["string", "null"],
+                    "format": "date-time",
+                    "description": "When the entry ends, RFC 3339; null or left out for never."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecurityEntry"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteSecurityAddress",
+        "tags": ["security"],
+        "summary": "Delete an entry",
+        "description": "Deleting an allow entry that keeps the request's own address open is refused with 409 security_locks_you_out. A browser session needs a step-up; an API token with the permission does not (decision P26).",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/security/settings": {
+      "get": {
+        "operationId": "getSecuritySettings",
+        "tags": ["security"],
+        "summary": "Read the thresholds",
+        "description": "",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecuritySettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "saveSecuritySettings",
+        "tags": ["security"],
+        "summary": "Change the thresholds",
+        "description": "Members left out keep their value. A browser session needs a step-up; an API token with the permission does not (decision P26).",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "sip_password_failures": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000,
+                    "description": "Wrong SIP passwords from one address within the window that block it; 0 is off."
+                  },
+                  "sip_unknown_users": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000,
+                    "description": "Requests for SIP users that do not exist within the window that block the address; 0 is off."
+                  },
+                  "sip_bad_requests": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000,
+                    "description": "Malformed or refused SIP requests within the window that block the address; 0 is off."
+                  },
+                  "sip_window_seconds": {
+                    "type": "integer",
+                    "minimum": 10,
+                    "maximum": 604800
+                  },
+                  "sip_block_seconds": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 31622400,
+                    "description": "How long an automatic SIP block lasts; 0 until it is deleted."
+                  },
+                  "web_failures": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000,
+                    "description": "Failed sign-ins from one address within the window that block it for the console, the API and the web caller; 0 is off."
+                  },
+                  "web_window_seconds": {
+                    "type": "integer",
+                    "minimum": 10,
+                    "maximum": 604800
+                  },
+                  "web_block_seconds": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 31622400
+                  },
+                  "trust_known_addresses": {
+                    "type": "boolean",
+                    "description": "Spare addresses a device registered or an account signed in from within 24 hours."
+                  },
+                  "notify_mail": {
+                    "type": "boolean"
+                  },
+                  "notify_interval_seconds": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 31622400,
+                    "description": "At most one mail per interval, with every block since the last."
+                  },
+                  "notify_to": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Mail addresses; empty sends to every owner and system admin with one."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecuritySettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/security/events": {
+      "get": {
+        "operationId": "listSecurityEvents",
+        "tags": ["security"],
+        "summary": "List the security events",
+        "description": "Blocks, spared known addresses, expired entries and feed fetches, newest first; kept 90 days.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "One kind."
+          },
+          {
+            "name": "address",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "One address or network as written in the event."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecurityEventPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/security/feeds": {
+      "get": {
+        "operationId": "listSecurityFeeds",
+        "tags": ["security"],
+        "summary": "List the address feeds",
+        "description": "",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecurityFeedPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createSecurityFeed",
+        "tags": ["security"],
+        "summary": "Add an address feed",
+        "description": "An enabled feed is fetched at once; networks that hold the request's own address or a known one are left out. A browser session needs a step-up; an API token with the permission does not (decision P26).",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "url"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "refresh_seconds": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecurityFeedAnswer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/security/feeds/{id}": {
+      "patch": {
+        "operationId": "updateSecurityFeed",
+        "tags": ["security"],
+        "summary": "Change an address feed",
+        "description": "A new address or a feed switched on is fetched at once. A browser session needs a step-up; an API token with the permission does not (decision P26).",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "refresh_seconds": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecurityFeedAnswer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteSecurityFeed",
+        "tags": ["security"],
+        "summary": "Delete an address feed",
+        "description": "A browser session needs a step-up; an API token with the permission does not (decision P26).",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/security/feeds/{id}/fetch": {
+      "post": {
+        "operationId": "fetchSecurityFeed",
+        "tags": ["security"],
+        "summary": "Fetch an address feed now",
+        "description": "fetch_error says why a fetch failed; the last good list stays.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecurityFeedAnswer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/security/password-policy": {
+      "get": {
+        "operationId": "getPasswordPolicy",
+        "tags": ["security"],
+        "summary": "Read the password rules",
+        "description": "",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecurityPasswordPolicy"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "savePasswordPolicy",
+        "tags": ["security"],
+        "summary": "Change the password rules",
+        "description": "They apply to every new password of a local account; a sign-in with a password that breaks them flags the account. A browser session needs a step-up; an API token with the permission does not (decision P26).",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "The rules a new password of a local account must meet.",
+                "required": ["min_length", "require_mixed_case", "require_digit", "require_symbol", "refuse_common", "refuse_username"],
+                "additionalProperties": false,
+                "properties": {
+                  "min_length": {
+                    "type": "integer",
+                    "minimum": 8,
+                    "maximum": 128
+                  },
+                  "require_mixed_case": {
+                    "type": "boolean"
+                  },
+                  "require_digit": {
+                    "type": "boolean"
+                  },
+                  "require_symbol": {
+                    "type": "boolean"
+                  },
+                  "refuse_common": {
+                    "type": "boolean"
+                  },
+                  "refuse_username": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecurityPasswordPolicy"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/security/weak-passwords": {
+      "get": {
+        "operationId": "listWeakPasswords",
+        "tags": ["security"],
+        "summary": "List accounts with a weak password",
+        "description": "Accounts whose password broke the rules at their last sign-in and has not changed since.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecurityWeakPasswordPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/security/call-limits": {
+      "get": {
+        "operationId": "getCallLimits",
+        "tags": ["security"],
+        "summary": "Read the limits of outside calls",
+        "description": "The server's limits and, per department, its own values and the limits that apply.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecurityCallLimitsAnswer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveCallLimits",
+        "tags": ["security"],
+        "summary": "Change the server's limits of outside calls",
+        "description": "Members left out are 0, or an empty list. A browser session needs a step-up; an API token with the permission does not (decision P26).",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "allowed_countries": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Country calling codes; empty allows every country. The server's own country is always allowed."
+                  },
+                  "max_outbound_calls": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000,
+                    "description": "Outside calls one extension may have at once; 0 is no limit."
+                  },
+                  "max_call_seconds": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 604800,
+                    "description": "How long an answered outside call may last; 0 is no limit."
+                  },
+                  "daily_national_minutes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 14400
+                  },
+                  "daily_mobile_minutes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 14400
+                  },
+                  "daily_international_minutes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 14400
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecurityCallLimitsAnswer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/security/call-limits/departments/{id}": {
+      "put": {
+        "operationId": "saveDepartmentCallLimits",
+        "tags": ["security"],
+        "summary": "Change a department's limits of outside calls",
+        "description": "Members left out or null take the server's value. A browser session needs a step-up; an API token with the permission does not (decision P26).",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The department's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "allowed_countries": {
+                    "type": ["array", "null"],
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "null takes the server's list."
+                  },
+                  "max_outbound_calls": {
+                    "type": ["integer", "null"],
+                    "minimum": 0,
+                    "description": "null takes the server's value."
+                  },
+                  "max_call_seconds": {
+                    "type": ["integer", "null"],
+                    "minimum": 0,
+                    "description": "null takes the server's value."
+                  },
+                  "daily_national_minutes": {
+                    "type": ["integer", "null"],
+                    "minimum": 0,
+                    "description": "null takes the server's value."
+                  },
+                  "daily_mobile_minutes": {
+                    "type": ["integer", "null"],
+                    "minimum": 0,
+                    "description": "null takes the server's value."
+                  },
+                  "daily_international_minutes": {
+                    "type": ["integer", "null"],
+                    "minimum": 0,
+                    "description": "null takes the server's value."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecurityCallLimitsAnswer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/security/countries": {
+      "get": {
+        "operationId": "listSecurityCountries",
+        "tags": ["security"],
+        "summary": "List the country calling codes",
+        "description": "For the allowed countries.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SecurityCountry"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
           },
           "401": {
             "$ref": "#/components/responses/SignInRequired"
@@ -26926,29 +28654,29 @@
           }
         }
       },
-        "CallHandling": {
-          "type": "object",
-          "required": [
-            "music_on_hold_class",
-            "transfer_ring_seconds",
-            "transfer_ring_back"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "music_on_hold_class": {
-              "type": "string",
-              "description": "The music on hold class a held party hears, and a party that waits for a transfer target."
-            },
-            "transfer_ring_seconds": {
-              "type": "integer",
-              "description": "How long the target of a blind transfer rings; 0 for the target's own ring time."
-            },
-            "transfer_ring_back": {
-              "type": "boolean",
-              "description": "Ring the transferring extension again when the target does not take the call."
-            }
+      "CallHandling": {
+        "type": "object",
+        "required": [
+          "music_on_hold_class",
+          "transfer_ring_seconds",
+          "transfer_ring_back"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "music_on_hold_class": {
+            "type": "string",
+            "description": "The music on hold class a held party hears, and a party that waits for a transfer target."
+          },
+          "transfer_ring_seconds": {
+            "type": "integer",
+            "description": "How long the target of a blind transfer rings; 0 for the target's own ring time."
+          },
+          "transfer_ring_back": {
+            "type": "boolean",
+            "description": "Ring the transferring extension again when the target does not take the call."
           }
-        },
+        }
+      },
       "CallLeg": {
         "type": "object",
         "required": [
@@ -29991,6 +31719,650 @@
           },
           "calls_up": {
             "type": "integer"
+          }
+        }
+      },
+      "SecurityEntry": {
+        "type": "object",
+        "description": "An entry of the address list.",
+        "required": ["id", "action", "address", "reason", "source", "created_by_id", "created_by_name", "created_at", "expires_at"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "action": {
+            "type": "string",
+            "enum": ["allow", "block"],
+            "description": "An allow entry wins over every block, also over feeds and automatic blocks."
+          },
+          "address": {
+            "type": "string",
+            "description": "One address, a network in CIDR form or a range of two addresses joined by a hyphen, IPv4 or IPv6; stored in its canonical form. Networks wider than /8 (IPv4) or /16 (IPv6) and the server's own loopback addresses are refused."
+          },
+          "reason": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": ["manual", "local", "sip_password", "sip_unknown_user", "sip_bad_request", "web_sign_in"],
+            "description": "Who made it: a person (manual), a command on the server (local) or the automatic protection."
+          },
+          "created_by_id": {
+            "type": ["string", "null"],
+            "description": "An id: digits as text, or null."
+          },
+          "created_by_name": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "expires_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null for never."
+          }
+        }
+      },
+      "SecurityStatus": {
+        "type": "object",
+        "required": ["blocked_entries", "allowed_entries", "feed_networks", "acl_deny", "acl_permit", "acl_left_out", "sip_events", "your_address", "your_address_known"],
+        "additionalProperties": false,
+        "properties": {
+          "blocked_entries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "allowed_entries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "feed_networks": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Networks of the enabled feeds."
+          },
+          "acl_deny": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Networks Asterisk's SIP ACL denies, as last written."
+          },
+          "acl_permit": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Networks the ACL permits: allow entries and the trunks' addresses."
+          },
+          "acl_left_out": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Feed networks left out because the ACL holds at most 20000."
+          },
+          "sip_events": {
+            "type": "string",
+            "enum": ["connected", "disconnected", "off"],
+            "description": "Whether Asterisk's security events reach the server."
+          },
+          "your_address": {
+            "type": "string"
+          },
+          "your_address_known": {
+            "type": "boolean",
+            "description": "The request's address is spared from automatic blocks."
+          }
+        }
+      },
+      "SecurityCheck": {
+        "type": "object",
+        "required": ["address", "action", "entry_id", "feed_id", "known"],
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": ["allow", "block", "none"]
+          },
+          "entry_id": {
+            "type": ["string", "null"],
+            "description": "An id: digits as text, or null."
+          },
+          "feed_id": {
+            "type": ["string", "null"],
+            "description": "An id: digits as text, or null."
+          },
+          "known": {
+            "type": "boolean",
+            "description": "A device registered or an account signed in from it in the last 24 hours."
+          }
+        }
+      },
+      "SecuritySettings": {
+        "type": "object",
+        "description": "The thresholds of the automatic blocks and the notices.",
+        "required": ["sip_password_failures", "sip_unknown_users", "sip_bad_requests", "sip_window_seconds", "sip_block_seconds", "web_failures", "web_window_seconds", "web_block_seconds", "trust_known_addresses", "notify_mail", "notify_interval_seconds", "notify_to"],
+        "additionalProperties": false,
+        "properties": {
+          "sip_password_failures": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "Wrong SIP passwords from one address within the window that block it; 0 is off."
+          },
+          "sip_unknown_users": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "Requests for SIP users that do not exist within the window that block the address; 0 is off."
+          },
+          "sip_bad_requests": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "Malformed or refused SIP requests within the window that block the address; 0 is off."
+          },
+          "sip_window_seconds": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 604800
+          },
+          "sip_block_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 31622400,
+            "description": "How long an automatic SIP block lasts; 0 until it is deleted."
+          },
+          "web_failures": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "Failed sign-ins from one address within the window that block it for the console, the API and the web caller; 0 is off."
+          },
+          "web_window_seconds": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 604800
+          },
+          "web_block_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 31622400
+          },
+          "trust_known_addresses": {
+            "type": "boolean",
+            "description": "Spare addresses a device registered or an account signed in from within 24 hours."
+          },
+          "notify_mail": {
+            "type": "boolean"
+          },
+          "notify_interval_seconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 31622400,
+            "description": "At most one mail per interval, with every block since the last."
+          },
+          "notify_to": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Mail addresses; empty sends to every owner and system admin with one."
+          }
+        }
+      },
+      "SecurityEvent": {
+        "type": "object",
+        "required": ["id", "at", "kind", "service", "address", "username", "attempts", "entry_id", "feed_id", "detail"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["blocked", "spared", "expired", "feed_fetched", "feed_failed"]
+          },
+          "service": {
+            "type": "string",
+            "enum": ["sip", "web", ""]
+          },
+          "address": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string",
+            "description": "The last user name the requests named."
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Failures counted, or the networks a feed fetch kept."
+          },
+          "entry_id": {
+            "type": ["string", "null"],
+            "description": "An id: digits as text, or null."
+          },
+          "feed_id": {
+            "type": ["string", "null"],
+            "description": "An id: digits as text, or null."
+          },
+          "detail": {
+            "type": "string",
+            "description": "The source of a block, the action of an expired entry or what a feed fetch did."
+          }
+        }
+      },
+      "SecurityFeed": {
+        "type": "object",
+        "required": ["id", "name", "url", "enabled", "refresh_seconds", "fetched_at", "last_error", "entry_count", "created_at", "updated_at"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "An https address; one address, network or range per line, comments after # or ;."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "refresh_seconds": {
+            "type": "integer",
+            "minimum": 900,
+            "maximum": 604800
+          },
+          "fetched_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null for never."
+          },
+          "last_error": {
+            "type": "string"
+          },
+          "entry_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "SecurityFeedResult": {
+        "type": "object",
+        "required": ["entries", "skipped", "spared"],
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skipped": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "spared": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Networks left out because they hold a known address or the request's own."
+          }
+        }
+      },
+      "SecurityPasswordPolicy": {
+        "type": "object",
+        "description": "The rules a new password of a local account must meet.",
+        "required": ["min_length", "require_mixed_case", "require_digit", "require_symbol", "refuse_common", "refuse_username"],
+        "additionalProperties": false,
+        "properties": {
+          "min_length": {
+            "type": "integer",
+            "minimum": 8,
+            "maximum": 128
+          },
+          "require_mixed_case": {
+            "type": "boolean"
+          },
+          "require_digit": {
+            "type": "boolean"
+          },
+          "require_symbol": {
+            "type": "boolean"
+          },
+          "refuse_common": {
+            "type": "boolean"
+          },
+          "refuse_username": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SecurityWeakPassword": {
+        "type": "object",
+        "required": ["account_id", "username", "name", "reasons", "flagged_at"],
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "username": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["too_short", "mixed_case", "digit", "symbol", "common", "username"]
+            }
+          },
+          "flagged_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "SecurityCallLimits": {
+        "type": "object",
+        "description": "Limits of outside calls per extension; 0 is no limit.",
+        "required": ["allowed_countries", "max_outbound_calls", "max_call_seconds", "daily_national_minutes", "daily_mobile_minutes", "daily_international_minutes"],
+        "additionalProperties": false,
+        "properties": {
+          "allowed_countries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Country calling codes; empty allows every country. The server's own country is always allowed."
+          },
+          "max_outbound_calls": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000,
+            "description": "Outside calls one extension may have at once; 0 is no limit."
+          },
+          "max_call_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 604800,
+            "description": "How long an answered outside call may last; 0 is no limit."
+          },
+          "daily_national_minutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 14400
+          },
+          "daily_mobile_minutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 14400
+          },
+          "daily_international_minutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 14400
+          }
+        }
+      },
+      "SecurityDepartmentLimits": {
+        "type": "object",
+        "description": "A department's own limits.",
+        "required": ["department_id", "allowed_countries", "max_outbound_calls", "max_call_seconds", "daily_national_minutes", "daily_mobile_minutes", "daily_international_minutes"],
+        "additionalProperties": false,
+        "properties": {
+          "department_id": {
+            "type": "string"
+          },
+          "allowed_countries": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "string"
+            },
+            "description": "null takes the server's list."
+          },
+          "max_outbound_calls": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "description": "null takes the server's value."
+          },
+          "max_call_seconds": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "description": "null takes the server's value."
+          },
+          "daily_national_minutes": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "description": "null takes the server's value."
+          },
+          "daily_mobile_minutes": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "description": "null takes the server's value."
+          },
+          "daily_international_minutes": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "description": "null takes the server's value."
+          }
+        }
+      },
+      "SecurityCallLimitsAnswer": {
+        "type": "object",
+        "required": ["server", "departments"],
+        "additionalProperties": false,
+        "properties": {
+          "server": {
+            "$ref": "#/components/schemas/SecurityCallLimits"
+          },
+          "departments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["department_id", "department_name", "own", "effective"],
+              "additionalProperties": false,
+              "properties": {
+                "department_id": {
+                  "type": "string",
+                  "description": "An id: digits as text."
+                },
+                "department_name": {
+                  "type": "string"
+                },
+                "own": {
+                  "$ref": "#/components/schemas/SecurityDepartmentLimits"
+                },
+                "effective": {
+                  "$ref": "#/components/schemas/SecurityCallLimits"
+                }
+              }
+            }
+          }
+        }
+      },
+      "SecurityCountry": {
+        "type": "object",
+        "required": ["code", "regions"],
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The country calling code without +."
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "ISO 3166 regions that use it, the main one first."
+          }
+        }
+      },
+      "SecurityEntryPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SecurityEntry"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "SecurityEventPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SecurityEvent"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "SecurityFeedPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SecurityFeed"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "SecurityWeakPasswordPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SecurityWeakPassword"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "SecurityFeedAnswer": {
+        "type": "object",
+        "description": "A feed with the result of the fetch that came with the change.",
+        "required": [
+          "id",
+          "name",
+          "url",
+          "enabled",
+          "refresh_seconds",
+          "fetched_at",
+          "last_error",
+          "entry_count",
+          "created_at",
+          "updated_at",
+          "fetch",
+          "fetch_error"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "An https address; one address, network or range per line, comments after # or ;."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "refresh_seconds": {
+            "type": "integer",
+            "minimum": 900,
+            "maximum": 604800
+          },
+          "fetched_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null for never."
+          },
+          "last_error": {
+            "type": "string"
+          },
+          "entry_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "fetch": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SecurityFeedResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fetch_error": {
+            "type": "string",
+            "description": "Why the fetch failed; empty when it worked or did not run."
           }
         }
       },

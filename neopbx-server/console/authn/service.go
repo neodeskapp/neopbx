@@ -69,10 +69,25 @@ type Service struct {
 	// providerSignOut names a provider's sign-out address, nil without
 	// providers
 	providerSignOut func(r *http.Request, sessionID int64) string
+	// observe and observePassword are the attack protection's hooks
+	// (SetObservers), nil without one
+	observe         func(ctx context.Context, username, address string, ok bool)
+	observePassword func(ctx context.Context, a Account, password string)
 
 	mu       sync.Mutex
 	cached   Settings
 	cachedAt time.Time
+}
+
+// SetObservers plugs in the attack protection (package security):
+// attempt sees every sign-in attempt that is recorded, with the address
+// it counts under (an IPv6 address as its /64); password sees the
+// password of each successful sign-in with a local password, so it can
+// be checked against the password rules. Set them before the server
+// serves.
+func (s *Service) SetObservers(attempt func(ctx context.Context, username, address string, ok bool),
+	password func(ctx context.Context, a Account, password string)) {
+	s.observe, s.observePassword = attempt, password
 }
 
 // New builds the service.
