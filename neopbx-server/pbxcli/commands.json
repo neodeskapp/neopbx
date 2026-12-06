@@ -5251,6 +5251,21 @@
       ]
     },
     {
+      "name": "trunks register",
+      "summary": "Have Asterisk send a trunk's registration again now.",
+      "route": "POST /api/trunks/{id}/register",
+      "permission": "trunk.edit",
+      "description": "The provider answers after the command returns; neopbx trunks status shows the result.",
+      "args": [
+        {
+          "name": "id",
+          "help": "the trunk's id, from neopbx trunks list"
+        }
+      ],
+      "exec": true,
+      "examples": ["neopbx trunks register 2"]
+    },
+    {
       "name": "trunks departments",
       "summary": "Set which departments may use a trunk.",
       "route": "PUT /api/trunks/{id}/departments",
@@ -5294,6 +5309,20 @@
           "type": "string",
           "help": "only this trunk's",
           "field": "trunk_id"
+        },
+        {
+          "name": "department",
+          "in": "query",
+          "type": "string",
+          "help": "only this department's",
+          "field": "department_id"
+        },
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "digits of the number or part of the name",
+          "field": "q"
         },
         {
           "name": "destination-kind",
@@ -5387,6 +5416,57 @@
       "examples": [
         "neopbx dids create --number +493023125010 --trunk 2 --destination '{\"kind\":\"extension\",\"id\":\"5\"}'"
       ]
+    },
+    {
+      "name": "dids create-range",
+      "summary": "Add every number from first to last as a DID on one trunk.",
+      "route": "POST /api/dids/range",
+      "permission": "number.edit",
+      "description": "Both ends in E.164 with the same number of digits, at most 1000 numbers. All or none: a taken number refuses the range.",
+      "flags": [
+        {
+          "name": "first",
+          "in": "body",
+          "type": "string",
+          "help": "the first number in E.164",
+          "required": true
+        },
+        {
+          "name": "last",
+          "in": "body",
+          "type": "string",
+          "help": "the last number in E.164",
+          "required": true
+        },
+        {
+          "name": "trunk",
+          "in": "body",
+          "type": "string",
+          "help": "the trunk's id",
+          "field": "trunk_id",
+          "required": true
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department that owns them",
+          "field": "department_id"
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "a name for the numbers"
+        },
+        {
+          "name": "destination",
+          "in": "body",
+          "type": "json",
+          "help": "where their calls go, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}"
+        }
+      ],
+      "examples": ["neopbx dids create-range --first +493023125100 --last +493023125199 --trunk 2"]
     },
     {
       "name": "dids show",
@@ -5716,6 +5796,23 @@
       ]
     },
     {
+      "name": "call-rules order-outbound",
+      "summary": "Put the outbound rules into a new order.",
+      "route": "PUT /api/outbound-rules/order",
+      "permission": "route.edit",
+      "description": "Name every outbound rule you see, once, in the order they are to be tried.",
+      "flags": [
+        {
+          "name": "ids",
+          "in": "body",
+          "type": "list",
+          "help": "the rules' ids in their new order",
+          "required": true
+        }
+      ],
+      "examples": ["neopbx call-rules order-outbound --ids 3,1,2"]
+    },
+    {
       "name": "call-rules create-outbound",
       "summary": "Add an outbound rule.",
       "route": "POST /api/outbound-rules",
@@ -5832,6 +5929,37 @@
       "examples": [
         "neopbx call-rules dry-run --extension 5 --number 03023125999"
       ]
+    },
+    {
+      "name": "call-rules destinations",
+      "summary": "List the destinations calls can go to: every internal number with what owns it.",
+      "route": "GET /api/destinations",
+      "permission": "",
+      "list": true,
+      "columns": ["kind", "id", "number", "name", "department_id"],
+      "flags": [
+        {
+          "name": "kind",
+          "in": "query",
+          "type": "string",
+          "help": "only this kind, such as extension"
+        },
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "part of the number or the name",
+          "field": "q"
+        },
+        {
+          "name": "department",
+          "in": "query",
+          "type": "string",
+          "help": "only this department's",
+          "field": "department_id"
+        }
+      ],
+      "examples": ["neopbx call-rules destinations --search reception"]
     },
     {
       "name": "call-rules show-outbound",
@@ -6180,6 +6308,15 @@
       "examples": [
         "neopbx emergency dry-run --extension 5 --number 112"
       ]
+    },
+    {
+      "name": "emergency countries",
+      "summary": "List the countries with a number plan and their emergency numbers.",
+      "route": "GET /api/calling/countries",
+      "permission": "server.config",
+      "list": true,
+      "columns": ["country", "country_code", "national_prefix", "emergency_numbers"],
+      "examples": ["neopbx emergency countries"]
     },
     {
       "name": "emergency settings",

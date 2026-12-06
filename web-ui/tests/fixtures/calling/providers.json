@@ -1,0 +1,141 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"id": "1und1-versatel-voice-sip",
+				"country": "DE",
+				"provider": "1&1 Versatel",
+				"product": "1&1 Voice SIP",
+				"sources": [
+					"https://fs.1und1.net/docs/produkt/1und1_voice_business/ex_beschreibungen/2195-lb_1und1_voice_sip.pdf",
+					"https://www.1und1.net/hilfe/sip"
+				],
+				"variants": [
+					{
+						"id": "registration",
+						"mode": "register",
+						"transports": ["udp", "tcp", "tls"],
+						"recommended_transport": "",
+						"fields": [
+							{
+								"id": "login",
+								"label_key": "providers.fields.sip_user_number",
+								"required": true
+							},
+							{
+								"id": "password",
+								"label_key": "providers.fields.sip_password",
+								"required": true
+							},
+							{
+								"id": "numbers",
+								"label_key": "providers.fields.numbers",
+								"required": true
+							}
+						]
+					}
+				]
+			},
+			{
+				"id": "easybell-sip-trunk",
+				"country": "DE",
+				"provider": "easybell",
+				"product": "SIP-Trunk",
+				"sources": [
+					"https://www.easybell.de/hilfe/telefon-konfiguration/allgemein/so-koennen-sie-telefonie-verschluesseln/",
+					"https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/asterisk-telefonanlagen/",
+					"https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/freepbx/"
+				],
+				"variants": [
+					{
+						"id": "registration",
+						"mode": "register",
+						"transports": ["udp", "tcp", "tls"],
+						"recommended_transport": "udp",
+						"fields": [
+							{
+								"id": "login",
+								"label_key": "providers.fields.sip_login",
+								"required": true
+							},
+							{
+								"id": "password",
+								"label_key": "providers.fields.sip_password",
+								"required": true
+							},
+							{
+								"id": "numbers",
+								"label_key": "providers.fields.numbers",
+								"required": true
+							}
+						]
+					},
+					{
+						"id": "separate-auth",
+						"mode": "register",
+						"transports": ["udp", "tcp", "tls"],
+						"recommended_transport": "udp",
+						"fields": [
+							{
+								"id": "login",
+								"label_key": "providers.fields.sip_login",
+								"required": true
+							},
+							{
+								"id": "auth_login",
+								"label_key": "providers.fields.separate_sip_auth_user",
+								"required": true
+							},
+							{
+								"id": "password",
+								"label_key": "providers.fields.sip_password",
+								"required": true
+							},
+							{
+								"id": "numbers",
+								"label_key": "providers.fields.numbers",
+								"required": true
+							}
+						]
+					}
+				]
+			},
+			{
+				"id": "fonial-trunking",
+				"country": "DE",
+				"provider": "fonial",
+				"product": "SIP-Trunking",
+				"sources": ["https://www.fonial.de/hilfe/trunking/konfiguration-der-telefonanlagen/asterisk/"],
+				"variants": [
+					{
+						"id": "registration",
+						"mode": "register",
+						"transports": ["udp"],
+						"recommended_transport": "",
+						"fields": [
+							{
+								"id": "login",
+								"label_key": "providers.fields.sip_login",
+								"required": true
+							},
+							{
+								"id": "password",
+								"label_key": "providers.fields.sip_password",
+								"required": true
+							},
+							{
+								"id": "numbers",
+								"label_key": "providers.fields.numbers",
+								"required": true
+							}
+						]
+					}
+				]
+			}
+		],
+		"total": 16,
+		"limit": 3,
+		"offset": 0
+	}
+}

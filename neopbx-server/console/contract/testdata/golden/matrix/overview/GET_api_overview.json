@@ -193,6 +193,14 @@
       "trunks": [
        {
         "calls_up": 0,
+        "enabled": true,
+        "id": "<id>",
+        "name": "Fernhill backup line",
+        "registration": "",
+        "state": "unknown"
+       },
+       {
+        "calls_up": 0,
         "enabled": false,
         "id": "<id>",
         "name": "Telekom sales line",
@@ -309,6 +317,14 @@
       "devices_on": 7,
       "devices_registered": 0,
       "trunks": [
+       {
+        "calls_up": 0,
+        "enabled": true,
+        "id": "<id>",
+        "name": "Fernhill backup line",
+        "registration": "",
+        "state": "unknown"
+       },
        {
         "calls_up": 0,
         "enabled": false,
@@ -557,6 +573,14 @@
       "devices_on": 20,
       "devices_registered": 0,
       "trunks": [
+       {
+        "calls_up": 0,
+        "enabled": true,
+        "id": "<id>",
+        "name": "Fernhill backup line",
+        "registration": "",
+        "state": "unknown"
+       },
        {
         "calls_up": 0,
         "enabled": false,
@@ -823,6 +847,14 @@
       "devices_on": 21,
       "devices_registered": 0,
       "trunks": [
+       {
+        "calls_up": 0,
+        "enabled": true,
+        "id": "<id>",
+        "name": "Fernhill backup line",
+        "registration": "",
+        "state": "unknown"
+       },
        {
         "calls_up": 0,
         "enabled": false,

@@ -569,6 +569,38 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 	],
 	['certificates', 'cert-sip-tls', 'certs.sip_tls', 'certs.use_title', ['certs.use_desc'], 'server.config'],
 	[
+		'calling',
+		'calling-country',
+		'settings.calling.country',
+		'settings.calling.numbers_title',
+		['settings.calling.numbers_desc'],
+		'server.config'
+	],
+	[
+		'calling',
+		'calling-area-code',
+		'settings.calling.area_code',
+		'settings.calling.numbers_title',
+		['settings.calling.area_code_help'],
+		'server.config'
+	],
+	[
+		'calling',
+		'calling-retention',
+		'settings.calling.retention',
+		'settings.calling.journal_title',
+		['settings.calling.journal_desc'],
+		'server.config'
+	],
+	[
+		'calling',
+		'calling-fallback',
+		'settings.calling.fallback',
+		'settings.calling.failsafe_title',
+		['settings.calling.fallback_help'],
+		'server.config'
+	],
+	[
 		'backups',
 		'backup-schedule-enabled',
 		'backups.schedule_enabled',
@@ -727,6 +759,7 @@ export const TAB_IDS: Readonly<Record<string, string>> = {
 	directory: 'ldap-connection ldap-search ldap-accounts',
 	mail: 'mail-test mail-outbox mail-server-group mail-sender-group mail-notices-group',
 	general: 'address-group',
+	calling: 'calling-numbers-group calling-journal-group calling-failsafe-group',
 	certificates: 'certificate-in-use certificate-host certificate-source certificate-use cert-acme-order',
 	backups: 'backups-list backup-schedule backup-targets'
 };
