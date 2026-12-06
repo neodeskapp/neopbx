@@ -156,12 +156,26 @@ func (r *recorder) Changed(c *engine.Call) {
 			return
 		}
 		r.endSpan(c, "parties_changed")
-		if r.decision.Blocked() && !r.decision.MayStart(r.by) {
+		if len(c.Parties()) < 2 {
 			return
 		}
-		if len(c.Parties()) >= 2 {
-			r.startSpan(c)
+		// The new parties are recorded only when the rules still ask for it
+		// (or still let whoever started it on demand go on), and they hear
+		// the announcement first, as the first parties did.
+		reason, by, account, ruleID := r.reason, r.by, r.account, r.ruleID
+		if reason == ReasonRule {
+			if !r.decision.Auto {
+				r.autoTried = false
+				return
+			}
+			if r.decision.Rule != nil {
+				ruleID = r.decision.Rule.ID
+			}
+		} else if !r.decision.MayStart(by) {
+			return
 		}
+		r.announced = false
+		r.begin(c, reason, by, account, ruleID)
 		return
 	}
 	if r.pending != nil || r.stopped || r.objected {
