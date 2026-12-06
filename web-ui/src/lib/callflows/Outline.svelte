@@ -48,7 +48,7 @@
 				onclick={() => onselect(n.id)}
 			>
 				<span class="outline-name">{name(n.id)}</span>
-				<span class="outline-type">{typeName(n.type)}</span>
+				{#if n.label}<span class="outline-type">{typeName(n.type)}</span>{/if}
 			</button>
 			<p class="outline-via">
 				{#if item.unreached}

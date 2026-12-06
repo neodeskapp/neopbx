@@ -446,24 +446,25 @@
 					{/if}
 				</MenuButton>
 			</div>
-			<p class="page-description">{statusLine.join(' ')}</p>
+			<p class="page-description">
+				{#if flow.description}<span class="flow-about">{flow.description}</span>{/if}
+				{statusLine.join(' ')}
+			</p>
 		</div>
-		{#if flow.description}<p class="flow-about">{flow.description}</p>{/if}
-		<input
-			bind:this={importInput}
-			class="sr-only"
-			type="file"
-			accept="application/json,.json"
-			tabindex="-1"
-			aria-hidden="true"
-			onchange={(e) => {
-				void importFile(e.currentTarget.files?.[0]);
-				e.currentTarget.value = '';
-			}}
-		/>
-		<div class="designer-status" aria-live="polite"><FormStatus message={status} {tone} /></div>
-
 		<div class="designer-tools">
+			<input
+				bind:this={importInput}
+				class="sr-only"
+				type="file"
+				accept="application/json,.json"
+				tabindex="-1"
+				aria-hidden="true"
+				onchange={(e) => {
+					void importFile(e.currentTarget.files?.[0]);
+					e.currentTarget.value = '';
+				}}
+			/>
+
 			{#if canEdit && catalogue}
 				<MenuButton label={t('callflows.add_component')} icon={ICONS.add} class="add-component">
 					{#each CATEGORIES as cat (cat)}
@@ -659,12 +660,10 @@
 
 <style>
 	.flow-about {
-		margin: 0 0 var(--space-3);
-		color: var(--text-muted);
-		max-inline-size: var(--measure);
+		display: block;
 	}
 	.designer-status {
-		min-block-size: var(--space-5);
+		flex: 1 1 16rem;
 	}
 	.designer-tools {
 		display: flex;
@@ -686,6 +685,9 @@
 		gap: var(--space-2);
 		align-items: center;
 		margin: var(--space-2) 0 0;
+	}
+	.problems {
+		margin-block-start: var(--space-5);
 	}
 	.problems h2 {
 		font-size: var(--text-md);

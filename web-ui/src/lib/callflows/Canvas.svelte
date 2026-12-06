@@ -350,7 +350,9 @@
 			>
 				<rect class="node-box" x={n.x} y={n.y} width={NODE_W} height={NODE_H} rx="4" />
 				<text class="node-title" x={n.x + 12} y={n.y + 25}>{nodeName(n)}</text>
-				<text class="node-type" aria-hidden="true" x={n.x + 12} y={n.y + 46}>{n.label ? typeName(n.type) : n.id}</text>
+				<text class="node-type" aria-hidden="true" x={n.x + 12} y={n.y + 46}
+					>{n.label ? typeName(n.type) : n.id}</text
+				>
 				{#if errs || warns}
 					<g aria-hidden="true">
 						<circle class="node-mark" cx={n.x + NODE_W - 16} cy={n.y + 16} r="9" />
@@ -389,6 +391,7 @@
 	/* SVG coordinates run left to right in every language */
 	svg {
 		display: block;
+		max-width: none;
 		direction: ltr;
 		user-select: none;
 	}
