@@ -266,11 +266,11 @@ func writeCall(ctx context.Context, tx *store.Tx, r engine.CallRecord) error {
 		r.To.Number, r.To.Name, r.To.ExtensionID, answered.ExtensionID, answered.DeviceID, r.TrunkID, r.DID, r.OutboundRuleID,
 		r.CallerIDReceived, presented, boolInt(r.Anonymous), boolInt(r.Emergency), store.TimeValue(r.StartedAt),
 		timeOrNil(r.AnsweredAt), timeOrNil(r.EndedAt), r.RingDuration().Milliseconds(), r.TalkDuration().Milliseconds(),
-		string(r.Outcome), string(r.EndedBy), int(r.Cause)}
+		string(r.Outcome), string(r.EndedBy), int(r.Cause), r.OutsideFor, r.OutsideNumber}
 	if _, err := tx.Exec(ctx, `INSERT INTO calls (id, department_id, direction, from_number, from_name, from_extension_id,
 		from_device_id, to_number, to_name, to_extension_id, answered_extension_id, answered_device_id, trunk_id, did,
 		outbound_rule_id, caller_id_received, caller_id_presented, anonymous, emergency, started_at, answered_at, ended_at,
-		ring_ms, talk_ms, outcome, ended_by, cause) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ring_ms, talk_ms, outcome, ended_by, cause, outside_for, outside_number) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (id) DO UPDATE SET department_id = excluded.department_id, direction = excluded.direction,
 		from_number = excluded.from_number, from_name = excluded.from_name, from_extension_id = excluded.from_extension_id,
 		from_device_id = excluded.from_device_id, to_number = excluded.to_number, to_name = excluded.to_name,
@@ -280,7 +280,7 @@ func writeCall(ctx context.Context, tx *store.Tx, r engine.CallRecord) error {
 		caller_id_presented = excluded.caller_id_presented, anonymous = excluded.anonymous, emergency = excluded.emergency,
 		started_at = excluded.started_at, answered_at = excluded.answered_at, ended_at = excluded.ended_at,
 		ring_ms = excluded.ring_ms, talk_ms = excluded.talk_ms, outcome = excluded.outcome, ended_by = excluded.ended_by,
-		cause = excluded.cause`, args...); err != nil {
+		cause = excluded.cause, outside_for = excluded.outside_for, outside_number = excluded.outside_number`, args...); err != nil {
 		return err
 	}
 	for i, l := range r.Legs {

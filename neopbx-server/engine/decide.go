@@ -53,6 +53,13 @@ type TrunkChoice struct {
 	CallerIDE164 string
 	// Skipped says why the trunk is not tried; "" when it is.
 	Skipped string
+	// For is the extension the call goes out for, E164 the number in
+	// E.164 and Emergency set for an emergency call: Call.DialTrunk asks
+	// the call guard with them, so every leg that leaves through a trunk
+	// meets the same limits (#461).
+	For       Extension
+	E164      string
+	Emergency bool
 }
 
 // Decision is what happens to a number one extension dials.
@@ -184,6 +191,7 @@ func Decide(ctx context.Context, dir Directory, r *Routing, u Extension, dev Dev
 				c.Skipped = SkipNotAssigned
 			default:
 				usable++
+				c.For, c.E164 = u, number
 				c.Number = r.Plan.Format(number, t.DialFormat)
 				// An anonymous call still carries the number for the
 				// network, marked as not to be shown (Privacy: id).
@@ -269,7 +277,8 @@ func emergencyDecision(r *Routing, u Extension, dev Device, d Decision, number s
 		if cid == "" {
 			cid = t.MainNumber
 		}
-		d.Trunks = append(d.Trunks, TrunkChoice{TrunkID: id, Number: number, CallerIDE164: cid, CallerID: r.Plan.Format(cid, t.CallerIDFormat)})
+		d.Trunks = append(d.Trunks, TrunkChoice{TrunkID: id, Number: number, CallerIDE164: cid, CallerID: r.Plan.Format(cid, t.CallerIDFormat),
+			For: u, E164: number, Emergency: true})
 	}
 	add(route.TrunkID)
 	add(r.Emergency.TrunkID)

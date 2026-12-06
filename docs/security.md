@@ -172,17 +172,26 @@ digest of the stored hash, so a new password makes the flag stale by itself);
 
 ## Limits of outside calls
 
-The engine asks a `CallGuard` (`engine/guard.go`) before every outside call an extension dials,
-places by click to call or transfers blind; `security.CallLimits` is the server's.
-`calling.Store.SetGuard` puts it into every reading of the directory, so the engine and the dry run
-of `POST /api/outbound-rules/dry-run` ask the same guard. Emergency calls never meet it. A call
-forwarded to an outside number meets only the allowed countries for now: calls at once, the longest
-call and the daily minutes do not hold for it yet (#461).
+The engine asks a `CallGuard` (`engine/guard.go`) before every leg that leaves through a trunk;
+`security.CallLimits` is the server's. `calling.Store.SetGuard` puts it into every reading of the
+directory, so the engine and the dry run of `POST /api/outbound-rules/dry-run` ask the same guard.
+Emergency calls never meet it.
+
+There is one place for it (#461): `Call.DialTrunk` makes every trunk leg and asks
+`Call.AdmitOutside` first, with the extension the call goes out for (`TrunkChoice.For`, filled by
+`engine.Decide`). So the limits hold for a dialled call, a click to call, a blind transfer (for the
+person who transfers), a forward to an outside number or to "my mobile" (for the extension whose
+rule forwards), and a DID, inbound rule or menu key that points at an outside number (for its
+department, counted under `department:<id>`). A refused leg is not made (`engine.ErrLimited`): the
+call ends `limited`, and "my mobile" stays silent while the desk phones ring. An admitted call is
+one of that extension's outside calls for the calls at once, gets its longest duration, and is
+journalled with `outside_for` and `outside_number`, which the minutes of the day are summed from.
+The next trunk after a failover is no new call.
 
 | Limit | Per | What happens |
 |---|---|---|
 | Allowed countries | server, department | an international number of another country is refused before any trunk (`country_refused`, outcome `blocked`). The server's own country is always allowed; an empty list allows all |
-| Outside calls at once | extension | a call beyond it ends with outcome `limited` |
+| Outside calls at once | extension | a call beyond it ends with outcome `limited`, after the prompt `error.call_limit` |
 | Longest outside call | extension | an answered outside call ends after it, the talk segment closes with `max_duration`; internal calls have no limit yet (#406) |
 | Minutes per day to national, mobile and foreign numbers | extension | once spent, the next call of that kind is refused (`limited`) until midnight in the server's time zone |
 
