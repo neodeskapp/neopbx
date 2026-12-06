@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/security/password-policy",
+ "id": "HEAD /api/voicemail/settings",
  "request": {
   "method": "HEAD",
-  "path": "/api/security/password-policy"
+  "path": "/api/voicemail/settings"
  },
  "answers": [
   {

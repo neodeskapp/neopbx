@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/queues/{id}/live",
+ "id": "HEAD /api/ivr-menus/{id}/greetings/{language}/recording",
  "request": {
   "method": "HEAD",
-  "path": "/api/queues/999999999/live"
+  "path": "/api/ivr-menus/999999999/greetings/999999999/recording"
  },
  "answers": [
   {
@@ -32,7 +32,8 @@
   },
   {
    "roles": [
-    "user"
+    "user",
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -57,7 +58,6 @@
   },
   {
    "roles": [
-    "receptionist",
     "group_admin",
     "manager",
     "system_admin",

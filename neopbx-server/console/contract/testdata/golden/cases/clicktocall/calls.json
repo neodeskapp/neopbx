@@ -51,12 +51,12 @@
         "number": "300",
         "outcome": "answered",
         "started_at": "<time>",
-        "talk_ms": 397000
+        "talk_ms": 18000
        }
       ],
       "limit": 2,
       "offset": 0,
-      "total": 8
+      "total": 9
      },
      "success": true
     }
@@ -91,25 +91,25 @@
        {
         "direction": "incoming",
         "id": "<id>",
+        "name": "Hausverwaltung Kranich",
+        "number": "+493023125994",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 26000
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
         "name": "Caller from Berlin",
         "number": "+493023125990",
         "outcome": "answered",
         "started_at": "<time>",
         "talk_ms": 192500
-       },
-       {
-        "direction": "incoming",
-        "id": "<id>",
-        "name": "Jonas Weber",
-        "number": "",
-        "outcome": "answered",
-        "started_at": "<time>",
-        "talk_ms": 596000
        }
       ],
       "limit": 2,
       "offset": 0,
-      "total": 13
+      "total": 14
      },
      "success": true
     }
@@ -144,25 +144,25 @@
        {
         "direction": "outgoing",
         "id": "<id>",
-        "name": "",
-        "number": "+493023125991",
+        "name": "Spreeblick GmbH",
+        "number": "+493023125993",
         "outcome": "answered",
         "started_at": "<time>",
-        "talk_ms": 423000
+        "talk_ms": 41000
        },
        {
         "direction": "outgoing",
         "id": "<id>",
         "name": "",
-        "number": "+493023125031",
+        "number": "+493023125991",
         "outcome": "answered",
         "started_at": "<time>",
-        "talk_ms": 700000
+        "talk_ms": 423000
        }
       ],
       "limit": 2,
       "offset": 0,
-      "total": 6
+      "total": 7
      },
      "success": true
     }
@@ -197,25 +197,25 @@
        {
         "direction": "incoming",
         "id": "<id>",
+        "name": "",
+        "number": "+493023125995",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 12000
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
         "name": "Ben Schulz",
         "number": "",
         "outcome": "busy",
         "started_at": "<time>",
         "talk_ms": 0
-       },
-       {
-        "direction": "outgoing",
-        "id": "<id>",
-        "name": "Clara Fernhill",
-        "number": "200",
-        "outcome": "answered",
-        "started_at": "<time>",
-        "talk_ms": 62000
        }
       ],
       "limit": 2,
       "offset": 0,
-      "total": 11
+      "total": 14
      },
      "success": true
     }

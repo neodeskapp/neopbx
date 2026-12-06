@@ -1,8 +1,9 @@
 {
- "id": "HEAD /api/health",
+ "id": "POST /api/clicktocall/pairings/{id}/token",
  "request": {
-  "method": "HEAD",
-  "path": "/api/health"
+  "method": "POST",
+  "path": "/api/clicktocall/pairings/999999999/token",
+  "body": {}
  },
  "answers": [
   {
@@ -15,7 +16,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -33,7 +34,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "pairing_not_found",
+     "error": "No pairing waits for this code. Check the code, or start again in the extension.",
+     "success": false
+    }
    }
   }
  ]
