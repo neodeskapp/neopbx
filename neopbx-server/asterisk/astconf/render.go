@@ -401,6 +401,7 @@ func renderDevices(cfg Config) *confWriter {
 			// RTP on "::", which takes IPv4 and IPv6.
 			w.setBool("rtp_ipv6", true)
 		}
+		mediaAddress(w, cfg.System)
 		if d.WebRTC {
 			w.setBool("webrtc", true)
 			// Without it Asterisk puts its host name into the From of the
@@ -487,6 +488,7 @@ func renderTrunks(cfg Config) *confWriter {
 		w.setBool("direct_media", false)
 		w.setBool("allow_overlap", false)
 		w.setBool("rtp_symmetric", !t.NATOff)
+		mediaAddress(w, cfg.System)
 		w.setBool("force_rport", !t.NATOff)
 		w.setBool("rewrite_contact", !t.NATOff)
 		w.setBool("trust_id_inbound", true)
@@ -809,3 +811,16 @@ func keepAlive(cfg Config) int {
 // (#300).
 const DefaultTLSCiphers = "ECDHE-ECDSA-AES128-GCM-SHA256,ECDHE-RSA-AES128-GCM-SHA256,ECDHE-ECDSA-AES256-GCM-SHA384," +
 	"ECDHE-RSA-AES256-GCM-SHA384,ECDHE-ECDSA-CHACHA20-POLY1305,ECDHE-RSA-CHACHA20-POLY1305"
+
+// mediaAddress binds an endpoint's audio to System.MediaAddress when one
+// is set (#278).
+func mediaAddress(w *confWriter, s System) {
+	if s.MediaAddress == "" {
+		return
+	}
+	w.set("media_address", s.MediaAddress)
+	w.setBool("bind_rtp_to_media_address", true)
+	if ip, err := netip.ParseAddr(s.MediaAddress); err == nil && ip.Is6() {
+		w.setBool("rtp_ipv6", true)
+	}
+}

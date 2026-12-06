@@ -463,6 +463,13 @@ func (c *checker) system(s System) {
 		c.add("system.tls_cert_id", "must be a SHA-256 in lowercase hex")
 	}
 
+	if s.MediaAddress != "" {
+		if ip, err := netip.ParseAddr(s.MediaAddress); err != nil || ip.Zone() != "" || ip.IsUnspecified() {
+			c.add("system.media_address", "must be one IP address")
+		} else if s.IPv6Address != "" {
+			c.add("system.ipv6_address", "must be empty with a media address: the server listens on that address only")
+		}
+	}
 	if s.TLSCiphers != "" && !reCipherList.MatchString(s.TLSCiphers) {
 		c.add("system.tls_ciphers", "must be OpenSSL cipher names, comma separated")
 	}

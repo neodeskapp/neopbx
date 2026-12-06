@@ -86,6 +86,7 @@ var Settings = []Setting{
 	{Env: "NEOPBX_SIP_PORT", Default: "5060", About: "Port of SIP over UDP and TCP.", Saved: "sip.port"},
 	{Env: "NEOPBX_SIP_TLS_PORT", Default: "5061", About: "Port of SIP over TLS.", Saved: "sip.tls_port"},
 	{Env: "NEOPBX_SIP_IPV6", Default: "off", About: "SIP and audio over IPv6 too: on, off, or auto (on when the machine has a public IPv6 address)."},
+	{Env: "NEOPBX_SIP_BIND", About: "The one IP address SIP and audio listen on; empty for every address.", Saved: "sip.bind_address"},
 	{Env: "NEOPBX_SIP_TLS_CIPHERS", About: "TLS 1.2 cipher suites of SIP over TLS in OpenSSL's names, comma separated; empty for ECDHE with AEAD only.", Saved: "sip.tls_ciphers"},
 	{Env: "NEOPBX_RTP_PORT_START", Default: "10000", About: "First UDP port for audio and video.", Saved: "rtp.port_start"},
 	{Env: "NEOPBX_RTP_PORT_END", Default: "10999", About: "Last UDP port for audio and video.", Saved: "rtp.port_end"},
@@ -200,8 +201,11 @@ type Config struct {
 	SIPTLSPort int
 	// SIPIPv6 is "on", "off" or "auto" (NEOPBX_SIP_IPV6).
 	SIPIPv6 string
-	// SIPTLSCiphers are the TLS 1.2 suites of SIP over TLS, "" for
-	// astconf's AEAD list (NEOPBX_SIP_TLS_CIPHERS, #300).
+	// SIPBind is the one address SIP and audio listen on, "" for every
+	// address (NEOPBX_SIP_BIND, #278); SIPTLSCiphers the TLS 1.2 suites of
+	// SIP over TLS, "" for astconf's AEAD list (NEOPBX_SIP_TLS_CIPHERS,
+	// #300).
+	SIPBind         string
 	SIPTLSCiphers   string
 	RTPPortStart    int
 	RTPPortEnd      int
@@ -531,6 +535,7 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		SIPPort:           int(r.number("NEOPBX_SIP_PORT", 1, 65535)),
 		SIPTLSPort:        int(r.number("NEOPBX_SIP_TLS_PORT", 1, 65535)),
 		SIPIPv6:           r.oneOf("NEOPBX_SIP_IPV6", "on", "off", "auto"),
+		SIPBind:           r.text("NEOPBX_SIP_BIND"),
 		SIPTLSCiphers:     r.text("NEOPBX_SIP_TLS_CIPHERS"),
 		RTPPortStart:      int(r.number("NEOPBX_RTP_PORT_START", 1024, 65535)),
 		RTPPortEnd:        int(r.number("NEOPBX_RTP_PORT_END", 1024, 65535)),
@@ -565,6 +570,11 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 	r.certSettings(c)
 	if c.RTPPortStart >= c.RTPPortEnd {
 		r.fail("NEOPBX_RTP_PORT_START", "%d is not below NEOPBX_RTP_PORT_END (%d)", c.RTPPortStart, c.RTPPortEnd)
+	}
+	if c.SIPBind != "" {
+		if ip, err := netip.ParseAddr(c.SIPBind); err != nil || ip.Zone() != "" || ip.IsUnspecified() {
+			r.fail("NEOPBX_SIP_BIND", "%q is not one IP address", c.SIPBind)
+		}
 	}
 	if c.SIPTLSCiphers != "" && strings.ContainsAny(c.SIPTLSCiphers, " \t\n\"=;#") {
 		r.fail("NEOPBX_SIP_TLS_CIPHERS", "must be OpenSSL cipher names, comma separated")
