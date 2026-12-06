@@ -3,7 +3,8 @@
  * shared desk phones of extension 290 with Mira logged in at the first,
  * Jonas logged in at the second and out again, a logout time changed, a
  * new desk phone shared and no longer shared, a simple PIN refused before
- * it is sent, and who may see the page. The specs change the same desks,
+ * it is sent, a person setting their own PIN on My status, and who may
+ * see the page. The specs change the same desks,
  * so they run in order.
  *
  *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test callfeatures
@@ -102,6 +103,26 @@ test('a simple PIN is refused before it is sent', async ({ page }) => {
 	await expect(d.getByText(/This PIN is too simple/)).toBeVisible();
 	await d.getByRole('button', { name: 'Cancel' }).click();
 	expect(sent).toBe(false);
+});
+
+test.describe('as Mira, who may log in at shared phones', () => {
+	test.use({ role: 'manager' });
+
+	test('sets her own PIN on My status', async ({ page }) => {
+		await open(page, '/status', 'My status');
+		const part = page.getByRole('region', { name: 'PIN for shared phones' });
+		await expect(part.getByText(/You have a PIN/)).toBeVisible();
+		await part.getByLabel(/^New PIN/).fill('1234');
+		await part.getByRole('button', { name: 'Save PIN' }).click();
+		await expect(part.getByText(/This PIN is too simple/)).toBeVisible();
+		await part.getByLabel(/^New PIN/).fill('80264');
+		const saved = nextRequest(page, 'PATCH', /^\/api\/extensions\/\d+\/hotdesk$/);
+		await part.getByRole('button', { name: 'Save PIN' }).click();
+		expect(bodyOf(await saved)).toEqual({ pin: '80264' });
+		await expect(part.getByText('Your PIN was saved.')).toBeVisible();
+		await expect(part.getByLabel(/^New PIN/)).toHaveValue('');
+		await expectNoAxeViolations(page);
+	});
 });
 
 test.describe('as a person without device permissions', () => {

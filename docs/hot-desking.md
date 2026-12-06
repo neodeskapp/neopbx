@@ -29,8 +29,8 @@ login, every 30 seconds.
 ## Who may log in
 
 An extension may log in at shared phones when an admin allowed it (`allowed`, permission
-extension.edit) and it has a PIN. People set their own PIN in the console (their extension's hot
-desking) or the API; admins set anyone's. A PIN has 4 to 12 digits and is neither one digit
+extension.edit) and it has a PIN. People set their own PIN in the console (My status, part "PIN for
+shared phones") or the API; admins set anyone's on the Hot desking page. A PIN has 4 to 12 digits and is neither one digit
 repeated nor a run. It is stored as an HMAC-SHA256 under a key made from the server secret
 (package `pinhash`), and never answered, logged or audited. In multi-company mode an extension logs
 in only at its own company's phones.
@@ -91,7 +91,8 @@ Every change writes an audit entry: `hotdesk.device_added`, `hotdesk.device_upda
 
 The page Hot desking (`/hot-desking`) lists the shared phones with who is logged in since when and
 their logout time, live. Admins share a phone, change its logout time, log someone in or out, and
-change the dial code there.
+change the dial code there. On My status (`/status`) every person whose extension may log in at shared
+phones sets their own PIN; the page says when wrong PINs locked the extension out.
 
 ## What is not there yet
 
