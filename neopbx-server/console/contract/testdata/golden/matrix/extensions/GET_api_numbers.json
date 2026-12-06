@@ -356,11 +356,27 @@
         "name": "After hours",
         "number": "802",
         "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "fax",
+        "name": "",
+        "number": "887",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "fax",
+        "name": "",
+        "number": "888",
+        "owner_id": "<id>"
        }
       ],
       "limit": 100,
       "offset": 0,
-      "total": 18
+      "total": 20
      },
      "success": true
     }

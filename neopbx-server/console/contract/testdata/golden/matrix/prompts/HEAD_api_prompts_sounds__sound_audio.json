@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/ivr-menus/{id}/greetings/{language}/recording",
+ "id": "HEAD /api/prompts/sounds/{sound}/audio",
  "request": {
   "method": "HEAD",
-  "path": "/api/ivr-menus/999999999/greetings/999999999/recording"
+  "path": "/api/prompts/sounds/999999999/audio"
  },
  "answers": [
   {
