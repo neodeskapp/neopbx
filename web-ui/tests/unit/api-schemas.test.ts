@@ -53,6 +53,18 @@ import {
 	FaxPage,
 	FaxSettings
 } from '../../src/lib/api/fax.ts';
+import {
+	Block,
+	Embed,
+	Limits,
+	Look,
+	Prechat,
+	Texts,
+	Visitor,
+	VisitorPage,
+	Widget,
+	WidgetPage
+} from '../../src/lib/api/livechat.ts';
 import { HotDeskDevice, HotDeskDevicePage, HotDeskSettings, HotDeskUser } from '../../src/lib/api/hotdesk.ts';
 import { ImpersonationStatus } from '../../src/lib/api/impersonation.ts';
 import { Me, PasswordChanged, RecoveryCodes, StepUp, TotpStart } from '../../src/lib/api/me.ts';
@@ -534,7 +546,17 @@ const PAIRS: [string, unknown, string][] = [
 	['FaxLimits', FaxLimits, 'FaxLimits'],
 	['FaxDetection', FaxDetection, 'FaxDetection'],
 	['FaxDetectionPage', FaxDetectionPage, 'FaxDetectionPage'],
-	['FaxSettings', FaxSettings, 'FaxSettings']
+	['FaxSettings', FaxSettings, 'FaxSettings'],
+	['LiveChatLook', Look, 'LiveChatLook'],
+	['LiveChatTexts', Texts, 'LiveChatTexts'],
+	['LiveChatPrechat', Prechat, 'LiveChatPrechat'],
+	['LiveChatLimits', Limits, 'LiveChatLimits'],
+	['LiveChatWidget', Widget, 'LiveChatWidget'],
+	['LiveChatWidgetPage', WidgetPage, 'LiveChatWidgetPage'],
+	['LiveChatEmbed', Embed, 'LiveChatEmbed'],
+	['LiveChatVisitor', Visitor, 'LiveChatVisitor'],
+	['LiveChatVisitorPage', VisitorPage, 'LiveChatVisitorPage'],
+	['LiveChatBlock', Block, 'LiveChatBlock']
 ];
 
 describe('the console schemas against openapi.json', () => {

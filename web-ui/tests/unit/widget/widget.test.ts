@@ -85,7 +85,7 @@ function server(routes: Record<string, (body: Record<string, unknown>) => Reply>
 		const body = init?.body ? JSON.parse(String(init.body)) : {};
 		calls.push({ path, body, init });
 		const key = Object.keys(routes).find((k) => path.endsWith(k));
-		const r = key ? routes[key](body) : { status: 404, body: { success: false, code: 'not_found' } };
+		const r = key ? routes[key]!(body) : { status: 404, body: { success: false, code: 'not_found' } };
 		return new Response(JSON.stringify(r.body), { status: r.status ?? 200 });
 	});
 	vi.stubGlobal('fetch', fetch);
@@ -205,8 +205,8 @@ describe('the widget', () => {
 		const form = root().querySelector('form') as HTMLFormElement;
 		const fields = ['name', 'email'].map((n) => form.querySelector(`input[name=${n}]`) as HTMLInputElement);
 		expect(fields.every((f) => f.required)).toBe(true);
-		fields[0].value = 'Pia';
-		fields[1].value = 'pia@fernhill.example';
+		fields[0]!.value = 'Pia';
+		fields[1]!.value = 'pia@fernhill.example';
 		(form.querySelector('textarea') as HTMLTextAreaElement).value = 'Call me';
 		form.dispatchEvent(new Event('submit', { cancelable: true }));
 		await vi.waitFor(() => expect(root().textContent).toContain(en.offline_sent));
@@ -251,8 +251,8 @@ describe('the call script', () => {
 			'SIP/2.0 200 OK\r\nv: SIP/2.0/WSS a;branch=z9hG4bK1\r\nf: <sip:gst-w1-1@x>;tag=1\r\nt: <sip:call@x>;tag=2\r\nCSeq: 1 INVITE\r\nm: <sip:call@127.0.0.1:5060>\r\n\r\nv=0\r\n'
 		);
 		expect(m.status).toBe(200);
-		expect(m.headers.to[0]).toBe('<sip:call@x>;tag=2');
-		expect(m.headers.contact[0]).toBe('<sip:call@127.0.0.1:5060>');
+		expect(m.headers.to?.[0]).toBe('<sip:call@x>;tag=2');
+		expect(m.headers.contact?.[0]).toBe('<sip:call@127.0.0.1:5060>');
 		expect(m.body).toBe('v=0\r\n');
 		expect(call.parse('BYE sip:gst-w1-1@x SIP/2.0\r\nCSeq: 2 BYE\r\n\r\n').method).toBe('BYE');
 	});
