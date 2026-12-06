@@ -136,6 +136,7 @@ it, the session ends, everybody's key stops working and the next session starts 
 - `meeting.view` shows the meetings of the departments it reaches; `meeting.edit` lets an account
   change and run them. In the meeting itself an account with `meeting.edit` joins as co-organiser.
 - An invitee whose mail address is an account's and who was invited as co-organiser joins as one.
+  In multi-company mode only accounts of the meeting's company are matched by address.
 - `recording.view` plays and `recording.delete` deletes the recordings of a department's
   meetings; the organiser may do both for their own.
 - The meeting settings (`/api/meetings/settings`) need `server.config`; a browser session needs a

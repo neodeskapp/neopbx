@@ -526,6 +526,23 @@ func TestMeetingsDoNotCrossCompanies(t *testing.T) {
 	if _, err := w.join(m, "Ben", &ben, ""); err != nil {
 		t.Fatalf("ben of the same company: %v", err)
 	}
+	// An invitation names no account of another company, so its address
+	// gives nothing away and does not make a co-organiser there.
+	start := w.now.Add(24 * time.Hour)
+	sched, err := w.svc.Create(w.ctx, anna, actor(anna), Input{Kind: str(KindScheduled), Title: str("Review"),
+		StartsAt: &httpx.Time{Time: start}, EndsAt: &httpx.Time{Time: start.Add(time.Hour)},
+		Invitees: &[]InviteeInput{{Email: "olaf@fernhill.example", Role: RoleCoOrganiser}, {Email: "ben@fernhill.example", Role: RoleCoOrganiser}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, i := range sched.Invitees {
+		if linked := i.AccountID != nil; linked != (i.Email == "ben@fernhill.example") {
+			t.Errorf("invitee %s linked to an account: %v", i.Email, linked)
+		}
+	}
+	if role, err := w.svc.roleOf(w.ctx, sched, olaf.AccountID, olaf.Grants); err != nil || role != RoleParticipant {
+		t.Errorf("olaf of another company would join as %q (%v)", role, err)
+	}
 	// A dial-in number of one company does not find another's meetings.
 	if _, err := ByNumber(w.ctx, w.db, other, m.Number); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("by number across companies: %v", err)

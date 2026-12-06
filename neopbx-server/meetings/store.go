@@ -472,9 +472,26 @@ func saveInvitees(ctx context.Context, tx *store.Tx, m *Meeting, list []Invitee)
 	if _, err := tx.Exec(ctx, `DELETE FROM meeting_invitees WHERE meeting_id = ?`, m.id); err != nil {
 		return fmt.Errorf("replace invitees: %w", err)
 	}
+	// In multi-company mode an address names only an account of the
+	// meeting's company: the answer would otherwise tell an organiser which
+	// addresses have accounts in other companies, and an invited
+	// co-organiser of another company would join as one.
+	multi, err := access.MultiCompany(ctx, tx)
+	if err != nil {
+		return err
+	}
+	find := `SELECT id FROM accounts WHERE lower(email) = ? ORDER BY id LIMIT 1`
+	if multi {
+		find = `SELECT a.id FROM accounts a WHERE lower(a.email) = ?
+			AND EXISTS (SELECT 1 FROM memberships ms WHERE ms.account_id = a.id AND ms.department_id = ?) ORDER BY a.id LIMIT 1`
+	}
 	for _, i := range list {
 		var account sql.NullInt64
-		err := tx.QueryRow(ctx, `SELECT id FROM accounts WHERE lower(email) = ? ORDER BY id LIMIT 1`, i.Email).Scan(&account)
+		args := []any{i.Email}
+		if multi {
+			args = append(args, m.department)
+		}
+		err := tx.QueryRow(ctx, find, args...).Scan(&account)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return fmt.Errorf("find invitee account: %w", err)
 		}
