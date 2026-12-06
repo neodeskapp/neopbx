@@ -56,7 +56,8 @@ export const KIND_KEY: Readonly<Record<string, string>> = {
 	ring_group: 'callrules.kind_ring_group',
 	paging_group: 'callrules.kind_paging_group',
 	queue: 'callrules.kind_queue',
-	ivr_menu: 'callrules.kind_ivr_menu'
+	ivr_menu: 'callrules.kind_ivr_menu',
+	call_flow: 'callrules.kind_call_flow'
 };
 
 /** A destination in one line: its kind's name, number and name */
