@@ -197,7 +197,8 @@ hours belong to call routing.
 
 The network allow list for the console (3CX's console restriction) is the sign-in setting
 `console.allow_from` (Settings › Sign-in, accounts.md), with its own lock-out guard. TLS for SIP and
-SRTP per device and trunk are core calling and certificates (asterisk-config.md, certificates.md).
+SRTP for trunks are core calling and certificates (asterisk-config.md, certificates.md). SRTP per
+device, 3CX's three modes and a rule that phones must use TLS are not built yet (#436).
 
 ## The API and the command line
 
@@ -246,3 +247,7 @@ NEOPBX_URL=... E2E_SECRETS_DIR=... npx playwright test e2e/security
   ACL, the right password from there is refused, a real phone on another address registers and
   calls with audio both ways, the block holds while the server is stopped and a new server writes
   the same ACL, and an allow entry lets the scanner in again. The manager user's command is refused.
+  `TestCallLimitsHoldOnRealCalls` places outside calls to the carrier simulator with the server's
+  guard read from the store: a second call at once is refused before any trunk, an emergency call
+  still goes through, the answered call ends at its maximum duration, and a number in a country
+  that is not allowed never reaches the trunk.
