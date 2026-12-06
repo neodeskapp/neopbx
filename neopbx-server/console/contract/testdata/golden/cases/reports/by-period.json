@@ -202,21 +202,22 @@
       "total": 0,
       "totals": {
        "abandoned": 8,
-       "answered": 12,
-       "answered_percent": 37.5,
-       "calls": 32,
+       "answered": 15,
+       "answered_percent": 42.9,
+       "calls": 35,
        "emergency": 0,
        "failed": 0,
-       "inbound": 4,
-       "internal": 28,
+       "inbound": 6,
+       "internal": 29,
        "missed": 12,
        "outbound": 0,
        "period": null,
-       "ring_ms_avg": 5167,
-       "talk_ms": 1765000,
-       "talk_ms_avg": 147083,
+       "ring_ms_avg": 5133,
+       "talk_ms": 1827000,
+       "talk_ms_avg": 121800,
        "talk_ms_max": 397000
-      }
+      },
+      "words": {}
      },
      "success": true
     }
@@ -344,21 +345,22 @@
       "total": 0,
       "totals": {
        "abandoned": 29,
-       "answered": 71,
-       "answered_percent": 47.3,
-       "calls": 150,
+       "answered": 76,
+       "answered_percent": 49,
+       "calls": 155,
        "emergency": 0,
        "failed": 5,
-       "inbound": 84,
-       "internal": 44,
+       "inbound": 87,
+       "internal": 45,
        "missed": 45,
-       "outbound": 22,
+       "outbound": 23,
        "period": null,
-       "ring_ms_avg": 13046,
-       "talk_ms": 18722500,
-       "talk_ms_avg": 263697,
+       "ring_ms_avg": 12517,
+       "talk_ms": 18851500,
+       "talk_ms_avg": 248046,
        "talk_ms_max": 700000
-      }
+      },
+      "words": {}
      },
      "success": true
     }

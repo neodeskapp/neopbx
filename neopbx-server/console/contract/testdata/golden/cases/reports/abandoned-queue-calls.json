@@ -157,7 +157,8 @@
       "time_zone": "Europe/Berlin",
       "to": "<volatile>",
       "total": 0,
-      "totals": null
+      "totals": null,
+      "words": {}
      },
      "success": true
     }
@@ -276,7 +277,8 @@
        "name": null,
        "queue": null,
        "wait_ms": 52998
-      }
+      },
+      "words": {}
      },
      "success": true
     }

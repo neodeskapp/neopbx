@@ -192,7 +192,8 @@
        "sla_percent": null,
        "sla_seconds": null,
        "unanswered": 0
-      }
+      },
+      "words": {}
      },
      "success": true
     }
@@ -357,7 +358,8 @@
        "sla_percent": 45.8,
        "sla_seconds": null,
        "unanswered": 18
-      }
+      },
+      "words": {}
      },
      "success": true
     }
