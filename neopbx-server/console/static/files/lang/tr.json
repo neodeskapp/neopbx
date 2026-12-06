@@ -4848,7 +4848,6 @@
     "fact_uptime": "Çalışma süresi",
     "fact_version": "Asterisk sürümü",
     "last_error_title": "Son uygulama başarısız oldu",
-    "nat_media_warning": "Yerel ağlarınızın dışındaki aramalar hâlâ özel bir ses adresi bildirebilir.",
     "link_title": "Asterisk bağlantısı",
     "load_failed": "Telefon sisteminin durumu yüklenemedi.",
     "loading": "Telefon sisteminin durumu yükleniyor…",
@@ -6577,6 +6576,9 @@
       "voicemail_boxes": "Posta kutuları",
       "wallboard": "Duvar panosu"
     },
+    "pbx": {
+      "nat_media_warning": "Yerel ağlarınızın dışındaki aramalar hâlâ özel bir ses adresi bildirebilir."
+    },
     "reports": {
       "col": {
         "abandoned": "Vazgeçilen",
@@ -7135,13 +7137,13 @@
       "after_restart": "Asterisk yeniden başlatılınca geçerli olur.",
       "apply_failed": "Kaydedildi ama Asterisk yapılandırması uygulanmadı",
       "asterisk_off": "Bu sunucu Asterisk olmadan çalışıyor. Değerler kaydedilir ve Asterisk burada çalıştığında geçerli olur.",
+      "automatic_local_networks": "Sunucu, Asterisk’in yerel ağlarınızın dışındaki aramalar için kendi özel ses adreslerini yeniden yazabilmesi için {networks} ağlarını ekledi.",
       "external": "Dış adres",
       "external_help": "Sunucunun genel IP adresi ya da ana bilgisayar adı. Kendisinin genel adresi varsa boş bırak.",
       "local": "Yerel ağlar",
       "local_add": "Ağ ekle",
       "local_entry": "Ağ {n}",
       "local_help": "Telefonları sunucuya NAT olmadan ulaşan ağlar, örneğin ofis ağı.",
-      "automatic_local_networks": "Sunucu, Asterisk’in yerel ağlarınızın dışındaki aramalar için kendi özel ses adreslerini yeniden yazabilmesi için {networks} ağlarını ekledi.",
       "local_invalid": "192.168.1.0/24 gibi bir ağ kullan.",
       "nat_desc": "Sunucu NAT'lı bir yönlendiricinin arkasındaysa dışarıdaki telefonlar onun genel adresine ihtiyaç duyar; içerideki telefonlar doğrudan ulaşır.",
       "nat_title": "Ofis dışındaki telefonlar",

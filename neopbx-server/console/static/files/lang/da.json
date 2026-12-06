@@ -4848,7 +4848,6 @@
     "fact_uptime": "Kørt i",
     "fact_version": "Asterisk-version",
     "last_error_title": "Seneste anvendelse mislykkedes",
-    "nat_media_warning": "Opkald uden for dine lokale netværk kan stadig annoncere en privat lydadresse.",
     "link_title": "Forbindelse til Asterisk",
     "load_failed": "Telefonsystemets tilstand kunne ikke indlæses.",
     "loading": "Indlæser telefonsystemets tilstand…",
@@ -6577,6 +6576,9 @@
       "voicemail_boxes": "Telefonsvarere",
       "wallboard": "Vægtavle"
     },
+    "pbx": {
+      "nat_media_warning": "Opkald uden for dine lokale netværk kan stadig annoncere en privat lydadresse."
+    },
     "reports": {
       "col": {
         "abandoned": "Opgivet",
@@ -7135,13 +7137,13 @@
       "after_restart": "Virker efter en genstart af Asterisk.",
       "apply_failed": "Gemt, men Asterisks konfiguration blev ikke anvendt",
       "asterisk_off": "Denne server kører uden Asterisk. Værdierne gemmes og virker, når Asterisk kører her.",
+      "automatic_local_networks": "Serveren tilføjede netværkene {networks}, så Asterisk kan omskrive sine private lydadresser for opkald uden for dine lokale netværk.",
       "external": "Ekstern adresse",
       "external_help": "Serverens offentlige IP-adresse eller værtsnavn. Tom, når den selv har en offentlig adresse.",
       "local": "Lokale netværk",
       "local_add": "Tilføj netværk",
       "local_entry": "Netværk {n}",
       "local_help": "Netværk, hvis telefoner når serveren uden NAT, fx kontorets netværk.",
-      "automatic_local_networks": "Serveren tilføjede netværkene {networks}, så Asterisk kan omskrive sine private lydadresser for opkald uden for dine lokale netværk.",
       "local_invalid": "Brug et netværk som 192.168.1.0/24.",
       "nat_desc": "Når serveren står bag en router med NAT, skal telefoner udenfor bruge dens offentlige adresse; telefoner indenfor når den direkte.",
       "nat_title": "Telefoner uden for kontoret",

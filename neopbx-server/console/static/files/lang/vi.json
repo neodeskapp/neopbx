@@ -4848,7 +4848,6 @@
     "fact_uptime": "Đã chạy",
     "fact_version": "Phiên bản Asterisk",
     "last_error_title": "Lần áp dụng gần nhất thất bại",
-    "nat_media_warning": "Cuộc gọi bên ngoài mạng cục bộ của bạn vẫn có thể thông báo địa chỉ âm thanh riêng.",
     "link_title": "Kết nối với Asterisk",
     "load_failed": "Không tải được trạng thái hệ thống điện thoại.",
     "loading": "Đang tải trạng thái hệ thống điện thoại…",
@@ -6577,6 +6576,9 @@
       "voicemail_boxes": "Hộp thư thoại",
       "wallboard": "Bảng hiển thị"
     },
+    "pbx": {
+      "nat_media_warning": "Cuộc gọi bên ngoài mạng cục bộ của bạn vẫn có thể thông báo địa chỉ âm thanh riêng."
+    },
     "reports": {
       "col": {
         "abandoned": "Bỏ dở",
@@ -7135,13 +7137,13 @@
       "after_restart": "Có hiệu lực sau khi khởi động lại Asterisk.",
       "apply_failed": "Đã lưu, nhưng cấu hình Asterisk chưa được áp dụng",
       "asterisk_off": "Máy chủ này chạy không có Asterisk. Các giá trị được lưu và có hiệu lực khi Asterisk chạy ở đây.",
+      "automatic_local_networks": "Máy chủ đã thêm các mạng {networks} để Asterisk có thể viết lại địa chỉ âm thanh riêng của mình cho các cuộc gọi bên ngoài mạng cục bộ của bạn.",
       "external": "Địa chỉ bên ngoài",
       "external_help": "Địa chỉ IP công khai hoặc tên máy chủ. Để trống nếu máy chủ tự có địa chỉ công khai.",
       "local": "Mạng nội bộ",
       "local_add": "Thêm mạng",
       "local_entry": "Mạng {n}",
       "local_help": "Các mạng có điện thoại kết nối tới máy chủ mà không qua NAT, như mạng văn phòng.",
-      "automatic_local_networks": "Máy chủ đã thêm các mạng {networks} để Asterisk có thể viết lại địa chỉ âm thanh riêng của mình cho các cuộc gọi bên ngoài mạng cục bộ của bạn.",
       "local_invalid": "Dùng mạng dạng 192.168.1.0/24.",
       "nat_desc": "Khi máy chủ nằm sau bộ định tuyến có NAT, điện thoại bên ngoài cần địa chỉ công khai của nó; điện thoại bên trong kết nối trực tiếp.",
       "nat_title": "Điện thoại ngoài văn phòng",

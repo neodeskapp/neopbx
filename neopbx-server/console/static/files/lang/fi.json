@@ -4848,7 +4848,6 @@
     "fact_uptime": "Käynnissä",
     "fact_version": "Asteriskin versio",
     "last_error_title": "Viimeisin käyttöönotto epäonnistui",
-    "nat_media_warning": "Paikallisverkkojesi ulkopuoliset puhelut voivat yhä ilmoittaa yksityisen ääniliikenteen osoitteen.",
     "link_title": "Yhteys Asteriskiin",
     "load_failed": "Puhelinjärjestelmän tilaa ei voitu ladata.",
     "loading": "Ladataan puhelinjärjestelmän tilaa…",
@@ -6577,6 +6576,9 @@
       "voicemail_boxes": "Vastaajat",
       "wallboard": "Seinätaulu"
     },
+    "pbx": {
+      "nat_media_warning": "Paikallisverkkojesi ulkopuoliset puhelut voivat yhä ilmoittaa yksityisen ääniliikenteen osoitteen."
+    },
     "reports": {
       "col": {
         "abandoned": "Keskeytetyt",
@@ -7135,13 +7137,13 @@
       "after_restart": "Tulee voimaan Asteriskin uudelleenkäynnistyksen jälkeen.",
       "apply_failed": "Tallennettu, mutta Asteriskin määritystä ei otettu käyttöön",
       "asterisk_off": "Tämä palvelin toimii ilman Asteriskia. Arvot tallennetaan ja tulevat voimaan, kun Asterisk toimii täällä.",
+      "automatic_local_networks": "Palvelin lisäsi verkot {networks}, jotta Asterisk voi kirjoittaa yksityiset ääniliikenteen osoitteensa uudelleen paikallisverkkojesi ulkopuolisissa puheluissa.",
       "external": "Ulkoinen osoite",
       "external_help": "Palvelimen julkinen IP-osoite tai isäntänimi. Tyhjä, jos sillä on itsellään julkinen osoite.",
       "local": "Paikalliset verkot",
       "local_add": "Lisää verkko",
       "local_entry": "Verkko {n}",
       "local_help": "Verkot, joiden puhelimet tavoittavat palvelimen ilman NATia, kuten toimiston verkko.",
-      "automatic_local_networks": "Palvelin lisäsi verkot {networks}, jotta Asterisk voi kirjoittaa yksityiset ääniliikenteen osoitteensa uudelleen paikallisverkkojesi ulkopuolisissa puheluissa.",
       "local_invalid": "Käytä verkkoa kuten 192.168.1.0/24.",
       "nat_desc": "Kun palvelin on NAT-reitittimen takana, ulkopuoliset puhelimet tarvitsevat sen julkisen osoitteen; sisäiset tavoittavat sen suoraan.",
       "nat_title": "Toimiston ulkopuoliset puhelimet",

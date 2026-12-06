@@ -4848,7 +4848,6 @@
     "fact_uptime": "Futásidő",
     "fact_version": "Asterisk verzió",
     "last_error_title": "Az utolsó alkalmazás nem sikerült",
-    "nat_media_warning": "A helyi hálózatokon kívüli hívások továbbra is privát hangcímet hirdethetnek.",
     "link_title": "Kapcsolat az Asteriskkel",
     "load_failed": "Nem sikerült betölteni a telefonrendszer állapotát.",
     "loading": "A telefonrendszer állapotának betöltése…",
@@ -6577,6 +6576,9 @@
       "voicemail_boxes": "Hangposták",
       "wallboard": "Faltábla"
     },
+    "pbx": {
+      "nat_media_warning": "A helyi hálózatokon kívüli hívások továbbra is privát hangcímet hirdethetnek."
+    },
     "reports": {
       "col": {
         "abandoned": "Feladott",
@@ -7135,13 +7137,13 @@
       "after_restart": "Az Asterisk újraindítása után lép életbe.",
       "apply_failed": "Mentve, de az Asterisk konfigurációja nem lett alkalmazva",
       "asterisk_off": "Ez a szerver Asterisk nélkül fut. Az értékek mentődnek, és akkor lépnek életbe, amikor itt fut az Asterisk.",
+      "automatic_local_networks": "A kiszolgáló hozzáadta a következő hálózatokat, hogy az Asterisk átírhassa a saját privát hangcímeit a helyi hálózatokon kívüli hívásokhoz: {networks}.",
       "external": "Külső cím",
       "external_help": "A szerver nyilvános IP-címe vagy gépneve. Üres, ha magának is nyilvános címe van.",
       "local": "Helyi hálózatok",
       "local_add": "Hálózat hozzáadása",
       "local_entry": "{n}. hálózat",
       "local_help": "Hálózatok, amelyek telefonjai NAT nélkül érik el a szervert, például az irodai hálózat.",
-      "automatic_local_networks": "A kiszolgáló hozzáadta a következő hálózatokat, hogy az Asterisk átírhassa a saját privát hangcímeit a helyi hálózatokon kívüli hívásokhoz: {networks}.",
       "local_invalid": "Adj meg egy hálózatot, például 192.168.1.0/24.",
       "nat_desc": "Ha a szerver NAT-os router mögött van, a kinti telefonoknak a nyilvános címe kell; a bentiek közvetlenül elérik.",
       "nat_title": "Irodán kívüli telefonok",

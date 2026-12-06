@@ -4848,7 +4848,6 @@
     "fact_uptime": "Rulează de",
     "fact_version": "Versiune Asterisk",
     "last_error_title": "Ultima aplicare a eșuat",
-    "nat_media_warning": "Apelurile din afara rețelelor tale locale pot anunța în continuare o adresă audio privată.",
     "link_title": "Legătura cu Asterisk",
     "load_failed": "Starea sistemului telefonic nu a putut fi încărcată.",
     "loading": "Se încarcă starea sistemului telefonic…",
@@ -6578,6 +6577,9 @@
       "voicemail_boxes": "Căsuțe vocale",
       "wallboard": "Panou"
     },
+    "pbx": {
+      "nat_media_warning": "Apelurile din afara rețelelor tale locale pot anunța în continuare o adresă audio privată."
+    },
     "reports": {
       "col": {
         "abandoned": "Abandonate",
@@ -7136,13 +7138,13 @@
       "after_restart": "Se aplică după repornirea Asterisk.",
       "apply_failed": "Salvat, dar configurația Asterisk nu a fost aplicată",
       "asterisk_off": "Acest server rulează fără Asterisk. Valorile se salvează și se aplică atunci când Asterisk rulează aici.",
+      "automatic_local_networks": "Serverul a adăugat rețelele {networks} pentru ca Asterisk să poată rescrie propriile adrese audio private la apelurile din afara rețelelor tale locale.",
       "external": "Adresă externă",
       "external_help": "Adresa IP publică sau numele de gazdă al serverului. Gol dacă are el însuși o adresă publică.",
       "local": "Rețele locale",
       "local_add": "Adaugă rețea",
       "local_entry": "Rețeaua {n}",
       "local_help": "Rețele ale căror telefoane ajung la server fără NAT, cum ar fi rețeaua biroului.",
-      "automatic_local_networks": "Serverul a adăugat rețelele {networks} pentru ca Asterisk să poată rescrie propriile adrese audio private la apelurile din afara rețelelor tale locale.",
       "local_invalid": "Folosește o rețea precum 192.168.1.0/24.",
       "nat_desc": "Când serverul e în spatele unui router cu NAT, telefoanele din afară au nevoie de adresa lui publică; cele din interior ajung direct.",
       "nat_title": "Telefoane din afara biroului",

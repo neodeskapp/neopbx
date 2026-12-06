@@ -4848,7 +4848,6 @@
     "fact_uptime": "In esecuzione da",
     "fact_version": "Versione di Asterisk",
     "last_error_title": "L'ultima applicazione non è riuscita",
-    "nat_media_warning": "Le chiamate al di fuori delle tue reti locali possono ancora annunciare un indirizzo audio privato.",
     "link_title": "Collegamento ad Asterisk",
     "load_failed": "Impossibile caricare lo stato del sistema telefonico.",
     "loading": "Caricamento dello stato del sistema telefonico…",
@@ -6577,6 +6576,9 @@
       "voicemail_boxes": "Caselle vocali",
       "wallboard": "Wallboard"
     },
+    "pbx": {
+      "nat_media_warning": "Le chiamate al di fuori delle tue reti locali possono ancora annunciare un indirizzo audio privato."
+    },
     "reports": {
       "col": {
         "abandoned": "Abbandonate",
@@ -7135,13 +7137,13 @@
       "after_restart": "Vale dopo un riavvio di Asterisk.",
       "apply_failed": "Salvato, ma la configurazione di Asterisk non è stata applicata",
       "asterisk_off": "Questo server funziona senza Asterisk. I valori vengono salvati e valgono quando Asterisk sarà in esecuzione qui.",
+      "automatic_local_networks": "Il server ha aggiunto le reti {networks} affinché Asterisk possa riscrivere i propri indirizzi audio privati per le chiamate al di fuori delle tue reti locali.",
       "external": "Indirizzo esterno",
       "external_help": "L'indirizzo IP pubblico o il nome host del server. Vuoto se ha già un indirizzo pubblico.",
       "local": "Reti locali",
       "local_add": "Aggiungi rete",
       "local_entry": "Rete {n}",
       "local_help": "Reti i cui telefoni raggiungono il server senza NAT, come la rete dell'ufficio.",
-      "automatic_local_networks": "Il server ha aggiunto le reti {networks} affinché Asterisk possa riscrivere i propri indirizzi audio privati per le chiamate al di fuori delle tue reti locali.",
       "local_invalid": "Usa una rete come 192.168.1.0/24.",
       "nat_desc": "Se il server è dietro un router con NAT, i telefoni esterni hanno bisogno del suo indirizzo pubblico; quelli interni lo raggiungono direttamente.",
       "nat_title": "Telefoni fuori dall'ufficio",

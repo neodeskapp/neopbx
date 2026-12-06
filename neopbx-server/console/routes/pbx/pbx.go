@@ -160,7 +160,7 @@ func (h *handlers) status(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if st.Config.NATMediaWarning {
-		message := kit.T(r, "pbx.nat_media_warning", nil)
+		message := kit.T(r, "server.pbx.nat_media_warning", nil)
 		out.Config.NATMediaWarning = &message
 	}
 	if st.Config.Revision != "" {

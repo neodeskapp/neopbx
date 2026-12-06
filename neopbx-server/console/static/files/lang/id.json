@@ -4848,7 +4848,6 @@
     "fact_uptime": "Berjalan selama",
     "fact_version": "Versi Asterisk",
     "last_error_title": "Penerapan terakhir gagal",
-    "nat_media_warning": "Panggilan di luar jaringan lokal Anda mungkin masih mengumumkan alamat audio pribadi.",
     "link_title": "Koneksi ke Asterisk",
     "load_failed": "Status sistem telepon tidak dapat dimuat.",
     "loading": "Memuat status sistem telepon…",
@@ -6577,6 +6576,9 @@
       "voicemail_boxes": "Kotak pesan suara",
       "wallboard": "Papan dinding"
     },
+    "pbx": {
+      "nat_media_warning": "Panggilan di luar jaringan lokal Anda mungkin masih mengumumkan alamat audio pribadi."
+    },
     "reports": {
       "col": {
         "abandoned": "Ditinggalkan",
@@ -7135,13 +7137,13 @@
       "after_restart": "Berlaku setelah Asterisk dimulai ulang.",
       "apply_failed": "Tersimpan, tetapi konfigurasi Asterisk tidak diterapkan",
       "asterisk_off": "Server ini berjalan tanpa Asterisk. Nilainya disimpan dan berlaku saat Asterisk berjalan di sini.",
+      "automatic_local_networks": "Server menambahkan jaringan {networks} agar Asterisk dapat menulis ulang alamat audio pribadinya untuk panggilan di luar jaringan lokal Anda.",
       "external": "Alamat eksternal",
       "external_help": "Alamat IP publik atau nama host server. Kosongkan jika server sendiri punya alamat publik.",
       "local": "Jaringan lokal",
       "local_add": "Tambah jaringan",
       "local_entry": "Jaringan {n}",
       "local_help": "Jaringan yang teleponnya menjangkau server tanpa NAT, misalnya jaringan kantor.",
-      "automatic_local_networks": "Server menambahkan jaringan {networks} agar Asterisk dapat menulis ulang alamat audio pribadinya untuk panggilan di luar jaringan lokal Anda.",
       "local_invalid": "Gunakan jaringan seperti 192.168.1.0/24.",
       "nat_desc": "Jika server di belakang router dengan NAT, telepon di luar butuh alamat publiknya; telepon di dalam menjangkaunya langsung.",
       "nat_title": "Telepon di luar kantor",

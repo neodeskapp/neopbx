@@ -4848,7 +4848,6 @@
     "fact_uptime": "Läuft seit",
     "fact_version": "Asterisk-Version",
     "last_error_title": "Das letzte Anwenden hat nicht geklappt",
-    "nat_media_warning": "Bei Anrufen außerhalb deiner lokalen Netze kann Asterisk weiterhin eine private Audio-Adresse ankündigen.",
     "link_title": "Verbindung zu Asterisk",
     "load_failed": "Der Zustand der Telefonanlage konnte nicht geladen werden.",
     "loading": "Zustand der Telefonanlage wird geladen…",
@@ -6577,6 +6576,9 @@
       "voicemail_boxes": "Mailboxen",
       "wallboard": "Wallboard"
     },
+    "pbx": {
+      "nat_media_warning": "Bei Anrufen außerhalb deiner lokalen Netze kann Asterisk weiterhin eine private Audio-Adresse ankündigen."
+    },
     "reports": {
       "col": {
         "abandoned": "Aufgelegt",
@@ -7135,13 +7137,13 @@
       "after_restart": "Wirkt nach einem Neustart von Asterisk.",
       "apply_failed": "Gespeichert, aber die Konfiguration von Asterisk wurde nicht angewendet",
       "asterisk_off": "Dieser Server läuft ohne Asterisk. Die Werte werden gespeichert und wirken, sobald Asterisk hier läuft.",
+      "automatic_local_networks": "Der Server hat die Netze {networks} hinzugefügt, damit Asterisk seine privaten Audio-Adressen bei Anrufen außerhalb deiner lokalen Netze umschreiben kann.",
       "external": "Externe Adresse",
       "external_help": "Die öffentliche IP-Adresse oder der Hostname des Servers. Leer, wenn er selbst eine öffentliche Adresse hat.",
       "local": "Lokale Netze",
       "local_add": "Netz hinzufügen",
       "local_entry": "Netz {n}",
       "local_help": "Netze, deren Telefone den Server ohne NAT erreichen, etwa das Büronetz.",
-      "automatic_local_networks": "Der Server hat die Netze {networks} hinzugefügt, damit Asterisk seine privaten Audio-Adressen bei Anrufen außerhalb deiner lokalen Netze umschreiben kann.",
       "local_invalid": "Gib ein Netz wie 192.168.1.0/24 ein.",
       "nat_desc": "Steht der Server hinter einem Router mit NAT, brauchen Telefone draußen seine öffentliche Adresse; Telefone drinnen erreichen ihn direkt.",
       "nat_title": "Telefone außerhalb des Büros",

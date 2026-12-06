@@ -4848,7 +4848,6 @@
     "fact_uptime": "Běží",
     "fact_version": "Verze Asterisku",
     "last_error_title": "Poslední použití se nepovedlo",
-    "nat_media_warning": "Hovory mimo vaše místní sítě mohou stále oznamovat soukromou adresu pro zvuk.",
     "link_title": "Spojení s Asteriskem",
     "load_failed": "Stav telefonního systému se nepodařilo načíst.",
     "loading": "Načítá se stav telefonního systému…",
@@ -6578,6 +6577,9 @@
       "voicemail_boxes": "Hlasové schránky",
       "wallboard": "Nástěnka"
     },
+    "pbx": {
+      "nat_media_warning": "Hovory mimo vaše místní sítě mohou stále oznamovat soukromou adresu pro zvuk."
+    },
     "reports": {
       "col": {
         "abandoned": "Opuštěné",
@@ -7136,13 +7138,13 @@
       "after_restart": "Platí po restartu Asterisku.",
       "apply_failed": "Uloženo, ale konfigurace Asterisku nebyla použita",
       "asterisk_off": "Tento server běží bez Asterisku. Hodnoty se uloží a začnou platit, jakmile tu Asterisk poběží.",
+      "automatic_local_networks": "Server přidal sítě {networks}, aby Asterisk mohl u hovorů mimo vaše místní sítě přepisovat své soukromé adresy pro zvuk.",
       "external": "Vnější adresa",
       "external_help": "Veřejná IP adresa nebo název hostitele serveru. Prázdné, pokud má server veřejnou adresu sám.",
       "local": "Místní sítě",
       "local_add": "Přidat síť",
       "local_entry": "Síť {n}",
       "local_help": "Sítě, jejichž telefony se k serveru dostanou bez NAT, třeba síť kanceláře.",
-      "automatic_local_networks": "Server přidal sítě {networks}, aby Asterisk mohl u hovorů mimo vaše místní sítě přepisovat své soukromé adresy pro zvuk.",
       "local_invalid": "Zadej síť jako 192.168.1.0/24.",
       "nat_desc": "Když je server za routerem s NAT, telefony venku potřebují jeho veřejnou adresu; telefony uvnitř se k němu dostanou přímo.",
       "nat_title": "Telefony mimo kancelář",

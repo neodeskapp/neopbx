@@ -4848,7 +4848,6 @@
     "fact_uptime": "稼働時間",
     "fact_version": "Asterisk のバージョン",
     "last_error_title": "前回の適用は失敗しました",
-    "nat_media_warning": "ローカルネットワーク外への通話で、プライベートな音声アドレスが引き続き通知される可能性があります。",
     "link_title": "Asterisk との接続",
     "load_failed": "電話システムの状態を読み込めませんでした。",
     "loading": "電話システムの状態を読み込み中…",
@@ -6577,6 +6576,9 @@
       "voicemail_boxes": "ボイスメールボックス",
       "wallboard": "ウォールボード"
     },
+    "pbx": {
+      "nat_media_warning": "ローカルネットワーク外への通話で、プライベートな音声アドレスが引き続き通知される可能性があります。"
+    },
     "reports": {
       "col": {
         "abandoned": "放棄",
@@ -7135,13 +7137,13 @@
       "after_restart": "Asterisk の再起動後に反映されます。",
       "apply_failed": "保存しましたが、Asterisk の構成は適用されませんでした",
       "asterisk_off": "このサーバーは Asterisk なしで動いています。値は保存され、Asterisk が動きだすと反映されます。",
+      "automatic_local_networks": "Asterisk がローカルネットワーク外への通話でプライベートな音声アドレスを書き換えられるよう、サーバーは {networks} を追加しました。",
       "external": "外部アドレス",
       "external_help": "サーバーの公開 IP アドレスまたはホスト名。サーバー自体が公開アドレスを持つ場合は空欄。",
       "local": "ローカルネットワーク",
       "local_add": "ネットワークを追加",
       "local_entry": "ネットワーク {n}",
       "local_help": "NAT なしでサーバーに届く電話機のネットワーク（社内ネットワークなど）。",
-      "automatic_local_networks": "Asterisk がローカルネットワーク外への通話でプライベートな音声アドレスを書き換えられるよう、サーバーは {networks} を追加しました。",
       "local_invalid": "192.168.1.0/24 のようなネットワークを入力してください。",
       "nat_desc": "サーバーが NAT のルーターの内側にある場合、社外の電話機はその公開アドレスが必要です。社内の電話機は直接届きます。",
       "nat_title": "社外の電話機",

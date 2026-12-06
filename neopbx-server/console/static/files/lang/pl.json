@@ -4848,7 +4848,6 @@
     "fact_uptime": "Działa od",
     "fact_version": "Wersja Asteriska",
     "last_error_title": "Ostatnie zastosowanie się nie udało",
-    "nat_media_warning": "Połączenia poza Twoimi sieciami lokalnymi mogą nadal ogłaszać prywatny adres audio.",
     "link_title": "Połączenie z Asteriskiem",
     "load_failed": "Nie udało się wczytać stanu systemu telefonicznego.",
     "loading": "Wczytywanie stanu systemu telefonicznego…",
@@ -6579,6 +6578,9 @@
       "voicemail_boxes": "Skrzynki głosowe",
       "wallboard": "Tablica"
     },
+    "pbx": {
+      "nat_media_warning": "Połączenia poza Twoimi sieciami lokalnymi mogą nadal ogłaszać prywatny adres audio."
+    },
     "reports": {
       "col": {
         "abandoned": "Porzucone",
@@ -7137,13 +7139,13 @@
       "after_restart": "Działa po restarcie Asteriska.",
       "apply_failed": "Zapisano, ale konfiguracja Asteriska nie została zastosowana",
       "asterisk_off": "Ten serwer działa bez Asteriska. Wartości zostaną zapisane i zadziałają, gdy Asterisk będzie tu działał.",
+      "automatic_local_networks": "Serwer dodał sieci {networks}, aby Asterisk mógł zamieniać własne prywatne adresy audio w połączeniach poza Twoimi sieciami lokalnymi.",
       "external": "Adres zewnętrzny",
       "external_help": "Publiczny adres IP lub nazwa hosta serwera. Puste, gdy serwer sam ma adres publiczny.",
       "local": "Sieci lokalne",
       "local_add": "Dodaj sieć",
       "local_entry": "Sieć {n}",
       "local_help": "Sieci, z których telefony docierają do serwera bez NAT, np. sieć biura.",
-      "automatic_local_networks": "Serwer dodał sieci {networks}, aby Asterisk mógł zamieniać własne prywatne adresy audio w połączeniach poza Twoimi sieciami lokalnymi.",
       "local_invalid": "Podaj sieć taką jak 192.168.1.0/24.",
       "nat_desc": "Gdy serwer stoi za routerem z NAT, telefony z zewnątrz potrzebują jego adresu publicznego; telefony wewnątrz docierają do niego bezpośrednio.",
       "nat_title": "Telefony poza biurem",

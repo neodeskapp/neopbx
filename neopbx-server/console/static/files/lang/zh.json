@@ -4848,7 +4848,6 @@
     "fact_uptime": "已运行",
     "fact_version": "Asterisk 版本",
     "last_error_title": "上次应用失败",
-    "nat_media_warning": "与你的本地网络之外通话时，仍可能通告私有音频地址。",
     "link_title": "与 Asterisk 的连接",
     "load_failed": "无法加载电话系统状态。",
     "loading": "正在加载电话系统状态…",
@@ -6577,6 +6576,9 @@
       "voicemail_boxes": "语音信箱",
       "wallboard": "看板"
     },
+    "pbx": {
+      "nat_media_warning": "与你的本地网络之外通话时，仍可能通告私有音频地址。"
+    },
     "reports": {
       "col": {
         "abandoned": "放弃",
@@ -7135,13 +7137,13 @@
       "after_restart": "重启 Asterisk 后生效。",
       "apply_failed": "已保存，但未应用 Asterisk 的配置",
       "asterisk_off": "此服务器在没有 Asterisk 的情况下运行。这些值会被保存，在 Asterisk 运行后生效。",
+      "automatic_local_networks": "服务器已添加网络 {networks}，让 Asterisk 在与你的本地网络之外通话时能够改写自己的私有音频地址。",
       "external": "外部地址",
       "external_help": "服务器的公网 IP 地址或主机名。服务器本身有公网地址时留空。",
       "local": "本地网络",
       "local_add": "添加网络",
       "local_entry": "网络 {n}",
       "local_help": "其电话无需 NAT 即可连接服务器的网络，例如办公室网络。",
-      "automatic_local_networks": "服务器已添加网络 {networks}，让 Asterisk 在与你的本地网络之外通话时能够改写自己的私有音频地址。",
       "local_invalid": "请输入类似 192.168.1.0/24 的网络。",
       "nat_desc": "服务器位于带 NAT 的路由器之后时，外部电话需要它的公网地址；内部电话可直接连接。",
       "nat_title": "办公室外的电话",

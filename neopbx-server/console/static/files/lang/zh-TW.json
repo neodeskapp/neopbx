@@ -4848,7 +4848,6 @@
     "fact_uptime": "已執行",
     "fact_version": "Asterisk 版本",
     "last_error_title": "上次套用失敗",
-    "nat_media_warning": "與你的區域網路之外通話時，仍可能宣告私人音訊位址。",
     "link_title": "與 Asterisk 的連線",
     "load_failed": "無法載入電話系統狀態。",
     "loading": "正在載入電話系統狀態…",
@@ -6577,6 +6576,9 @@
       "voicemail_boxes": "語音信箱",
       "wallboard": "看板"
     },
+    "pbx": {
+      "nat_media_warning": "與你的區域網路之外通話時，仍可能宣告私人音訊位址。"
+    },
     "reports": {
       "col": {
         "abandoned": "放棄",
@@ -7135,13 +7137,13 @@
       "after_restart": "重新啟動 Asterisk 後生效。",
       "apply_failed": "已儲存，但未套用 Asterisk 的組態",
       "asterisk_off": "此伺服器在沒有 Asterisk 的情況下執行。這些值會被儲存，在 Asterisk 執行後生效。",
+      "automatic_local_networks": "伺服器已加入網路 {networks}，讓 Asterisk 在與你的區域網路之外通話時能改寫自己的私人音訊位址。",
       "external": "外部位址",
       "external_help": "伺服器的公開 IP 位址或主機名稱。伺服器本身有公開位址時留空。",
       "local": "本機網路",
       "local_add": "新增網路",
       "local_entry": "網路 {n}",
       "local_help": "其電話無需 NAT 即可連線伺服器的網路，例如辦公室網路。",
-      "automatic_local_networks": "伺服器已加入網路 {networks}，讓 Asterisk 在與你的區域網路之外通話時能改寫自己的私人音訊位址。",
       "local_invalid": "請輸入類似 192.168.1.0/24 的網路。",
       "nat_desc": "伺服器位於有 NAT 的路由器之後時，外部電話需要它的公開位址；內部電話可直接連線。",
       "nat_title": "辦公室外的電話",

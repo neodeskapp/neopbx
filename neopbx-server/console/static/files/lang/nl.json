@@ -4848,7 +4848,6 @@
     "fact_uptime": "Draait sinds",
     "fact_version": "Asterisk-versie",
     "last_error_title": "Het laatste toepassen is mislukt",
-    "nat_media_warning": "Gesprekken buiten je lokale netwerken kunnen nog steeds een privé-adres voor audio aankondigen.",
     "link_title": "Verbinding met Asterisk",
     "load_failed": "De status van de telefooncentrale kon niet worden geladen.",
     "loading": "Status van de telefooncentrale laden…",
@@ -6577,6 +6576,9 @@
       "voicemail_boxes": "Voicemailboxen",
       "wallboard": "Wallboard"
     },
+    "pbx": {
+      "nat_media_warning": "Gesprekken buiten je lokale netwerken kunnen nog steeds een privé-adres voor audio aankondigen."
+    },
     "reports": {
       "col": {
         "abandoned": "Opgehangen",
@@ -7135,13 +7137,13 @@
       "after_restart": "Werkt na een herstart van Asterisk.",
       "apply_failed": "Opgeslagen, maar de configuratie van Asterisk is niet toegepast",
       "asterisk_off": "Deze server draait zonder Asterisk. De waarden worden opgeslagen en werken zodra Asterisk hier draait.",
+      "automatic_local_networks": "De server heeft de netwerken {networks} toegevoegd zodat Asterisk zijn privé-adressen voor audio kan herschrijven bij gesprekken buiten je lokale netwerken.",
       "external": "Extern adres",
       "external_help": "Het openbare IP-adres of de hostnaam van de server. Leeg als hij zelf een openbaar adres heeft.",
       "local": "Lokale netwerken",
       "local_add": "Netwerk toevoegen",
       "local_entry": "Netwerk {n}",
       "local_help": "Netwerken waarvan de telefoons de server zonder NAT bereiken, zoals het kantoornetwerk.",
-      "automatic_local_networks": "De server heeft de netwerken {networks} toegevoegd zodat Asterisk zijn privé-adressen voor audio kan herschrijven bij gesprekken buiten je lokale netwerken.",
       "local_invalid": "Gebruik een netwerk zoals 192.168.1.0/24.",
       "nat_desc": "Staat de server achter een router met NAT, dan hebben telefoons buiten het openbare adres nodig; telefoons binnen bereiken hem direct.",
       "nat_title": "Telefoons buiten kantoor",

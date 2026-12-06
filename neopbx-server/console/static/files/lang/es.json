@@ -4848,7 +4848,6 @@
     "fact_uptime": "En marcha desde hace",
     "fact_version": "Versión de Asterisk",
     "last_error_title": "La última aplicación falló",
-    "nat_media_warning": "Las llamadas fuera de tus redes locales pueden seguir anunciando una dirección de audio privada.",
     "link_title": "Conexión con Asterisk",
     "load_failed": "No se pudo cargar el estado del sistema telefónico.",
     "loading": "Cargando el estado del sistema telefónico…",
@@ -6577,6 +6576,9 @@
       "voicemail_boxes": "Buzones",
       "wallboard": "Panel mural"
     },
+    "pbx": {
+      "nat_media_warning": "Las llamadas fuera de tus redes locales pueden seguir anunciando una dirección de audio privada."
+    },
     "reports": {
       "col": {
         "abandoned": "Abandonadas",
@@ -7135,13 +7137,13 @@
       "after_restart": "Se aplica tras reiniciar Asterisk.",
       "apply_failed": "Guardado, pero no se aplicó la configuración de Asterisk",
       "asterisk_off": "Este servidor funciona sin Asterisk. Los valores se guardan y se aplican cuando Asterisk funcione aquí.",
+      "automatic_local_networks": "El servidor añadió las redes {networks} para que Asterisk pueda reescribir sus direcciones de audio privadas en las llamadas fuera de tus redes locales.",
       "external": "Dirección externa",
       "external_help": "La dirección IP pública o el nombre de host del servidor. Vacío si ya tiene dirección pública propia.",
       "local": "Redes locales",
       "local_add": "Añadir red",
       "local_entry": "Red {n}",
       "local_help": "Redes cuyos teléfonos llegan al servidor sin NAT, como la red de la oficina.",
-      "automatic_local_networks": "El servidor añadió las redes {networks} para que Asterisk pueda reescribir sus direcciones de audio privadas en las llamadas fuera de tus redes locales.",
       "local_invalid": "Usa una red como 192.168.1.0/24.",
       "nat_desc": "Si el servidor está detrás de un router con NAT, los teléfonos de fuera necesitan su dirección pública; los de dentro llegan directamente.",
       "nat_title": "Teléfonos fuera de la oficina",
