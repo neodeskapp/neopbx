@@ -40,7 +40,26 @@
 				"answered_at": "2026-12-05T18:00:18.546Z",
 				"ended_at": null,
 				"outcome": "",
-				"ended_by": ""
+				"ended_by": "",
+				"parties": [
+					{
+						"extension_id": "1",
+						"extension": "200",
+						"name": "Clara Fernhill",
+						"device_id": "1",
+						"number": "",
+						"trunk_id": ""
+					},
+					{
+						"extension_id": "6",
+						"extension": "301",
+						"name": "Ben Schulz",
+						"device_id": "10",
+						"number": "",
+						"trunk_id": ""
+					}
+				],
+				"held_by": null
 			},
 			{
 				"id": "9cad9b1e1f41b613",
@@ -80,7 +99,26 @@
 				"answered_at": "2026-12-05T18:00:18.637Z",
 				"ended_at": null,
 				"outcome": "",
-				"ended_by": ""
+				"ended_by": "",
+				"parties": [
+					{
+						"extension_id": "1",
+						"extension": "200",
+						"name": "Clara Fernhill",
+						"device_id": "1",
+						"number": "",
+						"trunk_id": ""
+					},
+					{
+						"extension_id": "3",
+						"extension": "202",
+						"name": "Lea Brandt",
+						"device_id": "4",
+						"number": "",
+						"trunk_id": ""
+					}
+				],
+				"held_by": null
 			}
 		],
 		"total": 2,

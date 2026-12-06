@@ -34,15 +34,20 @@ export const CallLeg = v.object({
 export type CallLeg = v.InferOutput<typeof CallLeg>;
 
 export const CallSegment = v.object({
-	/** ring, talk, dial; later parts add queue, voicemail and others */
+	/** ring, talk, dial, hours, ivr, queue and others */
 	kind: v.string(),
 	extension_id: v.string(),
 	device_id: v.string(),
 	trunk_id: v.string(),
+	/** What the stretch was about: the IVR menu, the office hours, the queue */
+	target_kind: v.string(),
+	target_id: v.string(),
 	started_at: v.string(),
 	ended_at: TimeOrNull,
 	duration_ms: v.number(),
-	result: v.string()
+	result: v.string(),
+	/** What happened there, such as the keys pressed in a menu */
+	detail: v.string()
 });
 export type CallSegment = v.InferOutput<typeof CallSegment>;
 
@@ -178,7 +183,11 @@ export const LiveCall = v.object({
 	answered_at: TimeOrNull,
 	ended_at: TimeOrNull,
 	outcome: v.string(),
-	ended_by: v.string()
+	ended_by: v.string(),
+	/** Who talks now: two, or three in a conference of three; empty while it rings */
+	parties: v.array(LiveParty),
+	/** The party that holds the call */
+	held_by: v.nullable(LiveParty)
 });
 export type LiveCall = v.InferOutput<typeof LiveCall>;
 
