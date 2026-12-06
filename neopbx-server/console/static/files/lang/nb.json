@@ -1040,6 +1040,7 @@
     "inbound_saved": "Regel for {pattern} lagret.",
     "inbound_title": "Inngående regler",
     "kind_extension": "Internnummer",
+    "kind_fax": "Faksboks",
     "length_invalid": "Lengder er 0 til 32 sifre, og den lengste er ikke kortere enn den korteste.",
     "list_failed": "Reglene kunne ikke lastes inn.",
     "loading": "Laster inn regler…",

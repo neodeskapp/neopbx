@@ -1040,6 +1040,7 @@
     "inbound_saved": "{pattern} のルールを保存しました。",
     "inbound_title": "着信ルール",
     "kind_extension": "内線",
+    "kind_fax": "ファクスボックス",
     "length_invalid": "桁数は 0〜32 で、最大は最小以上にしてください。",
     "list_failed": "ルールを読み込めませんでした。",
     "loading": "ルールを読み込み中…",

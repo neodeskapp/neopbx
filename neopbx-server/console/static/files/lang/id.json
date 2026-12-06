@@ -1040,6 +1040,7 @@
     "inbound_saved": "Aturan untuk {pattern} disimpan.",
     "inbound_title": "Aturan masuk",
     "kind_extension": "Ekstensi",
+    "kind_fax": "Kotak faks",
     "length_invalid": "Panjang 0 sampai 32 digit, dan yang terpanjang tidak lebih pendek dari yang terpendek.",
     "list_failed": "Aturan tidak dapat dimuat.",
     "loading": "Memuat aturan…",

@@ -1040,6 +1040,7 @@
     "inbound_saved": "Zapisano regułę dla {pattern}.",
     "inbound_title": "Reguły przychodzące",
     "kind_extension": "Numer wewnętrzny",
+    "kind_fax": "Skrzynka faksowa",
     "length_invalid": "Długości to od 0 do 32 cyfr, a najdłuższa nie jest krótsza niż najkrótsza.",
     "list_failed": "Nie udało się wczytać reguł.",
     "loading": "Wczytywanie reguł…",

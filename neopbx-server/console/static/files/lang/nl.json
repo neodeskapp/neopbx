@@ -1040,6 +1040,7 @@
     "inbound_saved": "Regel voor {pattern} opgeslagen.",
     "inbound_title": "Inkomende regels",
     "kind_extension": "Toestel",
+    "kind_fax": "Faxbox",
     "length_invalid": "Lengtes zijn 0 tot 32 cijfers, en de langste is niet korter dan de kortste.",
     "list_failed": "De regels konden niet worden geladen.",
     "loading": "Regels laden…",

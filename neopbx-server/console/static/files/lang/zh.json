@@ -1040,6 +1040,7 @@
     "inbound_saved": "已保存 {pattern} 的规则。",
     "inbound_title": "呼入规则",
     "kind_extension": "分机",
+    "kind_fax": "传真箱",
     "length_invalid": "长度为 0 到 32 位,且最长不能小于最短。",
     "list_failed": "无法加载规则。",
     "loading": "正在加载规则…",

@@ -1040,6 +1040,7 @@
     "inbound_saved": "Regola per {pattern} salvata.",
     "inbound_title": "Regole in entrata",
     "kind_extension": "Interno",
+    "kind_fax": "Casella fax",
     "length_invalid": "Le lunghezze vanno da 0 a 32 cifre, e la più lunga non è inferiore alla più corta.",
     "list_failed": "Impossibile caricare le regole.",
     "loading": "Caricamento delle regole…",

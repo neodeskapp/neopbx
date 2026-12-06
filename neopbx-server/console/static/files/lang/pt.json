@@ -1040,6 +1040,7 @@
     "inbound_saved": "Regra para {pattern} guardada.",
     "inbound_title": "Regras de entrada",
     "kind_extension": "Extensão",
+    "kind_fax": "Caixa de fax",
     "length_invalid": "Os comprimentos vão de 0 a 32 dígitos, e o maior não é inferior ao menor.",
     "list_failed": "Não foi possível carregar as regras.",
     "loading": "A carregar regras…",

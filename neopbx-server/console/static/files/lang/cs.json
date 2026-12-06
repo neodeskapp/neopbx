@@ -1040,6 +1040,7 @@
     "inbound_saved": "Pravidlo pro {pattern} uloženo.",
     "inbound_title": "Příchozí pravidla",
     "kind_extension": "Linka",
+    "kind_fax": "Faxová schránka",
     "length_invalid": "Délky jsou 0 až 32 číslic a nejdelší není kratší než nejkratší.",
     "list_failed": "Pravidla se nepodařilo načíst.",
     "loading": "Načítání pravidel…",

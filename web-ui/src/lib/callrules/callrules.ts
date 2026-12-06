@@ -52,7 +52,8 @@ export function skippedKey(reason: string): string {
  * feature adds shows its own word until it gets a name here.
  */
 export const KIND_KEY: Readonly<Record<string, string>> = {
-	extension: 'callrules.kind_extension'
+	extension: 'callrules.kind_extension',
+	fax: 'callrules.kind_fax'
 };
 
 /** A destination in one line: its kind's name, number and name */

@@ -1040,6 +1040,7 @@
     "inbound_saved": "Szabály mentve: {pattern}.",
     "inbound_title": "Bejövő szabályok",
     "kind_extension": "Mellék",
+    "kind_fax": "Faxdoboz",
     "length_invalid": "A hosszak 0–32 számjegyek, és a leghosszabb nem rövidebb a legrövidebbnél.",
     "list_failed": "A szabályokat nem sikerült betölteni.",
     "loading": "Szabályok betöltése…",

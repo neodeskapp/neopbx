@@ -11,6 +11,7 @@ import {
 	SKIPPED,
 	asDialled,
 	decision,
+	destinationParts,
 	emergencyGap,
 	extensionsOk,
 	moved,
@@ -77,6 +78,10 @@ describe('a rule in words', () => {
 		for (const r of ['disabled', 'outbound_off', 'not_assigned', 'unknown_trunk'])
 			expect(t(skippedKey(r))).not.toBe(SKIPPED[r]);
 		expect(t(KIND_KEY.extension!)).toBe('Extension');
+		expect(destinationParts({ kind: 'fax', number: '888', name: 'Office fax' }).kindKey).toBe(
+			'callrules.kind_fax'
+		);
+		expect(t(KIND_KEY.fax!)).toBe('Fax box');
 	});
 });
 

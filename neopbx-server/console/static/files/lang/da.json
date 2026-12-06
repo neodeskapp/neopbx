@@ -1040,6 +1040,7 @@
     "inbound_saved": "Regel for {pattern} gemt.",
     "inbound_title": "Indgående regler",
     "kind_extension": "Lokalnummer",
+    "kind_fax": "Faxboks",
     "length_invalid": "Længder er 0 til 32 cifre, og den længste er ikke kortere end den korteste.",
     "list_failed": "Reglerne kunne ikke indlæses.",
     "loading": "Indlæser regler…",

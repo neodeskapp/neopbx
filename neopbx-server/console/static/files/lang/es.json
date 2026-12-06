@@ -1040,6 +1040,7 @@
     "inbound_saved": "Regla para {pattern} guardada.",
     "inbound_title": "Reglas entrantes",
     "kind_extension": "Extensión",
+    "kind_fax": "Buzón de fax",
     "length_invalid": "Las longitudes van de 0 a 32 dígitos, y la mayor no es menor que la menor.",
     "list_failed": "No se pudieron cargar las reglas.",
     "loading": "Cargando reglas…",

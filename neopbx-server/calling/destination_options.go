@@ -106,6 +106,7 @@ func ListDestinations(ctx context.Context, q store.Querier, scope access.Scope, 
 // kind with a table of its own joins it here and adds its column to the
 // COALESCE.
 const (
-	destinationJoins = `LEFT JOIN extensions e ON n.kind = 'extension' AND e.id = n.owner_id`
-	destinationName  = `COALESCE(e.name, '')`
+	destinationJoins = `LEFT JOIN extensions e ON n.kind = 'extension' AND e.id = n.owner_id` +
+		` LEFT JOIN fax_boxes fb ON n.kind = 'fax' AND fb.id = n.owner_id`
+	destinationName = `COALESCE(e.name, fb.name, '')`
 )

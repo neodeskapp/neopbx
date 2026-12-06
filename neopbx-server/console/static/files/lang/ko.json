@@ -1040,6 +1040,7 @@
     "inbound_saved": "{pattern} 규칙을 저장했습니다.",
     "inbound_title": "수신 규칙",
     "kind_extension": "내선",
+    "kind_fax": "팩스함",
     "length_invalid": "길이는 0~32자리이고, 최대는 최소보다 작을 수 없습니다.",
     "list_failed": "규칙을 불러오지 못했습니다.",
     "loading": "규칙을 불러오는 중…",

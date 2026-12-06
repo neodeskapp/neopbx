@@ -1040,6 +1040,7 @@
     "inbound_saved": "Regel för {pattern} sparad.",
     "inbound_title": "Inkommande regler",
     "kind_extension": "Anknytning",
+    "kind_fax": "Faxlåda",
     "length_invalid": "Längder är 0 till 32 siffror, och den längsta är inte kortare än den kortaste.",
     "list_failed": "Reglerna kunde inte läsas in.",
     "loading": "Läser in regler…",

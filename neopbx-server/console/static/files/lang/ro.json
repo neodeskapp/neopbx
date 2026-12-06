@@ -1040,6 +1040,7 @@
     "inbound_saved": "Regula pentru {pattern} a fost salvată.",
     "inbound_title": "Reguli de intrare",
     "kind_extension": "Interior",
+    "kind_fax": "Căsuță de fax",
     "length_invalid": "Lungimile sunt între 0 și 32 de cifre, iar cea mai mare nu este sub cea mai mică.",
     "list_failed": "Regulile nu au putut fi încărcate.",
     "loading": "Se încarcă regulile…",

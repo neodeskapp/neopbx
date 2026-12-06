@@ -1040,6 +1040,7 @@
     "inbound_saved": "已儲存 {pattern} 的規則。",
     "inbound_title": "來電規則",
     "kind_extension": "分機",
+    "kind_fax": "傳真箱",
     "length_invalid": "長度為 0 到 32 位,且最長不可小於最短。",
     "list_failed": "無法載入規則。",
     "loading": "正在載入規則…",

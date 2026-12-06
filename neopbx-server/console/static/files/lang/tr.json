@@ -1040,6 +1040,7 @@
     "inbound_saved": "{pattern} için kural kaydedildi.",
     "inbound_title": "Gelen kuralları",
     "kind_extension": "Dahili",
+    "kind_fax": "Faks kutusu",
     "length_invalid": "Uzunluklar 0 ile 32 rakam arasıdır ve en uzun, en kısadan kısa değildir.",
     "list_failed": "Kurallar yüklenemedi.",
     "loading": "Kurallar yükleniyor…",

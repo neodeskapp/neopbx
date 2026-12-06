@@ -372,14 +372,14 @@
         "department_id": "<id>",
         "id": "<id>",
         "kind": "fax",
-        "name": "",
+        "name": "Invoices",
         "number": "887"
        },
        {
         "department_id": "<id>",
         "id": "<id>",
         "kind": "fax",
-        "name": "",
+        "name": "Office fax",
         "number": "888"
        }
       ],

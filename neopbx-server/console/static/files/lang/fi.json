@@ -1040,6 +1040,7 @@
     "inbound_saved": "Sääntö tallennettu: {pattern}.",
     "inbound_title": "Saapuvien säännöt",
     "kind_extension": "Alanumero",
+    "kind_fax": "Faksilaatikko",
     "length_invalid": "Pituudet ovat 0–32 numeroa, eikä pisin ole lyhyempi kuin lyhin.",
     "list_failed": "Sääntöjä ei voitu ladata.",
     "loading": "Ladataan sääntöjä…",

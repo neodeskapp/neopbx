@@ -1040,6 +1040,7 @@
     "inbound_saved": "Đã lưu quy tắc cho {pattern}.",
     "inbound_title": "Quy tắc gọi đến",
     "kind_extension": "Máy nhánh",
+    "kind_fax": "Hộp fax",
     "length_invalid": "Độ dài từ 0 đến 32 chữ số, và dài nhất không ngắn hơn ngắn nhất.",
     "list_failed": "Không tải được các quy tắc.",
     "loading": "Đang tải quy tắc…",
