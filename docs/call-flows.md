@@ -124,7 +124,7 @@ each change and marks the findings on the nodes, in the outline and in the panel
 
 ## Drafts, versions and secrets
 
-Tables `call_flows`, `call_flow_versions` and `call_flow_secrets` (migration 0016).
+Tables `call_flows`, `call_flow_versions` and `call_flow_secrets` (migration 0020).
 
 - A flow has a draft and published versions 1, 2, 3 and so on. Saving the draft never changes what
   calls run. `draft_changed` says the draft differs from the published version.
