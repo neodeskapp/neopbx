@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/console/strings/{lang}",
+ "id": "HEAD /api/i18n/languages",
  "request": {
   "method": "HEAD",
-  "path": "/api/console/strings/999999999"
+  "path": "/api/i18n/languages"
  },
  "answers": [
   {
@@ -17,7 +17,7 @@
    ],
    "status": 200,
    "headers": {
-    "cache-control": "no-cache",
+    "cache-control": "no-store",
     "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
@@ -34,9 +34,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "$"
-   ],
    "body": {
     "kind": "empty"
    }

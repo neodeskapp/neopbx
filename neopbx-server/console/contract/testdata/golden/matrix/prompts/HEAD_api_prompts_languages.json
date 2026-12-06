@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_phones__id.json
- "id": "HEAD /api/phones/{id}",
+ "id": "HEAD /api/prompts/languages",
  "request": {
   "method": "HEAD",
-  "path": "/api/phones/999999999"
-========
- "id": "HEAD /api/emergency",
- "request": {
-  "method": "HEAD",
-  "path": "/api/emergency"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/call_rules/HEAD_api_emergency.json
+  "path": "/api/prompts/languages"
  },
  "answers": [
   {

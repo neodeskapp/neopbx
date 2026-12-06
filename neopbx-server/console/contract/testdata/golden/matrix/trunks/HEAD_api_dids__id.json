@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/call_rules/HEAD_api_inbound-rules.json
- "id": "HEAD /api/inbound-rules",
+ "id": "HEAD /api/dids/{id}",
  "request": {
   "method": "HEAD",
-  "path": "/api/inbound-rules"
-========
- "id": "HEAD /api/prompts/packs",
- "request": {
-  "method": "HEAD",
-  "path": "/api/prompts/packs"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/prompts/HEAD_api_prompts_packs.json
+  "path": "/api/dids/999999999"
  },
  "answers": [
   {
@@ -70,7 +63,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
