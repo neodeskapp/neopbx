@@ -148,7 +148,9 @@ func (a answer) items() []any {
 func (c *client) send(method, path string, body any, csrfToken string) answer {
 	c.t.Helper()
 	var rd io.Reader
-	if body != nil {
+	if raw, ok := body.([]byte); ok {
+		rd = bytes.NewReader(raw)
+	} else if body != nil {
 		b, err := json.Marshal(body)
 		if err != nil {
 			c.t.Fatal(err)

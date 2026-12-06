@@ -186,7 +186,8 @@ type uploadMark struct {
 
 // TakesUpload marks a route that takes a file as its body in one of the
 // media types (application/x-tar), which the pipeline's JSON rule then
-// lets through. The route reads the body itself, under its own limit.
+// lets through. Use "*/*" when the route checks the content itself. The
+// route reads the body under its own limit.
 func TakesUpload(mediaTypes ...string) Middleware {
 	return func(next http.Handler) http.Handler {
 		return &uploadMark{Handler: next, types: mediaTypes}
@@ -217,6 +218,9 @@ func (rt *Router) TakesUploadOf(r *http.Request) bool {
 	route, ok := rt.Find(r)
 	if !ok || len(route.Uploads) == 0 {
 		return false
+	}
+	if slices.Contains(route.Uploads, "*/*") {
+		return true
 	}
 	mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if err != nil {

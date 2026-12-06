@@ -305,3 +305,24 @@ func TestAddressLimitsCountIPv6PerSlash64(t *testing.T) {
 		}
 	}
 }
+
+// The second factor limiter counts codes and step-ups per address: ten in
+// five minutes unless the option says otherwise.
+func TestSecondFactorLimitFollowsItsOption(t *testing.T) {
+	for _, tc := range []struct {
+		option, allowed int64
+	}{{0, 10}, {3, 3}} {
+		c := &clock{}
+		s := NewSet(Options{ClientIP: httpx.SocketIP, API: 1000, Read: 1, Write: 1, Login: 1, SecondFactor: tc.option, Now: c.now})
+		h := s.SecondFactor.Middleware(http.HandlerFunc(ok))
+		code := func() int { return hit(h, request("POST", "/api/auth/step-up", "198.51.100.7")).Code }
+		for i := int64(0); i < tc.allowed; i++ {
+			if got := code(); got != 200 {
+				t.Fatalf("option %d: request %d of %d answered %d", tc.option, i+1, tc.allowed, got)
+			}
+		}
+		if got := code(); got != 429 {
+			t.Errorf("option %d: request %d answered %d, want 429", tc.option, tc.allowed+1, got)
+		}
+	}
+}
