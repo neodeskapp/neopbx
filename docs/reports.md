@@ -181,11 +181,11 @@ Each event has a time, a level, a source, a stable code and the values its sente
 | `certificate.order_failed` | error | an ACME order failed |
 | `certificate.warning` | warning | the certificate in use is self-signed, expiring, untrusted or a fallback |
 | `backup.failed` | error | a backup or its upload failed |
-| `security.address_blocked` | warning | another part blocked an address (`eventlog.Write`) |
+| `security.address_blocked` | warning | the attack protection blocked an address ([security.md](security.md)) |
 | `reports.schedule_failed` | warning | a scheduled report could not be sent |
 
 The watcher (job "event log") writes the start, follows the event bus for the link, the trunks and
-failed backups, and looks at the certificate every minute. A part that has an event of its own
+failed backups and blocked addresses, and looks at the certificate every minute. A part that has an event of its own
 adds a code to `eventlog.Codes` and calls `eventlog.Write(ctx, db, code, details, at)`.
 
 `GET /api/event-log` lists events with filters (level, source, search, time) and the sentence in the

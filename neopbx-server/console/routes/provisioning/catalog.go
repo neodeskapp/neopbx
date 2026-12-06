@@ -19,10 +19,12 @@ type vendorView struct {
 	// vendor builds into its phones.
 	ClientCertificate bool `json:"client_certificate"`
 	// Redirect is the vendor's redirect service, "" for none.
-	Redirect string        `json:"redirect"`
-	PnP      bool          `json:"pnp"`
-	Models   int           `json:"models"`
-	Sources  []prov.Source `json:"sources"`
+	Redirect string `json:"redirect"`
+	PnP      bool   `json:"pnp"`
+	// Unconfirmed are codes of what a real phone still has to confirm.
+	Unconfirmed []string      `json:"unconfirmed"`
+	Models      int           `json:"models"`
+	Sources     []prov.Source `json:"sources"`
 }
 
 // modelView is a model with what it can do.
@@ -59,7 +61,7 @@ func (h *handlers) vendors(w http.ResponseWriter, r *http.Request) {
 	var all []vendorView
 	for _, v := range h.svc.Catalog.Vendors() {
 		all = append(all, vendorView{ID: v.ID, Name: v.Name, ClientCertificate: v.HasClientCA(), Redirect: v.Redirect,
-			PnP: v.PnP, Models: len(v.Models), Sources: v.Sources})
+			PnP: v.PnP, Unconfirmed: append([]string{}, v.Unconfirmed...), Models: len(v.Models), Sources: v.Sources})
 	}
 	kit.OK(w, r, kit.Page[vendorView]{Items: pageOf(all, limit, offset), Total: len(all), Limit: limit, Offset: offset})
 }

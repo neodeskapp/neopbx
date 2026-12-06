@@ -11,6 +11,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+	"github.com/neodeskapp/neopbx/neopbx-server/security"
 )
 
 // BackupFailed is the bus event of a failed backup (the backups part
@@ -132,6 +133,8 @@ func (w *Watcher) Observe(ctx context.Context, ev events.Event) {
 				w.write(ctx, CodeTrunkUp, details)
 			}
 		}
+	case security.EventAddressBlocked:
+		w.write(ctx, CodeAddressBlocked, map[string]string{"address": ev.Data["address"], "reason": ev.Data["source"]})
 	case BackupFailed:
 		w.write(ctx, CodeBackupFailed, map[string]string{"trigger": ev.Data["trigger"], "backup_id": ev.Data["backup_id"], "error": ev.Data["error"]})
 	}

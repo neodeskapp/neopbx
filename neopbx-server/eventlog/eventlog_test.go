@@ -9,6 +9,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
+	"github.com/neodeskapp/neopbx/neopbx-server/security"
 )
 
 func codes(t *testing.T, db *store.DB, f Filter) []string {
@@ -53,10 +54,11 @@ func TestTheWatcherWritesLinkAndTrunkChangesOnce(t *testing.T) {
 		trunk(live.TrunkUp), trunk(live.TrunkDown), trunk(live.TrunkDown), trunk(live.TrunkUp),
 		link(false),
 		{Type: BackupFailed, Data: map[string]string{"trigger": "schedule", "backup_id": "b1", "error": "backup_upload_failed"}},
+		{Type: security.EventAddressBlocked, Data: map[string]string{"address": "192.0.2.77", "source": "sip_scan"}},
 	} {
 		w.Observe(ctx, ev)
 	}
-	want := []string{CodeAsteriskConnected, CodeTrunkDown, CodeTrunkUp, CodeAsteriskLost, CodeBackupFailed}
+	want := []string{CodeAsteriskConnected, CodeTrunkDown, CodeTrunkUp, CodeAsteriskLost, CodeBackupFailed, CodeAddressBlocked}
 	if got := codes(t, db, Filter{}); !eq(got, want) {
 		t.Errorf("events %v, want %v", got, want)
 	}
@@ -69,15 +71,15 @@ func TestTheWatcherWritesLinkAndTrunkChangesOnce(t *testing.T) {
 	if got := codes(t, db, Filter{Search: "MAIN LINE"}); !eq(got, []string{CodeTrunkDown, CodeTrunkUp}) {
 		t.Errorf("search by a detail %v", got)
 	}
-	if _, total, _ := List(ctx, db, Filter{}, 2, 0); total != 5 {
-		t.Errorf("total %d, want 5", total)
+	if _, total, _ := List(ctx, db, Filter{}, 2, 0); total != 6 {
+		t.Errorf("total %d, want 6", total)
 	}
 	list, _, _ := List(ctx, db, Filter{Source: SourceBackup}, 10, 0)
 	if len(list) != 1 || list[0].Details["error"] != "backup_upload_failed" || list[0].Level != LevelError {
 		t.Errorf("backup event %+v", list)
 	}
 	n, err := Purge(ctx, db)
-	if err != nil || n != 5 {
+	if err != nil || n != 6 {
 		t.Errorf("purged %d: %v", n, err)
 	}
 	if got := codes(t, db, Filter{}); len(got) != 0 {

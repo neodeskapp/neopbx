@@ -7,11 +7,13 @@ what protects them, what the store must provide, and how to add a vendor.
 
 | Folder | What it is |
 |---|---|
-| `neopbx-server/provisioning` | The engine: the profile, the catalog, the drivers, the phone-facing handler and its rules, resync, redirect services, SIP PnP |
+| `neopbx-server/provisioning` | The engine: the profile, the catalog, the drivers, the phone-facing handler and its rules, resync, redirect services, SIP PnP, the phones' listener |
+| `neopbx-server/provisioning/dbstore` | The store: the tables `phones` and `phone_fetches`, the device lookup over core calling and the presence part's keys |
 | `neopbx-server/provisioning/vendors/<vendor>` | One vendor's data (`vendor.json`), templates (`*.tmpl`) and certificate authority (`ca/`) |
 | `neopbx-server/provisioning/testdata/golden` | The reviewed golden files, per model |
 | `neopbx-server/console/routes/provisioning` | The phone-facing routes and the admin API |
-| `neopbx-server/pbx/notify.go` | NOTIFY through Asterisk's control socket |
+| `neopbx-server/pbx/notify.go` | NOTIFY through Asterisk's control socket, and the hosts a device is registered from |
+| `web-ui/src/routes/(console)/phones`, `web-ui/src/lib/phones` | The console pages: phones, a phone, supported phones, the fetch log, the provisioning settings |
 
 ## How it fits together
 
@@ -35,7 +37,11 @@ phone ── HTTPS ──> GET /provisioning/<phone id>/<token>/<file>   (its ow
    resync interval. `Profile.Validate` checks every field; every value that reaches a file passes
    through it.
 2. **Build** (`Service.Profile` in `service.go`) makes a profile from a phone, its device and the
-   settings: the phone's own settings first, then the user's language, then the server's.
+   settings: the phone's own settings first, then the user's language, then the server's. The
+   keys are the device's keys (the presence part's `device_keys`, which the device's own person may
+   change) when it has any, else the phone's own; `FitKeys` leaves out keys past the model's
+   capacity and turns a key the profile cannot write (a line the phone does not have, DTMF letters,
+   queue login and status keys) into an empty key.
 3. **Catalog** (`catalog.go`) reads `vendors/*/vendor.json`: the vendor's documents, its maps from
    generic values to its own (languages, tones, time zones, codecs), its redirect service, its
    certificate authority, and its models with their capabilities: lines, keys on the phone,
@@ -231,6 +237,15 @@ owner's acceptance run):
   too, also answers the multicast SUBSCRIBE and confuses the phone, is not tested. PnP is off by
   default.
 
+### A server certificate no public authority signed
+
+Yealink phones check the server against their trust list and Snom phones on firmware 10 always
+check it. A certificate from Let's Encrypt (the `acme` source of [certificates.md](certificates.md))
+works on both, because both trust ISRG Root X1. With a self-signed certificate or one from a
+company CA, upload that CA into the phone's trusted certificates in its own web interface before
+its first HTTPS fetch. NeoPBX does not hand the CA out over plain HTTP: a phone that took a CA from
+an unauthenticated answer would trust whatever a machine on the path sends it (#225).
+
 ## How a phone finds its URL
 
 Every phone has its own URL: `<base URL>/provisioning/<phone id>/<token>/`, and for Snom
@@ -292,8 +307,15 @@ registration attacks are the security phase's work.
 
 ### First-contact rules
 
-A phone's provisioning window opens when it is added, when its window is opened by hand, before a
-resync or reboot, and with a redirect. It stays open for `window_seconds` (one day by default).
+A phone's provisioning window opens when it is added, when its window is opened by hand, and with a
+redirect. It stays open for `window_seconds` (one day by default) for any address.
+
+A resync or reboot opens a short window instead: ten minutes (`ShortWindow`), bound to one address.
+The address is the host the device is registered from, as Asterisk's `pjsip show aor` names it
+(rewrite_contact is on for devices, so it is the address the registration came from), else the
+address of the phone's last fetch. A phone with neither gets no window and fetches from its known
+addresses. A full window that is open stays as it is. The window is written before the NOTIFY and
+put back when the NOTIFY fails; the audit entry names the window it opened.
 
 | Setting `first_contact` | Own URL | MAC path |
 |---|---|---|
@@ -303,6 +325,15 @@ resync or reboot, and with a redirect. It stays open for `window_seconds` (one d
 A valid device certificate passes the rule in both cases. An IPv6 address counts as its /64. A phone
 keeps its last eight addresses.
 
+Behind a reverse proxy that `NEOPBX_TRUST_PROXY` does not name, every phone's request comes from the
+proxy's address. The handler notices it (the client's address is the socket's, and the request has a
+forwarding header or comes from the loopback address) and fails closed: neither the window nor a
+known address lets the request in (reason `untrusted_proxy`), the proxy's address is not remembered,
+and refusals through it do not lock it out, which would refuse every phone. With `first_contact =
+open` the token alone still serves the phone's own URL. `GET /api/provisioning/settings` answers the
+last time it happened (`untrusted_proxy_seen_at`), and the console warns with it. Name the proxy in
+`NEOPBX_TRUST_PROXY`, or let phones reach the phones' own port directly.
+
 ### Device certificates
 
 Snom builds a certificate with the phone's MAC address into every phone, issued by Snom's
@@ -310,18 +341,26 @@ authority. When a phone sends it in the TLS handshake, NeoPBX checks that it cha
 in `vendors/snom/ca/` and names the phone's MAC address; a certificate that does not is refused.
 With `client_certificates = require`, a phone of a vendor with a known authority must send one.
 
-The phone-facing routes are on the server's own listener. A listener that also serves browsers must
-not ask for client certificates (a browser would offer the person's own), so the check needs a
-listener of its own: `provisioning.TLSConfig` makes its `tls.Config` (the client certificate is
-asked for and checked by the handler, TLS 1.2 or later), to be laid over the certificate part's
-`certs.ServerTLSConfig`. The listener itself is not wired into the server yet; until it is, the rule
-sees no certificates and the other rules hold. Behind a reverse proxy the proxy ends TLS and NeoPBX
-sees no certificate either.
+A listener that also serves browsers must not ask for client certificates (a browser would offer
+the person's own), so phones get listeners of their own:
+
+| Setting | Default | What |
+|---|---|---|
+| `NEOPBX_PROVISIONING_PORT` | 0 (the installers set 3377) | HTTPS for phones only, with the server's certificate (`certs.ServerTLSConfig`) and `provisioning.TLSConfig` over it: it asks every client for a certificate, TLS 1.2 or later, and the handler checks it against the phone's vendor |
+| `NEOPBX_PROVISIONING_HTTP_PORT` | 0 | Plain HTTP for phones only: the handler serves no file with a secret there, only the vendors' empty probes |
+
+Both answer only `GET` and `HEAD` under `/provisioning/` (`provisioning.PhoneServer`); the console and
+the API answer 404 there. Phones reach them directly, so the address and the scheme there are the
+connection's: forwarding headers are not read, also when `NEOPBX_TRUST_PROXY` trusts the sender. While the provisioning settings have no base URL, phones get
+`https://<public host>:<NEOPBX_PROVISIONING_PORT>/` (`default_base_url` in the settings' answer). The
+phone-facing routes stay on the console's listener too, for setups behind a reverse proxy; there the
+proxy ends TLS and NeoPBX sees no certificate, so `client_certificates = require` refuses a Snom
+phone that comes that way.
 
 ## Resync and reboot
 
-`POST /api/phones/{id}/resync` and `/reboot` open the phone's window and send a SIP NOTIFY to its
-device's endpoint through Asterisk: `pjsip send notify neopbx-check-sync endpoint dev-<id>` over the
+`POST /api/phones/{id}/resync` and `/reboot` open the phone's short window (see the first-contact
+rules) and send a SIP NOTIFY to its device's endpoint through Asterisk: `pjsip send notify neopbx-check-sync endpoint dev-<id>` over the
 control socket (ARI has no call for it). `asterisk/astconf` writes the two types into
 `pjsip_notify.conf`:
 
@@ -353,15 +392,26 @@ over the method, the headers in alphabetical order, the path without its first s
 query (chapter 1.3 of the guide). The account is stored in the provisioning settings; the secret is
 sealed and never answered. `FakeRedirector` stands in for tests.
 
+The redirect service follows the phone (#247): a new URL (rotate, a move to another device) is
+handed over again, a new MAC address replaces the old one there, and a model of a vendor with
+another service takes the phone off the old one. The phone's change stands when the service cannot
+be told; the answer has `redirect_error` and the audit log `phone.redirect_failed`. A delete takes
+the phone off the service first and is refused with `redirect_failed` when that fails, unless
+`keep_redirect=true` is given for an account that is gone.
+
 Snom's SRAPS has a REST API with Hawk authentication, but its reference is inside the SRAPS portal
-behind a sign-in. The client waits for an account; until then `snom-sraps` answers
-`redirect_not_available`.
+behind a sign-in (Snom's wiki page "REST API" points there). An open-source gateway (Nethesis
+Falconieri, AGPL-3.0) talks to it through the same protocol as Gigaset's Grape, which shows the
+calls exist, but no public document describes them, so NeoPBX has no client yet; `snom-sraps`
+answers `redirect_not_available` (#222).
 
 ## The API
 
 Permissions: `device.view` and `device.edit` (docs/accounts.md: "See phones and other devices",
 "Add, change, provision and restart devices"); the provisioning settings need `server.config` and,
-for a browser session, a step-up. No new permission names were needed.
+for a browser session, a step-up. The phone's URL and QR code, and a new URL, need a step-up too
+for a browser session; an API token with `device.edit` gets them without (decision P26). No new permission names
+were needed.
 
 | Route | What it does |
 |---|---|
@@ -378,24 +428,25 @@ for a browser session, a step-up. No new permission names were needed.
 
 Every change writes an audit entry: `phone.created`, `phone.updated`, `phone.deleted`,
 `phone.url_rotated`, `phone.window_opened`, `phone.resynced`, `phone.rebooted`,
-`phone.redirect_set`, `phone.redirect_removed`, `phone.secrets_viewed`,
+`phone.redirect_set`, `phone.redirect_removed`, `phone.redirect_failed`, `phone.secrets_viewed`,
 `provisioning.settings_changed`. The command line has them as `neopbx phones ...`.
 
-## What the store must provide
+## The store
 
-The phone tables come with phase 1's device model. Until then the server uses
-`provisioning.MemoryStore`, which forgets every phone at a restart. A store implements
-`provisioning.Store`:
+`provisioning/dbstore` implements `provisioning.Store` on the server's database (migration
+`provisioning`); `serve.go` hands it to the console, and `console.New` makes one when a test gives
+none. `provisioning.MemoryStore` stays for the engine's own tests.
 
-| Call | Needs |
+| Call | How |
 |---|---|
-| `Phone(id)`, `PhoneByMAC(mac)`, `Phones(filter, limit, offset)` | a `phones` table and the device's department through a join |
-| `CreatePhone`, `UpdatePhone`, `DeletePhone` | unique MAC, at most one phone per device (`ErrMACTaken`, `ErrDeviceTaken`), the device must exist |
-| `RecordPhoneFetch(id, last, remember)` | one update of the `last_fetch_*` columns and, with `remember`, of `known_addresses` (keep the last eight), in one statement or a row lock; it must not write any other column, so a fetch answered while an admin rotates the URL or moves the phone cannot bring the old values back |
-| `Device(id)` | from the devices table: the endpoint name `dev-<id>` (P8), the SIP password in clear (the store unseals it), the user's name, number and language, enabled, the department |
-| `RecordFetch`, `Fetches(filter, limit, offset)` | a `phone_fetches` table, newest first, with housekeeping (keep 30 days) |
+| `Phone`, `PhoneByMAC`, `Phones` | the `phones` table joined to the device and its extension for the department, the device's name and the extension's number and name; ordered by MAC address |
+| `CreatePhone`, `UpdatePhone`, `DeletePhone` | in a transaction that names `ErrMACTaken`, `ErrDeviceTaken` and a missing device; unique indexes hold the rule against a race. `UpdatePhone` never writes the last fetch |
+| `RecordPhoneFetch` | one transaction (`FOR UPDATE` on PostgreSQL) that reads the known addresses and writes them with the last fetch, nothing else |
+| `SetWindow` | writes the window and the address it is bound to, nothing else |
+| `Device` | core calling's device with its SIP password unsealed, the extension's name and number, the language of its person, enabled only when device and extension are, and the device's keys |
+| `RecordFetch`, `Fetches` | the `phone_fetches` table, newest first; a deleted phone's lines stay without the phone. The housekeeping rule `phone fetch log` deletes lines after 30 days |
 
-The `phones` table, per `provisioning.Phone`:
+The `phones` table:
 
 | Column | Type | Notes |
 |---|---|---|
@@ -404,16 +455,47 @@ The `phones` table, per `provisioning.Phone`:
 | `model` | text | catalog id |
 | `device_id` | integer, nullable, unique, references `devices` on delete set null | |
 | `keys`, `settings` | text (JSON) | `[]Key`, `PhoneSettings` |
-| `token_generation` | integer | |
-| `window_until` | time, nullable | |
+| `token_generation` | integer | the token itself is not stored |
+| `window_until`, `window_address` | time, nullable; text | the window, and the address a short window is bound to |
 | `known_addresses` | text (JSON) | at most eight |
-| `admin_password` | text | sealed with the server's secret |
+| `admin_password` | text | sealed with the server's secret (purpose `neopbx phone admin passwords`) |
 | `redirect` | text | `yealink-rps`, `snom-sraps` or empty |
 | `last_fetch_at`, `last_fetch_address`, `last_fetch_user_agent`, `last_fetch_firmware` | time, text | |
 | `created_at`, `updated_at` | time | |
 
 The department of a phone is its device's; a phone without a device belongs to none and only system
 roles reach it.
+
+## The console
+
+`/phones` (navigation entry `phones`, `device.view`) has four tabs in the address (`?tab=`):
+
+- **Phones**: model, MAC address, extension and device, last fetch and state (provisioned, waiting for
+  its first fetch, window open, window open for its address, no device), searched by MAC address in
+  any form and filtered by vendor. **Add phone** (`device.edit`) opens a sheet: vendor and model with
+  the model's capabilities, the MAC address typed, pasted or from a barcode scanner (the address is
+  read out of what the scanner sends, such as `MAC: 00-04-13-...`), and the extension: one of its desk
+  phone devices or a new desk phone device made for it.
+- **Supported phones**: per vendor the device certificate check, the redirect service, SIP PnP, the
+  documents, what a real phone still has to confirm (the vendor's `unconfirmed` codes in
+  `vendor.json`, each a sentence in every language; `provisioning.UnconfirmedCodes` lists the codes
+  and the catalog refuses others), and the models with lines, keys, expansion modules, codecs, TLS
+  versions and SRTP.
+- **Fetch log**: every request with its answer and reason in words.
+- **Provisioning settings** (`server.config`): the address for phones and the DHCP option 66 address,
+  the SIP host, transport, SRTP and TLS, the first-contact rule and the window, device
+  certificates, the resync interval, SIP PnP and the Yealink RPS account; one save with a step-up, and
+  a warning when phones came through an untrusted proxy.
+
+`/phones/<id>` shows the phone's facts, Resync (the primary), **Show URL and QR code** (a step-up,
+audited), Edit, Reboot, Open the window, Get a new URL, the redirect service, the keys it gets with a
+link to the device's keys page (`/devices/<id>/keys`), the preview of its next files, its fetch log
+and Delete. The seed (`cmd/devseed`, step `phones`) gives Fernhill IT four phones, one per vendor,
+and a fetch log.
+
+What the console leaves out for now: scanning a barcode with the camera (a USB or Bluetooth scanner
+that types works), the phone's own phone book, firmware, syslog, paging and auto answer settings
+(the API takes them), and the phones found over SIP PnP.
 
 ## Adding a vendor
 
@@ -442,14 +524,23 @@ A vendor is data, templates and a small driver:
 
 ```sh
 cd neopbx-server
-go test ./provisioning/                                   # engine, goldens, handler rules, RPS, PnP
+go test ./provisioning/...                                # engine, goldens, handler rules, RPS, PnP, the store
+go test . -run 'Phones|PortCheck'                         # the phones' listeners
 go test ./provisioning/ -run Golden -update               # after a deliberate change; review the diff
 go test ./console/ -run 'Phone'                           # the routes through the whole pipeline
-go test -tags calls ./provisioning/                       # fake phones against Asterisk (docs/call-tests.md)
+go test -tags calls ./provisioning/...                    # fake phones against Asterisk (docs/call-tests.md)
+cd ../web-ui && npx vitest run tests/unit/phones && npx playwright test e2e/phones   # console (docs/test-stack.md)
 ```
 
-The end-to-end tests run a provisioning server over TLS that asks for client certificates, in the
-sandbox next to NeoPBX's Asterisk. A fake Snom D385 with a certificate from a test CA standing in
+`go test -tags calls ./provisioning/dbstore/` provisions a Snom D385 from the database through
+`provisioning.PhoneServer` on the sandbox's address: the device and its SIP password come from core
+calling's store, the phone sends a device certificate from a test CA that stands in for Snom's, gets
+its bootstrap and own file, registers and calls with audio both ways, and a resync opens a short
+window for the address Asterisk has its registration from before the NOTIFY makes it fetch again.
+A certificate for another MAC address, and none under `require`, are refused and logged.
+
+The end-to-end tests of package `provisioning` run a provisioning server over TLS that asks for
+client certificates, in the sandbox next to NeoPBX's Asterisk. A fake Snom D385 with a certificate from a test CA standing in
 for Snom's takes the DHCP option 66 way (`snomD385.htm`, `snomD385-<MAC>.htm`, its own file),
 registers with the user and password from its file, calls another phone with audio both ways, gets
 the check-sync and reboot NOTIFYs through Asterisk, and fetches again. A fake Yealink T54W asks for

@@ -1,0 +1,494 @@
+package security
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
+)
+
+// Limits are the limits of outside calls against toll fraud. The
+// server's apply to every extension; a department may set its own, and
+// a value it leaves out takes the server's.
+//
+//   - AllowedCountries are the country calling codes ("49", "43") an
+//     extension may call; empty allows every country. Numbers of the
+//     server's own country are always allowed.
+//   - MaxOutboundCalls is how many outside calls one extension may have
+//     at once; 0 is no limit.
+//   - MaxCallSeconds is how long an answered outside call may last; 0 is
+//     no limit.
+//   - The daily minutes are how many minutes of answered outside calls
+//     one extension may have per day (in the server's time zone) to
+//     national, mobile and international numbers; 0 is no limit. They
+//     stand in for a spending limit, which needs prices NeoPBX does not
+//     know.
+type Limits struct {
+	AllowedCountries          []string `json:"allowed_countries"`
+	MaxOutboundCalls          int      `json:"max_outbound_calls"`
+	MaxCallSeconds            int      `json:"max_call_seconds"`
+	DailyNationalMinutes      int      `json:"daily_national_minutes"`
+	DailyMobileMinutes        int      `json:"daily_mobile_minutes"`
+	DailyInternationalMinutes int      `json:"daily_international_minutes"`
+}
+
+// DefaultLimits are the limits of a new server: every country, three
+// outside calls at once per extension, three hours per call, no daily
+// minutes.
+func DefaultLimits() Limits {
+	return Limits{AllowedCountries: []string{}, MaxOutboundCalls: 3, MaxCallSeconds: 3 * 3600}
+}
+
+// DepartmentLimits are a department's own limits; nil takes the
+// server's value.
+type DepartmentLimits struct {
+	DepartmentID              string    `json:"department_id"`
+	AllowedCountries          *[]string `json:"allowed_countries"`
+	MaxOutboundCalls          *int      `json:"max_outbound_calls"`
+	MaxCallSeconds            *int      `json:"max_call_seconds"`
+	DailyNationalMinutes      *int      `json:"daily_national_minutes"`
+	DailyMobileMinutes        *int      `json:"daily_mobile_minutes"`
+	DailyInternationalMinutes *int      `json:"daily_international_minutes"`
+}
+
+// The kinds of outside number for the daily minutes.
+const (
+	ClassNational      = "national"
+	ClassMobile        = "mobile"
+	ClassInternational = "international"
+)
+
+// Ranges of the limits.
+const (
+	MaxOutboundCallsLimit = 1000
+	MaxCallSecondsLimit   = 7 * 86400
+	MaxDailyMinutes       = 1440 * 10
+)
+
+// ErrLimits is a limit out of its range or an unknown country code.
+type ErrLimits struct{ Name string }
+
+func (e *ErrLimits) Error() string { return "security: limit out of range: " + e.Name }
+
+func checkCountries(list []string) error {
+	seen := map[string]bool{}
+	for _, c := range list {
+		if _, ok := CountryCodes[c]; !ok || seen[c] {
+			return &ErrLimits{Name: "allowed_countries"}
+		}
+		seen[c] = true
+	}
+	return nil
+}
+
+func checkInt(v int, max int, name string) error {
+	if v < 0 || v > max {
+		return &ErrLimits{Name: name}
+	}
+	return nil
+}
+
+// Check refuses values out of range.
+func (l Limits) Check() error {
+	if err := checkCountries(l.AllowedCountries); err != nil {
+		return err
+	}
+	for _, c := range []struct {
+		v    int
+		max  int
+		name string
+	}{
+		{l.MaxOutboundCalls, MaxOutboundCallsLimit, "max_outbound_calls"},
+		{l.MaxCallSeconds, MaxCallSecondsLimit, "max_call_seconds"},
+		{l.DailyNationalMinutes, MaxDailyMinutes, "daily_national_minutes"},
+		{l.DailyMobileMinutes, MaxDailyMinutes, "daily_mobile_minutes"},
+		{l.DailyInternationalMinutes, MaxDailyMinutes, "daily_international_minutes"},
+	} {
+		if err := checkInt(c.v, c.max, c.name); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Check refuses values out of range.
+func (d DepartmentLimits) Check() error {
+	if d.AllowedCountries != nil {
+		if err := checkCountries(*d.AllowedCountries); err != nil {
+			return err
+		}
+	}
+	for _, c := range []struct {
+		v    *int
+		max  int
+		name string
+	}{
+		{d.MaxOutboundCalls, MaxOutboundCallsLimit, "max_outbound_calls"},
+		{d.MaxCallSeconds, MaxCallSecondsLimit, "max_call_seconds"},
+		{d.DailyNationalMinutes, MaxDailyMinutes, "daily_national_minutes"},
+		{d.DailyMobileMinutes, MaxDailyMinutes, "daily_mobile_minutes"},
+		{d.DailyInternationalMinutes, MaxDailyMinutes, "daily_international_minutes"},
+	} {
+		if c.v != nil {
+			if err := checkInt(*c.v, c.max, c.name); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// Merge is the server's limits with the department's own values on top.
+func (l Limits) Merge(d DepartmentLimits) Limits {
+	out := l
+	if d.AllowedCountries != nil {
+		out.AllowedCountries = *d.AllowedCountries
+	}
+	pick := func(dst *int, v *int) {
+		if v != nil {
+			*dst = *v
+		}
+	}
+	pick(&out.MaxOutboundCalls, d.MaxOutboundCalls)
+	pick(&out.MaxCallSeconds, d.MaxCallSeconds)
+	pick(&out.DailyNationalMinutes, d.DailyNationalMinutes)
+	pick(&out.DailyMobileMinutes, d.DailyMobileMinutes)
+	pick(&out.DailyInternationalMinutes, d.DailyInternationalMinutes)
+	return out
+}
+
+// daily returns the daily minutes of a class.
+func (l Limits) daily(class string) int {
+	switch class {
+	case ClassNational:
+		return l.DailyNationalMinutes
+	case ClassMobile:
+		return l.DailyMobileMinutes
+	}
+	return l.DailyInternationalMinutes
+}
+
+// The server_config key of the server's limits (one JSON object).
+const keyLimits = "calllimits.server"
+
+// CallLimits is the engine's CallGuard over the limits in the store. It
+// answers from a reading in memory that Refresh renews; the minutes of
+// the day come from the call journal.
+type CallLimits struct {
+	db  *store.DB
+	now func() time.Time
+	// Zone is the server's time zone, which says when a day starts.
+	Zone func() *time.Location
+
+	snap atomic.Pointer[limitsSnapshot]
+	mu   sync.Mutex
+}
+
+type limitsSnapshot struct {
+	server Limits
+	depts  map[string]DepartmentLimits
+	plan   *numbering.Plan
+	// used are the milliseconds of answered outside calls today per
+	// extension and class.
+	used map[string]map[string]int64
+	day  string
+}
+
+// NewCallLimits makes the guard. Call Refresh before it answers from the
+// store; until then it allows every call.
+func NewCallLimits(db *store.DB, now func() time.Time, zone func() *time.Location) *CallLimits {
+	if now == nil {
+		now = time.Now
+	}
+	c := &CallLimits{db: db, now: now, Zone: zone}
+	c.snap.Store(&limitsSnapshot{server: Limits{AllowedCountries: []string{}}, depts: map[string]DepartmentLimits{}, used: map[string]map[string]int64{}})
+	return c
+}
+
+var _ engine.CallGuard = (*CallLimits)(nil)
+
+// Class says whether an E.164 number is national, mobile or
+// international for the plan's country.
+func Class(plan *numbering.Plan, e164 string) string {
+	switch {
+	case plan == nil || !plan.Domestic(e164):
+		return ClassInternational
+	case plan.Mobile(e164):
+		return ClassMobile
+	}
+	return ClassNational
+}
+
+func (c *CallLimits) limitsOf(s *limitsSnapshot, departmentID string) Limits {
+	if d, ok := s.depts[departmentID]; ok {
+		return s.server.Merge(d)
+	}
+	return s.server
+}
+
+// CountryAllowed implements engine.CallGuard.
+func (c *CallLimits) CountryAllowed(u engine.Extension, e164 string) bool {
+	s := c.snap.Load()
+	if s.plan != nil && s.plan.Domestic(e164) {
+		return true
+	}
+	allowed := c.limitsOf(s, u.DepartmentID).AllowedCountries
+	if len(allowed) == 0 {
+		return true
+	}
+	code := CountryCodeOf(e164)
+	for _, a := range allowed {
+		if a == code {
+			return true
+		}
+	}
+	return false
+}
+
+// Admit implements engine.CallGuard.
+func (c *CallLimits) Admit(u engine.Extension, e164 string, live int) string {
+	s := c.snap.Load()
+	l := c.limitsOf(s, u.DepartmentID)
+	if l.MaxOutboundCalls > 0 && live >= l.MaxOutboundCalls {
+		return engine.GuardTooManyCalls
+	}
+	class := Class(s.plan, e164)
+	if max := l.daily(class); max > 0 && s.day == c.dayOf(c.now()) && s.used[u.ID][class] >= int64(max)*60000 {
+		return engine.GuardDailyMinutes
+	}
+	return ""
+}
+
+// MaxDuration implements engine.CallGuard.
+func (c *CallLimits) MaxDuration(u engine.Extension) time.Duration {
+	return time.Duration(c.limitsOf(c.snap.Load(), u.DepartmentID).MaxCallSeconds) * time.Second
+}
+
+func (c *CallLimits) zone() *time.Location {
+	if c.Zone != nil {
+		if z := c.Zone(); z != nil {
+			return z
+		}
+	}
+	return time.UTC
+}
+
+func (c *CallLimits) dayOf(t time.Time) string { return t.In(c.zone()).Format("2006-01-02") }
+
+// Server reads the server's limits from the store.
+func ServerLimits(ctx context.Context, q store.Querier) (Limits, error) {
+	l := DefaultLimits()
+	var raw string
+	err := q.QueryRow(ctx, `SELECT value FROM server_config WHERE key = ?`, keyLimits).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return l, nil
+	}
+	if err != nil {
+		return l, err
+	}
+	if json.Unmarshal([]byte(raw), &l) != nil || l.Check() != nil {
+		return DefaultLimits(), nil
+	}
+	if l.AllowedCountries == nil {
+		l.AllowedCountries = []string{}
+	}
+	return l, nil
+}
+
+// SaveServerLimits stores the server's limits in a transaction.
+func SaveServerLimits(ctx context.Context, tx *store.Tx, now time.Time, l Limits) error {
+	if err := l.Check(); err != nil {
+		return err
+	}
+	if l.AllowedCountries == nil {
+		l.AllowedCountries = []string{}
+	}
+	sort.Strings(l.AllowedCountries)
+	b, _ := json.Marshal(l)
+	_, err := tx.Exec(ctx, `INSERT INTO server_config (key, value, updated_at) VALUES (?, ?, ?)
+		ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, keyLimits, string(b), store.TimeValue(now))
+	return err
+}
+
+func nullInt(v sql.NullInt64) *int {
+	if !v.Valid {
+		return nil
+	}
+	n := int(v.Int64)
+	return &n
+}
+
+func intArg(v *int) any {
+	if v == nil {
+		return nil
+	}
+	return *v
+}
+
+// ListDepartmentLimits reads the departments that set limits of their
+// own. With ids, only those departments.
+func ListDepartmentLimits(ctx context.Context, q store.Querier) ([]DepartmentLimits, error) {
+	rows, err := q.Query(ctx, `SELECT department_id, allowed_countries, max_outbound_calls, max_call_seconds,
+		daily_national_minutes, daily_mobile_minutes, daily_international_minutes FROM department_call_limits ORDER BY department_id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []DepartmentLimits{}
+	for rows.Next() {
+		var id int64
+		var countries sql.NullString
+		var calls, secs, nat, mob, intl sql.NullInt64
+		if err := rows.Scan(&id, &countries, &calls, &secs, &nat, &mob, &intl); err != nil {
+			return nil, err
+		}
+		d := DepartmentLimits{DepartmentID: strconv.FormatInt(id, 10), MaxOutboundCalls: nullInt(calls), MaxCallSeconds: nullInt(secs),
+			DailyNationalMinutes: nullInt(nat), DailyMobileMinutes: nullInt(mob), DailyInternationalMinutes: nullInt(intl)}
+		if countries.Valid {
+			list := []string{}
+			if s := strings.TrimSpace(countries.String); s != "" {
+				list = strings.Split(s, ",")
+			}
+			d.AllowedCountries = &list
+		}
+		out = append(out, d)
+	}
+	return out, rows.Err()
+}
+
+// GetDepartmentLimits reads one department's own limits; a department
+// without a row has every value nil.
+func GetDepartmentLimits(ctx context.Context, q store.Querier, departmentID int64) (DepartmentLimits, error) {
+	list, err := ListDepartmentLimits(ctx, q)
+	if err != nil {
+		return DepartmentLimits{}, err
+	}
+	id := strconv.FormatInt(departmentID, 10)
+	for _, d := range list {
+		if d.DepartmentID == id {
+			return d, nil
+		}
+	}
+	return DepartmentLimits{DepartmentID: id}, nil
+}
+
+// SaveDepartmentLimits replaces a department's own limits. A department
+// whose values are all nil loses its row.
+func SaveDepartmentLimits(ctx context.Context, tx *store.Tx, now time.Time, departmentID int64, d DepartmentLimits) error {
+	if err := d.Check(); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM department_call_limits WHERE department_id = ?`, departmentID); err != nil {
+		return err
+	}
+	if d.AllowedCountries == nil && d.MaxOutboundCalls == nil && d.MaxCallSeconds == nil && d.DailyNationalMinutes == nil &&
+		d.DailyMobileMinutes == nil && d.DailyInternationalMinutes == nil {
+		return nil
+	}
+	var countries any
+	if d.AllowedCountries != nil {
+		list := append([]string(nil), *d.AllowedCountries...)
+		sort.Strings(list)
+		countries = strings.Join(list, ",")
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO department_call_limits (department_id, allowed_countries, max_outbound_calls, max_call_seconds,
+		daily_national_minutes, daily_mobile_minutes, daily_international_minutes, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		departmentID, countries, intArg(d.MaxOutboundCalls), intArg(d.MaxCallSeconds), intArg(d.DailyNationalMinutes),
+		intArg(d.DailyMobileMinutes), intArg(d.DailyInternationalMinutes), store.TimeValue(now))
+	return err
+}
+
+// Refresh reads the limits, the server's country and today's minutes
+// again.
+func (c *CallLimits) Refresh(ctx context.Context) error {
+	if c.db == nil {
+		return nil
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	server, err := ServerLimits(ctx, c.db)
+	if err != nil {
+		return err
+	}
+	depts, err := ListDepartmentLimits(ctx, c.db)
+	if err != nil {
+		return err
+	}
+	country := "DE"
+	if v, ok, err := c.db.GetConfig(ctx, "calling.country"); err != nil {
+		return err
+	} else if ok && v != "" {
+		country = v
+	}
+	plan, _ := numbering.Get(country)
+	now := c.now()
+	day := c.dayOf(now)
+	y, m, d := now.In(c.zone()).Date()
+	start := time.Date(y, m, d, 0, 0, 0, 0, c.zone())
+	used := map[string]map[string]int64{}
+	rows, err := c.db.Query(ctx, `SELECT from_extension_id, to_number, talk_ms FROM calls
+		WHERE direction = 'outbound' AND talk_ms > 0 AND from_extension_id <> '' AND started_at >= ?`, store.TimeValue(start))
+	if err != nil {
+		return err
+	}
+	for rows.Next() {
+		var ext, number string
+		var ms int64
+		if err := rows.Scan(&ext, &number, &ms); err != nil {
+			rows.Close()
+			return err
+		}
+		if used[ext] == nil {
+			used[ext] = map[string]int64{}
+		}
+		used[ext][Class(plan, number)] += ms
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	s := &limitsSnapshot{server: server, depts: map[string]DepartmentLimits{}, plan: plan, used: used, day: day}
+	for _, dl := range depts {
+		s.depts[dl.DepartmentID] = dl
+	}
+	c.snap.Store(s)
+	return nil
+}
+
+// Used returns the minutes an extension spent today per class, from the
+// last reading.
+func (c *CallLimits) Used(extensionID string) map[string]int64 {
+	s := c.snap.Load()
+	out := map[string]int64{ClassNational: 0, ClassMobile: 0, ClassInternational: 0}
+	if s.day != c.dayOf(c.now()) {
+		return out
+	}
+	for k, v := range s.used[extensionID] {
+		out[k] = v / 60000
+	}
+	return out
+}
+
+// Run refreshes the reading every 30 seconds until ctx ends.
+func (c *CallLimits) Run(ctx context.Context) {
+	t := time.NewTicker(30 * time.Second)
+	defer t.Stop()
+	for {
+		_ = c.Refresh(ctx)
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
+}

@@ -75,7 +75,11 @@ func startE2E(t *testing.T) *e2e {
 	mux := http.NewServeMux()
 	serve := func(w http.ResponseWriter, r *http.Request) {
 		host, _, _ := net.SplitHostPort(r.RemoteAddr)
-		env.svc.ServePhone(w, r, RequestOf(r, host, r.TLS != nil))
+		req := RequestOf(r, host, r.TLS != nil)
+		// The fake phones fetch from the loopback address, which the
+		// handler takes for a proxy on the same machine
+		req.Proxied = false
+		env.svc.ServePhone(w, r, req)
 	}
 	mux.HandleFunc("GET /provisioning/{id}/{token}/{file}", serve)
 	mux.HandleFunc("GET /provisioning/mac/{file}", serve)

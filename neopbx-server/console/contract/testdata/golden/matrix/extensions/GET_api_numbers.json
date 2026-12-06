@@ -182,11 +182,19 @@
         "name": "Support line",
         "number": "600",
         "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "voicemail",
+        "name": "",
+        "number": "690",
+        "owner_id": "<id>"
        }
       ],
       "limit": 100,
       "offset": 0,
-      "total": 5
+      "total": 6
      },
      "success": true
     }
@@ -352,6 +360,14 @@
        {
         "created_at": "<time>",
         "department_id": "<id>",
+        "kind": "voicemail",
+        "name": "",
+        "number": "690",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
         "kind": "queue",
         "name": "Support line",
         "number": "700",
@@ -400,7 +416,7 @@
       ],
       "limit": 100,
       "offset": 0,
-      "total": 22
+      "total": 23
      },
      "success": true
     }

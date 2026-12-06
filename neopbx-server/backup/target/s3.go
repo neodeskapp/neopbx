@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -45,6 +46,7 @@ type s3Target struct {
 	base   *url.URL
 	client *http.Client
 	now    func() time.Time
+	names  *regexp.Regexp
 }
 
 func openS3(s Settings, o Options) (Target, error) {
@@ -155,8 +157,8 @@ func (e *S3Error) Error() string {
 const emptyHash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
 func (t *s3Target) Put(ctx context.Context, name, local string) error {
-	if !IsBackupName(name) {
-		return fmt.Errorf("target: %q is not a backup's name", name)
+	if !validName(t.names, name) {
+		return fmt.Errorf("target: %q is not a name this target takes", name)
 	}
 	f, err := os.Open(local)
 	if err != nil {
@@ -216,7 +218,7 @@ func (t *s3Target) List(ctx context.Context) ([]Object, error) {
 		}
 		for _, c := range res.Contents {
 			name := strings.TrimPrefix(c.Key, prefix)
-			if strings.Contains(name, "/") || !IsBackupName(name) {
+			if strings.Contains(name, "/") || !validName(t.names, name) {
 				continue
 			}
 			at, _ := time.Parse(time.RFC3339, c.LastModified)
@@ -232,8 +234,8 @@ func (t *s3Target) List(ctx context.Context) ([]Object, error) {
 }
 
 func (t *s3Target) Get(ctx context.Context, name string, w io.Writer) error {
-	if !IsBackupName(name) {
-		return fmt.Errorf("target: %q is not a backup's name", name)
+	if !validName(t.names, name) {
+		return fmt.Errorf("target: %q is not a name this target takes", name)
 	}
 	resp, err := t.do(ctx, http.MethodGet, t.objectURL(t.key(name), nil), nil, 0, emptyHash)
 	if err != nil {
@@ -245,8 +247,8 @@ func (t *s3Target) Get(ctx context.Context, name string, w io.Writer) error {
 }
 
 func (t *s3Target) Delete(ctx context.Context, name string) error {
-	if !IsBackupName(name) {
-		return fmt.Errorf("target: %q is not a backup's name", name)
+	if !validName(t.names, name) {
+		return fmt.Errorf("target: %q is not a name this target takes", name)
 	}
 	resp, err := t.do(ctx, http.MethodDelete, t.objectURL(t.key(name), nil), nil, 0, emptyHash)
 	if err != nil {

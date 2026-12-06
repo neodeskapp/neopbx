@@ -26,17 +26,19 @@
 		targetOf,
 		type TargetForm
 	} from './forwarding.ts';
-	import TargetPicker, { type ExtensionChoice } from './TargetPicker.svelte';
+	import TargetPicker, { type BoxChoice, type ExtensionChoice } from './TargetPicker.svelte';
 
 	interface Props {
 		extensionId: string;
 		exception: ForwardException | null;
 		extensions: readonly ExtensionChoice[];
+		/** The mailboxes the exception may name */
+		boxes?: readonly BoxChoice[];
 		onclose: () => void;
 		onsaved: () => void;
 	}
 
-	let { extensionId, exception, extensions, onclose, onsaved }: Props = $props();
+	let { extensionId, exception, extensions, boxes = [], onclose, onsaved }: Props = $props();
 
 	interface Values {
 		name: string;
@@ -158,6 +160,7 @@
 				label={t('forwarding.send_to')}
 				bind:value={form.values.target}
 				{extensions}
+				{boxes}
 				selfId={extensionId}
 				ruleKinds={false}
 				error={form.errors.target}

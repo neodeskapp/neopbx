@@ -1,0 +1,1373 @@
+{
+ "id": "GET /api/security/countries",
+ "request": {
+  "method": "GET",
+  "path": "/api/security/countries"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": [
+      {
+       "code": "1",
+       "regions": [
+        "US",
+        "CA",
+        "AG",
+        "AI",
+        "AS",
+        "BB",
+        "BM",
+        "BS",
+        "DM",
+        "DO",
+        "GD",
+        "GU",
+        "JM",
+        "KN",
+        "KY",
+        "LC",
+        "MP",
+        "MS",
+        "PR",
+        "SX",
+        "TC",
+        "TT",
+        "VC",
+        "VG",
+        "VI"
+       ]
+      },
+      {
+       "code": "20",
+       "regions": [
+        "EG"
+       ]
+      },
+      {
+       "code": "211",
+       "regions": [
+        "SS"
+       ]
+      },
+      {
+       "code": "212",
+       "regions": [
+        "MA",
+        "EH"
+       ]
+      },
+      {
+       "code": "213",
+       "regions": [
+        "DZ"
+       ]
+      },
+      {
+       "code": "216",
+       "regions": [
+        "TN"
+       ]
+      },
+      {
+       "code": "218",
+       "regions": [
+        "LY"
+       ]
+      },
+      {
+       "code": "220",
+       "regions": [
+        "GM"
+       ]
+      },
+      {
+       "code": "221",
+       "regions": [
+        "SN"
+       ]
+      },
+      {
+       "code": "222",
+       "regions": [
+        "MR"
+       ]
+      },
+      {
+       "code": "223",
+       "regions": [
+        "ML"
+       ]
+      },
+      {
+       "code": "224",
+       "regions": [
+        "GN"
+       ]
+      },
+      {
+       "code": "225",
+       "regions": [
+        "CI"
+       ]
+      },
+      {
+       "code": "226",
+       "regions": [
+        "BF"
+       ]
+      },
+      {
+       "code": "227",
+       "regions": [
+        "NE"
+       ]
+      },
+      {
+       "code": "228",
+       "regions": [
+        "TG"
+       ]
+      },
+      {
+       "code": "229",
+       "regions": [
+        "BJ"
+       ]
+      },
+      {
+       "code": "230",
+       "regions": [
+        "MU"
+       ]
+      },
+      {
+       "code": "231",
+       "regions": [
+        "LR"
+       ]
+      },
+      {
+       "code": "232",
+       "regions": [
+        "SL"
+       ]
+      },
+      {
+       "code": "233",
+       "regions": [
+        "GH"
+       ]
+      },
+      {
+       "code": "234",
+       "regions": [
+        "NG"
+       ]
+      },
+      {
+       "code": "235",
+       "regions": [
+        "TD"
+       ]
+      },
+      {
+       "code": "236",
+       "regions": [
+        "CF"
+       ]
+      },
+      {
+       "code": "237",
+       "regions": [
+        "CM"
+       ]
+      },
+      {
+       "code": "238",
+       "regions": [
+        "CV"
+       ]
+      },
+      {
+       "code": "239",
+       "regions": [
+        "ST"
+       ]
+      },
+      {
+       "code": "240",
+       "regions": [
+        "GQ"
+       ]
+      },
+      {
+       "code": "241",
+       "regions": [
+        "GA"
+       ]
+      },
+      {
+       "code": "242",
+       "regions": [
+        "CG"
+       ]
+      },
+      {
+       "code": "243",
+       "regions": [
+        "CD"
+       ]
+      },
+      {
+       "code": "244",
+       "regions": [
+        "AO"
+       ]
+      },
+      {
+       "code": "245",
+       "regions": [
+        "GW"
+       ]
+      },
+      {
+       "code": "246",
+       "regions": [
+        "IO"
+       ]
+      },
+      {
+       "code": "248",
+       "regions": [
+        "SC"
+       ]
+      },
+      {
+       "code": "249",
+       "regions": [
+        "SD"
+       ]
+      },
+      {
+       "code": "250",
+       "regions": [
+        "RW"
+       ]
+      },
+      {
+       "code": "251",
+       "regions": [
+        "ET"
+       ]
+      },
+      {
+       "code": "252",
+       "regions": [
+        "SO"
+       ]
+      },
+      {
+       "code": "253",
+       "regions": [
+        "DJ"
+       ]
+      },
+      {
+       "code": "254",
+       "regions": [
+        "KE"
+       ]
+      },
+      {
+       "code": "255",
+       "regions": [
+        "TZ"
+       ]
+      },
+      {
+       "code": "256",
+       "regions": [
+        "UG"
+       ]
+      },
+      {
+       "code": "257",
+       "regions": [
+        "BI"
+       ]
+      },
+      {
+       "code": "258",
+       "regions": [
+        "MZ"
+       ]
+      },
+      {
+       "code": "260",
+       "regions": [
+        "ZM"
+       ]
+      },
+      {
+       "code": "261",
+       "regions": [
+        "MG"
+       ]
+      },
+      {
+       "code": "262",
+       "regions": [
+        "RE",
+        "YT"
+       ]
+      },
+      {
+       "code": "263",
+       "regions": [
+        "ZW"
+       ]
+      },
+      {
+       "code": "264",
+       "regions": [
+        "NA"
+       ]
+      },
+      {
+       "code": "265",
+       "regions": [
+        "MW"
+       ]
+      },
+      {
+       "code": "266",
+       "regions": [
+        "LS"
+       ]
+      },
+      {
+       "code": "267",
+       "regions": [
+        "BW"
+       ]
+      },
+      {
+       "code": "268",
+       "regions": [
+        "SZ"
+       ]
+      },
+      {
+       "code": "269",
+       "regions": [
+        "KM"
+       ]
+      },
+      {
+       "code": "27",
+       "regions": [
+        "ZA"
+       ]
+      },
+      {
+       "code": "290",
+       "regions": [
+        "SH"
+       ]
+      },
+      {
+       "code": "291",
+       "regions": [
+        "ER"
+       ]
+      },
+      {
+       "code": "297",
+       "regions": [
+        "AW"
+       ]
+      },
+      {
+       "code": "298",
+       "regions": [
+        "FO"
+       ]
+      },
+      {
+       "code": "299",
+       "regions": [
+        "GL"
+       ]
+      },
+      {
+       "code": "30",
+       "regions": [
+        "GR"
+       ]
+      },
+      {
+       "code": "31",
+       "regions": [
+        "NL"
+       ]
+      },
+      {
+       "code": "32",
+       "regions": [
+        "BE"
+       ]
+      },
+      {
+       "code": "33",
+       "regions": [
+        "FR"
+       ]
+      },
+      {
+       "code": "34",
+       "regions": [
+        "ES"
+       ]
+      },
+      {
+       "code": "350",
+       "regions": [
+        "GI"
+       ]
+      },
+      {
+       "code": "351",
+       "regions": [
+        "PT"
+       ]
+      },
+      {
+       "code": "352",
+       "regions": [
+        "LU"
+       ]
+      },
+      {
+       "code": "353",
+       "regions": [
+        "IE"
+       ]
+      },
+      {
+       "code": "354",
+       "regions": [
+        "IS"
+       ]
+      },
+      {
+       "code": "355",
+       "regions": [
+        "AL"
+       ]
+      },
+      {
+       "code": "356",
+       "regions": [
+        "MT"
+       ]
+      },
+      {
+       "code": "357",
+       "regions": [
+        "CY"
+       ]
+      },
+      {
+       "code": "358",
+       "regions": [
+        "FI",
+        "AX"
+       ]
+      },
+      {
+       "code": "359",
+       "regions": [
+        "BG"
+       ]
+      },
+      {
+       "code": "36",
+       "regions": [
+        "HU"
+       ]
+      },
+      {
+       "code": "370",
+       "regions": [
+        "LT"
+       ]
+      },
+      {
+       "code": "371",
+       "regions": [
+        "LV"
+       ]
+      },
+      {
+       "code": "372",
+       "regions": [
+        "EE"
+       ]
+      },
+      {
+       "code": "373",
+       "regions": [
+        "MD"
+       ]
+      },
+      {
+       "code": "374",
+       "regions": [
+        "AM"
+       ]
+      },
+      {
+       "code": "375",
+       "regions": [
+        "BY"
+       ]
+      },
+      {
+       "code": "376",
+       "regions": [
+        "AD"
+       ]
+      },
+      {
+       "code": "377",
+       "regions": [
+        "MC"
+       ]
+      },
+      {
+       "code": "378",
+       "regions": [
+        "SM"
+       ]
+      },
+      {
+       "code": "380",
+       "regions": [
+        "UA"
+       ]
+      },
+      {
+       "code": "381",
+       "regions": [
+        "RS"
+       ]
+      },
+      {
+       "code": "382",
+       "regions": [
+        "ME"
+       ]
+      },
+      {
+       "code": "383",
+       "regions": [
+        "XK"
+       ]
+      },
+      {
+       "code": "385",
+       "regions": [
+        "HR"
+       ]
+      },
+      {
+       "code": "386",
+       "regions": [
+        "SI"
+       ]
+      },
+      {
+       "code": "387",
+       "regions": [
+        "BA"
+       ]
+      },
+      {
+       "code": "389",
+       "regions": [
+        "MK"
+       ]
+      },
+      {
+       "code": "39",
+       "regions": [
+        "IT",
+        "VA"
+       ]
+      },
+      {
+       "code": "40",
+       "regions": [
+        "RO"
+       ]
+      },
+      {
+       "code": "41",
+       "regions": [
+        "CH"
+       ]
+      },
+      {
+       "code": "420",
+       "regions": [
+        "CZ"
+       ]
+      },
+      {
+       "code": "421",
+       "regions": [
+        "SK"
+       ]
+      },
+      {
+       "code": "423",
+       "regions": [
+        "LI"
+       ]
+      },
+      {
+       "code": "43",
+       "regions": [
+        "AT"
+       ]
+      },
+      {
+       "code": "44",
+       "regions": [
+        "GB",
+        "GG",
+        "IM",
+        "JE"
+       ]
+      },
+      {
+       "code": "45",
+       "regions": [
+        "DK"
+       ]
+      },
+      {
+       "code": "46",
+       "regions": [
+        "SE"
+       ]
+      },
+      {
+       "code": "47",
+       "regions": [
+        "NO",
+        "SJ"
+       ]
+      },
+      {
+       "code": "48",
+       "regions": [
+        "PL"
+       ]
+      },
+      {
+       "code": "49",
+       "regions": [
+        "DE"
+       ]
+      },
+      {
+       "code": "500",
+       "regions": [
+        "FK"
+       ]
+      },
+      {
+       "code": "501",
+       "regions": [
+        "BZ"
+       ]
+      },
+      {
+       "code": "502",
+       "regions": [
+        "GT"
+       ]
+      },
+      {
+       "code": "503",
+       "regions": [
+        "SV"
+       ]
+      },
+      {
+       "code": "504",
+       "regions": [
+        "HN"
+       ]
+      },
+      {
+       "code": "505",
+       "regions": [
+        "NI"
+       ]
+      },
+      {
+       "code": "506",
+       "regions": [
+        "CR"
+       ]
+      },
+      {
+       "code": "507",
+       "regions": [
+        "PA"
+       ]
+      },
+      {
+       "code": "508",
+       "regions": [
+        "PM"
+       ]
+      },
+      {
+       "code": "509",
+       "regions": [
+        "HT"
+       ]
+      },
+      {
+       "code": "51",
+       "regions": [
+        "PE"
+       ]
+      },
+      {
+       "code": "52",
+       "regions": [
+        "MX"
+       ]
+      },
+      {
+       "code": "53",
+       "regions": [
+        "CU"
+       ]
+      },
+      {
+       "code": "54",
+       "regions": [
+        "AR"
+       ]
+      },
+      {
+       "code": "55",
+       "regions": [
+        "BR"
+       ]
+      },
+      {
+       "code": "56",
+       "regions": [
+        "CL"
+       ]
+      },
+      {
+       "code": "57",
+       "regions": [
+        "CO"
+       ]
+      },
+      {
+       "code": "58",
+       "regions": [
+        "VE"
+       ]
+      },
+      {
+       "code": "590",
+       "regions": [
+        "GP",
+        "BL",
+        "MF"
+       ]
+      },
+      {
+       "code": "591",
+       "regions": [
+        "BO"
+       ]
+      },
+      {
+       "code": "592",
+       "regions": [
+        "GY"
+       ]
+      },
+      {
+       "code": "593",
+       "regions": [
+        "EC"
+       ]
+      },
+      {
+       "code": "594",
+       "regions": [
+        "GF"
+       ]
+      },
+      {
+       "code": "595",
+       "regions": [
+        "PY"
+       ]
+      },
+      {
+       "code": "596",
+       "regions": [
+        "MQ"
+       ]
+      },
+      {
+       "code": "597",
+       "regions": [
+        "SR"
+       ]
+      },
+      {
+       "code": "598",
+       "regions": [
+        "UY"
+       ]
+      },
+      {
+       "code": "599",
+       "regions": [
+        "CW",
+        "BQ"
+       ]
+      },
+      {
+       "code": "60",
+       "regions": [
+        "MY"
+       ]
+      },
+      {
+       "code": "61",
+       "regions": [
+        "AU",
+        "CX",
+        "CC"
+       ]
+      },
+      {
+       "code": "62",
+       "regions": [
+        "ID"
+       ]
+      },
+      {
+       "code": "63",
+       "regions": [
+        "PH"
+       ]
+      },
+      {
+       "code": "64",
+       "regions": [
+        "NZ"
+       ]
+      },
+      {
+       "code": "65",
+       "regions": [
+        "SG"
+       ]
+      },
+      {
+       "code": "66",
+       "regions": [
+        "TH"
+       ]
+      },
+      {
+       "code": "670",
+       "regions": [
+        "TL"
+       ]
+      },
+      {
+       "code": "672",
+       "regions": [
+        "NF"
+       ]
+      },
+      {
+       "code": "673",
+       "regions": [
+        "BN"
+       ]
+      },
+      {
+       "code": "674",
+       "regions": [
+        "NR"
+       ]
+      },
+      {
+       "code": "675",
+       "regions": [
+        "PG"
+       ]
+      },
+      {
+       "code": "676",
+       "regions": [
+        "TO"
+       ]
+      },
+      {
+       "code": "677",
+       "regions": [
+        "SB"
+       ]
+      },
+      {
+       "code": "678",
+       "regions": [
+        "VU"
+       ]
+      },
+      {
+       "code": "679",
+       "regions": [
+        "FJ"
+       ]
+      },
+      {
+       "code": "680",
+       "regions": [
+        "PW"
+       ]
+      },
+      {
+       "code": "681",
+       "regions": [
+        "WF"
+       ]
+      },
+      {
+       "code": "682",
+       "regions": [
+        "CK"
+       ]
+      },
+      {
+       "code": "683",
+       "regions": [
+        "NU"
+       ]
+      },
+      {
+       "code": "685",
+       "regions": [
+        "WS"
+       ]
+      },
+      {
+       "code": "686",
+       "regions": [
+        "KI"
+       ]
+      },
+      {
+       "code": "687",
+       "regions": [
+        "NC"
+       ]
+      },
+      {
+       "code": "688",
+       "regions": [
+        "TV"
+       ]
+      },
+      {
+       "code": "689",
+       "regions": [
+        "PF"
+       ]
+      },
+      {
+       "code": "690",
+       "regions": [
+        "TK"
+       ]
+      },
+      {
+       "code": "691",
+       "regions": [
+        "FM"
+       ]
+      },
+      {
+       "code": "692",
+       "regions": [
+        "MH"
+       ]
+      },
+      {
+       "code": "7",
+       "regions": [
+        "RU",
+        "KZ"
+       ]
+      },
+      {
+       "code": "81",
+       "regions": [
+        "JP"
+       ]
+      },
+      {
+       "code": "82",
+       "regions": [
+        "KR"
+       ]
+      },
+      {
+       "code": "84",
+       "regions": [
+        "VN"
+       ]
+      },
+      {
+       "code": "850",
+       "regions": [
+        "KP"
+       ]
+      },
+      {
+       "code": "852",
+       "regions": [
+        "HK"
+       ]
+      },
+      {
+       "code": "853",
+       "regions": [
+        "MO"
+       ]
+      },
+      {
+       "code": "855",
+       "regions": [
+        "KH"
+       ]
+      },
+      {
+       "code": "856",
+       "regions": [
+        "LA"
+       ]
+      },
+      {
+       "code": "86",
+       "regions": [
+        "CN"
+       ]
+      },
+      {
+       "code": "880",
+       "regions": [
+        "BD"
+       ]
+      },
+      {
+       "code": "886",
+       "regions": [
+        "TW"
+       ]
+      },
+      {
+       "code": "90",
+       "regions": [
+        "TR"
+       ]
+      },
+      {
+       "code": "91",
+       "regions": [
+        "IN"
+       ]
+      },
+      {
+       "code": "92",
+       "regions": [
+        "PK"
+       ]
+      },
+      {
+       "code": "93",
+       "regions": [
+        "AF"
+       ]
+      },
+      {
+       "code": "94",
+       "regions": [
+        "LK"
+       ]
+      },
+      {
+       "code": "95",
+       "regions": [
+        "MM"
+       ]
+      },
+      {
+       "code": "960",
+       "regions": [
+        "MV"
+       ]
+      },
+      {
+       "code": "961",
+       "regions": [
+        "LB"
+       ]
+      },
+      {
+       "code": "962",
+       "regions": [
+        "JO"
+       ]
+      },
+      {
+       "code": "963",
+       "regions": [
+        "SY"
+       ]
+      },
+      {
+       "code": "964",
+       "regions": [
+        "IQ"
+       ]
+      },
+      {
+       "code": "965",
+       "regions": [
+        "KW"
+       ]
+      },
+      {
+       "code": "966",
+       "regions": [
+        "SA"
+       ]
+      },
+      {
+       "code": "967",
+       "regions": [
+        "YE"
+       ]
+      },
+      {
+       "code": "968",
+       "regions": [
+        "OM"
+       ]
+      },
+      {
+       "code": "970",
+       "regions": [
+        "PS"
+       ]
+      },
+      {
+       "code": "971",
+       "regions": [
+        "AE"
+       ]
+      },
+      {
+       "code": "972",
+       "regions": [
+        "IL"
+       ]
+      },
+      {
+       "code": "973",
+       "regions": [
+        "BH"
+       ]
+      },
+      {
+       "code": "974",
+       "regions": [
+        "QA"
+       ]
+      },
+      {
+       "code": "975",
+       "regions": [
+        "BT"
+       ]
+      },
+      {
+       "code": "976",
+       "regions": [
+        "MN"
+       ]
+      },
+      {
+       "code": "977",
+       "regions": [
+        "NP"
+       ]
+      },
+      {
+       "code": "98",
+       "regions": [
+        "IR"
+       ]
+      },
+      {
+       "code": "992",
+       "regions": [
+        "TJ"
+       ]
+      },
+      {
+       "code": "993",
+       "regions": [
+        "TM"
+       ]
+      },
+      {
+       "code": "994",
+       "regions": [
+        "AZ"
+       ]
+      },
+      {
+       "code": "995",
+       "regions": [
+        "GE"
+       ]
+      },
+      {
+       "code": "996",
+       "regions": [
+        "KG"
+       ]
+      },
+      {
+       "code": "998",
+       "regions": [
+        "UZ"
+       ]
+      }
+     ],
+     "success": true
+    }
+   }
+  }
+ ]
+}
