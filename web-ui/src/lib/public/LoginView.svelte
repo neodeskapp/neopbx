@@ -437,9 +437,10 @@
 						>
 					{/if}
 					{#each options.providers as p (p.id)}
-						<Button class="provider-button" block href={startHref(p.id, query.returnPath, remember)}
-							>{t('identity.login_with', { name: p.name })}</Button
-						>
+						<Button class="provider-button" block href={startHref(p.id, query.returnPath, remember)}>
+							{#if p.icon_url}<img class="provider-icon" src={p.icon_url} alt="" />{/if}
+							{t('identity.login_with', { name: p.name })}
+						</Button>
 					{/each}
 				</div>
 			{/if}
@@ -611,6 +612,12 @@
 		flex-direction: column;
 		gap: var(--space-2);
 		margin-block-start: var(--space-5);
+	}
+	.provider-icon {
+		inline-size: var(--icon-btn-glyph);
+		block-size: var(--icon-btn-glyph);
+		flex: none;
+		object-fit: contain;
 	}
 	.providers-or {
 		display: flex;

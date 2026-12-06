@@ -35,6 +35,7 @@ var publicRoutes = map[string]bool{
 	"GET /api/auth/password-links/{token}":  true,
 	"POST /api/auth/password-links/{token}": true,
 	"GET /api/auth/sign-in-options":         true,
+	"GET /api/auth/oidc/{id}/icon":          true,
 	"GET /api/auth/oidc/{id}/start":         true,
 	"GET /api/auth/oidc/callback":           true,
 	"POST /api/auth/password-reset":         true,
@@ -49,6 +50,13 @@ var publicRoutes = map[string]bool{
 	"GET /provisioning/mac/{file}":          true,
 	// A remote site's gateway redeems its one-time code (docs/sbc.md)
 	"POST /api/sites/pair": true,
+	// The browser extension starts and polls its pairing with its own
+	// poll secret before it has a token (docs/apps.md)
+	"POST /api/clicktocall/pairings":            true,
+	"POST /api/clicktocall/pairings/{id}/token": true,
+	// SMS providers prove themselves with the token in the address and
+	// their signature (docs/chat.md)
+	"POST /api/chat/sms/webhook/{token}": true,
 	// The meeting page knows a participant by its key, guests have no
 	// account (docs/meetings.md)
 	"GET /api/meet/{link}":                             true,

@@ -1,0 +1,8 @@
+/* The links the extension makes: the page's own colour and font, a dotted line under them */
+a.neopbx-click-to-call {
+	color: inherit;
+	font: inherit;
+	text-decoration: underline dotted;
+	text-underline-offset: 2px;
+	cursor: pointer;
+}

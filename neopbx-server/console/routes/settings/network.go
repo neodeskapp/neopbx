@@ -35,12 +35,13 @@ const (
 // its start: a change needs a restart of Asterisk. The audio ports apply
 // to new calls after the reload the save brings.
 type Network struct {
-	SIPPort         int      `json:"sip_port"`
-	SIPTLSPort      int      `json:"sip_tls_port"`
-	RTPPortStart    int      `json:"rtp_port_start"`
-	RTPPortEnd      int      `json:"rtp_port_end"`
-	ExternalAddress string   `json:"external_address"`
-	LocalNetworks   []string `json:"local_networks"`
+	SIPPort                int      `json:"sip_port"`
+	SIPTLSPort             int      `json:"sip_tls_port"`
+	RTPPortStart           int      `json:"rtp_port_start"`
+	RTPPortEnd             int      `json:"rtp_port_end"`
+	ExternalAddress        string   `json:"external_address"`
+	LocalNetworks          []string `json:"local_networks"`
+	AutomaticLocalNetworks []string `json:"automatic_local_networks"`
 }
 
 func networkOf(cfg *config.Config) Network {
@@ -77,7 +78,9 @@ func (h *handlers) network(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "network settings", err)
 		return
 	}
-	kit.OK(w, r, networkOf(cfg))
+	out := networkOf(cfg)
+	out.AutomaticLocalNetworks = link.SystemConfig(cfg, "", nil).System.AutomaticLocalNetworks()
+	kit.OK(w, r, out)
 }
 
 // checkNetwork names the first value that does not read: the key of its
@@ -110,6 +113,13 @@ func (h *handlers) checkNetwork(cfg *config.Config, n Network) (key, code string
 	}
 	if n.ExternalAddress != "" && !hostOrIP(n.ExternalAddress) {
 		return "api_errors.network_external_invalid", "external_address_invalid", nil
+	}
+	if n.ExternalAddress != "" {
+		external, _ := netip.ParseAddr(n.ExternalAddress)
+		bind, _ := netip.ParseAddr(cfg.SIPBind)
+		if external.Is6() || bind.Is6() {
+			return "api_errors.network_external_ipv4", "external_address_requires_ipv4", nil
+		}
 	}
 	for _, net := range n.LocalNetworks {
 		if _, err := netip.ParsePrefix(net); err != nil {
@@ -189,7 +199,8 @@ func (h *handlers) saveNetwork(w http.ResponseWriter, r *http.Request) {
 	try := *cfg
 	try.SIPPort, try.SIPTLSPort, try.RTPPortStart, try.RTPPortEnd = next.SIPPort, next.SIPTLSPort, next.RTPPortStart, next.RTPPortEnd
 	try.ExternalAddress, try.LocalNetworks = next.ExternalAddress, next.LocalNetworks
-	if err := astconf.Validate(link.SystemConfig(&try, strings.Repeat("0", 64), link.Modules())); err != nil {
+	model := link.SystemConfig(&try, strings.Repeat("0", 64), link.Modules())
+	if err := astconf.Validate(model); err != nil {
 		var ve astconf.ValidationError
 		if !errors.As(err, &ve) {
 			routeutil.Internal(w, r, "network settings", err)
@@ -212,6 +223,7 @@ func (h *handlers) saveNetwork(w http.ResponseWriter, r *http.Request) {
 	add("rtp_port_end", keyRTPEnd, old.RTPPortEnd, next.RTPPortEnd, strconv.Itoa(next.RTPPortEnd))
 	add("external_address", keyExternalAddress, old.ExternalAddress, next.ExternalAddress, next.ExternalAddress)
 	add("local_networks", keyLocalNetworks, strings.Join(old.LocalNetworks, ","), strings.Join(next.LocalNetworks, ","), strings.Join(next.LocalNetworks, ","))
+	next.AutomaticLocalNetworks = model.System.AutomaticLocalNetworks()
 	out := NetworkSaved{Settings: next}
 	if len(changed) > 0 {
 		now := h.now()

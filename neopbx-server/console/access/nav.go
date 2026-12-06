@@ -92,6 +92,7 @@ var navigation = []navSection{
 	{"phone", "call_split", []navPage{
 		{page: "home", href: "/", icon: "home", core: true, bottom: true},
 		{page: "my-status", href: "/status", icon: "do_not_disturb_on", core: true},
+		{page: "click-to-call", href: "/click-to-call", icon: "call_made"},
 		{page: "statuses", href: "/statuses", icon: "support_agent", permission: "presence.view"},
 		{page: "extensions", href: "/extensions", icon: "person", core: true, bottom: true, permission: "extension.view", panel: "extensions"},
 		{page: "ring-groups", href: "/ring-groups", icon: "group", core: true, permission: "ringgroup.view", panel: "ring_groups"},
@@ -122,6 +123,7 @@ var navigation = []navSection{
 		{page: "parking", href: "/parking", icon: "local_parking", permission: "parking.view", panel: "parking"},
 		{page: "conference-rooms", href: "/conference-rooms", icon: "groups", permission: "conference.view", panel: "conferences"},
 		{page: "chat", href: "/chat", icon: "chat", core: true},
+		{page: "chat-settings", href: "/chat/settings", icon: "forum", group: "records", permission: "chat.edit", panel: "chat"},
 		{page: "meetings", href: "/meetings", icon: "videocam"},
 		// Everyone has the page: the recordings of their own calls need no
 		// permission; recording.view adds the departments it reaches.

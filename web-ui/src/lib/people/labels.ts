@@ -177,6 +177,7 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	security: 'audit.area_security',
 	call: 'audit.area_call',
 	calling: 'audit.area_calling',
+	clicktocall: 'audit.area_clicktocall',
 	certificate: 'audit.area_certificate',
 	conference: 'audit.area_conference',
 	conference_room: 'audit.area_conference_room',
@@ -230,7 +231,8 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	voicemail: 'audit.area_voicemail',
 	webcaller: 'audit.area_webcaller',
 	wallboard: 'audit.area_wallboard',
-	webhook: 'audit.area_webhook'
+	webhook: 'audit.area_webhook',
+	chat: 'audit.area_chat'
 };
 
 /** How an audit entry came in */
@@ -340,6 +342,7 @@ export const TARGET_KEY: Readonly<Record<string, string>> = {
 	security_address: 'audit.target_security_address',
 	security_feed: 'audit.target_security_feed',
 	call: 'audit.target_call',
+	click_to_call_pairing: 'audit.target_click_to_call_pairing',
 	certificate: 'audit.target_certificate',
 	conference_room: 'audit.target_conference_room',
 	backup: 'audit.target_backup',
@@ -383,5 +386,13 @@ export const TARGET_KEY: Readonly<Record<string, string>> = {
 	trunk: 'audit.target_trunk',
 	voicemail_box: 'audit.target_voicemail_box',
 	wallboard: 'audit.target_wallboard',
-	webhook: 'audit.target_webhook'
+	webhook: 'audit.target_webhook',
+	chat_conversation: 'audit.target_chat_conversation',
+	chat_message: 'audit.target_chat_message',
+	chat_file: 'audit.target_chat_file',
+	chat_contact: 'audit.target_chat_contact',
+	chat_quick_reply: 'audit.target_chat_quick_reply',
+	chat_sms_number: 'audit.target_chat_sms_number',
+	chat_settings: 'audit.target_chat_settings',
+	chat_sms: 'audit.target_chat_sms'
 };

@@ -1,0 +1,114 @@
+//go:build contract
+
+package contract_test
+
+import (
+	"net/url"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/contract"
+)
+
+// The chat: each role's turn lists its conversations and the seeded ones,
+// makes a group of its own, sends, edits, reads, searches, exports and
+// deletes in it, uploads a file, and tries the supervisor's routes (quick
+// replies, contacts, settings, SMS numbers), which chat.edit decides. The
+// owner then runs an SMS conversation through the seeded test provider:
+// start, transfer to the support line, take, close, reopen and delete.
+func init() {
+	contract.Group("chat",
+		contract.Case{Name: "list", Path: "/api/chat/conversations", Query: url.Values{"limit": {"20"}}},
+		contract.Case{Name: "list-waiting", Path: "/api/chat/conversations", Query: url.Values{"show": {"waiting"}}},
+		contract.Case{Name: "list-bad-show", Path: "/api/chat/conversations", Query: url.Values{"show": {"everything"}}, Roles: contract.Roles("owner")},
+		contract.Case{Name: "unread", Path: "/api/chat/unread"},
+		contract.Case{Name: "people", Path: "/api/chat/people", Query: url.Values{"limit": {"5"}}},
+		contract.Case{
+			Name: "start-group", Method: "POST", Path: "/api/chat/conversations",
+			Body:    map[string]any{"kind": "group", "title": "Contract check", "account_ids": []string{}},
+			Capture: map[string]string{"conversation": "data.id"},
+		},
+		contract.Case{
+			Name: "start-direct-with-nobody", Method: "POST", Path: "/api/chat/conversations",
+			Body: map[string]any{"kind": "direct", "account_id": "999999999"}, Roles: contract.Roles("owner"),
+		},
+		contract.Case{Name: "read", Path: "/api/chat/conversations/{conversation}"},
+		contract.Case{
+			Name: "send", Method: "POST", Path: "/api/chat/conversations/{conversation}/messages",
+			Body: map[string]any{"body": "Hello from the contract check", "client_id": "c-1"}, Capture: map[string]string{"message": "data.id"},
+		},
+		contract.Case{
+			Name: "send-empty", Method: "POST", Path: "/api/chat/conversations/{conversation}/messages",
+			Body: map[string]any{"body": "  "}, Roles: contract.Roles("owner"),
+		},
+		contract.Case{Name: "messages", Path: "/api/chat/conversations/{conversation}/messages", Query: url.Values{"limit": {"5"}}},
+		contract.Case{Name: "edit", Method: "PATCH", Path: "/api/chat/messages/{message}", Body: map[string]any{"body": "Changed by the contract check"}},
+		contract.Case{Name: "mark-read", Method: "POST", Path: "/api/chat/conversations/{conversation}/read", Body: map[string]any{}},
+		contract.Case{Name: "typing", Method: "POST", Path: "/api/chat/conversations/{conversation}/typing"},
+		contract.Case{Name: "members", Path: "/api/chat/conversations/{conversation}/members"},
+		contract.Case{
+			Name: "add-nobody", Method: "POST", Path: "/api/chat/conversations/{conversation}/members",
+			Body: map[string]any{"account_id": "999999999"}, Roles: contract.Roles("owner"),
+		},
+		contract.Case{
+			Name: "role-of-nobody", Method: "PATCH", Path: "/api/chat/conversations/{conversation}/members/999999999",
+			Body: map[string]any{"role": "admin"}, Roles: contract.Roles("owner"),
+		},
+		contract.Case{Name: "mute", Method: "PATCH", Path: "/api/chat/conversations/{conversation}", Body: map[string]any{"muted": true}},
+		contract.Case{Name: "search", Path: "/api/chat/search", Query: url.Values{"q": {"contract check"}}},
+		contract.Case{Name: "search-too-short", Path: "/api/chat/search", Query: url.Values{"q": {"c"}}, Roles: contract.Roles("owner")},
+		contract.Case{Name: "export", Path: "/api/chat/conversations/{conversation}/export", Query: url.Values{"format": {"json"}},
+			VolatileHeaders: []string{"Content-Disposition"}},
+		contract.Case{Name: "export-text", Path: "/api/chat/conversations/{conversation}/export", Volatile: []string{"$"},
+			VolatileHeaders: []string{"Content-Disposition"}, Roles: contract.Roles("owner")},
+		contract.Case{Name: "delete-message", Method: "DELETE", Path: "/api/chat/messages/{message}"},
+		contract.Case{
+			Name: "upload", Method: "POST", Path: "/api/chat/files",
+			Multipart: []contract.Part{{Field: "file", FileName: "notes.txt", ContentType: "text/plain", Content: []byte("Order 4711 is packed.")}},
+			Capture:   map[string]string{"file": "data.id"},
+		},
+		contract.Case{
+			Name: "upload-refused", Method: "POST", Path: "/api/chat/files", Roles: contract.Roles("owner"),
+			Multipart: []contract.Part{{Field: "file", FileName: "page.html", ContentType: "text/html", Content: []byte("<html><script>alert(1)</script></html>")}},
+		},
+		contract.Case{Name: "file", Path: "/api/chat/files/{file}"},
+		contract.Case{Name: "leave", Method: "DELETE", Path: "/api/chat/conversations/{conversation}/members/999999999", Roles: contract.Roles("owner")},
+		contract.Case{Name: "delete", Method: "DELETE", Path: "/api/chat/conversations/{conversation}"},
+		contract.Case{Name: "preferences", Path: "/api/chat/preferences"},
+		contract.Case{Name: "preferences-set", Method: "PATCH", Path: "/api/chat/preferences", Body: map[string]any{"digest_mail": true}},
+		contract.Case{Name: "quick-replies", Path: "/api/chat/quick-replies"},
+		contract.Case{
+			Name: "quick-reply-add", Method: "POST", Path: "/api/chat/quick-replies",
+			Body:    map[string]any{"category": "Orders", "language": "en", "title": "Order ready", "body": "Your order is ready to collect."},
+			Capture: map[string]string{"reply": "data.id"},
+		},
+		contract.Case{Name: "quick-reply-update", Method: "PATCH", Path: "/api/chat/quick-replies/{reply}", Body: map[string]any{"title": "Order is ready"}},
+		contract.Case{Name: "quick-reply-delete", Method: "DELETE", Path: "/api/chat/quick-replies/{reply}"},
+		contract.Case{Name: "contacts", Path: "/api/chat/contacts", Capture: map[string]string{"contact": "data.items[0].id"}},
+		contract.Case{Name: "contact-update", Method: "PATCH", Path: "/api/chat/contacts/{contact}", Body: map[string]any{"name": ""}, Roles: contract.Roles("manager", "owner")},
+		contract.Case{Name: "settings", Path: "/api/chat/settings"},
+		contract.Case{Name: "settings-set", Method: "PATCH", Path: "/api/chat/settings", Body: map[string]any{"edit_minutes": 60}},
+		contract.Case{Name: "sms", Path: "/api/chat/sms", Volatile: []string{"data.webhook_path", "data.webhook_url"}},
+		contract.Case{Name: "sms-set", Method: "PATCH", Path: "/api/chat/sms", Body: map[string]any{"provider": "test"},
+			Volatile: []string{"data.webhook_path", "data.webhook_url"}},
+		contract.Case{Name: "sms-numbers", Path: "/api/chat/sms/numbers", Capture: map[string]string{"number": "data.items[0].id"}},
+		contract.Case{Name: "sms-number-add-unknown-did", Method: "POST", Path: "/api/chat/sms/numbers", Body: map[string]any{"did_id": "999999999"}},
+		contract.Case{Name: "sms-number-update-unknown", Method: "PATCH", Path: "/api/chat/sms/numbers/999999999", Body: map[string]any{"enabled": true}},
+		contract.Case{Name: "sms-number-delete-unknown", Method: "DELETE", Path: "/api/chat/sms/numbers/999999999"},
+		contract.Case{
+			Name: "sms-start", Method: "POST", Path: "/api/chat/conversations", As: "owner",
+			Body:    map[string]any{"kind": "external", "channel": "sms", "number_id": "{number}", "to": "030 23125829", "body": "Your repair is ready."},
+			Capture: map[string]string{"sms": "data.id"},
+		},
+		contract.Case{
+			Name: "sms-transfer", Method: "POST", Path: "/api/chat/conversations/{sms}/transfer", As: "owner",
+			Body: map[string]any{"destination": map[string]any{"kind": "extension", "id": "999999999"}},
+		},
+		contract.Case{Name: "sms-take", Method: "POST", Path: "/api/chat/conversations/{sms}/take"},
+		contract.Case{Name: "sms-close", Method: "POST", Path: "/api/chat/conversations/{sms}/close", Body: map[string]any{}},
+		contract.Case{Name: "sms-reopen", Method: "POST", Path: "/api/chat/conversations/{sms}/reopen"},
+		contract.Case{Name: "sms-delete", Method: "DELETE", Path: "/api/chat/conversations/{sms}", As: "owner"},
+		contract.Case{
+			Name: "webhook-unknown", Method: "POST", Path: "/api/chat/sms/webhook/0000000000000000", NoCookies: true,
+			Body: map[string]any{"event": "inbound"}, Roles: contract.Roles("owner"),
+		},
+	)
+}

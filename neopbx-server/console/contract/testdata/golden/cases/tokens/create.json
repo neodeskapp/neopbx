@@ -109,6 +109,7 @@
        "permissions": [
         "account.view"
        ],
+       "purpose": "",
        "read_only": true,
        "revoked_at": null,
        "user_id": "<id>",
@@ -156,6 +157,7 @@
        "permissions": [
         "account.view"
        ],
+       "purpose": "",
        "read_only": true,
        "revoked_at": null,
        "user_id": "<id>",
@@ -203,6 +205,7 @@
        "permissions": [
         "account.view"
        ],
+       "purpose": "",
        "read_only": true,
        "revoked_at": null,
        "user_id": "<id>",
@@ -250,6 +253,7 @@
        "permissions": [
         "account.view"
        ],
+       "purpose": "",
        "read_only": true,
        "revoked_at": null,
        "user_id": "<id>",

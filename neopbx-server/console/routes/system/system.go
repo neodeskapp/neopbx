@@ -36,7 +36,10 @@ func Register(d *kit.Deps) {
 }
 
 type health struct {
-	Status         string `json:"status"`
+	Status string `json:"status"`
+	// Product is always "neopbx": the desktop app and the browser
+	// extension check with it that an address is a NeoPBX server.
+	Product        string `json:"product"`
 	Version        string `json:"version"`
 	StoreReachable bool   `json:"store_reachable"`
 	// Asterisk is "connected", "disconnected" or "off". The server serves
@@ -66,7 +69,7 @@ func (h *handlers) health(w http.ResponseWriter, r *http.Request) {
 			asterisk = "connected"
 		}
 	}
-	kit.OK(w, r, health{Status: "ok", Version: h.d.Version, StoreReachable: true, Asterisk: asterisk})
+	kit.OK(w, r, health{Status: "ok", Product: "neopbx", Version: h.d.Version, StoreReachable: true, Asterisk: asterisk})
 }
 
 // openAPI answers GET /api/openapi.json: the description with the running

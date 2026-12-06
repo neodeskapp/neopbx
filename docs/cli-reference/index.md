@@ -22,7 +22,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [departments](departments.md) | Departments and their members, with each member's role. | 10 |
 | [ldap](ldap.md) | Sign-in with the password of an LDAP directory or Active Directory: its settings and a connection test. | 3 |
 | [notifications](notifications.md) | The notifications of the account the token acts as. | 3 |
-| [oidc](oidc.md) | Sign-in through OpenID Connect identity providers: the providers and their settings. | 7 |
+| [oidc](oidc.md) | Sign-in through OpenID Connect identity providers: the providers and their settings. | 10 |
 | [panel-access](panel-access.md) | Which console sections a role or an account may read or change. | 4 |
 | [pbx](pbx.md) | Asterisk under the server: the link's state, writing its configuration and restarting it. | 4 |
 | [roles](roles.md) | Built-in and custom roles with their permissions. | 7 |
@@ -77,6 +77,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [reports](reports.md) | Reports over the calls, queues, agents, groups, trunks and the audit log, as tables, CSV and PDF. | 4 |
 | [report-schedules](report-schedules.md) | Reports mailed on a schedule as CSV or PDF, and their runs. | 7 |
 | [event-log](event-log.md) | The server's event log and how long the logs are kept. | 5 |
+| [chat](chat.md) | Team chat, conversations with people outside the company, SMS numbers, quick replies and the chat settings. | 40 |
 
 ## Commands of the command line itself
 

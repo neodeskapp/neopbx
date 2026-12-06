@@ -1,0 +1,276 @@
+# Chat and SMS
+
+NeoPBX has a chat for the people of the company and for conversations with people outside it. A
+message channel interface carries the outside conversations; SMS is its first channel. This page
+is for people who work on the server and the console, and the source of the docs page on
+neopbx.org.
+
+| Package | What it is |
+|---|---|
+| `neopbx-server/chat` | Conversations, members, messages, read marks, files, quick replies, contacts, SMS numbers, the outbox, digests, retention ([access.go](../neopbx-server/chat/access.go) decides who reads what) |
+| `neopbx-server/chat/channel` | The message channel interface: `Channel`, `Receiver`, `Inbound`, `Outbound`, `Status`, `Identity` |
+| `neopbx-server/chat/sms` | The SMS channel over a provider: seven.io and the test provider |
+| `neopbx-server/console/routes/chat` | The API, the webhook, the mails (transcript, digest) and the jobs |
+| `web-ui/src/lib/chat`, `src/routes/(console)/chat`, `src/routes/(caller)/phone/chat` | The console's Chat page and Chat settings, the web caller's chat |
+
+## Conversations
+
+| Kind | Who is in it | Who reads it |
+|---|---|---|
+| `direct` | two accounts, one conversation per pair | its two members |
+| `group` | accounts with a role: `owner`, `admin`, `member` | its members |
+| `department` | everyone with a membership in the department; made the first time a member lists conversations | the department's members |
+| `external` | a contact (an SMS sender) through a channel | its assignee, the agents it waits for, and supervisors |
+
+Team conversations are private: no permission lets anyone else read them, not even the owner of
+the server. People chat with the accounts of the departments in their reach: their own
+departments, the ones `presence.view` reaches, and in single-company mode the published ones. In
+multi-company mode no conversation joins two companies; a system role belongs to the host and
+counts for none.
+
+A group's owner renames it, adds and removes people, makes members admins and hands the group on
+(the old owner becomes an admin). An admin adds people and removes members. Everyone may leave; an
+owner leaves only after handing the group on, unless nobody else is in it.
+
+### Messages
+
+- Text up to 4000 characters (1530 on SMS, ten parts), a reply to a message of the same
+  conversation, up to ten files, and `@username` mentions. A mention reaches only readers of the
+  conversation and notifies them even when they muted it.
+- The author changes their own text within the edit window (`chat.edit_minutes`, 60 by default).
+  A message a channel already took cannot change.
+- The author deletes their own message at any time; on a channel only while it waits to go out,
+  because an SMS cannot be called back. The owner and admins of a group delete any message, and
+  supervisors any message of an external conversation. A deleted message keeps its place without
+  text and files.
+- The server writes lines of its own into a conversation ("Ben took the conversation") as a code
+  and its values (`system.code`, `system.vars`); the apps translate them as
+  `chat.system.<code>`.
+- Read marks move only forward (`POST .../read`). The unread count of a conversation counts the
+  messages of others after the mark.
+
+### Files
+
+Files are uploaded first (`POST /api/chat/files`) and sent with a message (`file_ids`); an upload
+no message takes within a day is deleted. The chat takes PDF, Office and OpenDocument files, plain
+text and CSV, PNG, JPEG, GIF and WebP (inventory CHAT-09), each only when its content matches its
+name: an HTML page named `.png` is refused, and SVG and HTML are refused always. The largest file
+is `chat.max_file_bytes` (25 MB by default, at most 100 MB); the server reads no more of an upload
+than that limit, after it checked who sends it.
+
+With `chat.clamd_address` set (`host:port` or a socket path), every upload goes to clamd's
+`INSTREAM` first; malware is refused (`chat_file_infected`, audit `chat.file_refused`) and a file
+clamd cannot check is refused too (`chat_scan_failed`). The `chat.Scanner` interface is the seam
+for another scanner.
+
+Files lie in the media folder under `chat/<two characters>/<token>` (mode 0640) and go into every
+backup (`chat_files`). They are served only to readers of their conversation, pictures inline and
+everything else as a download, with `X-Content-Type-Options: nosniff` and a sandboxing
+`Content-Security-Policy`.
+
+## Conversations with people outside
+
+An external conversation belongs to a department and waits for its destination:
+
+| Destination | Who it waits for |
+|---|---|
+| `extension` | the extension's account, which gets the conversation at once |
+| `ring_group` | the accounts of the ring group's members |
+| `queue` | the agents of the queue who are logged in and not on a break |
+
+Only agents with `chat.view` in the conversation's department are offered it. The first agent who
+answers takes it, or one presses Take (inventory CHAT-04); the others lose it at once. Its
+assignee or a supervisor hands it to another agent with `chat.view` there, or back to a
+destination, where it waits again (CHAT-05). Marking it dealt with closes it (CHAT-06): it leaves
+the open lists, stays readable for its assignee and the supervisors, can be opened again, and the
+person's next message starts a new conversation. Closing can mail the transcript to an address in
+the language of the request. `chat.close_after_days` closes conversations without a message for
+that long (CHAT-20).
+
+Supervisors (`chat.edit` in the department) read, take, hand on, close, reopen and delete every
+external conversation of the department, and change its quick replies (CHAT-07), SMS numbers and
+contacts.
+
+The conversations of an SMS number belong to the department of its destination (the team that
+answers them), or to the number's department without one.
+
+### The queue's seam
+
+`docs/queues.md` leaves chat in queues to this part. A conversation that waits for a queue is
+offered to the queue's logged-in agents who are not on a break, by the same rule as above; it does
+not take a place in the queue's call order, ring an agent or count in the queue's numbers. A
+conversation with no agent stays waiting and supervisors see it. The issues of this part name
+what is still open (offering a call when no agent answers, department hours).
+
+## The message channel interface
+
+```go
+type Channel interface {
+	Name() string                                     // "sms"
+	Ready(ctx context.Context) bool                   // set up and able to send
+	Send(ctx context.Context, m Outbound) (string, error)
+}
+
+type Receiver interface {                          // package chat is the receiver
+	Receive(ctx context.Context, m Inbound) error
+	Status(ctx context.Context, s Status) error
+}
+```
+
+An adapter sends `Outbound` (from the server's own address to an `Identity`), hands every message
+that comes in to the receiver as `Inbound` (to the server's address, from an `Identity`), and every
+change of a sent message as `Status` (`sent`, `delivered`, `failed`) by the provider's id. An error
+wrapped with `channel.Permanent` is not tried again. The chat keeps the conversations, contacts,
+assignment and opt-outs; an adapter knows none of that.
+
+The outbox sends queued messages at once and every 30 seconds, up to five tries per message, then
+marks it failed with the provider's word. An incoming message whose provider id the number
+already received (a webhook the provider sent again because it got no answer in time) is skipped.
+
+A new channel (WhatsApp, Facebook Messenger and RCS are deferred by the owner) adds a package that
+implements `Channel`, registers it in `console/routes/chat` next to SMS, and calls
+`Receive`/`Status` from its own webhook route.
+
+## SMS
+
+### The provider: seven.io
+
+seven.io (formerly sms77, Kiel) is a German SMS provider with a documented REST API and webhooks
+for incoming messages and delivery reports, signed with HMAC-SHA256. sipgate's API sends SMS but
+has no webhook for SMS that come in to a number, so it cannot carry conversations. The adapter was
+written from seven's public documentation (docs.seven.io, December 2026) without an account; the
+owner tests it with an account later.
+
+| | |
+|---|---|
+| Sending | `POST https://gateway.seven.io/api/sms` with `X-Api-Key`, the form fields `to`, `text`, `from`; `success` `"100"` is accepted, every other code a refusal (refused numbers, unsubscribed recipients and bad keys are permanent) |
+| Incoming | webhook `sms_mo`: `data.sender`, `data.system` (the number it was sent to), `data.text`, `data.id` |
+| Delivery | webhook `dlr`: `data.msg_id`, `data.status` (`DELIVERED`; `NOTDELIVERED`, `EXPIRED`, `REJECTED`, `FAILED`; the rest leaves it at sent) |
+| Signature | `X-Signature` is the hex HMAC-SHA256 with the signing key of `X-Timestamp`, `X-Nonce`, the method, the full address and the hex MD5 of the body, one per line; at most 30 seconds old, each nonce once (`chat_webhook_nonces`) |
+
+Setting it up: an admin chooses seven under Chat settings, SMS, enters the API key and the signing
+key from seven's developer settings, and gives seven the webhook address the page shows, for the
+events `sms_mo` and `dlr`. The address holds a random token; Make a new webhook address replaces
+it. Only those who may change the provider see the address. It works only when the console's address is reachable from the internet
+(`server.public_url`); the signature covers that address.
+
+The keys are sealed in `server_config` (`sms.seven.api_key`, `sms.seven.signing_key`) and never
+answered. The provider is the server's: changing it needs `chat.edit` from a system role and, from
+a browser, a step-up.
+
+### The test provider
+
+`test` sends nothing, keeps what it took, refuses `+4930231259999` for good, and takes unsigned
+webhooks:
+
+```json
+{"event": "inbound", "from": "+493023125821", "to": "+493023125005", "text": "Hello"}
+{"event": "status", "id": "test-1", "state": "delivered"}
+```
+
+It can be chosen only on a database of the test stack (the marker of `cmd/devseed`), so the browser
+tests and screenshots have SMS without a provider.
+
+### Numbers, formats and opt-outs
+
+- An SMS number is a DID that takes SMS (`/api/chat/sms/numbers`), with a destination and an on
+  switch; one per DID. An SMS to a number without one is dropped with a log line.
+- Numbers are E.164. A sender a provider writes as `4930…` or `004930…` becomes `+4930…`; an
+  alphanumeric sender stays as it is and cannot get an answer (`chat_contact_not_reachable`). A
+  number a person types to start a conversation is read with the server's number plan and area
+  code.
+- A message that is only STOP, STOPP, ABMELDEN, ABBESTELLEN, ENDE, UNSUBSCRIBE, CANCEL, END or QUIT
+  marks the contact opted out: answers are refused (`chat_contact_opted_out`) until the person
+  sends START, ANMELDEN, UNSTOP or SUBSCRIBE, or a supervisor lifts it under Contacts. Both write
+  a line into the conversation and an audit entry.
+- The channels carry text only; files stay in team chat.
+
+## Live events and notifications
+
+The chat uses the console's events socket (`/ws/console-events`, [live-events.md](live-events.md))
+with four message types, each sent only to the conversation's readers:
+
+| Type | `chat` holds |
+|---|---|
+| `chat.message` | `conversation_id`, `message_id` and the whole `message` (new, changed or deleted) |
+| `chat.conversation` | `conversation_id`: the page loads it as the reader sees it; `gone: true` for a reader who lost it |
+| `chat.read` | `conversation_id`, `account_id`, `last_read_id` |
+| `chat.typing` | `conversation_id`, `account_id`, `name`; at most every three seconds per person, not to the typist |
+
+The audience is a list of accounts (`live.Audience.Accounts`); for external conversations
+supervisors get them by `chat.edit` in the department too.
+
+- **In the app**: a message for a conversation that is not in front of the reader gives a toast
+  with Open, a short sound and, while the tab is hidden, the browser's notification (each the
+  browser's own choice, CHAT-21).
+- **Web Push**: readers without an open tab get a push `{"type":"chat","conversation_id":"…"}`
+  through the web caller's push service ([web-push.md](web-push.md)); it names no sender and no
+  text, and a click opens `/phone/chat?c=<id>`. Muted conversations push only mentions.
+- **Mail digest**: with `chat.digest_minutes` set, everyone with a mail address gets one mail per
+  run (every five minutes) with the conversations that have messages older than that they have
+  not read, without the texts, once per message. People turn it off for themselves
+  (`PATCH /api/chat/preferences`, Chat, Notifications).
+
+## The API
+
+| Route | Permission | What it does |
+|---|---|---|
+| `GET /api/chat/conversations` | signed in | the readable conversations, newest first; `show` = team, external, waiting, mine, closed |
+| `POST /api/chat/conversations` | signed in | start a direct conversation, a group, or an SMS conversation |
+| `GET`, `PATCH`, `DELETE /api/chat/conversations/{id}` | signed in | read, rename and mute, delete |
+| `GET`, `POST /api/chat/conversations/{id}/members`, `PATCH`, `DELETE …/members/{account_id}` | signed in | members, roles, leave |
+| `GET`, `POST /api/chat/conversations/{id}/messages` | signed in | a page of messages (offset back from the newest, or `after_id`), send |
+| `POST …/read`, `…/typing`, `…/take`, `…/transfer`, `…/close`, `…/reopen` | signed in | read mark, typing, the external workflow |
+| `GET …/export` | signed in | the transcript as text or JSON |
+| `PATCH`, `DELETE /api/chat/messages/{id}` | signed in | edit, delete |
+| `POST /api/chat/files`, `GET /api/chat/files/{id}` | signed in | upload, download |
+| `GET /api/chat/search`, `/people`, `/unread`, `GET`/`PATCH /preferences` | signed in | search, people, unread counts, own settings |
+| `GET /api/chat/quick-replies` | signed in | the quick replies of the departments with chat.view |
+| `POST`, `PATCH`, `DELETE /api/chat/quick-replies…` | chat.edit | change quick replies |
+| `GET /api/chat/contacts`, `PATCH /api/chat/contacts/{id}` | chat.edit | contacts and opt-outs |
+| `GET`, `PATCH /api/chat/settings`, `GET`, `PATCH /api/chat/sms` | chat.edit (writes from a system role, step-up from a browser) | the chat's settings, the SMS provider |
+| `GET /api/chat/sms/numbers`, `POST`, `PATCH`, `DELETE …` | signed in to read, chat.edit to change | SMS numbers |
+| `POST /api/chat/sms/webhook/{token}` | none: the token and the provider's signature | incoming SMS and delivery reports |
+
+The webhook is a `kit.MachineCall`: a write without cookies passes the CSRF gate, because a
+provider sends no cookies and proves itself with the token and the signature; a request with
+cookies still needs the CSRF token. Every change writes an audit entry (`chat.*`, the actions are
+listed in openapi.json). The command line has the group `chat` (`neopbx chat list`, `send`,
+`take`, `sms-numbers`, `sms-set --api-key-stdin`, …).
+
+## Settings
+
+| Key | Default | What it does |
+|---|---|---|
+| `chat.retention_days` | 0 | delete messages (and their files) older than this; 0 keeps them |
+| `chat.close_after_days` | 0 | close external conversations without a message for this long |
+| `chat.edit_minutes` | 60 | how long authors may change a message |
+| `chat.max_file_bytes` | 26214400 | the largest file |
+| `chat.digest_minutes` | 0 | mail unread messages after this long; 0 sends no digests |
+| `chat.clamd_address` | empty | check uploads with clamd |
+| `sms.provider`, `sms.seven.api_key`, `sms.seven.signing_key`, `sms.webhook_token` | | the SMS provider |
+
+## Tests
+
+```sh
+cd neopbx-server
+go test ./chat/... ./webpush/ ./console/livepush/
+go test ./console/ -run 'TestChat|TestAnSMS'
+cd ../web-ui && npx vitest run tests/unit/chat
+npx playwright test e2e/chat --project chromium    # against a seeded stack (docs/test-stack.md)
+```
+
+`chat/chat_test.go` covers privacy of team conversations and companies, group roles, the
+department conversation, edits and deletes, notifications and mutes, live events and their
+audience, the external workflow (ring group, take, transfer, close, reopen, gone), opt-outs, the
+outbox's retries, search, transcripts, digests and closing idle conversations; `files_test.go` the
+file types, uploads, the scanner and clamd's protocol; `sms/sms_test.go` seven's sending, its
+signed webhooks and the test provider. The browser tests let two browsers chat through the real
+server, take an SMS that comes in through the webhook, and save the chat settings.
+
+## Not built here
+
+The website live chat widget (next part), WhatsApp, Facebook Messenger and RCS (deferred by the
+owner), offering a call when no agent takes a chat (CHAT-15), following department hours, a remote
+archive for retention, adding an unknown contact to the phonebook from the chat (CHAT-08; a
+supervisor names contacts under Contacts), MMS, and chat reports. Each has an issue.

@@ -61,7 +61,7 @@ name in the groups claim.
 
 ## The provider sign-in
 
-1. The sign-in page lists the enabled providers (`GET /api/auth/sign-in-options`).
+1. The sign-in page lists the enabled providers (`GET /api/auth/sign-in-options`). A provider with an icon shows it beside its name.
 2. `GET /api/auth/oidc/{id}/start` makes a state, a nonce and a PKCE verifier (S256, on by
    default), stores them in `oidc_sign_ins` (the state as its SHA-256, the verifier sealed), puts
    the state into the cookie `neopbx_oidc` (HttpOnly, SameSite=Lax, path `/api/auth/oidc`, 10
@@ -90,6 +90,26 @@ second factor here; the provider asks for one.
 its provider with `prompt=login` and `max_age=0`; the callback sets the session's step-up when the
 same person (`sub`) signed in again within five minutes, and comes back with `?step_up=done` or
 `?step_up=failed`.
+
+## Sign-in button icons
+
+Open Settings, Single sign-on, and edit a saved provider. Choose a file next to the button name
+to upload and preview it. **Remove icon…** clears it after confirmation. Both actions apply
+immediately. A button without an icon shows its label on its own.
+
+The limit is 128 KiB (131,072 bytes). The server checks the PNG signature, the RIFF/WebP header
+or an XML document with an `svg` root in the SVG namespace. SVG documents with a document type
+or entity references are refused. The browser loads the image from the console in an `img`
+element. Image loading disables SVG scripts and external resources. If someone opens the image
+URL directly, the response policy sandboxes the document, blocks scripts and external resources,
+and allows inline styles. The response sends the checked media type with `nosniff`.
+
+The database stores the image, its checked type and its SHA-256 with the provider. Provider
+responses give `icon_set` and an admin preview `icon_url`. The public sign-in options give
+each enabled provider's public `icon_url`. Both URLs are empty without an image and include
+the content hash when one is present. Public images at the current version can be cached for
+one year. After removal, replacement or disabling the provider, the server answers 404 for an
+old public URL. A browser that already cached the image can retain those bytes until expiry.
 
 ## The directory sign-in
 
@@ -126,8 +146,11 @@ fields that changed, never their values.
 | `GET /api/auth/sign-in-options` | none |
 | `GET /api/auth/oidc/{id}/start`, `GET /api/auth/oidc/callback` | none |
 | `GET /api/auth/oidc/step-up` | a session |
+| `GET /api/auth/oidc/{id}/icon` | none, enabled providers only |
 | `GET /api/settings/oidc/providers`, `GET /api/settings/oidc/providers/{id}` | integration.view |
 | `POST /api/settings/oidc/providers`, `PATCH` and `DELETE /api/settings/oidc/providers/{id}` | integration.edit |
+| `GET /api/settings/oidc/providers/{id}/icon` | integration.view |
+| `PUT` and `DELETE /api/settings/oidc/providers/{id}/icon` | integration.edit |
 | `POST /api/settings/oidc/discover` | integration.edit |
 | `GET /api/settings/ldap` | integration.view |
 | `PATCH /api/settings/ldap`, `POST /api/settings/ldap/test` | integration.edit |

@@ -17,8 +17,11 @@
 	import {
 		createOidcProvider,
 		discoverOidc,
+		removeOidcProviderIcon,
+		setOidcProviderIcon,
 		updateOidcProvider,
-		type OidcProvider
+		type OidcProvider,
+		type OidcProviderIcon
 	} from '#lib/api/identity.ts';
 	import { formatNumber } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
@@ -27,6 +30,7 @@
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import Disclosure from '#lib/ui/Disclosure.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import FilePicker from '#lib/ui/FilePicker.svelte';
 	import FormSection from '#lib/ui/FormSection.svelte';
 	import FormStatus from '#lib/ui/FormStatus.svelte';
 	import Input from '#lib/ui/Input.svelte';
@@ -35,6 +39,7 @@
 	import Switch from '#lib/ui/Switch.svelte';
 	import ValueCopy from '#lib/ui/ValueCopy.svelte';
 	import ListEditor from '#lib/ui/settings/ListEditor.svelte';
+	import { confirm } from '#lib/ui/dialogs.svelte.ts';
 	import { FormError, createForm } from '#lib/ui/form.svelte.ts';
 	import { ICONS } from '#lib/util/display.ts';
 	import GroupMapEditor from './GroupMapEditor.svelte';
@@ -53,9 +58,10 @@
 		provider: OidcProvider | null;
 		onclose: () => void;
 		onsaved: (p: OidcProvider) => void;
+		oniconchange?: (id: string, icon: OidcProviderIcon) => void;
 	}
 
-	let { provider, onclose, onsaved }: Props = $props();
+	let { provider, onclose, onsaved, oniconchange }: Props = $props();
 
 	const editing = untrack(() => provider);
 	const loaded = editing ? providerValues(editing, '') : null;
@@ -84,6 +90,49 @@
 			}
 		}
 	});
+
+	let iconURL = $state(editing?.icon_url ?? '');
+	let iconBusy = $state(false);
+	let imageStatus = $state<{ text: string; tone: 'ok' | 'error' }>({ text: '', tone: 'ok' });
+
+	async function changeIcon(file?: File) {
+		if (!editing || iconBusy) return;
+		const id = editing.id;
+		iconBusy = true;
+		imageStatus = { text: '', tone: 'ok' };
+		try {
+			const icon = await withStepUp(async () => {
+				if (file) return setOidcProviderIcon(id, file);
+				await removeOidcProviderIcon(id);
+				return { icon_set: false, icon_url: '' };
+			});
+			iconURL = icon.icon_url;
+			oniconchange?.(id, icon);
+			imageStatus = { text: t(file ? 'identity.icon_saved' : 'identity.icon_removed'), tone: 'ok' };
+		} catch (err) {
+			imageStatus = { text: failureText(err, t('identity.icon_failed')) ?? '', tone: 'error' };
+		} finally {
+			iconBusy = false;
+		}
+	}
+
+	function pickIcon(input: HTMLInputElement) {
+		const file = input.files?.[0];
+		input.value = '';
+		if (file) void changeIcon(file);
+	}
+
+	async function removeIcon() {
+		if (
+			await confirm({
+				title: t('identity.icon_remove_confirm'),
+				confirmLabel: t('identity.remove'),
+				confirmIcon: ICONS.delete,
+				danger: true
+			})
+		)
+			await changeIcon();
+	}
 
 	let ready = $state(choices.loaded);
 	let loadError = $state('');
@@ -147,7 +196,7 @@
 	subtitle={editing?.name}
 	status={form.status.message}
 	statusTone={form.status.state === 'error' ? 'error' : 'neutral'}
-	beforeclose={() => !form.busy}
+	beforeclose={() => !form.busy && !iconBusy}
 	{onclose}
 >
 	<form id={form.id} onsubmit={form.onsubmit} novalidate>
@@ -161,6 +210,33 @@
 						bind:value={form.values.name}
 					/>{/snippet}
 			</Field>
+			{#if editing}
+				<Field label={t('identity.icon')} hint={t('identity.icon_hint')}>
+					{#snippet children(f)}
+						<div class="icon-actions">
+							{#if iconURL}
+								<img class="icon-preview" src={iconURL} alt={t('identity.icon_preview')} />
+							{/if}
+							<FilePicker
+								id={f.id}
+								describedby={f.describedby}
+								accept="image/svg+xml,image/png,image/webp,.svg,.png,.webp"
+								disabled={iconBusy || form.busy}
+								onchange={(e) => pickIcon(e.currentTarget)}
+							/>
+							{#if iconURL}
+								<Button
+									variant="danger-quiet"
+									icon={ICONS.delete}
+									disabled={iconBusy || form.busy}
+									onclick={() => void removeIcon()}>{t('identity.icon_remove')}</Button
+								>
+							{/if}
+						</div>
+						<FormStatus message={imageStatus.text} tone={imageStatus.tone} />
+					{/snippet}
+				</Field>
+			{/if}
 			<Field
 				id="provider-issuer"
 				label={t('identity.issuer_url')}
@@ -355,14 +431,25 @@
 		</Disclosure>
 	</form>
 	{#snippet footer()}
-		<Button class="sheet-footer-start" onclick={onclose}>{t('common.cancel')}</Button>
-		<Button variant="primary" type="submit" form={form.id} busy={form.busy}
+		<Button class="sheet-footer-start" disabled={iconBusy} onclick={onclose}>{t('common.cancel')}</Button>
+		<Button variant="primary" type="submit" form={form.id} disabled={iconBusy} busy={form.busy}
 			>{editing ? t('identity.save') : t('identity.add')}</Button
 		>
 	{/snippet}
 </Sheet>
 
 <style>
+	.icon-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	.icon-preview {
+		inline-size: var(--space-5);
+		block-size: var(--space-5);
+		object-fit: contain;
+	}
 	.note {
 		margin: 0 0 var(--space-3);
 		max-width: var(--measure);

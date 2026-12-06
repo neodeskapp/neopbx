@@ -99,6 +99,9 @@ func SystemConfig(cfg *config.Config, ariPassword string, modules []string) astc
 	s.RTPPortEnd = cfg.RTPPortEnd
 	s.ExternalAddress = cfg.ExternalAddress
 	s.LocalNetworks = append([]string(nil), cfg.LocalNetworks...)
+	if s.ExternalAddress != "" {
+		s.InterfaceAddresses = interfaceAddresses()
+	}
 	if cfg.SIPIPv6 == "on" || (cfg.SIPIPv6 == "auto" && HasPublicIPv6()) {
 		s.IPv6Address = "::"
 	}
@@ -125,21 +128,31 @@ func SystemConfig(cfg *config.Config, ariPassword string, modules []string) astc
 // server's network (decision P20), so the server's view is Asterisk's. A
 // test may replace it.
 var HasPublicIPv6 = func() bool {
+	for _, ip := range interfaceAddresses() {
+		if publicIPv6(ip) {
+			return true
+		}
+	}
+	return false
+}
+
+func interfaceAddresses() []netip.Addr {
 	addrs, err := net.InterfaceAddrs()
 	if err != nil {
-		return false
+		return nil
 	}
+	ips := make([]netip.Addr, 0, len(addrs))
 	for _, a := range addrs {
 		n, ok := a.(*net.IPNet)
 		if !ok {
 			continue
 		}
 		ip, ok := netip.AddrFromSlice(n.IP)
-		if ok && publicIPv6(ip) {
-			return true
+		if ok {
+			ips = append(ips, ip.Unmap())
 		}
 	}
-	return false
+	return ips
 }
 
 func publicIPv6(ip netip.Addr) bool {

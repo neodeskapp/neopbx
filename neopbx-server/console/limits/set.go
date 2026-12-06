@@ -45,8 +45,9 @@ type Options struct {
 	// UserKey is the signed-in person as text, "" for nobody. nil: nobody
 	// is ever signed in.
 	UserKey func(r *http.Request) string
-	// Maximums of the limiters.
-	API, Read, Write, Login int64
+	// Maximums of the limiters. SecondFactor counts second factor codes
+	// and step-ups together; 0 means 10.
+	API, Read, Write, Login, SecondFactor int64
 	// Now is the clock. nil means time.Now.
 	Now func() time.Time
 }
@@ -71,6 +72,9 @@ func NewSet(o Options) *Set {
 		return "unknown"
 	}
 	minute := time.Minute.Milliseconds()
+	if o.SecondFactor <= 0 {
+		o.SecondFactor = 10
+	}
 	return &Set{
 		userKey: userKey,
 		API:     New(Config{Name: "api", WindowMs: minute, Max: o.API, Key: ip, Now: o.Now}),
@@ -78,7 +82,7 @@ func NewSet(o Options) *Set {
 		Write:   New(Config{Name: "write", WindowMs: minute, Max: o.Write, Key: userKey, Now: o.Now}),
 		Login: New(Config{Name: "login", WindowMs: (15 * time.Minute).Milliseconds(), Max: o.Login, Key: ip, Now: o.Now,
 			Message: refusal{Error: "Too many sign-in attempts. Wait 15 minutes and try again.", Code: "login_rate_limited"}}),
-		SecondFactor: New(Config{Name: "second_factor", WindowMs: (5 * time.Minute).Milliseconds(), Max: 10, Key: ip, Now: o.Now,
+		SecondFactor: New(Config{Name: "second_factor", WindowMs: (5 * time.Minute).Milliseconds(), Max: o.SecondFactor, Key: ip, Now: o.Now,
 			Message: refusal{Error: "Too many codes. Wait 5 minutes and try again.", Code: "second_factor_rate_limited"}}),
 		PasswordChange: New(Config{Name: "password_change", WindowMs: (5 * time.Minute).Milliseconds(), Max: 3, Now: o.Now,
 			Key: func(r *http.Request) string {

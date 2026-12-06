@@ -128,6 +128,8 @@
           "role": "manager"
          }
         ],
+        "icon_set": false,
+        "icon_url": "",
         "id": "<id>",
         "issuer_url": "<volatile>",
         "jwks_url": "",

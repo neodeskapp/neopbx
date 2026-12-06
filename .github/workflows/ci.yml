@@ -944,6 +944,143 @@ jobs:
           docker rm -f neopbx-livekit || true
           .github/test-stack/up.sh stop meet
 
+  # The desktop app and the browser extension (docs/apps.md): on Linux their
+  # type checks, unit tests and browser tests against seeded servers of the
+  # test stack, the extension's zip per browser; on every system the app's
+  # unsigned installers (AppImage and deb, NSIS, dmg) as artifacts
+  apps:
+    name: desktop app and browser extension on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: |
+            apps/desktop/package-lock.json
+            apps/browser-extension/package-lock.json
+            web-ui/package-lock.json
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        if: runner.os == 'Linux'
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - name: Install the app's packages
+        working-directory: apps/desktop
+        run: npx -y npm@11.6.2 ci --no-audit --no-fund
+
+      - name: The extension's type check, unit tests and zips
+        if: runner.os == 'Linux'
+        working-directory: apps/browser-extension
+        run: |
+          npx -y npm@11.6.2 ci --no-audit --no-fund
+          npx tsc --noEmit
+          npx vitest run
+          node build.ts --zip
+
+      - name: Keep the extension's zips
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: browser-extension
+          path: apps/browser-extension/dist/*.zip
+          retention-days: 14
+
+      - name: The app's type check and unit tests
+        if: runner.os == 'Linux'
+        working-directory: apps/desktop
+        run: |
+          npx tsc --noEmit
+          npx vitest run
+
+      - name: Build the web app, the server and devseed, and start the test stack
+        if: runner.os == 'Linux'
+        run: |
+          (cd web-ui && npx -y npm@11.6.2 ci --no-audit --no-fund && npm run build)
+          (cd neopbx-server && go run ./cmd/embed-webui \
+            && CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/neopbx-server" . \
+            && CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/devseed" ./cmd/devseed)
+          s=.github/test-stack/up.sh
+          STACK_SESSION_LIMIT=off $s start main "$RUNNER_TEMP/bin"
+          STACK_SESSION_LIMIT=off $s start live "$RUNNER_TEMP/bin" NEOPBX_ASTERISK=on NEOPBX_ASTERISK_SIMULATED=on
+          {
+            echo "NEOPBX_URL=$($s url main)"
+            echo "E2E_SECRETS_DIR=$($s secrets main)"
+            echo "E2E_LIVE_URL=$($s url live)"
+            echo "E2E_LIVE_SECRETS_DIR=$($s secrets live)"
+          } >> "$GITHUB_ENV"
+
+      - name: The extension in Chromium against the seeded server
+        if: runner.os == 'Linux'
+        working-directory: apps/browser-extension
+        run: |
+          npx playwright install --with-deps chromium
+          node build.ts --test
+          npx playwright test
+
+      # Ubuntu 24.04 keeps unprivileged user namespaces from programs without
+      # an AppArmor profile, and Electron's sandbox needs them
+      - name: The app in Electron against the seeded server
+        if: runner.os == 'Linux'
+        working-directory: apps/desktop
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          node build.ts
+          xvfb-run -a npx playwright test
+
+      - name: The servers' logs
+        if: failure() && runner.os == 'Linux'
+        run: for n in main live; do .github/test-stack/up.sh logs "$n" || true; done
+
+      - name: Keep the browser tests' report
+        if: failure() && runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: apps-report
+          path: |
+            apps/*/test-results
+            !apps/*/test-results/**/trace.zip
+          retention-days: 7
+
+      - name: Stop the test stack
+        if: always() && runner.os == 'Linux'
+        run: for n in main live; do .github/test-stack/up.sh stop "$n" || true; done
+
+      # Unsigned: signing and notarising need the owner's keys (docs/apps.md)
+      - name: Build the app's installers
+        working-directory: apps/desktop
+        run: |
+          node build.ts
+          npx electron-builder --publish never -c.extraMetadata.version="$(cat ../../VERSION)"
+
+      - name: Keep the installers
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: desktop-${{ runner.os }}
+          path: |
+            apps/desktop/release/*.AppImage
+            apps/desktop/release/*.deb
+            apps/desktop/release/*.exe
+            apps/desktop/release/*.dmg
+          if-no-files-found: error
+          retention-days: 14
+
   # The remote site gateway (docs/sbc.md): built for amd64, arm64 and
   # armv7 as artifacts, its install script checked with ShellCheck and run
   # on systems that boot systemd (install/sbc/test.sh), on x86 and on ARM
@@ -1001,7 +1138,7 @@ jobs:
           done
 
   passed:
-    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, sbc]
+    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps, sbc]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest

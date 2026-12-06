@@ -136,6 +136,9 @@ type Phone struct {
 
 // Options say what a simulator offers besides its fixed number plan.
 type Options struct {
+	// UseSDPForRTP sends media to the address in the offer, even when
+	// incoming RTP comes from a different address.
+	UseSDPForRTP bool
 	// Phones are the phones tests may register at the simulator.
 	Phones []Phone
 	// EmergencyOperator is the user of one of Phones. When it is set, the
@@ -202,6 +205,7 @@ type Sim struct {
 }
 
 type templateData struct {
+	UseSDPForRTP         bool
 	RegistrationUser     string
 	RegistrationPassword string
 	ARIPassword          string
@@ -310,6 +314,7 @@ func Start(t testing.TB, opts Options) *Sim {
 	t.Helper()
 	s := &Sim{opts: opts, http: &http.Client{Timeout: 10 * time.Second}}
 	s.data = templateData{
+		UseSDPForRTP:         opts.UseSDPForRTP,
 		RegistrationUser:     RegistrationUser,
 		RegistrationPassword: secret(),
 		ARIPassword:          secret(),
