@@ -200,7 +200,8 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	token: 'audit.area_token',
 	trunk: 'audit.area_trunk',
 	voicemail: 'audit.area_voicemail',
-	webcaller: 'audit.area_webcaller'
+	webcaller: 'audit.area_webcaller',
+	chat: 'audit.area_chat'
 };
 
 /** How an audit entry came in */
@@ -332,5 +333,13 @@ export const TARGET_KEY: Readonly<Record<string, string>> = {
 	theme: 'audit.target_theme',
 	token: 'audit.target_token',
 	trunk: 'audit.target_trunk',
-	voicemail_box: 'audit.target_voicemail_box'
+	voicemail_box: 'audit.target_voicemail_box',
+	chat_conversation: 'audit.target_chat_conversation',
+	chat_message: 'audit.target_chat_message',
+	chat_file: 'audit.target_chat_file',
+	chat_contact: 'audit.target_chat_contact',
+	chat_quick_reply: 'audit.target_chat_quick_reply',
+	chat_sms_number: 'audit.target_chat_sms_number',
+	chat_settings: 'audit.target_chat_settings',
+	chat_sms: 'audit.target_chat_sms'
 };

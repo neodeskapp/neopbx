@@ -156,7 +156,7 @@ func seedChat(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 	// Quick replies.
 	support := s.departments["Support"]
 	for _, qr := range []struct {
-		dept                         any
+		dept                        any
 		category, lang, title, body string
 	}{
 		{support, "Repairs", "en", "Repair ready", "Your repair is ready. You can pick it up Monday to Friday from 9 to 17."},
