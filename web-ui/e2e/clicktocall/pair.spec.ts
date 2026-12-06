@@ -59,11 +59,14 @@ test('pairs a browser with the code it shows, and the extension gets a token tha
 	await expect(field).toHaveValue(code);
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page.getByRole('heading', { name: 'Is this your browser?' })).toBeVisible();
+	// The step that held the focus is gone: the focus moves on to the question
+	await expect(page.getByRole('heading', { name: 'Is this your browser?' })).toBeFocused();
 	await expect(page.getByRole('definition').filter({ hasText: browser })).toBeVisible();
 	await expect(page.getByText(/place calls from your extension 301/)).toBeVisible();
 	await expectNoAxeViolations(page);
 	await page.getByRole('button', { name: 'Approve' }).click();
 	await expect(page.getByText('Approved. The extension is paired and can place calls now.')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Type another code' })).toBeFocused();
 
 	const got = await poll(ext, id);
 	expect(got.status).toBe('delivered');

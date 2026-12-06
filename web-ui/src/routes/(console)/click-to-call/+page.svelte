@@ -7,7 +7,7 @@
   (docs/apps.md). A paired browser's access ends with End access…
 -->
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { ApiError } from '#lib/api/client.ts';
 	import {
 		checkPairing,
@@ -48,6 +48,9 @@
 	let deciding = $state<'approve' | 'deny' | null>(null);
 	let result = $state<{ tone: 'ok' | 'error' | 'neutral'; text: string } | null>(null);
 	let codeInput = $state<HTMLInputElement | null>(null);
+	// Each step replaces the one that held the focus: the focus moves on to it
+	let questionEl = $state<HTMLElement | null>(null);
+	let anotherEl = $state<HTMLElement | null>(null);
 
 	let browsers = $state.raw<Token[]>([]);
 	let listLoading = $state(true);
@@ -91,6 +94,8 @@
 		checking = true;
 		try {
 			found = await checkPairing(code);
+			await tick();
+			questionEl?.focus();
 		} catch (err) {
 			codeError = message(err, 'clicktocall.check_failed');
 		} finally {
@@ -108,6 +113,8 @@
 			found = null;
 			code = '';
 			if (approve) void loadBrowsers();
+			await tick();
+			anotherEl?.focus();
 		} catch (err) {
 			result = { tone: 'error', text: message(err, 'clicktocall.decide_failed') };
 		} finally {
@@ -187,10 +194,10 @@
 		{:else if result}
 			<FormStatus tone={result.tone} message={result.text} class="pair-result" />
 			<div class="actions">
-				<Button onclick={another}>{t('clicktocall.another')}</Button>
+				<Button bind:element={anotherEl} onclick={another}>{t('clicktocall.another')}</Button>
 			</div>
 		{:else if found}
-			<h3 class="question">{t('clicktocall.question')}</h3>
+			<h3 class="question" tabindex="-1" bind:this={questionEl}>{t('clicktocall.question')}</h3>
 			<Facts
 				label={t('clicktocall.pair_title')}
 				items={[
@@ -271,6 +278,7 @@
 		margin: 0 0 var(--space-4);
 	}
 	.question {
+		inline-size: fit-content;
 		margin: 0 0 var(--space-3);
 		font-size: var(--text-md);
 	}
