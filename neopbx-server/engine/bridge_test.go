@@ -149,6 +149,29 @@ func TestCallFromABridgeToAHiddenNumberIsRefused(t *testing.T) {
 	h.assertClean()
 }
 
+func TestCallFromABridgeOfAnotherDepartmentIsRefused(t *testing.T) {
+	h, other := newBridgeHarness(t, func(t *Trunk) { t.Departments = map[string]int{"d2": 0} })
+	other.CallIn("202", asterisk.Party{Number: "301"}, nil)
+	h.settle()
+	if h.b1.Ringing() {
+		t.Fatal("a bridge limited to another department reached Bob")
+	}
+	if rec := h.call("c1"); rec.Outcome != OutcomeUnknownNumber || rec.Cause != asterisk.CauseUnallocated {
+		t.Fatalf("record %+v", rec)
+	}
+	h.assertClean()
+
+	h, other = newBridgeHarness(t, func(t *Trunk) { t.Departments = map[string]int{"d1": 0} })
+	other.CallIn("202", asterisk.Party{Number: "301"}, nil)
+	h.settle()
+	if !h.b1.Ringing() {
+		t.Fatal("a bridge limited to Bob's department did not reach him")
+	}
+	other.HangUp()
+	h.settle()
+	h.assertClean()
+}
+
 func TestBridgeRefusesACallThatCameBack(t *testing.T) {
 	h, other := newBridgeHarness(t)
 	// The call left this server and returns through another one.
