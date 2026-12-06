@@ -273,7 +273,8 @@ COMPOSE_PROFILES=meetings
 in `.env` and `neopbx-docker.sh update`. Open the media ports (UDP 50000 to 50999, TCP 7881) in the
 firewall. The installer checks that they are free when meetings are on.
 
-The native install has no unit for the SFU yet (#506).
+The native install has no unit for the SFU yet (#506), and the Helm chart runs no SFU and leaves
+meetings off ([kubernetes.md](kubernetes.md)).
 
 ## Dial-in and dial-out
 
