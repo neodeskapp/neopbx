@@ -88,9 +88,10 @@ test.describe('a taken number', () => {
 });
 
 test.describe('devices', () => {
-	// Show password asks for the password first: the server answers 403 step_up_required.
-	// A manager of Support, whose step-up no other spec looks at.
-	test.use({ role: 'manager', allowProblems: /403.*password\/reveal|status of 403/ });
+	// Add device, New password and Show password ask for the password first: the server
+	// answers 403 step_up_required (#372). A manager of Support, whose step-up no other spec
+	// looks at.
+	test.use({ role: 'manager', allowProblems: /403.*\/api\/devices|status of 403/ });
 
 	test('adds a device and shows its SIP login once, again after a step-up, and a new one', async ({
 		page,
@@ -109,7 +110,12 @@ test.describe('devices', () => {
 		await add.getByLabel('Transport').selectOption({ label: 'TCP' });
 		await add.getByRole('button', { name: 'Add device' }).click();
 
+		// A new device hands out a SIP login: the step-up dialog comes unless this session
+		// proved its password in the last minutes.
 		let login = dialog(page, 'SIP login of Other SIP device');
+		const ask = dialog(page, 'Confirm it is you');
+		await expect(ask.or(login)).toBeVisible();
+		if (await ask.isVisible()) await stepUp(page, e2ePassword());
 		await expect(login.getByText(/Copy the password now/)).toBeVisible();
 		const first = (await login.getByText(/^[0-9a-f]{40}$/).textContent()) ?? '';
 		expect(first).toMatch(/^[0-9a-f]{40}$/);
@@ -123,12 +129,10 @@ test.describe('devices', () => {
 		await expect(row.getByText('Not known')).toBeVisible();
 
 		await rowMenu(page, 'Actions for Other SIP device', 'Show password…');
-		// The step-up dialog comes unless this session proved its password in the last minutes
+		// The step-up of Add device still holds.
 		login = dialog(page, 'SIP login of Other SIP device');
-		const ask = dialog(page, 'Confirm it is you');
-		await expect(ask.or(login)).toBeVisible();
-		if (await ask.isVisible()) await stepUp(page, e2ePassword());
 		await expect(login.getByText(first)).toBeVisible();
+		await expect(ask).toHaveCount(0);
 		await expect(login.getByText(/Copy the password now/)).toHaveCount(0);
 		await login.getByRole('button', { name: 'Done' }).click();
 

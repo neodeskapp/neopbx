@@ -9673,7 +9673,7 @@
         "operationId": "createDevice",
         "tags": ["extensions"],
         "summary": "Add a device",
-        "description": "The server makes the SIP password (40 hex digits) and answers it this once.",
+        "description": "The server makes the SIP password (40 hex digits) and answers it this once. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26).",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -9887,7 +9887,7 @@
         "operationId": "regenerateDevicePassword",
         "tags": ["extensions"],
         "summary": "Make a new SIP password",
-        "description": "The old one stops working when Asterisk's configuration is applied, within seconds.",
+        "description": "The old one stops working when Asterisk's configuration is applied, within seconds. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26).",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },

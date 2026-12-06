@@ -56,8 +56,9 @@ department's range, else 100 to 999), `GET /api/numbers/{number}` says who owns 
   a key made from the server secret (`calling.SealPurpose`), because the configuration writer and
   provisioning need the plain value. The API shows it on creation, after `POST
   /api/devices/{id}/password` made a new one, and on `POST /api/devices/{id}/password/reveal`.
-  A browser session needs a step-up for the reveal; an API token does not (the pattern of
-  decision P26). Lists, logs and audit details never hold it.
+  A browser session needs a step-up for all three, since each hands out a working SIP login; an
+  API token with `device.edit` does not (the pattern of decision P26, #372). Lists, logs and audit
+  details never hold it.
 - The web caller works with short-lived credentials: the password it is issued stops working at
   `devices.credential_expires_at`, 12 hours (`calling.CredentialTTL`) later. A password an admin
   makes (a new device, `POST /api/devices/{id}/password`) has no end, also on a web or app device,

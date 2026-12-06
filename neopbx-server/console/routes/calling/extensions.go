@@ -22,11 +22,14 @@ func (h *handlers) registerExtensions() {
 	d.Router.Delete("/api/extensions/{id}", h.deleteExtension, d.RequirePermission("extension.delete"))
 
 	d.Router.Get("/api/devices", h.listDevices, d.RequirePermission("device.view"))
-	d.Router.Post("/api/devices", h.createDevice, d.RequirePermission("device.edit"))
+	// Adding a device and making a new password hand out a working SIP
+	// login, as Show password does: a browser session proves the password
+	// first, an API token with device.edit does not (decision P26, #372).
+	d.Router.Post("/api/devices", h.createDevice, d.RequirePermission("device.edit"), h.a.StepUpForSessions)
 	d.Router.Get("/api/devices/{id}", h.getDevice, d.RequirePermission("device.view"))
 	d.Router.Patch("/api/devices/{id}", h.updateDevice, d.RequirePermission("device.edit"))
 	d.Router.Delete("/api/devices/{id}", h.deleteDevice, d.RequirePermission("device.edit"))
-	d.Router.Post("/api/devices/{id}/password", h.regenerateDevicePassword, d.RequirePermission("device.edit"))
+	d.Router.Post("/api/devices/{id}/password", h.regenerateDevicePassword, d.RequirePermission("device.edit"), h.a.StepUpForSessions)
 	d.Router.Post("/api/devices/{id}/password/reveal", h.revealDevicePassword, d.RequirePermission("device.edit"))
 
 	d.Router.Get("/api/numbers", h.listNumbers, d.RequirePermission("extension.view"))
