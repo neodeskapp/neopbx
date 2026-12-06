@@ -1,0 +1,59 @@
+# Packages dist/ for Linux (AppImage, deb), Windows (NSIS) and macOS (dmg).
+# CI builds them without signing; docs/apps.md says what signing and
+# notarising need (the owner's keys) and where they plug in.
+appId: org.neopbx.desktop
+productName: NeoPBX
+copyright: NeoPBX contributors, AGPL-3.0-or-later
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**
+  - package.json
+asar: true
+# Electron's fuses: no running as plain Node.js, no NODE_OPTIONS, no
+# inspector arguments, the app only from its checked asar, cookies
+# encrypted, no extra rights for file://
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
+protocols:
+  - name: Phone numbers
+    schemes: [tel, callto]
+publish: null
+linux:
+  target: [AppImage, deb]
+  category: Network;Telephony
+  icon: build/icons
+  executableName: neopbx-desktop
+  syncDesktopName: true
+  synopsis: NeoPBX phone for the desktop
+  maintainer: NeoPBX <support@neode.sk>
+  desktop:
+    entry:
+      StartupWMClass: NeoPBX
+deb:
+  packageName: neopbx-desktop
+artifactName: neopbx-desktop-${version}-${os}-${arch}.${ext}
+win:
+  target: [nsis]
+  icon: build/app-icon.ico
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+mac:
+  target: [dmg]
+  icon: build/app-icon.icns
+  category: public.app-category.business
+  hardenedRuntime: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    NSMicrophoneUsageDescription: NeoPBX uses the microphone for your calls.
