@@ -1,0 +1,415 @@
+package callflows
+
+import (
+	"bytes"
+	"encoding/json"
+	"slices"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+)
+
+// The component types. docs/call-flows.md describes each.
+const (
+	TypeStart        = "start"
+	TypePlay         = "play"
+	TypeMenu         = "menu"
+	TypeInput        = "input"
+	TypeRecord       = "record"
+	TypeTransfer     = "transfer"
+	TypeDisconnect   = "disconnect"
+	TypeCondition    = "condition"
+	TypeDateTime     = "date_time"
+	TypeOfficeHours  = "office_hours"
+	TypeSet          = "set"
+	TypeLoop         = "loop"
+	TypeHTTP         = "http_request"
+	TypeLookup       = "lookup"
+	TypeEmail        = "email"
+	TypeMakeCall     = "make_call"
+	TypeLog          = "log"
+	TypeSpeechInput  = "speech_input"
+	TypeExtensionGet = "extension_status"
+)
+
+// Item is one thing a component says: a prompt of the catalogue with its
+// placeholders filled from expressions, a text spoken by the text to
+// speech engine (a template), or a recording a record component made (an
+// expression that names it).
+type Item struct {
+	Prompt    string            `json:"prompt,omitempty"`
+	Vars      map[string]string `json:"vars,omitempty"`
+	Text      string            `json:"text,omitempty"`
+	Recording string            `json:"recording,omitempty"`
+}
+
+// The configs of the components.
+type (
+	StartConfig struct{}
+
+	PlayConfig struct {
+		Prompts []Item `json:"prompts"`
+		// Interruptible lets a key stop the playback; the key is kept for
+		// the next menu or input.
+		Interruptible bool `json:"interruptible"`
+	}
+
+	MenuConfig struct {
+		Prompts []Item `json:"prompts"`
+		// Options are the keys the menu takes; each is an output port.
+		Options        []string `json:"options"`
+		TimeoutSeconds int      `json:"timeout_seconds"`
+		Repeats        int      `json:"repeats"`
+		MaxInvalid     int      `json:"max_invalid"`
+		// Variable takes the key pressed; "" keeps it nowhere.
+		Variable string `json:"variable"`
+	}
+
+	InputConfig struct {
+		Prompts             []Item `json:"prompts"`
+		Variable            string `json:"variable"`
+		MinDigits           int    `json:"min_digits"`
+		MaxDigits           int    `json:"max_digits"`
+		StopKey             string `json:"stop_key"`
+		TimeoutSeconds      int    `json:"timeout_seconds"`
+		DigitTimeoutSeconds int    `json:"digit_timeout_seconds"`
+		Repeats             int    `json:"repeats"`
+		// Valid is an expression that must be true for the entry to count
+		// as valid; "" takes every entry of the right length.
+		Valid string `json:"valid"`
+	}
+
+	RecordConfig struct {
+		Prompts        []Item `json:"prompts"`
+		Variable       string `json:"variable"`
+		MaxSeconds     int    `json:"max_seconds"`
+		SilenceSeconds int    `json:"silence_seconds"`
+		Beep           bool   `json:"beep"`
+		StopKey        string `json:"stop_key"`
+	}
+
+	TransferConfig struct {
+		// Target is "destination" or "number".
+		Target      string               `json:"target"`
+		Destination *calling.Destination `json:"destination"`
+		// Number is a template that gives an outside number in E.164 or as
+		// dialled.
+		Number string `json:"number"`
+	}
+
+	DisconnectConfig struct {
+		Prompts []Item `json:"prompts"`
+	}
+
+	Branch struct {
+		ID    string `json:"id"`
+		Label string `json:"label"`
+		When  string `json:"when"`
+	}
+
+	ConditionConfig struct {
+		Branches []Branch `json:"branches"`
+	}
+
+	TimeRule struct {
+		// Days are weekdays, 1 for Monday to 7 for Sunday; empty is every day.
+		Days []int  `json:"days"`
+		From string `json:"from"`
+		To   string `json:"to"`
+	}
+
+	DateRange struct {
+		From string `json:"from"`
+		To   string `json:"to"`
+	}
+
+	DateTimeConfig struct {
+		Times []TimeRule  `json:"times"`
+		Dates []DateRange `json:"dates"`
+		// DIDs limit the rule to calls to these numbers (E.164); empty is
+		// every call. A call to another number takes "no_match".
+		DIDs []string `json:"dids"`
+	}
+
+	OfficeHoursConfig struct {
+		ScheduleID string `json:"schedule_id"`
+	}
+
+	Assignment struct {
+		Variable string `json:"variable"`
+		Value    string `json:"value"`
+	}
+
+	SetConfig struct {
+		Assignments []Assignment `json:"assignments"`
+	}
+
+	LoopConfig struct {
+		Count int `json:"count"`
+		// Variable, when set, takes the round: 1 on the first pass.
+		Variable string `json:"variable"`
+	}
+
+	Header struct {
+		Name  string `json:"name"`
+		Value string `json:"value"`
+	}
+
+	Extract struct {
+		Variable string `json:"variable"`
+		// Path is a dotted path into the JSON answer: "customer.name",
+		// "items.0.id".
+		Path string `json:"path"`
+	}
+
+	HTTPConfig struct {
+		Method      string    `json:"method"`
+		URL         string    `json:"url"`
+		Headers     []Header  `json:"headers"`
+		Body        string    `json:"body"`
+		ContentType string    `json:"content_type"`
+		TimeoutMS   int       `json:"timeout_ms"`
+		MaxBytes    int       `json:"max_bytes"`
+		Status      string    `json:"status_variable"`
+		BodyVar     string    `json:"body_variable"`
+		Extract     []Extract `json:"extract"`
+	}
+
+	LookupConfig struct {
+		Provider string `json:"provider"`
+		Number   string `json:"number"`
+		// NameVariable and CompanyVariable take what the provider found.
+		NameVariable    string `json:"name_variable"`
+		CompanyVariable string `json:"company_variable"`
+	}
+
+	EmailConfig struct {
+		To      string `json:"to"`
+		Subject string `json:"subject"`
+		Body    string `json:"body"`
+	}
+
+	MakeCallConfig struct {
+		ExtensionID string `json:"extension_id"`
+		Number      string `json:"number"`
+		// When is "now" or "after_call": a callback once the caller hung up.
+		When string `json:"when"`
+	}
+
+	LogConfig struct {
+		Message string `json:"message"`
+	}
+
+	SpeechInputConfig struct {
+		Prompts        []Item `json:"prompts"`
+		Variable       string `json:"variable"`
+		TimeoutSeconds int    `json:"timeout_seconds"`
+	}
+
+	ExtensionStatusConfig struct {
+		ExtensionID string `json:"extension_id"`
+		// Variable takes the status: offline, idle, ringing, on_call,
+		// on_hold.
+		Variable string `json:"variable"`
+	}
+)
+
+// Field describes one setting of a component for the designer's property
+// panel and for the JSON Schema.
+type Field struct {
+	Name string `json:"name"`
+	// Kind says what the setting is and how the panel edits it.
+	Kind     string   `json:"kind"`
+	Required bool     `json:"required"`
+	Min      *int     `json:"min"`
+	Max      *int     `json:"max"`
+	Default  any      `json:"default"`
+	Options  []string `json:"options"`
+}
+
+// The kinds of fields.
+const (
+	FieldPrompts     = "prompts"     // a list of Items
+	FieldBool        = "boolean"     // true or false
+	FieldInteger     = "integer"     // a whole number between Min and Max
+	FieldText        = "text"        // plain text
+	FieldExpression  = "expression"  // one expression of the language
+	FieldTemplate    = "template"    // text with {{expressions}}
+	FieldSecretTpl   = "secret_template"
+	FieldVariable    = "variable"    // the name of one of the flow's variables
+	FieldChoice      = "choice"      // one of Options
+	FieldKeys        = "keys"        // a list of keys of the keypad
+	FieldKey         = "key"         // one key, or "" for none
+	FieldDestination = "destination" // {kind, id}
+	FieldBranches    = "branches"
+	FieldAssignments = "assignments"
+	FieldHeaders     = "headers"
+	FieldExtracts    = "extracts"
+	FieldTimes       = "times"
+	FieldDates       = "dates"
+	FieldNumbers     = "numbers" // a list of E.164 numbers
+	FieldSchedule    = "schedule"
+	FieldExtension   = "extension"
+)
+
+// Port is an output of a component.
+type Port struct {
+	Name string `json:"name"`
+}
+
+// Component describes one component type.
+type Component struct {
+	Type string `json:"type"`
+	// Category groups the components in the designer's palette: call,
+	// logic, tools or phone_system.
+	Category string `json:"category"`
+	// Ports are the outputs every node of the type has; DynamicPorts says
+	// which setting adds more (the keys of a menu, the branches of a
+	// condition).
+	Ports        []Port  `json:"ports"`
+	DynamicPorts string  `json:"dynamic_ports"`
+	Fields       []Field `json:"fields"`
+	// Terminal components end the flow: the call goes on elsewhere or ends.
+	Terminal bool `json:"terminal"`
+	// Waits is true for components that wait for the caller, a playback, a
+	// timer or a request.
+	Waits bool `json:"waits"`
+
+	config func() any
+}
+
+func ip(n int) *int { return &n }
+
+func ports(names ...string) []Port {
+	out := make([]Port, len(names))
+	for i, n := range names {
+		out[i] = Port{Name: n}
+	}
+	return out
+}
+
+// Keys are the keys of the keypad, in the order menus list them.
+var Keys = []string{"1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "*", "#"}
+
+// methods are the HTTP methods a request may use.
+var methods = []string{"GET", "POST", "PUT", "PATCH", "DELETE"}
+
+// Components is the catalogue of component types, in the palette's order.
+var Components = []Component{
+	{Type: TypeStart, Category: "call", Ports: ports("next"), config: func() any { return &StartConfig{} }},
+	{Type: TypePlay, Category: "call", Ports: ports("next"), Waits: true, config: func() any { return &PlayConfig{} },
+		Fields: []Field{{Name: "prompts", Kind: FieldPrompts, Required: true}, {Name: "interruptible", Kind: FieldBool, Default: false}}},
+	{Type: TypeMenu, Category: "call", Ports: ports("timeout", "invalid"), DynamicPorts: "options", Waits: true,
+		config: func() any { return &MenuConfig{} },
+		Fields: []Field{{Name: "prompts", Kind: FieldPrompts}, {Name: "options", Kind: FieldKeys, Required: true},
+			{Name: "timeout_seconds", Kind: FieldInteger, Min: ip(1), Max: ip(60), Default: 5},
+			{Name: "repeats", Kind: FieldInteger, Min: ip(0), Max: ip(5), Default: 2},
+			{Name: "max_invalid", Kind: FieldInteger, Min: ip(1), Max: ip(10), Default: 3},
+			{Name: "variable", Kind: FieldVariable}}},
+	{Type: TypeInput, Category: "call", Ports: ports("valid", "invalid", "timeout"), Waits: true,
+		config: func() any { return &InputConfig{} },
+		Fields: []Field{{Name: "prompts", Kind: FieldPrompts}, {Name: "variable", Kind: FieldVariable, Required: true},
+			{Name: "min_digits", Kind: FieldInteger, Min: ip(1), Max: ip(30), Default: 1},
+			{Name: "max_digits", Kind: FieldInteger, Min: ip(1), Max: ip(30), Default: 10},
+			{Name: "stop_key", Kind: FieldKey, Default: "#"},
+			{Name: "timeout_seconds", Kind: FieldInteger, Min: ip(1), Max: ip(60), Default: 5},
+			{Name: "digit_timeout_seconds", Kind: FieldInteger, Min: ip(1), Max: ip(30), Default: 3},
+			{Name: "repeats", Kind: FieldInteger, Min: ip(0), Max: ip(5), Default: 2},
+			{Name: "valid", Kind: FieldExpression}}},
+	{Type: TypeRecord, Category: "call", Ports: ports("recorded", "empty"), Waits: true,
+		config: func() any { return &RecordConfig{} },
+		Fields: []Field{{Name: "prompts", Kind: FieldPrompts}, {Name: "variable", Kind: FieldVariable, Required: true},
+			{Name: "max_seconds", Kind: FieldInteger, Min: ip(1), Max: ip(600), Default: 120},
+			{Name: "silence_seconds", Kind: FieldInteger, Min: ip(0), Max: ip(60), Default: 5},
+			{Name: "beep", Kind: FieldBool, Default: true}, {Name: "stop_key", Kind: FieldKey, Default: "#"}}},
+	{Type: TypeTransfer, Category: "call", Terminal: true, config: func() any { return &TransferConfig{} },
+		Fields: []Field{{Name: "target", Kind: FieldChoice, Required: true, Options: []string{"destination", "number"}, Default: "destination"},
+			{Name: "destination", Kind: FieldDestination}, {Name: "number", Kind: FieldTemplate}}},
+	{Type: TypeDisconnect, Category: "call", Terminal: true, Waits: true, config: func() any { return &DisconnectConfig{} },
+		Fields: []Field{{Name: "prompts", Kind: FieldPrompts}}},
+	{Type: TypeSpeechInput, Category: "call", Ports: ports("recognized", "no_match", "error"), Waits: true,
+		config: func() any { return &SpeechInputConfig{} },
+		Fields: []Field{{Name: "prompts", Kind: FieldPrompts}, {Name: "variable", Kind: FieldVariable, Required: true},
+			{Name: "timeout_seconds", Kind: FieldInteger, Min: ip(1), Max: ip(30), Default: 5}}},
+	{Type: TypeCondition, Category: "logic", Ports: ports("else"), DynamicPorts: "branches", config: func() any { return &ConditionConfig{} },
+		Fields: []Field{{Name: "branches", Kind: FieldBranches, Required: true}}},
+	{Type: TypeDateTime, Category: "logic", Ports: ports("match", "no_match"), config: func() any { return &DateTimeConfig{} },
+		Fields: []Field{{Name: "times", Kind: FieldTimes}, {Name: "dates", Kind: FieldDates}, {Name: "dids", Kind: FieldNumbers}}},
+	{Type: TypeOfficeHours, Category: "logic", Ports: ports("open", "closed", "break", "holiday"),
+		config: func() any { return &OfficeHoursConfig{} },
+		Fields: []Field{{Name: "schedule_id", Kind: FieldSchedule, Required: true}}},
+	{Type: TypeSet, Category: "logic", Ports: ports("next"), config: func() any { return &SetConfig{} },
+		Fields: []Field{{Name: "assignments", Kind: FieldAssignments, Required: true}}},
+	{Type: TypeLoop, Category: "logic", Ports: ports("repeat", "done"), config: func() any { return &LoopConfig{} },
+		Fields: []Field{{Name: "count", Kind: FieldInteger, Required: true, Min: ip(1), Max: ip(100), Default: 3},
+			{Name: "variable", Kind: FieldVariable}}},
+	{Type: TypeLog, Category: "logic", Ports: ports("next"), config: func() any { return &LogConfig{} },
+		Fields: []Field{{Name: "message", Kind: FieldTemplate, Required: true}}},
+	{Type: TypeHTTP, Category: "tools", Ports: ports("ok", "error"), Waits: true, config: func() any { return &HTTPConfig{} },
+		Fields: []Field{{Name: "method", Kind: FieldChoice, Required: true, Options: methods, Default: "GET"},
+			{Name: "url", Kind: FieldSecretTpl, Required: true}, {Name: "headers", Kind: FieldHeaders},
+			{Name: "body", Kind: FieldSecretTpl}, {Name: "content_type", Kind: FieldText, Default: "application/json"},
+			{Name: "timeout_ms", Kind: FieldInteger, Min: ip(100), Max: ip(10000), Default: 3000},
+			{Name: "max_bytes", Kind: FieldInteger, Min: ip(1), Max: ip(1 << 20), Default: 65536},
+			{Name: "status_variable", Kind: FieldVariable}, {Name: "body_variable", Kind: FieldVariable},
+			{Name: "extract", Kind: FieldExtracts}}},
+	{Type: TypeLookup, Category: "tools", Ports: ports("found", "not_found"), Waits: true, config: func() any { return &LookupConfig{} },
+		Fields: []Field{{Name: "provider", Kind: FieldChoice, Required: true, Default: "phonebook"},
+			{Name: "number", Kind: FieldExpression, Default: "caller.number"},
+			{Name: "name_variable", Kind: FieldVariable}, {Name: "company_variable", Kind: FieldVariable}}},
+	{Type: TypeEmail, Category: "tools", Ports: ports("sent", "failed"), config: func() any { return &EmailConfig{} },
+		Fields: []Field{{Name: "to", Kind: FieldTemplate, Required: true}, {Name: "subject", Kind: FieldTemplate, Required: true},
+			{Name: "body", Kind: FieldTemplate, Required: true}}},
+	{Type: TypeMakeCall, Category: "phone_system", Ports: ports("next"), config: func() any { return &MakeCallConfig{} },
+		Fields: []Field{{Name: "extension_id", Kind: FieldExtension, Required: true}, {Name: "number", Kind: FieldTemplate, Required: true},
+			{Name: "when", Kind: FieldChoice, Required: true, Options: []string{"now", "after_call"}, Default: "after_call"}}},
+	{Type: TypeExtensionGet, Category: "phone_system", Ports: ports("next"), config: func() any { return &ExtensionStatusConfig{} },
+		Fields: []Field{{Name: "extension_id", Kind: FieldExtension, Required: true}, {Name: "variable", Kind: FieldVariable, Required: true}}},
+}
+
+// ComponentByType returns the component of a type.
+func ComponentByType(t string) (*Component, bool) {
+	for i := range Components {
+		if Components[i].Type == t {
+			return &Components[i], true
+		}
+	}
+	return nil, false
+}
+
+// decodeConfig reads a node's config into the component's struct,
+// refusing members the component does not have.
+func decodeConfig(c *Component, raw json.RawMessage) (any, error) {
+	cfg := c.config()
+	if len(raw) == 0 {
+		raw = json.RawMessage(`{}`)
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(cfg); err != nil {
+		return nil, err
+	}
+	return cfg, nil
+}
+
+// PortsOf lists a node's output ports: the component's fixed ones and
+// those its settings add. cfg is the decoded config, nil when it did not
+// read.
+func PortsOf(c *Component, cfg any) []string {
+	var out []string
+	switch x := cfg.(type) {
+	case *MenuConfig:
+		for _, k := range Keys {
+			if slices.Contains(x.Options, k) {
+				out = append(out, k)
+			}
+		}
+	case *ConditionConfig:
+		for _, b := range x.Branches {
+			out = append(out, b.ID)
+		}
+	}
+	for _, p := range c.Ports {
+		out = append(out, p.Name)
+	}
+	return out
+}
