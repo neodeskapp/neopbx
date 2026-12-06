@@ -86,7 +86,11 @@ host). The run refuses a file that others may read or write, or that another use
 | `github` | A repository and a token file; a run that does not pass opens or comments on the issue "Real-network smoke test fails", a run that passes closes it |
 
 Numbers are written in E.164 with their plus and nothing else. A number in another form is refused
-when the settings are read.
+when the settings are read, and so is a number of another country, an emergency number and one in
+a range refused by default. An allowed number may also not be a shared-cost or personal number
+(0180, 0700 in Germany: they cost per minute and a personal number can end abroad); the country
+file names these ranges as classes (`classes`, `numbering.Plan.Class`). Freephone (0800) and
+national subscriber numbers (032) are allowed (#411).
 
 The token needs these permissions: `call.view`, `device.edit`, `extension.delete`,
 `extension.edit`, `extension.view`, `number.edit`, `number.view`, `route.edit`, `route.view`,

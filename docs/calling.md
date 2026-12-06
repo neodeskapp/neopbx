@@ -194,7 +194,9 @@ country-specific is data in `numbering/countries/<country>.json`:
   `0112` is an emergency call and goes out as `112`; this settles #36);
 - the prefix that hides the caller's number for one call (`#31#`);
 - the mobile ranges, and the ranges refused by default: premium rate (0900), mass traffic (0137),
-  directory enquiry (0118), innovative services (012), and two international networks.
+  directory enquiry (0118), innovative services (012), and two international networks;
+- classes of special ranges (`classes`: shared-cost 0180, personal 0700, freephone 0800, national
+  032), which rules can treat as data (#411).
 
 `numbering.Plan` turns what a person dials into E.164 (`Dialled`, with the server's area code for
 local numbers), what a provider sends into E.164 (`Received`), and E.164 into the form a provider
