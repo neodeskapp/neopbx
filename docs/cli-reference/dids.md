@@ -28,6 +28,31 @@ Needs the permission number.edit; changes something, so the token needs read and
 neopbx dids create --number +493023125010 --trunk 2 --destination '{"kind":"extension","id":"5"}'
 ```
 
+### neopbx dids create-range
+
+Add every number from first to last as a DID on one trunk.
+
+Both ends in E.164 with the same number of digits, at most 1000 numbers. All or none: a taken number refuses the range.
+
+```sh
+neopbx dids create-range --first FIRST --last LAST --trunk TRUNK [flags]
+```
+
+| Flag | What it is |
+|---|---|
+| `--first FIRST` | the first number in E.164 (required) |
+| `--last LAST` | the last number in E.164 (required) |
+| `--trunk TRUNK` | the trunk's id (required) |
+| `--department DEPARTMENT` | the department that owns them |
+| `--name NAME` | a name for the numbers |
+| `--destination JSON` | where their calls go, as JSON: {"kind":"extension","id":"5"} |
+
+Needs the permission number.edit; changes something, so the token needs read and write access. Calls `POST /api/dids/range`.
+
+```sh
+neopbx dids create-range --first +493023125100 --last +493023125199 --trunk 2
+```
+
 ### neopbx dids delete
 
 Delete a DID with its inbound rules.
@@ -57,6 +82,8 @@ neopbx dids list [flags]
 | Flag | What it is |
 |---|---|
 | `--trunk TRUNK` | only this trunk's |
+| `--department DEPARTMENT` | only this department's |
+| `--search SEARCH` | digits of the number or part of the name |
 | `--destination-kind DESTINATION_KIND` | with --destination-id: only DIDs that lead to a destination of this kind, such as extension |
 | `--destination-id DESTINATION_ID` | with --destination-kind: the destination's id |
 | `--limit N` | how many rows one page holds (the server has a default and a maximum) |

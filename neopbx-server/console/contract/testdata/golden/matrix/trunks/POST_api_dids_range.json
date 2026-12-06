@@ -1,8 +1,9 @@
 {
- "id": "HEAD /api/prompts/groups",
+ "id": "POST /api/dids/range",
  "request": {
-  "method": "HEAD",
-  "path": "/api/prompts/groups"
+  "method": "POST",
+  "path": "/api/dids/range",
+  "body": {}
  },
  "answers": [
   {
@@ -27,13 +28,19 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
     "user",
-    "receptionist"
+    "receptionist",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -53,17 +60,21 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission number.edit.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
     "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 400,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -81,7 +92,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "phone_number_invalid",
+     "error": "Write the number in E.164, with a plus and the country code, like +493023125000.",
+     "success": false
+    }
    }
   }
  ]

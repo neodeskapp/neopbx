@@ -1,0 +1,16 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"country": "DE",
+				"country_code": "49",
+				"national_prefix": "0",
+				"emergency_numbers": ["110", "112"]
+			}
+		],
+		"total": 1,
+		"limit": 100,
+		"offset": 0
+	}
+}

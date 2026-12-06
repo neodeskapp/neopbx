@@ -6941,6 +6941,34 @@
           ]
         },
         {
+          "name": "trunks register",
+          "action": "register",
+          "summary": "Have Asterisk send a trunk's registration again now.",
+          "description": "The provider answers after the command returns; neopbx trunks status shows the result.",
+          "usage": "neopbx trunks register \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/trunks/{id}/register",
+          "args": [
+            {
+              "name": "id",
+              "help": "the trunk's id, from neopbx trunks list"
+            }
+          ],
+          "flags": [],
+          "permission": "trunk.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx trunks register 2"
+          ]
+        },
+        {
           "name": "trunks show",
           "action": "show",
           "summary": "Show one trunk, without its password.",
@@ -7193,6 +7221,71 @@
           ]
         },
         {
+          "name": "dids create-range",
+          "action": "create-range",
+          "summary": "Add every number from first to last as a DID on one trunk.",
+          "description": "Both ends in E.164 with the same number of digits, at most 1000 numbers. All or none: a taken number refuses the range.",
+          "usage": "neopbx dids create-range --first FIRST --last LAST --trunk TRUNK [flags]",
+          "method": "POST",
+          "path": "/api/dids/range",
+          "args": [],
+          "flags": [
+            {
+              "name": "first",
+              "in": "body",
+              "type": "string",
+              "help": "the first number in E.164",
+              "required": true
+            },
+            {
+              "name": "last",
+              "in": "body",
+              "type": "string",
+              "help": "the last number in E.164",
+              "required": true
+            },
+            {
+              "name": "trunk",
+              "in": "body",
+              "type": "string",
+              "help": "the trunk's id",
+              "required": true,
+              "field": "trunk_id"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department that owns them",
+              "field": "department_id"
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name for the numbers"
+            },
+            {
+              "name": "destination",
+              "in": "body",
+              "type": "json",
+              "help": "where their calls go, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}"
+            }
+          ],
+          "permission": "number.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx dids create-range --first +493023125100 --last +493023125199 --trunk 2"
+          ]
+        },
+        {
           "name": "dids delete",
           "action": "delete",
           "summary": "Delete a DID with its inbound rules.",
@@ -7234,6 +7327,20 @@
               "type": "string",
               "help": "only this trunk's",
               "field": "trunk_id"
+            },
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "only this department's",
+              "field": "department_id"
+            },
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "digits of the number or part of the name",
+              "field": "q"
             },
             {
               "name": "destination-kind",
@@ -7697,6 +7804,49 @@
           ]
         },
         {
+          "name": "call-rules destinations",
+          "action": "destinations",
+          "summary": "List the destinations calls can go to: every internal number with what owns it.",
+          "usage": "neopbx call-rules destinations [flags]",
+          "method": "GET",
+          "path": "/api/destinations",
+          "args": [],
+          "flags": [
+            {
+              "name": "kind",
+              "in": "query",
+              "type": "string",
+              "help": "only this kind, such as extension"
+            },
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "part of the number or the name",
+              "field": "q"
+            },
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "only this department's",
+              "field": "department_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-rules destinations --search reception"
+          ]
+        },
+        {
           "name": "call-rules dry-run",
           "action": "dry-run",
           "summary": "Show which rule and trunk a number dialled by an extension would take.",
@@ -7842,6 +7992,37 @@
           "asks_first": false,
           "examples": [
             "neopbx call-rules list-refused"
+          ]
+        },
+        {
+          "name": "call-rules order-outbound",
+          "action": "order-outbound",
+          "summary": "Put the outbound rules into a new order.",
+          "description": "Name every outbound rule you see, once, in the order they are to be tried.",
+          "usage": "neopbx call-rules order-outbound --ids A,B [flags]",
+          "method": "PUT",
+          "path": "/api/outbound-rules/order",
+          "args": [],
+          "flags": [
+            {
+              "name": "ids",
+              "in": "body",
+              "type": "list",
+              "help": "the rules' ids in their new order",
+              "required": true
+            }
+          ],
+          "permission": "route.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-rules order-outbound --ids 3,1,2"
           ]
         },
         {
@@ -8141,6 +8322,28 @@
       "name": "emergency",
       "summary": "The emergency route and the calling settings: country, area code, journal retention.",
       "commands": [
+        {
+          "name": "emergency countries",
+          "action": "countries",
+          "summary": "List the countries with a number plan and their emergency numbers.",
+          "usage": "neopbx emergency countries [flags]",
+          "method": "GET",
+          "path": "/api/calling/countries",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx emergency countries"
+          ]
+        },
         {
           "name": "emergency dry-run",
           "action": "dry-run",
@@ -12229,7 +12432,7 @@
     }
   ],
   "counts": {
-    "commands": 265,
+    "commands": 270,
     "excluded": 52,
     "groups": 37
   }
