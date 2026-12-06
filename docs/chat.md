@@ -123,7 +123,8 @@ wrapped with `channel.Permanent` is not tried again. The chat keeps the conversa
 assignment and opt-outs; an adapter knows none of that.
 
 The outbox sends queued messages at once and every 30 seconds, up to five tries per message, then
-marks it failed with the provider's word.
+marks it failed with the provider's word. An incoming message whose provider id the number
+already received (a webhook the provider sent again because it got no answer in time) is skipped.
 
 A new channel (WhatsApp, Facebook Messenger and RCS are deferred by the owner) adds a package that
 implements `Channel`, registers it in `console/routes/chat` next to SMS, and calls

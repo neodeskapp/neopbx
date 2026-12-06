@@ -493,7 +493,9 @@ func (s *Service) createExternal(ctx context.Context, v Viewer, act auditlog.Act
 // Receive takes a message that came in through a channel: it finds the
 // number it was sent to and its destination, the contact, and the open
 // conversation with that contact, or opens one. A message to a number
-// without SMS routing is dropped with a log line.
+// without SMS routing is dropped with a log line, and one whose provider
+// id the number already received (a webhook the provider sent again) is
+// skipped.
 func (s *Service) Receive(ctx context.Context, in channel.Inbound) error {
 	to := NormalizeAddress(in.To)
 	from := NormalizeAddress(in.From.Address)
@@ -515,7 +517,20 @@ func (s *Service) Receive(ctx context.Context, in channel.Inbound) error {
 	var evs []event
 	var notify []int64
 	var conv conversationRow
+	providerID := cut(in.ProviderID, 120)
 	err = s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+		if providerID != "" {
+			var one int
+			err := tx.QueryRow(ctx, `SELECT 1 FROM chat_messages m JOIN chat_conversations c ON c.id = m.conversation_id
+				WHERE m.provider_id = ? AND m.direction = 'in' AND c.channel = 'sms' AND c.channel_address = ? LIMIT 1`,
+				providerID, n.Number).Scan(&one)
+			if err == nil {
+				return errAlreadyReceived
+			}
+			if !errors.Is(err, sql.ErrNoRows) {
+				return err
+			}
+		}
 		now := s.now()
 		dept := handlingDepartment(ctx, tx, n)
 		contact, err := contactFor(ctx, tx, dept, ChannelSMS, from, in.From.Name, now)
@@ -554,7 +569,7 @@ func (s *Service) Receive(ctx context.Context, in channel.Inbound) error {
 			name = ct.Address
 		}
 		mid, err := tx.Insert(ctx, `INSERT INTO chat_messages (conversation_id, author_kind, author_name, body, direction, provider_id, created_at)
-			VALUES (?, 'contact', ?, ?, 'in', ?, ?)`, c.ID, name, text, cut(in.ProviderID, 120), store.TimeValue(now))
+			VALUES (?, 'contact', ?, ?, 'in', ?, ?)`, c.ID, name, text, providerID, store.TimeValue(now))
 		if err != nil {
 			return err
 		}
@@ -600,6 +615,10 @@ func (s *Service) Receive(ctx context.Context, in channel.Inbound) error {
 		conv = c
 		return nil
 	})
+	if errors.Is(err, errAlreadyReceived) {
+		logging.Logf("chat", "an SMS to %s that was already received came again and was skipped", to)
+		return nil
+	}
 	if err != nil {
 		return err
 	}
@@ -607,6 +626,10 @@ func (s *Service) Receive(ctx context.Context, in channel.Inbound) error {
 	s.notify(ctx, conv, notify, nil)
 	return nil
 }
+
+// errAlreadyReceived ends Receive's transaction for a message whose
+// provider id is stored already.
+var errAlreadyReceived = errors.New("chat: the message was received already")
 
 // extensionAgent is the account of an extension when it may take
 // conversations of the department.

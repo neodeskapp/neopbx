@@ -674,6 +674,53 @@ func TestAnSMSWaitsForTheRingGroupAndTheFirstAnswerTakesIt(t *testing.T) {
 	})
 }
 
+// A provider that sends its webhook again (it got no answer in time)
+// must not store the message twice (#555).
+func TestARetriedWebhookStoresTheMessageOnce(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		w := newSMSWorld(t, db)
+		receive := func(providerID, text string) {
+			t.Helper()
+			if err := w.s.Receive(w.ctx, channel.Inbound{Channel: ChannelSMS, To: "493023125005", ProviderID: providerID,
+				From: channel.Identity{Address: "+493023125801"}, Text: text}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		receive("seven-77", "Is my order ready?")
+		receive("seven-77", "Is my order ready?")
+		bv := w.viewer(w.ben)
+		list := w.only(bv, "waiting")
+		if len(list) != 1 {
+			t.Fatalf("%d waiting conversations", len(list))
+		}
+		id := mustID(list[0].ID)
+		count := func() int {
+			t.Helper()
+			page := must(w.s.Messages(w.ctx, bv, id, 0, 0, 50))
+			n := 0
+			for _, m := range page.Items {
+				if m.Direction == DirectionIn {
+					n++
+				}
+			}
+			return n
+		}
+		if n := count(); n != 1 {
+			t.Errorf("the retried webhook stored %d messages", n)
+		}
+		if got := must(w.s.Get(w.ctx, bv, id)); got.UnreadCount != 1 {
+			t.Errorf("unread count %d", got.UnreadCount)
+		}
+		// Another message of the provider, and one without an id, are new.
+		receive("seven-78", "Order 4711")
+		receive("", "Thanks")
+		receive("", "Thanks")
+		if n := count(); n != 4 {
+			t.Errorf("%d messages, want 4", n)
+		}
+	})
+}
+
 func TestARingGroupMemberWithoutChatViewIsNotOffered(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		w := newSMSWorld(t, db)
