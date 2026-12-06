@@ -8,8 +8,8 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/contract"
 )
 
-// Parking, conference rooms and hot desking. The seed has the slots 700,
-// 701 and 710, the rooms 800 to 802 and two shared desk phones of the
+// Parking, conference rooms and hot desking. The seed has the slots 770,
+// 771 and 780, the rooms 850 to 852 and two shared desk phones of the
 // extension 290, Mira (300) logged in at the first. The stack runs
 // without Asterisk, so parking, retrieving and the moderator's actions
 // answer asterisk_off. Every case leaves the server as the seed left it.

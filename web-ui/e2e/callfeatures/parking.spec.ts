@@ -35,10 +35,10 @@ test('lists the seeded slots, no parked calls and the dial codes, and axe finds 
 	await expect(said(page, '3 slots')).toBeVisible();
 	const slots = page.getByRole('table', { name: 'Slots' });
 	const front = slots.getByRole('row', { name: /Front desk/ });
-	await expect(front).toContainText('700');
+	await expect(front).toContainText('770');
 	await expect(front).toContainText('Free');
-	await expect(slots.getByRole('row', { name: /Workshop/ })).toContainText('701');
-	await expect(slots.getByRole('row', { name: /Support hand-over/ })).toContainText('710');
+	await expect(slots.getByRole('row', { name: /Workshop/ })).toContainText('771');
+	await expect(slots.getByRole('row', { name: /Support hand-over/ })).toContainText('780');
 	await expect(said(page, '*00*')).toBeVisible();
 	await expect(said(page, '*10*')).toBeVisible();
 	await expectNoAxeViolations(page);
@@ -133,7 +133,7 @@ test.describe('a waiting call', () => {
 			const body = (await res.json()) as {
 				data: { items: { number: string; id: string; calls: unknown[] }[] };
 			};
-			const front = body.data.items.find((s) => s.number === '700')!;
+			const front = body.data.items.find((s) => s.number === '770')!;
 			const now = Date.now();
 			front.calls = [
 				{
@@ -150,7 +150,7 @@ test.describe('a waiting call', () => {
 		await open(page, '/parking', 'Parking');
 		const waiting = page.getByRole('table', { name: 'Parked calls' });
 		const row = waiting.getByRole('row', { name: /\+493023125992/ });
-		await expect(row).toContainText('700 Front desk');
+		await expect(row).toContainText('770 Front desk');
 		await expect(row).toContainText('Lea Brandt (202)');
 		await expect(
 			page.getByRole('table', { name: 'Slots' }).getByRole('row', { name: /Front desk/ })

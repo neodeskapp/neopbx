@@ -75,14 +75,14 @@ test('lists the seeded rooms, opens one with its settings, and axe finds nothing
 	await open(page, '/conference-rooms', 'Conference rooms');
 	await expect(said(page, '3 rooms')).toBeVisible();
 	const weekly = page.getByRole('row', { name: /Weekly team call/ });
-	await expect(weekly).toContainText('800');
+	await expect(weekly).toContainText('850');
 	await expect(weekly).toContainText('Asks for a PIN');
 	await expect(weekly).toContainText('Nobody');
 	await expectNoAxeViolations(page);
 
 	await weekly.click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Weekly team call' })).toBeVisible();
-	await expect(said(page, 'Nobody is in the room. People join by dialling 800.')).toBeVisible();
+	await expect(said(page, 'Nobody is in the room. People join by dialling 850.')).toBeVisible();
 	const settings = page.getByRole('region', { name: 'Settings' });
 	await expect(settings).toContainText('Participant and moderator PIN');
 	await expect(settings).toContainText('Always open');
@@ -129,7 +129,7 @@ test('adds a room with a PIN, refuses a simple one first, and deletes the room',
 });
 
 test('shows who is in the room, moderators first, and who speaks', async ({ page, baseURL }) => {
-	const id = await roomId(baseURL!, '800');
+	const id = await roomId(baseURL!, '850');
 	await cannedPeople(page, id, people(id, { muted: true, locked: true }));
 	await open(page, `/conference-rooms/${id}`, 'Weekly team call');
 	const list = page.getByRole('table', { name: 'In the room now' });
@@ -146,7 +146,7 @@ test('shows who is in the room, moderators first, and who speaks', async ({ page
 });
 
 test('mutes a person and says so', async ({ page, baseURL }) => {
-	const id = await roomId(baseURL!, '800');
+	const id = await roomId(baseURL!, '850');
 	await cannedPeople(page, id);
 	await page.route(new RegExp(`/api/conference-rooms/${id}/participants/e2e-caller$`), (route) =>
 		route.fulfill({ json: { success: true, data: people(id, { muted: true }) } })
@@ -167,7 +167,7 @@ test.describe('without Asterisk', () => {
 	test.use({ allowProblems: /http 409: POST .*\/api\/conference-rooms\/\d+\/(mute|lock|end)|status of 409/ });
 
 	test('mute everyone and end are refused with the reason', async ({ page, baseURL }) => {
-		const id = await roomId(baseURL!, '800');
+		const id = await roomId(baseURL!, '850');
 		await cannedPeople(page, id);
 		await open(page, `/conference-rooms/${id}`, 'Weekly team call');
 		const all = nextRequest(page, 'POST', new RegExp(`^/api/conference-rooms/${id}/mute$`));

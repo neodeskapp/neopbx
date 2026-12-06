@@ -29,9 +29,9 @@ func seedParkingConferences(ctx context.Context, s *seeder, tx *store.Tx) (strin
 	id := func(n int64) string { return fmt.Sprint(n) }
 	slots := parking.For(s.calling)
 	plan := []parking.Slot{
-		{DepartmentID: id(d["Fernhill IT"]), Number: "700", Name: "Front desk", TimeoutSeconds: 120, Capacity: 1},
-		{DepartmentID: id(d["Fernhill IT"]), Number: "701", Name: "Workshop", TimeoutSeconds: 180, Capacity: 2},
-		{DepartmentID: id(d["Support"]), Number: "710", Name: "Support hand-over", TimeoutSeconds: 90, Capacity: 1,
+		{DepartmentID: id(d["Fernhill IT"]), Number: "770", Name: "Front desk", TimeoutSeconds: 120, Capacity: 1},
+		{DepartmentID: id(d["Fernhill IT"]), Number: "771", Name: "Workshop", TimeoutSeconds: 180, Capacity: 2},
+		{DepartmentID: id(d["Support"]), Number: "780", Name: "Support hand-over", TimeoutSeconds: 90, Capacity: 1,
 			ReturnDestination: &calling.Destination{Kind: calling.KindExtension, ID: id(s.extensions["300"])}},
 	}
 	for _, x := range plan {
@@ -58,11 +58,11 @@ func seedParkingConferences(ctx context.Context, s *seeder, tx *store.Tx) (strin
 	if err := rooms.UseSecret(s.serverSecret); err != nil {
 		return "", err
 	}
-	weekly, err := pin("room 800 participant")
+	weekly, err := pin("room 850 participant")
 	if err != nil {
 		return "", err
 	}
-	host, err := pin("room 800 moderator")
+	host, err := pin("room 850 moderator")
 	if err != nil {
 		return "", err
 	}
@@ -72,11 +72,11 @@ func seedParkingConferences(ctx context.Context, s *seeder, tx *store.Tx) (strin
 		dept string
 		in   conferences.Input
 	}{
-		{"Fernhill IT", conferences.Input{Number: ptr("800"), Name: ptr("Weekly team call"), ParticipantPIN: &weekly, ModeratorPIN: &host,
+		{"Fernhill IT", conferences.Input{Number: ptr("850"), Name: ptr("Weekly team call"), ParticipantPIN: &weekly, ModeratorPIN: &host,
 			WaitForModerator: ptr(true), Announce: ptr("names"), ModeratorExtensionIDs: &[]string{id(s.extensions["200"])}}},
-		{"Support", conferences.Input{Number: ptr("801"), Name: ptr("Support stand-up"), MuteOnJoin: ptr(false),
+		{"Support", conferences.Input{Number: ptr("851"), Name: ptr("Support stand-up"), MuteOnJoin: ptr(false),
 			ModeratorExtensionIDs: &[]string{id(s.extensions["300"])}}},
-		{"Fernhill IT", conferences.Input{Number: ptr("802"), Name: ptr("Customer workshop"), MaxParticipants: ptr(20),
+		{"Fernhill IT", conferences.Input{Number: ptr("852"), Name: ptr("Customer workshop"), MaxParticipants: ptr(20),
 			OpensAt: &opens, ClosesAt: &closes, MuteOnJoin: ptr(true)}},
 	}
 	for _, r := range roomPlan {
