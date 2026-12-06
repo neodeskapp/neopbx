@@ -34,7 +34,7 @@ func init() {
 		contract.Case{Name: "list", Path: "/api/bridges"},
 		contract.Case{
 			Name: "create-overlapping-prefix", Method: "POST", Path: "/api/bridges", Roles: contract.Roles("owner"),
-			Body: map[string]any{"name": "Leipzig office", "mode": "address", "host": "198.51.100.41", "prefix": "881"},
+			Body: map[string]any{"name": "Leipzig office", "mode": "address", "host": "198.51.100.41", "prefix": "951"},
 		},
 		contract.Case{
 			Name: "create", Method: "POST", Path: "/api/bridges", Volatile: code,

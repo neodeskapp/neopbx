@@ -24,6 +24,7 @@ export const TABS = [
 	'sso',
 	'directory',
 	'mail',
+	'fax',
 	'backups',
 	'recordings'
 ] as const;
@@ -41,6 +42,7 @@ export const TAB_NEED: Readonly<Record<TabId, string>> = {
 	sso: 'integration.view',
 	directory: 'integration.view',
 	mail: 'server.config',
+	fax: 'server.config',
 	backups: 'backup.view',
 	recordings: 'server.config'
 };
@@ -60,6 +62,7 @@ export const TAB_TITLE: Readonly<Record<TabId, string>> = {
 	sso: 'settings.tab_sso',
 	directory: 'settings.tab_directory',
 	mail: 'settings.tab_mail',
+	fax: 'settings.tab_fax',
 	backups: 'settings.tab_backups',
 	recordings: 'settings.tab_recordings'
 };
@@ -75,6 +78,7 @@ const TAB_DESC: Readonly<Record<TabId, string>> = {
 	sso: 'settings.page.sso_desc',
 	directory: 'settings.page.directory_desc',
 	mail: 'settings.page.mail_desc',
+	fax: 'settings.page.fax_desc',
 	backups: 'settings.page.backups_desc',
 	recordings: 'settings.page.recordings_desc'
 };

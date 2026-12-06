@@ -82,7 +82,6 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
-    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -94,7 +93,6 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -105,9 +103,7 @@
     "kind": "json",
     "json": {
      "data": {
-      "allowed_networks": [
-       "<client-ip>"
-      ],
+      "allowed_networks": [],
       "attr_email": "mail",
       "attr_group_name": "cn",
       "attr_name": "displayName",
@@ -115,12 +111,12 @@
       "auto_create": true,
       "base_dn": "ou=people,dc=fernhill,dc=example",
       "bind_dn": "cn=neopbx,ou=service,dc=fernhill,dc=example",
-      "bind_password_set": true,
-      "ca_certificate": "{secret:fake_ldap_ca.pem}",
+      "bind_password_set": false,
+      "ca_certificate": "",
       "default_department_id": "<id>",
       "default_role": "user",
       "direct_bind_dn": "",
-      "enabled": true,
+      "enabled": false,
       "group_base_dn": "",
       "group_filter": "(member={dn})",
       "group_map": [
@@ -130,7 +126,7 @@
         "role": "receptionist"
        }
       ],
-      "host": "<client-ip>",
+      "host": "dc1.fernhill.example",
       "linked_accounts": 0,
       "port": 0,
       "security": "starttls",

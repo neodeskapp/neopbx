@@ -18,6 +18,7 @@ package main
 
 import (
 	"fmt"
+	"github.com/neodeskapp/neopbx/neopbx-server/fax/document"
 	"io"
 	"os"
 	"strings"
@@ -41,6 +42,9 @@ const (
 )
 
 func main() {
+	// The fax renderer starts its programs through the server's own
+	// binary, which sets their resource limits first (fax/document).
+	document.MaybeLimitedExec()
 	if cliName(os.Args[0]) {
 		os.Exit(runCLI(os.Args[1:], os.Stdout, os.Stderr))
 	}

@@ -224,9 +224,12 @@ form; the simulator turns them into E.164 before it looks at them, and records t
 | `+49 30 555 01xx` | NeoPBX's numbers through the address-based trunk | `AddressDID(n)` |
 | `+49 30 555 02xx` | NeoPBX's numbers through the registration trunk | `RegistrationDID(n)` |
 | `+49 30 555 7 nnn` | the n-th phone registered at the simulator | `PhoneNumber(n)` |
+| `+49 30 555 81xx` | a fax machine: answers and receives a fax, over T.38 when NeoPBX offers it, else as audio; the call's record has the result in `Fax`, `ReadFile` gets its pages | `FaxNumber(n)` |
+| `+49 30 555 82xx` | a fax machine that receives as audio only (G.711) | `AudioFaxNumber(n)` |
 | anything else | 404 | |
 
-Fax gets its own range when the fax tests come.
+`SendFax` sends a TIFF to NeoPBX the way a fax machine of the outside world does, over T.38 or as
+audio ([fax.md](fax.md)).
 
 ### What a test does with it
 
@@ -267,6 +270,7 @@ result. The dialplan writes them as `SIMREC` lines to `carrier.log`, and `Record
 | `calls/ringgroups_test.go` | with `Setup.Extend`: a hunt that moves to the next member, ring all, a page whose devices hear only the caller while the caller hears nothing, intercom with its auto-answer headers and audio both ways ([ring-groups.md](ring-groups.md)) |
 | `calls/ivr_test.go` | with `Setup.Engine`: an IVR menu called from the simulator's phone takes a key as RFC 4733 and as a tone on a trunk with in-band DTMF, a phone dials an extension during the menu, closed office hours send a caller past the menu ([ivr.md](ivr.md)) |
 | `calls/monitor_test.go` | with `Setup.DialCodes` and `RunInEngine` (package `monitor`): listen, whisper and barge by dial code, who hears whom checked by frequency, a mode change by key, the session ending with the call ([supervisor.md](supervisor.md)) |
+| `calls/fax_test.go` | with `Setup.Extend` and the fax service: a fax from the simulator into a fax box and one from the console out to the simulator, each over T.38 and as audio, compared page by page, and a fax machine detected on a voice number ([fax.md](fax.md)) |
 | `calls/parkconf_test.go` | a phone parks a call by transfer and another takes it by dialling the slot, a parked call comes back to the parker's phone, three phones in a conference room hear each other and a muted person goes quiet, a room's PIN, a shared desk phone that logs in by code and PIN and then rings for the extension ([parking.md](parking.md), [conferences.md](conferences.md), [hot-desking.md](hot-desking.md)) |
 | `calls/failsafe_test.go` | with the engine stopped: an emergency call reaches the emergency trunk with the device's or the server's caller ID and audio both ways, other numbers are refused, inbound calls through either trunk ring the fallback with audio |
 | `calls/store_failsafe_test.go` | with the engine stopped and the configuration calling.Part writes from a store: an emergency call through a department's own trunk on a server without one (in the 0112 form), the next trunk after a 503, and the server's trunk once it has one |

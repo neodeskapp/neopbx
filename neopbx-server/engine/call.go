@@ -84,6 +84,10 @@ type Leg struct {
 	// held is set while the leg's phone holds the call (SIP re-INVITE
 	// with sendonly or inactive, ChannelHold).
 	held bool
+	// expectLeave is set while the engine has sent the leg into the
+	// dialplan and expects it back (fax, fax detection): its StasisEnd
+	// does not make it gone.
+	expectLeave bool
 	// who is how the leg shows to the other parties, filled when it is
 	// first needed.
 	who *Party
@@ -127,7 +131,7 @@ func (l *Leg) apply(ev asterisk.Event, now time.Time) {
 		l.left = false
 	case asterisk.StasisEnd:
 		l.left = true
-		if l.hangupAsked {
+		if l.hangupAsked || l.expectLeave {
 			break
 		}
 		l.gone(now)
@@ -265,6 +269,10 @@ type Call struct {
 	// pickedUp is set when a pickup code took the call while it rang: the
 	// devices that still ring stop as answered elsewhere.
 	pickedUp bool
+	// keepOpen is set while an application waits for what a caller who is
+	// gone still sends (a fax's result, which the hangup handler sets just
+	// before ChannelDestroyed); the call does not end with the caller then.
+	keepOpen bool
 	// companions run next to the application once the call is answered
 	// (Companion); companionsDue asks for their Changed after this step,
 	// companionsAsked says Config.Companions was asked.

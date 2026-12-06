@@ -63,6 +63,8 @@ var matrixVolatile = map[string][]string{
 	// The sizes of the seeded backups differ with the database's pages,
 	// their database's kind with the stack's
 	"GET /api/backups": {"data.items[*].size_bytes", "data.items[*].files_bytes", "data.items[*].files_count", "data.items[*].database"},
+	// Whether PDFs can be sent depends on poppler-utils on the machine
+	"GET /api/fax/limits": {"data.pdf", "data.types"},
 	// The free space of the instance's disk; the encrypted seeded
 	// recording has a new random nonce, so a new checksum, on each seed
 	"GET /api/recordings/settings":   {"data.storage.free_bytes"},

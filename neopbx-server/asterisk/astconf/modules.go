@@ -48,9 +48,16 @@ func requiredModules(cfg Config) []string {
 			add("res_pjsip_t38")
 		}
 	}
+	if cfg.Fax.Enabled {
+		// ReceiveFAX and SendFAX, the result's Gosub and hangup handler.
+		add("res_fax", "res_fax_spandsp", "app_stack", "func_channel")
+	}
 	for _, d := range cfg.Devices {
 		if d.SRTP || d.WebRTC {
 			add("res_srtp")
+		}
+		if d.T38 {
+			add("res_pjsip_t38")
 		}
 		if d.Mailbox != "" {
 			add("res_pjsip_mwi", "res_pjsip_mwi_body_generator", "res_mwi_external")

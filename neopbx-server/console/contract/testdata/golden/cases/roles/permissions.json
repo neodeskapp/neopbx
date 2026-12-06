@@ -446,6 +446,12 @@
         "system": false
        },
        {
+        "about": "Change fax boxes of a department.",
+        "name": "fax.edit",
+        "section": "fax",
+        "system": false
+       },
+       {
         "about": "Run call, queue and chat reports.",
         "name": "report.view",
         "section": "reports",

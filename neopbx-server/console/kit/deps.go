@@ -16,6 +16,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/fax"
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
@@ -73,6 +74,8 @@ type Deps struct {
 	// queue supervisors and wallboards (package supervisor). Nil without
 	// a store.
 	Supervisor *supervisor.Service
+	// Fax is the fax server (package fax). Nil without a store.
+	Fax *fax.Service
 
 	// Voicemail is the voicemail service (package voicemail). Nil without
 	// a store.

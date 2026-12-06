@@ -32,6 +32,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/fax"
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
@@ -77,6 +78,9 @@ type Options struct {
 	// Supervisor holds the call centre's live tools; nil makes one on
 	// Store, without an engine.
 	Supervisor *supervisor.Service
+	// Fax is the fax server; nil makes one on Store without a link to
+	// the call engine.
+	Fax *fax.Service
 	// Voicemail is the voicemail service; nil makes one on Store.
 	Voicemail *voicemail.Service
 	// Certs holds the server's certificate. Nil makes a manager without
@@ -281,6 +285,15 @@ func New(o Options) (*Server, error) {
 		}
 		fw := o.Forwarding
 		o.Jobs.Add("status schedule", func(ctx context.Context) { fw.Run(ctx, 0) })
+		if o.Fax == nil {
+			o.Fax = fax.New(fax.Options{DB: o.Store, MediaDir: cfg.MediaDir, SpoolDir: cfg.AsteriskSpoolDir, I18n: o.I18n, Bus: o.Bus,
+				Zone: cfg.TimeZone, Now: o.Now, DefaultLanguage: func() string { return cfg.DefaultLanguage }})
+			if err := o.Fax.Reload(context.Background()); err != nil {
+				return nil, err
+			}
+		}
+		o.Fax.SetMail(mailer)
+		o.Jobs.Add("fax", o.Fax.Run)
 		house.Add(calling.JournalRule(o.Store))
 		house.Add(dbstore.FetchRule())
 		if o.PhoneStore == nil {
@@ -351,6 +364,7 @@ func New(o Options) (*Server, error) {
 		Forwarding:   o.Forwarding,
 		Presence:     o.Presence,
 		Supervisor:   o.Supervisor,
+		Fax:          o.Fax,
 		Voicemail:    o.Voicemail,
 		Certs:        o.Certs,
 		HasPage:      o.WebUI.HasPage,

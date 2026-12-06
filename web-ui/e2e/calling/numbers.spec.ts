@@ -32,9 +32,8 @@ test.describe('Numbers', () => {
 		await expect(page.getByRole('row', { name: /\+493023125001/ })).toContainText(
 			'Extension 200, Clara Fernhill'
 		);
-		await expect(page.getByRole('row', { name: /\+493023125009/ })).toContainText(
-			"The trunk's default destination"
-		);
+		// The seed points the fax number at the office fax box
+		await expect(page.getByRole('row', { name: /\+493023125009/ })).toContainText('Fax box 888, Office fax');
 		await expectNoAxeViolations(page);
 
 		await page.getByRole('combobox', { name: 'Department' }).selectOption({ label: 'Sales' });

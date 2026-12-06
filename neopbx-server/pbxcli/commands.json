@@ -201,6 +201,10 @@
       "summary": "The web caller: what it offers you, the browsers that get your calls by push, and the push settings."
     },
     {
+      "name": "fax",
+      "summary": "Fax: boxes, faxes received and sent, fax detection and the settings."
+    },
+    {
       "name": "recordings",
       "summary": "Call recordings: list, play, download and delete them, and the recording settings."
     },
@@ -12604,6 +12608,678 @@
       ],
       "examples": [
         "neopbx webcaller settings-set --show-caller false"
+      ]
+    },
+    {
+      "name": "fax box-list",
+      "summary": "List the fax boxes you see.",
+      "route": "GET /api/fax/boxes",
+      "list": true,
+      "columns": [
+        "id",
+        "name",
+        "kind",
+        "number",
+        "fax_number",
+        "unread"
+      ],
+      "flags": [
+        {
+          "name": "kind",
+          "in": "query",
+          "type": "string",
+          "help": "only boxes of this kind",
+          "enum": [
+            "user",
+            "department",
+            "shared"
+          ]
+        },
+        {
+          "name": "department",
+          "in": "query",
+          "type": "string",
+          "help": "only this department's boxes",
+          "field": "department_id"
+        }
+      ],
+      "examples": [
+        "neopbx fax box-list",
+        "neopbx fax box-list --kind shared"
+      ]
+    },
+    {
+      "name": "fax box-create",
+      "summary": "Add a fax box.",
+      "description": "A user's box needs the extension of its owner. The internal number is reserved in the number space; point a DID at the box with neopbx dids update --destination '{\"kind\":\"fax\",\"id\":\"<box>\"}'.",
+      "route": "POST /api/fax/boxes",
+      "permission": "fax.edit",
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the box's name",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "in": "body",
+          "type": "string",
+          "help": "who reads it",
+          "enum": [
+            "user",
+            "department",
+            "shared"
+          ]
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department it belongs to",
+          "field": "department_id"
+        },
+        {
+          "name": "extension",
+          "in": "body",
+          "type": "string",
+          "help": "the owner's extension, for a user's box",
+          "field": "extension_id"
+        },
+        {
+          "name": "number",
+          "in": "body",
+          "type": "string",
+          "help": "its internal number, empty for none"
+        },
+        {
+          "name": "fax-number",
+          "in": "body",
+          "type": "string",
+          "help": "its outside number in E.164, the caller ID of faxes sent from it",
+          "field": "fax_number"
+        },
+        {
+          "name": "station-id",
+          "in": "body",
+          "type": "string",
+          "help": "the number sent as its own, up to 20 of digits, + and spaces",
+          "field": "station_id"
+        },
+        {
+          "name": "header",
+          "in": "body",
+          "type": "string",
+          "help": "the line at the top of each page sent"
+        },
+        {
+          "name": "mail-to",
+          "in": "body",
+          "type": "list",
+          "help": "addresses that get every received fax as a PDF, comma separated",
+          "field": "mail_to"
+        },
+        {
+          "name": "mail-members",
+          "in": "body",
+          "type": "bool",
+          "help": "mail received faxes to the people who read the box too",
+          "field": "mail_members"
+        },
+        {
+          "name": "members",
+          "in": "body",
+          "type": "list",
+          "help": "the accounts that read a shared box, comma separated ids",
+          "field": "member_ids"
+        }
+      ],
+      "examples": [
+        "neopbx fax box-create --name Office --kind department --number 888 --fax-number +493023125088 --mail-to office@example.com"
+      ]
+    },
+    {
+      "name": "fax box-show",
+      "summary": "Show one fax box.",
+      "route": "GET /api/fax/boxes/{id}",
+      "args": [
+        {
+          "name": "id",
+          "help": "the box's id, from neopbx fax box-list"
+        }
+      ],
+      "examples": [
+        "neopbx fax box-show 3"
+      ]
+    },
+    {
+      "name": "fax box-update",
+      "summary": "Change a fax box. Give only what changes.",
+      "route": "PATCH /api/fax/boxes/{id}",
+      "permission": "fax.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the box's id, from neopbx fax box-list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the box's name"
+        },
+        {
+          "name": "kind",
+          "in": "body",
+          "type": "string",
+          "help": "who reads it",
+          "enum": [
+            "user",
+            "department",
+            "shared"
+          ]
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department it belongs to",
+          "field": "department_id"
+        },
+        {
+          "name": "extension",
+          "in": "body",
+          "type": "string",
+          "help": "the owner's extension, for a user's box",
+          "field": "extension_id"
+        },
+        {
+          "name": "number",
+          "in": "body",
+          "type": "string",
+          "help": "its internal number, empty for none"
+        },
+        {
+          "name": "fax-number",
+          "in": "body",
+          "type": "string",
+          "help": "its outside number in E.164, the caller ID of faxes sent from it",
+          "field": "fax_number"
+        },
+        {
+          "name": "station-id",
+          "in": "body",
+          "type": "string",
+          "help": "the number sent as its own, up to 20 of digits, + and spaces",
+          "field": "station_id"
+        },
+        {
+          "name": "header",
+          "in": "body",
+          "type": "string",
+          "help": "the line at the top of each page sent"
+        },
+        {
+          "name": "mail-to",
+          "in": "body",
+          "type": "list",
+          "help": "addresses that get every received fax as a PDF, comma separated",
+          "field": "mail_to"
+        },
+        {
+          "name": "mail-members",
+          "in": "body",
+          "type": "bool",
+          "help": "mail received faxes to the people who read the box too",
+          "field": "mail_members"
+        },
+        {
+          "name": "members",
+          "in": "body",
+          "type": "list",
+          "help": "the accounts that read a shared box, comma separated ids",
+          "field": "member_ids"
+        }
+      ],
+      "examples": [
+        "neopbx fax box-update 3 --header \"Fernhill IT\""
+      ]
+    },
+    {
+      "name": "fax box-delete",
+      "summary": "Delete a fax box with its faxes.",
+      "route": "DELETE /api/fax/boxes/{id}",
+      "permission": "fax.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the box's id, from neopbx fax box-list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx fax box-delete 3 --yes"
+      ]
+    },
+    {
+      "name": "fax list",
+      "summary": "List the faxes of the boxes you see, newest first.",
+      "route": "GET /api/faxes",
+      "list": true,
+      "columns": [
+        "id",
+        "direction",
+        "status",
+        "remote_number",
+        "pages",
+        "created_at"
+      ],
+      "flags": [
+        {
+          "name": "box",
+          "in": "query",
+          "type": "string",
+          "help": "only this box's faxes",
+          "field": "box_id"
+        },
+        {
+          "name": "direction",
+          "in": "query",
+          "type": "string",
+          "help": "received or sent faxes",
+          "enum": [
+            "in",
+            "out"
+          ]
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "type": "string",
+          "help": "only faxes in this state",
+          "enum": [
+            "receiving",
+            "received",
+            "queued",
+            "sending",
+            "sent",
+            "failed",
+            "cancelled"
+          ]
+        },
+        {
+          "name": "unread",
+          "in": "query",
+          "type": "bool",
+          "help": "only received faxes nobody opened"
+        }
+      ],
+      "examples": [
+        "neopbx fax list --box 3 --direction in",
+        "neopbx fax list --status failed --all"
+      ]
+    },
+    {
+      "name": "fax send",
+      "summary": "Send a PDF or an image as a fax.",
+      "description": "The file becomes fax pages on the server before anything is stored. The fax goes out through the outbound rules with your extension's rights and the box's number, and is tried again as the fax settings say; to a fax box of this server it arrives at once.",
+      "route": "POST /api/faxes",
+      "upload": "file",
+      "flags": [
+        {
+          "name": "box",
+          "in": "body",
+          "type": "string",
+          "help": "the box it goes out from",
+          "field": "box_id",
+          "required": true
+        },
+        {
+          "name": "number",
+          "in": "body",
+          "type": "string",
+          "help": "the recipient's number, or the internal number of a fax box",
+          "required": true
+        },
+        {
+          "name": "recipient-name",
+          "in": "body",
+          "type": "string",
+          "help": "the recipient's name, for the cover page",
+          "field": "recipient_name"
+        },
+        {
+          "name": "subject",
+          "in": "body",
+          "type": "string",
+          "help": "the subject"
+        },
+        {
+          "name": "note",
+          "in": "body",
+          "type": "string",
+          "help": "a note on the cover page"
+        },
+        {
+          "name": "cover",
+          "in": "body",
+          "type": "bool",
+          "help": "put a cover page first"
+        }
+      ],
+      "examples": [
+        "neopbx fax send --box 3 --number 030 23125950 --file invoice.pdf",
+        "neopbx fax send --box 3 --number +493023125950 --cover --subject Offer --file offer.png"
+      ]
+    },
+    {
+      "name": "fax show",
+      "summary": "Show one fax.",
+      "route": "GET /api/faxes/{id}",
+      "args": [
+        {
+          "name": "id",
+          "help": "the fax's id, from neopbx fax list"
+        }
+      ],
+      "examples": [
+        "neopbx fax show 17"
+      ]
+    },
+    {
+      "name": "fax download",
+      "summary": "Save a fax as PDF.",
+      "description": "Opening a received fax marks it read for the people who read its box. Write it to a file with -o.",
+      "route": "GET /api/faxes/{id}/document",
+      "args": [
+        {
+          "name": "id",
+          "help": "the fax's id, from neopbx fax list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "download",
+          "in": "query",
+          "type": "string",
+          "help": "1 asks for the file as an attachment"
+        }
+      ],
+      "examples": [
+        "neopbx fax download 17 -o fax-17.pdf"
+      ]
+    },
+    {
+      "name": "fax mark-read",
+      "summary": "Mark a received fax read.",
+      "route": "POST /api/faxes/{id}/read",
+      "args": [
+        {
+          "name": "id",
+          "help": "the fax's id, from neopbx fax list"
+        }
+      ],
+      "examples": [
+        "neopbx fax mark-read 17"
+      ]
+    },
+    {
+      "name": "fax retry",
+      "summary": "Send a fax that failed or was cancelled again.",
+      "route": "POST /api/faxes/{id}/retry",
+      "args": [
+        {
+          "name": "id",
+          "help": "the fax's id, from neopbx fax list"
+        }
+      ],
+      "examples": [
+        "neopbx fax retry 18"
+      ]
+    },
+    {
+      "name": "fax cancel",
+      "summary": "Cancel a fax that waits to be sent.",
+      "route": "POST /api/faxes/{id}/cancel",
+      "args": [
+        {
+          "name": "id",
+          "help": "the fax's id, from neopbx fax list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx fax cancel 18 --yes"
+      ]
+    },
+    {
+      "name": "fax delete",
+      "summary": "Delete a fax with its PDF.",
+      "route": "DELETE /api/faxes/{id}",
+      "args": [
+        {
+          "name": "id",
+          "help": "the fax's id, from neopbx fax list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx fax delete 17 --yes"
+      ]
+    },
+    {
+      "name": "fax delete-many",
+      "summary": "Delete several faxes at once, all or none.",
+      "route": "POST /api/faxes/delete",
+      "destructive": true,
+      "flags": [
+        {
+          "name": "ids",
+          "in": "body",
+          "type": "list",
+          "help": "the faxes' ids, comma separated",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx fax delete-many --ids 17,18,19 --yes"
+      ]
+    },
+    {
+      "name": "fax limits",
+      "summary": "Show what a file to send may be.",
+      "route": "GET /api/fax/limits",
+      "examples": [
+        "neopbx fax limits"
+      ]
+    },
+    {
+      "name": "fax detection-list",
+      "summary": "List the DIDs that listen for fax machines.",
+      "route": "GET /api/fax/detection",
+      "permission": "number.view",
+      "list": true,
+      "columns": [
+        "did_id",
+        "did_number",
+        "box_id",
+        "box_name"
+      ],
+      "examples": [
+        "neopbx fax detection-list"
+      ]
+    },
+    {
+      "name": "fax detection-set",
+      "summary": "Let a DID listen for fax machines and send them to a box.",
+      "description": "Calls to the DID are answered and checked for a fax machine's calling tone first; everything else goes to the DID's own destination.",
+      "route": "PUT /api/fax/detection/{did}",
+      "permission": "number.edit",
+      "args": [
+        {
+          "name": "did",
+          "help": "the DID's id, from neopbx dids list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "box",
+          "in": "body",
+          "type": "string",
+          "help": "the box faxes go to",
+          "field": "box_id",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx fax detection-set 4 --box 3"
+      ]
+    },
+    {
+      "name": "fax detection-remove",
+      "summary": "Stop a DID listening for fax machines.",
+      "route": "DELETE /api/fax/detection/{did}",
+      "permission": "number.edit",
+      "args": [
+        {
+          "name": "did",
+          "help": "the DID's id, from neopbx dids list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx fax detection-remove 4 --yes"
+      ]
+    },
+    {
+      "name": "fax settings",
+      "summary": "Show the fax settings.",
+      "route": "GET /api/fax/settings",
+      "permission": "server.config",
+      "examples": [
+        "neopbx fax settings"
+      ]
+    },
+    {
+      "name": "fax settings-set",
+      "summary": "Change the fax settings. Give only what changes.",
+      "route": "PATCH /api/fax/settings",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "ecm",
+          "in": "body",
+          "type": "bool",
+          "help": "error correction"
+        },
+        {
+          "name": "min-rate",
+          "in": "body",
+          "type": "int",
+          "help": "the lowest speed in bit/s",
+          "field": "min_rate_bps",
+          "enum": [
+            "2400",
+            "4800",
+            "7200",
+            "9600",
+            "12000",
+            "14400"
+          ]
+        },
+        {
+          "name": "max-rate",
+          "in": "body",
+          "type": "int",
+          "help": "the highest speed in bit/s",
+          "field": "max_rate_bps",
+          "enum": [
+            "2400",
+            "4800",
+            "7200",
+            "9600",
+            "12000",
+            "14400"
+          ]
+        },
+        {
+          "name": "t38",
+          "in": "body",
+          "type": "bool",
+          "help": "use T.38 where the trunk and the other end offer it"
+        },
+        {
+          "name": "adapter-t38",
+          "in": "body",
+          "type": "bool",
+          "help": "T.38 on analogue adapters",
+          "field": "adapter_t38"
+        },
+        {
+          "name": "resolution",
+          "in": "body",
+          "type": "string",
+          "help": "the resolution of pages sent",
+          "enum": [
+            "fine",
+            "normal"
+          ]
+        },
+        {
+          "name": "retention-days",
+          "in": "body",
+          "type": "int",
+          "help": "delete faxes older than this, 0 keeps them",
+          "field": "retention_days"
+        },
+        {
+          "name": "max-upload-bytes",
+          "in": "body",
+          "type": "int",
+          "help": "the largest file to send",
+          "field": "max_upload_bytes"
+        },
+        {
+          "name": "max-pages",
+          "in": "body",
+          "type": "int",
+          "help": "the most pages of a file to send",
+          "field": "max_pages"
+        },
+        {
+          "name": "attempts",
+          "in": "body",
+          "type": "int",
+          "help": "how often a fax is tried"
+        },
+        {
+          "name": "retry-minutes",
+          "in": "body",
+          "type": "int",
+          "help": "the pause between tries",
+          "field": "retry_minutes"
+        },
+        {
+          "name": "detect-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "how long fax detection listens",
+          "field": "detect_seconds"
+        },
+        {
+          "name": "cover-template",
+          "in": "body",
+          "type": "string",
+          "help": "the cover page's text with placeholders; empty for the built-in one",
+          "field": "cover_template"
+        }
+      ],
+      "examples": [
+        "neopbx fax settings-set --attempts 5 --retry-minutes 10",
+        "neopbx fax settings-set --t38=false"
       ]
     },
     {

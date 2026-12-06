@@ -883,6 +883,96 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'settings.recordings.archive_title',
 		['settings.recordings.archive_mode_help'],
 		'server.config'
+	],
+	[
+		'fax',
+		'fax-ecm',
+		'settings.fax.ecm',
+		'settings.fax.transfer_title',
+		['settings.fax.ecm_help'],
+		'server.config'
+	],
+	[
+		'fax',
+		'fax-t38',
+		'settings.fax.t38',
+		'settings.fax.transfer_title',
+		['settings.fax.t38_help'],
+		'server.config'
+	],
+	[
+		'fax',
+		'fax-adapter-t38',
+		'settings.fax.adapter_t38',
+		'settings.fax.transfer_title',
+		['settings.fax.adapter_t38_help'],
+		'server.config'
+	],
+	['fax', 'fax-min-rate', 'settings.fax.min_rate', 'settings.fax.transfer_title', [], 'server.config'],
+	[
+		'fax',
+		'fax-max-rate',
+		'settings.fax.max_rate',
+		'settings.fax.transfer_title',
+		['settings.fax.max_rate_help'],
+		'server.config'
+	],
+	[
+		'fax',
+		'fax-resolution',
+		'settings.fax.resolution',
+		'settings.fax.sending_title',
+		['settings.fax.resolution_help'],
+		'server.config'
+	],
+	[
+		'fax',
+		'fax-attempts',
+		'settings.fax.attempts',
+		'settings.fax.sending_title',
+		['settings.fax.attempts_help'],
+		'server.config'
+	],
+	[
+		'fax',
+		'fax-retry-minutes',
+		'settings.fax.retry_minutes',
+		'settings.fax.sending_title',
+		[],
+		'server.config'
+	],
+	[
+		'fax',
+		'fax-max-upload',
+		'settings.fax.max_upload',
+		'settings.fax.sending_title',
+		['settings.fax.max_upload_help'],
+		'server.config'
+	],
+	['fax', 'fax-max-pages', 'settings.fax.max_pages', 'settings.fax.sending_title', [], 'server.config'],
+	[
+		'fax',
+		'fax-cover-template',
+		'settings.fax.cover_template',
+		'settings.fax.sending_title',
+		[],
+		'server.config'
+	],
+	[
+		'fax',
+		'fax-detect-seconds',
+		'settings.fax.detect_seconds',
+		'settings.fax.keeping_title',
+		['settings.fax.detect_seconds_help'],
+		'server.config'
+	],
+	[
+		'fax',
+		'fax-retention-days',
+		'settings.fax.retention_days',
+		'settings.fax.keeping_title',
+		['settings.fax.retention_days_help'],
+		'server.config'
 	]
 ];
 
@@ -900,5 +990,6 @@ export const TAB_IDS: Readonly<Record<string, string>> = {
 	calling: 'calling-numbers-group calling-journal-group calling-failsafe-group',
 	certificates: 'certificate-in-use certificate-host certificate-source certificate-use cert-acme-order',
 	backups: 'backups-list backup-schedule backup-targets',
-	recordings: 'recording-group recording-storage-group recording-archive-group'
+	recordings: 'recording-group recording-storage-group recording-archive-group',
+	fax: 'fax-transfer-group fax-sending-group fax-keeping-group'
 };
