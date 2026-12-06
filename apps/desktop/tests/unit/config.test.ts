@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { callPageUrl, Config, DEFAULTS, readCallPage, type Sealer } from '../../src/config.ts';
 
 /** A key store that turns text around, so sealed text is not the address */
@@ -15,7 +15,15 @@ const sealer = (available = true): Sealer => ({
 	}
 });
 
-const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'neopbx-config-'));
+const made: string[] = [];
+const dir = () => {
+	const d = fs.mkdtempSync(path.join(os.tmpdir(), 'neopbx-config-'));
+	made.push(d);
+	return d;
+};
+afterAll(() => {
+	for (const d of made) fs.rmSync(d, { recursive: true, force: true });
+});
 
 describe('the settings', () => {
 	it('start with the defaults', () => {

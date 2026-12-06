@@ -38,6 +38,7 @@ const SAMPLE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><titl
 </body></html>`;
 
 let context: BrowserContext;
+let profile: string;
 let worker: Worker;
 let id: string;
 let site: http.Server;
@@ -51,7 +52,7 @@ test.beforeAll(async () => {
 	});
 	await new Promise<void>((r) => site.listen(0, '127.0.0.1', r));
 	siteURL = `http://127.0.0.1:${(site.address() as AddressInfo).port}/`;
-	const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'neopbx-ext-'));
+	profile = fs.mkdtempSync(path.join(os.tmpdir(), 'neopbx-ext-'));
 	context = await chromium.launchPersistentContext(profile, {
 		channel: 'chromium',
 		locale: 'en-US',
@@ -64,6 +65,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
 	await context?.close();
 	site?.close();
+	if (profile) fs.rmSync(profile, { recursive: true, force: true });
 });
 
 const password = () => fs.readFileSync(path.join(secrets, 'e2e_password'), 'utf8').trim();

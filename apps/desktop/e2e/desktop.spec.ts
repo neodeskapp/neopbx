@@ -28,6 +28,7 @@ test.describe.configure({ mode: 'serial' });
 const CRM = 'https://crm.fernhill.example/search?phone={number}';
 
 let app: ElectronApplication;
+let profile: string;
 let phone: Page;
 let other: http.Server;
 let otherURL: string;
@@ -43,7 +44,7 @@ test.beforeAll(async () => {
 	otherURL = `http://127.0.0.1:${(other.address() as AddressInfo).port}`;
 	// A profile with a page for incoming calls set and no shortcut, which
 	// the first start keeps
-	const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'neopbx-desktop-'));
+	profile = fs.mkdtempSync(path.join(os.tmpdir(), 'neopbx-desktop-'));
 	fs.writeFileSync(
 		path.join(profile, 'settings.json'),
 		JSON.stringify({
@@ -73,6 +74,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
 	await app?.close();
 	other?.close();
+	if (profile) fs.rmSync(profile, { recursive: true, force: true });
 });
 
 const password = () => fs.readFileSync(path.join(secrets, 'e2e_password'), 'utf8').trim();
