@@ -249,10 +249,11 @@
 		{ id: 'lan', label: t('sites.col_lan'), cell: lanCell },
 		{ id: 'seen', label: t('sites.col_seen'), cell: phoneSeenCell, class: 'col-nowrap' }
 	]);
+	// Three columns, so the table fits a phone: the LAN address goes under
+	// the MAC address.
 	const foundColumns = $derived<Column<SiteDiscovered>[]>([
-		{ id: 'mac', label: t('phones.mac'), cell: macCell, primary: true },
-		{ id: 'model', label: t('sites.col_model'), cell: modelCell },
-		{ id: 'lan', label: t('sites.col_lan'), cell: foundLanCell },
+		{ id: 'model', label: t('sites.col_model'), cell: modelCell, primary: true },
+		{ id: 'mac', label: t('phones.mac'), cell: macCell },
 		{ id: 'seen', label: t('sites.col_seen'), cell: foundSeenCell, class: 'col-nowrap' }
 	]);
 </script>
@@ -280,11 +281,13 @@
 	{p.name}{#if p.user_agent}<span class="cell-sub">{p.user_agent}</span>{/if}{/snippet}
 {#snippet lanCell(p: SitePhone)}<span class="mono" dir="ltr">{p.lan_address}</span>{/snippet}
 {#snippet phoneSeenCell(p: SitePhone)}<Time value={p.last_seen_at} />{/snippet}
-{#snippet macCell(d: SiteDiscovered)}<span class="mono" dir="ltr">{d.mac}</span>{/snippet}
+{#snippet macCell(d: SiteDiscovered)}<span class="mono" dir="ltr">{d.mac}</span><span
+		class="cell-sub mono"
+		dir="ltr">{d.lan_address}</span
+	>{/snippet}
 {#snippet modelCell(d: SiteDiscovered)}{[d.vendor, d.model].filter(Boolean).join(' ')}{#if d.firmware}<span
 			class="cell-sub">{d.firmware}</span
 		>{/if}{/snippet}
-{#snippet foundLanCell(d: SiteDiscovered)}<span class="mono" dir="ltr">{d.lan_address}</span>{/snippet}
 {#snippet foundSeenCell(d: SiteDiscovered)}<Time value={d.last_seen_at} />{/snippet}
 
 {#if !allowed}
