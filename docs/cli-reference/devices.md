@@ -143,6 +143,24 @@ Needs the permission device.edit; changes something, so the token needs read and
 neopbx devices password 9 --value sip_password
 ```
 
+### neopbx devices registrations
+
+Show which devices are registered.
+
+```sh
+neopbx devices registrations [flags]
+```
+
+| Flag | What it is |
+|---|---|
+| `--extension EXTENSION` | only this extension's devices |
+
+Needs the permission device.view; only reads. Calls `GET /api/devices/registrations`.
+
+```sh
+neopbx devices registrations --extension 5
+```
+
 ### neopbx devices set-keys
 
 Replace a device's programmable keys.

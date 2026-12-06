@@ -328,9 +328,9 @@ follows it over its events socket ([live-events.md](live-events.md)). The consol
 
 | Area | Routes | Permissions |
 |---|---|---|
-| Extensions | `/api/extensions`, `/api/extensions/bulk`, `/api/extensions/{id}` | extension.view, extension.edit, extension.delete |
-| Devices | `/api/devices`, `/api/devices/{id}`, `/api/devices/{id}/password`, `/api/devices/{id}/password/reveal` | device.view, device.edit |
-| Number space | `/api/numbers`, `/api/numbers/free`, `/api/numbers/{number}` | extension.view |
+| Extensions | `/api/extensions`, `/api/extensions/bulk`, `/api/extensions/bulk/check`, `/api/extensions/{id}` | extension.view, extension.edit, extension.delete |
+| Devices | `/api/devices`, `/api/devices/registrations`, `/api/devices/{id}`, `/api/devices/{id}/password`, `/api/devices/{id}/password/reveal` | device.view, device.edit |
+| Number space | `/api/numbers`, `/api/numbers/free`, `/api/numbers/space`, `/api/numbers/{number}` | extension.view |
 | Provider templates | `/api/providers`, `/api/providers/{id}` | trunk.view |
 | Trunks | `/api/trunks`, `/api/trunks/{id}`, `/api/trunks/{id}/status`, `/api/trunks/{id}/departments` | trunk.view, trunk.edit (system) |
 | DIDs | `/api/dids`, `/api/dids/{id}` | number.view, number.edit |
@@ -394,7 +394,8 @@ control API is phase 9.
 
 ## Left for the parts after this one
 
-Console pages for the above except the call log and the live calls (calls.md); BLF and presence are in [presence.md](presence.md); music on hold management; codec and SRTP settings pages; bridges
+Console pages for the above except the call log and the live calls (calls.md), and the pages for
+extensions, devices and the number plan (extensions.md); BLF and presence are in [presence.md](presence.md); music on hold management; codec and SRTP settings pages; bridges
 between servers; the real-network test is in [real-network-test.md](real-network-test.md);
 provisioning; the web caller's routes on the short-lived credentials (#257); a second registrar
 and an alternative proxy for a trunk (#213); RFC 6140 bulk registration (Telekom's
