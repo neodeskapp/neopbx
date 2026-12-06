@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/security/HEAD_api_security_countries.json
  "id": "HEAD /api/security/countries",
  "request": {
   "method": "HEAD",
   "path": "/api/security/countries"
+========
+ "id": "HEAD /api/security/call-limits",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/security/call-limits"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/security/HEAD_api_security_call-limits.json
  },
  "answers": [
   {

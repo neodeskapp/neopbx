@@ -658,6 +658,13 @@ export function formatBitRate(bitsPerSecond: unknown): string {
 	return scale(bitsPerSecond, BIT_RATES);
 }
 
+const MODEM_RATES: readonly Step[] = BIT_RATES.map((s, i) => ({ ...s, fraction: i < 1 ? 0 : 1 }));
+
+/** A modem's rate, such as a fax line's, with one decimal from kbit/s up: "2.4 kbit/s", "14.4 kbit/s" */
+export function formatModemRate(bitsPerSecond: unknown): string {
+	return scale(bitsPerSecond, MODEM_RATES);
+}
+
 /** A file transfer rate in bytes per second: "742 kB/s", "1.5 MB/s" */
 export function formatByteRate(bytesPerSecond: unknown): string {
 	return scale(bytesPerSecond, BYTE_RATES);

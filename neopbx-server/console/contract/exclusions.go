@@ -37,6 +37,11 @@ var matrixVolatile = map[string][]string{
 	"GET /metrics": {"$"},
 	// The CSV holds the seed's times, which move with the day of the seed
 	"GET /api/calls/export": {"$"},
+	// The server writes events of its own start into the event log
+	"GET /api/event-log":        {"data.items", "data.total"},
+	"GET /api/event-log/export": {"$"},
+	// A report's period is the last seven days
+	"GET /api/reports/{id}": {"?data.from", "?data.to"},
 	// The address of the texts carries their revision, which changes with
 	// every change of a language file; the boot script holds that address
 	"GET /api/console/bootstrap": {"data.lang.strings_url"},
@@ -58,9 +63,13 @@ var matrixVolatile = map[string][]string{
 	"GET /api/backups/status": {"data.folder", "data.free_bytes", "data.contents"},
 	// The seeded target writes into the instance's folder
 	"GET /api/backup-targets": {"data.items[*].path"},
+	// The seeded kiosk link's token is random, and its hint with it
+	"GET /api/wallboards": {"data.items[*].kiosk_hint"},
 	// The sizes of the seeded backups differ with the database's pages,
 	// their database's kind with the stack's
 	"GET /api/backups": {"data.items[*].size_bytes", "data.items[*].files_bytes", "data.items[*].files_count", "data.items[*].database"},
+	// Whether PDFs can be sent depends on poppler-utils on the machine
+	"GET /api/fax/limits": {"data.pdf", "data.types"},
 	// The free space of the instance's disk; the encrypted seeded
 	// recording has a new random nonce, so a new checksum, on each seed
 	"GET /api/recordings/settings":   {"data.storage.free_bytes"},

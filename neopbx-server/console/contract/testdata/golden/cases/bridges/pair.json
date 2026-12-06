@@ -1,0 +1,136 @@
+{
+ "id": "bridges/pair",
+ "request": {
+  "method": "POST",
+  "path": "/api/bridges/pair",
+  "body": {
+   "code": "npbx1-eyJob3N0IjoiYnJlbWVuLmV4YW1wbGUubmV0IiwibW9kZSI6InJlZ2lzdGVyIiwibmFtZSI6IkJyZW1lbiBvZmZpY2UiLCJwYXNzd29yZCI6InNhbXBsZS1icmlkZ2UtcGFzc3dvcmQiLCJwb3J0Ijo1MDYwLCJzZXJ2ZXJfaWQiOiJjMGZmZWUwMGMwZmZlZTAwIiwidHJhbnNwb3J0IjoidWRwIiwidXNlcm5hbWUiOiJicmctY29udHJhY3QifQ",
+   "exposed": "200",
+   "prefix": "55"
+  }
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission trunk.edit.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin",
+    "owner"
+   ],
+   "status": 201,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "call_limit": 0,
+      "codecs": [
+       "opus",
+       "g722",
+       "alaw",
+       "ulaw"
+      ],
+      "created_at": "<time>",
+      "department_id": null,
+      "enabled": true,
+      "exposed": "200",
+      "has_password": true,
+      "host": "bremen.example.net",
+      "id": "{paired}",
+      "inbound": true,
+      "max_hops": 0,
+      "mode": "register",
+      "name": "Bremen office",
+      "outbound": true,
+      "peer_name": "Bremen office",
+      "peer_server_id": "<id>",
+      "port": 5060,
+      "prefix": "55",
+      "send_prepend": "",
+      "srtp": "off",
+      "transport": "udp",
+      "updated_at": "<time>",
+      "username": "brg-contract"
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

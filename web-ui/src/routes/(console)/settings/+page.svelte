@@ -51,6 +51,7 @@
 	import AppearanceTab from '#lib/settings/tabs/AppearanceTab.svelte';
 	import GeneralTab from '#lib/settings/tabs/GeneralTab.svelte';
 	import NetworkTab from '#lib/settings/tabs/NetworkTab.svelte';
+	import MediaTab from '#lib/settings/tabs/MediaTab.svelte';
 	import MailTab from '#lib/settings/tabs/MailTab.svelte';
 	import SignInTab from '#lib/settings/tabs/SignInTab.svelte';
 	import SsoTab from '#lib/settings/tabs/SsoTab.svelte';
@@ -58,18 +59,21 @@
 	import CertificatesTab from '#lib/settings/tabs/CertificatesTab.svelte';
 	import CallingTab from '#lib/settings/tabs/CallingTab.svelte';
 	import BackupsTab from '#lib/settings/tabs/BackupsTab.svelte';
+	import FaxTab from '#lib/settings/tabs/FaxTab.svelte';
 	import RecordingsTab from '#lib/settings/tabs/RecordingsTab.svelte';
 
 	const PARTS: Record<TabId, Component> = {
 		general: GeneralTab,
 		appearance: AppearanceTab,
 		network: NetworkTab,
+		media: MediaTab,
 		certificates: CertificatesTab,
 		calling: CallingTab,
 		signin: SignInTab,
 		sso: SsoTab,
 		directory: DirectoryTab,
 		mail: MailTab,
+		fax: FaxTab,
 		backups: BackupsTab,
 		recordings: RecordingsTab
 	};

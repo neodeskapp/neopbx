@@ -510,6 +510,22 @@
         "name": "Customer workshop",
         "number": "852",
         "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "fax",
+        "name": "Invoices",
+        "number": "887",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "fax",
+        "name": "Office fax",
+        "number": "888",
+        "owner_id": "<id>"
        }
       ],
       "limit": 100,

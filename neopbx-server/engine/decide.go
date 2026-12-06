@@ -98,6 +98,10 @@ func Decide(ctx context.Context, dir Directory, r *Routing, u Extension, dev Dev
 	case !errors.Is(err, ErrUnknown):
 		return d, err
 	}
+	// The other side of a bridge: its prefix and one of its numbers.
+	if bd, ok := decideBridge(r, u, d); ok {
+		return bd, nil
+	}
 	if r == nil || r.Plan == nil {
 		d.Kind = DecideUnknown
 		return d, nil
@@ -255,7 +259,9 @@ func emergencyDecision(r *Routing, u Extension, dev Device, d Decision, number s
 	seen := map[string]bool{}
 	add := func(id string) {
 		t, ok := r.Trunks[id]
-		if id == "" || seen[id] || !ok || !t.Enabled {
+		// A bridge leads to another phone system, which routes emergency
+		// calls from its own place; it is never an emergency route.
+		if id == "" || seen[id] || !ok || !t.Enabled || t.Bridge != nil {
 			return
 		}
 		seen[id] = true

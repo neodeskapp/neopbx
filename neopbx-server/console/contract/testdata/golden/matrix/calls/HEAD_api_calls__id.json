@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/calls/HEAD_api_calls__id.json
  "id": "HEAD /api/calls/{id}",
  "request": {
   "method": "HEAD",
   "path": "/api/calls/999999999"
+========
+ "id": "HEAD /api/voicemail/boxes/{id}",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/voicemail/boxes/999999999"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/voicemail/HEAD_api_voicemail_boxes__id.json
  },
  "answers": [
   {

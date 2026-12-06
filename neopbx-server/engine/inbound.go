@@ -79,6 +79,10 @@ func (e *Engine) routeTrunkCall(c *Call, ch asterisk.Channel) {
 		c.End(OutcomeNoRoute, EndedBySystem, asterisk.CauseNoRoute)
 		return
 	}
+	if t.Bridge != nil {
+		e.routeBridgeCall(c, ch, t, routing)
+		return
+	}
 	plan := routing.Plan
 	c.caller.Trunk = t.ID
 	c.rec.TrunkID = t.ID
@@ -172,6 +176,12 @@ func (e *Engine) routeTrunkCall(c *Call, ch asterisk.Channel) {
 	}
 	if dest.IsZero() {
 		c.End(OutcomeUnknownNumber, EndedBySystem, refuse)
+		return
+	}
+	if hasDID && !did.FaxDetect.IsZero() && dest.Kind != DestinationFax {
+		// One number for voice and fax: listen first.
+		c.save()
+		c.Enter(NewFaxDetect(dest, did.FaxDetect, did.FaxDetectSeconds))
 		return
 	}
 	c.sendTo(dest)

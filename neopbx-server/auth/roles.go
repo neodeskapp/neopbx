@@ -39,7 +39,7 @@ type Role struct {
 var adminOnly = []string{
 	"account.create", "account.edit", "account.delete", "account.sessions",
 	"role.assign", "department.edit", "department.members",
-	"call.listen", "recording.delete", "audit.view",
+	"call.listen", "recording.delete", "audit.view", "fax.edit",
 }
 
 var all = func() []string {
@@ -68,7 +68,7 @@ var Roles = []Role{
 		"phonebook.view", "phonebook.edit", "trunk.view", "number.view", "route.view",
 		"parking.view", "parking.edit", "conference.view", "conference.edit", "conference.moderate",
 		"call.view", "call.control", "call.listen", "recording.view", "recording.delete", "recording.edit",
-		"voicemail.view", "voicemail.edit", "fax.view", "fax.send", "report.view", "report.schedule",
+		"voicemail.view", "voicemail.edit", "fax.view", "fax.send", "fax.edit", "report.view", "report.schedule",
 		"chat.view", "chat.edit", "meeting.view", "meeting.edit", "token.create", "audit.view",
 	}},
 	{Key: RoleGroupAdmin, Rank: 30, Ceiling: departmentPermissions(), Defaults: []string{
@@ -80,7 +80,7 @@ var Roles = []Role{
 		"ivr.view", "ivr.edit", "callflow.view", "callflow.edit", "prompt.view", "prompt.edit",
 		"phonebook.view", "phonebook.edit", "trunk.view", "number.view", "number.edit",
 		"route.view", "route.edit", "parking.view", "parking.edit", "conference.view", "conference.edit",
-		"conference.moderate", "call.view", "fax.view", "chat.view", "chat.edit",
+		"conference.moderate", "call.view", "fax.view", "fax.send", "fax.edit", "chat.view", "chat.edit",
 		"meeting.view", "token.create", "audit.view",
 	}},
 	{Key: RoleReceptionist, Rank: 20, Ceiling: without(departmentPermissions(), adminOnly...), Defaults: []string{

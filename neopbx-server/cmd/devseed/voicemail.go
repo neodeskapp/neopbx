@@ -14,9 +14,10 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 )
 
-// mediaDir is the server's media folder, where the seeded messages and
-// greetings go; run sets it from the server's settings. Empty (the tests)
-// puts it next to the secrets folder.
+// mediaDir is the server's media folder, where the seeded voicemail
+// messages, greetings and faxes go; run sets it from the server's
+// settings. Empty (the tests), voicemail puts its files next to the
+// secrets folder and the seeded faxes keep no files.
 var mediaDir string
 
 // VoicemailPINFile holds the PIN of the owner's box for the dial-in menu.

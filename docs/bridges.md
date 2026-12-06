@@ -1,0 +1,164 @@
+# Bridges
+
+A bridge connects this phone system with another one, most often a second NeoPBX server, and
+works with any SIP phone system that can register or take calls by address. People dial the
+other side's internal numbers with the bridge's prefix in front. Calls from the other side reach
+the internal numbers the bridge allows, and the caller's number gets the prefix, so it can be
+dialled back. This page covers what a bridge does on a call, how two admins set one up, the
+loop protection, the API, the command line, the console page and the tests. It builds on
+[calling.md](calling.md) (trunks, the number space) and [engine.md](engine.md).
+
+The code:
+
+| Package | What it is |
+|---|---|
+| `neopbx-server/bridges` | The table, the pairing code, the checks, the `pbx.Part` and the routing source that adds bridges to the engine's trunks |
+| `neopbx-server/engine/bridge.go` | Routing across a bridge, the calls that come in over one, the loop protection |
+| `neopbx-server/console/routes/bridges` | The API |
+| `neopbx-server/asterisk/astconf` | The `peer` trunk mode for a bridge the other side registers at |
+| `web-ui/src/routes/(console)/bridges`, `web-ui/src/lib/bridges` | The console page |
+
+## How the servers find each other
+
+A bridge has one of three modes:
+
+| Mode | What it is | Asterisk |
+|---|---|---|
+| `accept` | The other server registers here, with a username and password this server made. Works when the other server sits behind a router. | A trunk in mode `peer`: an endpoint with `auth`, `identify_by=username`, an AOR for one contact and no registration |
+| `register` | This server registers at the other one. Made from the other side's pairing code. | A registering trunk; the From user is the username the other side knows this server by |
+| `address` | Both servers have fixed addresses and reach each other directly. | A trunk by address, matched by the other side's IP |
+
+Each bridge is the Asterisk trunk `trk-b<id>` (decision P8 names trunks `trk-<id>`), on UDP, TCP or
+TLS. A bridge on a transport the server does not offer (TLS before there is a certificate) stays
+out of Asterisk with a warning in the log. A bridge that is off is left out too.
+
+## Pairing in two steps
+
+1. On one server the admin adds a bridge (`accept` or `address`) and copies its pairing code.
+2. On the other server the admin chooses **Pair with a code**, pastes it and sets a prefix.
+
+The code is one line, `npbx1-` and the base64url form of a JSON object:
+
+```json
+{"mode": "register", "name": "Hamburg office", "host": "pbx.example.net", "port": 5061,
+ "transport": "tls", "username": "trk-b3", "password": "...", "server_id": "3f9c..."}
+```
+
+The mode in the code is what the pasting side does: a code of an `accept` bridge says
+`register`, one of an `address` bridge says `address`. The host and ports come from the server's
+public host name or its external address (Settings › Network); without one the bridge exists and
+the code waits until there is an address. The code carries the bridge's password, so showing it
+needs a step-up from a browser session (decision P26) and writes the audit entry
+`bridge.code_shown`. A new password (`accept` bridges only) cuts the other side off until its admin
+pairs again with the new code. A server refuses its own code: `server_id` is a random id each
+server makes once (`bridges.server_id` in `server_config`).
+
+The password is stored sealed with core calling's key, like the trunk passwords, and never
+answered by the API.
+
+## The numbers
+
+| Setting | What it does |
+|---|---|
+| `prefix` | One to four digits, not starting with 0, that people here dial before a number of the other side. It must not overlap another bridge's prefix or start a number of the number space, must not start like the country's national or international prefix, and no emergency number may start with it. |
+| `send_prepend` | Digits put before each number that goes across, for another side whose numbers need a lead digit. Usually empty. |
+| `exposed` | The internal numbers calls from the other side may reach: numbers and ranges such as `200-299,301`. Empty is every internal number. |
+| `department_id` | A bridge limited to a department: only its people may call across, and calls from there reach only its extensions. Null is every department. Deleting the department deletes the bridge. |
+| `call_limit` | Calls at once in both directions; 0 for no limit. A call over the limit is refused with a busy cause. |
+| `max_hops` | How many servers a call may have passed before it is refused; 0 for the default of 4. |
+| `inbound`, `outbound`, `enabled` | Take calls from the other side, send calls there, and the bridge as a whole. |
+
+The number space refuses a new number that starts with a bridge's prefix (`number_bridge_prefix`,
+through `calling.RegisterNumberCheck`), so a prefix keeps working when numbers are added later.
+
+## On a call
+
+**Out.** The engine's decision looks at the internal numbers first, then at the bridges: the
+longest prefix that fits wins. The prefix comes off, `send_prepend` goes on, and the call goes
+out over the bridge with the caller's extension number as the caller ID and the caller's name in
+the connected line. Outbound rules, number blocks on outside numbers and the caller ID rules of
+trunks do not apply: a bridge call is an internal call to the other side. An extension barred from
+outside calls may still call across. Emergency calls never use a bridge.
+
+**In.** A call over a bridge goes to the number in the request URI. The engine refuses it when:
+
+- the bridge does not take calls (`inbound` off or the bridge off),
+- the call is over the bridge's limit (busy),
+- the number is not in `exposed`, or not an internal number,
+- the bridge is limited to a department and the number belongs to another one,
+- the call went in a circle or passed too many servers (below).
+
+The caller's number gets the prefix (`95` and `201` show as `95201`), so a phone can call back by
+pressing redial. A caller in E.164 form (a call the other side took from outside and forwarded) is
+shown in this country's national form instead, without the prefix.
+
+## Loop protection
+
+Two servers that route to each other could send a call back and forth until both run out of
+channels. Every call that goes across a bridge carries the SIP header `X-NeoPBX-Path`, the ids of
+the servers it passed, oldest first. A server refuses a call whose path holds its own id, or that
+already passed `max_hops` servers, with Q.850 cause 25 (exchange routing error, which Asterisk
+answers as 483 Too Many Hops). A phone system that drops the header still gets the hop limit of
+its own side.
+
+## The API
+
+Every route needs `trunk.view` to read and `trunk.edit` with a scope over every department to
+change; a bridge limited to a department is listed for the accounts that may see that department.
+
+| Route | What it does |
+|---|---|
+| `GET /api/bridges` | The bridges, by name |
+| `POST /api/bridges` | Adds a bridge; the answer carries its pairing code when there is one |
+| `POST /api/bridges/pair` | Adds a bridge from another server's code |
+| `GET /api/bridges/{id}` | One bridge |
+| `PATCH /api/bridges/{id}` | Changes a bridge |
+| `DELETE /api/bridges/{id}` | Deletes a bridge; calls across it end |
+| `POST /api/bridges/{id}/code` | The pairing code (step-up for browser sessions) |
+| `POST /api/bridges/{id}/password` | A new password and the new code (step-up for browser sessions) |
+| `GET /api/bridges/{id}/status` | Whether the link holds, the calls on it and the last refusal |
+
+Refusals have codes, among them `bridge_prefix_invalid`, `bridge_prefix_taken`,
+`bridge_prefix_number`, `bridge_prefix_outside_line`, `bridge_exposed_invalid`,
+`bridge_srtp_needs_tls`, `bridge_code_invalid`, `bridge_code_own`, `bridge_no_code` and
+`bridge_no_password`; `bridges.Refusals` lists them all. Audit actions: `bridge.created`,
+`bridge.paired`, `bridge.updated`, `bridge.deleted`, `bridge.code_shown`,
+`bridge.password_changed`.
+
+## The command line
+
+`neopbx bridges list|show|create|pair|update|delete|code|new-password|status`
+([cli-reference/bridges.md](cli-reference/bridges.md)). `pair` reads the code from a flag;
+`code` and `new-password` print the code.
+
+## The console page
+
+**Lines › Bridges** lists the bridges with their mode, the other side, the prefix, what they
+reach and the link's state. **Add bridge** opens a sheet; after the save the pairing code shows
+in a dialog. **Pair with a code** takes the other side's code. The row menu edits, shows the code,
+makes a new password and deletes.
+
+## Tests
+
+- `engine/bridge_test.go`: the longest prefix, the prefix off and `send_prepend` on, the caller ID,
+  the refusals in (not exposed, department, limit), the path header out, a call that comes back
+  and the hop limit, emergency calls that skip bridges.
+- `bridges/bridges_test.go`: the checks, the code round trip, the own code, the number space check.
+- `asterisk/astconf`: the `peer` trunk in the sample configuration, checked against Asterisk 24.
+- `console/bridges_routes_test.go`: permissions, step-up, the audit entries, the answers.
+- `calls/bridge_test.go`: two sandboxed NeoPBX servers, each with its own Asterisk, paired
+  through the API; a phone on each side calls the other across the bridge and both hear the other's
+  tone; a number the other side does not expose is refused ([call-tests.md](call-tests.md)).
+- `web-ui/e2e/bridges/bridges.spec.ts`: the page against the seeded server.
+- The contract suite's group `bridges`.
+
+The seed (`cmd/devseed`, step `bridges`) adds "Hamburg office" (registers here, prefix 95,
+reaches 200-299, 8 calls at once) and "Munich branch" (by address 198.51.100.40, prefix 76, off,
+Sales only).
+
+## What is not there yet
+
+- Outbound rules cannot name a bridge; a bridge is reached by its prefix only (#443).
+- The dry run of call routing does not show bridges (#444).
+- BLF and presence across a bridge (#445).
+- The bridge sheet has no codec list; the API and the command line set it (#446).

@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_phones__id_config.json
  "id": "HEAD /api/phones/{id}/config",
  "request": {
   "method": "HEAD",
   "path": "/api/phones/999999999/config"
+========
+ "id": "HEAD /api/reports/{id}/export",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/reports/999999999/export"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/reports/HEAD_api_reports__id_export.json
  },
  "answers": [
   {
@@ -33,7 +40,13 @@
   {
    "roles": [
     "user",
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_phones__id_config.json
     "receptionist"
+========
+    "receptionist",
+    "group_admin",
+    "system_admin"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/reports/HEAD_api_reports__id_export.json
    ],
    "status": 403,
    "headers": {
@@ -60,7 +73,6 @@
    "roles": [
     "group_admin",
     "manager",
-    "system_admin",
     "owner"
    ],
    "status": 404,

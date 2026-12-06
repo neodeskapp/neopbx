@@ -104,9 +104,11 @@ var navigation = []navSection{
 		{page: "phones", href: "/phones", icon: "deskphone", group: "devices", permission: "device.view", panel: "phones"},
 		{page: "hot-desking", href: "/hot-desking", icon: "desk", group: "devices", permission: "device.view", panel: "phones"},
 		{page: "prompts", href: "/prompts", icon: "record_voice_over", group: "devices", permission: "prompt.view", panel: "prompts"},
+		{page: "music-on-hold", href: "/music-on-hold", icon: "music_note", group: "devices", permission: "prompt.view", panel: "prompts"},
 	}},
 	{"lines", "router", []navPage{
 		{page: "trunks", href: "/trunks", icon: "router", core: true, permission: "trunk.view", panel: "trunks"},
+		{page: "bridges", href: "/bridges", icon: "swap_horiz", permission: "trunk.view", panel: "trunks"},
 		{page: "numbers", href: "/numbers", icon: "pin", core: true, permission: "number.view", panel: "numbers"},
 		{page: "call-rules", href: "/call-rules", icon: "alt_route", core: true, permission: "route.view", panel: "call_rules"},
 	}},
@@ -127,6 +129,8 @@ var navigation = []navSection{
 		{page: "fax", href: "/fax", icon: "fax", group: "records"},
 		{page: "reports", href: "/reports", icon: "bar_chart", group: "records", permission: "report.view", panel: "reports"},
 		{page: "wallboard", href: "/wallboard", icon: "monitoring", group: "records", permission: "queue.view", panel: "queues"},
+		{page: "queue-monitor", href: "/queue-monitor", icon: "dashboard", permission: "queue.view", panel: "queues"},
+		{page: "switchboard", href: "/switchboard", icon: "swap_horiz", permission: "presence.view"},
 	}},
 	{"people", "groups", []navPage{
 		{page: "users", href: "/users", icon: "badge", core: true, permission: "account.view", panel: "users"},

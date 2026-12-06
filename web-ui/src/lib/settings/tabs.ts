@@ -17,12 +17,14 @@ export const TABS = [
 	'general',
 	'appearance',
 	'network',
+	'media',
 	'certificates',
 	'calling',
 	'signin',
 	'sso',
 	'directory',
 	'mail',
+	'fax',
 	'backups',
 	'recordings'
 ] as const;
@@ -33,12 +35,14 @@ export const TAB_NEED: Readonly<Record<TabId, string>> = {
 	general: 'server.config',
 	appearance: 'server.config',
 	network: 'server.config',
+	media: 'server.config',
 	certificates: 'server.config',
 	calling: 'server.config',
 	signin: 'server.config',
 	sso: 'integration.view',
 	directory: 'integration.view',
 	mail: 'server.config',
+	fax: 'server.config',
 	backups: 'backup.view',
 	recordings: 'server.config'
 };
@@ -51,12 +55,14 @@ export const TAB_TITLE: Readonly<Record<TabId, string>> = {
 	general: 'settings.tab_general',
 	appearance: 'settings.tab_appearance',
 	network: 'settings.tab_network',
+	media: 'settings.tab_media',
 	certificates: 'settings.tab_certificates',
 	calling: 'settings.tab_calling',
 	signin: 'settings.tab_signin',
 	sso: 'settings.tab_sso',
 	directory: 'settings.tab_directory',
 	mail: 'settings.tab_mail',
+	fax: 'settings.tab_fax',
 	backups: 'settings.tab_backups',
 	recordings: 'settings.tab_recordings'
 };
@@ -65,12 +71,14 @@ const TAB_DESC: Readonly<Record<TabId, string>> = {
 	general: 'settings.page.general_desc',
 	appearance: 'settings.page.appearance_desc',
 	network: 'settings.page.network_desc',
+	media: 'settings.page.media_desc',
 	certificates: 'settings.page.certificates_desc',
 	calling: 'settings.page.calling_desc',
 	signin: 'settings.page.signin_desc',
 	sso: 'settings.page.sso_desc',
 	directory: 'settings.page.directory_desc',
 	mail: 'settings.page.mail_desc',
+	fax: 'settings.page.fax_desc',
 	backups: 'settings.page.backups_desc',
 	recordings: 'settings.page.recordings_desc'
 };

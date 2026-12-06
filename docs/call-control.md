@@ -199,7 +199,7 @@ A call that reaches it:
 5. or, when no application acted in time, goes to the fallback destination (the segment closes with
    `timeout`), or ends with the outcome `no_answer` when there is none.
 
-A call that is routed twice, or that the caller hung up, answers 409 `call_not_waiting`.
+A call that is routed twice, or that the caller hung up, answers 409 `route_point_call_not_waiting`.
 
 ```sh
 neopbx route-points create --number 250 --name "Hotline router" --timeout-seconds 8 --fallback '{"kind":"extension","id":"6"}'

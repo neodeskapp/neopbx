@@ -4,7 +4,9 @@
   that local numbers get; how long the call journal keeps calls; and the
   extension the failsafe rings for inbound calls while the server is down
   (GET and PATCH /api/calling/settings, GET /api/calling/countries;
-  docs/calling.md). A save applies at once.
+  docs/calling.md); and whether the parties of a call hear a tone when a
+  supervisor starts to listen in (GET and PATCH /api/settings/monitor,
+  docs/supervisor.md, which needs a step-up). A save applies at once.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
@@ -15,7 +17,10 @@
 		type CallingSettings,
 		type CountryPlan
 	} from '#lib/api/callrules.ts';
+	import { getMonitorSettings, setMonitorSettings } from '#lib/api/supervisor.ts';
 	import { listDestinations, type DestinationOption } from '#lib/api/trunks.ts';
+	import StepUpHost from '#lib/people/StepUpHost.svelte';
+	import { withStepUp } from '#lib/people/step-up.svelte.ts';
 	import { formatNumber, regionName } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import Input from '#lib/ui/Input.svelte';
@@ -32,20 +37,26 @@
 		area_code: string;
 		journal_retention_days: string;
 		inbound_fallback_extension_id: string;
+		monitor_tone: 'on' | 'off';
 	};
 
-	const valuesOf = (s: CallingSettings | null): Values => ({
+	const valuesOf = (s: CallingSettings | null, tone = false): Values => ({
 		country: s?.country ?? 'DE',
 		area_code: s?.area_code ?? '',
 		journal_retention_days: String(s?.journal_retention_days ?? 365),
-		inbound_fallback_extension_id: s?.inbound_fallback_extension_id ?? ''
+		inbound_fallback_extension_id: s?.inbound_fallback_extension_id ?? '',
+		monitor_tone: tone ? 'on' : 'off'
 	});
 
 	const draft = new SettingsDraft<Values>(valuesOf(null), {
 		country: { label: t('settings.calling.country'), format: (v) => regionName(String(v)) },
 		area_code: { label: t('settings.calling.area_code') },
 		journal_retention_days: { label: t('settings.calling.retention') },
-		inbound_fallback_extension_id: { label: t('settings.calling.fallback') }
+		inbound_fallback_extension_id: { label: t('settings.calling.fallback') },
+		monitor_tone: {
+			label: t('supervisor.tone_setting'),
+			format: (v) => (v === 'on' ? t('supervisor.tone_on') : t('supervisor.tone_off'))
+		}
 	});
 	$effect(() => draft.track());
 
@@ -56,9 +67,9 @@
 
 	async function load() {
 		try {
-			const [s, c] = await Promise.all([getCallingSettings(), listCountries()]);
+			const [s, c, m] = await Promise.all([getCallingSettings(), listCountries(), getMonitorSettings()]);
 			countries = c;
-			draft.load(valuesOf(s));
+			draft.load(valuesOf(s, m.tone));
 			loaded = true;
 			error = null;
 		} catch (err) {
@@ -77,7 +88,9 @@
 	async function save() {
 		await saveAndConfirm(draft, async (changes) => {
 			const body: Partial<CallingSettings> = {};
+			let tone = draft.values.monitor_tone === 'on';
 			for (const c of changes) {
+				if (c.field === 'monitor_tone') tone = (await withStepUp(() => setMonitorSettings(tone))).tone;
 				if (c.field === 'journal_retention_days')
 					body.journal_retention_days = Number(draft.values.journal_retention_days);
 				else if (c.field === 'country') body.country = draft.values.country;
@@ -85,7 +98,8 @@
 				else if (c.field === 'inbound_fallback_extension_id')
 					body.inbound_fallback_extension_id = draft.values.inbound_fallback_extension_id;
 			}
-			draft.load(valuesOf(await saveCallingSettings(body)));
+			const saved = Object.keys(body).length ? await saveCallingSettings(body) : await getCallingSettings();
+			draft.load(valuesOf(saved, tone));
 		});
 	}
 
@@ -211,6 +225,23 @@
 				{/snippet}
 			</SettingRow>
 		</SettingsGroup>
+
+		<SettingsGroup
+			id="calling-monitor-group"
+			title={t('supervisor.settings_title')}
+			description={t('supervisor.settings_desc')}
+			consequence={t('settings.calling.applies_now')}
+		>
+			<SettingRow
+				id="calling-monitor-tone"
+				label={t('supervisor.tone_setting')}
+				help={t('supervisor.tone_help')}
+				checked={draft.values.monitor_tone === 'on'}
+				onchange={(on) => draft.set('monitor_tone', on ? 'on' : 'off')}
+				changed={draft.isChanged('monitor_tone')}
+			/>
+		</SettingsGroup>
 		{#snippet bar()}<ChangesBar {draft} onsave={save} />{/snippet}
 	</SettingsBody>
+	<StepUpHost />
 {/if}

@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/callcontrol/state.json
  "id": "callcontrol/state",
  "request": {
   "method": "GET",
   "path": "/api/call-control/state"
+========
+ "id": "HEAD /api/presence",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/presence"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/presence/HEAD_api_presence.json
  },
  "answers": [
   {

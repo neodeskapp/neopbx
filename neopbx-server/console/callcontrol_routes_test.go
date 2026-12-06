@@ -51,7 +51,7 @@ func TestRoutePointRoutes(t *testing.T) {
 			t.Errorf("gina lists %d route points of another department", n)
 		}
 		owner.do("GET", "/api/route-points/"+id+"/calls", nil).want(t, 200, "waiting")
-		if a := owner.do("POST", "/api/route-points/"+id+"/calls/c1/route", map[string]any{"number": "201"}); a.code() != "call_not_waiting" {
+		if a := owner.do("POST", "/api/route-points/"+id+"/calls/c1/route", map[string]any{"number": "201"}); a.code() != "route_point_call_not_waiting" {
 			t.Errorf("routing a call that does not wait: %d %s", a.status, a.raw)
 		}
 		if a := owner.do("POST", "/api/route-points/"+id+"/calls/c1/route", map[string]any{}); a.status != 409 && a.code() != "route_target_invalid" {

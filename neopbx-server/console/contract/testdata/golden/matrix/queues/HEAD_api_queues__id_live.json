@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/queues/HEAD_api_queues__id_live.json
  "id": "HEAD /api/queues/{id}/live",
  "request": {
   "method": "HEAD",
   "path": "/api/queues/999999999/live"
+========
+ "id": "HEAD /api/departments/{id}/members",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/departments/999999999/members"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/departments/HEAD_api_departments__id_members.json
  },
  "answers": [
   {

@@ -12,3 +12,5 @@ What changed:
   instead of the super admin.
 - Comments no longer point at NeoDesk's old Node console (`components.css`, the guides); examples
   name extensions and trunks instead of devices.
+
+- `Table`: a column may give `text` (the cell as plain text) in place of the `cell` snippet, for columns a page builds at run time, such as the columns of a report.

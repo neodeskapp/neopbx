@@ -34,7 +34,7 @@ const (
 var (
 	ErrNotFound   = errors.New("route_point_not_found")
 	ErrTimeout    = errors.New("route_point_timeout_invalid")
-	ErrNotWaiting = errors.New("call_not_waiting")
+	ErrNotWaiting = errors.New("route_point_call_not_waiting")
 	ErrTarget     = errors.New("route_target_invalid")
 	ErrOff        = errors.New("asterisk_unavailable")
 )

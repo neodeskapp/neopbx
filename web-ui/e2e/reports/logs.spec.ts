@@ -1,0 +1,70 @@
+/**
+ * The event log and the retention of the logs against the seeded server:
+ * the seed writes server starts, a trunk that went down and up, a failed
+ * backup and a lost link to Asterisk (cmd/devseed, step reports).
+ *
+ *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test e2e/reports/logs
+ */
+import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
+import { main, open, rows } from '../call-pages/actions.ts';
+import { stepUp } from '../people/actions.ts';
+import { e2ePassword } from '../roles.ts';
+
+test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
+
+test('the event log filters by level and source and searches the values', async ({ page }) => {
+	await open(page, '/logs', 'Event log');
+	await expect(rows(page).first()).toBeVisible();
+	await expectNoAxeViolations(page);
+
+	await page.getByRole('combobox', { name: 'Level' }).selectOption({ label: 'Error' });
+	await expect(page).toHaveURL(/level=error/);
+	await expect(rows(page).filter({ hasText: 'A backup failed' })).toBeVisible();
+	await expect(rows(page).filter({ hasText: 'The server started' })).toHaveCount(0);
+
+	await page.getByRole('combobox', { name: 'Level' }).selectOption({ label: 'All levels' });
+	await page.getByRole('combobox', { name: 'Source' }).selectOption({ label: 'Trunks' });
+	await expect(rows(page).filter({ hasText: 'Plusnet main line is down' })).toBeVisible();
+	await page.getByRole('button', { name: 'Clear filters' }).click();
+	await expect(page).toHaveURL(/\/logs$/);
+
+	await page.getByRole('searchbox', { name: 'Search the events' }).fill('0.0.60');
+	await expect(page).toHaveURL(/search=0\.0\.60/);
+	await expect(rows(page)).toHaveCount(1);
+});
+
+test.describe('the retention', () => {
+	/** The step-up's first refusal is no failure */
+	test.use({ allowProblems: /http 403: PUT .*\/api\/settings\/logs|status of 403/ });
+
+	test('is saved after the password is confirmed', async ({ page }) => {
+		await open(page, '/logs?tab=retention', 'Event log');
+		const days = page.getByLabel('Event log, in days');
+		await expect(days).toHaveValue(/\d+/);
+		await expectNoAxeViolations(page);
+		await days.fill('0');
+		await expect(
+			main(page)
+				.getByText(/Enter a whole number from 1 to 3650\./)
+				.first()
+		).toBeVisible();
+		await days.fill('120');
+		await page.getByRole('button', { name: 'Save' }).click();
+		// The session asks for the password unless it proved it in the last minutes
+		const asked = page.getByRole('dialog', { name: 'Confirm it is you' });
+		await expect(asked.or(main(page).getByText('Saved.'))).toBeVisible();
+		if (await asked.isVisible()) await stepUp(page, e2ePassword());
+		await expect(main(page).getByText('Saved.')).toBeVisible();
+		await page.reload();
+		await expect(page.getByLabel('Event log, in days')).toHaveValue('120');
+	});
+});
+
+test.describe('the manager of Support', () => {
+	test.use({ role: 'manager' });
+
+	test('gets no event log', async ({ page }) => {
+		await page.goto('/logs');
+		await expect(page.getByRole('heading', { level: 1, name: 'Event log' })).toHaveCount(0);
+	});
+});

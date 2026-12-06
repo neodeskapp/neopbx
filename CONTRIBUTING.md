@@ -1,0 +1,33 @@
+# Contributing to NeoPBX
+
+Changes come in as pull requests against `main`. The
+[pull request template](.github/pull_request_template.md) lists what a pull
+request needs, and the notes in [docs/](docs/) describe how the parts work.
+
+- Report security problems privately through a
+  [security advisory](https://github.com/neodeskapp/neopbx/security/advisories/new),
+  never in a public issue.
+- Code copied from another project names its source in an `UPSTREAM.md`.
+- Commit messages, AI-assisted contributions and the code of conduct follow
+  the [guide of the neodeskapp organisation](https://github.com/neodeskapp/.github/blob/main/CONTRIBUTING.md).
+
+## Contributor License Agreement
+
+Before a pull request can be merged, every author of its commits signs the
+[Contributor License Agreement](https://github.com/neodeskapp/cla/blob/main/CLA.md).
+A bot asks for it on your first pull request. You sign by posting this
+comment there:
+
+```text
+I have read the CLA Document and I hereby sign the CLA
+```
+
+One signature covers every repository of the neodeskapp organisation and all
+your later pull requests.
+
+You keep the copyright in your contribution, and it is published under the
+AGPL-3.0 like the rest of NeoPBX. The agreement also lets the company behind
+NeoPBX license it under other terms, which selling licence keys for
+enterprise features and commercial licences needs.
+[NOTICE.md](NOTICE.md#enterprise-features-and-licence-keys) describes that
+model.

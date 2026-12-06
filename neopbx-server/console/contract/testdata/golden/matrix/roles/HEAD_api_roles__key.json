@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/roles/HEAD_api_roles__key.json
  "id": "HEAD /api/roles/{key}",
  "request": {
   "method": "HEAD",
   "path": "/api/roles/999999999"
+========
+ "id": "HEAD /api/fax/settings",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/fax/settings"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/fax/HEAD_api_fax_settings.json
  },
  "answers": [
   {
@@ -33,7 +40,9 @@
   {
    "roles": [
     "user",
-    "receptionist"
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -58,8 +67,6 @@
   },
   {
    "roles": [
-    "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],

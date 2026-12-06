@@ -1,0 +1,430 @@
+{
+ "id": "reports/calls-by-direction",
+ "request": {
+  "method": "GET",
+  "path": "/api/reports/calls_by_direction"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.from",
+    "data.to"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist",
+    "group_admin",
+    "system_admin"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.from",
+    "data.to"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission report.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.from",
+    "data.to"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "columns": [
+       {
+        "key": "direction",
+        "label": "Direction",
+        "type": "word"
+       },
+       {
+        "key": "calls",
+        "label": "Calls",
+        "type": "count"
+       },
+       {
+        "key": "answered",
+        "label": "Answered",
+        "type": "count"
+       },
+       {
+        "key": "missed",
+        "label": "Missed",
+        "type": "count"
+       },
+       {
+        "key": "abandoned",
+        "label": "Abandoned",
+        "type": "count"
+       },
+       {
+        "key": "failed",
+        "label": "Failed",
+        "type": "count"
+       },
+       {
+        "key": "answered_percent",
+        "label": "Answered %",
+        "type": "percent"
+       },
+       {
+        "key": "ring_ms_avg",
+        "label": "Average ring time",
+        "type": "duration_ms"
+       },
+       {
+        "key": "talk_ms",
+        "label": "Talk time",
+        "type": "duration_ms"
+       },
+       {
+        "key": "talk_ms_avg",
+        "label": "Average talk time",
+        "type": "duration_ms"
+       },
+       {
+        "key": "talk_ms_max",
+        "label": "Longest call",
+        "type": "duration_ms"
+       }
+      ],
+      "from": "<volatile>",
+      "items": [
+       {
+        "abandoned": 8,
+        "answered": 11,
+        "answered_percent": 37.9,
+        "calls": 29,
+        "direction": "internal",
+        "failed": 0,
+        "missed": 10,
+        "ring_ms_avg": 5364,
+        "talk_ms": 1279000,
+        "talk_ms_avg": 116273,
+        "talk_ms_max": 397000
+       },
+       {
+        "abandoned": 0,
+        "answered": 4,
+        "answered_percent": 66.7,
+        "calls": 6,
+        "direction": "inbound",
+        "failed": 0,
+        "missed": 2,
+        "ring_ms_avg": 4500,
+        "talk_ms": 548000,
+        "talk_ms_avg": 137000,
+        "talk_ms_max": 252000
+       },
+       {
+        "abandoned": 0,
+        "answered": 0,
+        "answered_percent": null,
+        "calls": 0,
+        "direction": "outbound",
+        "failed": 0,
+        "missed": 0,
+        "ring_ms_avg": null,
+        "talk_ms": 0,
+        "talk_ms_avg": null,
+        "talk_ms_max": 0
+       },
+       {
+        "abandoned": 0,
+        "answered": 0,
+        "answered_percent": null,
+        "calls": 0,
+        "direction": "emergency",
+        "failed": 0,
+        "missed": 0,
+        "ring_ms_avg": null,
+        "talk_ms": 0,
+        "talk_ms_avg": null,
+        "talk_ms_max": 0
+       }
+      ],
+      "limit": 100,
+      "name": "Calls by direction",
+      "note": "",
+      "offset": 0,
+      "report": "calls_by_direction",
+      "time_zone": "Europe/Berlin",
+      "to": "<volatile>",
+      "total": 4,
+      "totals": {
+       "abandoned": 8,
+       "answered": 15,
+       "answered_percent": 42.9,
+       "calls": 35,
+       "direction": null,
+       "failed": 0,
+       "missed": 12,
+       "ring_ms_avg": 5133,
+       "talk_ms": 1827000,
+       "talk_ms_avg": 121800,
+       "talk_ms_max": 397000
+      },
+      "words": {
+       "emergency": "Emergency",
+       "inbound": "Inbound",
+       "internal": "Internal",
+       "outbound": "Outbound"
+      }
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.from",
+    "data.to"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "columns": [
+       {
+        "key": "direction",
+        "label": "Direction",
+        "type": "word"
+       },
+       {
+        "key": "calls",
+        "label": "Calls",
+        "type": "count"
+       },
+       {
+        "key": "answered",
+        "label": "Answered",
+        "type": "count"
+       },
+       {
+        "key": "missed",
+        "label": "Missed",
+        "type": "count"
+       },
+       {
+        "key": "abandoned",
+        "label": "Abandoned",
+        "type": "count"
+       },
+       {
+        "key": "failed",
+        "label": "Failed",
+        "type": "count"
+       },
+       {
+        "key": "answered_percent",
+        "label": "Answered %",
+        "type": "percent"
+       },
+       {
+        "key": "ring_ms_avg",
+        "label": "Average ring time",
+        "type": "duration_ms"
+       },
+       {
+        "key": "talk_ms",
+        "label": "Talk time",
+        "type": "duration_ms"
+       },
+       {
+        "key": "talk_ms_avg",
+        "label": "Average talk time",
+        "type": "duration_ms"
+       },
+       {
+        "key": "talk_ms_max",
+        "label": "Longest call",
+        "type": "duration_ms"
+       }
+      ],
+      "from": "<volatile>",
+      "items": [
+       {
+        "abandoned": 11,
+        "answered": 21,
+        "answered_percent": 46.7,
+        "calls": 45,
+        "direction": "internal",
+        "failed": 0,
+        "missed": 13,
+        "ring_ms_avg": 5333,
+        "talk_ms": 2702000,
+        "talk_ms_avg": 128667,
+        "talk_ms_max": 596000
+       },
+       {
+        "abandoned": 18,
+        "answered": 40,
+        "answered_percent": 46,
+        "calls": 87,
+        "direction": "inbound",
+        "failed": 0,
+        "missed": 29,
+        "ring_ms_avg": 18405,
+        "talk_ms": 10687500,
+        "talk_ms_avg": 267188,
+        "talk_ms_max": 545000
+       },
+       {
+        "abandoned": 0,
+        "answered": 15,
+        "answered_percent": 65.2,
+        "calls": 23,
+        "direction": "outbound",
+        "failed": 5,
+        "missed": 3,
+        "ring_ms_avg": 6873,
+        "talk_ms": 5462000,
+        "talk_ms_avg": 364133,
+        "talk_ms_max": 700000
+       },
+       {
+        "abandoned": 0,
+        "answered": 0,
+        "answered_percent": null,
+        "calls": 0,
+        "direction": "emergency",
+        "failed": 0,
+        "missed": 0,
+        "ring_ms_avg": null,
+        "talk_ms": 0,
+        "talk_ms_avg": null,
+        "talk_ms_max": 0
+       }
+      ],
+      "limit": 100,
+      "name": "Calls by direction",
+      "note": "",
+      "offset": 0,
+      "report": "calls_by_direction",
+      "time_zone": "Europe/Berlin",
+      "to": "<volatile>",
+      "total": 4,
+      "totals": {
+       "abandoned": 29,
+       "answered": 76,
+       "answered_percent": 49,
+       "calls": 155,
+       "direction": null,
+       "failed": 5,
+       "missed": 45,
+       "ring_ms_avg": 12517,
+       "talk_ms": 18851500,
+       "talk_ms_avg": 248046,
+       "talk_ms_max": 700000
+      },
+      "words": {
+       "emergency": "Emergency",
+       "inbound": "Inbound",
+       "internal": "Internal",
+       "outbound": "Outbound"
+      }
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

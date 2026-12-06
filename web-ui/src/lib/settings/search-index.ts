@@ -141,6 +141,56 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'server.config'
 	],
 	[
+		'media',
+		'media-desk_phone-codecs',
+		'media.codecs',
+		'media.target_desk_phone',
+		['media.codecs_help'],
+		'server.config'
+	],
+	[
+		'media',
+		'media-desk_phone-srtp',
+		'media.srtp',
+		'media.target_desk_phone',
+		['media.srtp_help'],
+		'server.config'
+	],
+	[
+		'media',
+		'media-desk_phone-tls',
+		'media.tls',
+		'media.target_desk_phone',
+		['media.tls_help'],
+		'server.config'
+	],
+	[
+		'media',
+		'media-desk_phone-dtmf',
+		'media.dtmf',
+		'media.target_desk_phone',
+		['media.dtmf_help'],
+		'server.config'
+	],
+	[
+		'media',
+		'media-trunk-codecs',
+		'media.codecs',
+		'media.target_trunk',
+		['media.codecs_help_trunk'],
+		'server.config'
+	],
+	['media', 'media-stun', 'media.stun', 'media.ice_title', ['media.stun_help'], 'server.config'],
+	['media', 'media-turn', 'media.turn', 'media.ice_title', ['media.turn_help'], 'server.config'],
+	[
+		'media',
+		'media-tone-zone',
+		'media.tone_zone',
+		'media.tones_title',
+		['media.tone_zone_help'],
+		'server.config'
+	],
+	[
 		'network',
 		'sip-port',
 		'settings.network.sip_port',
@@ -594,6 +644,14 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 	],
 	[
 		'calling',
+		'calling-monitor-tone',
+		'supervisor.tone_setting',
+		'supervisor.settings_title',
+		['supervisor.tone_help'],
+		'server.config'
+	],
+	[
+		'calling',
 		'calling-fallback',
 		'settings.calling.fallback',
 		'settings.calling.failsafe_title',
@@ -825,6 +883,96 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'settings.recordings.archive_title',
 		['settings.recordings.archive_mode_help'],
 		'server.config'
+	],
+	[
+		'fax',
+		'fax-ecm',
+		'settings.fax.ecm',
+		'settings.fax.transfer_title',
+		['settings.fax.ecm_help'],
+		'server.config'
+	],
+	[
+		'fax',
+		'fax-t38',
+		'settings.fax.t38',
+		'settings.fax.transfer_title',
+		['settings.fax.t38_help'],
+		'server.config'
+	],
+	[
+		'fax',
+		'fax-adapter-t38',
+		'settings.fax.adapter_t38',
+		'settings.fax.transfer_title',
+		['settings.fax.adapter_t38_help'],
+		'server.config'
+	],
+	['fax', 'fax-min-rate', 'settings.fax.min_rate', 'settings.fax.transfer_title', [], 'server.config'],
+	[
+		'fax',
+		'fax-max-rate',
+		'settings.fax.max_rate',
+		'settings.fax.transfer_title',
+		['settings.fax.max_rate_help'],
+		'server.config'
+	],
+	[
+		'fax',
+		'fax-resolution',
+		'settings.fax.resolution',
+		'settings.fax.sending_title',
+		['settings.fax.resolution_help'],
+		'server.config'
+	],
+	[
+		'fax',
+		'fax-attempts',
+		'settings.fax.attempts',
+		'settings.fax.sending_title',
+		['settings.fax.attempts_help'],
+		'server.config'
+	],
+	[
+		'fax',
+		'fax-retry-minutes',
+		'settings.fax.retry_minutes',
+		'settings.fax.sending_title',
+		[],
+		'server.config'
+	],
+	[
+		'fax',
+		'fax-max-upload',
+		'settings.fax.max_upload',
+		'settings.fax.sending_title',
+		['settings.fax.max_upload_help'],
+		'server.config'
+	],
+	['fax', 'fax-max-pages', 'settings.fax.max_pages', 'settings.fax.sending_title', [], 'server.config'],
+	[
+		'fax',
+		'fax-cover-template',
+		'settings.fax.cover_template',
+		'settings.fax.sending_title',
+		[],
+		'server.config'
+	],
+	[
+		'fax',
+		'fax-detect-seconds',
+		'settings.fax.detect_seconds',
+		'settings.fax.keeping_title',
+		['settings.fax.detect_seconds_help'],
+		'server.config'
+	],
+	[
+		'fax',
+		'fax-retention-days',
+		'settings.fax.retention_days',
+		'settings.fax.keeping_title',
+		['settings.fax.retention_days_help'],
+		'server.config'
 	]
 ];
 
@@ -842,5 +990,6 @@ export const TAB_IDS: Readonly<Record<string, string>> = {
 	calling: 'calling-numbers-group calling-journal-group calling-failsafe-group',
 	certificates: 'certificate-in-use certificate-host certificate-source certificate-use cert-acme-order',
 	backups: 'backups-list backup-schedule backup-targets',
-	recordings: 'recording-group recording-storage-group recording-archive-group'
+	recordings: 'recording-group recording-storage-group recording-archive-group',
+	fax: 'fax-transfer-group fax-sending-group fax-keeping-group'
 };
