@@ -2,14 +2,17 @@ package queuestore
 
 import (
 	"context"
+	"errors"
 	"strconv"
 	"testing"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	consolemedia "github.com/neodeskapp/neopbx/neopbx-server/console/media"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+	"github.com/neodeskapp/neopbx/neopbx-server/music"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues"
 )
 
@@ -152,6 +155,34 @@ func TestTheEnginesLogoutIsStoredWithAnAuditEntry(t *testing.T) {
 		case <-f.s.wake:
 		default:
 			t.Fatal("a stored change did not ask for a reload")
+		}
+	})
+}
+
+func TestMusicOnHoldKeepsTheClassAQueuePlays(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		classes := music.New(db, consolemedia.New(t.TempDir(), nil, nil))
+		f.tx(func(tx *store.Tx) error { return classes.CreateClass(f.ctx, tx, "queue-music", music.SortAlpha) })
+		x := Defaults()
+		x.Number, x.Name, x.DepartmentID, x.MusicClass = "801", "Support line", f.dept, "queue-music"
+		f.tx(func(tx *store.Tx) error {
+			_, err := f.s.Store.Create(f.ctx, tx, x)
+			return err
+		})
+		c, _, err := classes.Class(f.ctx, "queue-music")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(c.InUse) != 1 || c.InUse[0] != "queue:Support line" {
+			t.Errorf("in use %q, want the queue", c.InUse)
+		}
+		err = db.InTx(f.ctx, func(tx *store.Tx) error {
+			_, err := classes.DeleteClass(f.ctx, tx, "queue-music")
+			return err
+		})
+		if !errors.Is(err, music.ErrInUse) {
+			t.Errorf("deleting a class a queue plays: %v, want in use", err)
 		}
 	})
 }

@@ -1,0 +1,10 @@
+{
+	"success": true,
+	"data": {
+		"ice_servers": [
+			{
+				"urls": ["stun:stun.example.net:3478"]
+			}
+		]
+	}
+}

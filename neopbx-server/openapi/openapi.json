@@ -137,6 +137,9 @@
     {"name": "ivr", "x-displayName": "IVR menus", "description": "The digital receptionist: menus with a number, greetings per language, what each key does, direct dialling, timeouts and office hours."},
     {"name": "queues", "x-displayName": "Queues", "description": "Call queues: their settings and agents, the live state and counters, supervisors logging agents in and out, and an agent's own queues and break."},
     {"name": "overview", "x-displayName": "Overview", "description": "The console's start page: the state of the phone system as far as the person's permissions reach."},
+    {"name": "bridges", "x-displayName": "Bridges", "description": "Trunks to other phone systems, most often a second NeoPBX server: pairing codes, the prefix, what calls from there reach."},
+    {"name": "media", "x-displayName": "Media", "description": "Codecs, SRTP, TLS, DTMF and NAT per device kind, for trunks and per device or trunk; STUN, TURN and ICE; tone zones."},
+    {"name": "music", "x-displayName": "Music on hold", "description": "Music on hold classes, their files and the class of each department."},
     {"name": "security", "x-displayName": "Security", "description": "The attack protection: the address list of allowed and blocked addresses, the automatic blocks after failed SIP requests and sign-ins, address feeds, the security events, the password rules and the limits of outside calls."},
     {"name": "phonebook", "x-displayName": "Phonebook", "description": "The personal and the company phonebooks: people and companies outside the phone system, their import and export, and the name of a caller's number."},
     {"name": "recordings", "x-displayName": "Recordings", "description": "Call recording: the rules that say which calls are recorded, the recordings with their audio, and the recording settings with storage, retention, archive and encryption."},
@@ -28070,6 +28073,2505 @@
         }
       }
     },
+    "/api/bridges": {
+      "get": {
+        "operationId": "listBridges",
+        "tags": [
+          "bridges"
+        ],
+        "summary": "List bridges",
+        "description": "The bridges, by name.",
+        "x-permission": "trunk.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BridgePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createBridge",
+        "tags": [
+          "bridges"
+        ],
+        "summary": "Make a bridge",
+        "description": "In accept mode (the default) or address mode, from a system role. The answer carries the pairing code once.",
+        "x-permission": "trunk.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "accept",
+                      "register",
+                      "address"
+                    ],
+                    "description": "accept: the other server registers here; register: this server registers there; address: both know each other by address."
+                  },
+                  "prefix": {
+                    "type": "string",
+                    "description": "What people here dial before a number of the other side; empty for a bridge nobody dials out on."
+                  },
+                  "send_prepend": {
+                    "type": "string",
+                    "description": "Digits put before the number that goes across."
+                  },
+                  "exposed": {
+                    "type": "string",
+                    "description": "The internal numbers calls from the other side may reach, as 200-299,301; empty for every one."
+                  },
+                  "host": {
+                    "type": "string",
+                    "description": "The other server's address; empty in accept mode."
+                  },
+                  "port": {
+                    "type": "integer",
+                    "description": "The other server's SIP port; 0 for the transport's default."
+                  },
+                  "transport": {
+                    "type": "string",
+                    "enum": [
+                      "udp",
+                      "tcp",
+                      "tls"
+                    ]
+                  },
+                  "codecs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Codecs in order."
+                  },
+                  "srtp": {
+                    "type": "string",
+                    "enum": [
+                      "off",
+                      "optional",
+                      "required"
+                    ]
+                  },
+                  "call_limit": {
+                    "type": "integer",
+                    "description": "Calls at once, both ways; 0 for no limit."
+                  },
+                  "max_hops": {
+                    "type": "integer",
+                    "description": "How many servers a call may have passed before it is refused; 0 for the default of 4."
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "inbound": {
+                    "type": "boolean"
+                  },
+                  "outbound": {
+                    "type": "boolean"
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "A department's id, or empty for every department."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BridgeWithCode"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/bridges/pair": {
+      "post": {
+        "operationId": "pairBridge",
+        "tags": [
+          "bridges"
+        ],
+        "summary": "Pair with another server's code",
+        "description": "Makes the bridge that matches the other server's: register for a code of an accept bridge, address for one of an address bridge.",
+        "x-permission": "trunk.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "prefix": {
+                    "type": "string",
+                    "description": "What people here dial before a number of the other side; empty for a bridge nobody dials out on."
+                  },
+                  "send_prepend": {
+                    "type": "string",
+                    "description": "Digits put before the number that goes across."
+                  },
+                  "exposed": {
+                    "type": "string",
+                    "description": "The internal numbers calls from the other side may reach, as 200-299,301; empty for every one."
+                  },
+                  "codecs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Codecs in order."
+                  },
+                  "srtp": {
+                    "type": "string",
+                    "enum": [
+                      "off",
+                      "optional",
+                      "required"
+                    ]
+                  },
+                  "call_limit": {
+                    "type": "integer",
+                    "description": "Calls at once, both ways; 0 for no limit."
+                  },
+                  "max_hops": {
+                    "type": "integer",
+                    "description": "How many servers a call may have passed before it is refused; 0 for the default of 4."
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "inbound": {
+                    "type": "boolean"
+                  },
+                  "outbound": {
+                    "type": "boolean"
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "A department's id, or empty for every department."
+                  },
+                  "code": {
+                    "type": "string",
+                    "description": "The pairing code of the other server's bridge."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Bridge"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/bridges/{id}": {
+      "get": {
+        "operationId": "getBridge",
+        "tags": [
+          "bridges"
+        ],
+        "summary": "Read a bridge",
+        "description": "One bridge.",
+        "x-permission": "trunk.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Bridge"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateBridge",
+        "tags": [
+          "bridges"
+        ],
+        "summary": "Change a bridge",
+        "description": "From a system role. The mode stays; the other server's address of a register bridge comes from its code.",
+        "x-permission": "trunk.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "accept",
+                      "register",
+                      "address"
+                    ],
+                    "description": "accept: the other server registers here; register: this server registers there; address: both know each other by address."
+                  },
+                  "prefix": {
+                    "type": "string",
+                    "description": "What people here dial before a number of the other side; empty for a bridge nobody dials out on."
+                  },
+                  "send_prepend": {
+                    "type": "string",
+                    "description": "Digits put before the number that goes across."
+                  },
+                  "exposed": {
+                    "type": "string",
+                    "description": "The internal numbers calls from the other side may reach, as 200-299,301; empty for every one."
+                  },
+                  "host": {
+                    "type": "string",
+                    "description": "The other server's address; empty in accept mode."
+                  },
+                  "port": {
+                    "type": "integer",
+                    "description": "The other server's SIP port; 0 for the transport's default."
+                  },
+                  "transport": {
+                    "type": "string",
+                    "enum": [
+                      "udp",
+                      "tcp",
+                      "tls"
+                    ]
+                  },
+                  "codecs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Codecs in order."
+                  },
+                  "srtp": {
+                    "type": "string",
+                    "enum": [
+                      "off",
+                      "optional",
+                      "required"
+                    ]
+                  },
+                  "call_limit": {
+                    "type": "integer",
+                    "description": "Calls at once, both ways; 0 for no limit."
+                  },
+                  "max_hops": {
+                    "type": "integer",
+                    "description": "How many servers a call may have passed before it is refused; 0 for the default of 4."
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "inbound": {
+                    "type": "boolean"
+                  },
+                  "outbound": {
+                    "type": "boolean"
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "A department's id, or empty for every department."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Bridge"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteBridge",
+        "tags": [
+          "bridges"
+        ],
+        "summary": "Delete a bridge",
+        "description": "From a system role.",
+        "x-permission": "trunk.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/bridges/{id}/code": {
+      "post": {
+        "operationId": "showBridgeCode",
+        "tags": [
+          "bridges"
+        ],
+        "summary": "Show a bridge's pairing code",
+        "description": "From a system role. A browser session needs a step-up; an API token does not.",
+        "x-permission": "trunk.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BridgeWithCode"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/bridges/{id}/password": {
+      "post": {
+        "operationId": "newBridgePassword",
+        "tags": [
+          "bridges"
+        ],
+        "summary": "Give a bridge a new password",
+        "description": "An accept bridge only. The other server must pair again with the new code. A browser session needs a step-up.",
+        "x-permission": "trunk.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BridgeWithCode"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/bridges/{id}/status": {
+      "get": {
+        "operationId": "getBridgeStatus",
+        "tags": [
+          "bridges"
+        ],
+        "summary": "Read a bridge's state",
+        "description": "From Asterisk and the call engine.",
+        "x-permission": "trunk.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BridgeStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/media/settings": {
+      "get": {
+        "operationId": "getMediaSettings",
+        "tags": [
+          "media"
+        ],
+        "summary": "Read the media settings",
+        "description": "With the codecs of the build, the tone zones, warnings and the devices and trunks held to emergency calls.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MediaSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "saveMediaSettings",
+        "tags": [
+          "media"
+        ],
+        "summary": "Change the media settings",
+        "description": "A browser session needs a step-up; an API token with the permission does not. Members left out keep their value.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "kinds": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "desk_phone": {
+                        "$ref": "#/components/schemas/MediaProfile"
+                      },
+                      "web": {
+                        "$ref": "#/components/schemas/MediaProfile"
+                      },
+                      "app": {
+                        "$ref": "#/components/schemas/MediaProfile"
+                      },
+                      "adapter": {
+                        "$ref": "#/components/schemas/MediaProfile"
+                      },
+                      "sip": {
+                        "$ref": "#/components/schemas/MediaProfile"
+                      },
+                      "trunk": {
+                        "$ref": "#/components/schemas/MediaProfile"
+                      }
+                    },
+                    "description": "The profiles to replace, by target."
+                  },
+                  "stun_server": {
+                    "type": "string"
+                  },
+                  "turn_server": {
+                    "type": "string"
+                  },
+                  "turn_username": {
+                    "type": "string"
+                  },
+                  "turn_password": {
+                    "type": "string",
+                    "writeOnly": true,
+                    "description": "Empty removes it."
+                  },
+                  "turn_secret": {
+                    "type": "string",
+                    "writeOnly": true,
+                    "description": "The TURN server's shared secret; empty removes it."
+                  },
+                  "ice_host_candidates": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/ICEHostCandidate"
+                    }
+                  },
+                  "tone_zone": {
+                    "type": "string",
+                    "description": "A zone, or empty to follow the server's country."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MediaSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/media/overrides": {
+      "get": {
+        "operationId": "listMediaOverrides",
+        "tags": [
+          "media"
+        ],
+        "summary": "List the devices and trunks with settings of their own",
+        "description": "Devices first, by name.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MediaOverridePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/media/devices/{id}": {
+      "put": {
+        "operationId": "setMediaDevice",
+        "tags": [
+          "media"
+        ],
+        "summary": "Set a device's own media settings",
+        "description": "A browser session needs a step-up; an API token with the permission does not. Empty fields take the defaults.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "codecs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Codecs in order of preference; empty takes the next level's."
+                  },
+                  "srtp": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "off",
+                      "optional",
+                      "required"
+                    ],
+                    "description": "off, optional or required; empty takes the next level's value."
+                  },
+                  "tls": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "off",
+                      "optional",
+                      "required"
+                    ],
+                    "description": "off, optional or required; empty takes the next level's value."
+                  },
+                  "dtmf": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "rfc4733",
+                      "inband",
+                      "info",
+                      "auto",
+                      "auto_info"
+                    ]
+                  },
+                  "nat": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "auto",
+                      "off",
+                      "ice"
+                    ],
+                    "description": "auto: NAT helpers on; off: none, for the local network or a VPN; ice: helpers and ICE."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MediaOverride"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeMediaDevice",
+        "tags": [
+          "media"
+        ],
+        "summary": "Remove a device's own media settings",
+        "description": "A browser session needs a step-up; an API token with the permission does not.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/media/trunks/{id}": {
+      "put": {
+        "operationId": "setMediaTrunk",
+        "tags": [
+          "media"
+        ],
+        "summary": "Set a trunk's own media settings",
+        "description": "A browser session needs a step-up; an API token with the permission does not. Empty fields take the defaults.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "codecs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Codecs in order of preference; empty takes the next level's."
+                  },
+                  "srtp": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "off",
+                      "optional",
+                      "required"
+                    ],
+                    "description": "off, optional or required; empty takes the next level's value."
+                  },
+                  "tls": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "off",
+                      "optional",
+                      "required"
+                    ],
+                    "description": "off, optional or required; empty takes the next level's value."
+                  },
+                  "dtmf": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "rfc4733",
+                      "inband",
+                      "info",
+                      "auto",
+                      "auto_info"
+                    ]
+                  },
+                  "nat": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "auto",
+                      "off",
+                      "ice"
+                    ],
+                    "description": "auto: NAT helpers on; off: none, for the local network or a VPN; ice: helpers and ICE."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MediaOverride"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeMediaTrunk",
+        "tags": [
+          "media"
+        ],
+        "summary": "Remove a trunk's own media settings",
+        "description": "A browser session needs a step-up; an API token with the permission does not.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/media/ice-servers": {
+      "get": {
+        "operationId": "getICEServers",
+        "tags": [
+          "media"
+        ],
+        "summary": "Read the ICE servers of the web caller",
+        "description": "STUN, and TURN with credentials of the account's own that last a day when the server has the TURN server's shared secret.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ICEServers"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/music/classes": {
+      "get": {
+        "operationId": "listMusicClasses",
+        "tags": [
+          "music"
+        ],
+        "summary": "List music on hold classes",
+        "description": "The music packs' first, then the uploaded ones by name.",
+        "x-permission": "prompt.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MusicClassPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createMusicClass",
+        "tags": [
+          "music"
+        ],
+        "summary": "Make a class",
+        "description": "From a system role. It plays nothing until it has a file.",
+        "x-permission": "prompt.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Lowercase letters, digits, - and _; up to 40."
+                  },
+                  "sort": {
+                    "type": "string",
+                    "enum": [
+                      "random",
+                      "alpha"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MusicClassWithFiles"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/music/classes/{name}": {
+      "get": {
+        "operationId": "getMusicClass",
+        "tags": [
+          "music"
+        ],
+        "summary": "Read a class",
+        "description": "With its files.",
+        "x-permission": "prompt.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The class's name."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MusicClassWithFiles"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateMusicClass",
+        "tags": [
+          "music"
+        ],
+        "summary": "Change how a class plays",
+        "description": "From a system role.",
+        "x-permission": "prompt.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The class's name."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "sort"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "sort": {
+                    "type": "string",
+                    "enum": [
+                      "random",
+                      "alpha"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MusicClassWithFiles"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteMusicClass",
+        "tags": [
+          "music"
+        ],
+        "summary": "Delete a class",
+        "description": "From a system role. A class something plays, and a pack's class, cannot be deleted.",
+        "x-permission": "prompt.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The class's name."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/music/classes/{name}/files": {
+      "post": {
+        "operationId": "uploadMusicFile",
+        "tags": [
+          "music"
+        ],
+        "summary": "Add a file to a class",
+        "description": "From a system role. The file is converted in the server: silence trimmed, set to the music packs' loudness.",
+        "x-permission": "prompt.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The class's name."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "A WAV or MP3 file, up to 20 MiB and 10 minutes."
+                  },
+                  "title": {
+                    "type": "string",
+                    "description": "Its name in the list; the file's name when left out."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MusicFile"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/music/classes/{name}/order": {
+      "put": {
+        "operationId": "orderMusicFiles",
+        "tags": [
+          "music"
+        ],
+        "summary": "Put a class's files in order",
+        "description": "From a system role. Name every file once.",
+        "x-permission": "prompt.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The class's name."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file_ids"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "file_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MusicClassWithFiles"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/music/classes/{name}/files/{id}": {
+      "delete": {
+        "operationId": "deleteMusicFile",
+        "tags": [
+          "music"
+        ],
+        "summary": "Remove a file from a class",
+        "description": "From a system role.",
+        "x-permission": "prompt.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The class's name."
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/music/classes/{name}/files/{id}/audio": {
+      "get": {
+        "operationId": "listenMusicFile",
+        "tags": [
+          "music"
+        ],
+        "summary": "Listen to a file",
+        "description": "As 16 kHz mono WAV.",
+        "x-permission": "prompt.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The class's name."
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file as 16 kHz mono WAV.",
+            "content": {
+              "audio/wav": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/music/departments": {
+      "get": {
+        "operationId": "listMusicDepartments",
+        "tags": [
+          "music"
+        ],
+        "summary": "List the departments' classes",
+        "description": "The departments prompt.view reaches.",
+        "x-permission": "prompt.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MusicDepartmentPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/music/departments/{id}": {
+      "put": {
+        "operationId": "setMusicDepartment",
+        "tags": [
+          "music"
+        ],
+        "summary": "Set a department's class",
+        "description": "With prompt.edit in the department. An empty class returns it to the server's default.",
+        "x-permission": "prompt.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "class"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "class": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MusicDepartment"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/recording-rules": {
       "get": {
         "operationId": "listRecordingRules",
@@ -39530,6 +42032,1096 @@
           }
         },
         "description": "A department's space of internal numbers."
+      },
+      "Bridge": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "mode",
+          "prefix",
+          "send_prepend",
+          "exposed",
+          "host",
+          "port",
+          "transport",
+          "username",
+          "has_password",
+          "peer_server_id",
+          "peer_name",
+          "codecs",
+          "srtp",
+          "call_limit",
+          "max_hops",
+          "department_id",
+          "enabled",
+          "inbound",
+          "outbound",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "register",
+              "address"
+            ],
+            "description": "accept: the other server registers here; register: this server registers there; address: both know each other by address."
+          },
+          "prefix": {
+            "type": "string",
+            "description": "What people here dial before a number of the other side; empty for a bridge nobody dials out on."
+          },
+          "send_prepend": {
+            "type": "string",
+            "description": "Digits put before the number that goes across."
+          },
+          "exposed": {
+            "type": "string",
+            "description": "The internal numbers calls from the other side may reach, as 200-299,301; empty for every one."
+          },
+          "host": {
+            "type": "string",
+            "description": "The other server's address; empty in accept mode."
+          },
+          "port": {
+            "type": "integer",
+            "description": "The other server's SIP port; 0 for the transport's default."
+          },
+          "transport": {
+            "type": "string",
+            "enum": [
+              "udp",
+              "tcp",
+              "tls"
+            ]
+          },
+          "username": {
+            "type": "string",
+            "description": "The user the other server registers with (accept), or this server registers with (register)."
+          },
+          "has_password": {
+            "type": "boolean"
+          },
+          "peer_server_id": {
+            "type": "string",
+            "description": "The other server's id, from its pairing code."
+          },
+          "peer_name": {
+            "type": "string",
+            "description": "The bridge's name on the other server, from its pairing code."
+          },
+          "codecs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Codecs in order."
+          },
+          "srtp": {
+            "type": "string",
+            "enum": [
+              "off",
+              "optional",
+              "required"
+            ]
+          },
+          "call_limit": {
+            "type": "integer",
+            "description": "Calls at once, both ways; 0 for no limit."
+          },
+          "max_hops": {
+            "type": "integer",
+            "description": "How many servers a call may have passed before it is refused; 0 for the default of 4."
+          },
+          "department_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The department whose people may use the bridge and whose extensions it reaches; null for every department."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "inbound": {
+            "type": "boolean"
+          },
+          "outbound": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A bridge to another phone system. Its password is never answered."
+      },
+      "BridgePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Bridge"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "BridgeWithCode": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "mode",
+          "prefix",
+          "send_prepend",
+          "exposed",
+          "host",
+          "port",
+          "transport",
+          "username",
+          "has_password",
+          "peer_server_id",
+          "peer_name",
+          "codecs",
+          "srtp",
+          "call_limit",
+          "max_hops",
+          "department_id",
+          "enabled",
+          "inbound",
+          "outbound",
+          "created_at",
+          "updated_at",
+          "pairing_code"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "register",
+              "address"
+            ],
+            "description": "accept: the other server registers here; register: this server registers there; address: both know each other by address."
+          },
+          "prefix": {
+            "type": "string",
+            "description": "What people here dial before a number of the other side; empty for a bridge nobody dials out on."
+          },
+          "send_prepend": {
+            "type": "string",
+            "description": "Digits put before the number that goes across."
+          },
+          "exposed": {
+            "type": "string",
+            "description": "The internal numbers calls from the other side may reach, as 200-299,301; empty for every one."
+          },
+          "host": {
+            "type": "string",
+            "description": "The other server's address; empty in accept mode."
+          },
+          "port": {
+            "type": "integer",
+            "description": "The other server's SIP port; 0 for the transport's default."
+          },
+          "transport": {
+            "type": "string",
+            "enum": [
+              "udp",
+              "tcp",
+              "tls"
+            ]
+          },
+          "username": {
+            "type": "string",
+            "description": "The user the other server registers with (accept), or this server registers with (register)."
+          },
+          "has_password": {
+            "type": "boolean"
+          },
+          "peer_server_id": {
+            "type": "string",
+            "description": "The other server's id, from its pairing code."
+          },
+          "peer_name": {
+            "type": "string",
+            "description": "The bridge's name on the other server, from its pairing code."
+          },
+          "codecs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Codecs in order."
+          },
+          "srtp": {
+            "type": "string",
+            "enum": [
+              "off",
+              "optional",
+              "required"
+            ]
+          },
+          "call_limit": {
+            "type": "integer",
+            "description": "Calls at once, both ways; 0 for no limit."
+          },
+          "max_hops": {
+            "type": "integer",
+            "description": "How many servers a call may have passed before it is refused; 0 for the default of 4."
+          },
+          "department_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The department whose people may use the bridge and whose extensions it reaches; null for every department."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "inbound": {
+            "type": "boolean"
+          },
+          "outbound": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "pairing_code": {
+            "type": "string",
+            "description": "The code the other server's admin pastes; empty while this server has no public address. It carries the password."
+          }
+        },
+        "description": "A bridge with its pairing code."
+      },
+      "BridgeStatus": {
+        "type": "object",
+        "required": [
+          "bridge_id",
+          "enabled",
+          "asterisk",
+          "link",
+          "calls_up",
+          "last_error",
+          "last_error_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "bridge_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "asterisk": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "disconnected",
+              "off"
+            ]
+          },
+          "link": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down",
+              "unknown"
+            ],
+            "description": "up: registered, or the other server registered here; unknown for an address bridge."
+          },
+          "calls_up": {
+            "type": "integer"
+          },
+          "last_error": {
+            "type": "string",
+            "description": "Why the bridge last could not take a call: loop, call_limit and the like."
+          },
+          "last_error_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          }
+        },
+        "description": "A bridge's state."
+      },
+      "MediaProfile": {
+        "type": "object",
+        "required": [
+          "codecs",
+          "srtp",
+          "tls",
+          "dtmf",
+          "nat"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "codecs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Codecs in order of preference; empty takes the next level's."
+          },
+          "srtp": {
+            "type": "string",
+            "enum": [
+              "",
+              "off",
+              "optional",
+              "required"
+            ],
+            "description": "off, optional or required; empty takes the next level's value."
+          },
+          "tls": {
+            "type": "string",
+            "enum": [
+              "",
+              "off",
+              "optional",
+              "required"
+            ],
+            "description": "off, optional or required; empty takes the next level's value."
+          },
+          "dtmf": {
+            "type": "string",
+            "enum": [
+              "",
+              "rfc4733",
+              "inband",
+              "info",
+              "auto",
+              "auto_info"
+            ]
+          },
+          "nat": {
+            "type": "string",
+            "enum": [
+              "",
+              "auto",
+              "off",
+              "ice"
+            ],
+            "description": "auto: NAT helpers on; off: none, for the local network or a VPN; ice: helpers and ICE."
+          }
+        },
+        "description": "The media settings of one level: a device kind, trunks, one device or one trunk."
+      },
+      "MediaCodec": {
+        "type": "object",
+        "required": [
+          "name",
+          "transcoded",
+          "browsers",
+          "wideband"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "transcoded": {
+            "type": "boolean",
+            "description": "Asterisk converts it to and from the other codecs."
+          },
+          "browsers": {
+            "type": "boolean",
+            "description": "Web callers offer it."
+          },
+          "wideband": {
+            "type": "boolean"
+          }
+        },
+        "description": "A codec of the Asterisk build."
+      },
+      "ICEHostCandidate": {
+        "type": "object",
+        "required": [
+          "local",
+          "public",
+          "keep_local"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "local": {
+            "type": "string",
+            "description": "A local IPv4 address of the server."
+          },
+          "public": {
+            "type": "string",
+            "description": "The public IPv4 address its ICE candidates name instead."
+          },
+          "keep_local": {
+            "type": "boolean",
+            "description": "Offer the local address too."
+          }
+        },
+        "description": "A local address mapped to a public one in Asterisk's ICE candidates."
+      },
+      "ToneZone": {
+        "type": "object",
+        "required": [
+          "zone",
+          "description",
+          "dial",
+          "ring",
+          "busy"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "zone": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "dial": {
+            "type": "string"
+          },
+          "ring": {
+            "type": "string"
+          },
+          "busy": {
+            "type": "string"
+          }
+        },
+        "description": "A tone zone with its dial, ringing and busy tones in indications.conf's form."
+      },
+      "MediaWarning": {
+        "type": "object",
+        "required": [
+          "target",
+          "code",
+          "message"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string",
+            "description": "A sentence for people."
+          }
+        },
+        "description": "A combination devices or trunks of a target often cannot do."
+      },
+      "MediaHeld": {
+        "type": "object",
+        "required": [
+          "target",
+          "id",
+          "name",
+          "reason",
+          "message"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "type": "string",
+            "enum": [
+              "device",
+              "trunk"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "tls_required",
+              "tls_off",
+              "srtp_needs_tls",
+              "no_common_codec"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "A sentence for people."
+          }
+        },
+        "description": "A device or trunk that cannot meet a required setting and takes emergency calls only."
+      },
+      "MediaSettings": {
+        "type": "object",
+        "required": [
+          "kinds",
+          "defaults",
+          "codecs",
+          "dtmf_modes",
+          "stun_server",
+          "turn_server",
+          "turn_username",
+          "has_turn_password",
+          "has_turn_secret",
+          "ice_host_candidates",
+          "tone_zone",
+          "tone_zone_in_use",
+          "tone_zones",
+          "warnings",
+          "held"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kinds": {
+            "type": "object",
+            "required": [
+              "desk_phone",
+              "web",
+              "app",
+              "adapter",
+              "sip",
+              "trunk"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "desk_phone": {
+                "$ref": "#/components/schemas/MediaProfile"
+              },
+              "web": {
+                "$ref": "#/components/schemas/MediaProfile"
+              },
+              "app": {
+                "$ref": "#/components/schemas/MediaProfile"
+              },
+              "adapter": {
+                "$ref": "#/components/schemas/MediaProfile"
+              },
+              "sip": {
+                "$ref": "#/components/schemas/MediaProfile"
+              },
+              "trunk": {
+                "$ref": "#/components/schemas/MediaProfile"
+              }
+            },
+            "description": "A profile per target: the device kinds and trunks."
+          },
+          "defaults": {
+            "type": "object",
+            "required": [
+              "desk_phone",
+              "web",
+              "app",
+              "adapter",
+              "sip",
+              "trunk"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "desk_phone": {
+                "$ref": "#/components/schemas/MediaProfile"
+              },
+              "web": {
+                "$ref": "#/components/schemas/MediaProfile"
+              },
+              "app": {
+                "$ref": "#/components/schemas/MediaProfile"
+              },
+              "adapter": {
+                "$ref": "#/components/schemas/MediaProfile"
+              },
+              "sip": {
+                "$ref": "#/components/schemas/MediaProfile"
+              },
+              "trunk": {
+                "$ref": "#/components/schemas/MediaProfile"
+              }
+            },
+            "description": "A profile per target: the device kinds and trunks."
+          },
+          "codecs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaCodec"
+            }
+          },
+          "dtmf_modes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "stun_server": {
+            "type": "string",
+            "description": "host or host:port; empty for none."
+          },
+          "turn_server": {
+            "type": "string",
+            "description": "host or host:port; empty for none."
+          },
+          "turn_username": {
+            "type": "string",
+            "description": "Asterisk's own TURN account."
+          },
+          "has_turn_password": {
+            "type": "boolean"
+          },
+          "has_turn_secret": {
+            "type": "boolean",
+            "description": "Whether web callers get TURN credentials from the shared secret."
+          },
+          "ice_host_candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ICEHostCandidate"
+            }
+          },
+          "tone_zone": {
+            "type": "string",
+            "description": "The chosen zone; empty while it follows the server's country."
+          },
+          "tone_zone_in_use": {
+            "type": "string"
+          },
+          "tone_zones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToneZone"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaWarning"
+            }
+          },
+          "held": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaHeld"
+            }
+          }
+        },
+        "description": "The server's media settings."
+      },
+      "MediaOverride": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A device's or trunk's own media settings.",
+        "required": [
+          "target",
+          "id",
+          "name",
+          "kind",
+          "codecs",
+          "srtp",
+          "tls",
+          "dtmf",
+          "nat",
+          "updated_at"
+        ],
+        "properties": {
+          "target": {
+            "type": "string",
+            "enum": [
+              "device",
+              "trunk"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "The device's kind, or trunk."
+          },
+          "codecs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Codecs in order of preference; empty takes the next level's."
+          },
+          "srtp": {
+            "type": "string",
+            "enum": [
+              "",
+              "off",
+              "optional",
+              "required"
+            ],
+            "description": "off, optional or required; empty takes the next level's value."
+          },
+          "tls": {
+            "type": "string",
+            "enum": [
+              "",
+              "off",
+              "optional",
+              "required"
+            ],
+            "description": "off, optional or required; empty takes the next level's value."
+          },
+          "dtmf": {
+            "type": "string",
+            "enum": [
+              "",
+              "rfc4733",
+              "inband",
+              "info",
+              "auto",
+              "auto_info"
+            ]
+          },
+          "nat": {
+            "type": "string",
+            "enum": [
+              "",
+              "auto",
+              "off",
+              "ice"
+            ],
+            "description": "auto: NAT helpers on; off: none, for the local network or a VPN; ice: helpers and ICE."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "MediaOverridePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MediaOverride"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "ICEServers": {
+        "type": "object",
+        "required": [
+          "ice_servers"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "ice_servers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "urls"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "urls": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "username": {
+                  "type": "string"
+                },
+                "credential": {
+                  "type": "string"
+                }
+              },
+              "description": "An entry of RTCConfiguration.iceServers."
+            }
+          }
+        },
+        "description": "What a web caller puts into its RTCConfiguration."
+      },
+      "MusicClass": {
+        "type": "object",
+        "required": [
+          "name",
+          "source",
+          "sort",
+          "files",
+          "duration_ms",
+          "pack",
+          "in_use",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "pack",
+              "upload"
+            ]
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "random",
+              "alpha"
+            ],
+            "description": "random: shuffled; alpha: in the order of the files."
+          },
+          "files": {
+            "type": "integer"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "pack": {
+            "type": "string",
+            "description": "The music pack of a pack's class; empty for an uploaded one."
+          },
+          "in_use": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What plays the class: default, department:<id>, and the places other parts register."
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null for a pack's class."
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null for a pack's class."
+          }
+        },
+        "description": "A music on hold class."
+      },
+      "MusicClassPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MusicClass"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "MusicFile": {
+        "type": "object",
+        "required": [
+          "id",
+          "position",
+          "title",
+          "duration_ms",
+          "size_bytes",
+          "created_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "position": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "size_bytes": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A file of an uploaded class."
+      },
+      "MusicClassWithFiles": {
+        "type": "object",
+        "required": [
+          "name",
+          "source",
+          "sort",
+          "files",
+          "duration_ms",
+          "pack",
+          "in_use",
+          "created_at",
+          "updated_at",
+          "file_list"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "pack",
+              "upload"
+            ]
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "random",
+              "alpha"
+            ],
+            "description": "random: shuffled; alpha: in the order of the files."
+          },
+          "files": {
+            "type": "integer"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "pack": {
+            "type": "string",
+            "description": "The music pack of a pack's class; empty for an uploaded one."
+          },
+          "in_use": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What plays the class: default, department:<id>, and the places other parts register."
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null for a pack's class."
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null for a pack's class."
+          },
+          "file_list": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MusicFile"
+            }
+          }
+        },
+        "description": "A class with its files."
+      },
+      "MusicDepartment": {
+        "type": "object",
+        "required": [
+          "department_id",
+          "name",
+          "class"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "class": {
+            "type": "string",
+            "description": "Empty for the server's default class."
+          }
+        },
+        "description": "A department with the class its extensions play."
+      },
+      "MusicDepartmentPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MusicDepartment"
+            }
+          }
+        },
+        "unevaluatedProperties": false
       },
       "RecordingRule": {
         "type": "object",
