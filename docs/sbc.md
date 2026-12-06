@@ -211,7 +211,7 @@ default).
 does not do this yet: the call engine anchors every call in Asterisk (`direct_media` is off for
 every device, so the engine can record, listen in and transfer), so a call between two phones of
 one site goes to the server and back, twice the site's audio bandwidth. Doing it would need the
-engine to give up the media of such calls, and lose recording and listening for them. Issue #SBC-HAIRPIN
+engine to give up the media of such calls, and lose recording and listening for them. Issue #635
 tracks it.
 
 ### Bandwidth
@@ -402,7 +402,9 @@ fixed limit, and the status counts phones and calls.
 
 ## What is not there yet
 
-- Audio between two phones of a site stays in the office (#SBC-HAIRPIN).
-- Two gateways for one site with failover (HOST-08, #SBC-HA).
-- SIP over TCP or TLS between phones and the gateway on the LAN (#SBC-LANTCP).
+- Audio between two phones of a site stays in the office (#635).
+- Two gateways for one site with failover (HOST-08, #636).
+- SIP over TCP or TLS between phones and the gateway on the LAN (#637).
 - The apps' own tunnel (CLI-28) and phones that run the gateway (PHN-30).
+- A test of the gateway's plug and play answer, and the end-to-end test through a NAT that allows
+  only outbound connections (#638).
