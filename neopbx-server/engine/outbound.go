@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -80,6 +81,11 @@ func (o *OutboundDial) tryNext(c *Call) {
 		}
 		o.choice = choice
 		leg, err := c.DialTrunk(choice, !o.emergency && o.d.Anonymous)
+		if errors.Is(err, ErrLimited) {
+			c.Logger().Warn("outside call refused by a call limit", "number", o.d.Number, "err", err)
+			c.Refuse(OutcomeLimited, asterisk.CauseRejected, PromptCallLimit)
+			return
+		}
 		if err != nil {
 			c.e.noteTrunkFailure(choice.TrunkID, "dial_failed")
 			continue
@@ -99,7 +105,11 @@ func (o *OutboundDial) tryNext(c *Call) {
 		outcome = OutcomeNoRoute
 	}
 	if o.emergency {
+		// The caller hears why nothing happens, then the phone shows the
+		// failure (#276).
 		c.Logger().Error("an emergency call found no trunk that took it", "number", o.d.Number)
+		c.Refuse(outcome, asterisk.CauseCongestion, PromptEmergencyNoRoute)
+		return
 	}
 	c.GiveUp(outcome, asterisk.CauseCongestion)
 }
@@ -172,6 +182,12 @@ func (o *OutboundDial) Leave(c *Call) {
 // P-Preferred-Identity, in that header too; an anonymous call restricts
 // the presentation, and Asterisk then sends Privacy: id and an anonymous
 // From.
+//
+// Every leg that leaves through a trunk is made here, so the call guard
+// holds for all of them: a dialled call, a click to call, a transfer, a
+// forward to an outside number or a mobile, a DID or rule that points
+// outside (#461). A leg the guard refuses is not made and the error is
+// ErrLimited; an emergency call never meets the guard.
 func (c *Call) DialTrunk(choice TrunkChoice, anonymous bool) (*Leg, error) {
 	return c.dialTrunk(choice, anonymous, nil, nil)
 }
@@ -180,6 +196,11 @@ func (c *Call) DialTrunk(choice TrunkChoice, anonymous bool) (*Leg, error) {
 // application but runs that dialplan once answered, with the extra
 // variables set (a fax sent, asterisk.OriginateRequest.Dialplan).
 func (c *Call) dialTrunk(choice TrunkChoice, anonymous bool, into *asterisk.DialplanTarget, extra map[string]string) (*Leg, error) {
+	if !choice.Emergency && choice.E164 != "" {
+		if why := c.AdmitOutside(choice.For, choice.E164); why != "" {
+			return nil, fmt.Errorf("%w: %s", ErrLimited, why)
+		}
+	}
 	c.seq++
 	now := c.e.now()
 	l := &Leg{

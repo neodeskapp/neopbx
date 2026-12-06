@@ -18,6 +18,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/limits"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
@@ -54,7 +55,12 @@ func Register(d *kit.Deps, a *authn.Service, push *webpush.Service) {
 	d.Router.Get("/api/webcaller/push/subscriptions", h.listSubs, d.RequireAuth)
 	d.Router.Post("/api/webcaller/push/subscriptions", h.subscribe, d.RequireAuth, a.SessionOnly)
 	d.Router.Delete("/api/webcaller/push/subscriptions/{id}", h.unsubscribe, d.RequireAuth)
-	d.Router.Post("/api/webcaller/push/test", h.test, d.RequireAuth)
+	testLimit := limits.New(limits.Config{Name: "push_test", WindowMs: time.Minute.Milliseconds(), Max: testPushes,
+		Key: func(r *http.Request) string { return strconv.FormatInt(accountOf(r), 10) },
+		MessageFor: func(r *http.Request) any {
+			return map[string]any{"success": false, "error": kit.T(r, "api_errors.push_test_rate_limited", nil), "code": "push_test_rate_limited"}
+		}})
+	d.Router.Post("/api/webcaller/push/test", h.test, d.RequireAuth, testLimit.Middleware)
 	d.Router.Get("/api/webcaller/settings", h.settings, d.RequirePermission("server.config"))
 	// A browser session proves the password again before a change; an API
 	// token with server.config does not (decision P26)
@@ -75,6 +81,20 @@ func accountOf(r *http.Request) int64 {
 	}
 	return 0
 }
+
+// sessionOf is the browser session of the request; subscribe takes
+// sessions only (a.SessionOnly).
+func sessionOf(r *http.Request) int64 {
+	if p := authn.From(r); p != nil && p.Session != nil {
+		return p.Session.ID
+	}
+	return 0
+}
+
+// testPushes is how many test pushes one person may send in a minute: each
+// one posts to every browser of the person, and a loop of them costs the
+// server's VAPID key its standing with the push services (#465).
+const testPushes = 3
 
 type extensionView struct {
 	ID           string `json:"id"`
@@ -221,7 +241,7 @@ func (h *handlers) subscribe(w http.ResponseWriter, r *http.Request) {
 	var saved webpush.Subscription
 	var created bool
 	err = h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
-		if saved, created, err = h.push.Save(r.Context(), tx, accountOf(r), sub); err != nil {
+		if saved, created, err = h.push.Save(r.Context(), tx, accountOf(r), sessionOf(r), sub); err != nil {
 			return err
 		}
 		return auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{Action: "webcaller.push_subscribed", TargetType: "push_subscription",

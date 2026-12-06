@@ -115,14 +115,23 @@ func TestStatusAndForwardingRoutesFollowOwnershipAndDepartments(t *testing.T) {
 		// Dial codes: everyone reads, only server.config changes.
 		codes := u.do("GET", "/api/feature-codes", nil).want(t, 200, "codes").items()
 		// The status codes, pickup, the parking and hot desking codes, and
-		// voicemail's
-		if len(codes) != 12 {
+		// voicemail's, and listen-in's
+		if len(codes) != 15 {
 			t.Fatalf("codes %v", codes)
 		}
 		id := codes[4].(map[string]any)["id"].(string) // *31
 		if a := r.do("PATCH", "/api/feature-codes/"+id, map[string]any{"code": "*70"}); a.status != 403 {
 			t.Errorf("receptionist changes a dial code: %d", a.status)
 		}
+		// A settings write: a browser session proves its password first
+		// (#370).
+		if a := owner.do("PATCH", "/api/feature-codes/"+id, map[string]any{"code": "*70"}); a.status != 403 || a.code() != "step_up_required" {
+			t.Errorf("dial code without a step-up: %d %s", a.status, a.raw)
+		}
+		if a := owner.do("PATCH", "/api/status-settings", map[string]any{"custom1_name": "Workshop"}); a.status != 403 || a.code() != "step_up_required" {
+			t.Errorf("status names without a step-up: %d %s", a.status, a.raw)
+		}
+		owner.stepUp(ownerPassword)
 		owner.do("PATCH", "/api/feature-codes/"+id, map[string]any{"code": "*70"}).want(t, 200, "owner changes a dial code")
 
 		log := string(owner.do("GET", "/api/audit-log?limit=100", nil).want(t, 200, "audit").raw)

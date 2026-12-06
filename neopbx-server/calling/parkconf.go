@@ -29,14 +29,15 @@ func init() {
 			return 0, ErrDestinationInvalid
 		}
 		return dept, err
-	}})
+	}, Departments: DepartmentsIn("conference_rooms")})
 	// The number space and the destination pickers name slots and rooms.
 	RegisterNumberNames(KindParkSlot, "park_slots")
 	RegisterNumberNames(KindConferenceRoom, "conference_rooms")
 	// A parked call whose return destination goes comes back to its
 	// parker instead.
 	RegisterDestinationColumns(DestinationColumns{Table: "park_slots",
-		KindColumn: "return_destination_kind", IDColumn: "return_destination_id", OnRelease: ReleaseClear})
+		KindColumn: "return_destination_kind", IDColumn: "return_destination_id", OnRelease: ReleaseClear,
+		Department: "department_id"})
 }
 
 // CheckRecordName checks the name of a record people give (a slot, a

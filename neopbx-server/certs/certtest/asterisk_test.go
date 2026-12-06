@@ -167,6 +167,20 @@ func TestPhoneRegistersOverTLS(t *testing.T) {
 			t.Errorf("TLS %x was taken", v)
 		}
 	}
+	// TLS 1.2 takes only ECDHE suites with AEAD: a client that knows only
+	// CBC suites is refused, one with GCM is taken (#300).
+	cbc := trust.Clone()
+	cbc.MinVersion, cbc.MaxVersion = tls.VersionTLS12, tls.VersionTLS12
+	cbc.CipherSuites = []uint16{tls.TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, tls.TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA,
+		tls.TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA, tls.TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA}
+	if _, err := servedSerial(addr, cbc); err == nil {
+		t.Error("a client with CBC suites only was taken over TLS 1.2")
+	}
+	gcm := cbc.Clone()
+	gcm.CipherSuites = []uint16{tls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256, tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256}
+	if _, err := servedSerial(addr, gcm); err != nil {
+		t.Errorf("a client with GCM suites was refused: %v", err)
+	}
 
 	// A phone that checks the certificate registers over TLS.
 	_, _, phonePair := ca.issue(t, "phone.example.com")

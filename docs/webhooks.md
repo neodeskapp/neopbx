@@ -1,0 +1,1255 @@
+# Webhooks
+
+A webhook sends what happens on the phone system to another system: each event it subscribes to
+arrives at its address as a signed HTTP POST. This page is the contract for receivers and describes
+the console page, the routes, the commands and the tests. The docs pages for people who run NeoPBX
+are written from it.
+
+The code:
+
+| Where | What |
+|---|---|
+| `neopbx-server/webhooks` | The catalogue, the queue, deliveries, signing, retries, pausing, the bridge from the event bus |
+| `neopbx-server/console/routes/webhooks` | The routes |
+| `web-ui/src/routes/(console)/integrations` | The Integrations page with the delivery log |
+| `web-ui/src/routes/(console)/developer` | The API page with the event catalogue |
+
+## What a webhook is
+
+| Member | What it holds |
+|---|---|
+| `name` | 1 to 80 characters |
+| `url` | Where the deliveries go: an `http` or `https` URL without a user name or a fragment |
+| `events` | The event types it gets, from the catalogue below; at least one |
+| `department_id` | The department whose events it gets; empty for every department |
+| `allowed_networks` | Private networks the address may lie in, like `10.20.0.0/16`; up to 20 |
+| `enabled` | Whether it gets deliveries |
+| `paused_reason` | Why the server paused it: `failures` or `gone`; empty otherwise |
+
+A webhook of a department gets only the events of that department: a call's department is its
+caller's extension's, or the DID's for a call from outside; a device's and an extension's are their
+own; an audit entry's is the department the change happened in. Events of the whole server (trunks,
+the link to Asterisk) reach only webhooks of every department.
+
+Webhooks are server settings. Seeing them needs `integration.view`, changing them
+`integration.edit` (both from a system role). A change from a browser session needs a step-up
+(decisions P26 and P34); an API token with the permission needs none. The test button and sending a
+delivery again are no settings changes and need no step-up. Every change writes an audit entry:
+`webhook.created`, `webhook.updated`, `webhook.deleted`, `webhook.secret_rotated`, `webhook.tested`,
+`webhook.redelivered`, and `webhook.paused` when the server pauses one.
+
+## The request
+
+```
+POST /hooks HTTP/1.1
+Content-Type: application/json
+User-Agent: NeoPBX-Webhooks/1
+X-NeoPBX-Event: call.record
+X-NeoPBX-Delivery: 381
+X-NeoPBX-Timestamp: 1796536443
+X-NeoPBX-Signature: sha256=5b0c...e41f
+```
+
+The body is the payload:
+
+<!-- payload:begin -->
+```json
+{
+  "version": 1,
+  "delivery_id": "381",
+  "event": {
+    "id": "1520",
+    "type": "call.ended",
+    "occurred_at": "2026-12-05T09:14:03.120Z",
+    "department_id": "1",
+    "data": {
+      "id": "8b77f6ec61610162",
+      "state": "ended",
+      "direction": "internal",
+      "department_id": "1",
+      "trunk_id": "",
+      "trunk_name": "",
+      "emergency": false,
+      "on_hold": false,
+      "from": {
+        "extension_id": "1",
+        "extension": "200",
+        "name": "Clara Fernhill",
+        "device_id": "1",
+        "number": "",
+        "trunk_id": ""
+      },
+      "to": {
+        "extension_id": "6",
+        "extension": "301",
+        "name": "Ben Schulz",
+        "device_id": "",
+        "number": "301",
+        "trunk_id": ""
+      },
+      "answered_by": {
+        "extension_id": "6",
+        "extension": "301",
+        "name": "Ben Schulz",
+        "device_id": "9",
+        "number": "",
+        "trunk_id": ""
+      },
+      "ringing_device_ids": [],
+      "started_at": "2026-12-05T09:13:57.120Z",
+      "answered_at": "2026-12-05T09:14:03.120Z",
+      "ended_at": "2026-12-05T09:15:26.120Z",
+      "outcome": "answered",
+      "ended_by": "caller",
+      "parties": [],
+      "held_by": null
+    }
+  },
+  "server": {
+    "name": "Fernhill IT",
+    "url": "https://pbx.example.com"
+  }
+}
+```
+<!-- payload:end -->
+
+- `version` rises when a member is removed or renamed; added members do not raise it.
+- `delivery_id` is the same for every attempt of one delivery; `event.id` is the same for every
+  webhook that gets the event.
+- `server.url` is the console's address (`NEOPBX_PUBLIC_URL`), empty when none is set.
+
+### Checking the signature
+
+`X-NeoPBX-Signature` is `sha256=` and the hex HMAC-SHA256 of the timestamp (the value of
+`X-NeoPBX-Timestamp`, Unix seconds as text), a dot and the raw body, keyed with the webhook's
+secret. A receiver:
+
+1. computes the HMAC over the header's timestamp and the body as it arrived, before parsing it;
+2. compares it with the header in constant time;
+3. refuses a timestamp more than five minutes away from its own clock;
+4. remembers the delivery ids it took in the last five minutes and refuses one it has seen
+   (replay protection: an attempt that is sent again gets a new timestamp and signature, but keeps
+   its delivery id).
+
+```python
+import hashlib, hmac, time
+
+def verify(secret: str, headers: dict, body: bytes, seen: set) -> bool:
+    ts = headers["X-NeoPBX-Timestamp"]
+    mac = hmac.new(secret.encode(), ts.encode() + b"." + body, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest("sha256=" + mac, headers["X-NeoPBX-Signature"]):
+        return False
+    if abs(time.time() - int(ts)) > 300 or headers["X-NeoPBX-Delivery"] in seen:
+        return False
+    seen.add(headers["X-NeoPBX-Delivery"])
+    return True
+```
+
+The secret is `whsec_` and 43 characters (32 random bytes). The server makes it, shows it once
+when the webhook is made or a new secret is made (`POST /api/webhooks/{id}/secret`, the old one
+stops working at once), and keeps it sealed with a key made from the server secret.
+
+### The answer
+
+Any 2xx answer is a success; the body is not read beyond 4 KB. A 410 Gone pauses the webhook at
+once. A redirect is not followed and counts as a failure. Every other answer, a time-out (15 seconds)
+or a connection that fails is a failure.
+
+## Retries, order and pausing
+
+A failed delivery is tried again after 30 seconds, then 1, 2, 4 minutes and so on, doubling up to 6
+hours, with up to 20 % jitter either way, 12 attempts in all. A `Retry-After` answer may ask for a
+longer wait (up to 6 hours). A delivery that failed 12 times stays in the log as failed and can be
+sent again by hand.
+
+Deliveries run four at a time, so a receiver can get events out of order; it sorts by
+`event.occurred_at` and `event.id`. Each event carries the whole thing it is about, so the newest
+event says the newest state.
+
+A webhook that failed 20 attempts in a row over at least 6 hours is paused: it is switched off with
+`paused_reason` `failures`, the deliveries that wait are cancelled, the audit log gets
+`webhook.paused` and the other webhooks get the event `webhook.paused`. A burst of failures within
+minutes does not pause it. Switching it on again clears its failures.
+
+Events nobody subscribed to are not stored. Deliveries that ended are kept 30 days for the log.
+
+## Where a webhook may connect
+
+Every connection goes through `console/ssrfguard`, checked on the address the dialer connects to,
+so a name that resolves to another address the second time is refused too: public addresses only,
+and private, loopback and link-local ones only inside the webhook's allowed networks. The cloud
+metadata addresses are refused always. A refused address fails the delivery at once.
+
+## The console
+
+**Integrations** (`/integrations`, `integration.view`) lists the webhooks: name and address, how many
+events and for which department, whether it runs or why the server paused it, and its last delivery.
+**Add webhook** (with `integration.edit`) opens a sheet with the name, the address, the department,
+the events by group with a description each, the allowed networks and whether it is on; after saving
+it shows the signing secret once. The row menu opens the delivery log, sends a test, edits, switches
+it off or on, makes a new secret and deletes.
+
+The delivery log lists the deliveries newest first, all or only failed or waiting ones. A delivery
+shows its status, attempts, the next attempt, the receiver's status, the time it took and the error,
+the request's headers and body and the answer's headers and body, and **Send again**.
+
+**API** (`/developer`, every signed-in account) lists the event catalogue with an example of each
+event.
+
+## Routes and commands
+
+| Route | Command | Permission |
+|---|---|---|
+| `GET /api/event-types` | `neopbx events types` | signed in |
+| `GET /api/webhooks` | `neopbx webhooks list` | integration.view |
+| `POST /api/webhooks` | `neopbx webhooks create` | integration.edit, step-up for sessions |
+| `GET /api/webhooks/{id}` | `neopbx webhooks show` | integration.view |
+| `PATCH /api/webhooks/{id}` | `neopbx webhooks update` | integration.edit, step-up for sessions |
+| `DELETE /api/webhooks/{id}` | `neopbx webhooks delete` | integration.edit, step-up for sessions |
+| `POST /api/webhooks/{id}/secret` | `neopbx webhooks rotate-secret` | integration.edit, step-up for sessions |
+| `POST /api/webhooks/{id}/test` | `neopbx webhooks test` | integration.edit |
+| `GET /api/webhooks/{id}/deliveries` | `neopbx webhooks deliveries` | integration.view |
+| `GET /api/webhooks/{id}/deliveries/{delivery_id}` | `neopbx webhooks delivery` | integration.view |
+| `POST /api/webhooks/{id}/deliveries/{delivery_id}/redeliver` | `neopbx webhooks redeliver` | integration.edit |
+
+```sh
+neopbx webhooks create --name "Ticket system" --target https://tickets.example.com/neopbx --events call.record,signin.failed
+neopbx webhooks test 2
+neopbx webhooks deliveries 2 --status failed
+```
+
+## The events
+
+Each event's `data` is one of the server's own types: the live events have the members of
+[live-events.md](live-events.md), `call.record` is the journal's call of `GET /api/calls/{id}`, the
+account and security events carry the audit entry of `GET /api/audit-log`. The examples below are
+made from those types by the test `TestTheDocsShowTheRealPayloads`, which fails when this page and
+the types differ (`go test ./webhooks -run TestTheDocsShowTheRealPayloads -update` writes them
+again).
+
+The account and security events come from the audit log: every entry is an `audit.entry`, and
+`account.*` actions are also `account.created`, `account.updated`, `account.disabled`,
+`account.enabled` or `account.deleted`; `auth.signed_in` is `signin.succeeded`;
+`auth.sign_in_failed` and `auth.provider_sign_in_failed` are `signin.failed`; `token.created` and
+`token.created_locally` are `token.created`; `token.revoked` and `token.revoked_locally` are
+`token.revoked`; `voicemail.message_received` (a new message, with its box and call) is
+`voicemail.received`. Entries written before the server started are not sent.
+
+<!-- events:begin -->
+### Calls
+
+#### `call.started`
+
+A call started.
+
+```json
+{
+  "id": "8b77f6ec61610162",
+  "state": "routing",
+  "direction": "internal",
+  "department_id": "1",
+  "trunk_id": "",
+  "trunk_name": "",
+  "emergency": false,
+  "on_hold": false,
+  "from": {
+    "extension_id": "1",
+    "extension": "200",
+    "name": "Clara Fernhill",
+    "device_id": "1",
+    "number": "",
+    "trunk_id": ""
+  },
+  "to": {
+    "extension_id": "6",
+    "extension": "301",
+    "name": "Ben Schulz",
+    "device_id": "",
+    "number": "301",
+    "trunk_id": ""
+  },
+  "answered_by": null,
+  "ringing_device_ids": [],
+  "started_at": "2026-12-05T09:13:57.120Z",
+  "answered_at": null,
+  "ended_at": null,
+  "outcome": "",
+  "ended_by": "",
+  "parties": [],
+  "held_by": null
+}
+```
+
+#### `call.ringing`
+
+A call rings at a device.
+
+```json
+{
+  "id": "8b77f6ec61610162",
+  "state": "ringing",
+  "direction": "internal",
+  "department_id": "1",
+  "trunk_id": "",
+  "trunk_name": "",
+  "emergency": false,
+  "on_hold": false,
+  "from": {
+    "extension_id": "1",
+    "extension": "200",
+    "name": "Clara Fernhill",
+    "device_id": "1",
+    "number": "",
+    "trunk_id": ""
+  },
+  "to": {
+    "extension_id": "6",
+    "extension": "301",
+    "name": "Ben Schulz",
+    "device_id": "",
+    "number": "301",
+    "trunk_id": ""
+  },
+  "answered_by": null,
+  "ringing_device_ids": [
+    "9"
+  ],
+  "started_at": "2026-12-05T09:13:57.120Z",
+  "answered_at": null,
+  "ended_at": null,
+  "outcome": "",
+  "ended_by": "",
+  "parties": [],
+  "held_by": null
+}
+```
+
+#### `call.answered`
+
+A call was answered.
+
+```json
+{
+  "id": "8b77f6ec61610162",
+  "state": "talking",
+  "direction": "internal",
+  "department_id": "1",
+  "trunk_id": "",
+  "trunk_name": "",
+  "emergency": false,
+  "on_hold": false,
+  "from": {
+    "extension_id": "1",
+    "extension": "200",
+    "name": "Clara Fernhill",
+    "device_id": "1",
+    "number": "",
+    "trunk_id": ""
+  },
+  "to": {
+    "extension_id": "6",
+    "extension": "301",
+    "name": "Ben Schulz",
+    "device_id": "",
+    "number": "301",
+    "trunk_id": ""
+  },
+  "answered_by": {
+    "extension_id": "6",
+    "extension": "301",
+    "name": "Ben Schulz",
+    "device_id": "9",
+    "number": "",
+    "trunk_id": ""
+  },
+  "ringing_device_ids": [],
+  "started_at": "2026-12-05T09:13:57.120Z",
+  "answered_at": "2026-12-05T09:14:03.120Z",
+  "ended_at": null,
+  "outcome": "",
+  "ended_by": "",
+  "parties": [
+    {
+      "extension_id": "1",
+      "extension": "200",
+      "name": "Clara Fernhill",
+      "device_id": "1",
+      "number": "",
+      "trunk_id": ""
+    },
+    {
+      "extension_id": "6",
+      "extension": "301",
+      "name": "Ben Schulz",
+      "device_id": "9",
+      "number": "",
+      "trunk_id": ""
+    }
+  ],
+  "held_by": null
+}
+```
+
+#### `call.held`
+
+A party put a call on hold.
+
+```json
+{
+  "id": "8b77f6ec61610162",
+  "state": "talking",
+  "direction": "internal",
+  "department_id": "1",
+  "trunk_id": "",
+  "trunk_name": "",
+  "emergency": false,
+  "on_hold": true,
+  "from": {
+    "extension_id": "1",
+    "extension": "200",
+    "name": "Clara Fernhill",
+    "device_id": "1",
+    "number": "",
+    "trunk_id": ""
+  },
+  "to": {
+    "extension_id": "6",
+    "extension": "301",
+    "name": "Ben Schulz",
+    "device_id": "",
+    "number": "301",
+    "trunk_id": ""
+  },
+  "answered_by": {
+    "extension_id": "6",
+    "extension": "301",
+    "name": "Ben Schulz",
+    "device_id": "9",
+    "number": "",
+    "trunk_id": ""
+  },
+  "ringing_device_ids": [],
+  "started_at": "2026-12-05T09:13:57.120Z",
+  "answered_at": "2026-12-05T09:14:03.120Z",
+  "ended_at": null,
+  "outcome": "",
+  "ended_by": "",
+  "parties": [
+    {
+      "extension_id": "1",
+      "extension": "200",
+      "name": "Clara Fernhill",
+      "device_id": "1",
+      "number": "",
+      "trunk_id": ""
+    },
+    {
+      "extension_id": "6",
+      "extension": "301",
+      "name": "Ben Schulz",
+      "device_id": "9",
+      "number": "",
+      "trunk_id": ""
+    }
+  ],
+  "held_by": {
+    "extension_id": "6",
+    "extension": "301",
+    "name": "Ben Schulz",
+    "device_id": "9",
+    "number": "",
+    "trunk_id": ""
+  }
+}
+```
+
+#### `call.resumed`
+
+A call was taken off hold.
+
+```json
+{
+  "id": "8b77f6ec61610162",
+  "state": "talking",
+  "direction": "internal",
+  "department_id": "1",
+  "trunk_id": "",
+  "trunk_name": "",
+  "emergency": false,
+  "on_hold": false,
+  "from": {
+    "extension_id": "1",
+    "extension": "200",
+    "name": "Clara Fernhill",
+    "device_id": "1",
+    "number": "",
+    "trunk_id": ""
+  },
+  "to": {
+    "extension_id": "6",
+    "extension": "301",
+    "name": "Ben Schulz",
+    "device_id": "",
+    "number": "301",
+    "trunk_id": ""
+  },
+  "answered_by": {
+    "extension_id": "6",
+    "extension": "301",
+    "name": "Ben Schulz",
+    "device_id": "9",
+    "number": "",
+    "trunk_id": ""
+  },
+  "ringing_device_ids": [],
+  "started_at": "2026-12-05T09:13:57.120Z",
+  "answered_at": "2026-12-05T09:14:03.120Z",
+  "ended_at": null,
+  "outcome": "",
+  "ended_by": "",
+  "parties": [
+    {
+      "extension_id": "1",
+      "extension": "200",
+      "name": "Clara Fernhill",
+      "device_id": "1",
+      "number": "",
+      "trunk_id": ""
+    },
+    {
+      "extension_id": "6",
+      "extension": "301",
+      "name": "Ben Schulz",
+      "device_id": "9",
+      "number": "",
+      "trunk_id": ""
+    }
+  ],
+  "held_by": null
+}
+```
+
+#### `call.changed`
+
+The parties of a call changed, by a transfer or a merge.
+
+```json
+{
+  "id": "8b77f6ec61610162",
+  "state": "talking",
+  "direction": "internal",
+  "department_id": "1",
+  "trunk_id": "",
+  "trunk_name": "",
+  "emergency": false,
+  "on_hold": false,
+  "from": {
+    "extension_id": "1",
+    "extension": "200",
+    "name": "Clara Fernhill",
+    "device_id": "1",
+    "number": "",
+    "trunk_id": ""
+  },
+  "to": {
+    "extension_id": "6",
+    "extension": "301",
+    "name": "Ben Schulz",
+    "device_id": "",
+    "number": "301",
+    "trunk_id": ""
+  },
+  "answered_by": {
+    "extension_id": "6",
+    "extension": "301",
+    "name": "Ben Schulz",
+    "device_id": "9",
+    "number": "",
+    "trunk_id": ""
+  },
+  "ringing_device_ids": [],
+  "started_at": "2026-12-05T09:13:57.120Z",
+  "answered_at": "2026-12-05T09:14:03.120Z",
+  "ended_at": null,
+  "outcome": "",
+  "ended_by": "",
+  "parties": [
+    {
+      "extension_id": "1",
+      "extension": "200",
+      "name": "Clara Fernhill",
+      "device_id": "1",
+      "number": "",
+      "trunk_id": ""
+    },
+    {
+      "extension_id": "7",
+      "extension": "302",
+      "name": "Anna Weber",
+      "device_id": "11",
+      "number": "",
+      "trunk_id": ""
+    }
+  ],
+  "held_by": null
+}
+```
+
+#### `call.transferred`
+
+A phone transferred a call on its own.
+
+```json
+{
+  "id": "8b77f6ec61610162",
+  "state": "ended",
+  "direction": "internal",
+  "department_id": "1",
+  "trunk_id": "",
+  "trunk_name": "",
+  "emergency": false,
+  "on_hold": false,
+  "from": {
+    "extension_id": "1",
+    "extension": "200",
+    "name": "Clara Fernhill",
+    "device_id": "1",
+    "number": "",
+    "trunk_id": ""
+  },
+  "to": {
+    "extension_id": "6",
+    "extension": "301",
+    "name": "Ben Schulz",
+    "device_id": "",
+    "number": "301",
+    "trunk_id": ""
+  },
+  "answered_by": {
+    "extension_id": "6",
+    "extension": "301",
+    "name": "Ben Schulz",
+    "device_id": "9",
+    "number": "",
+    "trunk_id": ""
+  },
+  "ringing_device_ids": [],
+  "started_at": "2026-12-05T09:13:57.120Z",
+  "answered_at": "2026-12-05T09:14:03.120Z",
+  "ended_at": "2026-12-05T09:15:26.120Z",
+  "outcome": "answered",
+  "ended_by": "caller",
+  "parties": [],
+  "held_by": null
+}
+```
+
+#### `call.ended`
+
+A call ended.
+
+```json
+{
+  "id": "8b77f6ec61610162",
+  "state": "ended",
+  "direction": "internal",
+  "department_id": "1",
+  "trunk_id": "",
+  "trunk_name": "",
+  "emergency": false,
+  "on_hold": false,
+  "from": {
+    "extension_id": "1",
+    "extension": "200",
+    "name": "Clara Fernhill",
+    "device_id": "1",
+    "number": "",
+    "trunk_id": ""
+  },
+  "to": {
+    "extension_id": "6",
+    "extension": "301",
+    "name": "Ben Schulz",
+    "device_id": "",
+    "number": "301",
+    "trunk_id": ""
+  },
+  "answered_by": {
+    "extension_id": "6",
+    "extension": "301",
+    "name": "Ben Schulz",
+    "device_id": "9",
+    "number": "",
+    "trunk_id": ""
+  },
+  "ringing_device_ids": [],
+  "started_at": "2026-12-05T09:13:57.120Z",
+  "answered_at": "2026-12-05T09:14:03.120Z",
+  "ended_at": "2026-12-05T09:15:26.120Z",
+  "outcome": "answered",
+  "ended_by": "caller",
+  "parties": [],
+  "held_by": null
+}
+```
+
+#### `call.record`
+
+The call log's full record of a call that ended.
+
+```json
+{
+  "id": "8b77f6ec61610162",
+  "department_id": "2",
+  "direction": "inbound",
+  "from_number": "+493023125017",
+  "from_name": "",
+  "from_extension_id": "",
+  "from_device_id": "",
+  "to_number": "+493023125000",
+  "to_name": "Ben Schulz",
+  "to_extension_id": "6",
+  "answered_extension_id": "6",
+  "answered_device_id": "9",
+  "trunk_id": "1",
+  "did": "+493023125000",
+  "outbound_rule_id": "",
+  "caller_id_received": "+493023125017",
+  "caller_id_presented": "",
+  "anonymous": false,
+  "emergency": false,
+  "started_at": "2026-12-05T09:13:57.120Z",
+  "answered_at": "2026-12-05T09:14:03.120Z",
+  "ended_at": "2026-12-05T09:15:26.120Z",
+  "ring_ms": 6000,
+  "talk_ms": 83000,
+  "outcome": "answered",
+  "ended_by": "caller",
+  "cause": 16,
+  "legs": [
+    {
+      "channel_id": "8b77f6ec61610162-1",
+      "role": "caller",
+      "extension_id": "",
+      "device_id": "",
+      "trunk_id": "1",
+      "number": "+493023125017",
+      "started_at": "2026-12-05T09:13:57.120Z",
+      "ringing_at": null,
+      "answered_at": "2026-12-05T09:14:03.120Z",
+      "ended_at": "2026-12-05T09:15:26.120Z",
+      "result": "hung_up",
+      "cause": 16
+    },
+    {
+      "channel_id": "8b77f6ec61610162-2",
+      "role": "callee",
+      "extension_id": "6",
+      "device_id": "9",
+      "trunk_id": "",
+      "number": "",
+      "started_at": "2026-12-05T09:13:57.220Z",
+      "ringing_at": "2026-12-05T09:13:57.320Z",
+      "answered_at": "2026-12-05T09:14:03.120Z",
+      "ended_at": "2026-12-05T09:15:26.120Z",
+      "result": "answered",
+      "cause": 16
+    }
+  ],
+  "segments": [
+    {
+      "kind": "ring",
+      "extension_id": "6",
+      "device_id": "",
+      "trunk_id": "",
+      "target_kind": "extension",
+      "target_id": "6",
+      "started_at": "2026-12-05T09:13:57.120Z",
+      "ended_at": "2026-12-05T09:14:03.120Z",
+      "duration_ms": 6000,
+      "result": "answered",
+      "detail": "",
+      "recording_id": ""
+    },
+    {
+      "kind": "talk",
+      "extension_id": "6",
+      "device_id": "9",
+      "trunk_id": "",
+      "target_kind": "",
+      "target_id": "",
+      "started_at": "2026-12-05T09:14:03.120Z",
+      "ended_at": "2026-12-05T09:15:26.120Z",
+      "duration_ms": 83000,
+      "result": "hung_up",
+      "detail": "",
+      "recording_id": ""
+    }
+  ]
+}
+```
+
+### Devices
+
+#### `device.registration`
+
+A device registered or lost its registration.
+
+```json
+{
+  "id": "9",
+  "extension_id": "6",
+  "department_id": "2",
+  "registered": true
+}
+```
+
+### Trunks
+
+#### `trunk.state`
+
+A trunk went up or down.
+
+```json
+{
+  "id": "1",
+  "name": "Main line",
+  "state": "up",
+  "registration": "Registered",
+  "reachable": true
+}
+```
+
+### Presence
+
+#### `extension.presence`
+
+An extension's presence changed.
+
+```json
+{
+  "id": "6",
+  "extension": "301",
+  "department_id": "2",
+  "state": "on_call",
+  "registered_devices": 1,
+  "calls": 1
+}
+```
+
+### System
+
+#### `pbx.link`
+
+The link to Asterisk was lost or came back.
+
+```json
+{
+  "connected": false
+}
+```
+
+### Queues
+
+#### `queue.changed`
+
+A queue's waiting callers or agents changed.
+
+```json
+{
+  "queue_id": "3",
+  "department_id": "2",
+  "waiting": 2,
+  "longest_waiting_since": "2026-12-05T09:12:28.120Z",
+  "agents": {
+    "available": 1,
+    "busy": 2,
+    "logged_out": 1
+  }
+}
+```
+
+### Route points
+
+#### `route_point.call_offered`
+
+A call waits at a route point for an application.
+
+```json
+{
+  "route_point_id": "1",
+  "route_point_number": "250",
+  "timeout_at": "2026-12-05T09:14:13.120Z",
+  "call": {
+    "id": "8b77f6ec61610162",
+    "state": "ringing",
+    "direction": "inbound",
+    "department_id": "2",
+    "trunk_id": "1",
+    "trunk_name": "Main line",
+    "emergency": false,
+    "on_hold": false,
+    "from": {
+      "extension_id": "",
+      "extension": "",
+      "name": "",
+      "device_id": "",
+      "number": "+493023125017",
+      "trunk_id": "1"
+    },
+    "to": {
+      "extension_id": "",
+      "extension": "",
+      "name": "",
+      "device_id": "",
+      "number": "250",
+      "trunk_id": ""
+    },
+    "answered_by": null,
+    "ringing_device_ids": [],
+    "started_at": "2026-12-05T09:13:57.120Z",
+    "answered_at": null,
+    "ended_at": null,
+    "outcome": "",
+    "ended_by": "",
+    "parties": [],
+    "held_by": null
+  }
+}
+```
+
+### Voicemail
+
+#### `voicemail.received`
+
+A new voicemail message arrived.
+
+```json
+{
+  "id": "1520",
+  "at": "2026-12-05T09:14:03.120Z",
+  "actor_id": null,
+  "actor_name": "",
+  "impersonator_id": null,
+  "impersonator_name": "",
+  "via": "system",
+  "ip": "",
+  "action": "voicemail.message_received",
+  "target_type": "voicemail_box",
+  "target_id": "6",
+  "department_id": "2",
+  "details": {
+    "call_id": "8b77f6ec61610162",
+    "duration_ms": 21400,
+    "mailed": true
+  }
+}
+```
+
+### Accounts
+
+#### `account.created`
+
+An account was created.
+
+```json
+{
+  "id": "1520",
+  "at": "2026-12-05T09:14:03.120Z",
+  "actor_id": "1",
+  "actor_name": "clara",
+  "impersonator_id": null,
+  "impersonator_name": "",
+  "via": "session",
+  "ip": "192.0.2.10",
+  "action": "account.created",
+  "target_type": "account",
+  "target_id": "14",
+  "department_id": "2",
+  "details": {
+    "username": "ben"
+  }
+}
+```
+
+#### `account.updated`
+
+An account was changed.
+
+```json
+{
+  "id": "1520",
+  "at": "2026-12-05T09:14:03.120Z",
+  "actor_id": "1",
+  "actor_name": "clara",
+  "impersonator_id": null,
+  "impersonator_name": "",
+  "via": "session",
+  "ip": "192.0.2.10",
+  "action": "account.updated",
+  "target_type": "account",
+  "target_id": "14",
+  "department_id": "2",
+  "details": {
+    "username": "ben"
+  }
+}
+```
+
+#### `account.disabled`
+
+An account was disabled.
+
+```json
+{
+  "id": "1520",
+  "at": "2026-12-05T09:14:03.120Z",
+  "actor_id": "1",
+  "actor_name": "clara",
+  "impersonator_id": null,
+  "impersonator_name": "",
+  "via": "session",
+  "ip": "192.0.2.10",
+  "action": "account.disabled",
+  "target_type": "account",
+  "target_id": "14",
+  "department_id": "2",
+  "details": {
+    "username": "ben"
+  }
+}
+```
+
+#### `account.enabled`
+
+An account was enabled again.
+
+```json
+{
+  "id": "1520",
+  "at": "2026-12-05T09:14:03.120Z",
+  "actor_id": "1",
+  "actor_name": "clara",
+  "impersonator_id": null,
+  "impersonator_name": "",
+  "via": "session",
+  "ip": "192.0.2.10",
+  "action": "account.enabled",
+  "target_type": "account",
+  "target_id": "14",
+  "department_id": "2",
+  "details": {
+    "username": "ben"
+  }
+}
+```
+
+#### `account.deleted`
+
+An account was deleted.
+
+```json
+{
+  "id": "1520",
+  "at": "2026-12-05T09:14:03.120Z",
+  "actor_id": "1",
+  "actor_name": "clara",
+  "impersonator_id": null,
+  "impersonator_name": "",
+  "via": "session",
+  "ip": "192.0.2.10",
+  "action": "account.deleted",
+  "target_type": "account",
+  "target_id": "14",
+  "department_id": "2",
+  "details": {
+    "username": "ben"
+  }
+}
+```
+
+### Security
+
+#### `signin.succeeded`
+
+Someone signed in.
+
+```json
+{
+  "id": "1520",
+  "at": "2026-12-05T09:14:03.120Z",
+  "actor_id": "1",
+  "actor_name": "ben",
+  "impersonator_id": null,
+  "impersonator_name": "",
+  "via": "session",
+  "ip": "192.0.2.10",
+  "action": "auth.signed_in",
+  "target_type": "account",
+  "target_id": "14",
+  "department_id": null,
+  "details": {
+    "method": "password"
+  }
+}
+```
+
+#### `signin.failed`
+
+A sign-in failed.
+
+```json
+{
+  "id": "1520",
+  "at": "2026-12-05T09:14:03.120Z",
+  "actor_id": null,
+  "actor_name": "",
+  "impersonator_id": null,
+  "impersonator_name": "",
+  "via": "session",
+  "ip": "192.0.2.10",
+  "action": "auth.sign_in_failed",
+  "target_type": "account",
+  "target_id": "",
+  "department_id": null,
+  "details": {
+    "reason": "wrong_password",
+    "username": "ben"
+  }
+}
+```
+
+#### `token.created`
+
+An API token was made.
+
+```json
+{
+  "id": "1520",
+  "at": "2026-12-05T09:14:03.120Z",
+  "actor_id": "1",
+  "actor_name": "clara",
+  "impersonator_id": null,
+  "impersonator_name": "",
+  "via": "session",
+  "ip": "192.0.2.10",
+  "action": "token.created",
+  "target_type": "token",
+  "target_id": "aaaabbbbcccc",
+  "department_id": null,
+  "details": {
+    "name": "Ticket system",
+    "read_only": false
+  }
+}
+```
+
+#### `token.revoked`
+
+An API token was revoked.
+
+```json
+{
+  "id": "1520",
+  "at": "2026-12-05T09:14:03.120Z",
+  "actor_id": "1",
+  "actor_name": "clara",
+  "impersonator_id": null,
+  "impersonator_name": "",
+  "via": "session",
+  "ip": "192.0.2.10",
+  "action": "token.revoked",
+  "target_type": "token",
+  "target_id": "aaaabbbbcccc",
+  "department_id": null,
+  "details": {
+    "name": "Ticket system",
+    "read_only": false
+  }
+}
+```
+
+### Audit log
+
+#### `audit.entry`
+
+Any entry of the audit log.
+
+```json
+{
+  "id": "1520",
+  "at": "2026-12-05T09:14:03.120Z",
+  "actor_id": "1",
+  "actor_name": "clara",
+  "impersonator_id": null,
+  "impersonator_name": "",
+  "via": "session",
+  "ip": "192.0.2.10",
+  "action": "extension.updated",
+  "target_type": "extension",
+  "target_id": "6",
+  "department_id": "2",
+  "details": {
+    "name": "Ben Schulz",
+    "number": "301"
+  }
+}
+```
+
+### Webhooks
+
+#### `webhook.paused`
+
+A webhook was paused after failed deliveries.
+
+```json
+{
+  "webhook_id": "2",
+  "name": "Ticket system",
+  "reason": "failures"
+}
+```
+
+#### `webhook.test`
+
+A test delivery from the test button.
+
+```json
+{
+  "message": "This is a test delivery of the webhook Ticket system.",
+  "sent_by": "clara"
+}
+```
+<!-- events:end -->
+
+## Tests
+
+```sh
+cd neopbx-server
+go test ./webhooks/
+go test ./console/ -run 'TestWebhookRoutes|TestEveryConsoleActionHasARouteAndACommand'
+go test ./cmd/devseed/ -run TestTheSeedHasWebhooksAndRoutePoints
+cd ../web-ui
+npx vitest run tests/unit/integrations
+npx playwright test e2e/integrations --project chromium   # with the stacks of test-stack.md
+```
+
+- `webhooks`: the signature against an HMAC computed in the test and the replay window, the
+  delivery log's request and answer, department scope and subscriptions, events nobody wants are
+  not stored, backoff 30 s, 1 min, ..., pausing after 20 failures over 6 hours and not after a burst,
+  410 pauses at once, a loopback receiver is refused without an allowed network, the test button and
+  sending again, the input checks, the audit feed starting at the newest entry, each on SQLite and
+  PostgreSQL.
+- `console`: the routes through the whole pipeline, the step-up for sessions and none for a token,
+  the secret answered once, no access for a manager, the catalogue's descriptions in the request's
+  language, every audit entry.
+- Web: the page's logic (`tests/unit/integrations`); the browser flows on the seeded server
+  (`e2e/integrations`).
+
+## Not built yet
+
+- Fax and recording events (`fax.received`, `fax.sent`, `recording.ready`) come with their parts,
+  which emit through `Service.Emit` once they are merged (issue filed).
+- Notification channels (chat services by name) are left out, as the owner chose generic
+  integrations only.
+- Custom request headers per webhook and mutual TLS are not offered.

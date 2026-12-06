@@ -146,6 +146,27 @@
         "updated_at": "<time>"
        },
        {
+        "code": "*80",
+        "enabled": true,
+        "feature": "monitor.listen",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*81",
+        "enabled": true,
+        "feature": "monitor.whisper",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*82",
+        "enabled": true,
+        "feature": "monitor.barge",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*97",
         "enabled": true,
         "feature": "voicemail.menu",
@@ -153,9 +174,9 @@
         "updated_at": "<time>"
        }
       ],
-      "limit": 12,
+      "limit": 15,
       "offset": 0,
-      "total": 12
+      "total": 15
      },
      "success": true
     }

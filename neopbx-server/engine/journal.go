@@ -143,6 +143,12 @@ type CallRecord struct {
 	Cause             asterisk.Cause
 	Legs              []LegRecord
 	Segments          []Segment
+	// OutsideFor is who the call's outside legs count for in the call
+	// limits against toll fraud: the extension's id, or "department:<id>"
+	// for a DID or rule that points outside; OutsideNumber is the outside
+	// number (E.164). Empty for a call that never went out (#461).
+	OutsideFor    string
+	OutsideNumber string
 }
 
 // LegRecord is one channel of a call.

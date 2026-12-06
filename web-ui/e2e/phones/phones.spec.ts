@@ -34,43 +34,58 @@ test("lists Fernhill's desk phones with their extension, last fetch and state, a
 	await expect(page).toHaveURL(/q=0004\.13a1/);
 });
 
-test('adds a phone with a scanned MAC address on a new desk phone device, then deletes it', async ({
-	page
-}) => {
-	await open(page, '/phones', 'Phones');
-	await page.getByRole('button', { name: 'Add phone' }).click();
-	const sheet = dialog(page, 'Add a desk phone');
-	await sheet.getByRole('combobox', { name: 'Vendor' }).selectOption({ label: 'Snom' });
-	await sheet.getByRole('combobox', { name: /^Model/ }).selectOption({ label: 'D735' });
-	await expect(
-		sheet
-			.getByText('Checked against the vendor’s authority')
-			.or(sheet.getByText("Checked against the vendor's authority"))
-	).toBeVisible();
-	await sheet.getByRole('textbox', { name: /MAC address/ }).fill('MAC: 00-04-13-E2-E0-01');
-	await expect(sheet.getByText('Read as 00:04:13:e2:e0:01.')).toBeVisible();
-	await sheet.getByRole('combobox', { name: /Extension/ }).selectOption({ label: '302 Ada Kim' });
-	await sheet.getByRole('radio', { name: /Make a new desk phone device/ }).check();
-	const device = nextRequest(page, 'POST', /^\/api\/devices$/);
-	const created = nextRequest(page, 'POST', /^\/api\/phones$/);
-	await sheet.getByRole('button', { name: 'Add phone' }).click();
-	expect(bodyOf(await device)).toMatchObject({ kind: 'desk_phone' });
-	expect(bodyOf(await created)).toMatchObject({ mac: '00:04:13:e2:e0:01', model: 'snom-d735' });
-	await expect(page.getByRole('heading', { level: 1, name: 'Phone 00:04:13:e2:e0:01' })).toBeVisible();
-	await expect(page.getByText('Window open', { exact: true })).toBeVisible();
+test.describe('a new phone', () => {
+	/** The step-up asks with a 403 (#579) */
+	test.use({ allowProblems: /http 403: POST .*\/api\/phones$|status of 403/ });
 
-	await page.getByRole('button', { name: 'Delete phone…' }).click();
-	const removed = nextRequest(page, 'DELETE', /^\/api\/phones\/\d+$/);
-	await confirm(page, 'Delete the phone?', 'Delete');
-	await removed;
-	await expect(page.getByRole('heading', { level: 1, name: 'Phones' })).toBeVisible();
-	await expect(page.getByRole('row', { name: /00:04:13:e2:e0:01/ })).toHaveCount(0);
+	test('adds a phone with a scanned MAC address on a new desk phone device, then deletes it', async ({
+		page
+	}) => {
+		await open(page, '/phones', 'Phones');
+		await page.getByRole('button', { name: 'Add phone' }).click();
+		const sheet = dialog(page, 'Add a desk phone');
+		await sheet.getByRole('combobox', { name: 'Vendor' }).selectOption({ label: 'Snom' });
+		await sheet.getByRole('combobox', { name: /^Model/ }).selectOption({ label: 'D735' });
+		await expect(
+			sheet
+				.getByText('Checked against the vendor’s authority')
+				.or(sheet.getByText("Checked against the vendor's authority"))
+		).toBeVisible();
+		await sheet.getByRole('textbox', { name: /MAC address/ }).fill('MAC: 00-04-13-E2-E0-01');
+		await expect(sheet.getByText('Read as 00:04:13:e2:e0:01.')).toBeVisible();
+		await sheet.getByRole('combobox', { name: /Extension/ }).selectOption({ label: '302 Ada Kim' });
+		await sheet.getByRole('radio', { name: /Make a new desk phone device/ }).check();
+		// The server makes the device with the phone, in one request (#469)
+		const created = nextRequest(page, 'POST', /^\/api\/phones$/);
+		await sheet.getByRole('button', { name: 'Add phone' }).click();
+		// The phone's open window hands out the new device's SIP password, so
+		// the password is asked again unless a step-up of an earlier spec still counts (#579)
+		const asked = dialog(page, 'Confirm it is you');
+		const heading = page.getByRole('heading', { level: 1, name: 'Phone 00:04:13:e2:e0:01' });
+		await expect(asked.or(heading)).toBeVisible();
+		if (await asked.isVisible()) await stepUp(page, e2ePassword());
+		expect(bodyOf(await created)).toMatchObject({
+			mac: '00:04:13:e2:e0:01',
+			model: 'snom-d735',
+			new_device: { name: expect.stringContaining('D735') }
+		});
+		await expect(page.getByRole('heading', { level: 1, name: 'Phone 00:04:13:e2:e0:01' })).toBeVisible();
+		await expect(page.getByText('Window open', { exact: true })).toBeVisible();
+
+		await page.getByRole('button', { name: 'Delete phone…' }).click();
+		const removed = nextRequest(page, 'DELETE', /^\/api\/phones\/\d+$/);
+		await confirm(page, 'Delete the phone?', 'Delete');
+		await removed;
+		await expect(page.getByRole('heading', { level: 1, name: 'Phones' })).toBeVisible();
+		await expect(page.getByRole('row', { name: /00:04:13:e2:e0:01/ })).toHaveCount(0);
+	});
 });
 
 test.describe('a phone of its own', () => {
 	/** The step-up asks with a 403, and without Asterisk the resync is refused with a 409 */
 	test.use({
-		allowProblems: /http 403: GET .*\/provisioning$|http 409: POST .*\/resync$|status of 40[39]/
+		allowProblems:
+			/http 403: (GET .*\/provisioning|POST .*\/window)$|http 409: POST .*\/resync$|status of 40[39]/
 	});
 
 	test("shows a phone's facts and keys, and its URL only after the password again", async ({ page }) => {

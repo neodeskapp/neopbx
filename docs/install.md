@@ -214,9 +214,11 @@ change touches.
 | `NEOPBX_CERT_SOURCE`, `NEOPBX_ACME_DIRECTORY`, `NEOPBX_ACME_EMAIL` | `self_signed`, `letsencrypt`, none | Where the certificate comes from, which ACME directory, and the account's mail address ([certificates.md](certificates.md)). |
 | `NEOPBX_HOST` | `0.0.0.0` (the image's) | The server's address; `127.0.0.1` behind a local proxy. |
 | `NEOPBX_SIP_PORT`, `NEOPBX_SIP_TLS_PORT` | `5060`, `5061` | SIP ports. |
+| `NEOPBX_SIP_BIND` | none | The one IP address SIP and audio listen on, for a machine with several addresses (a VPN address for phones next to a public one); empty for every address. It replaces the IPv6 transports and needs a restart of Asterisk. |
+| `NEOPBX_SIP_TLS_CIPHERS` | none | TLS 1.2 suites of SIP over TLS in OpenSSL's names; empty takes ECDHE with AEAD only. |
 | `NEOPBX_SIP_IPV6` | `off` | SIP and audio over IPv6 next to IPv4: `on`, `off`, or `auto`, which is on when the machine has a public IPv6 address. |
 | `NEOPBX_RTP_PORT_START`, `NEOPBX_RTP_PORT_END` | `10000`, `10999` | The RTP range. |
-| `NEOPBX_EXTERNAL_ADDRESS`, `NEOPBX_LOCAL_NETWORKS` | none | NAT: the public address and the local networks. |
+| `NEOPBX_EXTERNAL_ADDRESS`, `NEOPBX_LOCAL_NETWORKS` | none | NAT: the public address and the local networks. With an external address, Contact, Via and the SDP name it, and so does the From of what Asterisk sends a desk phone (also a phone in a local network, because From is set per device and not per contact). |
 | `NEOPBX_TRUST_PROXY` | `off` | Which proxies may name the client. |
 | `NEOPBX_TIMEZONE` | `UTC` | The server's time zone. Asterisk always runs in UTC. |
 

@@ -16,8 +16,12 @@ func init() {
 	// destination goes.
 	for _, table := range []string{"dids", "inbound_rules"} {
 		for _, c := range []string{"closed", "break", "holiday"} {
+			dept := "department_id"
+			if table == "inbound_rules" {
+				dept = InboundRuleDepartment
+			}
 			RegisterDestinationColumns(DestinationColumns{Table: table, KindColumn: c + "_kind", IDColumn: c + "_id",
-				OnRelease: ReleaseClear})
+				OnRelease: ReleaseClear, Department: dept})
 		}
 	}
 }

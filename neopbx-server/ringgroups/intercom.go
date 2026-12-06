@@ -31,7 +31,9 @@ func (a *intercomApp) allowed(c *engine.Call) bool {
 	case from == "" || a.scope == IntercomOff:
 		return false
 	case a.scope == IntercomEveryone:
-		return true
+		// In multi-company mode everyone means everyone of the
+		// target's company.
+		return c.MayReach(engine.Ref{Kind: engine.DestinationExtension, ID: a.target.ID})
 	}
 	ctx, cancel := quick()
 	defer cancel()

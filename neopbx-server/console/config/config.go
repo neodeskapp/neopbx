@@ -87,6 +87,8 @@ var Settings = []Setting{
 	{Env: "NEOPBX_SIP_PORT", Default: "5060", About: "Port of SIP over UDP and TCP.", Saved: "sip.port"},
 	{Env: "NEOPBX_SIP_TLS_PORT", Default: "5061", About: "Port of SIP over TLS.", Saved: "sip.tls_port"},
 	{Env: "NEOPBX_SIP_IPV6", Default: "off", About: "SIP and audio over IPv6 too: on, off, or auto (on when the machine has a public IPv6 address)."},
+	{Env: "NEOPBX_SIP_BIND", About: "The one IP address SIP and audio listen on; empty for every address.", Saved: "sip.bind_address"},
+	{Env: "NEOPBX_SIP_TLS_CIPHERS", About: "TLS 1.2 cipher suites of SIP over TLS in OpenSSL's names, comma separated; empty for ECDHE with AEAD only.", Saved: "sip.tls_ciphers"},
 	{Env: "NEOPBX_RTP_PORT_START", Default: "10000", About: "First UDP port for audio and video.", Saved: "rtp.port_start"},
 	{Env: "NEOPBX_RTP_PORT_END", Default: "10999", About: "Last UDP port for audio and video.", Saved: "rtp.port_end"},
 	{Env: "NEOPBX_EXTERNAL_ADDRESS", About: "Public IP address or host name for phones outside the local networks.", Saved: "nat.external_address"},
@@ -113,6 +115,7 @@ var Settings = []Setting{
 	{Env: "NEOPBX_LOGIN_MAX_FAILURES", Default: "10", About: "Failed sign-ins that lock an account for one address.", Saved: "login.max_failures"},
 	{Env: "NEOPBX_LOGIN_LOCKOUT_SECONDS", Default: "900", About: "How long a lockout lasts, and the window failures count in.", Saved: "login.lockout_seconds"},
 	{Env: "NEOPBX_ADDRESS_MAX_FAILURES", Default: "30", About: "Failed sign-ins that block an address for every account.", Saved: "login.address_max_failures"},
+	{Env: "NEOPBX_REQUIRE_SECOND_FACTOR", Default: "off", About: "On makes a second factor mandatory for every local account.", Saved: "auth.require_second_factor"},
 	{Env: "NEOPBX_PUBLIC_URL", About: "The console's address as people reach it (https://pbx.example.com), for links in mails and passkeys behind a proxy.", Saved: "server.public_url"},
 	{Env: "NEOPBX_MAIL_SINK_DIR", About: "For tests: mails are written as files into this folder instead of going to the mail server."},
 	{Env: "NEOPBX_BACKUP_DIR", About: "Folder of the server's backups (default DATA_DIR/backups)."},
@@ -205,7 +208,13 @@ type Config struct {
 	SIPPort    int
 	SIPTLSPort int
 	// SIPIPv6 is "on", "off" or "auto" (NEOPBX_SIP_IPV6).
-	SIPIPv6         string
+	SIPIPv6 string
+	// SIPBind is the one address SIP and audio listen on, "" for every
+	// address (NEOPBX_SIP_BIND, #278); SIPTLSCiphers the TLS 1.2 suites of
+	// SIP over TLS, "" for astconf's AEAD list (NEOPBX_SIP_TLS_CIPHERS,
+	// #300).
+	SIPBind         string
+	SIPTLSCiphers   string
 	RTPPortStart    int
 	RTPPortEnd      int
 	ExternalAddress string
@@ -233,7 +242,10 @@ type Config struct {
 	ACMECAFile           string
 	// Sign-in and sessions (console/authn reads the saved values again
 	// at use, so a change in the console applies at once).
-	SessionIdleSeconds      int64
+	SessionIdleSeconds int64
+	// RequireSecondFactor is NEOPBX_REQUIRE_SECOND_FACTOR; a saved
+	// auth.require_second_factor wins over it.
+	RequireSecondFactor     bool
 	SessionMaxAgeSeconds    int64
 	SessionRememberSeconds  int64
 	SessionMaxPerAccount    int64
@@ -540,6 +552,8 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		SIPPort:           int(r.number("NEOPBX_SIP_PORT", 1, 65535)),
 		SIPTLSPort:        int(r.number("NEOPBX_SIP_TLS_PORT", 1, 65535)),
 		SIPIPv6:           r.oneOf("NEOPBX_SIP_IPV6", "on", "off", "auto"),
+		SIPBind:           r.text("NEOPBX_SIP_BIND"),
+		SIPTLSCiphers:     r.text("NEOPBX_SIP_TLS_CIPHERS"),
 		RTPPortStart:      int(r.number("NEOPBX_RTP_PORT_START", 1024, 65535)),
 		RTPPortEnd:        int(r.number("NEOPBX_RTP_PORT_END", 1024, 65535)),
 		ExternalAddress:   r.text("NEOPBX_EXTERNAL_ADDRESS"),
@@ -557,6 +571,7 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		ACMECAFile:           r.text("NEOPBX_ACME_CA_FILE"),
 
 		SessionIdleSeconds:      r.number("NEOPBX_SESSION_IDLE_SECONDS", 0, 366*86400),
+		RequireSecondFactor:     r.on("NEOPBX_REQUIRE_SECOND_FACTOR"),
 		SessionMaxAgeSeconds:    r.number("NEOPBX_SESSION_MAX_SECONDS", 0, 366*86400),
 		SessionRememberSeconds:  r.number("NEOPBX_REMEMBER_ME_SECONDS", 60, 366*86400),
 		SessionMaxPerAccount:    r.number("NEOPBX_SESSIONS_PER_ACCOUNT", 1, 1000),
@@ -576,6 +591,14 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 	r.certSettings(c)
 	if c.RTPPortStart >= c.RTPPortEnd {
 		r.fail("NEOPBX_RTP_PORT_START", "%d is not below NEOPBX_RTP_PORT_END (%d)", c.RTPPortStart, c.RTPPortEnd)
+	}
+	if c.SIPBind != "" {
+		if ip, err := netip.ParseAddr(c.SIPBind); err != nil || ip.Zone() != "" || ip.IsUnspecified() {
+			r.fail("NEOPBX_SIP_BIND", "%q is not one IP address", c.SIPBind)
+		}
+	}
+	if c.SIPTLSCiphers != "" && strings.ContainsAny(c.SIPTLSCiphers, " \t\n\"=;#") {
+		r.fail("NEOPBX_SIP_TLS_CIPHERS", "must be OpenSSL cipher names, comma separated")
 	}
 	if c.SIPPort == c.SIPTLSPort {
 		r.fail("NEOPBX_SIP_TLS_PORT", "%d is also NEOPBX_SIP_PORT: SIP over TLS needs a port of its own", c.SIPTLSPort)
