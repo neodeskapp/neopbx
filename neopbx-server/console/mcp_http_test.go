@@ -81,7 +81,8 @@ func TestMCPOverHTTP(t *testing.T) {
 			t.Fatalf("a tool past the token's permissions: %s", denied.raw)
 		}
 
-		if a := mcpCall(agent, "", modern("tools/list", nil), map[string]string{"MCP-Protocol-Version": "2024-01-01"}); a.status != 400 {
+		plain := map[string]any{"jsonrpc": "2.0", "id": 9, "method": "tools/list"}
+		if a := mcpCall(agent, "", plain, map[string]string{"MCP-Protocol-Version": "2024-01-01"}); a.status != 400 {
 			t.Errorf("an unknown version header: %d %s", a.status, a.raw)
 		}
 		if a := agent.send("POST", "/api/mcp", json.RawMessage(`[1,2]`), ""); a.status != 400 {
