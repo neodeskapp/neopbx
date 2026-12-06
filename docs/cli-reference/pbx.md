@@ -19,6 +19,23 @@ neopbx pbx apply
 neopbx pbx apply --value restart_needed
 ```
 
+### neopbx pbx overview
+
+Show the state of the phone system: the link to Asterisk, the calls now, the devices and the trunks.
+
+Each part follows your permissions: devices by device.view and your own extension's, trunks by trunk.view, calls by call.view and your own.
+
+```sh
+neopbx pbx overview [flags]
+```
+
+Needs a signed-in account; only reads. Calls `GET /api/overview`.
+
+```sh
+neopbx pbx overview
+neopbx pbx overview --json
+```
+
 ### neopbx pbx restart
 
 Restart Asterisk, once no call is up or at once.

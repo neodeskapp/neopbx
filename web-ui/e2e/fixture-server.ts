@@ -121,7 +121,12 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
 		'/api/notifications': 'notifications.json',
 		'/api/auth/verify': 'verify.json',
 		'/api/search': 'search.json',
-		'/api/users/avatars': 'avatars.json'
+		'/api/users/avatars': 'avatars.json',
+		// The start page and the call pages (recorded with a simulated Asterisk)
+		'/api/overview': 'calls/overview.json',
+		'/api/calls': 'calls/calls.json',
+		'/api/calls/live': 'calls/live.json',
+		'/api/calls/filters': 'calls/filters.json'
 	};
 	const file = answers[p];
 	if (file) return json(res, 200, fixture(file));

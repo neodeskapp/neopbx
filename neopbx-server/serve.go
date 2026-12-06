@@ -28,6 +28,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/envfile"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
@@ -280,6 +281,8 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	queueService := queuestore.NewService(db, bus, serverzone.Location(),
 		queues.PromptPlayer{Library: mediaFolder.Library(), Language: cfg.DefaultLanguage})
 	registry.Add("queues", queueService.Run)
+	hub := live.NewHub(live.Options{Bus: bus, Lookup: calls.Directory()})
+	registry.Add("live state", hub.Run)
 	// Call recording gives every answered call a recorder and turns
 	// Asterisk's recordings into files of the media folder.
 	rec, err := recording.New(recording.Options{Store: db, MediaDir: cfg.MediaDir, Secret: secret,
@@ -289,7 +292,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		return exitFailed
 	}
 	registry.Add("recording", rec.Run)
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, registry, mediaFolder.Library(), queueService, rec)
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, registry, mediaFolder.Library(), queueService, hub, rec)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
@@ -305,7 +308,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	var restartOnce sync.Once
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
-		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Certs: certManager, Media: mediaFolder, Recording: rec,
+		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Certs: certManager, Media: mediaFolder, Recording: rec,
 		Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})
 	if err != nil {

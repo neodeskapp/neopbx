@@ -4,12 +4,16 @@ import (
 	"context"
 	"log"
 	"os"
+	"path/filepath"
+	"strconv"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/ari"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/simulated"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/ivrmenus"
@@ -18,6 +22,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/ivr"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
@@ -35,7 +40,7 @@ import (
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
 	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, pres *presence.Service, registry *jobs.Registry,
-	voice *prompts.Library, qs *queuestore.Service, rec *recording.Service) (*pbx.Service, error) {
+	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub, rec *recording.Service) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -44,9 +49,22 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	if err != nil {
 		return nil, err
 	}
-	client, err := ari.New(ari.Config{URL: cfg.AsteriskARIURL + "/ari", Username: astconf.ARIUser, Password: password})
-	if err != nil {
-		return nil, err
+	var link pbx.Link
+	var control pbx.Controller = pbx.Control{Path: cfg.AsteriskControl}
+	configDir := cfg.AsteriskConfigDir
+	if cfg.AsteriskSimulated {
+		link, control = simulated.New(simulatedPhones(db)), nil
+		configDir = filepath.Join(cfg.DataDir, "asterisk-simulated")
+		if err := os.MkdirAll(configDir, 0o750); err != nil {
+			return nil, err
+		}
+		log.Printf("WARN: NEOPBX_ASTERISK_SIMULATED is on: calls run against an Asterisk simulated in memory, nothing reaches a phone")
+	} else {
+		client, err := ari.New(ari.Config{URL: cfg.AsteriskARIURL + "/ari", Username: astconf.ARIUser, Password: password})
+		if err != nil {
+			return nil, err
+		}
+		link = client
 	}
 	source := pbx.NewSettingsSource(func(ctx context.Context) (*config.Config, error) {
 		saved, err := db.AllConfig(ctx)
@@ -110,13 +128,16 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		Routing:      calls.Directory(),
 		Features:     calls.Features(),
 		Journal:      journal,
-		ConfigDir:    cfg.AsteriskConfigDir,
+		ConfigDir:    configDir,
 		Source:       source,
-		Link:         client,
-		Control:      pbx.Control{Path: cfg.AsteriskControl},
+		Link:         link,
+		Control:      control,
 		Bus:          bus,
 		Metrics:      mc.Asterisk(),
-		Sink:         pres,
+		// The console's live events and presence both follow the
+		// engine's live state.
+		Sink: sinks{hub, pres},
+		Live: hub,
 		Observe: func(ev asterisk.Event) {
 			pres.Observe(ev)
 			rec.Observe(ev)
@@ -131,8 +152,10 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	}
 	calls.OnChange(svc.Changed)
 	// The recorders mute recordings and the service fetches their files
-	// over the same ARI connection.
-	rec.SetPort(client)
+	// over the same ARI connection; the simulated Asterisk keeps none.
+	if r, ok := link.(asterisk.Recordings); ok {
+		rec.SetPort(r)
+	}
 	pres.Attach(svc)
 	// New web caller credentials work once Asterisk has them.
 	calls.SetApply(func(ctx context.Context) error {
@@ -143,6 +166,48 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	if err := qs.Manager.Attach(ctx, svc.Engine()); err != nil {
 		log.Printf("WARN: the queues could not start in the call engine: %v", err)
 	}
-	log.Printf("Asterisk: configuration in %s, ARI at %s, control socket %s", cfg.AsteriskConfigDir, cfg.AsteriskARIURL, cfg.AsteriskControl)
+	if !cfg.AsteriskSimulated {
+		log.Printf("Asterisk: configuration in %s, ARI at %s, control socket %s", cfg.AsteriskConfigDir, cfg.AsteriskARIURL, cfg.AsteriskControl)
+	}
 	return svc, nil
+}
+
+// simulatedPhones lists the phones of the simulated Asterisk: every
+// device that is on (registered, except web callers, which register only
+// while a browser has them open) and every trunk that is on.
+func simulatedPhones(db *store.DB) simulated.Lister {
+	return func(ctx context.Context) ([]simulated.Endpoint, error) {
+		var out []simulated.Endpoint
+		devices, _, err := calling.ListDevices(ctx, db, access.Scope{All: true}, 0, 10000, 0)
+		if err != nil {
+			return nil, err
+		}
+		for _, d := range devices {
+			if d.Enabled {
+				out = append(out, simulated.Endpoint{Resource: engine.EndpointPrefix + idString(d.ID), Name: d.Name,
+					Online: d.Kind != calling.DeviceWeb})
+			}
+		}
+		trunks, _, err := calling.ListTrunks(ctx, db, access.Scope{All: true}, 1000, 0)
+		if err != nil {
+			return nil, err
+		}
+		for _, t := range trunks {
+			if t.Enabled {
+				out = append(out, simulated.Endpoint{Resource: engine.TrunkEndpointPrefix + idString(t.ID), Name: t.Name, Online: true})
+			}
+		}
+		return out, nil
+	}
+}
+
+func idString(id int64) string { return strconv.FormatInt(id, 10) }
+
+// sinks hands every live event of the engine to each sink in turn.
+type sinks []engine.Sink
+
+func (s sinks) Publish(ev engine.LiveEvent) {
+	for _, x := range s {
+		x.Publish(ev)
+	}
 }

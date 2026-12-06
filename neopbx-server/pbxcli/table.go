@@ -112,7 +112,8 @@ type Flag struct {
 	// Field is the name the server takes, when it is not the flag's.
 	Field string `json:"field,omitempty"`
 	// Secret marks a value that should not be typed on the command line
-	// (a password): --<name>-stdin reads it from standard input.
+	// (a password): --<name>-stdin reads it from standard input and
+	// --<name>-fd N from an open file descriptor.
 	Secret bool `json:"secret,omitempty"`
 }
 

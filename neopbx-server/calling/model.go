@@ -231,6 +231,16 @@ type GenericSettings struct {
 	DTMF         string   `json:"dtmf_mode"`
 	SRTP         bool     `json:"srtp"`
 	T38          bool     `json:"t38"`
+	// OutboundProxy is a host every request of the trunk goes through,
+	// for a provider whose registrar is a SIP domain reached through a
+	// proxy; OutboundProxyPort zero leaves the port to DNS.
+	OutboundProxy     string `json:"outbound_proxy"`
+	OutboundProxyPort int    `json:"outbound_proxy_port"`
+	// InboundSource is where the provider puts the number a caller
+	// dialled: request_uri (empty), to, or header with InboundHeader
+	// naming it (such as P-Called-Party-ID).
+	InboundSource string `json:"inbound_source"`
+	InboundHeader string `json:"inbound_header"`
 }
 
 // TrunkDepartment says that a department may use a trunk, with how many

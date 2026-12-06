@@ -328,3 +328,29 @@ func splitHostPort(t *testing.T, addr string) (string, int) {
 	must(t, err)
 	return host, port
 }
+
+// The provider trunk takes a registration only for its own domain, which
+// resolves nowhere, so only a registrant that sends to the simulator's
+// address as its outbound proxy gets in.
+func TestTheProviderTrunkRegistersItsDomainThroughTheProxyOnly(t *testing.T) {
+	t.Parallel()
+	const login = "plusnet-login"
+	sim := carriersim.Start(t, carriersim.Options{Provider: &carriersim.ProviderTrunk{
+		User: login, Numbers: []string{"+493023125010"}, CallerIDHeader: "pai", CallerIDFormat: "national"}})
+	f := farm(t)
+	ctx := f.Context()
+	direct := f.Phone(login, phonefarm.Password(sim.ProviderPassword()), phonefarm.Configure(func(c *phonefarm.Config) {
+		c.Registrar = sim.Addr()
+		c.Domain = ""
+	}))
+	if err := direct.Register(ctx); err == nil {
+		t.Fatal("a REGISTER for the simulator's address got in")
+	}
+	viaProxy := f.Phone(login+"-2", phonefarm.AuthUser(login), phonefarm.Password(sim.ProviderPassword()), phonefarm.Configure(func(c *phonefarm.Config) {
+		c.User = login
+		c.Registrar = sim.Addr()
+		c.Domain = sim.ProviderDomain()
+	}))
+	must(t, viaProxy.Register(ctx))
+	must(t, sim.WaitRegistered(ctx, login+"@"+carriersim.ProviderDomain))
+}

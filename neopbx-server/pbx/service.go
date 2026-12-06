@@ -52,6 +52,8 @@ type Options struct {
 	Journal engine.Journal
 	// Sink gets the engine's live events. Nil drops them.
 	Sink engine.Sink
+	// Live hears the registrations of devices and trunks. Nil drops them.
+	Live LiveListener
 	// Features are the settings for hold and transfer; nil means
 	// engine.DefaultFeatures.
 	Features engine.FeatureSource
@@ -303,6 +305,9 @@ type state struct {
 	scheduledAt  time.Time
 
 	online map[string]bool
+	// trunkReach is whether Asterisk reaches each trunk's provider, by
+	// endpoint name, from the endpoint events.
+	trunkReach map[string]bool
 }
 
 type applyRequest struct {
@@ -869,6 +874,7 @@ func (s *Service) onConnect(ctx context.Context) {
 	s.mu.Lock()
 	s.st.online = online
 	s.mu.Unlock()
+	s.liveDevices(online)
 }
 
 // reloader reloads a module over ARI while the connection is up, else
@@ -1016,6 +1022,7 @@ func (s *Service) observe(ev asterisk.Event) {
 		default:
 		}
 	case asterisk.EndpointStateChange:
+		defer s.liveEndpoint(e)
 		if e.Endpoint.Tech != "PJSIP" || !strings.HasPrefix(e.Endpoint.Resource, engine.EndpointPrefix) {
 			return
 		}
