@@ -108,5 +108,7 @@ var certificateVolatile = []string{"data.active", "data.sources"}
 // be present.
 var matrixVolatileHeaders = map[string][]string{
 	// The export's file name holds the day it was made
-	"GET /api/calls/export": {"Content-Disposition"},
+	"GET /api/calls/export":     {"Content-Disposition"},
+	"GET /api/event-log/export": {"Content-Disposition"},
+	"GET /api/phonebook/export": {"Content-Disposition"},
 }
