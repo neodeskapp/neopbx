@@ -149,26 +149,26 @@ test.describe('call flows as the owner', () => {
 		/** A secret no request names needs its host: the server says so with a 400 (#587) */
 		test.use({ allowProblems: /http 400: PUT .*\/secrets\/token$|status of 400/ });
 
-	test('a secret is kept without showing its value, and removed', async ({ page }) => {
-		await openFlow(page, 'Order line');
-		await more(page, 'Secrets');
-		const sheet = dialog(page, 'Secrets');
-		// The seeded key goes only to the shop's host (#587)
-		await expect(sheet.getByRole('row', { name: /api_key/ })).toContainText('shop.example');
-		await sheet.getByRole('textbox', { name: 'Name' }).fill('token');
-		await sheet.getByLabel('Value').fill('e2e-only-value');
-		// No request names it yet, so the server needs its host
-		await sheet.getByRole('button', { name: 'Keep secret' }).click();
-		await expect(sheet.getByText(/Name the host this secret may go to/)).toBeVisible();
-		await sheet.getByRole('textbox', { name: 'Host' }).fill('crm.fernhill.example');
-		await sheet.getByRole('button', { name: 'Keep secret' }).click();
-		await expect(sheet.getByText('Secret token kept.')).toBeVisible();
-		await expect(sheet.getByRole('row', { name: /token/ })).toContainText('crm.fernhill.example');
-		await expect(page.getByText('e2e-only-value')).toHaveCount(0);
-		await sheet.getByRole('row', { name: /token/ }).getByRole('button', { name: 'Remove…' }).click();
-		await confirm(page, 'Remove the secret token?', 'Remove');
-		await expect(sheet.getByRole('row', { name: /token/ })).toHaveCount(0);
-	});
+		test('a secret is kept without showing its value, and removed', async ({ page }) => {
+			await openFlow(page, 'Order line');
+			await more(page, 'Secrets');
+			const sheet = dialog(page, 'Secrets');
+			// The seeded key goes only to the shop's host (#587)
+			await expect(sheet.getByRole('row', { name: /api_key/ })).toContainText('shop.example');
+			await sheet.getByRole('textbox', { name: 'Name' }).fill('token');
+			await sheet.getByLabel('Value').fill('e2e-only-value');
+			// No request names it yet, so the server needs its host
+			await sheet.getByRole('button', { name: 'Keep secret' }).click();
+			await expect(sheet.getByText(/Name the host this secret may go to/)).toBeVisible();
+			await sheet.getByRole('textbox', { name: 'Host' }).fill('crm.fernhill.example');
+			await sheet.getByRole('button', { name: 'Keep secret' }).click();
+			await expect(sheet.getByText('Secret token kept.')).toBeVisible();
+			await expect(sheet.getByRole('row', { name: /token/ })).toContainText('crm.fernhill.example');
+			await expect(page.getByText('e2e-only-value')).toHaveCount(0);
+			await sheet.getByRole('row', { name: /token/ }).getByRole('button', { name: 'Remove…' }).click();
+			await confirm(page, 'Remove the secret token?', 'Remove');
+			await expect(sheet.getByRole('row', { name: /token/ })).toHaveCount(0);
+		});
 	});
 
 	test('a new flow from the ready-made menu opens in the designer and is deleted', async ({ page }) => {
