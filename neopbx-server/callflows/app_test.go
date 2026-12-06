@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/callflows/expr"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 )
@@ -405,8 +406,10 @@ func crmRequest() HTTPConfig {
 }
 
 func TestAnHTTPRequestFillsVariablesAndKeepsItsSecretOutOfTheTrace(t *testing.T) {
-	h := newHarness(t, httpFlow(crmRequest()).Document)
-	h.requests.answers["https://crm.example/lookup?n=%2B493023125017"] = Response{Status: 200,
+	cfg := crmRequest()
+	cfg.URL += "&key={{secret.api_key}}"
+	h := newHarness(t, httpFlow(cfg).Document)
+	h.requests.answers["https://crm.example/lookup?n=%2B493023125017&key=k-123-secret"] = Response{Status: 200,
 		Body: []byte(`{"customer":{"name":"Fernhill IT"},"orders":[{"count":1},{"count":4}]}`)}
 	h.callIn()
 	reqs := h.requests.all()
@@ -422,13 +425,20 @@ func TestAnHTTPRequestFillsVariablesAndKeepsItsSecretOutOfTheTrace(t *testing.T)
 		t.Fatalf("ports %s", h.ports())
 	}
 	var sets []string
+	masked := false
 	for _, ev := range h.traces {
 		if strings.Contains(ev.Detail, "k-123-secret") {
 			t.Errorf("the secret is in the trace: %+v", ev)
 		}
+		if ev.Event == "request" && strings.HasSuffix(ev.Detail, "&key="+expr.SecretMask) {
+			masked = true
+		}
 		if ev.Event == "set" {
 			sets = append(sets, ev.Detail)
 		}
+	}
+	if !masked {
+		t.Errorf("the trace does not show the request with the secret masked: %+v", h.traces)
 	}
 	for _, want := range []string{"status = 200", "customer = Fernhill IT", "orders = 4"} {
 		if !slices.Contains(sets, want) {
