@@ -111,6 +111,7 @@ var navigation = []navSection{
 		{page: "call-log", href: "/calls", icon: "history", core: true, bottom: true},
 		{page: "my-queues", href: "/my-queues", icon: "support_agent"},
 		{page: "voicemail", href: "/voicemail", icon: "voicemail", core: true, bottom: true},
+		{page: "voicemail-boxes", href: "/voicemail/boxes", icon: "voicemail", group: "records", permission: "voicemail.view", panel: "voicemail"},
 		{page: "live-calls", href: "/calls/live", icon: "phone_in_talk", core: true, permission: "call.view", panel: "live_calls"},
 		{page: "chat", href: "/chat", icon: "chat", core: true},
 		{page: "meetings", href: "/meetings", icon: "videocam"},

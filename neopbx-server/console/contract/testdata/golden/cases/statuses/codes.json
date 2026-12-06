@@ -109,11 +109,25 @@
         "feature": "status.dnd_toggle",
         "id": "{own}",
         "updated_at": "<time>"
+       },
+       {
+        "code": "*4",
+        "enabled": true,
+        "feature": "voicemail.leave",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*97",
+        "enabled": true,
+        "feature": "voicemail.menu",
+        "id": "<id>",
+        "updated_at": "<time>"
        }
       ],
-      "limit": 7,
+      "limit": 9,
       "offset": 0,
-      "total": 7
+      "total": 9
      },
      "success": true
     }
@@ -193,11 +207,25 @@
         "feature": "status.dnd_toggle",
         "id": "<id>",
         "updated_at": "<time>"
+       },
+       {
+        "code": "*4",
+        "enabled": true,
+        "feature": "voicemail.leave",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*97",
+        "enabled": true,
+        "feature": "voicemail.menu",
+        "id": "<id>",
+        "updated_at": "<time>"
        }
       ],
-      "limit": 7,
+      "limit": 9,
       "offset": 0,
-      "total": 7
+      "total": 9
      },
      "success": true
     }
@@ -277,11 +305,25 @@
         "feature": "status.dnd_toggle",
         "id": "{entry}",
         "updated_at": "<time>"
+       },
+       {
+        "code": "*4",
+        "enabled": true,
+        "feature": "voicemail.leave",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*97",
+        "enabled": true,
+        "feature": "voicemail.menu",
+        "id": "{own}",
+        "updated_at": "<time>"
        }
       ],
-      "limit": 7,
+      "limit": 9,
       "offset": 0,
-      "total": 7
+      "total": 9
      },
      "success": true
     }
@@ -361,11 +403,25 @@
         "feature": "status.dnd_toggle",
         "id": "{exc}",
         "updated_at": "<time>"
+       },
+       {
+        "code": "*4",
+        "enabled": true,
+        "feature": "voicemail.leave",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*97",
+        "enabled": true,
+        "feature": "voicemail.menu",
+        "id": "<id>",
+        "updated_at": "<time>"
        }
       ],
-      "limit": 7,
+      "limit": 9,
       "offset": 0,
-      "total": 7
+      "total": 9
      },
      "success": true
     }
@@ -445,11 +501,25 @@
         "feature": "status.dnd_toggle",
         "id": "<id>",
         "updated_at": "<time>"
+       },
+       {
+        "code": "*4",
+        "enabled": true,
+        "feature": "voicemail.leave",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*97",
+        "enabled": true,
+        "feature": "voicemail.menu",
+        "id": "{entry}",
+        "updated_at": "<time>"
        }
       ],
-      "limit": 7,
+      "limit": 9,
       "offset": 0,
-      "total": 7
+      "total": 9
      },
      "success": true
     }
@@ -524,16 +594,30 @@
         "updated_at": "<time>"
        },
        {
+        "code": "*4",
+        "enabled": true,
+        "feature": "voicemail.leave",
+        "id": "{entry}",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*70",
         "enabled": true,
         "feature": "pickup",
         "id": "<id>",
         "updated_at": "<time>"
+       },
+       {
+        "code": "*97",
+        "enabled": true,
+        "feature": "voicemail.menu",
+        "id": "{exc}",
+        "updated_at": "<time>"
        }
       ],
-      "limit": 7,
+      "limit": 9,
       "offset": 0,
-      "total": 7
+      "total": 9
      },
      "success": true
     }

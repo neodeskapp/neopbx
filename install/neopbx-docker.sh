@@ -18,7 +18,7 @@ fi
 
 set -Eeuo pipefail
 
-VERSION="0.0.67"
+VERSION="0.0.68"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 
@@ -396,7 +396,9 @@ data_root() {
 make_folders() {
 	local root
 	root=$(data_root)
-	mkdir -p "$root/neopbx" "$root/neopbx/media" "$root/asterisk/etc" "$root/asterisk/spool" "$root/asterisk/lib"
+	# spool/recording is where Asterisk records voicemail; it does not make
+	# the folder itself
+	mkdir -p "$root/neopbx" "$root/neopbx/media" "$root/asterisk/etc" "$root/asterisk/spool" "$root/asterisk/spool/recording" "$root/asterisk/lib"
 	chmod 0700 "$root"
 	chmod 0755 "$root/asterisk"
 	chown "$SERVER_ID:$SERVER_ID" "$root/neopbx"
@@ -405,8 +407,8 @@ make_folders() {
 	chmod 2750 "$root/neopbx/media"
 	chown "$SERVER_ID:$ASTERISK_ID" "$root/asterisk/etc"
 	chmod 2750 "$root/asterisk/etc"
-	chown "$ASTERISK_ID:$ASTERISK_ID" "$root/asterisk/spool" "$root/asterisk/lib"
-	chmod 0750 "$root/asterisk/spool" "$root/asterisk/lib"
+	chown "$ASTERISK_ID:$ASTERISK_ID" "$root/asterisk/spool" "$root/asterisk/spool/recording" "$root/asterisk/lib"
+	chmod 0750 "$root/asterisk/spool" "$root/asterisk/spool/recording" "$root/asterisk/lib"
 }
 
 # copy_files puts compose.yml and this script into the install folder when

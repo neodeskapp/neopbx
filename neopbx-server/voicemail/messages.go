@@ -1,0 +1,363 @@
+package voicemail
+
+import (
+	"context"
+	"encoding/binary"
+	"errors"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+)
+
+// RecordFormat is the format Asterisk records messages in: WAV with 16-bit
+// PCM at 8 kHz, which Asterisk plays back and every browser plays.
+const RecordFormat = "wav"
+
+// recorded is a message Asterisk recorded, to be saved.
+type recorded struct {
+	name         string
+	boxID        int64
+	callID       string
+	callerNumber string
+	callerName   string
+	callerExt    *int64
+	at           time.Time
+}
+
+// save stores a recorded message in the background: it does not need the
+// call, which may have ended (the caller hung up after speaking).
+func (s *Service) save(r recorded) {
+	s.jobs.Add(1)
+	go func() {
+		defer s.jobs.Done()
+		ctx, cancel := context.WithTimeout(context.Background(), s.o.FetchTimeout+30*time.Second)
+		defer cancel()
+		if _, err := s.saveRecorded(ctx, r); err != nil {
+			logging.Logf("voicemail", "WARN: the message of call %s was not saved: %v", r.callID, err)
+		}
+	}()
+}
+
+// errDiscarded marks a recording that was dropped on purpose: too short,
+// a full box, a quota reached.
+var errDiscarded = errors.New("voicemail: the recording was discarded")
+
+// saveRecorded fetches a recording and stores it as a message of its box.
+// It returns the message's id, 0 when the message went out by mail and was
+// not kept.
+func (s *Service) saveRecorded(ctx context.Context, r recorded) (int64, error) {
+	s.mu.Lock()
+	rec := s.recordings
+	s.mu.Unlock()
+	if rec == nil {
+		return 0, errors.New("no link to Asterisk")
+	}
+	data, err := s.fetchComplete(ctx, rec, r.name)
+	defer func() {
+		dctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := rec.DeleteStoredRecording(dctx, r.name); err != nil && !errors.Is(err, asterisk.ErrNotFound) {
+			logging.Logf("voicemail", "WARN: removing the recording %s from Asterisk: %v", r.name, err)
+		}
+	}()
+	if err != nil {
+		return 0, err
+	}
+	set, err := LoadSettings(ctx, s.o.DB)
+	if err != nil {
+		return 0, err
+	}
+	duration, ok := wavDuration(data)
+	if !ok {
+		return 0, errors.New("the recording is no WAV file this server reads")
+	}
+	if duration < time.Duration(set.MinMessageSeconds)*time.Second || duration <= 0 {
+		return 0, errDiscarded
+	}
+	box, err := GetBox(ctx, s.o.DB, r.boxID)
+	if err != nil {
+		return 0, err
+	}
+	if full, err := s.full(ctx, s.o.DB, box, set, int64(len(data))); err != nil || full {
+		if err == nil {
+			err = errDiscarded
+		}
+		return 0, err
+	}
+	m := Message{BoxID: box.ID, CallID: r.callID, CallerNumber: r.callerNumber, CallerName: r.callerName, CallerExtensionID: r.callerExt,
+		ReceivedAt: httpx.TimeOf(r.at), DurationMS: duration.Milliseconds(), SizeBytes: int64(len(data))}
+	m.file = Folder + "/messages/" + idText(box.ID) + "/" + randomToken(12) + ".wav"
+	if err := s.writeFile(m.file, data); err != nil {
+		return 0, err
+	}
+	keep := true
+	var id int64
+	err = s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+		var err error
+		if id, err = insertMessage(ctx, tx, m); err != nil {
+			return err
+		}
+		m.ID = id
+		mailed, err := s.queueMail(ctx, tx, box, m, data, set)
+		if err != nil {
+			logging.Logf("voicemail", "WARN: the mail about message %d: %v", id, err)
+			mailed = false
+		}
+		details := map[string]any{"call_id": r.callID, "duration_ms": m.DurationMS, "mailed": mailed}
+		if mailed && box.Delivery == DeliveryAttachDelete {
+			keep = false
+			if _, err := deleteMessage(ctx, tx, id); err != nil {
+				return err
+			}
+			details["deleted_after_mail"] = true
+		}
+		return s.writeAudit(ctx, tx, "voicemail.message_received", box, details)
+	})
+	if err != nil {
+		s.removeFile(m.file)
+		return 0, err
+	}
+	if !keep {
+		s.removeFile(m.file)
+		id = 0
+	}
+	s.wakeMail()
+	s.Changed()
+	if keep {
+		s.transcribe(m, data, box)
+	}
+	return id, nil
+}
+
+// fetchComplete reads a recording once Asterisk has finished writing it:
+// Asterisk writes the WAV header's sizes when it closes the file, which
+// after a hang-up can come a moment after the call ended.
+func (s *Service) fetchComplete(ctx context.Context, rec Recordings, name string) ([]byte, error) {
+	deadline := time.Now().Add(s.o.FetchTimeout)
+	wait := 50 * time.Millisecond
+	var last error
+	for {
+		data, err := rec.StoredRecording(ctx, name)
+		if err == nil && wavComplete(data) {
+			return data, nil
+		}
+		if err != nil {
+			last = err
+		} else {
+			last = errors.New("the recording is not complete")
+		}
+		if time.Now().After(deadline) {
+			return nil, last
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(wait):
+		}
+		if wait < time.Second {
+			wait *= 2
+		}
+	}
+}
+
+// wavChunk finds a chunk of a RIFF WAVE file: where its body starts and
+// the size its header says.
+func wavChunk(data []byte, want string) (int, int, bool) {
+	if len(data) < 12 || string(data[0:4]) != "RIFF" || string(data[8:12]) != "WAVE" {
+		return 0, 0, false
+	}
+	for p := 12; p+8 <= len(data); {
+		id := string(data[p : p+4])
+		size := int(binary.LittleEndian.Uint32(data[p+4 : p+8]))
+		if id == want {
+			return p + 8, size, true
+		}
+		p += 8 + size + size%2
+	}
+	return 0, 0, false
+}
+
+// wavComplete reports whether a WAV file has its final sizes: a data
+// chunk whose size the file holds.
+func wavComplete(data []byte) bool {
+	start, size, ok := wavChunk(data, "data")
+	return ok && size > 0 && start+size <= len(data)
+}
+
+// wavDuration reads how long a PCM WAV file plays.
+func wavDuration(data []byte) (time.Duration, bool) {
+	f, fsize, ok := wavChunk(data, "fmt ")
+	if !ok || fsize < 16 || f+16 > len(data) {
+		return 0, false
+	}
+	byteRate := int(binary.LittleEndian.Uint32(data[f+8 : f+12]))
+	_, size, ok := wavChunk(data, "data")
+	if !ok || byteRate <= 0 {
+		return 0, false
+	}
+	return time.Duration(int64(size) * int64(time.Second) / int64(byteRate)), true
+}
+
+// full reports whether a box takes no more messages: it holds as many as
+// it may keep, or the server reached its voicemail quota.
+func (s *Service) full(ctx context.Context, q store.Querier, b Box, set Settings, extra int64) (bool, error) {
+	max := b.MaxMessages
+	if max <= 0 {
+		max = set.MaxMessages
+	}
+	var n int
+	if err := q.QueryRow(ctx, `SELECT COUNT(*) FROM voicemail_messages WHERE box_id = ?`, b.ID).Scan(&n); err != nil {
+		return false, err
+	}
+	if n >= max {
+		return true, nil
+	}
+	if set.QuotaBytes > 0 {
+		used, _, err := usage(ctx, q)
+		if err != nil {
+			return false, err
+		}
+		if used+extra > set.QuotaBytes {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func (s *Service) wakeMail() {
+	s.mu.Lock()
+	m := s.mailer
+	s.mu.Unlock()
+	if m != nil {
+		m.Wake()
+	}
+}
+
+func (s *Service) transcribe(m Message, data []byte, b Box) {
+	s.mu.Lock()
+	t := s.transcriber
+	snap := s.snap
+	s.mu.Unlock()
+	if t == nil {
+		return
+	}
+	lang := s.player(snap, b).Languages[0]
+	s.jobs.Add(1)
+	go func() {
+		defer s.jobs.Done()
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+		defer cancel()
+		_, _ = s.o.DB.Exec(ctx, `UPDATE voicemail_messages SET transcript_status = 'pending' WHERE id = ?`, m.ID)
+		text, err := t.Transcribe(ctx, data, lang)
+		status := "done"
+		if err != nil {
+			status, text = "failed", ""
+			logging.Logf("voicemail", "WARN: the transcript of message %d: %v", m.ID, err)
+		}
+		if _, err := s.o.DB.Exec(ctx, `UPDATE voicemail_messages SET transcript = ?, transcript_status = ? WHERE id = ?`, text, status, m.ID); err != nil {
+			logging.Logf("voicemail", "WARN: saving the transcript of message %d: %v", m.ID, err)
+		}
+	}()
+}
+
+// SetHeard marks a message heard or new in the transaction.
+func SetHeard(ctx context.Context, tx *store.Tx, m Message, heard bool, by int64, now time.Time) error {
+	return setHeard(ctx, tx, m.ID, heard, by, now)
+}
+
+// DeleteMessage removes a message in the transaction and returns its file,
+// which RemoveFiles removes after the commit.
+func DeleteMessage(ctx context.Context, tx *store.Tx, m Message) (string, error) {
+	return deleteMessage(ctx, tx, m.ID)
+}
+
+// RemoveFiles removes files of deleted messages and greetings once the
+// transaction that deleted them is committed, and sets the lamps.
+func (s *Service) RemoveFiles(files ...string) {
+	for _, f := range files {
+		if f != "" {
+			s.removeFile(f)
+		}
+	}
+	s.Changed()
+}
+
+// CopyMessage puts a copy of a message into another box (forward) and
+// returns the new message. The file is copied before the row is written;
+// the caller removes newFile when the transaction fails.
+func (s *Service) CopyMessage(ctx context.Context, tx *store.Tx, m Message, to Box, now time.Time) (Message, string, error) {
+	if to.ID == m.BoxID {
+		return Message{}, "", ErrTargetBox
+	}
+	set, err := LoadSettings(ctx, tx)
+	if err != nil {
+		return Message{}, "", err
+	}
+	if full, err := s.full(ctx, tx, to, set, m.SizeBytes); err != nil {
+		return Message{}, "", err
+	} else if full {
+		return Message{}, "", ErrBoxFull
+	}
+	src, err := s.mediaPath(m.file)
+	if err != nil {
+		return Message{}, "", err
+	}
+	data, err := os.ReadFile(src)
+	if err != nil {
+		return Message{}, "", err
+	}
+	c := m
+	c.ID, c.BoxID, c.CallID, c.HeardAt, c.Heard = 0, to.ID, m.CallID, nil, false
+	from := m.BoxID
+	c.ForwardedFromBoxID = &from
+	c.Transcript, c.TranscriptStatus = "", ""
+	c.file = Folder + "/messages/" + idText(to.ID) + "/" + randomToken(12) + ".wav"
+	if err := s.writeFile(c.file, data); err != nil {
+		return Message{}, "", err
+	}
+	id, err := insertMessage(ctx, tx, c)
+	if err != nil {
+		return Message{}, c.file, err
+	}
+	if m.Transcript != "" {
+		if _, err := tx.Exec(ctx, `UPDATE voicemail_messages SET transcript = ?, transcript_status = ? WHERE id = ?`, m.Transcript, m.TranscriptStatus, id); err != nil {
+			return Message{}, c.file, err
+		}
+		c.Transcript, c.TranscriptStatus = m.Transcript, m.TranscriptStatus
+	}
+	c.ID = id
+	return c, c.file, nil
+}
+
+// MoveMessage gives a message to another box; the file stays where it is.
+func MoveMessage(ctx context.Context, tx *store.Tx, s *Service, m Message, to Box) error {
+	if to.ID == m.BoxID {
+		return ErrTargetBox
+	}
+	set, err := LoadSettings(ctx, tx)
+	if err != nil {
+		return err
+	}
+	if full, err := s.full(ctx, tx, to, Settings{MaxMessages: set.MaxMessages}, 0); err != nil {
+		return err
+	} else if full {
+		return ErrBoxFull
+	}
+	_, err = tx.Exec(ctx, `UPDATE voicemail_messages SET box_id = ? WHERE id = ?`, to.ID, m.ID)
+	return err
+}
+
+// callerNumberOf is the number a message keeps of its caller: the
+// extension's number for an internal caller, the E.164 number for an
+// outside one, "" for a hidden number.
+func callerNumberOf(from string, anonymous bool) string {
+	if anonymous {
+		return ""
+	}
+	return strings.TrimSpace(from)
+}

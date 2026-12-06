@@ -140,6 +140,8 @@ number and a number with the anonymous prefix are never dial codes.
 | `*34` | `status.custom_2` |
 | `*35` | `status.dnd_toggle`: do not disturb on, or back to available |
 | `*20*` | `pickup`: call pickup, followed by an extension's number or alone ([presence.md](presence.md)); the engine runs it itself |
+| `*97` | `voicemail.menu`: the dial-in menu of voicemail ([voicemail.md](voicemail.md)) |
+| `*4` | `voicemail.leave`: followed by an extension's or a shared box's number, leaves a message there without ringing |
 
 A status code answers, plays a short tone (1400 Hz) and hangs up; the call is journalled with the
 outcome `feature`. An admin changes a code or switches it off (`PATCH /api/feature-codes/{id}`,
