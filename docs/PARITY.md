@@ -294,19 +294,19 @@ it names exist and pass.
 | IVR-12 | Hours applied at destination | planned | 3 | `go:TestOutsideItsHoursTheMenuSendsTheCallOnWithoutAGreeting` | Each DID, rule and menu follows its own schedule. |
 | IVR-13 | Holidays | planned | 3 | `go:TestHolidaysOfTheScheduleAndOfPublicSetsClose`<br>`go:TestPublicHolidaySetsFollowTheirRules`<br>`e2e:new office hours get a holiday of their own and are deleted again` | Own holidays (runs, yearly) and public sets for the German states and six more countries; a holiday prompt per holiday not yet. |
 | IVR-14 | Override office hours | planned | 3 | `go:TestFeatureCodesSwitchOfficeHoursForThoseWhoMay`<br>`go:TestAnOverrideHoldsUntilItEnds`<br>`e2e:closing by hand for an hour shows it, and the schedule takes over again` | Open, closed, break or holiday by hand for a while, by API, console and feature codes *31* to *33*. |
-| IVR-15 | Holiday call script | planned | 9 |  |  |
-| IVR-16 | Visual call flow designer | planned | 9 |  |  |
-| IVR-17 | Call flow call components | planned | 9 |  |  |
-| IVR-18 | Call flow phone system components | planned | 9 |  |  |
-| IVR-19 | Call flow tool components | planned | 9 |  |  |
-| IVR-20 | Call flow logic and variables | planned | 9 |  |  |
-| IVR-21 | Call flow online speech | planned | 10 |  |  |
-| IVR-22 | Call flow dialers | planned | 9 |  |  |
-| IVR-23 | Call flow debugging | planned | 9 |  |  |
-| IVR-24 | Call processing scripts | planned | 9 |  |  |
-| IVR-25 | Library of ready-made scripts | planned | 9 |  |  |
+| IVR-15 | Holiday call script | planned | 9 |  | Not built: a holiday script is a call flow behind office hours today (date and time component plus office hours component); no 3CX-style holiday script type yet. |
+| IVR-16 | Visual call flow designer | planned | 9 | `go:TestTheNewDocumentHasNoProblems`<br>`go:TestTheJSONSchemaTakesValidDocuments`<br>`e2e:the keyboard moves between nodes, opens settings, moves a node and undoes it`<br>`e2e:a new component is connected in the panel, and the check marks what is open`<br>`web:names every node, describes its outputs and problems, and gives one tab stop` | Call flow designer page with an SVG canvas, outline, properties panel, keyboard use, live check, import and export (docs/call-flows.md); drafts with published versions and rollback. |
+| IVR-17 | Call flow call components | planned | 9 | `go:TestAMenuKeyFollowsItsPortAndKeepsTheKey`<br>`go:TestInputTakesDigitsUntilTheStopKeyAndChecksThem`<br>`go:TestARecordingRunsAfterThePromptAndCanBePlayedBack`<br>`go:TestATransferByNumberReachesAnExtensionOrAnOutsideNumber`<br>`go:TestCallFlowAsksTheShopAndTransfersTheCaller` | Play, menu, input, record, transfer, disconnect and speech input; speech input needs a speech engine, which is not built (it takes its error output). |
+| IVR-18 | Call flow phone system components | planned | 9 | `go:TestOfficeHoursTakeThePortOfTheirState`<br>`go:TestMakeCallPlacesACallNowOrAfterTheCaller`<br>`go:TestExtensionStatusGoesIntoAVariable` | Office hours, make a call and extension status; queue status and agent login components are open. |
+| IVR-19 | Call flow tool components | planned | 9 | `go:TestAnHTTPRequestFillsVariablesAndKeepsItsSecretOutOfTheTrace`<br>`go:TestRequestsGoThroughTheGuard`<br>`go:TestALookupFindsTheCallerInThePhonebook`<br>`go:TestAMailGoesThroughTheMailerWithinItsLimit` | HTTP requests through the SSRF guard with sealed secrets, phonebook lookup, mail through the mail queue and log; mail attachments and database queries are open. |
+| IVR-20 | Call flow logic and variables | planned | 9 | `go:TestConditionsTakeTheFirstTrueBranch`<br>`go:TestSetAndLoopCountRounds`<br>`go:TestEvaluation`<br>`go:TestCanonicalFormParsesToTheSameTree` | Typed variables and a safe expression language with its own parser, fuzzed; conditions, date and time, set and loop components. |
+| IVR-21 | Call flow online speech | planned | 10 | `go:TestSpeechGoesThroughTheSpeechSeam`<br>`go:TestSpeechInputWithoutAnEngineTakesTheErrorPort` | The interpreter has a speech seam for text to speech and recognition; no engine is wired, so text is not spoken and speech input fails over. |
+| IVR-22 | Call flow dialers | planned | 9 |  | Not built: make a call places one call now or after the caller; power and predictive dialers are open. |
+| IVR-23 | Call flow debugging | planned | 9 | `go:TestATestRunFollowsTheScriptedCaller`<br>`go:TestATestRunUsesTheScriptedHoursAndTime`<br>`e2e:a test run follows the scripted caller and draws its path` | Test runs against a simulated phone system with scripted keys, answers, hours and time; trace, path on the canvas, variables and mails it would send. |
+| IVR-24 | Call processing scripts | planned | 9 |  | Not built: call flows run as a destination with a number; scripts that run on every call of a trunk or extension are open. |
+| IVR-25 | Library of ready-made scripts | planned | 9 | `go:TestReadyMadeFlowsCheckCleanButForTheirSecret`<br>`e2e:a new flow from the ready-made menu opens in the designer and is deleted` | Ready-made flows: short welcome, menu, order status and messages after hours. |
 | IVR-26 | AI call scripts | planned | 10 |  |  |
-| IVR-27 | Route points | planned | 9 |  |  |
+| IVR-27 | Route points | planned | 9 |  | Not built: a call flow has a number in the number space, but route points that hold calls for an outside application are open. |
 | IVR-28 | Prompt sets | planned | 7 | `go:TestPromptsFromInstalledPacks`<br>`go:TestMediaResolvesInOneLanguageWithCustomRecordingsFirst`<br>`go:TestPromptReachesThePhone` | Sound packs per language (English, German) and prompt sets with recordings are in the API and command line (docs/prompts.md); console page and per-department choice open. |
 | IVR-29 | Custom prompts library | planned | 3 | `go:TestPromptSetsAndRecordings` | Each prompt set keeps its uploaded recordings with the originals (docs/prompts.md); a library of free prompts outside the catalogue is open. |
 | IVR-30 | Exchange Unified Messaging voice menu | deferred by owner | none |  | Voicemail menus are built without a Microsoft Exchange link. |

@@ -105,6 +105,7 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -116,6 +117,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -125,7 +127,7 @@
      "data": {
       "department_id": "{account200}",
       "end": "999",
-      "free": 864,
+      "free": 861,
       "own_range": false,
       "ranges": [
        {
@@ -189,9 +191,14 @@
         "start": "602"
        },
        {
-        "count": 39,
-        "end": "689",
+        "count": 29,
+        "end": "679",
         "start": "651"
+       },
+       {
+        "count": 7,
+        "end": "689",
+        "start": "683"
        },
        {
         "count": 9,
@@ -241,7 +248,7 @@
       ],
       "reserved": 2,
       "start": "100",
-      "taken": 34
+      "taken": 37
      },
      "success": true
     }
