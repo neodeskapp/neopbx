@@ -572,6 +572,12 @@ func SawDiscovered(ctx context.Context, q store.Querier, siteID int64, d sbc.Dis
 	if len(mac) != 12 || strings.Trim(mac, "0123456789abcdef") != "" {
 		return nil
 	}
+	// Kept as the phones' API writes a MAC address: aa:bb:cc:dd:ee:ff
+	parts := make([]string, 0, 6)
+	for i := 0; i < 12; i += 2 {
+		parts = append(parts, mac[i:i+2])
+	}
+	mac = strings.Join(parts, ":")
 	_, err := q.Exec(ctx, `INSERT INTO site_discovered (site_id, mac, vendor, model, firmware, lan_address, last_seen_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (site_id, mac) DO UPDATE SET vendor = excluded.vendor, model = excluded.model,
 		firmware = excluded.firmware, lan_address = excluded.lan_address, last_seen_at = excluded.last_seen_at`,

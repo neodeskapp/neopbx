@@ -28,7 +28,8 @@ func checkSeededSites(t *testing.T, db *store.DB) {
 		t.Errorf("Potsdam warehouse: %+v", potsdam)
 	}
 	phones, found, err := sites.Phones(ctx, db, potsdam.ID)
-	if err != nil || len(phones) != 1 || len(found) != 1 || phones[0].LANAddress != "192.168.20.31:5060" {
+	if err != nil || len(phones) != 1 || len(found) != 1 || phones[0].LANAddress != "192.168.20.31:5060" ||
+		found[0].MAC != "80:5e:c0:3a:41:07" {
 		t.Errorf("Potsdam warehouse: phones %+v, found %+v (%v)", phones, found, err)
 	}
 	if leipzig.Paired || leipzig.DepartmentID == nil || leipzig.DeviceCount != 0 {
