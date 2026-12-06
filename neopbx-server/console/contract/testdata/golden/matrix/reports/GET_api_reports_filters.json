@@ -225,6 +225,11 @@
        },
        {
         "id": "<id>",
+        "name": "Hot desk",
+        "number": "290"
+       },
+       {
+        "id": "<id>",
         "name": "Jonas Weber",
         "number": "201"
        },

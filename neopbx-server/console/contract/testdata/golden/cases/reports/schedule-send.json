@@ -141,7 +141,7 @@
       "period_from": "<time>",
       "period_to": "<time>",
       "recipient_count": 1,
-      "row_count": 13,
+      "row_count": 14,
       "schedule_id": "{schedule}",
       "started_at": "<time>",
       "status": "sent"

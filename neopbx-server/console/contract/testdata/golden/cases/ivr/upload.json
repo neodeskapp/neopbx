@@ -155,7 +155,7 @@
       ],
       "max_invalid": 3,
       "name": "Contract menu 2",
-      "number": "850",
+      "number": "860",
       "options": [
        {
         "action": "destination",

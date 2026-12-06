@@ -32,7 +32,7 @@ func silenceWAV() []byte {
 }
 
 // IVR menus. The seed gives Fernhill IT its main menu on 800 with a
-// support menu on 801. Each turn adds a menu on 850 that sends key 1 to
+// support menu on 801. Each turn adds a menu on 860 that sends key 1 to
 // the seeded extension 200, uploads a greeting, listens to it, removes it
 // and deletes the menu.
 func init() {
@@ -45,7 +45,7 @@ func init() {
 		contract.Case{Name: "list", Path: "/api/ivr-menus", Query: url.Values{"limit": {"5"}}},
 		contract.Case{
 			Name: "create", Method: "POST", Path: "/api/ivr-menus",
-			Body: map[string]any{"number": "850", "name": "Contract menu", "direct_dial": true, "timeout_seconds": 4,
+			Body: map[string]any{"number": "860", "name": "Contract menu", "direct_dial": true, "timeout_seconds": 4,
 				"options": []any{
 					map[string]any{"key": "1", "action": "destination", "destination": map[string]any{"kind": "extension", "id": "{ext200}"},
 						"prompt": "ivr.option_sales"},
@@ -60,7 +60,7 @@ func init() {
 		},
 		contract.Case{
 			Name: "create-bad-option", Method: "POST", Path: "/api/ivr-menus", Roles: contract.Roles("owner"),
-			Body:    map[string]any{"number": "851", "name": "Bad", "options": []any{map[string]any{"key": "A", "action": "repeat"}}},
+			Body:    map[string]any{"number": "861", "name": "Bad", "options": []any{map[string]any{"key": "A", "action": "repeat"}}},
 			BadBody: "a key no phone has",
 		},
 		contract.Case{Name: "read", Path: "/api/ivr-menus/{menu}"},
