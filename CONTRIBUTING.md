@@ -8,6 +8,8 @@ request needs, and the notes in [docs/](docs/) describe how the parts work.
   [security advisory](https://github.com/neodeskapp/neopbx/security/advisories/new),
   never in a public issue.
 - Code copied from another project names its source in an `UPSTREAM.md`.
+- Commit messages, AI-assisted contributions and the code of conduct follow
+  the [guide of the neodeskapp organisation](https://github.com/neodeskapp/.github/blob/main/CONTRIBUTING.md).
 
 ## Contributor License Agreement
 
