@@ -213,6 +213,8 @@ func (r *Routing) screen(e164 string, u Extension) DecisionKind {
 		return DecideBlocked
 	case r.refused(e164):
 		return DecideRefused
+	case r.Guard != nil && !r.Guard.CountryAllowed(u, e164):
+		return DecideCountry
 	}
 	return ""
 }

@@ -19,7 +19,7 @@ fi
 
 set -Eeuo pipefail
 
-VERSION="0.0.65"
+VERSION="0.0.67"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 
@@ -28,10 +28,10 @@ SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 # and the Asterisk tarball, each by the SHA-256 of its blob in the public
 # registry packages. .github/workflows/native-pins.yml writes these lines on
 # main after a build is published; repotool native-pins checks them.
-PIN_VERSION="0.0.65"
-PIN_COMMIT="f01031300a186edaba0230e9f9002733fba3da24"
-PIN_SERVER_AMD64="sha256:c5727005330b4e7545533937b489501b682fec630a5093992a32e3b50f275ad5"
-PIN_SERVER_ARM64="sha256:3b655fe2bc9939f514032be2b78f4014a018f3af7951f87c605591502f20286c"
+PIN_VERSION="0.0.66"
+PIN_COMMIT="2fe8f255fb092475f808f47406ab5107736557ed"
+PIN_SERVER_AMD64="sha256:be29e863fa419d8b7901e0960de77389efd6aa270fa64486a1c3388a30837b3a"
+PIN_SERVER_ARM64="sha256:ada3c4bea5f5e2137133bbaab16c19b9313d07a65388d7868462b6077819b448"
 PIN_ASTERISK_REF="24.0.0-c934711dd5b0"
 PIN_ASTERISK_AMD64="sha256:92efb021d4aa81f84fe14102a605f5545a319ae74a7d9ddde71b90a82a484108"
 PIN_ASTERISK_ARM64="sha256:54e279d9857ff50775f84d8eb1583283edb3a9ca5f2fd7350cca671a5916a555"
@@ -302,6 +302,12 @@ env_template() {
 # behind a proxy on this machine set NEOPBX_HOST=127.0.0.1.
 NEOPBX_HOST=0.0.0.0
 NEOPBX_PORT=3376
+
+# HTTPS for desk phones only, with the server's certificate. It asks the
+# phones for their device certificates, which the console's port must not
+# do. Plain HTTP for phones stays off (0).
+NEOPBX_PROVISIONING_PORT=3377
+# NEOPBX_PROVISIONING_HTTP_PORT=0
 
 # The server's data: database, secret, ARI password. The native install
 # keeps it here; mount another disk at this folder to move it.
@@ -832,10 +838,15 @@ https_on() {
 	return 1
 }
 
-# server_ports prints the TCP ports the server listens on: NEOPBX_PORT, and
-# with NEOPBX_HTTPS on the HTTPS port and the HTTP port (0 is none)
+# server_ports prints the TCP ports the server listens on: NEOPBX_PORT, the
+# phones' ports (0 is none), and with NEOPBX_HTTPS on the HTTPS port and
+# the HTTP port (0 is none)
 server_ports() {
 	env_get NEOPBX_PORT 3376
+	local phones
+	for phones in "$(env_get NEOPBX_PROVISIONING_PORT 0)" "$(env_get NEOPBX_PROVISIONING_HTTP_PORT 0)"; do
+		[ "$phones" = 0 ] || printf '%s\n' "$phones"
+	done
 	if https_on; then
 		env_get NEOPBX_HTTPS_PORT 443
 		local http

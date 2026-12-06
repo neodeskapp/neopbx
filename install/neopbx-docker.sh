@@ -18,7 +18,7 @@ fi
 
 set -Eeuo pipefail
 
-VERSION="0.0.65"
+VERSION="0.0.67"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 
@@ -281,6 +281,13 @@ NEOPBX_HTTPS=on
 NEOPBX_HTTPS_PORT=443
 NEOPBX_HTTP_PORT=80
 # NEOPBX_PUBLIC_HOST=pbx.example.com
+
+# HTTPS for desk phones only, with the same certificate. It asks the phones
+# for their device certificates, which the console's port must not do.
+# Phones get https://<public host>:<this port>/ unless the provisioning
+# settings name another address. Plain HTTP for phones stays off (0).
+NEOPBX_PROVISIONING_PORT=3377
+# NEOPBX_PROVISIONING_HTTP_PORT=0
 
 # Let's Encrypt without the console: the source acme, and a mail address
 # for its notices. Try a new setup with letsencrypt-staging first (its
@@ -564,6 +571,8 @@ check_ports() {
 		web+=("$(env_get NEOPBX_HTTPS_PORT 443)")
 		[ "$(env_get NEOPBX_HTTP_PORT 80)" = 0 ] || web+=("$(env_get NEOPBX_HTTP_PORT 80)")
 	fi
+	[ "$(env_get NEOPBX_PROVISIONING_PORT 0)" = 0 ] || web+=("$(env_get NEOPBX_PROVISIONING_PORT 0)")
+	[ "$(env_get NEOPBX_PROVISIONING_HTTP_PORT 0)" = 0 ] || web+=("$(env_get NEOPBX_PROVISIONING_HTTP_PORT 0)")
 	sip=$(env_get NEOPBX_SIP_PORT 5060)
 	tls=$(env_get NEOPBX_SIP_TLS_PORT 5061)
 	ari=$(env_get NEOPBX_ASTERISK_ARI_URL http://127.0.0.1:8088)

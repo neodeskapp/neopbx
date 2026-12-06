@@ -48,14 +48,18 @@ through Docker's port mapping.
 | 443 | TCP | server | all addresses (`NEOPBX_HOST`) | `NEOPBX_HTTPS_PORT` | Console, API, web caller, provisioning over HTTPS (`NEOPBX_HTTPS`) |
 | 80 | TCP | server | all addresses | `NEOPBX_HTTP_PORT` | Let's Encrypt's HTTP-01 challenges; everything else is sent to HTTPS |
 | 3376 | TCP | server | all addresses | `NEOPBX_PORT` | The same over plain HTTP, for a reverse proxy |
+| 3377 | TCP | server | all addresses | `NEOPBX_PROVISIONING_PORT` | Desk phones only, over HTTPS: the server asks for their device certificates ([provisioning.md](provisioning.md)). The installers set it; the server's default is 0 (off) |
+| off | TCP | server | all addresses | `NEOPBX_PROVISIONING_HTTP_PORT` | Desk phones only, plain HTTP for the files without secrets; 0 (off) by default |
 | 5060 | UDP and TCP | Asterisk | all addresses | `NEOPBX_SIP_PORT` | SIP for phones and trunks |
 | 5061 | TCP | Asterisk | all addresses | `NEOPBX_SIP_TLS_PORT` | SIP over TLS with the server's certificate (`NEOPBX_SIP_TLS`) |
 | 10000 to 10999 | UDP | Asterisk | all addresses | `NEOPBX_RTP_PORT_START`, `NEOPBX_RTP_PORT_END` | Audio and video (RTP) |
 | 4000 to 4999 | UDP | Asterisk | all addresses, per fax call | (fixed) | T.38 fax |
 | 8088 | TCP | Asterisk | 127.0.0.1 only | `NEOPBX_ASTERISK_ARI_URL` | ARI, for the server only |
 
-Open 80, 443, 5060, 5061 and the RTP range in the firewall for phones, trunks and browsers. Keep
-3376 closed to the internet. SIP and RTP values saved in the console win over the settings file.
+Open 80, 443, 5060, 5061 and the RTP range in the firewall for phones, trunks and browsers, and
+3377 for desk phones that provision from outside the local network. Keep 3376 closed to the
+internet. An update leaves `NEOPBX_PROVISIONING_PORT` commented out in an existing settings file;
+set it to turn the phones' port on. SIP and RTP values saved in the console win over the settings file.
 
 ## Install
 
@@ -205,6 +209,7 @@ change touches.
 | `NEOPBX_PORT` | `3376` | The server's plain HTTP port. |
 | `NEOPBX_HTTPS` | `on` | HTTPS with the server's certificate; `off` behind your own proxy. |
 | `NEOPBX_HTTPS_PORT`, `NEOPBX_HTTP_PORT` | `443`, `80` | The HTTPS port and the port for Let's Encrypt and the redirect (`0`: none). |
+| `NEOPBX_PROVISIONING_PORT`, `NEOPBX_PROVISIONING_HTTP_PORT` | `3377`, `0` | The ports for desk phones only: HTTPS that asks for device certificates, and plain HTTP for files without secrets (`0`: none). |
 | `NEOPBX_PUBLIC_HOST` | none | The host name of the certificate. The console can save it too. |
 | `NEOPBX_CERT_SOURCE`, `NEOPBX_ACME_DIRECTORY`, `NEOPBX_ACME_EMAIL` | `self_signed`, `letsencrypt`, none | Where the certificate comes from, which ACME directory, and the account's mail address ([certificates.md](certificates.md)). |
 | `NEOPBX_HOST` | `0.0.0.0` (the image's) | The server's address; `127.0.0.1` behind a local proxy. |

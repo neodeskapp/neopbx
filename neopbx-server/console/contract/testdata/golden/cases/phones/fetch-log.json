@@ -12,6 +12,7 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -23,6 +24,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -60,11 +62,56 @@
         "secure": false,
         "status": 200,
         "user_agent": "neopbx-contract/1"
+       },
+       {
+        "address": "203.0.113.45",
+        "at": "<time>",
+        "certificate": "none",
+        "department_id": null,
+        "file": "001122334455.cfg",
+        "id": "<id>",
+        "mac": "",
+        "phone_id": null,
+        "reason": "unknown_phone",
+        "result": "refused",
+        "secure": false,
+        "status": 404,
+        "user_agent": "Mozilla/5.0"
+       },
+       {
+        "address": "198.51.100.77",
+        "at": "<time>",
+        "certificate": "none",
+        "department_id": "<id>",
+        "file": "805ec0a1b201.cfg",
+        "id": "{phone}",
+        "mac": "80:5e:c0:a1:b2:01",
+        "phone_id": "<id>",
+        "reason": "user_agent_mismatch",
+        "result": "refused",
+        "secure": true,
+        "status": 404,
+        "user_agent": "curl/8.5.0"
+       },
+       {
+        "address": "192.0.2.21",
+        "at": "<time>",
+        "certificate": "none",
+        "department_id": "<id>",
+        "file": "805ec0a1b201.cfg",
+        "id": "<id>",
+        "mac": "80:5e:c0:a1:b2:01",
+        "phone_id": "<id>",
+        "reason": "config",
+        "result": "served",
+        "secure": true,
+        "status": 200,
+        "user_agent": "Yealink SIP-T54W 96.86.0.100 80:5e:c0:a1:b2:01"
        }
       ],
       "limit": 5,
       "offset": 0,
-      "total": 2
+      "total": 8
      },
      "success": true
     }

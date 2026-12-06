@@ -1,0 +1,14 @@
+{
+	"success": true,
+	"data": {
+		"blocked_entries": 5,
+		"allowed_entries": 1,
+		"feed_networks": 0,
+		"acl_deny": 0,
+		"acl_permit": 0,
+		"acl_left_out": 0,
+		"sip_events": "off",
+		"your_address": "127.0.0.1",
+		"your_address_known": true
+	}
+}
