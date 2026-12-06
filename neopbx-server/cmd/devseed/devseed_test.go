@@ -185,6 +185,14 @@ func TestSeedFillsFernhillIT(t *testing.T) {
 		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM accounts WHERE status = 'disabled'`).Scan(&disabled); err != nil || disabled != 1 {
 			t.Errorf("%d disabled accounts, want 1 (%v)", disabled, err)
 		}
+		var queueCount, queueDID int
+		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM queues`).Scan(&queueCount); err != nil || queueCount != 3 {
+			t.Errorf("%d queues, want 3 (%v)", queueCount, err)
+		}
+		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM dids d JOIN queues q ON d.destination_kind = 'queue'
+			AND d.destination_id = CAST(q.id AS TEXT) WHERE d.number = '+493023125006' AND q.number = '700'`).Scan(&queueDID); err != nil || queueDID != 1 {
+			t.Errorf("the DID to the support queue: %d (%v)", queueDID, err)
+		}
 		var audit int
 		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM audit_log WHERE action LIKE 'devseed.%'`).Scan(&audit); err != nil || audit != len(steps) {
 			t.Errorf("%d devseed audit entries, want one per step (%v)", audit, err)
@@ -205,6 +213,26 @@ func TestSeedFillsFernhillIT(t *testing.T) {
 		var outbox int
 		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM mail_queue WHERE body = ''`).Scan(&outbox); err != nil || outbox != 3 {
 			t.Errorf("%d mails in the outbox, want 3 without a body (%v)", outbox, err)
+		}
+
+		// Office hours and the digital receptionist
+		var schedulesN, menusN int
+		_ = db.QueryRow(ctx, `SELECT COUNT(*) FROM schedules`).Scan(&schedulesN)
+		_ = db.QueryRow(ctx, `SELECT COUNT(*) FROM ivr_menus`).Scan(&menusN)
+		if schedulesN != 2 || menusN != 3 {
+			t.Errorf("%d schedules and %d IVR menus, want 2 and 3", schedulesN, menusN)
+		}
+		var kind string
+		if err := db.QueryRow(ctx, `SELECT destination_kind FROM dids WHERE number = '+493023125000'`).Scan(&kind); err != nil || kind != "ivr_menu" {
+			t.Errorf("the main number goes to %q (%v)", kind, err)
+		}
+		// BLF keys on two desk phones and the presence rules.
+		var keys, blf, shares int
+		if err := db.QueryRow(ctx, `SELECT COUNT(*), COALESCE(SUM(CASE WHEN kind = 'blf' AND extension_id IS NOT NULL THEN 1 ELSE 0 END), 0) FROM device_keys`).Scan(&keys, &blf); err != nil || keys != 15 || blf != 5 {
+			t.Errorf("%d keys, %d with a BLF target; want 15 and 5 (%v)", keys, blf, err)
+		}
+		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM presence_shares`).Scan(&shares); err != nil || shares != 1 {
+			t.Errorf("%d presence shares, want 1 (%v)", shares, err)
 		}
 
 		if err := seed(ctx, db, testSecret, dir, &bytes.Buffer{}); !errors.Is(err, ErrSeeded) {

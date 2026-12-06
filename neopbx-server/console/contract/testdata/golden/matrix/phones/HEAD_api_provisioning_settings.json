@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_provisioning_settings.json
  "id": "HEAD /api/provisioning/settings",
  "request": {
   "method": "HEAD",
   "path": "/api/provisioning/settings"
+========
+ "id": "HEAD /api/emergency",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/emergency"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/call_rules/HEAD_api_emergency.json
  },
  "answers": [
   {

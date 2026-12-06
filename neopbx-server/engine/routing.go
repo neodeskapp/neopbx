@@ -59,6 +59,12 @@ type Trunk struct {
 	// "to" or "header" (InboundHeader names it).
 	InboundSource string
 	InboundHeader string
+	// HidesCallerID is true when the trunk sets the From user to its own
+	// login and sends no P-Asserted-Identity (from_user without send_pai):
+	// the provider sees the trunk's number whatever caller ID a call asks
+	// for. Emergency calls try such a trunk after the others (decision
+	// P42).
+	HidesCallerID bool
 	// Default is where calls to a number of the trunk that no DID knows
 	// go; empty refuses them with RefuseCause (default 1, unallocated,
 	// which Asterisk sends as 404).
@@ -76,16 +82,20 @@ type DID struct {
 	TrunkID      string
 	DepartmentID string
 	Destination  Ref
+	// Hours sends calls elsewhere outside office hours.
+	Hours Hours
 }
 
 // InboundRule sends calls to a DID whose caller matches Pattern
 // (numbering.Match) to Destination. Rules of one DID are tried in order.
-// Schedule is the office hours the rule follows (phase 3); "" always.
+// A rule with office hours (Hours.Schedule) sends calls to Destination
+// while they are open and to the destination of the state otherwise; a
+// state without a destination skips the rule.
 type InboundRule struct {
 	ID          string
 	DID         string
 	Pattern     string
-	Schedule    string
+	Hours       Hours
 	Destination Ref
 }
 
@@ -146,6 +156,9 @@ type Routing struct {
 	// department's own, whose empty fields take the server's.
 	Emergency           EmergencyRoute
 	DepartmentEmergency map[string]EmergencyRoute
+	// Hours answers the state of office hours; nil counts every schedule
+	// as open.
+	Hours HoursSource
 }
 
 // RoutingSource gives the current Routing.

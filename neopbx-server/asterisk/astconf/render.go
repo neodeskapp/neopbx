@@ -356,7 +356,14 @@ func renderDevices(cfg Config) *confWriter {
 		w.set("context", DeviceContext)
 		// SIP MESSAGE would otherwise run the call dialplan of "context".
 		w.set("message_context", MessageContext)
-		w.set("subscribe_context", HintContext)
+		if d.SubscribeScope != "" {
+			w.set("subscribe_context", SubscribeScopeContext(d.SubscribeScope))
+		} else {
+			w.set("subscribe_context", HintContext)
+		}
+		// A BLF key of an extension that rings while it is in a call
+		// blinks: dialog-info says "early" for in use and ringing.
+		w.setBool("notify_early_inuse_ringing", true)
 		if s := cfg.System; !d.WebRTC && (s.IPv6Address == "" || d.Transport == TransportWS) {
 			w.set("transport", TransportName(d.Transport))
 		}
@@ -403,15 +410,18 @@ func renderDevices(cfg Config) *confWriter {
 			w.setBool("media_encryption_optimistic", false)
 		}
 		w.set("moh_suggest", orDefault(d.MusicOnHold, "default"))
+		// After a transfer the engine tells the phone who it talks to now
+		// (CONNECTEDLINE); Asterisk sends that only with P-Asserted-Identity.
+		w.setBool("send_pai", true)
 		if d.Mailbox != "" {
 			w.set("mailboxes", d.Mailbox)
 			w.setBool("mwi_subscribe_replaces_unsolicited", true)
 		}
-		if ecid := orDefault(d.EmergencyCallerID, cfg.Emergency.CallerID); ecid != "" {
-			w.set("set_var", EmergencyCallerIDVar+"="+ecid)
-		}
-		if d.EmergencyTrunkID != "" {
-			w.set("set_var", EmergencyTrunkVar+"="+TrunkEndpoint(d.EmergencyTrunkID))
+		for i, hop := range d.EmergencyRoute {
+			w.set("set_var", fmt.Sprintf("%s%d=%s", EmergencyTrunkVar, i+1, TrunkEndpoint(hop.TrunkID)))
+			if hop.CallerID != "" {
+				w.set("set_var", fmt.Sprintf("%s%d=%s", EmergencyCallerIDVar, i+1, hop.CallerID))
+			}
 		}
 
 		w.section(name)

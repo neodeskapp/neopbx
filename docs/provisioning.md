@@ -76,6 +76,130 @@ every parameter that is not obvious:
   used, the function key index ranges and types, the codecs of firmware 10.1.226.13, the deskphone
   comparison list, TLS Support and SIP Plug & Play.
 
+### Fanvil and Grandstream
+
+| | Fanvil | Grandstream |
+|---|---|---|
+| Models | X303, X303P, X4U V2, X6U V2, V62G, V64, V65, i16S, i16SV, i63, H5W | GRP2601 through GRP2604 and listed variants, GRP2610 through GRP2616 and listed variants, GRP2624, GRP2634, GRP2636, GRP2650, GRP2670, GRP2615 Pro, GRP2624 Pro, GXP2130/2135/2140/2160/2170, DP750/752, HT801/802/812/814/818 V2, GDS3725/3726/3726Q/3727 |
+| Files | `<mac>.cfg` in Fanvil's sectioned text format | `cfg<mac>.xml` with `<gs_provision>` and the MAC. The desk phones use named settings in config version 2. The DECT bases, ATAs and doors use P-values in config version 1 |
+| Model and binary probes | The phone can request a common file before its MAC file. A missing common file returns 404. Set the static file name to `$mac.cfg` to select the per-device file directly | Several releases start with binary `cfg<mac>`, then XML by MAC. Some release guides put the MAC XML first. The model and global fallbacks are `cfg<model>.xml` and `cfg.xml` where applicable. These probes receive 404 |
+| MAC path | Enter the phone's own HTTPS folder and `$mac.cfg` in its web UI | `cfg<mac>.xml` switches the device to its own HTTPS folder. The bootstrap includes no SIP or web password |
+| HTTP and HTTPS | Static provisioning supports both. NeoPBX sends the device file over HTTPS | The devices support both. NeoPBX sends the bootstrap and device file over HTTPS |
+| User-Agent | The parser accepts a model and software version, with optional Fanvil prefix and MAC | The parser accepts a model and software version, with optional Grandstream prefix and MAC |
+| Resync and reboot | Use Autoprovision Now or reboot on the phone | The engine sends `check-sync;reboot=false` or `check-sync;reboot=true`. Whether the phone accepts the NOTIFY also depends on its authentication settings |
+| Device certificate | No CA is shipped | No CA is shipped |
+| Redirect service | FDPS requires partner API documentation | GAPS is offered through certified partners. The public GDMS API guide covers device enrollment, which has different inputs and behavior |
+| SIP PnP | The phone supports SIP PnP. Set up static provisioning for NeoPBX | GRP and GDS manuals describe multicast provisioning. NeoPBX's PnP exchange still needs a phone test |
+
+See each vendor's `vendor.json` for the document links and revisions. Use the vendor's exact hardware
+revision when comparing published capabilities. The count of Grandstream SIP accounts is separate
+from the number of fixed keys, virtual keys and module keys. DP750 and DP752 take 10 SIP accounts
+and five DECT handsets. Pair handsets and assign accounts to them on the base.
+
+#### Fanvil configuration
+
+The batch configuration guide V1.1, section 2, shows the text header version `2.0002`, the
+`SIP CONFIG MODULE` and `SIP Line List` layout. It shows the exact spelling of `Phone Number`,
+`Display Name`, `Register Addr`, `Register Port`, `Register User`, `Register Pswd`, `Enable Reg`
+and `Enable Rport` with the SIP line number in each field. NeoPBX writes the SIP login as both the
+phone number and authentication name, and disables unused accounts. The line endings are CRLF,
+as in the batch tool's sample.
+
+The X303/X303P/X303G manual (2024-10-24), V64/V65 manual (2024-07-16), XU V2 manual
+(2022-06-10), i6X manual V1.0 and H3W/H5W manual (2024-07-16) describe the same static
+provisioning options. The phone can fetch CFG, TXT or XML and can hold separate decryption keys
+for the common and device files. These keys must already be on the handset. The engine writes
+text and relies on HTTPS. Factory trust roots, a client certificate naming a device MAC, and a
+public CA download could not be confirmed for these models.
+
+Set the SIP transport, lowest TLS version, certificate checks and SRTP on the phone before its
+first fetch. The account fields in the public batch guide do not identify their file parameters.
+The device also needs its own configuration for codec order, time and time servers, language and
+tones, web credentials, DSS keys, phonebook, syslog, VLAN, LLDP, intercom auto answer and
+multicast paging. The manuals describe these in the corresponding web UI sections. The preview
+lists settings that require manual setup. Fanvil's device file contains the SIP password and
+must travel over HTTPS.
+
+Fanvil's DHCP Option 66 guide V1.1 shows a separate text file with version `2.0003`,
+`AUTOUPDATE CONFIG MODULE` and `Auto Image Url`. The current release pages list model-specific
+`.z` images, including separate XU V1 and V2 hardware images. NeoPBX leaves the firmware
+guidance file to the operator until the device's firmware and hardware selection rules are
+confirmed.
+
+#### Grandstream configuration
+
+The SIP Device Provisioning Guide (2026-03-12) describes both XML formats and the fallback
+to a model or global file. XML is readable and supported by the vendor's current configurations.
+The legacy binary format needs a separate encoder and is unnecessary for these devices. The
+guide describes AES-256-CBC with OpenSSL-compatible derivation and a preinstalled password
+(`P1359`). The engine uses ordinary XML over HTTPS. Client-side authentication is described in the
+guide, but it does not link a CA for factory device certificates or specify a MAC identity the
+engine can check.
+
+The 2026-12-02 configuration archive is the parameter reference. The desk templates are
+GRP26xx and GRP26xx Pro 1.0.15.23, GRP260x 1.0.7.71, and GXP21xx 1.0.11.106. For legacy GRP261x
+hardware the archive also has 1.0.13.127. The named settings in the driver use the following
+groups.
+
+| Template section | Fields used |
+|---|---|
+| Account General, SIP and Codec Settings | `account.N.enable`, `name`, `sip.server.1.address`, `sip.userid`, `sip.subscriber.userid`, `sip.subscriber.password`, `sip.subscriber.name`, `sip.voicemail.number`, `sip.transport`, `sip.registerExpiration`, `sip.validate.domainCertificates`, `sip.validate.certificationChain`, `audio.srtpMode`, `codec.choice.N` |
+| Account Call Settings and Intercom | `account.N.call.autoAnswer` is for lines set to answer all calls. The GRP26xx administration guide names Call-Info and Alert-Info, with `alert-autoanswer` as the default Alert-Info token. The driver switches header-based auto answer off and leaves that policy to the operator |
+| System Settings | `security.minimum.TLS.version`, `users.admin.password`, `language.gui`, `dateTime.ntp.server.N`, `dateTime.ntp.updateInterval`, `dateTime.timezone`, the DHCP overrides for NTP and time zone |
+| Programmable keys | `pks.vpk.N` for virtual keys, `pks.mpk.N` for separate physical keys and `pks.ext.N` for GBX20 or GXP2200EXT keys. Each record has `keyMode`, `account`, `description` and `value`. Line mode is available on fixed virtual keys. The GBX20 Quick Installation Guide gives 40 positions per module and four modules |
+| Network, phonebook and diagnostics | `network.lldp.enable`, `network.port.eth.1.vlan.*`, `phonebook.download.*`, `maintain.syslog.*` and `multicast.listening.N.*`. The GRP guides document the optional syslog port. SSL/TLS and UDP are the supported syslog transports |
+| Upgrade and provisioning | `provisioning.config.protocol` and `serverPath`, the common DHCP override, certificate hostname and trust checks, the config file processing switch, and `provisioning.auto.mode` and `minute`. SIP registration and these check intervals are in minutes |
+
+The numbered mappings use DP75x 1.0.21.33, HT80x V2 and HT81x V2 1.0.15.3 and GDS372x 1.0.3.9.
+The account tables in the driver name the source sections. In particular, `P271`, `P47`, `P35`,
+`P36`, `P34`, `P130`, `P32` and `P183` are the first profile's enable, server, login,
+authentication ID, password, transport, registration period and SRTP fields where applicable.
+DP75x and HT81x V2 share a SIP server profile and use `P4060`, `P4090`, `P4120`, `P4150`,
+`P4180` and `P4595` as the first entry in their respective account or port arrays. See
+`grandstream_numbered.go` for the separate HT80x V2 and GDS tables. System values include
+`P22293` for the TLS minimum, `P2` for the admin password, `P212` and `P237` for the config
+transport and folder, `P145` for its DHCP override, and `P22030` and `P8463` for certificate
+checks. GDS372x uses the opposite polarity for `P8463`. Both XML formats escape values before
+writing them. Unused accounts are disabled and their password fields are cleared.
+
+Grandstream firmware uses a server folder and a model-specific basename. The cited firmware
+release notes give examples including `grp2600fw.bin`, `grp26xxafw.bin`, `grp26xxbfw.bin`,
+`grp26xx_profw.bin`, `ht80xv2fw.bin`, `ht81xv2fw.bin` and `gds372xfw.bin`. The engine omits the
+firmware settings once the recorded firmware equals the configured target version. A model
+shared by multiple hardware generations can require a transition image. Follow the release
+notes for that hardware before switching the firmware server. The renderer does not select an
+upgrade path from firmware versions alone.
+
+The GDMS API Guide (2024-03-15) and its public Postman collection show token requests to
+`POST /oapi/oauth/token`, organization and site lookup under `/oapi/v1.0.0`, device enrollment
+through `POST /oapi/v1.0.0/device/add` and tasks through `POST /oapi/v1.0.0/task/add`.
+Enrollment requires a serial number, site and organization. The public examples do not describe
+binding a MAC to an arbitrary third-party provisioning URL and removing that binding. Those
+are the operations the engine's redirect interface needs. The Fanvil FDPS partner portal and
+Grandstream partner redirection require the corresponding contract before a client can be built.
+
+#### Open device checks
+
+- Fanvil. Exact HTTP User-Agent syntax, common `f0<model>hw<version>.cfg` names and ordering for
+  each hardware revision, the XML field layout, the remote provisioning URL field and the
+  resync and reboot NOTIFY events need a parameter reference or device capture. The manuals
+  describe the basic fields and the operation of the web UI. The per-MAC account file is the
+  implemented format. The catalog does not include model or revision variants without
+  corresponding vendor data.
+- Grandstream. Confirm each HTTP User-Agent and the first-contact switch to the assigned folder
+  on a real phone. Firmware branches differ in the order of the binary and XML probes. Verify
+  codec list replacement, SIP NOTIFY authentication, paging and module key behavior on the
+  intended firmware before rolling out across models. Country tones use individual tone settings,
+  and device user passwords have no separate profile field. DECT handset files, GDS door
+  controls and per-family fields omitted by the preview stay on the device.
+- Grandstream model coverage. GXP17xx appears in the historical firmware section. DP755 uses a
+  separate account layout and its 1.0.3.27 template specifies a 32-character password limit.
+  NeoPBX issues 40-character SIP passwords. GRP260x Lite, HT V1, HT813, HT841/881 and earlier GDS
+  releases need their own mapping review. Suffixes tied to hardware revisions must match the phone.
+- Redirect, device CA and encryption. Confirm a partner API for FDPS or GAPS/GDMS URL binding,
+  factory certificate roots and MAC identity, plus how to install an encryption password before
+  using encrypted files.
+
 ### What is not confirmed
 
 These follow the vendors' documents as far as they go; a real phone has to confirm them (the
@@ -144,7 +268,7 @@ Who attacks, and what holds them off:
 | Someone who knows a MAC address | fetches `/provisioning/mac/<mac>.cfg` | the MAC path answers only while the phone's window is open, from an address the phone used while it was open, or to a valid device certificate; it hands out the phone's URL, never a password |
 | Someone who saw a phone's URL (a screenshot, a ticket) | fetches the phone's files from elsewhere | after the window, only the phone's known addresses get files (setting `first_contact = window`, the default); the URL can be rotated; with a vendor CA and `client_certificates = require`, only the phone itself |
 | A program that is not a phone | fetches with the URL | the User-Agent must be the vendor's and name the phone's model; a MAC address in it must be the phone's |
-| Someone on the network path | reads the files in transit | files with a password go out only over HTTPS (directly or through a trusted proxy); over plain HTTP only the empty placeholder files. Neither vendor documents an encryption of the file itself that NeoPBX could use without a key on the phone first |
+| Someone on the network path | reads the files in transit | files with a password go out only over HTTPS (directly or through a trusted proxy); over plain HTTP only the empty placeholder files. The file encryption documented by the vendors requires a key on the phone first |
 | Someone who reads the database or a backup | takes the URLs | the store has no token; SIP passwords and admin passwords are sealed by the store with the server's secret (the device model's job) |
 | An admin of another department | reads or moves another department's phone | every route checks `device.view` or `device.edit` in the department of the phone's device; a phone it does not reach is 404; phones without a device only for system roles |
 | Someone with console access | quietly reads URLs | reading a URL, a QR code or the admin password writes `phone.secrets_viewed` to the audit log |
@@ -210,6 +334,7 @@ Event = check-sync\;reboot=true
 ```
 
 A vendor with other events needs a section there and a line in `notifyTypes` (`notify.go`).
+Fanvil events need confirmation before the driver can send them.
 
 ## Redirect services
 
@@ -328,6 +453,8 @@ sandbox next to NeoPBX's Asterisk. A fake Snom D385 with a certificate from a te
 for Snom's takes the DHCP option 66 way (`snomD385.htm`, `snomD385-<MAC>.htm`, its own file),
 registers with the user and password from its file, calls another phone with audio both ways, gets
 the check-sync and reboot NOTIFYs through Asterisk, and fetches again. A fake Yealink T54W asks for
-its boot file (404), its common file and its MAC file in that order, registers and calls. A
+its boot file (404), its common file and its MAC file in that order, registers and calls. A fake Grandstream GRP2624 takes its HTTPS bootstrap, probes the absent
+binary file and registers with the XML account. A fake Fanvil X303 takes the device text file
+from its own URL and registers on the transport set by the test. A
 certificate of another MAC is refused over the same TLS. Real phones are the owner's acceptance
 step.

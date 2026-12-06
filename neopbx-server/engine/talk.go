@@ -2,9 +2,11 @@ package engine
 
 import "github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 
-// Talk is the answered call: the caller and one callee in the call's
-// bridge. When either hangs up, the call ends.
+// Talk is the answered call: its parties in the call's bridge, two of
+// them or three in a conference of three. When a party hangs up and fewer
+// than two are left, the call ends.
 type Talk struct {
+	// Callee is the party that answered when the call entered Talk.
 	Callee *Leg
 }
 
@@ -14,17 +16,27 @@ func (t *Talk) Name() string { return "talk" }
 // Enter does nothing; Call.Connect has bridged the two legs.
 func (t *Talk) Enter(c *Call) {}
 
-// Event ends the call when one side hangs up.
+// Event ends the call when a party hangs up and only one is left. In a
+// conference of three the other two go on talking.
 func (t *Talk) Event(c *Call, leg *Leg, ev asterisk.Event) {
-	if leg == nil || !leg.Gone {
+	if leg == nil || !leg.Gone || !c.isParty(leg) {
 		return
 	}
-	switch leg {
-	case c.Caller():
-		c.End(OutcomeAnswered, EndedByCaller, asterisk.CauseNormal)
-	case t.Callee:
-		c.End(OutcomeAnswered, EndedByCallee, asterisk.CauseNormal)
+	c.dropParty(leg)
+	if len(c.parties) >= 2 {
+		if leg == c.caller {
+			c.caller = c.parties[0]
+		}
+		c.closeSegment("left")
+		c.openTalk()
+		c.publish(LiveCallChanged)
+		return
 	}
+	by := EndedByCallee
+	if leg == c.caller {
+		by = EndedByCaller
+	}
+	c.End(OutcomeAnswered, by, asterisk.CauseNormal)
 }
 
 // Timer does nothing.
@@ -32,3 +44,36 @@ func (t *Talk) Timer(c *Call, name string) {}
 
 // Leave does nothing; End hangs up both sides.
 func (t *Talk) Leave(c *Call) {}
+
+// isParty reports whether a leg talks in the call.
+func (c *Call) isParty(l *Leg) bool {
+	for _, p := range c.parties {
+		if p == l {
+			return true
+		}
+	}
+	return false
+}
+
+// dropParty takes a leg out of the call's parties.
+func (c *Call) dropParty(l *Leg) {
+	for i, p := range c.parties {
+		if p == l {
+			c.parties = append(c.parties[:i:i], c.parties[i+1:]...)
+			return
+		}
+	}
+}
+
+// other returns the one party that is not l in a call of two, or nil.
+func (c *Call) other(l *Leg) *Leg {
+	if len(c.parties) != 2 {
+		return nil
+	}
+	for _, p := range c.parties {
+		if p != l {
+			return p
+		}
+	}
+	return nil
+}

@@ -133,6 +133,7 @@ func (s *Service) watchRegistrations(ctx context.Context) {
 			if text, err := s.o.Control.Command(qctx, "pjsip show registrations"); err == nil {
 				m := ParseRegistrations(text)
 				s.regs.Store(&m)
+				s.liveTrunks()
 			}
 			cancel()
 		}

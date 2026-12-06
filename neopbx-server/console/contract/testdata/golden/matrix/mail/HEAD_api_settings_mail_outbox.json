@@ -1,8 +1,18 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/mail/HEAD_api_settings_mail_outbox.json
  "id": "HEAD /api/settings/mail/outbox",
  "request": {
   "method": "HEAD",
   "path": "/api/settings/mail/outbox"
+========
+ "id": "statuses/names-set",
+ "request": {
+  "method": "PATCH",
+  "path": "/api/status-settings",
+  "body": {
+   "custom_1": "Lunch break"
+  }
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/statuses/names-set.json
  },
  "answers": [
   {
@@ -27,7 +37,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -55,7 +70,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
    }
   },
   {
@@ -81,7 +101,14 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "custom_1": "Lunch break",
+      "custom_2": ""
+     },
+     "success": true
+    }
    }
   }
  ]

@@ -30,6 +30,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -40,6 +41,7 @@ import (
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calls/sandbox"
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
 )
 
@@ -132,7 +134,53 @@ type Options struct {
 	// emergency sink rings that phone after it answered, instead of
 	// playing EmergencyTone, so a test can check the audio both ways.
 	EmergencyOperator string
+	// RefuseEmergency makes the sink refuse emergency calls that come in
+	// through this trunk with the SIP code RefuseEmergencyCode (503 when
+	// zero), so a test can check that NeoPBX tries the next trunk.
+	RefuseEmergency     Trunk
+	RefuseEmergencyCode int
+	// Provider adds a third trunk shaped like a provider without a
+	// template: its registrar is a SIP domain reached only through an
+	// outbound proxy, it takes one caller ID form, and it may put the
+	// dialled number in a header. With it, the address-based trunk no
+	// longer takes calls from every address of the network, so a request
+	// of NeoPBX's that names no known user is challenged and found by its
+	// login.
+	Provider *ProviderTrunk
 }
+
+// ProviderTrunk describes the simulator's provider trunk.
+type ProviderTrunk struct {
+	// Domain is the registrar's SIP domain, which NeoPBX names in the
+	// Request-URI, To and From. It resolves nowhere: NeoPBX reaches the
+	// simulator only with its address as the outbound proxy. Empty means
+	// ProviderDomain.
+	Domain string
+	// User is the login, Password its password; empty makes one.
+	User     string
+	Password string
+	// Numbers are the trunk's own numbers in E.164; the first is its
+	// main number, which replaces a caller ID the provider does not take.
+	Numbers []string
+	// CallerIDHeader is where the provider reads the caller's number:
+	// "pai" (P-Asserted-Identity), "ppi" (P-Preferred-Identity) or "from".
+	// CallerIDFormat is the one form it takes there: e164,
+	// e164_no_plus, national or international_00.
+	CallerIDHeader string
+	CallerIDFormat numbering.Format
+	// CalledHeader, when set, is the header that carries the dialled
+	// number on calls to NeoPBX; the Request-URI and To then name the
+	// contact NeoPBX registered. Empty puts the number in the
+	// Request-URI.
+	CalledHeader string
+}
+
+// ProviderDomain is the provider trunk's SIP domain when the options name
+// none. ".invalid" never resolves (RFC 6761).
+const ProviderDomain = "sip.provider.invalid"
+
+// Provider is the provider trunk, when Options.Provider is set.
+const Provider Trunk = "provider"
 
 // Sim is a running simulator.
 type Sim struct {
@@ -155,8 +203,91 @@ type templateData struct {
 	Phones               []Phone
 	EmergencyOperator    string
 	EmergencyTone        int
+	RefuseEmergency      string
+	RefuseEmergencyCode  int
 	Tones                []int
+	Provider             *providerData
 }
+
+// providerData is the provider trunk as the templates use it.
+type providerData struct {
+	Domain, User, Password string
+	Numbers                []string
+	// HeaderName is the SIP header the caller ID is read from, Format the
+	// form it must have.
+	HeaderName string
+	Format     numbering.Format
+	// Main is the main number in E.164.
+	Main string
+	// Accepted are the own numbers in the form the provider takes.
+	Accepted     []acceptedForm
+	CalledHeader string
+}
+
+type acceptedForm struct {
+	Index      int
+	Form, E164 string
+	// Pattern is Form as a regular expression of the dialplan's REGEX.
+	Pattern string
+}
+
+var reHeader = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9-]{0,63}$`)
+
+// provider checks the options of the provider trunk and fills in what the
+// templates need.
+func provider(p ProviderTrunk) (*providerData, error) {
+	d := &providerData{Domain: p.Domain, User: p.User, Password: p.Password, Numbers: p.Numbers,
+		Format: p.CallerIDFormat, CalledHeader: p.CalledHeader}
+	if d.Domain == "" {
+		d.Domain = ProviderDomain
+	}
+	if d.Password == "" {
+		d.Password = secret()
+	}
+	if !reUser.MatchString(d.User) {
+		return nil, fmt.Errorf("carriersim: the provider's login %q must be lowercase letters, digits and dashes", d.User)
+	}
+	if !reHost.MatchString(d.Domain) {
+		return nil, fmt.Errorf("carriersim: the provider's domain %q is no host name", d.Domain)
+	}
+	switch p.CallerIDHeader {
+	case "pai":
+		d.HeaderName = "P-Asserted-Identity"
+	case "ppi":
+		d.HeaderName = "P-Preferred-Identity"
+	case "from":
+		d.HeaderName = "From"
+	default:
+		return nil, fmt.Errorf("carriersim: the provider reads caller IDs from pai, ppi or from, not %q", p.CallerIDHeader)
+	}
+	if !numbering.ValidFormat(d.Format) {
+		return nil, fmt.Errorf("carriersim: no number format %q", d.Format)
+	}
+	if d.CalledHeader != "" && !reHeader.MatchString(d.CalledHeader) {
+		return nil, fmt.Errorf("carriersim: %q is no header name", d.CalledHeader)
+	}
+	if len(d.Numbers) == 0 {
+		return nil, errors.New("carriersim: the provider trunk needs its own numbers")
+	}
+	plan, err := numbering.Get("DE")
+	if err != nil {
+		return nil, err
+	}
+	for i, n := range d.Numbers {
+		if !numbering.ValidE164(n) {
+			return nil, fmt.Errorf("carriersim: %q is no E.164 number", n)
+		}
+		form := plan.Format(n, d.Format)
+		d.Accepted = append(d.Accepted, acceptedForm{Index: i, Form: form, E164: n, Pattern: strings.ReplaceAll(form, "+", "[+]")})
+	}
+	d.Main = d.Numbers[0]
+	return d, nil
+}
+
+var (
+	reUser = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
+	reHost = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$`)
+)
 
 func secret() string {
 	var b [12]byte
@@ -192,6 +323,24 @@ func Start(t testing.TB, opts Options) *Sim {
 			p.Number = PhoneNumber(i + 1)
 		}
 		s.data.Phones = append(s.data.Phones, p)
+	}
+	if opts.RefuseEmergency != "" {
+		if opts.RefuseEmergency != Address && opts.RefuseEmergency != Registration {
+			t.Fatalf("carriersim: no trunk %q to refuse emergency calls on", opts.RefuseEmergency)
+		}
+		s.data.RefuseEmergency = string(opts.RefuseEmergency)
+		s.data.RefuseEmergencyCode = opts.RefuseEmergencyCode
+		if s.data.RefuseEmergencyCode == 0 {
+			s.data.RefuseEmergencyCode = 503
+		}
+		if s.data.RefuseEmergencyCode < 400 || s.data.RefuseEmergencyCode > 699 {
+			t.Fatalf("carriersim: %d is no SIP failure code", s.data.RefuseEmergencyCode)
+		}
+	}
+	if opts.Provider != nil {
+		if s.data.Provider, err = provider(*opts.Provider); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if opts.EmergencyOperator != "" {
 		if _, ok := s.phone(opts.EmergencyOperator); !ok {
@@ -272,6 +421,23 @@ func (s *Sim) Addr() string { return s.ast.IP + ":5060" }
 
 // RegistrationPassword is the password of the registration trunk's user.
 func (s *Sim) RegistrationPassword() string { return s.data.RegistrationPassword }
+
+// ProviderPassword is the password of the provider trunk's login, "" without
+// one.
+func (s *Sim) ProviderPassword() string {
+	if s.data.Provider == nil {
+		return ""
+	}
+	return s.data.Provider.Password
+}
+
+// ProviderDomain is the provider trunk's SIP domain, "" without one.
+func (s *Sim) ProviderDomain() string {
+	if s.data.Provider == nil {
+		return ""
+	}
+	return s.data.Provider.Domain
+}
 
 // Phones returns the phones of the options with their passwords and
 // numbers.
@@ -507,6 +673,10 @@ type Record struct {
 	// own Dial when it dialled on (to NeoPBX or a phone).
 	Cause      int
 	DialStatus string
+	// CallerID is what the provider trunk did with the caller's number:
+	// "accepted" or "replaced" (with its main number); empty for the
+	// other trunks.
+	CallerID string
 }
 
 // Emergency reports whether the call went to the emergency sink.
@@ -601,6 +771,10 @@ func ParseRecords(log string) ([]Record, error) {
 		case "answer":
 			if r != nil && r.AnsweredAt.IsZero() {
 				r.AnsweredAt = at
+			}
+		case "cli":
+			if r != nil {
+				r.CallerID = get(2)
 			}
 		case "end":
 			if r != nil {

@@ -1,0 +1,183 @@
+//go:build calls
+
+package calls_test
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calls"
+	"github.com/neodeskapp/neopbx/neopbx-server/carriersim"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
+	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
+)
+
+// Statuses and forwarding rules through the real Asterisk (forwarding.md).
+// Every outside number is the carrier simulator.
+
+// forwardingSetup is outsideSetup with a third extension, an extension
+// rung by its status (package forwarding) and the status dial codes.
+func forwardingSetup(t *testing.T, src *forwarding.MemorySource) calls.Setup {
+	s := outsideSetup(nil)
+	s.Extensions = append(s.Extensions, calls.Extension{ID: "carol", Number: "203", Name: "Carol Example", DepartmentID: "d1",
+		Devices: []calls.Device{{ID: "c1"}}})
+	s.Destinations = func(p *calls.PBX) *engine.Destinations {
+		d := engine.NewDestinations(0)
+		forwarding.Register(d, forwarding.Options{Source: src})
+		return d
+	}
+	s.DialCodes = func(p *calls.PBX) *engine.DialCodes {
+		f := engine.NewDialCodes(engine.StaticDialCodes{{Code: "*32", Feature: forwarding.FeatureDND}, {Code: "*30", Feature: forwarding.FeatureAvailable}})
+		forwarding.RegisterFeatures(f, src, func(id string, st forwarding.Status, _ string) { src.SetStatus(id, st) })
+		return f
+	}
+	return s
+}
+
+func rules(src *forwarding.MemorySource, id string, st forwarding.Status, fn func(*forwarding.Profile)) {
+	state := forwarding.DefaultState(id)
+	state.Status = st
+	p := forwarding.DefaultProfile(st)
+	fn(&p)
+	state.Profiles = map[forwarding.Status]forwarding.Profile{st: p}
+	src.Set(state)
+}
+
+// rang reports whether a call dialled a device.
+func rang(r engine.CallRecord, device string) bool {
+	for _, l := range r.Legs {
+		if l.DeviceID == device && l.Role == engine.RoleCallee {
+			return true
+		}
+	}
+	return false
+}
+
+func segmentsOf(r engine.CallRecord) string {
+	var out []string
+	for _, s := range r.Segments {
+		out = append(out, s.Kind+":"+s.ExtensionID+":"+s.Result)
+	}
+	return strings.Join(out, " ")
+}
+
+func TestNoAnswerForwardsToAnotherExtensionWithAudio(t *testing.T) {
+	t.Parallel()
+	src := forwarding.NewMemorySource()
+	rules(src, "bob", forwarding.Available, func(p *forwarding.Profile) {
+		p.NoAnswerSeconds = 5
+		p.Forward.NoAnswer.Internal = &forwarding.Target{Kind: "extension", ID: "carol"}
+	})
+	pbx := calls.Start(t, forwardingSetup(t, src))
+	ctx := pbx.Context()
+	out, err := pbx.Phone("a1").Dial(ctx, "202")
+	must(t, err)
+	bob, err := pbx.Phone("b1").WaitCall(ctx)
+	must(t, err)
+	// Bob does not answer: after 5 s his phone stops and Carol's rings.
+	must(t, bob.WaitEnded(ctx))
+	carol, err := pbx.Phone("c1").WaitCall(ctx)
+	must(t, err)
+	must(t, carol.Answer(ctx))
+	must(t, out.WaitAnswered(ctx))
+	must(t, out.HearsOnly(ctx, pbx.Phone("c1").Tone()))
+	must(t, carol.HearsOnly(ctx, pbx.Phone("a1").Tone()))
+	must(t, out.Hangup(ctx))
+	rec, err := pbx.WaitEnded(ctx, "c1")
+	must(t, err)
+	if rec.AnsweredBy == nil || rec.AnsweredBy.ExtensionID != "carol" || rec.Outcome != engine.OutcomeAnswered ||
+		!strings.HasPrefix(segmentsOf(rec), "ring:bob:no_answer forward:bob:no_answer ring:carol:answered talk:carol") {
+		t.Errorf("record %+v, segments %s", rec, segmentsOf(rec))
+	}
+	pbx.AssertIdle(ctx)
+}
+
+func TestDoNotDisturbForwardsAnOutsideCallerToAnOutsideNumber(t *testing.T) {
+	t.Parallel()
+	src := forwarding.NewMemorySource()
+	tone := phonefarm.Tones[6]
+	rules(src, "bob", forwarding.DND, func(p *forwarding.Profile) {
+		p.Forward.NoAnswer.External = &forwarding.Target{Kind: forwarding.KindExternal, ID: carriersim.ToneNumber(tone)}
+	})
+	pbx := calls.Start(t, forwardingSetup(t, src))
+	ctx := pbx.Context()
+	outside, err := pbx.Carrier.RegisterPhone(ctx, pbx.Farm, "outside")
+	must(t, err)
+	// The outside caller dials Bob's DID; Bob's phone never rings, the
+	// call goes back out to the simulator's tone number.
+	out, err := outside.Dial(ctx, carriersim.AddressDID(2))
+	must(t, err)
+	must(t, out.WaitAnswered(ctx))
+	must(t, out.HearsOnly(ctx, tone))
+	must(t, out.Hangup(ctx))
+	rec, err := pbx.WaitEnded(ctx, "c1")
+	must(t, err)
+	if rec.AnsweredBy == nil || rec.AnsweredBy.TrunkID == "" || !strings.HasPrefix(segmentsOf(rec), "forward:bob:no_answer") || rang(rec, "b1") {
+		t.Errorf("record %+v, segments %s", rec, segmentsOf(rec))
+	}
+	pbx.AssertIdle(ctx)
+}
+
+// The mobile rings with the desk phone; it hears the announcement tone,
+// accepts with 1, and then talks to the caller.
+func TestMyMobileRingsTooAndAcceptsWithOne(t *testing.T) {
+	t.Parallel()
+	src := forwarding.NewMemorySource()
+	pbx := calls.Start(t, forwardingSetup(t, src))
+	ctx := pbx.Context()
+	mobile, err := pbx.Carrier.RegisterPhone(ctx, pbx.Farm, "outside")
+	must(t, err)
+	state := forwarding.DefaultState("bob")
+	state.MobileNumber, state.MobileConfirm = pbx.Carrier.Phones()[0].Number, true
+	p := forwarding.DefaultProfile(forwarding.Available)
+	p.RingMobile = true
+	state.Profiles = map[forwarding.Status]forwarding.Profile{forwarding.Available: p}
+	src.Set(state)
+
+	out, err := pbx.Phone("a1").Dial(ctx, "202")
+	must(t, err)
+	desk, err := pbx.Phone("b1").WaitCall(ctx)
+	must(t, err)
+	in, err := mobile.WaitCall(ctx)
+	must(t, err)
+	must(t, in.Answer(ctx))
+	must(t, in.Hears(ctx, forwarding.AnnounceTone))
+	must(t, in.SendDTMF(ctx, "1"))
+	must(t, desk.WaitEnded(ctx))
+	must(t, out.WaitAnswered(ctx))
+	must(t, out.HearsOnly(ctx, mobile.Tone()))
+	must(t, in.HearsOnly(ctx, pbx.Phone("a1").Tone()))
+	must(t, out.Hangup(ctx))
+	rec, err := pbx.WaitEnded(ctx, "c1")
+	must(t, err)
+	if rec.AnsweredBy == nil || rec.AnsweredBy.TrunkID == "" || rec.Outcome != engine.OutcomeAnswered {
+		t.Errorf("record %+v", rec)
+	}
+	pbx.AssertIdle(ctx)
+}
+
+func TestStatusDialCodeSetsDoNotDisturb(t *testing.T) {
+	t.Parallel()
+	src := forwarding.NewMemorySource()
+	pbx := calls.Start(t, forwardingSetup(t, src))
+	ctx := pbx.Context()
+	code, err := pbx.Phone("b1").Dial(ctx, "*32")
+	must(t, err)
+	must(t, code.WaitAnswered(ctx))
+	must(t, code.Hears(ctx, forwarding.AckTone))
+	must(t, code.WaitEnded(ctx))
+	if st, _ := src.State(ctx, "bob"); st.Status != forwarding.DND {
+		t.Fatalf("status %s", st.Status)
+	}
+	// A call to Bob now ends at once: do not disturb without a rule.
+	out, err := pbx.Phone("a1").Dial(ctx, "202")
+	must(t, err)
+	must(t, out.WaitEnded(ctx))
+	rec, err := pbx.WaitEnded(ctx, "c2")
+	must(t, err)
+	if rec.Outcome != engine.OutcomeNoAnswer || rang(rec, "b1") {
+		t.Errorf("record %+v", rec)
+	}
+	pbx.AssertIdle(ctx)
+}

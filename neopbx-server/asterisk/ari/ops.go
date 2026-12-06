@@ -2,6 +2,7 @@ package ari
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"net/http"
 	"net/url"
@@ -238,6 +239,11 @@ func (c *Client) Continue(ctx context.Context, id asterisk.ChannelID, to asteris
 	return c.channelCall(ctx, "continue in dialplan", http.MethodPost, id, "continue", q)
 }
 
+// TransferProgress tells the phone that asked for a transfer how it goes.
+func (c *Client) TransferProgress(ctx context.Context, id asterisk.ChannelID, state asterisk.TransferState) error {
+	return c.channelCall(ctx, "transfer progress", http.MethodPost, id, "transfer_progress", url.Values{"states": {string(state)}})
+}
+
 // StartMOH plays music on hold to a channel.
 func (c *Client) StartMOH(ctx context.Context, id asterisk.ChannelID, class string) error {
 	q := url.Values{}
@@ -469,6 +475,18 @@ func (c *Client) SetDeviceState(ctx context.Context, name string, state asterisk
 func (c *Client) DeleteDeviceState(ctx context.Context, name string) error {
 	return c.do(ctx, "delete device state", http.MethodDelete, stasisDevice(name), nil, nil, nil, nil)
 }
+
+// SetPresence sets CustomPresence:<name> through the dialplan function
+// PRESENCE_STATE, which ARI writes like a global variable. Subtype and
+// message go base64 encoded (the "e" option), so they may hold commas.
+func (c *Client) SetPresence(ctx context.Context, name string, p asterisk.Presence) error {
+	value := string(p.State) + "," + base64.StdEncoding.EncodeToString([]byte(p.Subtype)) + "," +
+		base64.StdEncoding.EncodeToString([]byte(p.Message)) + ",e"
+	q := url.Values{"variable": {"PRESENCE_STATE(CustomPresence:" + name + ")"}, "value": {value}}
+	return c.do(ctx, "set presence", http.MethodPost, "asterisk/variable", q, nil, nil, nil)
+}
+
+var _ asterisk.PresenceSetter = (*Client)(nil)
 
 // SetMailbox sets a mailbox's message counts.
 func (c *Client) SetMailbox(ctx context.Context, name string, state asterisk.MailboxState) error {

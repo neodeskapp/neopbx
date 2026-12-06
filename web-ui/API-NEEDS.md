@@ -311,3 +311,12 @@ the step-up dialog calls `POST /api/auth/step-up/passkey` and sends the passkey'
 /api/settings/mail/test` and `GET /api/settings/mail/outbox` (`src/lib/api/mail.ts`). The shapes
 are those of `openapi.json` (Passkey, PasskeyPage, PasskeyAdded, PasskeyOptions, MailSettings,
 OutboxPage); docs/accounts.md and docs/mail.md describe the server's side.
+
+## Ring groups and paging
+
+Ring groups and Paging groups (`src/lib/api/ringgroups.ts`) call `GET`, `POST /api/ring-groups`,
+`PATCH` and `DELETE /api/ring-groups/{id}`, the same for `/api/paging-groups`, `GET` and `PATCH
+/api/intercom/settings`, and for the pickers `GET /api/extensions` and `GET /api/departments`
+page by page. The shapes are those of `openapi.json` (RingGroup, RingGroupPage, PagingGroup,
+PagingGroupPage, GroupMember, IntercomSettings, Extension); docs/ring-groups.md describes the
+server's side.

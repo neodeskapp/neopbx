@@ -1,0 +1,50 @@
+{
+  "id": "de-sl",
+  "country": "DE",
+  "region": "SL",
+  "name": {
+    "en": "Germany, Saarland",
+    "de": "Deutschland, Saarland"
+  },
+  "include": [
+    "de"
+  ],
+  "sources": [
+    "Gesetz über die Sonn- und Feiertage (Feiertagsgesetz, SFG) Saarland, § 2",
+    "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+  ],
+  "holidays": [
+    {
+      "key": "corpus_christi",
+      "name": {
+        "en": "Corpus Christi",
+        "de": "Fronleichnam"
+      },
+      "rule": {
+        "easter": 60
+      }
+    },
+    {
+      "key": "assumption",
+      "name": {
+        "en": "Assumption Day",
+        "de": "Mariä Himmelfahrt"
+      },
+      "rule": {
+        "month": 8,
+        "day": 15
+      }
+    },
+    {
+      "key": "all_saints",
+      "name": {
+        "en": "All Saints' Day",
+        "de": "Allerheiligen"
+      },
+      "rule": {
+        "month": 11,
+        "day": 1
+      }
+    }
+  ]
+}

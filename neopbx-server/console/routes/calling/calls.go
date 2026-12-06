@@ -13,6 +13,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
 )
 
 // A person's own calls need no permission: the journal and the live list
@@ -43,9 +44,31 @@ func (h *handlers) listCalls(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	f, ok := h.CallFilter(w, r)
+	if !ok {
+		return
+	}
+	items, total, err := calling.ListCalls(r.Context(), h.d.Store, authn.Grants(r).Scope("call.view"), f, limit, offset)
+	if err != nil {
+		routeutil.Internal(w, r, "list", err)
+		return
+	}
+	kit.OK(w, r, page(items, total, limit, offset))
+}
+
+// CallFilter reads the journal's filters from the query, with the
+// account's own extension: GET /api/calls and its export take the same.
+// A filter that does not read answers 400.
+func (h *handlers) CallFilter(w http.ResponseWriter, r *http.Request) (calling.CallFilter, bool) {
 	q := r.URL.Query()
 	f := calling.CallFilter{ExtensionID: q.Get("extension_id"), Direction: q.Get("direction"), Outcome: q.Get("outcome"),
-		TrunkID: q.Get("trunk_id"), Number: q.Get("number")}
+		TrunkID: q.Get("trunk_id"), Number: q.Get("number"), DepartmentID: q.Get("department_id"), EndedBy: q.Get("ended_by")}
+	if f.DepartmentID != "" {
+		if _, ok := routeutil.ParseID(f.DepartmentID); !ok {
+			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+			return f, false
+		}
+	}
 	for _, t := range []struct {
 		name string
 		to   *time.Time
@@ -54,7 +77,7 @@ func (h *handlers) listCalls(w http.ResponseWriter, r *http.Request) {
 			var at httpx.Time
 			if err := at.UnmarshalText([]byte(v)); err != nil {
 				routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
-				return
+				return f, false
 			}
 			*t.to = at.Time
 		}
@@ -62,12 +85,7 @@ func (h *handlers) listCalls(w http.ResponseWriter, r *http.Request) {
 	if x, ok := h.ownExtension(r); ok {
 		f.Own = idText(x.ID)
 	}
-	items, total, err := calling.ListCalls(r.Context(), h.d.Store, authn.Grants(r).Scope("call.view"), f, limit, offset)
-	if err != nil {
-		routeutil.Internal(w, r, "list", err)
-		return
-	}
-	kit.OK(w, r, page(items, total, limit, offset))
+	return f, true
 }
 
 // mayRead reports whether the account may see a call: call.view in its
@@ -99,37 +117,10 @@ func (h *handlers) getCall(w http.ResponseWriter, r *http.Request) {
 	kit.OK(w, r, c)
 }
 
-type liveParty struct {
-	ExtensionID string `json:"extension_id"`
-	Extension   string `json:"extension"`
-	Name        string `json:"name"`
-	DeviceID    string `json:"device_id"`
-	Number      string `json:"number"`
-	TrunkID     string `json:"trunk_id"`
-}
-
-type liveCall struct {
-	ID           string      `json:"id"`
-	State        string      `json:"state"`
-	Direction    string      `json:"direction"`
-	DepartmentID string      `json:"department_id"`
-	TrunkID      string      `json:"trunk_id"`
-	Emergency    bool        `json:"emergency"`
-	From         liveParty   `json:"from"`
-	To           liveParty   `json:"to"`
-	AnsweredBy   *liveParty  `json:"answered_by"`
-	Ringing      []string    `json:"ringing_device_ids"`
-	StartedAt    httpx.Time  `json:"started_at"`
-	AnsweredAt   *httpx.Time `json:"answered_at"`
-}
-
-func partyOf(p engine.Party) liveParty {
-	return liveParty{ExtensionID: p.ExtensionID, Extension: p.Extension, Name: p.Name, DeviceID: p.DeviceID, Number: p.Number, TrunkID: p.TrunkID}
-}
-
-// liveCalls answers the calls up now, from the engine's state.
+// liveCalls answers the calls up now, from the engine's state, in the
+// shape the live events carry them (package live).
 func (h *handlers) liveCalls(w http.ResponseWriter, r *http.Request) {
-	out := kit.Page[liveCall]{Items: []liveCall{}}
+	out := kit.Page[live.Call]{Items: []live.Call{}}
 	if h.d.PBX == nil {
 		kit.OK(w, r, out)
 		return
@@ -139,28 +130,39 @@ func (h *handlers) liveCalls(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "live", err)
 		return
 	}
+	names := h.trunkNames(r)
 	for _, c := range calls {
-		var answered string
-		if c.AnsweredBy != nil {
-			answered = c.AnsweredBy.ExtensionID
-		}
-		if !h.mayRead(r, c.DepartmentID, c.From.ExtensionID, c.To.ExtensionID, answered) {
+		if !h.mayRead(r, c.DepartmentID, callExtensions(c)...) {
 			continue
 		}
-		lc := liveCall{ID: c.ID, State: string(c.State), Direction: string(c.Direction), DepartmentID: c.DepartmentID,
-			TrunkID: c.TrunkID, Emergency: c.Emergency, From: partyOf(c.From), To: partyOf(c.To), Ringing: c.Ringing,
-			StartedAt: httpx.TimeOf(c.StartedAt), AnsweredAt: routeutil.TimeOrNil(c.AnsweredAt)}
-		if lc.Ringing == nil {
-			lc.Ringing = []string{}
-		}
-		if c.AnsweredBy != nil {
-			p := partyOf(*c.AnsweredBy)
-			lc.AnsweredBy = &p
-		}
+		lc := live.CallOf(c, names)
+		h.nameAnswered(r, &lc)
 		out.Items = append(out.Items, lc)
 	}
 	out.Total, out.Limit = len(out.Items), len(out.Items)
 	kit.OK(w, r, out)
+}
+
+// trunkNames names trunks from the engine's routing data.
+func (h *handlers) trunkNames(r *http.Request) func(id string) string {
+	routing, err := h.s.Directory().Routing(r.Context())
+	return func(id string) string {
+		if err != nil || routing == nil {
+			return ""
+		}
+		return routing.Trunks[id].Name
+	}
+}
+
+// nameAnswered names the extension that answered; the engine knows only
+// its id.
+func (h *handlers) nameAnswered(r *http.Request, c *live.Call) {
+	if c.AnsweredBy == nil || c.AnsweredBy.ExtensionID == "" {
+		return
+	}
+	if u, err := h.s.Directory().Extension(r.Context(), c.AnsweredBy.ExtensionID); err == nil {
+		c.AnsweredBy.Extension, c.AnsweredBy.Name = u.Number, u.Name
+	}
 }
 
 type callStarted struct {
@@ -256,12 +258,13 @@ func (h *handlers) hangUp(w http.ResponseWriter, r *http.Request) {
 		notFound()
 		return
 	}
-	var answered string
-	if call.AnsweredBy != nil {
-		answered = call.AnsweredBy.ExtensionID
-	}
 	own, isOwn := h.ownExtension(r)
-	mine := isOwn && (call.From.ExtensionID == idText(own.ID) || call.To.ExtensionID == idText(own.ID) || answered == idText(own.ID))
+	mine := false
+	if isOwn {
+		for _, e := range ownedBy(*call) {
+			mine = mine || e == idText(own.ID)
+		}
+	}
 	dept, _ := routeutil.ParseID(call.DepartmentID)
 	if !mine {
 		if !h.mayRead(r, call.DepartmentID) {

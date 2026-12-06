@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -21,6 +22,10 @@ const placeholderNumber = "+10000000000"
 
 // GenericTemplate is the template id of a trunk made by hand.
 const GenericTemplate = "generic"
+
+// reHeaderName is a SIP header name a generic trunk may read the dialled
+// number from.
+var reHeaderName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9-]{0,63}$`)
 
 const trunkColumns = `t.id, t.name, t.template_id, t.variant, t.transport, t.enabled, t.inputs, t.settings, t.password,
 	t.main_number, t.call_limit, t.inbound, t.outbound, t.default_destination_kind, t.default_destination_id,
@@ -82,8 +87,20 @@ func loadTrunkDepartments(ctx context.Context, q store.Querier, trunks []Trunk) 
 	return rows.Err()
 }
 
+// TrunkOpenTo is the one rule of which department may use a trunk: one
+// it is assigned to, or, in single-company mode, any department while the
+// trunk is assigned to none. The engine routes calls by the same rule
+// (engine.Routing), and every list, read and check of the store follows
+// it.
+func TrunkOpenTo(t Trunk, departmentID int64, multiCompany bool) bool {
+	if len(t.Departments) == 0 {
+		return !multiCompany
+	}
+	return slices.ContainsFunc(t.Departments, func(d TrunkDepartment) bool { return d.DepartmentID == departmentID })
+}
+
 // ListTrunks lists the trunks a scope may see: every trunk for a scope of
-// all, else the trunks assigned to one of its departments.
+// all, else the trunks one of its departments may use (TrunkOpenTo).
 func ListTrunks(ctx context.Context, q store.Querier, scope access.Scope, limit, offset int) ([]Trunk, int, error) {
 	cond := "1=1"
 	var args []any
@@ -91,6 +108,13 @@ func ListTrunks(ctx context.Context, q store.Querier, scope access.Scope, limit,
 		c, a := scope.SQL("td.department_id")
 		cond = `EXISTS (SELECT 1 FROM trunk_departments td WHERE td.trunk_id = t.id AND ` + c + `)`
 		args = a
+		multi, err := access.MultiCompany(ctx, q)
+		if err != nil {
+			return nil, 0, err
+		}
+		if !multi && !scope.None() {
+			cond = `(` + cond + ` OR NOT EXISTS (SELECT 1 FROM trunk_departments td WHERE td.trunk_id = t.id))`
+		}
 	}
 	total, err := count(ctx, q, `SELECT COUNT(*) FROM trunks t WHERE `+cond, args...)
 	if err != nil {
@@ -132,35 +156,26 @@ func GetTrunk(ctx context.Context, q store.Querier, id int64) (Trunk, error) {
 }
 
 // TrunkVisible reports whether a scope may see a trunk: a scope of all,
-// or one of its departments may use the trunk.
-func TrunkVisible(t Trunk, scope access.Scope) bool {
+// or one of its departments may use the trunk (TrunkOpenTo).
+func TrunkVisible(t Trunk, scope access.Scope, multiCompany bool) bool {
 	if scope.All {
 		return true
 	}
-	for _, d := range t.Departments {
-		if scope.Contains(d.DepartmentID) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(scope.IDs, func(id int64) bool { return TrunkOpenTo(t, id, multiCompany) })
 }
 
-// TrunkUsableBy reports whether a department may use a trunk: the trunk
-// is assigned to it, or, in single-company mode, to no department at all.
-// This is the rule the engine routes calls by (engine.Routing).
+// TrunkUsableBy refuses with ErrTrunkNotAssigned a trunk the department
+// may not use (TrunkOpenTo).
 func TrunkUsableBy(ctx context.Context, q store.Querier, trunkID, departmentID int64) error {
 	t, err := GetTrunk(ctx, q, trunkID)
 	if err != nil {
 		return err
 	}
-	if len(t.Departments) == 0 {
-		multi, err := access.MultiCompany(ctx, q)
-		if err != nil || !multi {
-			return err
-		}
-		return ErrTrunkNotAssigned
+	multi, err := access.MultiCompany(ctx, q)
+	if err != nil {
+		return err
 	}
-	if !slices.ContainsFunc(t.Departments, func(d TrunkDepartment) bool { return d.DepartmentID == departmentID }) {
+	if !TrunkOpenTo(t, departmentID, multi) {
 		return ErrTrunkNotAssigned
 	}
 	return nil
@@ -188,13 +203,30 @@ func TrunkConfig(t Trunk, password string, dids []string) (astconf.Trunk, provid
 		if format != "" && !numbering.ValidFormat(format) {
 			return astconf.Trunk{}, providers.Profile{}, ErrTrunkInvalid
 		}
+		profile := providers.GenericProfile(header, format)
+		switch g.InboundSource {
+		case "", "request_uri", "to":
+			if g.InboundHeader != "" {
+				return astconf.Trunk{}, providers.Profile{}, ErrTrunkInvalid
+			}
+		case "header":
+			if !reHeaderName.MatchString(g.InboundHeader) {
+				return astconf.Trunk{}, providers.Profile{}, ErrTrunkInvalid
+			}
+		default:
+			return astconf.Trunk{}, providers.Profile{}, ErrTrunkInvalid
+		}
+		if g.InboundSource != "" {
+			profile.InboundSource, profile.InboundHeader = g.InboundSource, g.InboundHeader
+		}
 		at := astconf.Trunk{
 			ID: id, Mode: astconf.TrunkMode(g.Mode), Host: g.Host, Port: g.Port, Transport: astconf.Transport(t.Transport),
 			Username: g.Username, Password: password, AuthUsername: g.AuthUsername, FromUser: g.FromUser,
 			FromDomain: g.FromDomain, Match: slices.Clone(g.Match), Codecs: slices.Clone(codecs),
 			SRTP: g.SRTP, T38: g.T38, DTMF: g.DTMF, SendPAI: header == providers.HeaderPAI, DIDs: dids,
+			OutboundProxy: g.OutboundProxy, OutboundProxyPort: g.OutboundProxyPort,
 		}
-		return at, providers.GenericProfile(header, format), nil
+		return at, profile, nil
 	}
 	tpl, err := providers.Get(t.TemplateID)
 	if err != nil {

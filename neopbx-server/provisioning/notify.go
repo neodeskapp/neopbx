@@ -60,6 +60,9 @@ func (s *Service) Resync(ctx context.Context, ph Phone, reboot bool) error {
 	if reboot {
 		event = v.CheckSync.Reboot
 	}
+	if event == "" {
+		return fmt.Errorf("provisioning: %s has no documented resync or reboot event", v.Name)
+	}
 	typ, ok := notifyTypes[event]
 	if !ok {
 		return fmt.Errorf("provisioning: no NOTIFY type sends %q", event)

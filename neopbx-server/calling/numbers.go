@@ -123,7 +123,7 @@ func ListNumbers(ctx context.Context, q store.Querier, scope access.Scope, f Num
 	if err != nil {
 		return nil, 0, fmt.Errorf("count numbers: %w", err)
 	}
-	rows, err := q.Query(ctx, `SELECT n.number, n.kind, n.owner_id, n.department_id, COALESCE(e.name, ''), n.created_at`+
+	rows, err := q.Query(ctx, `SELECT n.number, n.kind, n.owner_id, n.department_id, `+numberNameSQL()+`, n.created_at`+
 		from+` ORDER BY length(n.number), n.number LIMIT ? OFFSET ?`, append(args, limit, offset)...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list numbers: %w", err)
@@ -146,7 +146,7 @@ func ListNumbers(ctx context.Context, q store.Querier, scope access.Scope, f Num
 func Lookup(ctx context.Context, q store.Querier, number string) (NumberEntry, bool, error) {
 	var e NumberEntry
 	var owner int64
-	err := q.QueryRow(ctx, `SELECT n.number, n.kind, n.owner_id, n.department_id, COALESCE(e.name, ''), n.created_at
+	err := q.QueryRow(ctx, `SELECT n.number, n.kind, n.owner_id, n.department_id, `+numberNameSQL()+`, n.created_at
 		FROM numbers n LEFT JOIN extensions e ON n.kind = 'extension' AND e.id = n.owner_id WHERE n.number = ?`, number).
 		Scan(&e.Number, &e.Kind, &owner, &e.DepartmentID, &e.Name, &e.CreatedAt)
 	if err != nil {

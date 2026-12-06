@@ -59,6 +59,7 @@ type Fake struct {
 	phones     map[string]*Phone
 	devices    map[string]asterisk.DeviceState
 	mailboxes  map[string]asterisk.MailboxState
+	presence   map[string]asterisk.Presence
 	actions    []string
 	reloads    []string
 	stalls     map[string]int
@@ -99,6 +100,7 @@ func New(clk clock.Clock, opts Options) *Fake {
 		phones:      map[string]*Phone{},
 		devices:     map[string]asterisk.DeviceState{},
 		mailboxes:   map[string]asterisk.MailboxState{},
+		presence:    map[string]asterisk.Presence{},
 		quiet:       map[asterisk.ChannelID]bool{},
 		mediaLength: opts.MediaLength,
 
@@ -326,6 +328,14 @@ func (f *Fake) DeviceState(name string) asterisk.DeviceState {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.devices[name]
+}
+
+// Presence returns a custom presence set through the port.
+func (f *Fake) Presence(name string) (asterisk.Presence, bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	p, ok := f.presence[name]
+	return p, ok
 }
 
 // Mailbox returns a mailbox state set through the port.
@@ -559,4 +569,15 @@ func (b *bridge) snapshot() asterisk.Bridge {
 	s := b.Bridge
 	s.Channels = append([]asterisk.ChannelID(nil), b.Channels...)
 	return s
+}
+
+// Muted returns the direction a channel is muted in, "" when it is not:
+// a channel added to a bridge listen-only is muted inbound.
+func (f *Fake) Muted(id asterisk.ChannelID) asterisk.Direction {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if c, ok := f.channels[id]; ok {
+		return c.muted
+	}
+	return ""
 }

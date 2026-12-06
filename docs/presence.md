@@ -1,0 +1,170 @@
+# BLF and presence
+
+This page describes how NeoPBX knows what every extension is doing, who may see it, how desk phones
+get their BLF lamps, how a call is picked up, how a device's programmable keys are kept, and where
+the message lamp comes from. The code is in `neopbx-server/presence` (the model, the store, the
+`pbx.Part` and the service), `neopbx-server/console/routes/presence` (the API) and
+`neopbx-server/engine/pickup.go` (pickup in the call engine).
+
+## What an extension is doing
+
+`presence.Service` works out an entry per enabled extension (`GET /api/presence`):
+
+| Member | Comes from |
+|---|---|
+| `status`, `status_message` | the statuses people set, through the interface `presence.Statuses` (`forwarding.PresenceStatuses`): `available`, `away`, `dnd`, `custom_1` or `custom_2` |
+| `line` | the call engine's live events and the registrations: `offline` (no device registered), `idle`, `ringing` (a call rings there), `calling` (its own call rings elsewhere), `in_call`, `on_hold` (its phone holds the call) |
+| `ringing` | a call rings at the extension now, also while it is in another call |
+| `devices_online` | the devices whose PJSIP endpoint is registered |
+| `changed_at` | when the line or the status last changed, or when the server started |
+
+The service follows the engine as its `engine.Sink` (call started, ringing, answered, held, resumed,
+ended) and Asterisk's events through `pbx.Options.Observe` (registrations, a new connection). Every
+change goes onto the event bus as `presence_changed` with `extension_id`, `department_id`,
+`number`, `status`, `line` and `ringing`, for the web caller's push. The status part calls
+`Service.StatusChanged` after a change.
+
+## Who may see whom
+
+Presence is a directory view, as `access.Grants.Directory` describes it in
+[accounts.md](accounts.md):
+
+- an account sees its own departments, the departments `presence.view` reaches, and outside
+  multi-company mode the published departments;
+- outside multi-company mode a department can also share its presence with other departments
+  (`presence_shares`): their people see it as if it were their own;
+- an extension's phones see what the extension's account sees, plus the extension's own
+  department; an extension without an account sees its department, the published ones and those
+  shared with it;
+- in multi-company mode a company sees only itself: published departments and shares do not count
+  there, and a share is refused (`presence_share_multi_company`).
+
+The same rule decides the presence list, the targets of BLF keys and the SIP subscriptions of the
+phones.
+
+## BLF lamps on desk phones
+
+`presence.Part` is the `pbx.Part` after core calling's. It writes:
+
+- one hint per enabled extension into the hint context of its department,
+  `neopbx-hints-d<department id>`:
+  `exten => 202,hint,PJSIP/dev-4&PJSIP/dev-5&Stasis:ext-202,CustomPresence:202`. An extension
+  without a device gets a hint of `Stasis:ext-<number>` alone, so a key on it is offline instead of
+  refused;
+- one subscribe context per set of departments people see, `neopbx-blf-<id>`, which includes the
+  hint contexts of those departments and nothing else;
+- `subscribe_context` of every device endpoint is the context of its person's set. A phone that
+  subscribes to an extension outside it gets 404 from Asterisk: there is no hint for it there.
+
+Asterisk takes the busiest state of the devices in a hint. The server adds its own device state
+`Stasis:ext-<number>` through ARI: `BUSY` while the person is in do not disturb, `UNAVAILABLE`
+otherwise, which leaves the devices' states to speak and makes an extension without a registered
+device offline. The person's status also goes to `CustomPresence:<number>` through the dialplan
+function `PRESENCE_STATE` (`dnd`, `away` with the status name as subtype and the message, or
+`available`).
+
+What a phone sees, as the call tests check it through Asterisk 24:
+
+| State | dialog-info (BLF) | PIDF (presence) |
+|---|---|---|
+| idle | `terminated` | `open`, note `Ready` |
+| ringing | `early`, `direction="recipient"`, the caller in `remote` | `open`, note `Ringing` |
+| in a call | `confirmed` | `open`, note `On the phone` |
+| on hold | `confirmed` with `+sip.rendering=no` on the side that hears music on hold | `open`, note `On hold` |
+| do not disturb | `confirmed` | the person's presence `dnd` |
+| away and other statuses | `terminated` | the person's presence `away` with the status as subtype |
+| offline | `terminated` | `closed`, note `Unavailable` |
+
+- Asterisk's PJSIP driver marks the held side: when B holds a call with A, A's lamp shows the hold.
+  The API's `on_hold` is the side that holds.
+- A lamp of an extension that rings during a call blinks (`notify_early_inuse_ringing`).
+- Asterisk writes the person's presence into PIDF only for phones that say they are Digium or
+  Sangoma phones; other phones see away and do not disturb through the API, the web caller and
+  the apps.
+- Asterisk keeps the version of each dialog-info subscription across a refresh.
+
+## Pickup
+
+Pickup is a feature code of the call engine (`engine.Pickup`), `*20*` by default. Its code is the
+`pickup` row of the dial code table ([forwarding.md](forwarding.md#dial-codes)), so an admin can
+change it; without that row pickup is off. `presence.PickupCode` is the default the seed's keys use:
+
+- `*20*202` picks up the call that has rung longest at extension 202 (directed pickup). A BLF key
+  dials it when a phone is set to pick up with that code.
+- `*20*` alone picks up the call that has rung longest at any extension the caller may pick up
+  (group pickup).
+
+The picking phone's channel joins the ringing call: the devices that still ring stop with "answered
+elsewhere", the caller is answered and bridged with the picking phone, and the call's journal names
+the picking device as the one who answered and as a leg with the role `pickup`; the ring segment
+closes with `picked_up`. A pickup that finds nothing is a call of its own that ends with
+`nothing_to_pick_up`; one at an extension the caller may not pick up ends with `pickup_refused`.
+
+Who may pick up is a rule of the target's department (`department_presence.pickup`):
+
+- `department` (the default): every extension of the department, and people whose role brings
+  `call.control` there;
+- `permission`: only people with `call.control` in the department.
+
+## Keys of a device
+
+`device_keys` holds a device's programmable keys in order (position 1 is the first key of the
+phone, then its expansion modules). A key has a kind, a label and a target:
+
+| Kind | Target |
+|---|---|
+| `blf`, `intercom` | an extension the device's person may see (`extension_id`) |
+| `speed_dial` | a number or a dial code: digits, `*`, `#`, `+` |
+| `dtmf` | tones sent during a call: digits, `*`, `#`, `A` to `D` |
+| `park` | a shared parking slot |
+| `queue_login` | a queue's number, or empty for every queue |
+| `status` | a status name |
+| `line` | the line (1 to 16) |
+| `voicemail`, `none` | nothing |
+
+A deleted extension leaves its keys in place without a target. The kinds are the provisioning
+profile's, plus `queue_login` and `status`. Provisioning does not read these keys yet: it still
+renders the keys of its own profile (#293).
+
+When someone other than the device's person lists the targets or saves the keys, a new target must
+be an extension both of them may see. A key the list already holds may stay.
+
+## Message lamps
+
+The voicemail part implements `presence.Mailboxes` (which extensions have a box) and calls
+`Service.SetMessages(extension, new, old)`. The part gives every device of such an extension the
+mailbox `<number>@neopbx`, and the counts go to Asterisk's `res_mwi_external` through ARI; phones
+get the lamp unsolicited after they register and in a `message-summary` subscription.
+
+## The API
+
+| Route | Who |
+|---|---|
+| `GET /api/presence`, `GET /api/presence/{extension_id}` | any signed-in account, for the extensions it may see |
+| `GET /api/devices/{id}/keys`, `GET /api/devices/{id}/keys/targets` | the device's own person, or `device.view` in its department |
+| `PUT /api/devices/{id}/keys` | the device's own person, or `device.edit` in its department |
+| `GET /api/departments/{id}/presence` | `department.view` |
+| `PATCH /api/departments/{id}/presence` | `department.edit` |
+
+Changes write the audit entries `device.keys_updated` and `department.presence_updated`. The
+command line has `neopbx presence list|show`, `neopbx devices keys|set-keys|key-targets` and
+`neopbx departments presence|set-presence`.
+
+The console shows a device's keys at `/devices/<id>/keys` and a department's rules on its page,
+under "Presence and pickup".
+
+## Tests
+
+```sh
+cd neopbx-server
+go test ./presence/ ./engine/ -run 'Pickup|Hold|Presence|Keys|Scope'
+go test ./console/ -run 'DeviceKeys|PresenceRefusal'
+go test -tags calls -run 'TestBLF|TestAPhoneSubscribes|Pickup|TestTheMessageLamp' ./calls/
+cd ../web-ui && npx vitest run tests/unit/presence
+NEOPBX_URL=... E2E_SECRETS_DIR=... npx playwright test e2e/presence
+```
+
+The call tests subscribe phones of the phone farm to dialog-info and presence and check each lamp
+state, refuse a subscription across departments, pick up a ringing call directly and as a group
+with audio both ways, refuse a pickup from another department, and light and clear the message
+lamp.

@@ -1,0 +1,172 @@
+# Hold, transfers and calls of three
+
+This page describes how NeoPBX holds calls, hands them on (blind and attended transfers), joins two
+calls into a call of three, and lets a device have several calls at once. It covers desk phones,
+the web caller and the API alike: a phone's SIP REFER and the API's routes end in the same code of
+the call engine.
+
+The code:
+
+| Package | What it is |
+|---|---|
+| `neopbx-server/engine` | `hold.go`, `transfer.go`, `callcontrol.go`, `features.go`: hold, transfers, join and merge |
+| `neopbx-server/calling` | `features.go`: the call handling settings, the engine's `FeatureSource`, the `MusicPart` |
+| `neopbx-server/console/routes/calling` | `control.go`: the API |
+| `neopbx-server/asterisk`, `asterisk/ari` | `ChannelTransfer`, `TransferProgress` |
+
+## Hold
+
+A call is held in one of two ways.
+
+- **From the phone.** The phone sends a re-INVITE with `sendonly` or `inactive`. Asterisk reports
+  `ChannelHold` and its mixing bridge plays music on hold to the other party by itself, in the class
+  the holding device's endpoint suggests (`moh_suggest`). The engine journals it.
+- **Through the API** (`POST /api/calls/{id}/hold`). The engine takes the holding party's channel out
+  of the call's bridge, so that device hears nothing, and plays music on hold into the bridge in the
+  class of the call handling settings. `POST /api/calls/{id}/resume` puts the channel back. Only the
+  party that held may resume; another party gets `call_held_by_other`.
+
+Either way the journal closes the talk segment with the result `held`, opens a `hold` segment for
+the holding party and, on resume, a new `talk` segment. The live call list says `on_hold` and
+`held_by`. Hold through the API works in a call of two; in a call of three it answers
+`call_has_three_parties`.
+
+## Several calls on one device
+
+A device can have any number of calls. A second call to a device that is in a call rings it like the
+first (call waiting); the phone holds one call and answers the other, and switches between them
+with hold and resume. Each call is its own call in the journal.
+
+## Blind transfer
+
+A blind transfer hands the other party to a number. It comes from a phone (REFER with a Refer-To
+number) or from the API (`POST /api/calls/{id}/transfer` with `number`).
+
+1. The number is resolved like a number the transferring extension dials, with its rights: barring,
+   block lists, refused ranges, outbound rules and the caller ID it presents. An internal number goes
+   to its destination through the registry (calling.md), an outside number out through a trunk, an
+   emergency number to the emergency route. A number that leads nowhere, or the transferring
+   extension itself, refuses the transfer: the phone is told so (NOTIFY with 603) and keeps its call,
+   the API answers `transfer_refused`. A call the other party holds through the API is refused
+   the same way, with `call_held_by_other`, until that party resumes it.
+2. The transferring leg is hung up with the result `transferred`, and the talk segment closes with the
+   same word. The phone is told the transfer worked (NOTIFY with 200).
+3. The other party stays in the call's bridge and hears music on hold while the target rings. The
+   target's devices show the waiting party's name and number.
+4. When the target answers, the two talk. Both phones are told who they talk to now (connected line,
+   see below). The call keeps its first answer time and who answered first; the new talk segment
+   names the target.
+5. When the target does not answer within the transfer ring time, is busy or cannot be reached, the
+   transferring extension rings again with the waiting party's caller ID (ring back), if the settings
+   say so. When it does not answer either, or ring back is off, the call ends. Its outcome stays
+   `answered`; the segments say what happened.
+
+`engine.Config.Next` comes before the ring back: when a later part plugs in forwarding or voicemail
+after no answer, a transfer to an extension with voicemail ends there (the seam for "transfer to
+voicemail").
+
+## Attended transfer
+
+An attended transfer joins the other parties of two calls of the same extension. It comes from a
+phone (REFER with Replaces naming its other call) or from the API (`POST /api/calls/{id}/transfer`
+with `call_id`, "connect these two calls").
+
+- The other party of the second call moves into the first call's bridge, the extension's two legs are
+  hung up with the result `transferred`, and the second call ends with the outcome `answered`. Its
+  record keeps the moved leg with the result `transferred`; the first call's record has it again
+  with the role `transfer`.
+- Both phones are told who they talk to now. Music for a hold the extension's phone started stops.
+- When the second call still rings (the extension transfers before the target answers), the ringing
+  call ends and the first call is transferred blind to the number it rang.
+- Both calls must be the same extension's, and the first must be an answered call of two; otherwise
+  the API answers `calls_not_joinable`, `call_party_not_found` or `call_has_three_parties`, and the
+  phone is told the transfer did not happen.
+
+## Calls of three
+
+`POST /api/calls/{id}/merge` with `call_id` joins two calls of an extension into one call of three:
+the other party of the second call moves into the first call's bridge and the second call ends with
+its legs' result `merged`. The three talk in the first call; its segment is `conference`. When a
+party leaves, the other two go on (a `talk` segment again); when one is left, the call ends. The
+extension's phone still holds the first call when it held it before; it hears the others once it
+resumes.
+
+A phone that starts a call of three by itself mixes the two calls on the phone. NeoPBX sees two
+calls, each taken off hold, and needs nothing more.
+
+## What the far phones show
+
+After a transfer or a join, the engine sets the connected line of every device leg
+(`CONNECTEDLINE(all)`), and Asterisk sends it to the phone in a re-INVITE with
+P-Asserted-Identity: device endpoints are written with `send_pai = yes` (asterisk-config.md). A
+transfer target sees the waiting party as the caller. Outside parties through a trunk are not told
+anything: the provider gets no update.
+
+Asterisk updates the connected line by itself whenever a bridge of two changes, from the other
+channel's caller ID. A channel the engine dialled carries the identity it showed to that phone,
+which is the other side's, so the engine sets each answering party's caller ID to its own
+(`CALLERID(all)`) before it joins the bridge. Without that the caller's phone would show its own
+number once the call is answered, in every call and not only after transfers.
+
+## How a phone's REFER reaches the engine
+
+Asterisk 24 carries out a phone's transfer itself unless the channel's transfer handling says
+otherwise. The engine sets `PJSIP_TRANSFER_HANDLING()=ari-only` on every leg: on a device's or a
+trunk's channel when it enters the application, and on every channel it originates. A REFER then
+reaches the application as `ChannelTransfer` (the number, or the channel of the dialog Replaces
+names, with the channels bridged to both), Asterisk answers the REFER with 202 and waits; the
+engine reports with `POST /channels/{id}/transfer_progress` (`channel_answered` or
+`channel_declined`), which Asterisk passes on to the phone in a NOTIFY, and Asterisk repeats the
+event with that state (the engine ignores the repeat). No dialplan is involved.
+
+A transfer from a trunk's channel is declined. A channel without the transfer handling (when the
+engine could not set it) falls back to Asterisk's own transfer, which brings Local channels into
+the call; the engine cannot follow that and ends the call with `transfer_unsupported` (engine.md).
+
+## Settings
+
+`GET` and `PATCH /api/calling/call-handling` (permission server.config):
+
+| Member | Default | What it does |
+|---|---|---|
+| `music_on_hold_class` | `default` | The class a party held through the API hears, and a party that waits for a transfer target. Devices suggest it for holds from the phone, when Asterisk's configuration has the class. 1 to 40 lowercase letters, digits, dashes or underscores. |
+| `transfer_ring_seconds` | 20 | How long the target of a blind transfer to an extension rings; 0 for the target's own ring time. At most 300. |
+| `transfer_ring_back` | true | Ring the transferring extension again when the target does not take the call. |
+
+The command line has `neopbx calls handling` and `neopbx calls update-handling`.
+
+## The API
+
+| Route | What it does |
+|---|---|
+| `POST /api/calls/{id}/hold`, `/resume` | Hold and resume for an extension's party |
+| `POST /api/calls/{id}/transfer` | `number`: blind transfer; `call_id`: attended transfer |
+| `POST /api/calls/{id}/merge` | `call_id`: a call of three |
+| `GET`, `PATCH /api/calling/call-handling` | The settings above |
+
+Each control route takes `extension_id`, the extension whose part of the call acts: one's own when
+left out. A person controls the calls of their own extension without a permission; acting for
+another extension needs `call.control` in its department. A call the person cannot see (not their
+own, no `call.view` in its department) answers 404. Every change writes an audit entry:
+`call.held`, `call.resumed`, `call.transferred`, `call.joined`, `call.merged`,
+`calling.call_handling_updated`. The command line has `neopbx calls hold`, `resume`, `transfer` and
+`merge`. The live call list (`GET /api/calls/live`) names the parties that talk now (`parties`) and
+whether the call is held.
+
+## Tests
+
+```sh
+cd neopbx-server
+go test -run 'Hold|Transfer|Join|Merge' ./engine/
+go test -run 'TestCallControlRoutes|TestCallHandlingSettings' ./console/
+go test -run 'TestCallHandlingReachesTheEngine|TestMusicPartSetsTheDevicesClass' ./calling/
+go test -run TestChannelTransferIsDecoded ./asterisk/ari/
+go test -tags calls -run 'Transfer|Hold|Merge|CallWaiting' ./calls/
+```
+
+The engine's rules are unit tests against the fake Asterisk (`engine/transfer_test.go`); the fake's
+phones send `ChannelTransfer` when their channel has the `ari-only` handling. The call tests
+(`calls/transfer_test.go`) run the same through the real Asterisk with phones of the farm and check
+the audio by frequency: a blind transfer by a phone with the connected line, ring back, an attended
+transfer by a phone, call waiting and switching, hold through the API, a call of three, and an
+inbound call transferred to an outside number of the carrier simulator.

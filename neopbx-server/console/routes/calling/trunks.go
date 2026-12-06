@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
@@ -128,7 +129,22 @@ func (h *handlers) listTrunks(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "list", err)
 		return
 	}
+	for i := range items {
+		hideLogin(r, &items[i])
+	}
 	kit.OK(w, r, page(items, total, limit, offset))
+}
+
+// hideLogin empties the provider account of a trunk (the template's
+// inputs, the generic settings' user names) for an account that may not
+// change the trunk. The account name is half of the provider's
+// credentials; a department role sees the trunk without it.
+func hideLogin(r *http.Request, t *calling.Trunk) {
+	if authn.Grants(r).Scope("trunk.edit").All {
+		return
+	}
+	t.Inputs = calling.TrunkInputs{}
+	t.Settings.Username, t.Settings.AuthUsername, t.Settings.FromUser = "", "", ""
 }
 
 type trunkFields struct {
@@ -260,7 +276,12 @@ func (h *handlers) trunk(w http.ResponseWriter, r *http.Request, need string) (c
 		return t, false
 	}
 	g := authn.Grants(r)
-	if !calling.TrunkVisible(t, g.Scope("trunk.view")) && !g.Scope(need).All {
+	multi, err := access.MultiCompany(r.Context(), h.d.Store)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return t, false
+	}
+	if !calling.TrunkVisible(t, g.Scope("trunk.view"), multi) && !g.Scope(need).All {
 		problem(w, r, calling.ErrTrunkNotFound)
 		return t, false
 	}
@@ -273,6 +294,7 @@ func (h *handlers) trunk(w http.ResponseWriter, r *http.Request, need string) (c
 
 func (h *handlers) getTrunk(w http.ResponseWriter, r *http.Request) {
 	if t, ok := h.trunk(w, r, "trunk.view"); ok {
+		hideLogin(r, &t)
 		kit.OK(w, r, t)
 	}
 }
@@ -439,9 +461,11 @@ type didFields struct {
 	DepartmentID *string               `json:"department_id"`
 	Name         *string               `json:"name"`
 	Destination  **calling.Destination `json:"destination"`
+	calling.HoursPatch
 }
 
 func (f didFields) apply(d *calling.DID) error {
+	f.HoursPatch.Apply(&d.OfficeHours)
 	if f.Number != nil {
 		d.Number = *f.Number
 	}

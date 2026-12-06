@@ -1,9 +1,16 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/extensions/POST_api_extensions_bulk_check.json
  "id": "POST /api/extensions/bulk/check",
  "request": {
   "method": "POST",
   "path": "/api/extensions/bulk/check",
   "body": {}
+========
+ "id": "HEAD /api/schedules/{id}/holidays",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/schedules/999999999/holidays"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/office_hours/HEAD_api_schedules__id_holidays.json
  },
  "answers": [
   {
@@ -38,8 +45,7 @@
   },
   {
    "roles": [
-    "user",
-    "receptionist"
+    "user"
    ],
    "status": 403,
    "headers": {
@@ -69,6 +75,7 @@
   },
   {
    "roles": [
+    "receptionist",
     "group_admin",
     "manager",
     "system_admin",

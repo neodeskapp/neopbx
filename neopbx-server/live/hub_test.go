@@ -1,0 +1,270 @@
+package live
+
+import (
+	"context"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+)
+
+// lookup is a directory of two extensions in department 7 with a device
+// each, a trunk of departments 7 and 9 and one of no department.
+type lookup struct{}
+
+func (lookup) DeviceByResource(_ context.Context, r string) (engine.Device, error) {
+	switch r {
+	case "dev-11":
+		return engine.Device{ID: "11", ExtensionID: "1", Name: "Desk"}, nil
+	case "dev-21":
+		return engine.Device{ID: "21", ExtensionID: "2", Name: "Desk"}, nil
+	}
+	return engine.Device{}, engine.ErrUnknown
+}
+
+func (lookup) Extension(_ context.Context, id string) (engine.Extension, error) {
+	switch id {
+	case "1":
+		return engine.Extension{ID: "1", Number: "201", Name: "Alice Example", DepartmentID: "7"}, nil
+	case "2":
+		return engine.Extension{ID: "2", Number: "202", Name: "Bob Example", DepartmentID: "7"}, nil
+	}
+	return engine.Extension{}, engine.ErrUnknown
+}
+
+func (lookup) Routing(context.Context) (*engine.Routing, error) {
+	return &engine.Routing{Trunks: map[string]engine.Trunk{
+		"3": {ID: "3", Name: "Main line", Departments: map[string]int{"7": 0, "9": 2}},
+		"4": {ID: "4", Name: "Spare line"},
+	}}, nil
+}
+
+type hubTest struct {
+	t   *testing.T
+	hub *Hub
+	sub *events.Subscriber
+	bus *events.Bus
+}
+
+func newHubTest(t *testing.T) *hubTest {
+	t.Helper()
+	bus := events.NewBus()
+	h := NewHub(Options{Bus: bus, Lookup: lookup{}, Now: func() time.Time { return time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC) }})
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	go h.Run(ctx)
+	return &hubTest{t: t, hub: h, bus: bus, sub: bus.SubscribeBuffered(BusType, 1000)}
+}
+
+// messages returns what the hub published so far.
+func (ht *hubTest) messages() []*Message {
+	ht.t.Helper()
+	if err := ht.hub.Sync(context.Background()); err != nil {
+		ht.t.Fatal(err)
+	}
+	var out []*Message
+	for {
+		select {
+		case ev := <-ht.sub.Ch:
+			out = append(out, ev.Payload.(*Message))
+		default:
+			return out
+		}
+	}
+}
+
+func types(ms []*Message) []string {
+	var out []string
+	for _, m := range ms {
+		out = append(out, m.Type)
+	}
+	return out
+}
+
+func snap(state engine.CallState) *engine.CallSnapshot {
+	s := &engine.CallSnapshot{
+		ID: "c1", State: state, Direction: engine.DirectionOutbound, DepartmentID: "7", TrunkID: "3",
+		From:      engine.Party{ExtensionID: "1", Extension: "201", Name: "Alice Example", DeviceID: "11", Number: "201"},
+		To:        engine.Party{Number: "+493023125000", TrunkID: "3"},
+		StartedAt: time.Date(2026, 12, 5, 8, 59, 0, 0, time.UTC),
+	}
+	return s
+}
+
+func TestCallMessagesCarryTheTrunkNameAndTheirAudience(t *testing.T) {
+	ht := newHubTest(t)
+	ht.hub.Publish(engine.LiveEvent{Type: engine.LiveCallStarted, Call: snap(engine.CallRouting)})
+	ms := ht.messages()
+	if len(ms) == 0 || ms[0].Type != TypeCallStarted {
+		t.Fatalf("messages %v", types(ms))
+	}
+	c := ms[0].Call
+	if c.TrunkName != "Main line" || c.From.Extension != "201" || c.Outcome != "" {
+		t.Errorf("call %+v", c)
+	}
+	a := ms[0].Audience
+	if a.Permission != "call.view" || a.Department != 7 || len(a.Extensions) != 1 || a.Extensions[0] != "1" {
+		t.Errorf("audience %+v", a)
+	}
+}
+
+func TestPresenceFollowsTheCallsAndTheRegistrations(t *testing.T) {
+	ht := newHubTest(t)
+	ht.hub.DeviceRegistered("dev-21", true)
+	ms := ht.messages()
+	if got := types(ms); len(got) != 2 || got[0] != TypeDevice || got[1] != TypePresence {
+		t.Fatalf("after the registration: %v", got)
+	}
+	if p := ms[1].Extension; p.State != PresenceIdle || p.RegisteredDevices != 1 || p.Extension != "202" {
+		t.Errorf("presence %+v", p)
+	}
+	// Alice calls Bob: Alice is busy at once, Bob rings, then both talk.
+	call := snap(engine.CallRinging)
+	call.Direction, call.TrunkID = engine.DirectionInternal, ""
+	call.To = engine.Party{ExtensionID: "2", Extension: "202", Name: "Bob Example", Number: "202"}
+	ht.hub.Publish(engine.LiveEvent{Type: engine.LiveCallRinging, Call: call})
+	presence := map[string]string{}
+	for _, m := range ht.messages() {
+		if m.Extension != nil {
+			presence[m.Extension.Extension] = m.Extension.State
+		}
+	}
+	if presence["201"] != PresenceOnCall || presence["202"] != PresenceRinging {
+		t.Errorf("while ringing %v", presence)
+	}
+	answered := *call
+	answered.State = engine.CallTalking
+	answered.AnsweredBy = &engine.Party{ExtensionID: "2", DeviceID: "21"}
+	ht.hub.Publish(engine.LiveEvent{Type: engine.LiveCallAnswered, Call: &answered})
+	ms = ht.messages()
+	var got *Call
+	for _, m := range ms {
+		if m.Extension != nil {
+			presence[m.Extension.Extension] = m.Extension.State
+		}
+		if m.Call != nil {
+			got = m.Call
+		}
+	}
+	if presence["202"] != PresenceOnCall {
+		t.Errorf("after the answer %v", presence)
+	}
+	if got == nil || got.AnsweredBy == nil || got.AnsweredBy.Name != "Bob Example" || got.AnsweredBy.Extension != "202" {
+		t.Errorf("answered by %+v", got)
+	}
+	held := answered
+	held.Held = true
+	ht.hub.Publish(engine.LiveEvent{Type: engine.LiveCallHeld, Call: &held})
+	for _, m := range ht.messages() {
+		if m.Extension != nil {
+			presence[m.Extension.Extension] = m.Extension.State
+		}
+	}
+	if presence["202"] != PresenceOnHold || presence["201"] != PresenceOnHold {
+		t.Errorf("while held %v", presence)
+	}
+	ended := held
+	ended.State, ended.Held, ended.EndedBy, ended.Outcome = engine.CallEnded, false, engine.EndedByCaller, engine.OutcomeAnswered
+	ended.EndedAt = time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)
+	ht.hub.Publish(engine.LiveEvent{Type: engine.LiveCallEnded, Call: &ended})
+	ms = ht.messages()
+	for _, m := range ms {
+		if m.Extension != nil {
+			presence[m.Extension.Extension] = m.Extension.State
+		}
+		if m.Call != nil && (m.Call.Outcome != "answered" || m.Call.EndedBy != "caller" || m.Call.EndedAt == nil) {
+			t.Errorf("ended call %+v", m.Call)
+		}
+	}
+	// Bob's desk phone is registered; Alice has none registered.
+	if presence["202"] != PresenceIdle || presence["201"] != PresenceOffline {
+		t.Errorf("after the end %v", presence)
+	}
+	if n := len(ht.hub.Snapshot().Calls); n != 0 {
+		t.Errorf("%d calls left in the state", n)
+	}
+}
+
+func TestAnUnchangedStateIsNotPublishedAgain(t *testing.T) {
+	ht := newHubTest(t)
+	ht.hub.DeviceRegistered("dev-11", true)
+	if n := len(ht.messages()); n != 2 {
+		t.Fatalf("first registration: %d messages", n)
+	}
+	ht.hub.DeviceRegistered("dev-11", true)
+	ht.hub.DevicesRegistered(map[string]bool{"dev-11": true})
+	if ms := ht.messages(); len(ms) != 0 {
+		t.Errorf("the same registration again: %v", types(ms))
+	}
+	// Not in the list after a connect: no longer registered.
+	ht.hub.DevicesRegistered(map[string]bool{})
+	ms := ht.messages()
+	if len(ms) != 2 || ms[0].Device == nil || ms[0].Device.Registered {
+		t.Errorf("after a connect without the device: %v", types(ms))
+	}
+	// A device nobody heard of going offline says nothing.
+	ht.hub.DeviceRegistered("dev-21", false)
+	if ms := ht.messages(); len(ms) != 0 {
+		t.Errorf("an unknown device offline: %v", types(ms))
+	}
+}
+
+func TestTrunkStatesComeFromTheRegistrationOrTheReach(t *testing.T) {
+	ht := newHubTest(t)
+	up, down := true, false
+	ht.hub.TrunksRegistered(map[string]Registration{"trk-3": {Status: "Registered"}})
+	ms := ht.messages()
+	if len(ms) != 1 || ms[0].Trunk.State != TrunkUp || ms[0].Trunk.Name != "Main line" {
+		t.Fatalf("registered: %+v", ms)
+	}
+	// Seen in the trunk's departments, as GET /api/trunks lists it
+	if a := ms[0].Audience; a.Permission != "trunk.view" || !slices.Equal(a.Departments, []int64{7, 9}) || a.Department != 0 {
+		t.Errorf("audience of trunk 3: %+v", a)
+	}
+	ht.hub.TrunksRegistered(map[string]Registration{"trk-3": {Status: "Registered"}})
+	if ms := ht.messages(); len(ms) != 0 {
+		t.Errorf("the same registration again: %v", types(ms))
+	}
+	ht.hub.TrunksRegistered(map[string]Registration{"trk-3": {Status: "Rejected", Reachable: &up}})
+	if ms := ht.messages(); len(ms) != 1 || ms[0].Trunk.State != TrunkDown {
+		t.Errorf("rejected: %+v", ms)
+	}
+	ht.hub.TrunksRegistered(map[string]Registration{"trk-4": {Reachable: &down}, "dev-1": {Status: "Registered"}})
+	if ms := ht.messages(); len(ms) != 1 || ms[0].Trunk.ID != "4" || ms[0].Trunk.State != TrunkDown {
+		t.Errorf("unreachable trunk without registration: %+v", ms)
+	} else if a := ms[0].Audience; len(a.Departments) != 0 || a.Department != 0 {
+		// No department: only system roles see it
+		t.Errorf("audience of trunk 4: %+v", a)
+	}
+	if st, ok := ht.hub.TrunkOf("3"); !ok || st.State != TrunkDown {
+		t.Errorf("state of trunk 3: %+v %v", st, ok)
+	}
+}
+
+func TestTheLinkIsPublishedOnlyWhenItChanges(t *testing.T) {
+	ht := newHubTest(t)
+	ht.hub.Publish(engine.LiveEvent{Type: engine.LiveAsteriskRestored})
+	ht.hub.Publish(engine.LiveEvent{Type: engine.LiveAsteriskRestored})
+	ht.hub.Publish(engine.LiveEvent{Type: engine.LiveAsteriskLost})
+	ms := ht.messages()
+	if len(ms) != 2 || !ms[0].Link.Connected || ms[1].Link.Connected || ms[1].Audience.Permission != "" {
+		t.Errorf("link messages %+v", ms)
+	}
+}
+
+func TestAFullQueueDropsAndCounts(t *testing.T) {
+	h := NewHub(Options{Bus: events.NewBus(), Lookup: lookup{}})
+	for range QueueSize + 5 {
+		h.DeviceRegistered("dev-11", true)
+	}
+	if h.Dropped() != 5 {
+		t.Errorf("dropped %d, want 5", h.Dropped())
+	}
+	var nilHub *Hub
+	nilHub.Publish(engine.LiveEvent{Type: engine.LiveCallStarted})
+	if nilHub.Dropped() != 0 || len(nilHub.Snapshot().Calls) != 0 {
+		t.Error("a nil hub holds something")
+	}
+}

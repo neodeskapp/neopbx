@@ -15,15 +15,19 @@ import (
 
 // DIDs.
 
-const didColumns = `d.id, d.number, d.trunk_id, d.department_id, d.name, d.destination_kind, d.destination_id, d.created_at, d.updated_at`
+var didColumns = `d.id, d.number, d.trunk_id, d.department_id, d.name, d.destination_kind, d.destination_id, ` +
+	hoursColumns("d") + `, d.created_at, d.updated_at`
 
 func scanDID(s interface{ Scan(...any) error }) (DID, error) {
 	var d DID
 	var kind, dest string
-	err := s.Scan(&d.ID, &d.Number, &d.TrunkID, &d.DepartmentID, &d.Name, &kind, &dest, &d.CreatedAt, &d.UpdatedAt)
+	var h hoursScan
+	err := s.Scan(append(append([]any{&d.ID, &d.Number, &d.TrunkID, &d.DepartmentID, &d.Name, &kind, &dest}, h.targets()...),
+		&d.CreatedAt, &d.UpdatedAt)...)
 	if kind != "" {
 		d.Destination = &Destination{Kind: kind, ID: dest}
 	}
+	d.OfficeHours = h.hours()
 	return d, err
 }
 
@@ -86,6 +90,9 @@ func checkDID(ctx context.Context, q store.Querier, d DID) error {
 	if n > 0 {
 		return ErrDIDTaken
 	}
+	if err := d.OfficeHours.Check(ctx, q, d.DepartmentID); err != nil {
+		return err
+	}
 	return checkDestinationIn(ctx, q, d.Destination, d.DepartmentID)
 }
 
@@ -103,8 +110,10 @@ func (s *Store) CreateDID(ctx context.Context, tx *store.Tx, d DID) (int64, erro
 	}
 	kind, dest := destParts(d.Destination)
 	now := store.TimeValue(s.now())
-	return tx.Insert(ctx, `INSERT INTO dids (number, trunk_id, department_id, name, destination_kind, destination_id, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, d.Number, d.TrunkID, d.DepartmentID, d.Name, kind, dest, now, now)
+	args := append([]any{d.Number, d.TrunkID, d.DepartmentID, d.Name, kind, dest}, d.OfficeHours.values()...)
+	return tx.Insert(ctx, `INSERT INTO dids (number, trunk_id, department_id, name, destination_kind, destination_id,
+		schedule_id, closed_kind, closed_id, break_kind, break_id, holiday_kind, holiday_id, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, append(args, now, now)...)
 }
 
 // UpdateDID saves a DID.
@@ -113,9 +122,10 @@ func (s *Store) UpdateDID(ctx context.Context, tx *store.Tx, d DID) error {
 		return err
 	}
 	kind, dest := destParts(d.Destination)
+	args := append([]any{d.Number, d.TrunkID, d.DepartmentID, d.Name, kind, dest}, d.OfficeHours.values()...)
 	_, err := tx.Exec(ctx, `UPDATE dids SET number = ?, trunk_id = ?, department_id = ?, name = ?, destination_kind = ?,
-		destination_id = ?, updated_at = ? WHERE id = ?`, d.Number, d.TrunkID, d.DepartmentID, d.Name, kind, dest,
-		store.TimeValue(s.now()), d.ID)
+		destination_id = ?, schedule_id = ?, closed_kind = ?, closed_id = ?, break_kind = ?, break_id = ?, holiday_kind = ?,
+		holiday_id = ?, updated_at = ? WHERE id = ?`, append(args, store.TimeValue(s.now()), d.ID)...)
 	return err
 }
 
@@ -136,13 +146,15 @@ func (s *Store) DeleteDID(ctx context.Context, tx *store.Tx, id int64) error {
 
 // Inbound rules.
 
-const inboundColumns = `r.id, r.did_id, r.department_id, r.position, r.name, r.caller_pattern, r.schedule_id,
-	r.destination_kind, r.destination_id, r.created_at, r.updated_at`
+var inboundColumns = `r.id, r.did_id, r.department_id, r.position, r.name, r.caller_pattern,
+	r.destination_kind, r.destination_id, ` + hoursColumns("r") + `, r.created_at, r.updated_at`
 
 func scanInbound(s interface{ Scan(...any) error }) (InboundRule, error) {
 	var r InboundRule
-	err := s.Scan(&r.ID, &r.DIDID, &r.DepartmentID, &r.Position, &r.Name, &r.CallerPattern, &r.ScheduleID,
-		&r.Destination.Kind, &r.Destination.ID, &r.CreatedAt, &r.UpdatedAt)
+	var h hoursScan
+	err := s.Scan(append(append([]any{&r.ID, &r.DIDID, &r.DepartmentID, &r.Position, &r.Name, &r.CallerPattern,
+		&r.Destination.Kind, &r.Destination.ID}, h.targets()...), &r.CreatedAt, &r.UpdatedAt)...)
+	r.OfficeHours = h.hours()
 	return r, err
 }
 
@@ -193,10 +205,6 @@ func checkInbound(ctx context.Context, q store.Querier, r *InboundRule) error {
 	if !numbering.ValidPattern(r.CallerPattern) {
 		return ErrPatternInvalid
 	}
-	if r.ScheduleID != "" {
-		// Office hours come with phase 3; until then a rule always applies.
-		return ErrRuleInvalid
-	}
 	if r.Position < 0 || r.Position > 10000 {
 		return ErrRuleInvalid
 	}
@@ -205,6 +213,9 @@ func checkInbound(ctx context.Context, q store.Querier, r *InboundRule) error {
 		return err
 	}
 	r.DepartmentID = d.DepartmentID
+	if err := r.OfficeHours.Check(ctx, q, d.DepartmentID); err != nil {
+		return err
+	}
 	return checkDestinationIn(ctx, q, &r.Destination, d.DepartmentID)
 }
 
@@ -214,9 +225,11 @@ func (s *Store) CreateInboundRule(ctx context.Context, tx *store.Tx, r InboundRu
 		return 0, err
 	}
 	now := store.TimeValue(s.now())
-	return tx.Insert(ctx, `INSERT INTO inbound_rules (did_id, department_id, position, name, caller_pattern, schedule_id,
-		destination_kind, destination_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		r.DIDID, r.DepartmentID, r.Position, r.Name, r.CallerPattern, r.ScheduleID, r.Destination.Kind, r.Destination.ID, now, now)
+	args := append([]any{r.DIDID, r.DepartmentID, r.Position, r.Name, r.CallerPattern, r.Destination.Kind, r.Destination.ID},
+		r.OfficeHours.values()...)
+	return tx.Insert(ctx, `INSERT INTO inbound_rules (did_id, department_id, position, name, caller_pattern,
+		destination_kind, destination_id, schedule_id, closed_kind, closed_id, break_kind, break_id, holiday_kind, holiday_id,
+		created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, append(args, now, now)...)
 }
 
 // UpdateInboundRule saves an inbound rule.
@@ -224,10 +237,11 @@ func (s *Store) UpdateInboundRule(ctx context.Context, tx *store.Tx, r InboundRu
 	if err := checkInbound(ctx, tx, &r); err != nil {
 		return err
 	}
+	args := append([]any{r.DIDID, r.DepartmentID, r.Position, r.Name, r.CallerPattern, r.Destination.Kind, r.Destination.ID},
+		r.OfficeHours.values()...)
 	_, err := tx.Exec(ctx, `UPDATE inbound_rules SET did_id = ?, department_id = ?, position = ?, name = ?, caller_pattern = ?,
-		schedule_id = ?, destination_kind = ?, destination_id = ?, updated_at = ? WHERE id = ?`,
-		r.DIDID, r.DepartmentID, r.Position, r.Name, r.CallerPattern, r.ScheduleID, r.Destination.Kind, r.Destination.ID,
-		store.TimeValue(s.now()), r.ID)
+		destination_kind = ?, destination_id = ?, schedule_id = ?, closed_kind = ?, closed_id = ?, break_kind = ?, break_id = ?,
+		holiday_kind = ?, holiday_id = ?, updated_at = ? WHERE id = ?`, append(args, store.TimeValue(s.now()), r.ID)...)
 	return err
 }
 
@@ -342,6 +356,10 @@ func checkOutbound(ctx context.Context, q store.Querier, r OutboundRule) error {
 		return ErrRuleInvalid
 	}
 	seen := map[string]bool{}
+	multi, err := access.MultiCompany(ctx, q)
+	if err != nil {
+		return err
+	}
 	for _, id := range r.TrunkIDs {
 		n, ok := parseID(id)
 		if !ok || seen[id] {
@@ -352,7 +370,7 @@ func checkOutbound(ctx context.Context, q store.Querier, r OutboundRule) error {
 		if err != nil {
 			return err
 		}
-		if r.DepartmentID != nil && !slices.ContainsFunc(t.Departments, func(d TrunkDepartment) bool { return d.DepartmentID == *r.DepartmentID }) {
+		if r.DepartmentID != nil && !TrunkOpenTo(t, *r.DepartmentID, multi) {
 			// A department's rule may only use trunks the department may use.
 			return ErrTrunkNotAssigned
 		}

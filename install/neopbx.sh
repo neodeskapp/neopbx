@@ -19,7 +19,7 @@ fi
 
 set -Eeuo pipefail
 
-VERSION="0.0.45"
+VERSION="0.0.57"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 
@@ -28,10 +28,10 @@ SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 # and the Asterisk tarball, each by the SHA-256 of its blob in the public
 # registry packages. .github/workflows/native-pins.yml writes these lines on
 # main after a build is published; repotool native-pins checks them.
-PIN_VERSION="0.0.45"
-PIN_COMMIT="7630c9169ded65aa2512cf422eab05c838f63a44"
-PIN_SERVER_AMD64="sha256:a53f483a6b165afa58a7d1e774241a19c196ecc6f98944888b6935812c0fb481"
-PIN_SERVER_ARM64="sha256:6602692afd63a2990acbf3fb9bc9e25ba078ad4b06939711a13b9675e86be700"
+PIN_VERSION="0.0.57"
+PIN_COMMIT="fa1a897bd163735167949be65c17b7d0abc54306"
+PIN_SERVER_AMD64="sha256:4373f04b6f925467b00c327b7827e203280200dbd20cb6c839a797c788d59479"
+PIN_SERVER_ARM64="sha256:cacf2c05c84a3a3bd68fcc99dfc7f32a3d3d32c456ec75df97f66712f2eb041f"
 PIN_ASTERISK_REF="24.0.0-c934711dd5b0"
 PIN_ASTERISK_AMD64="sha256:92efb021d4aa81f84fe14102a605f5545a319ae74a7d9ddde71b90a82a484108"
 PIN_ASTERISK_ARM64="sha256:54e279d9857ff50775f84d8eb1583283edb3a9ca5f2fd7350cca671a5916a555"
@@ -67,6 +67,10 @@ CLI=/usr/local/bin/neopbx
 
 SERVER_UNIT=neopbx-server.service
 ASTERISK_UNIT=neopbx-asterisk.service
+# The real-network smoke test (docs/real-network-test.md), off until
+# realnet-timer on
+REALNET_SERVICE=neopbx-realnet.service
+REALNET_TIMER=neopbx-realnet.timer
 SERVER_USER=neopbx
 ASTERISK_USER=asterisk
 # The ids the images use, taken when they are free, so a Docker install's
@@ -89,6 +93,7 @@ TAIL=200
 HEALTH_TIMEOUT=240
 WITH_DATABASE=false
 WORK=""
+REALNET_ACTION=""
 NEW_SOUNDS=""
 SOUNDS_CHANGED=false
 
@@ -132,6 +137,9 @@ Commands:
   start [server|asterisk] Start both, or one
   uninstall               Remove NeoPBX; the data and the settings stay unless --purge
   owner-password          Print the first owner password the install made
+  realnet-timer on|off|status
+                          Run the real-network smoke test every night, stop that, or show
+                          the timer and the last result (docs/real-network-test.md)
   version                 Print this script's version
 
 Where the build comes from (install and update):
@@ -157,9 +165,13 @@ EOF
 parse_args() {
 	while [ $# -gt 0 ]; do
 		case "$1" in
-		install | update | rollback | status | logs | stop | start | uninstall | owner-password | version | help)
+		install | update | rollback | status | logs | stop | start | uninstall | owner-password | realnet-timer | version | help)
 			[ -z "$COMMAND" ] || die "Name one command, not \"$COMMAND\" and \"$1\"."
 			COMMAND=$1
+			if [ "$1" = realnet-timer ] && [ $# -gt 1 ]; then
+				REALNET_ACTION=$2
+				shift
+			fi
 			;;
 		server | asterisk)
 			TARGET=$1
@@ -198,6 +210,12 @@ parse_args() {
 	fi
 	case "$TAIL" in '' | *[!0-9]*) die "--tail takes a number." ;; esac
 	case "$HEALTH_TIMEOUT" in '' | *[!0-9]*) die "--timeout takes seconds." ;; esac
+	if [ "$COMMAND" = realnet-timer ]; then
+		case "$REALNET_ACTION" in
+		on | off | status) ;;
+		*) die "realnet-timer takes on, off or status." ;;
+		esac
+	fi
 	if [ -n "$FROM" ]; then
 		case "$FROM" in /*) ;; *) FROM=$PWD/$FROM ;; esac
 		FROM=${FROM%/}
@@ -994,6 +1012,111 @@ exec $OPT/bin/neopbx "\$@"
 EOF
 }
 
+# realnet_service_unit prints neopbx-realnet.service: one run of the
+# real-network smoke test as the server's user, with the server's settings
+# file, which may write only its own folder in the data folder.
+realnet_service_unit() {
+	cat <<EOF
+# Written by neopbx.sh $VERSION (realnet-timer on); realnet-timer off removes it.
+# docs/real-network-test.md describes the test.
+[Unit]
+Description=NeoPBX real-network smoke test
+Documentation=https://github.com/neodeskapp/neopbx/blob/main/docs/real-network-test.md
+After=$SERVER_UNIT $ASTERISK_UNIT
+
+[Service]
+Type=oneshot
+User=$SERVER_USER
+Group=$SERVER_USER
+Environment=NEOPBX_ENV_FILE=$ENV_FILE
+ExecStart=$OPT/bin/neopbx-server realnet run
+TimeoutStartSec=20min
+UMask=0077
+ReadWritePaths=$DATA/realnet
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+EOF
+}
+
+# realnet_timer_unit prints neopbx-realnet.timer: every night at a moment
+# between 03:40 and 04:00 local time.
+realnet_timer_unit() {
+	cat <<EOF
+# Written by realnet-timer on; realnet-timer off removes it.
+[Unit]
+Description=Run the NeoPBX real-network smoke test every night
+Documentation=https://github.com/neodeskapp/neopbx/blob/main/docs/real-network-test.md
+
+[Timer]
+OnCalendar=*-*-* 03:40:00
+RandomizedDelaySec=20min
+Persistent=false
+Unit=$REALNET_SERVICE
+
+[Install]
+WantedBy=timers.target
+EOF
+}
+
+# realnet_local ARGS...: the server binary's realnet command as the
+# server's user with its settings file
+realnet_local() {
+	runuser -u "$SERVER_USER" -- env NEOPBX_ENV_FILE="$ENV_FILE" "$(at "$OPT")/bin/neopbx-server" realnet "$@"
+}
+
+cmd_realnet_timer() {
+	need_root
+	need_systemd
+	installed || die "NeoPBX is not installed natively on this machine."
+	case "$REALNET_ACTION" in
+	on)
+		[ -f "$(at "$DATA/realnet/settings.json")" ] ||
+			die "There is no $DATA/realnet/settings.json yet." "docs/real-network-test.md says how a setup job writes it."
+		realnet_local status >/dev/null || die "The settings do not read; see the line above." \
+			"Check them: sudo -u $SERVER_USER NEOPBX_ENV_FILE=$ENV_FILE $OPT/bin/neopbx-server realnet run --dry-run"
+		realnet_service_unit | write_file "$UNIT_DIR/$REALNET_SERVICE" 0644
+		realnet_timer_unit | write_file "$UNIT_DIR/$REALNET_TIMER" 0644
+		systemctl daemon-reload
+		systemctl enable --now "$REALNET_TIMER" >/dev/null
+		ok "The real-network smoke test runs every night. Once by hand: systemctl start $REALNET_SERVICE"
+		;;
+	off)
+		systemctl disable --now "$REALNET_TIMER" >/dev/null 2>&1 || true
+		rm -f "$(at "$UNIT_DIR/$REALNET_TIMER")" "$(at "$UNIT_DIR/$REALNET_SERVICE")"
+		systemctl daemon-reload
+		ok "The real-network smoke test no longer runs by itself. Its settings and results stay in $DATA/realnet."
+		;;
+	status)
+		if systemctl is-enabled --quiet "$REALNET_TIMER" 2>/dev/null; then
+			systemctl list-timers "$REALNET_TIMER" --no-pager || true
+		else
+			say "The nightly run is off (realnet-timer on switches it on)."
+		fi
+		if [ -f "$(at "$DATA/realnet/settings.json")" ]; then
+			realnet_local status || true
+		fi
+		;;
+	esac
+}
+
 # write_system_files: units, rotation, the command line, and systemd told
 write_system_files() {
 	server_unit | write_file "$UNIT_DIR/$SERVER_UNIT" 0644
@@ -1717,7 +1840,7 @@ cmd_uninstall() {
 			die "Nothing removed."
 	fi
 	local unit
-	for unit in "$SERVER_UNIT" "$ASTERISK_UNIT"; do
+	for unit in "$REALNET_TIMER" "$REALNET_SERVICE" "$SERVER_UNIT" "$ASTERISK_UNIT"; do
 		systemctl disable --now "$unit" >/dev/null 2>&1 || true
 		rm -f "$(at "$UNIT_DIR/$unit")"
 		systemctl reset-failed "$unit" >/dev/null 2>&1 || true
@@ -1758,6 +1881,7 @@ main() {
 	start) cmd_start ;;
 	uninstall) cmd_uninstall ;;
 	owner-password) cmd_owner_password ;;
+	realnet-timer) cmd_realnet_timer ;;
 	version) say "$VERSION" ;;
 	help) usage ;;
 	esac

@@ -201,12 +201,17 @@
        },
        {
         "created_at": "<time>",
+<<<<<<< HEAD
         "credential_expires_at": null,
+=======
+        "credential_expires_at": "<time>",
+>>>>>>> origin/main
         "department_id": "<id>",
         "emergency_caller_id": "",
         "enabled": true,
         "extension_id": "<id>",
         "id": "<id>",
+<<<<<<< HEAD
         "kind": "desk_phone",
         "name": "Desk phone",
         "sip_username": "dev-17",
@@ -225,12 +230,21 @@
         "name": "Headset softphone",
         "sip_username": "dev-18",
         "transport": "udp",
+=======
+        "kind": "web",
+        "name": "Web caller",
+        "sip_username": "dev-14",
+        "transport": "ws",
+>>>>>>> origin/main
         "updated_at": "<time>"
        }
       ],
       "limit": 50,
       "offset": 0,
+<<<<<<< HEAD
       "total": 6
+=======
+      "total": 5
      },
      "success": true
     }
@@ -238,7 +252,254 @@
   },
   {
    "roles": [
-    "system_admin",
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "created_at": "<time>",
+        "credential_expires_at": null,
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk phone",
+        "sip_username": "dev-1",
+        "transport": "udp",
+        "updated_at": "<time>"
+       },
+       {
+        "created_at": "<time>",
+        "credential_expires_at": null,
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "web",
+        "name": "Web caller",
+        "sip_username": "dev-2",
+        "transport": "ws",
+        "updated_at": "<time>"
+       },
+       {
+        "created_at": "<time>",
+        "credential_expires_at": null,
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk phone",
+        "sip_username": "dev-3",
+        "transport": "udp",
+        "updated_at": "<time>"
+       },
+       {
+        "created_at": "<time>",
+        "credential_expires_at": null,
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk phone",
+        "sip_username": "dev-4",
+        "transport": "udp",
+        "updated_at": "<time>"
+       },
+       {
+        "created_at": "<time>",
+        "credential_expires_at": "<time>",
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "web",
+        "name": "Web caller",
+        "sip_username": "dev-5",
+        "transport": "ws",
+        "updated_at": "<time>"
+       },
+       {
+        "created_at": "<time>",
+        "credential_expires_at": null,
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "app",
+        "name": "Phone app",
+        "sip_username": "dev-6",
+        "transport": "udp",
+        "updated_at": "<time>"
+       },
+       {
+        "created_at": "<time>",
+        "credential_expires_at": null,
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk phone",
+        "sip_username": "dev-7",
+        "transport": "udp",
+        "updated_at": "<time>"
+       },
+       {
+        "created_at": "<time>",
+        "credential_expires_at": null,
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk phone",
+        "sip_username": "dev-8",
+        "transport": "udp",
+        "updated_at": "<time>"
+       },
+       {
+        "created_at": "<time>",
+        "credential_expires_at": "<time>",
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "web",
+        "name": "Web caller",
+        "sip_username": "dev-9",
+        "transport": "ws",
+        "updated_at": "<time>"
+       },
+       {
+        "created_at": "<time>",
+        "credential_expires_at": null,
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk phone",
+        "sip_username": "dev-10",
+        "transport": "udp",
+        "updated_at": "<time>"
+       },
+       {
+        "created_at": "<time>",
+        "credential_expires_at": null,
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "web",
+        "name": "Web caller",
+        "sip_username": "dev-11",
+        "transport": "ws",
+        "updated_at": "<time>"
+       },
+       {
+        "created_at": "<time>",
+        "credential_expires_at": null,
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk phone",
+        "sip_username": "dev-12",
+        "transport": "udp",
+        "updated_at": "<time>"
+       },
+       {
+        "created_at": "<time>",
+        "credential_expires_at": null,
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk phone",
+        "sip_username": "dev-13",
+        "transport": "udp",
+        "updated_at": "<time>"
+       },
+       {
+        "created_at": "<time>",
+        "credential_expires_at": "<time>",
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "web",
+        "name": "Web caller",
+        "sip_username": "dev-14",
+        "transport": "ws",
+        "updated_at": "<time>"
+       },
+       {
+        "created_at": "<time>",
+        "credential_expires_at": "<time>",
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "web",
+        "name": "Web caller",
+        "sip_username": "dev-15",
+        "transport": "ws",
+        "updated_at": "<time>"
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 15
+>>>>>>> origin/main
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
     "owner"
    ],
    "status": 200,
@@ -323,7 +584,7 @@
        },
        {
         "created_at": "<time>",
-        "credential_expires_at": null,
+        "credential_expires_at": "<time>",
         "department_id": "<id>",
         "emergency_caller_id": "",
         "enabled": true,
@@ -379,7 +640,7 @@
        },
        {
         "created_at": "<time>",
-        "credential_expires_at": null,
+        "credential_expires_at": "<time>",
         "department_id": "<id>",
         "emergency_caller_id": "",
         "enabled": true,
@@ -449,40 +710,67 @@
        },
        {
         "created_at": "<time>",
+<<<<<<< HEAD
         "credential_expires_at": null,
+=======
+        "credential_expires_at": "<time>",
+>>>>>>> origin/main
         "department_id": "<id>",
         "emergency_caller_id": "",
         "enabled": true,
         "extension_id": "<id>",
         "id": "<id>",
+<<<<<<< HEAD
         "kind": "sip",
         "name": "Conference phone",
         "sip_username": "dev-14",
         "transport": "udp",
+=======
+        "kind": "web",
+        "name": "Web caller",
+        "sip_username": "dev-14",
+        "transport": "ws",
+>>>>>>> origin/main
         "updated_at": "<time>"
        },
        {
         "created_at": "<time>",
+<<<<<<< HEAD
         "credential_expires_at": null,
+=======
+        "credential_expires_at": "<time>",
+>>>>>>> origin/main
         "department_id": "<id>",
         "emergency_caller_id": "",
         "enabled": true,
         "extension_id": "<id>",
         "id": "<id>",
+<<<<<<< HEAD
         "kind": "adapter",
         "name": "Door station",
         "sip_username": "dev-15",
         "transport": "udp",
+=======
+        "kind": "web",
+        "name": "Web caller",
+        "sip_username": "dev-15",
+        "transport": "ws",
+>>>>>>> origin/main
         "updated_at": "<time>"
        },
        {
         "created_at": "<time>",
+<<<<<<< HEAD
         "credential_expires_at": null,
+=======
+        "credential_expires_at": "<time>",
+>>>>>>> origin/main
         "department_id": "<id>",
         "emergency_caller_id": "",
         "enabled": true,
         "extension_id": "<id>",
         "id": "<id>",
+<<<<<<< HEAD
         "kind": "desk_phone",
         "name": "Desk phone",
         "sip_username": "dev-16",
@@ -515,12 +803,22 @@
         "name": "Headset softphone",
         "sip_username": "dev-18",
         "transport": "udp",
+=======
+        "kind": "web",
+        "name": "Web caller",
+        "sip_username": "dev-16",
+        "transport": "ws",
+>>>>>>> origin/main
         "updated_at": "<time>"
        }
       ],
       "limit": 50,
       "offset": 0,
+<<<<<<< HEAD
       "total": 18
+=======
+      "total": 16
+>>>>>>> origin/main
      },
      "success": true
     }
