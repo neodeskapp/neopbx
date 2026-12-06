@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/wallboards/{id}",
+ "id": "GET /api/speech/recordings/{id}",
  "request": {
-  "method": "HEAD",
-  "path": "/api/wallboards/999999999"
+  "method": "GET",
+  "path": "/api/speech/recordings/999999999"
  },
  "answers": [
   {
@@ -27,7 +27,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -57,7 +62,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "recording_not_found",
+     "error": "This greeting has no recording.",
+     "success": false
+    }
    }
   }
  ]

@@ -61,7 +61,7 @@ func init() {
 		},
 		contract.Case{
 			Name: "install-unknown", Method: "POST", Path: "/api/speech/models/huge/install", Roles: contract.Roles("owner"),
-			Body: map[string]any{}, Headers: speechBearer, NoCookies: true,
+			Headers: speechBearer, NoCookies: true,
 		},
 		contract.Case{
 			Name: "remove-unknown", Method: "DELETE", Path: "/api/speech/models/huge", Roles: contract.Roles("owner"),
