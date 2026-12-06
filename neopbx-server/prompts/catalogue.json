@@ -53,6 +53,10 @@
    "about": "Conference rooms."
   },
   {
+   "name": "meeting",
+   "about": "Dial-in to video meetings: the meeting number, the passcode and the lobby."
+  },
+  {
    "name": "recording",
    "about": "Call recording notices. German law (section 201 of the Criminal Code and the GDPR) asks that callers learn of a recording before it starts and can object."
   },
@@ -986,6 +990,56 @@
    "id": "conference.ended",
    "group": "conference",
    "about": "The organiser ended it."
+  },
+  {
+   "id": "meeting.welcome",
+   "group": "meeting",
+   "about": "Greets a caller of video meeting dial-in."
+  },
+  {
+   "id": "meeting.enter_number",
+   "group": "meeting",
+   "about": "Asks for the meeting number."
+  },
+  {
+   "id": "meeting.unknown_number",
+   "group": "meeting",
+   "about": "No meeting has the number the caller entered."
+  },
+  {
+   "id": "meeting.enter_passcode",
+   "group": "meeting",
+   "about": "Asks for the meeting's passcode."
+  },
+  {
+   "id": "meeting.wrong_passcode",
+   "group": "meeting",
+   "about": "The passcode was wrong."
+  },
+  {
+   "id": "meeting.waiting",
+   "group": "meeting",
+   "about": "The caller waits in the meeting's lobby."
+  },
+  {
+   "id": "meeting.joining",
+   "group": "meeting",
+   "about": "Before the caller is put into the meeting."
+  },
+  {
+   "id": "meeting.refused",
+   "group": "meeting",
+   "about": "The caller was not let in, or the meeting is locked or ended."
+  },
+  {
+   "id": "meeting.unavailable",
+   "group": "meeting",
+   "about": "Meetings are off on the server."
+  },
+  {
+   "id": "meeting.goodbye",
+   "group": "meeting",
+   "about": "Before dial-in hangs up."
   },
   {
    "id": "recording.notice",

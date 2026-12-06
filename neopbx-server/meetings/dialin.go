@@ -126,12 +126,12 @@ func (a *dialInApp) inputTimeout() time.Duration {
 }
 
 func (a *dialInApp) Enter(c *engine.Call) {
-	if a.d.Service.sfu == nil || !a.d.Service.settings.DialIn {
-		c.GiveUp(engine.OutcomeUnavailable, asterisk.CauseSubscriberAbsent)
-		return
-	}
 	if err := c.Answer(); err != nil {
 		c.End(engine.OutcomeFailed, engine.EndedBySystem, asterisk.CauseFailure)
+		return
+	}
+	if a.d.Service.sfu == nil || !a.d.Service.settings.DialIn {
+		a.goodbye(c, PromptNotStarted)
 		return
 	}
 	c.SetValue("meeting_dial_in", a.department)
