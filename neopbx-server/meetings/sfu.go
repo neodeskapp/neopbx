@@ -445,8 +445,8 @@ const (
 
 // Event is a webhook event of LiveKit.
 type Event struct {
-	Event       string `json:"event"`
-	Room        *struct {
+	Event string `json:"event"`
+	Room  *struct {
 		Name string `json:"name"`
 	} `json:"room"`
 	Participant *RoomParticipant `json:"participant"`

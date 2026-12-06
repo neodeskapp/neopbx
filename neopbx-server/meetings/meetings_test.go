@@ -79,10 +79,12 @@ func (w *world) person(username string, dept int64, role string) Viewer {
 	return Viewer{AccountID: id, Grants: g}
 }
 
-func actor(v Viewer) auditlog.Actor { return auditlog.Actor{ID: v.AccountID, Name: "test", Via: auditlog.ViaSession} }
+func actor(v Viewer) auditlog.Actor {
+	return auditlog.Actor{ID: v.AccountID, Name: "test", Via: auditlog.ViaSession}
+}
 
 func str(s string) *string { return &s }
-func yes() *bool          { b := true; return &b }
+func yes() *bool           { b := true; return &b }
 
 func (w *world) instant(v Viewer, in Input) *Meeting {
 	w.t.Helper()
