@@ -160,7 +160,7 @@
 				{#snippet control(f)}<Select
 						id={f.id}
 						describedby={f.describedby}
-						width="short"
+						width="medium"
 						options={rateOptions}
 						value={draft.values.min_rate_bps}
 						onchange={(e) => draft.set('min_rate_bps', Number(e.currentTarget.value))}
@@ -175,7 +175,7 @@
 				{#snippet control(f)}<Select
 						id={f.id}
 						describedby={f.describedby}
-						width="short"
+						width="medium"
 						options={rateOptions}
 						value={draft.values.max_rate_bps}
 						onchange={(e) => draft.set('max_rate_bps', Number(e.currentTarget.value))}
@@ -198,7 +198,7 @@
 				{#snippet control(f)}<Select
 						id={f.id}
 						describedby={f.describedby}
-						width="medium"
+						width="host"
 						options={resolutionOptions}
 						value={draft.values.resolution}
 						onchange={(e) => draft.set('resolution', e.currentTarget.value === 'normal' ? 'normal' : 'fine')}
