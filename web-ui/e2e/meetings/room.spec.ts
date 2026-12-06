@@ -1,0 +1,286 @@
+/**
+ * Real meetings through the SFU: browsers with fake cameras and with
+ * microphones that each play their own tone join one meeting on a server
+ * that runs with NEOPBX_MEETINGS on next to a LiveKit. Each browser must
+ * get the others' video frames and hear each one's tone on that
+ * participant's own audio track, by frequency. A guest waits in the lobby
+ * until the organiser admits them; the chat and a raised hand reach the
+ * others; a removed guest is dropped; a second meeting does not see the
+ * first one's people.
+ *
+ *   E2E_MEET=1 NEOPBX_URL=... E2E_SECRETS_DIR=... npx playwright test meetings/room
+ */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { chromium, type Browser, type Page } from '@playwright/test';
+import { test, expect } from '../fixtures.ts';
+
+test.skip(process.env.E2E_MEET !== '1', 'needs a server with meetings on and its SFU (E2E_MEET=1)');
+test.describe.configure({ mode: 'serial', timeout: 300_000 });
+
+const BASE = process.env.NEOPBX_URL ?? 'http://localhost:3376';
+const TONES = { anna: 700, kai: 1300, lea: 2100 } as const;
+const ALL = Object.values(TONES);
+
+/** A sine tone as 48 kHz 16-bit mono WAV, which Chromium's fake microphone loops */
+function toneFile(hz: number): string {
+	const rate = 48000;
+	const n = rate * 10;
+	const buf = Buffer.alloc(44 + 2 * n);
+	buf.write('RIFF', 0);
+	buf.writeUInt32LE(36 + 2 * n, 4);
+	buf.write('WAVEfmt ', 8);
+	buf.writeUInt32LE(16, 16);
+	buf.writeUInt16LE(1, 20);
+	buf.writeUInt16LE(1, 22);
+	buf.writeUInt32LE(rate, 24);
+	buf.writeUInt32LE(rate * 2, 28);
+	buf.writeUInt16LE(2, 32);
+	buf.writeUInt16LE(16, 34);
+	buf.write('data', 36);
+	buf.writeUInt32LE(2 * n, 40);
+	for (let i = 0; i < n; i++)
+		buf.writeInt16LE(Math.round(0.3 * 32767 * Math.sin((2 * Math.PI * hz * i) / rate)), 44 + 2 * i);
+	const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'neopbx-meet-')), `tone-${hz}.wav`);
+	fs.writeFileSync(file, buf);
+	return file;
+}
+
+const browsers: Browser[] = [];
+
+async function person(hz: number, storageState?: string): Promise<Page> {
+	const b = await chromium.launch({
+		args: [
+			'--use-fake-ui-for-media-stream',
+			'--use-fake-device-for-media-stream',
+			`--use-file-for-fake-audio-capture=${toneFile(hz)}`,
+			'--autoplay-policy=no-user-gesture-required'
+		]
+	});
+	browsers.push(b);
+	// Playwright gives new contexts the test's sign-in; a guest has none
+	const ctx = await b.newContext({
+		baseURL: BASE,
+		permissions: ['camera', 'microphone'],
+		storageState: storageState ?? { cookies: [], origins: [] }
+	});
+	const page = await ctx.newPage();
+	page.on('console', (m) => {
+		if (m.type() === 'error') console.warn(`[${hz}] ${m.text()}`);
+	});
+	return page;
+}
+
+test.afterEach(async ({ page: _page }, info) => {
+	if (info.status === info.expectedStatus) return;
+	for (const [name, p] of Object.entries({ anna, kai, lea })) {
+		if (p && !p.isClosed())
+			await info
+				.attach(name, { body: await p.screenshot(), contentType: 'image/png' })
+				.catch(() => undefined);
+	}
+});
+
+test.afterAll(async () => {
+	for (const b of browsers) await b.close().catch(() => undefined);
+});
+
+async function joinAs(page: Page, link: string, name: string): Promise<void> {
+	await page.goto(`/meet/${link}`);
+	const field = page.getByLabel('Your name');
+	await expect(field).toBeVisible({ timeout: 30_000 });
+	await field.fill(name);
+	await page.getByRole('button', { name: 'Join' }).click();
+}
+
+async function live(page: Page): Promise<void> {
+	await expect(page.getByRole('toolbar', { name: 'Meeting controls' })).toBeVisible({ timeout: 60_000 });
+}
+
+/** The SFU identities this page sees, besides its own */
+function others(page: Page): Promise<{ identity: string; name: string }[]> {
+	return page.evaluate(() => {
+		const s = (
+			window as unknown as { neopbxMeeting: { peers: { identity: string; name: string; local: boolean }[] } }
+		).neopbxMeeting;
+		return s.peers.filter((p) => !p.local).map((p) => ({ identity: p.identity, name: p.name }));
+	});
+}
+
+/**
+ * Listens to one remote participant's microphone track for a second and
+ * answers the share of each tone in its power (Goertzel), and the level.
+ */
+function hears(page: Page, identity: string): Promise<{ db: number; share: Record<number, number> }> {
+	return page.evaluate(
+		async ([id, tones]) => {
+			const s = (
+				window as unknown as { neopbxMeeting: { track(i: string, s: string): MediaStreamTrack | null } }
+			).neopbxMeeting;
+			const track = s.track(id as string, 'microphone');
+			if (!track) return { db: -200, share: {} };
+			const ctx = new AudioContext();
+			await ctx.resume();
+			const src = ctx.createMediaStreamSource(new MediaStream([track]));
+			const proc = ctx.createScriptProcessor(4096, 1, 1);
+			const samples: number[] = [];
+			await new Promise<void>((resolve) => {
+				proc.onaudioprocess = (e) => {
+					for (const v of e.inputBuffer.getChannelData(0)) samples.push(v);
+					if (samples.length >= ctx.sampleRate) resolve();
+				};
+				src.connect(proc);
+				proc.connect(ctx.destination);
+			});
+			const rate = ctx.sampleRate;
+			const x = samples.slice(-Math.round(rate / 2));
+			let sq = 0;
+			for (const v of x) sq += v * v;
+			const power = (hz: number) => {
+				const k = 2 * Math.cos((2 * Math.PI * hz) / rate);
+				let s1 = 0;
+				let s2 = 0;
+				for (const v of x) {
+					const s0 = v + k * s1 - s2;
+					s2 = s1;
+					s1 = s0;
+				}
+				return s1 * s1 + s2 * s2 - k * s1 * s2;
+			};
+			const share: Record<number, number> = {};
+			for (const hz of tones as number[]) share[hz] = sq > 0 ? (2 * power(hz)) / (x.length * sq) : 0;
+			void ctx.close();
+			return { db: sq > 0 ? 10 * Math.log10((sq / x.length) * 2) : -200, share };
+		},
+		[identity, ALL] as const
+	);
+}
+
+/** Waits until a page hears a participant's tone and none of the others on that track */
+async function expectHears(page: Page, name: string, hz: number): Promise<void> {
+	await expect
+		.poll(
+			async () => {
+				const peer = (await others(page)).find((p) => p.name === name);
+				if (!peer) return 'not in the room';
+				const h = await hears(page, peer.identity);
+				const best = Number(Object.entries(h.share).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0);
+				return h.db > -50 && best === hz && (h.share[hz] ?? 0) > 0.5
+					? 'ok'
+					: `level ${h.db.toFixed(1)} dB, shares ${JSON.stringify(h.share)}`;
+			},
+			{ timeout: 60_000, intervals: [1000] }
+		)
+		.toBe('ok');
+}
+
+/** Waits until a page shows moving video of a participant */
+async function expectVideo(page: Page, name: string): Promise<void> {
+	const tile = page.locator('figure.tile', { has: page.getByText(name, { exact: true }) }).locator('video');
+	await expect(tile).toHaveCount(1, { timeout: 60_000 });
+	await expect
+		.poll(
+			async () =>
+				tile.evaluate(async (v: HTMLVideoElement) => {
+					const t0 = v.currentTime;
+					await new Promise((r) => setTimeout(r, 700));
+					return v.videoWidth > 0 && v.currentTime > t0;
+				}),
+			{ timeout: 60_000, intervals: [1000] }
+		)
+		.toBe(true);
+}
+
+async function meeting(lobby: boolean): Promise<string> {
+	const owner = await chromium.launch();
+	browsers.push(owner);
+	const ctx = await owner.newContext({ baseURL: BASE, storageState: 'e2e/.auth/owner.json' });
+	const state = await (await ctx.request.get('/api/auth/state')).json();
+	const res = await ctx.request.post('/api/meetings', {
+		data: { title: lobby ? 'Room test' : 'Second room', lobby },
+		headers: { 'X-CSRF-Token': state.data.csrf_token }
+	});
+	expect(res.status()).toBe(201);
+	return (await res.json()).data.link as string;
+}
+
+let link = '';
+let anna: Page;
+let kai: Page;
+let lea: Page;
+
+test('two browsers: the guest waits in the lobby, then both see and hear each other', async () => {
+	link = await meeting(true);
+	anna = await person(TONES.anna, 'e2e/.auth/owner.json');
+	await joinAs(anna, link, 'Anna Organiser');
+	await live(anna);
+	kai = await person(TONES.kai);
+	await joinAs(kai, link, 'Kai Guest');
+	await expect(kai.getByText('You are in the lobby. An organiser will let you in.')).toBeVisible({
+		timeout: 30_000
+	});
+	await anna.getByRole('button', { name: /People, 1 waiting/ }).click({ timeout: 30_000 });
+	await anna.locator('li.lobby-row', { hasText: 'Kai Guest' }).getByRole('button', { name: 'Admit' }).click();
+	await live(kai);
+	await expectVideo(anna, 'Kai Guest');
+	await expectVideo(kai, 'Anna Organiser');
+	await expectHears(anna, 'Kai Guest', TONES.kai);
+	await expectHears(kai, 'Anna Organiser', TONES.anna);
+});
+
+test('the chat and a raised hand reach the others', async () => {
+	await kai.getByRole('button', { name: 'Chat' }).click();
+	await kai.getByLabel('Message').fill('Hello from the lobby side');
+	await kai.getByRole('button', { name: 'Send' }).click();
+	await expect(anna.getByRole('button', { name: /Chat, 1 new/ })).toBeVisible({ timeout: 30_000 });
+	await anna.getByRole('button', { name: /Chat, 1 new/ }).click();
+	await expect(anna.getByText('Hello from the lobby side')).toBeVisible();
+	await kai.getByRole('button', { name: 'Raise hand' }).click();
+	await expect(anna.locator('figure.tile', { hasText: 'Kai Guest' }).getByText('Hand raised')).toBeAttached({
+		timeout: 30_000
+	});
+});
+
+test('three browsers: everybody hears each of the others on their own track', async () => {
+	lea = await person(TONES.lea);
+	await joinAs(lea, link, 'Lea Guest');
+	await anna
+		.getByRole('button', { name: /People/ })
+		.first()
+		.click();
+	await anna
+		.locator('li.lobby-row', { hasText: 'Lea Guest' })
+		.getByRole('button', { name: 'Admit' })
+		.click({ timeout: 30_000 });
+	await live(lea);
+	await expectVideo(lea, 'Anna Organiser');
+	await expectVideo(lea, 'Kai Guest');
+	await expectHears(lea, 'Anna Organiser', TONES.anna);
+	await expectHears(lea, 'Kai Guest', TONES.kai);
+	await expectHears(anna, 'Lea Guest', TONES.lea);
+	await expectHears(kai, 'Lea Guest', TONES.lea);
+});
+
+test('the organiser removes a guest, who is dropped and told why', async () => {
+	const row = anna.locator('li', { hasText: 'Lea Guest' });
+	await row.getByRole('button', { name: 'Actions for Lea Guest' }).click();
+	await anna.getByRole('menuitem', { name: 'Remove…' }).click();
+	await anna
+		.getByRole('dialog', { name: 'Remove Lea Guest?' })
+		.getByRole('button', { name: 'Remove' })
+		.click();
+	await expect(lea.getByText('An organiser removed you from the meeting.')).toBeVisible({ timeout: 30_000 });
+	await expect
+		.poll(async () => (await others(anna)).map((p) => p.name).sort(), { timeout: 30_000 })
+		.toEqual(['Kai Guest']);
+});
+
+test('a second meeting does not see the first one', async () => {
+	const other = await meeting(false);
+	const ben = await person(TONES.lea);
+	await joinAs(ben, other, 'Ben Elsewhere');
+	await live(ben);
+	await expect.poll(() => others(ben), { timeout: 10_000 }).toEqual([]);
+	expect((await others(anna)).map((p) => p.name)).not.toContain('Ben Elsewhere');
+});

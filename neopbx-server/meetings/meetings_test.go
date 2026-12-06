@@ -235,6 +235,10 @@ func TestScheduledMeetingsNeedTimesAndValidInvitees(t *testing.T) {
 	if len(m.Invitees) != 2 || m.Invitees[1].Email != "kai@example.org" || m.Invitees[0].AccountID == nil {
 		t.Fatalf("invitees %+v", m.Invitees)
 	}
+	list, _, err := w.svc.List(w.ctx, anna, Filter{Mine: true}, 10, 0)
+	if err != nil || len(list) != 1 || len(list[0].Invitees) != 2 || list[0].Passcode != nil {
+		t.Fatalf("the list lacks the invitees: %+v %v", list, err)
+	}
 }
 
 func TestPersonalRoomIsMadeOnceAndCannotBeDeleted(t *testing.T) {

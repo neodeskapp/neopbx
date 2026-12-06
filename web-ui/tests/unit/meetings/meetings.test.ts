@@ -7,18 +7,31 @@
 import { describe, expect, test } from 'vitest';
 import type { Joined, Me, Message, Participant, Public, State } from '../../../src/lib/api/meetings.ts';
 import { ApiError } from '../../../src/lib/api/client.ts';
-import { checkForm, formValues, meetingTitle, parseInvitees, toFields } from '../../../src/lib/meetings/meetings.ts';
+import {
+	checkForm,
+	formValues,
+	meetingTitle,
+	parseInvitees,
+	toFields
+} from '../../../src/lib/meetings/meetings.ts';
 import type { EndReason, Peer, RoomPort } from '../../../src/lib/meetings/room.ts';
-import { UPDATE_TOPIC, featured, participantIdOf, readUpdate, tileOrder } from '../../../src/lib/meetings/room.ts';
+import {
+	UPDATE_TOPIC,
+	featured,
+	participantIdOf,
+	readUpdate,
+	tileOrder
+} from '../../../src/lib/meetings/room.ts';
 import { MeetingSession, type SessionDeps } from '../../../src/lib/meetings/session.svelte.ts';
 
-const t = (key: string, vars?: Record<string, string | number>) => `${key}${vars ? JSON.stringify(vars) : ''}`;
+const t = (key: string, vars?: Record<string, string | number>) =>
+	`${key}${vars ? JSON.stringify(vars) : ''}`;
 
 describe('the meetings page', () => {
 	test('names a personal room after its owner and every other meeting by its title', () => {
-		expect(meetingTitle({ kind: 'personal', title: 'personal', organiser: { id: '1', name: 'Anna Berger' } }, t)).toBe(
-			'meetings.personal_title{"name":"Anna Berger"}'
-		);
+		expect(
+			meetingTitle({ kind: 'personal', title: 'personal', organiser: { id: '1', name: 'Anna Berger' } }, t)
+		).toBe('meetings.personal_title{"name":"Anna Berger"}');
 		expect(meetingTitle({ kind: 'scheduled', title: 'Review', organiser: null }, t)).toBe('Review');
 	});
 
@@ -37,9 +50,13 @@ describe('the meetings page', () => {
 		expect(v.starts).toBe('2026-12-06T10:00');
 		expect(v.ends).toBe('2026-12-06T11:00');
 		expect(checkForm({ ...v, title: 'Review' }, false)).toEqual({});
-		expect(checkForm({ ...v, title: 'Review', ends: v.starts }, false).times).toBe('api_errors.meeting_times_invalid');
+		expect(checkForm({ ...v, title: 'Review', ends: v.starts }, false).times).toBe(
+			'api_errors.meeting_times_invalid'
+		);
 		expect(checkForm({ ...v, title: '' }, false).title).toBe('api_errors.meeting_title_missing');
-		expect(checkForm({ ...v, title: 'x', passcode: '12a4' }, false).passcode).toBe('api_errors.meeting_passcode_invalid');
+		expect(checkForm({ ...v, title: 'x', passcode: '12a4' }, false).passcode).toBe(
+			'api_errors.meeting_passcode_invalid'
+		);
 		// A personal room has no title and no times
 		expect(checkForm({ ...v, title: '', ends: v.starts }, true)).toEqual({});
 	});
@@ -47,7 +64,12 @@ describe('the meetings page', () => {
 	test('sends times in UTC, the kind only on creation and no title for a personal room', () => {
 		const v = { ...formValues(null, Date.UTC(2026, 11, 6, 9, 30), 'Europe/Berlin'), title: ' Review ' };
 		const f = toFields(v, false, true, 'Europe/Berlin');
-		expect(f).toMatchObject({ kind: 'scheduled', title: 'Review', starts_at: '2026-12-06T10:00:00.000Z', profile: 'meeting' });
+		expect(f).toMatchObject({
+			kind: 'scheduled',
+			title: 'Review',
+			starts_at: '2026-12-06T10:00:00.000Z',
+			profile: 'meeting'
+		});
 		const p = toFields({ ...v, webinar: true }, true, false, 'Europe/Berlin');
 		expect(p.title).toBeUndefined();
 		expect(p.kind).toBeUndefined();
@@ -87,7 +109,15 @@ describe('the room helpers', () => {
 
 	test('show who spoke last large in the speaker layout', () => {
 		const list = [peer({ identity: 'a', name: 'Ada' }), peer({ identity: 'c', name: 'Cleo' })];
-		expect(featured(list, new Map([['c', 20], ['a', 10]]))?.identity).toBe('c');
+		expect(
+			featured(
+				list,
+				new Map([
+					['c', 20],
+					['a', 10]
+				])
+			)?.identity
+		).toBe('c');
 	});
 
 	test('find the participant behind a browser identity or a caller attribute', () => {
@@ -165,7 +195,16 @@ class FakeRoom implements RoomPort {
 	private change = new Set<() => void>();
 	private data = new Set<(topic: string, p: Uint8Array) => void>();
 	private end = new Set<(r: EndReason) => void>();
-	list: Peer[] = [peer({ identity: 'participant-7', participantId: '7', name: 'Kai', local: true, micOn: false, cameraOn: false })];
+	list: Peer[] = [
+		peer({
+			identity: 'participant-7',
+			participantId: '7',
+			name: 'Kai',
+			local: true,
+			micOn: false,
+			cameraOn: false
+		})
+	];
 	async connect(url: string, token: string) {
 		this.connected = `${url} ${token}`;
 	}
@@ -220,11 +259,23 @@ function deps(over: Partial<SessionDeps> = {}) {
 			return { participant: meState.participant, key: 'k'.repeat(64), connection: null };
 		},
 		me: async () => meState,
-		token: async () => ({ url: 'wss://pbx.example.com/sfu', token: 'tok', room: 'r', identity: 'participant-7', expires_at: now }),
+		token: async () => ({
+			url: 'wss://pbx.example.com/sfu',
+			token: 'tok',
+			room: 'r',
+			identity: 'participant-7',
+			expires_at: now
+		}),
 		leave: async () => void calls.push('leave'),
 		participants: async () => [meState.participant],
 		messages: async () => [],
-		post: async (_l, _k, body): Promise<Message> => ({ id: '1', participant_id: '7', name: 'Kai', body, created_at: now }),
+		post: async (_l, _k, body): Promise<Message> => ({
+			id: '1',
+			participant_id: '7',
+			name: 'Kai',
+			body,
+			created_at: now
+		}),
 		act: async () => participant(),
 		meetingAct: async () => state,
 		hand: async (_l, _k, raised) => participant({ hand_raised: raised }),
@@ -284,7 +335,11 @@ describe('a meeting session', () => {
 
 	test('takes a chat message from the room once and counts it as unread while the chat is closed', async () => {
 		const f = deps({
-			join: async () => ({ participant: participant(), key: 'k'.repeat(64), connection: { url: 'u', token: 't', room: 'r', identity: 'i', expires_at: now } })
+			join: async () => ({
+				participant: participant(),
+				key: 'k'.repeat(64),
+				connection: { url: 'u', token: 't', room: 'r', identity: 'i', expires_at: now }
+			})
 		});
 		const s = new MeetingSession('abc', f.d);
 		await s.load();
@@ -301,7 +356,11 @@ describe('a meeting session', () => {
 
 	test('says why the room ended: removed by an organiser, or the network', async () => {
 		const f = deps({
-			join: async () => ({ participant: participant(), key: 'k'.repeat(64), connection: { url: 'u', token: 't', room: 'r', identity: 'i', expires_at: now } })
+			join: async () => ({
+				participant: participant(),
+				key: 'k'.repeat(64),
+				connection: { url: 'u', token: 't', room: 'r', identity: 'i', expires_at: now }
+			})
 		});
 		const s = new MeetingSession('abc', f.d);
 		await s.load();
@@ -314,8 +373,15 @@ describe('a meeting session', () => {
 
 	test('keeps a webinar participant from the sources the meeting does not allow', async () => {
 		const f = deps({
-			join: async () => ({ participant: participant(), key: 'k'.repeat(64), connection: { url: 'u', token: 't', room: 'r', identity: 'i', expires_at: now } }),
-			me: async () => ({ participant: participant(), meeting: { ...state, rights: { audio: false, video: false, screen_share: false, chat: true } } })
+			join: async () => ({
+				participant: participant(),
+				key: 'k'.repeat(64),
+				connection: { url: 'u', token: 't', room: 'r', identity: 'i', expires_at: now }
+			}),
+			me: async () => ({
+				participant: participant(),
+				meeting: { ...state, rights: { audio: false, video: false, screen_share: false, chat: true } }
+			})
 		});
 		const s = new MeetingSession('abc', f.d);
 		await s.load();
@@ -326,11 +392,17 @@ describe('a meeting session', () => {
 	});
 
 	test('shows a missing meeting as not found and a refused join next to the form', async () => {
-		const gone = new MeetingSession('nope', deps({ info: async () => Promise.reject(new ApiError('none', 404, { code: 'meeting_not_found' })) }).d);
+		const gone = new MeetingSession(
+			'nope',
+			deps({ info: async () => Promise.reject(new ApiError('none', 404, { code: 'meeting_not_found' })) }).d
+		);
 		await gone.load();
 		expect(gone.phase).toBe('unavailable');
 		expect(gone.unavailable).toBe('not_found');
-		const f = deps({ join: async () => Promise.reject(new ApiError('The passcode is not right.', 403, { code: 'meeting_passcode_wrong' })) });
+		const f = deps({
+			join: async () =>
+				Promise.reject(new ApiError('The passcode is not right.', 403, { code: 'meeting_passcode_wrong' }))
+		});
 		const s = new MeetingSession('abc', f.d);
 		await s.load();
 		await s.join('Kai', '0000', { mic: false, camera: false });

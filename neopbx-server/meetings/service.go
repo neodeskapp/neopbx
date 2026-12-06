@@ -361,7 +361,19 @@ func (s *Service) Get(ctx context.Context, v Viewer, id int64) (*Meeting, error)
 
 // List lists meetings for the viewer.
 func (s *Service) List(ctx context.Context, v Viewer, f Filter, limit, offset int) ([]*Meeting, int, error) {
-	return List(ctx, s.db, v.AccountID, v.Scope(), f, s.now(), limit, offset)
+	list, total, err := List(ctx, s.db, v.AccountID, v.Scope(), f, s.now(), limit, offset)
+	if err != nil {
+		return nil, 0, err
+	}
+	for _, m := range list {
+		if err := loadInvitees(ctx, s.db, m); err != nil {
+			return nil, 0, err
+		}
+		if v.MayEdit(m) {
+			s.reveal(m)
+		}
+	}
+	return list, total, nil
 }
 
 // Update changes a meeting the viewer may edit.

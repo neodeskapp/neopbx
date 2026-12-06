@@ -238,9 +238,8 @@
 	);
 </script>
 
-{#snippet titleCell(m: Meeting)}<a href={link(`/meet/${m.link}`)} target="_blank" rel="noopener noreferrer"
-		>{meetingTitle(m, t)}</a
-	>{#if m.live_since}<span class="cell-sub"><Status tone="good" label={t('meetings.live')} /></span
+{#snippet titleCell(m: Meeting)}{meetingTitle(m, t)}{#if m.live_since}<span class="cell-sub"
+			><Status tone="good" label={t('meetings.live')} /></span
 		>{/if}{/snippet}
 {#snippet whenCell(m: Meeting)}{when(m)}{/snippet}
 {#snippet numberCell(m: Meeting)}<span class="number">{m.number}</span>{/snippet}
