@@ -1,0 +1,187 @@
+package callflows
+
+import (
+	"context"
+	"net/http"
+	"strconv"
+	"sync"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/callflows/expr"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+)
+
+// Flows gives the engine a flow's published version by id, from memory.
+// *Store is one.
+type Flows interface {
+	Running(ctx context.Context, id int64) (*Running, error)
+}
+
+// SayItem is one thing to say, resolved: a prompt with the values of its
+// placeholders, or media Asterisk plays as it is.
+type SayItem struct {
+	Prompt string
+	Values map[string]expr.Value
+	Media  string
+}
+
+// Speaker turns prompts into media URIs Asterisk plays, in the first of
+// the languages that has each. A prompt it cannot say is left out.
+type Speaker interface {
+	Media(languages []string, items []SayItem, now time.Time) ([]string, error)
+}
+
+// Request is an HTTP request a flow sends.
+type Request struct {
+	Method   string
+	URL      string
+	Header   http.Header
+	Body     []byte
+	Timeout  time.Duration
+	MaxBytes int
+}
+
+// Response is what came back. Err says why there is no answer: the
+// address is not allowed, the time ran out, the connection failed.
+type Response struct {
+	Status    int
+	Body      []byte
+	Truncated bool
+	Err       error
+}
+
+// Requester sends a flow's HTTP requests. It blocks; the flow calls it
+// outside the engine's loop. The server's one goes through the SSRF guard
+// (requests.go).
+type Requester interface {
+	Do(ctx context.Context, req Request) Response
+}
+
+// LookupResult is what a lookup provider knows of a number.
+type LookupResult struct {
+	Name    string
+	Company string
+}
+
+// LookupProvider answers "who is this number". The phonebook is the first
+// one; the lookup providers of the integrations part are more. It blocks.
+type LookupProvider interface {
+	Lookup(ctx context.Context, departmentID int64, number string) (LookupResult, bool, error)
+}
+
+// Mailer queues a mail a flow sends. It blocks. The server's one writes
+// into the mail queue.
+type Mailer interface {
+	Send(ctx context.Context, to, subject, body string) error
+}
+
+// Speech is the seam of the speech part: text to speech and speech
+// recognition. Synthesize turns a text into a media URI Asterisk plays;
+// Recognize turns a recording (a file in Asterisk's recording folder, by
+// name) into text. Both block. Nil means the server has no engine: text
+// items are left out and speech input takes its "error" port.
+type Speech interface {
+	Synthesize(ctx context.Context, language, text string) (string, error)
+	Recognize(ctx context.Context, language, recording string) (string, error)
+}
+
+// Runtime runs published flows in the call engine: it is the resolver of
+// the destination kind "call_flow". Register it with
+// engine.Destinations.Register(callflows.Kind, runtime).
+type Runtime struct {
+	Flows   Flows
+	Speaker Speaker
+	// Requests sends HTTP requests; nil makes every request take "error".
+	Requests Requester
+	// Lookups are the lookup providers by name.
+	Lookups map[string]LookupProvider
+	// Mailer queues mails; nil makes every mail take "failed". It can be
+	// set after the engine started (SetMailer).
+	Mailer Mailer
+	// Speech is the speech engine; nil for none.
+	Speech Speech
+	// ExtensionState answers what an extension is doing (offline, idle,
+	// ringing, on_call, on_hold), from memory; nil derives on_call and
+	// idle from the engine.
+	ExtensionState func(extensionID string) string
+	// DefaultLanguage is a department's language; "" is English.
+	DefaultLanguage func(departmentID int64) string
+	// Trace gets each step of a call in a flow, for the debugger. It is
+	// called in the engine's loop and must not block.
+	Trace func(callID string, ev TraceEvent)
+	// RecordingPrefix is the folder of recordings below Asterisk's
+	// recording folder; "" is "callflows".
+	RecordingPrefix string
+
+	mu      sync.Mutex
+	pending sync.WaitGroup
+}
+
+// SetMailer sets the mailer once the mail service exists.
+func (r *Runtime) SetMailer(m Mailer) {
+	r.mu.Lock()
+	r.Mailer = m
+	r.mu.Unlock()
+}
+
+func (r *Runtime) mailer() Mailer {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.Mailer
+}
+
+// Wait returns when every request, lookup and mail a flow started has
+// come back into the engine's loop.
+func (r *Runtime) Wait() { r.pending.Wait() }
+
+// TraceEvent is one step of a call in a flow.
+type TraceEvent struct {
+	At     time.Time `json:"at"`
+	NodeID string    `json:"node_id"`
+	Type   string    `json:"type"`
+	// Event is entered, port, said, heard, request, set, log, end.
+	Event string `json:"event"`
+	// Port is the output the node left by.
+	Port string `json:"port"`
+	// Detail is what happened, in plain words for the trace: the key
+	// pressed, the request and its status, the value set. Secrets show as
+	// expr.SecretMask.
+	Detail string `json:"detail"`
+}
+
+// The journal segment of a flow and its results.
+const (
+	SegmentCallFlow = "call_flow"
+
+	ResultTransfer     = "transfer"
+	ResultDisconnect   = "disconnect"
+	ResultError        = "error"
+	ResultLimit        = "limit"
+	ResultNotPublished = "not_published"
+	ResultLoopLimit    = "loop_limit"
+)
+
+// KindExternal is the destination kind of an outside number (package
+// forwarding registers it); its id is the number in E.164.
+const KindExternal = "external_number"
+
+// MaxVisits is how many flows one call may enter; a flow that sends the
+// call to itself or another flow counts each time.
+const MaxVisits = 20
+
+const valueVisits = "callflow.visits"
+
+// Resolve makes the application of a flow.
+func (r *Runtime) Resolve(c *engine.Call, ref engine.Ref) (engine.Application, error) {
+	id, err := strconv.ParseInt(ref.ID, 10, 64)
+	if err != nil {
+		return nil, ErrNotFound
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	run, err := r.Flows.Running(ctx, id)
+	if err != nil && err != ErrNotPublished {
+		return nil, err
+	}
+	return &app{r: r, run: run, ref: engine.Ref{Kind: Kind, ID: ref.ID}}, nil
+}

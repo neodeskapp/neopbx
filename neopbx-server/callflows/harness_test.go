@@ -1,0 +1,331 @@
+package callflows
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
+)
+
+// The engine with call flows on the fake Asterisk. Alice (201) and Bob
+// (202) have one phone each; flow 1 has the number 700, flow 2 the number
+// 701. A call from the trunk to +493023125100 reaches flow 1.
+
+type flows map[int64]*Running
+
+func (f flows) Running(_ context.Context, id int64) (*Running, error) {
+	r, ok := f[id]
+	if !ok {
+		return nil, ErrNotFound
+	}
+	if r.Program == nil {
+		return r, ErrNotPublished
+	}
+	return r, nil
+}
+
+type directory struct {
+	*engine.MemoryDirectory
+	numbers map[string]int64
+}
+
+func (d directory) ResolveNumber(ctx context.Context, number string) (engine.Destination, error) {
+	if id, ok := d.numbers[number]; ok {
+		return engine.Destination{Kind: Kind, ID: fmt.Sprint(id), Number: number}, nil
+	}
+	return d.MemoryDirectory.ResolveNumber(ctx, number)
+}
+
+type hours map[string]engine.HoursState
+
+func (h hours) HoursState(_ context.Context, id string, _ time.Time) (engine.HoursState, error) {
+	return h[id], nil
+}
+
+// requests answers HTTP requests from a table, by URL.
+type requests struct {
+	mu      sync.Mutex
+	answers map[string]Response
+	seen    []Request
+	block   bool
+}
+
+func (r *requests) Do(ctx context.Context, req Request) Response {
+	r.mu.Lock()
+	r.seen = append(r.seen, req)
+	block := r.block
+	res, ok := r.answers[req.URL]
+	r.mu.Unlock()
+	if block {
+		<-ctx.Done()
+		return Response{Err: ctx.Err()}
+	}
+	if !ok {
+		return Response{Err: errors.New("connection refused")}
+	}
+	return res
+}
+
+func (r *requests) all() []Request {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]Request(nil), r.seen...)
+}
+
+type mailer struct {
+	mu   sync.Mutex
+	sent []string
+	fail bool
+}
+
+func (m *mailer) Send(_ context.Context, to, subject, body string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.fail {
+		return errors.New("no mail settings")
+	}
+	m.sent = append(m.sent, to+"|"+subject+"|"+body)
+	return nil
+}
+
+type phonebook map[string]LookupResult
+
+func (p phonebook) Lookup(_ context.Context, _ int64, number string) (LookupResult, bool, error) {
+	r, ok := p[number]
+	return r, ok, nil
+}
+
+type speech struct{ heard string }
+
+func (s speech) Synthesize(_ context.Context, language, text string) (string, error) {
+	return "sound:/tts/" + language + "-" + strings.ReplaceAll(text, " ", "_"), nil
+}
+
+func (s speech) Recognize(_ context.Context, _, recording string) (string, error) {
+	if s.heard == "" {
+		return "", nil
+	}
+	return s.heard, nil
+}
+
+// external records calls sent to outside numbers.
+type external struct{ refs *[]string }
+
+func (e external) Resolve(_ *engine.Call, ref engine.Ref) (engine.Application, error) {
+	*e.refs = append(*e.refs, string(ref.Kind)+":"+ref.ID)
+	return endApp{}, nil
+}
+
+type endApp struct{}
+
+func (endApp) Name() string { return "external" }
+func (endApp) Enter(c *engine.Call) {
+	c.End(engine.OutcomeAnswered, engine.EndedBySystem, asterisk.CauseNormal)
+}
+func (endApp) Event(*engine.Call, *engine.Leg, asterisk.Event) {}
+func (endApp) Timer(*engine.Call, string)                      {}
+func (endApp) Leave(*engine.Call)                              {}
+
+type harness struct {
+	t          *testing.T
+	clk        *clock.Manual
+	ast        *fake.Fake
+	dir        *engine.MemoryDirectory
+	journal    *engine.MemoryJournal
+	eng        *engine.Engine
+	rt         *Runtime
+	flows      flows
+	hours      hours
+	requests   *requests
+	mailer     *mailer
+	externals  []string
+	traces     []TraceEvent
+	alice, bob *fake.Phone
+	trunk      *fake.Phone
+	ids        int
+	multi      bool
+	states     map[string]string
+}
+
+var tones = map[string]float64{
+	"ivr.welcome": 1000, "general.goodbye": 1100, "general.invalid_choice": 1200, "flow.enter_digits": 1300,
+	"flow.not_available": 1400, "ivr.option_sales": 1500, "flow.say_number": 1600, "flow.record_after_tone": 1700,
+}
+
+// run publishes doc as flow 1 (and more docs as 2, 3, ...), checked.
+func newHarness(t *testing.T, docs ...Document) *harness {
+	t.Helper()
+	h := &harness{t: t, flows: flows{}, hours: hours{}, requests: &requests{answers: map[string]Response{}}, mailer: &mailer{},
+		states: map[string]string{}}
+	numbers := map[string]int64{}
+	for i, d := range docs {
+		id := int64(i + 1)
+		prog, fs := Check(d, Env{Secrets: []string{"api_key"}, Providers: []string{"phonebook"}, TextToSpeech: true, SpeechToText: true})
+		if HasErrors(fs) {
+			t.Fatalf("flow %d has problems: %s", id, show(fs))
+		}
+		h.flows[id] = &Running{Flow: Flow{ID: id, Number: fmt.Sprint(699 + id), DepartmentID: 1, PublishedVersion: 1},
+			Program: prog, Secrets: map[string]string{"api_key": "k-123-secret"}}
+		numbers[fmt.Sprint(699+id)] = id
+	}
+	h.clk = clock.NewManual(time.Date(2027, 3, 3, 10, 0, 0, 0, time.UTC)) // a Wednesday
+	h.ast = fake.New(h.clk, fake.Options{MediaLength: 2 * time.Second})
+	h.dir = engine.NewMemoryDirectory()
+	h.journal = engine.NewMemoryJournal()
+	plan, err := numbering.Get("DE")
+	if err != nil {
+		t.Fatal(err)
+	}
+	routing := &engine.Routing{Plan: plan, AreaCode: "30", Hours: h.hours,
+		Trunks: map[string]engine.Trunk{"1": {ID: "1", Name: "Carrier", Enabled: true, Inbound: true, Outbound: true,
+			InboundFormat: numbering.FormatE164, InboundSource: "request_uri"}},
+		DIDs: map[string]engine.DID{"+493023125100": {Number: "+493023125100", TrunkID: "1", DepartmentID: "1",
+			Destination: engine.Ref{Kind: Kind, ID: "1"}}},
+	}
+	h.rt = &Runtime{Flows: h.flows, Speaker: ToneSpeaker{Dir: "/t", Tones: tones}, Requests: h.requests,
+		Lookups: map[string]LookupProvider{"phonebook": phonebook{"+493023125017": {Name: "Ben Schulz", Company: "Fernhill IT"}}},
+		Mailer:  h.mailer,
+		ExtensionState: func(id string) string {
+			if s, ok := h.states[id]; ok {
+				return s
+			}
+			return "idle"
+		},
+		Trace: func(_ string, ev TraceEvent) { h.traces = append(h.traces, ev) }}
+	dests := engine.NewDestinations(30 * time.Second)
+	dests.Register(Kind, h.rt)
+	dests.Register(KindExternal, external{refs: &h.externals})
+	h.eng, err = engine.New(engine.Config{
+		Asterisk: h.ast, Directory: directory{h.dir, numbers}, Journal: h.journal, Clock: h.clk,
+		Routing: engine.StaticRouting{R: routing}, Destinations: dests,
+		Logger: slog.New(slog.NewTextHandler(testWriter{t}, &slog.HandlerOptions{Level: slog.LevelWarn})),
+		NewID: func() string {
+			h.ids++
+			return fmt.Sprintf("c%d", h.ids)
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { _ = h.eng.Run(ctx); close(done) }()
+	t.Cleanup(func() { h.rt.Wait(); cancel(); <-done })
+	for _, u := range []struct{ id, ext, name string }{{"alice", "201", "Alice"}, {"bob", "202", "Bob"}} {
+		h.dir.AddExtension(engine.Extension{ID: u.id, Number: u.ext, Name: u.name, DepartmentID: "1"})
+		h.dir.AddDevice(engine.Device{ID: u.id[:1] + "1", ExtensionID: u.id})
+	}
+	h.alice = h.ast.AddPhone("dev-a1", asterisk.Party{Name: "Alice", Number: "201"}, fake.Behaviour{})
+	h.bob = h.ast.AddPhone("dev-b1", asterisk.Party{Name: "Bob", Number: "202"}, fake.Behaviour{})
+	h.trunk = h.ast.AddPhone("trk-1", asterisk.Party{}, fake.Behaviour{})
+	return h
+}
+
+type testWriter struct{ t *testing.T }
+
+func (w testWriter) Write(p []byte) (int, error) {
+	w.t.Log(strings.TrimRight(string(p), "\n"))
+	return len(p), nil
+}
+
+func (h *harness) settle() {
+	h.t.Helper()
+	for range 3 {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		err := h.eng.Sync(ctx)
+		cancel()
+		if err != nil {
+			h.t.Fatal(err)
+		}
+		h.rt.Wait()
+	}
+}
+
+func (h *harness) advance(d time.Duration) {
+	h.t.Helper()
+	target := h.clk.Now().Add(d)
+	for {
+		h.settle()
+		next, ok := h.clk.Next()
+		if !ok || next.After(target) {
+			break
+		}
+		h.clk.Set(next)
+	}
+	h.clk.Set(target)
+	h.settle()
+}
+
+// callIn places a call from the outside to flow 1's DID.
+func (h *harness) callIn() {
+	h.trunk.CallIn("+493023125100", asterisk.Party{Number: "+493023125017", Name: "Ben Schulz"}, nil)
+	h.settle()
+}
+
+func (h *harness) record(id string) engine.CallRecord {
+	h.t.Helper()
+	r, ok := h.journal.Get(id)
+	if !ok {
+		h.t.Fatalf("no record of %s", id)
+	}
+	return r
+}
+
+// plays lists the prompts played so far by their tone, in order.
+func (h *harness) plays() []string {
+	var out []string
+	for _, a := range h.ast.Actions() {
+		if !strings.HasPrefix(a, "play ") {
+			continue
+		}
+		f := strings.Fields(a)
+		media := strings.Split(f[len(f)-1], ",")
+		for i, m := range media {
+			media[i] = strings.TrimPrefix(m, "sound:/t/")
+		}
+		out = append(out, strings.Join(media, "+"))
+	}
+	return out
+}
+
+func (h *harness) flowSegment(rec engine.CallRecord) engine.Segment {
+	h.t.Helper()
+	for _, s := range rec.Segments {
+		if s.Kind == SegmentCallFlow {
+			return s
+		}
+	}
+	h.t.Fatalf("no call flow segment in %+v", rec.Segments)
+	return engine.Segment{}
+}
+
+func (h *harness) ports() string {
+	var out []string
+	for _, ev := range h.traces {
+		if ev.Event == "port" {
+			out = append(out, ev.NodeID+"."+ev.Port)
+		}
+	}
+	return strings.Join(out, " ")
+}
+
+func (h *harness) clean() {
+	h.t.Helper()
+	h.settle()
+	if left := h.ast.Leftovers(); len(left) != 0 {
+		h.t.Errorf("left in Asterisk: %v", left)
+	}
+	if st, _ := h.eng.Stats(context.Background()); st != (engine.Stats{}) {
+		h.t.Errorf("left in the engine: %+v", st)
+	}
+}
