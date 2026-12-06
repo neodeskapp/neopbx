@@ -303,6 +303,10 @@
          "section": "conferences"
         },
         {
+         "prefix": "/live-chat",
+         "section": "chat"
+        },
+        {
          "prefix": "/recording-rules",
          "section": "recordings"
         },
@@ -1159,6 +1163,10 @@
         {
          "prefix": "/conference-rooms",
          "section": "conferences"
+        },
+        {
+         "prefix": "/live-chat",
+         "section": "chat"
         },
         {
          "prefix": "/recording-rules",
@@ -2139,6 +2147,10 @@
          "section": "conferences"
         },
         {
+         "prefix": "/live-chat",
+         "section": "chat"
+        },
+        {
          "prefix": "/recording-rules",
          "section": "recordings"
         },
@@ -2781,6 +2793,17 @@
           "core": false,
           "external": false,
           "group": "",
+          "href": "/live-chat",
+          "icon": "forum",
+          "keywords": "",
+          "page": "live-chat",
+          "text": "Live chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
           "href": "/meetings",
           "icon": "videocam",
           "keywords": "",
@@ -3329,6 +3352,10 @@
         {
          "prefix": "/conference-rooms",
          "section": "conferences"
+        },
+        {
+         "prefix": "/live-chat",
+         "section": "chat"
         },
         {
          "prefix": "/recording-rules",
@@ -3984,6 +4011,17 @@
           "core": false,
           "external": false,
           "group": "",
+          "href": "/live-chat",
+          "icon": "forum",
+          "keywords": "",
+          "page": "live-chat",
+          "text": "Live chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
           "href": "/meetings",
           "icon": "videocam",
           "keywords": "",
@@ -4564,6 +4602,10 @@
         {
          "prefix": "/conference-rooms",
          "section": "conferences"
+        },
+        {
+         "prefix": "/live-chat",
+         "section": "chat"
         },
         {
          "prefix": "/recording-rules",
@@ -5213,6 +5255,17 @@
           "keywords": "",
           "page": "chat",
           "text": "Chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/live-chat",
+          "icon": "forum",
+          "keywords": "",
+          "page": "live-chat",
+          "text": "Live chat"
          },
          {
           "bottom": false,
@@ -6176,6 +6229,17 @@
           "keywords": "",
           "page": "chat",
           "text": "Chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/live-chat",
+          "icon": "forum",
+          "keywords": "",
+          "page": "live-chat",
+          "text": "Live chat"
          },
          {
           "bottom": false,

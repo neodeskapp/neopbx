@@ -1,0 +1,343 @@
+{
+ "id": "GET /api/live-chat/widgets",
+ "request": {
+  "method": "GET",
+  "path": "/api/live-chat/widgets"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission chat.edit.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "allowed_origins": [
+         "https://shop.fernhill.example"
+        ],
+        "call_destination": null,
+        "call_enabled": false,
+        "challenge": "proof_of_work",
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "destination": {
+         "id": "<id>",
+         "kind": "queue"
+        },
+        "enabled": true,
+        "id": "<id>",
+        "language": "de",
+        "limits": {
+         "calls_at_once": 5,
+         "calls_per_hour": 3,
+         "max_call_seconds": 1800,
+         "messages_per_minute": 20,
+         "sessions_per_hour": 10
+        },
+        "look": {
+         "agent_display": "default",
+         "agent_name": "Fernhill Shop",
+         "color": "#2e7d32",
+         "position": "start",
+         "show_on_mobile": true,
+         "style": "bar",
+         "theme": "auto"
+        },
+        "name": "Shop",
+        "offline_form": true,
+        "offline_mail_to": "",
+        "prechat": {
+         "email": "optional",
+         "name": "optional",
+         "phone": "off"
+        },
+        "public_key": "FdflYelw11Cbu9gO8csighpw",
+        "ratings_enabled": true,
+        "schedule_id": "",
+        "texts": {
+         "de": {
+          "greeting_offline": "",
+          "greeting_online": "Schreib uns, wir helfen dir gern.",
+          "privacy_notice": "",
+          "title": "Fragen zur Bestellung?"
+         }
+        },
+        "transcript_enabled": true,
+        "updated_at": "<time>"
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 1
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [],
+      "limit": 50,
+      "offset": 0,
+      "total": 0
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "allowed_origins": [
+         "https://shop.fernhill.example"
+        ],
+        "call_destination": null,
+        "call_enabled": false,
+        "challenge": "proof_of_work",
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "destination": {
+         "id": "<id>",
+         "kind": "queue"
+        },
+        "enabled": true,
+        "id": "<id>",
+        "language": "de",
+        "limits": {
+         "calls_at_once": 5,
+         "calls_per_hour": 3,
+         "max_call_seconds": 1800,
+         "messages_per_minute": 20,
+         "sessions_per_hour": 10
+        },
+        "look": {
+         "agent_display": "default",
+         "agent_name": "Fernhill Shop",
+         "color": "#2e7d32",
+         "position": "start",
+         "show_on_mobile": true,
+         "style": "bar",
+         "theme": "auto"
+        },
+        "name": "Shop",
+        "offline_form": true,
+        "offline_mail_to": "",
+        "prechat": {
+         "email": "optional",
+         "name": "optional",
+         "phone": "off"
+        },
+        "public_key": "FdflYelw11Cbu9gO8csighpw",
+        "ratings_enabled": true,
+        "schedule_id": "",
+        "texts": {
+         "de": {
+          "greeting_offline": "",
+          "greeting_online": "Schreib uns, wir helfen dir gern.",
+          "privacy_notice": "",
+          "title": "Fragen zur Bestellung?"
+         }
+        },
+        "transcript_enabled": true,
+        "updated_at": "<time>"
+       },
+       {
+        "allowed_origins": [
+         "https://fernhill.example",
+         "https://www.fernhill.example"
+        ],
+        "call_destination": {
+         "id": "<id>",
+         "kind": "ring_group"
+        },
+        "call_enabled": true,
+        "challenge": "proof_of_work",
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "destination": {
+         "id": "<id>",
+         "kind": "queue"
+        },
+        "enabled": true,
+        "id": "<id>",
+        "language": "",
+        "limits": {
+         "calls_at_once": 5,
+         "calls_per_hour": 3,
+         "max_call_seconds": 1800,
+         "messages_per_minute": 20,
+         "sessions_per_hour": 10
+        },
+        "look": {
+         "agent_display": "real",
+         "agent_name": "",
+         "color": "#1f5fbf",
+         "position": "end",
+         "show_on_mobile": true,
+         "style": "bubble",
+         "theme": "auto"
+        },
+        "name": "Website",
+        "offline_form": true,
+        "offline_mail_to": "support@fernhill.example",
+        "prechat": {
+         "email": "optional",
+         "name": "required",
+         "phone": "off"
+        },
+        "public_key": "6jE-Hr-2bP5FJRXWtqpPtUKX",
+        "ratings_enabled": true,
+        "schedule_id": "<id>",
+        "texts": {
+         "en": {
+          "greeting_offline": "We are out of the office. Leave us a message and we answer the next working day.",
+          "greeting_online": "Hi! Ask us anything about your systems.",
+          "privacy_notice": "",
+          "title": "Fernhill IT support"
+         }
+        },
+        "transcript_enabled": true,
+        "updated_at": "<time>"
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 2
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}
