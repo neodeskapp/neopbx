@@ -172,10 +172,12 @@ digest of the stored hash, so a new password makes the flag stale by itself);
 
 ## Limits of outside calls
 
-The engine asks a `CallGuard` (`engine/guard.go`) before every outside call; `security.CallLimits`
-is the server's. `calling.Store.SetGuard` puts it into every reading of the directory, so the
-engine and the dry run of `POST /api/outbound-rules/dry-run` ask the same guard. Emergency calls
-never meet it.
+The engine asks a `CallGuard` (`engine/guard.go`) before every outside call an extension dials,
+places by click to call or transfers blind; `security.CallLimits` is the server's.
+`calling.Store.SetGuard` puts it into every reading of the directory, so the engine and the dry run
+of `POST /api/outbound-rules/dry-run` ask the same guard. Emergency calls never meet it. A call
+forwarded to an outside number meets only the allowed countries for now: calls at once, the longest
+call and the daily minutes do not hold for it yet (#461).
 
 | Limit | Per | What happens |
 |---|---|---|
