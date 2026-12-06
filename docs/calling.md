@@ -363,7 +363,7 @@ control API is phase 9.
 
 ## How a later feature plugs in
 
-- **A destination kind** (ring group, queue, IVR menu, voicemail, external number): register it
+- **A destination kind** (ring group, queue, IVR menu, call flow, voicemail, external number): register it
   with `calling.RegisterDestinationKind` in an `init` of the package that owns its table, call
   `calling.ReleaseDestination` in the transaction that deletes one, register a `Resolver` in
   `engine.Destinations` where the server builds the engine, and give the console the kind's name.
@@ -378,7 +378,7 @@ control API is phase 9.
 - **An application** (engine.md, "Adding an application"): a type that implements
   `engine.Application`, entered through its resolver.
 - **A journal segment**: open one with `Call.OpenSegment(kind, target)` while the application runs
-  and close it with `Call.CloseSegment(result, detail)` (`ring`, `talk`, `hours` and `ivr` exist;
+  and close it with `Call.CloseSegment(result, detail)` (`ring`, `talk`, `hours`, `ivr` and `call_flow` exist;
   a queue adds `queue`, voicemail `voicemail`). `target_kind`, `target_id` and `detail` say what
   the stretch was about and what happened there. The journal stores any kind; reports read them
   from `call_segments`.
