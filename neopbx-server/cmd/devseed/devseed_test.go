@@ -193,6 +193,10 @@ func TestSeedFillsFernhillIT(t *testing.T) {
 			AND d.destination_id = CAST(q.id AS TEXT) WHERE d.number = '+493023125006' AND q.number = '700'`).Scan(&queueDID); err != nil || queueDID != 1 {
 			t.Errorf("the DID to the support queue: %d (%v)", queueDID, err)
 		}
+		var meetingCount int
+		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM meetings WHERE kind = 'scheduled'`).Scan(&meetingCount); err != nil || meetingCount != 3 {
+			t.Errorf("%d scheduled meetings, want 3 (%v)", meetingCount, err)
+		}
 		var audit int
 		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM audit_log WHERE action LIKE 'devseed.%'`).Scan(&audit); err != nil || audit != len(steps) {
 			t.Errorf("%d devseed audit entries, want one per step (%v)", audit, err)
