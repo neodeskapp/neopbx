@@ -1,23 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/security/HEAD_api_security_weak-passwords.json
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/meetings/PUT_api_meetings_settings.json
- "id": "PUT /api/meetings/settings",
- "request": {
-  "method": "PUT",
-  "path": "/api/meetings/settings",
-  "body": {}
-========
- "id": "HEAD /api/security/weak-passwords",
+ "id": "HEAD /api/schedules/{id}/holidays",
  "request": {
   "method": "HEAD",
-  "path": "/api/security/weak-passwords"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/security/HEAD_api_security_weak-passwords.json
-========
- "id": "HEAD /api/security/addresses",
- "request": {
-  "method": "HEAD",
-  "path": "/api/security/addresses"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/security/HEAD_api_security_addresses.json
+  "path": "/api/schedules/999999999/holidays"
  },
  "answers": [
   {
@@ -42,20 +27,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "json",
-    "json": {
-     "code": "session_required",
-     "error": "Sign in to continue.",
-     "success": false
-    }
+    "kind": "empty"
    }
   },
   {
    "roles": [
-    "user",
-    "receptionist",
-    "group_admin",
-    "manager"
+    "user"
    ],
    "status": 403,
    "headers": {
@@ -75,23 +52,20 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "json",
-    "json": {
-     "code": "permission_denied",
-     "error": "You do not have the permission server.config.",
-     "success": false
-    }
+    "kind": "empty"
    }
   },
   {
    "roles": [
+    "receptionist",
+    "group_admin",
+    "manager",
     "system_admin",
     "owner"
    ],
-   "status": 403,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
-    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -103,17 +77,11 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "json",
-    "json": {
-     "code": "step_up_required",
-     "error": "Confirm your password first.",
-     "success": false
-    }
+    "kind": "empty"
    }
   }
  ]

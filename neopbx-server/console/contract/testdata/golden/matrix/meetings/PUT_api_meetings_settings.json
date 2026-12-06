@@ -1,16 +1,9 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/meetings/PUT_api_meetings_settings.json
  "id": "PUT /api/meetings/settings",
  "request": {
   "method": "PUT",
   "path": "/api/meetings/settings",
   "body": {}
-========
- "id": "HEAD /api/security/weak-passwords",
- "request": {
-  "method": "HEAD",
-  "path": "/api/security/weak-passwords"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/security/HEAD_api_security_weak-passwords.json
  },
  "answers": [
   {
