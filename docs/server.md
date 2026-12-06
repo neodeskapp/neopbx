@@ -63,6 +63,7 @@ migration, a setting or an environment variable.
 | `webpush`, `console/routes/webcaller` | Web Push for incoming calls: VAPID keys, encryption, subscriptions, the notifier; the web caller app's profile ([web-push.md](web-push.md)) |
 | `presence`, `console/routes/presence` | BLF and presence: what each extension is doing, who may see whom, hints and subscribe scopes, pickup rules, device keys, message lamps ([presence.md](presence.md)) |
 | `queues`, `queues/queuestore`, `console/routes/queues` | Call queues: the state machine inside the call engine, the tables and the API ([queues.md](queues.md)) |
+| `chat`, `chat/channel`, `chat/sms`, `console/routes/chat` | Team chat, conversations with people outside through the message channel interface, SMS through seven.io or the test provider ([chat.md](chat.md)) |
 
 Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit and what changed.
 

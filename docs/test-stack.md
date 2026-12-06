@@ -114,6 +114,12 @@ documentation network 192.0.2.0/24; the server rule "Mobile numbers" (01, 11 to 
 Plusnet line and the backup line, so the outbound rules have three places; and a block of hidden
 callers for Sales.
 
+Chat (chat.md): the step `chat` adds a direct conversation of Clara and Ben, the group "Project
+Elbe" (Clara, Jonas, Mira and Ben), a line in Fernhill IT's department conversation, three quick
+replies, and SMS through the test provider on +49 30 23125005, which goes to the support line
+(600): one conversation that waits, one Ben took (Frieda Lorenz), one dealt with and a person who
+sent STOP. Mails about missed messages go out after 60 minutes.
+
 The secrets folder holds:
 
 | File                           | What                                                                                       |
