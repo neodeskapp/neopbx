@@ -31,7 +31,8 @@ func newCerts(ctx context.Context, cfg *config.Config, db *store.DB, mc *metrics
 		return nil, err
 	}
 	asteriskDir := ""
-	if cfg.Asterisk {
+	if cfg.Asterisk && !cfg.AsteriskSimulated {
+		// A simulated Asterisk reads no certificate.
 		asteriskDir = cfg.AsteriskConfigDir
 	}
 	m, err := certs.NewManager(certs.Options{

@@ -285,16 +285,3 @@ func (n *Notifier) message(ctx context.Context, kind string, c *engine.CallSnaps
 	}
 	return m, nil
 }
-
-// Tee passes live events to several sinks: presence and the notifier get
-// the same engine.
-type Tee []engine.Sink
-
-// Publish passes the event on.
-func (t Tee) Publish(ev engine.LiveEvent) {
-	for _, s := range t {
-		if s != nil {
-			s.Publish(ev)
-		}
-	}
-}

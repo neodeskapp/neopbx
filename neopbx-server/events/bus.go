@@ -29,6 +29,8 @@ const TypeSettingsChanged Type = "settings_changed"
 const (
 	SettingsConfig = "config" // server_config and the environment (reload)
 	SettingsI18n   = "i18n"   // a language file
+	// SettingsAccounts: the sign-in settings (allow list, sessions)
+	SettingsAccounts = "accounts"
 )
 
 // Event is one notification.
@@ -39,6 +41,10 @@ type Event struct {
 	// Data are the event's details; the type documents its keys.
 	// Subscribers must not change the map.
 	Data map[string]string `json:"data,omitempty"`
+	// Payload carries details that are more than strings, such as a live
+	// call (package live). The type documents what it holds. Subscribers
+	// must not change it.
+	Payload any `json:"payload,omitempty"`
 }
 
 // Subscriber receives events on Ch until it is unsubscribed.

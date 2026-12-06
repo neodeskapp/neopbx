@@ -181,7 +181,7 @@
 		if (!id || !ready || !ext) return;
 		caller.answerCall = null;
 		liveCalls()
-			.then((live) => {
+			.then(({ items: live }) => {
 				const c = live.find((x) => x.id === id);
 				if (!c || c.state === 'ended') return say(t('webcaller.push_call.ended'));
 				if (c.state !== 'ringing' && c.state !== 'routing') return say(t('webcaller.push_call.taken'));

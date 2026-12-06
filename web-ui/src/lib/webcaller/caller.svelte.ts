@@ -192,7 +192,7 @@ class Caller {
 	async merge(first: CallSnapshot, second: CallSnapshot): Promise<void> {
 		const device = this.deviceId;
 		if (!device) throw new ApiError('', 0, { code: 'no_device' });
-		const live = await liveCalls();
+		const live = (await liveCalls()).items;
 		const a = engineCallFor(first, live, device);
 		const b = engineCallFor(second, live, device);
 		if (!a || !b) throw new ApiError('', 404, { code: 'call_not_found' });

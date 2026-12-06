@@ -2255,6 +2255,30 @@
           ]
         },
         {
+          "name": "pbx overview",
+          "action": "overview",
+          "summary": "Show the state of the phone system: the link to Asterisk, the calls now, the devices and the trunks.",
+          "description": "Each part follows your permissions: devices by device.view and your own extension's, trunks by trunk.view, calls by call.view and your own.",
+          "usage": "neopbx pbx overview [flags]",
+          "method": "GET",
+          "path": "/api/overview",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx pbx overview",
+            "neopbx pbx overview --json"
+          ]
+        },
+        {
           "name": "pbx restart",
           "action": "restart",
           "summary": "Restart Asterisk, once no call is up or at once.",
@@ -8201,6 +8225,110 @@
       "summary": "The call journal, the calls up now, and making, holding, transferring, merging and ending calls.",
       "commands": [
         {
+          "name": "calls export",
+          "action": "export",
+          "summary": "Export the call journal as a CSV file, newest first.",
+          "description": "Takes the filters of neopbx calls list and writes at most 100000 calls. Use -o to save the file. The export is written to the audit log.",
+          "usage": "neopbx calls export [flags]",
+          "method": "GET",
+          "path": "/api/calls/export",
+          "args": [],
+          "flags": [
+            {
+              "name": "extension",
+              "in": "query",
+              "type": "string",
+              "help": "calls of this extension",
+              "field": "extension_id"
+            },
+            {
+              "name": "direction",
+              "in": "query",
+              "type": "string",
+              "help": "internal, inbound, outbound or emergency"
+            },
+            {
+              "name": "outcome",
+              "in": "query",
+              "type": "string",
+              "help": "answered, no_answer, busy"
+            },
+            {
+              "name": "trunk",
+              "in": "query",
+              "type": "string",
+              "help": "calls on this trunk",
+              "field": "trunk_id"
+            },
+            {
+              "name": "number",
+              "in": "query",
+              "type": "string",
+              "help": "part of a number"
+            },
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "calls of this department",
+              "field": "department_id"
+            },
+            {
+              "name": "ended-by",
+              "in": "query",
+              "type": "string",
+              "help": "caller, callee or system",
+              "field": "ended_by"
+            },
+            {
+              "name": "from",
+              "in": "query",
+              "type": "string",
+              "help": "started at or after, RFC 3339"
+            },
+            {
+              "name": "to",
+              "in": "query",
+              "type": "string",
+              "help": "started before, RFC 3339"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx calls export --direction inbound --from 2026-12-01T00:00:00.000Z -o calls.csv"
+          ]
+        },
+        {
+          "name": "calls filters",
+          "action": "filters",
+          "summary": "List the departments, extensions and trunks the call log can filter by.",
+          "usage": "neopbx calls filters [flags]",
+          "method": "GET",
+          "path": "/api/calls/filters",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx calls filters --json"
+          ]
+        },
+        {
           "name": "calls handling",
           "action": "handling",
           "summary": "Show the call handling settings: music on hold class, transfer ring time, ring back.",
@@ -8325,6 +8453,20 @@
               "in": "query",
               "type": "string",
               "help": "part of a number"
+            },
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "calls of this department",
+              "field": "department_id"
+            },
+            {
+              "name": "ended-by",
+              "in": "query",
+              "type": "string",
+              "help": "caller, callee or system",
+              "field": "ended_by"
             },
             {
               "name": "from",
@@ -12484,7 +12626,7 @@
     }
   ],
   "counts": {
-    "commands": 274,
+    "commands": 277,
     "excluded": 53,
     "groups": 39
   }

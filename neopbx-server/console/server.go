@@ -32,6 +32,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
@@ -52,6 +53,9 @@ type Options struct {
 	Jobs    *jobs.Registry
 	// PBX is the link to Asterisk, nil when NEOPBX_ASTERISK is off.
 	PBX *pbx.Service
+	// Live is the live state the push service sends (package live); nil
+	// sends nothing.
+	Live *live.Hub
 	// Calling is the store of core calling; nil makes one on Store.
 	Calling *calling.Store
 	// Queues is the call queues' service; nil makes one on Store, without
@@ -268,6 +272,7 @@ func New(o Options) (*Server, error) {
 		Metrics:      o.Metrics,
 		Mail:         mailer,
 		PBX:          o.PBX,
+		Live:         o.Live,
 		Calling:      o.Calling,
 		Queues:       o.Queues,
 		Forwarding:   o.Forwarding,
@@ -297,6 +302,9 @@ func New(o Options) (*Server, error) {
 		}
 	}
 	registerRoutes(d, auth, phones, o.Push)
+	if auth != nil {
+		startLivePush(d, auth)
+	}
 	s := &Server{deps: d, auth: auth, sockets: sockets}
 	if o.WebCaller.Devices == nil && o.Calling != nil {
 		// The web caller's devices are core calling's (#214).

@@ -1,7 +1,6 @@
 package webpush
 
 import (
-	"bytes"
 	"context"
 	"crypto/ecdh"
 	"crypto/rand"
@@ -445,13 +444,4 @@ func TestSubscriptionsMoveWithTheirBrowserAndKeepTheNewest(t *testing.T) {
 			t.Errorf("a short auth secret: %v", err)
 		}
 	})
-}
-
-func TestTeePassesEveryEventOn(t *testing.T) {
-	var a, b engine.MemorySink
-	Tee{&a, nil, &b}.Publish(engine.LiveEvent{Type: engine.LiveCallStarted})
-	if len(a.Events()) != 1 || len(b.Events()) != 1 {
-		t.Errorf("%d and %d events", len(a.Events()), len(b.Events()))
-	}
-	_ = bytes.MinRead
 }

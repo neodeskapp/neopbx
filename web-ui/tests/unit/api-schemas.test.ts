@@ -11,6 +11,16 @@ import * as v from 'valibot';
 import { describe, expect, test } from 'vitest';
 import { AccountSettings } from '../../src/lib/api/accountSettings.ts';
 import { AuditEntry, AuditPage } from '../../src/lib/api/audit.ts';
+import {
+	Call,
+	CallFilters,
+	CallLeg,
+	CallPage,
+	CallSegment,
+	LiveCall,
+	LiveCallPage,
+	Overview
+} from '../../src/lib/api/calls.ts';
 import { Bootstrap, NavPage, NavSection, PanelAccess } from '../../src/lib/api/console.ts';
 import { Department, DepartmentPage, Member, MemberPage, MemberSet } from '../../src/lib/api/departments.ts';
 import { ImpersonationStatus } from '../../src/lib/api/impersonation.ts';
@@ -90,7 +100,6 @@ import {
 	PhonebookImport,
 	PhonebookLookup
 } from '../../src/lib/api/phonebook.ts';
-import { Call, CallPage } from '../../src/lib/api/calls.ts';
 import {
 	Ended,
 	Membership,
@@ -253,8 +262,6 @@ const PAIRS: [string, unknown, string][] = [
 	['WebCallerSettings', WebCallerSettings, 'WebCallerSettings'],
 	['PushSubscription', PushSubscription, 'PushSubscription'],
 	['PushSubscriptionPage', PushSubscriptionPage, 'PushSubscriptionPage'],
-	['Call', Call, 'Call'],
-	['CallPage', CallPage, 'CallPage'],
 
 	['Membership', Membership, 'Membership'],
 	['PanelAccessRows', PanelAccessRows, 'PanelAccess'],
@@ -286,6 +293,14 @@ const PAIRS: [string, unknown, string][] = [
 	['MyQueue', MyQueue, 'MyQueue'],
 	['MyQueuePage', MyQueuePage, 'MyQueuePage'],
 	['MyAgent', MyAgent, 'MyAgent'],
+	['Call', Call, 'Call'],
+	['CallLeg', CallLeg, 'CallLeg'],
+	['CallSegment', CallSegment, 'CallSegment'],
+	['CallPage', CallPage, 'CallPage'],
+	['CallFilters', CallFilters, 'CallFilters'],
+	['LiveCall', LiveCall, 'LiveCall'],
+	['LiveCallPage', LiveCallPage, 'LiveCallPage'],
+	['Overview', Overview, 'Overview'],
 	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials']
 ];
 

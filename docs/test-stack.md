@@ -90,7 +90,8 @@ Two trunks from templates are there and off, with made-up logins: "Plusnet main 
 IT, Support and Accounting, and "Telekom sales line" for Sales, each with ten DIDs from +49 30
 23125 000 and 100. Some DIDs point at extensions, anonymous callers on the main number go to
 Support, Sales has an outbound rule and an emergency caller ID of its own, one range is blocked,
-the refused ranges of Germany are in, and the journal has four calls. Five more calls show hold and
+the refused ranges of Germany are in, and the journal has four calls, plus 45 calls of every kind
+on the five days before the seed, each with its legs and segments (step `call-log`). Five more calls show hold and
 transfers (transfers.md): a call from outside that Lea holds and hands blind to Jonas, Mira's
 attended transfer of Ben to Clara with its consultation call, and Jonas's conference of three. The
 call handling settings have a transfer ring time of 25 seconds. Four people have a status
@@ -128,6 +129,20 @@ Nora Vogel (group `fernhill-support-leads`, so manager in Support) and Emil Hart
 directory knows `lena.richter` (group `reception`, so receptionist) and `paul.schmitt`, with the
 password in `fake_ldap_password`. Without `devseed fake-idp` the step seeds the same settings,
 switched off. `web-ui/e2e/identity` signs them in.
+
+### A simulated Asterisk
+
+An instance started with `NEOPBX_ASTERISK=on NEOPBX_ASTERISK_SIMULATED=on` runs the real call
+engine against an Asterisk in memory (`asterisk/simulated`): every seeded device that is on is a
+phone (registered, except the web callers) that answers after three seconds, so calls made with
+`POST /api/calls` go through the engine, the journal and the live events:
+
+```sh
+STACK_SESSION_LIMIT=off .github/test-stack/up.sh start live /tmp/neopbx-bin NEOPBX_ASTERISK=on NEOPBX_ASTERISK_SIMULATED=on
+```
+
+The live calls' browser tests read its address from `E2E_LIVE_URL` and its secrets from
+`E2E_LIVE_SECRETS_DIR`, and skip without them.
 
 ## With a real Asterisk
 
@@ -190,18 +205,21 @@ devices use the WebSocket transport on ARI's loopback port; a desk phone's devic
 
 ## Browser tests
 
-`web-ui/e2e` runs Playwright against three instances: `main` (seeded, every flow), `fresh` (no seed,
-the first-run setup) and `idle` (seeded, sessions end after 10 seconds without activity).
+`web-ui/e2e` runs Playwright against four instances: `main` (seeded, every flow), `fresh` (no seed,
+the first-run setup), `idle` (seeded, sessions end after 10 seconds without activity) and `live`
+(seeded, with the simulated Asterisk, for the live calls).
 
 ```sh
 s=.github/test-stack/up.sh
 STACK_SESSION_LIMIT=off $s start main /tmp/neopbx-bin
 STACK_SEED=0 $s start fresh /tmp/neopbx-bin
 $s start idle /tmp/neopbx-bin NEOPBX_SESSION_IDLE_SECONDS=10
+STACK_SESSION_LIMIT=off $s start live /tmp/neopbx-bin NEOPBX_ASTERISK=on NEOPBX_ASTERISK_SIMULATED=on
 cd web-ui
 export NEOPBX_URL=$(../$s url main) E2E_SECRETS_DIR=$(../$s secrets main)
 export E2E_FRESH_URL=$(../$s url fresh)
 export E2E_IDLE_URL=$(../$s url idle) E2E_IDLE_SECRETS_DIR=$(../$s secrets idle)
+export E2E_LIVE_URL=$(../$s url live) E2E_LIVE_SECRETS_DIR=$(../$s secrets live)
 npx playwright test --project chromium
 ```
 
