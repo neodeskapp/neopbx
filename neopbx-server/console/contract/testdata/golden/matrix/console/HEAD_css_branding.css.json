@@ -1,0 +1,46 @@
+{
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/console/HEAD_branding_logo-dark.json
+ "id": "HEAD /branding/logo-dark",
+ "request": {
+  "method": "HEAD",
+  "path": "/branding/logo-dark"
+========
+ "id": "HEAD /css/branding.css",
+ "request": {
+  "method": "HEAD",
+  "path": "/css/branding.css"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/console/HEAD_css_branding.css.json
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out",
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+   "status": 404,
+   "headers": {
+    "cache-control": "no-cache",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/console/HEAD_branding_logo-dark.json
+    "content-type": "text/plain; charset=utf-8",
+========
+    "content-type": "text/css; charset=utf-8",
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/console/HEAD_css_branding.css.json
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "empty"
+   }
+  }
+ ]
+}

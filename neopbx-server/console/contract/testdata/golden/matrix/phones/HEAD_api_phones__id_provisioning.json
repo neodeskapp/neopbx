@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_phones__id_provisioning.json
  "id": "HEAD /api/phones/{id}/provisioning",
  "request": {
   "method": "HEAD",
   "path": "/api/phones/999999999/provisioning"
+========
+ "id": "GET /api/faxes/{id}",
+ "request": {
+  "method": "GET",
+  "path": "/api/faxes/999999999"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/fax/GET_api_faxes__id.json
  },
  "answers": [
   {
@@ -27,7 +34,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -39,7 +51,11 @@
     "system_admin",
     "owner"
    ],
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_phones__id_provisioning.json
    "status": 403,
+========
+   "status": 404,
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/fax/GET_api_faxes__id.json
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -57,7 +73,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "fax_not_found",
+     "error": "The fax does not exist.",
+     "success": false
+    }
    }
   }
  ]

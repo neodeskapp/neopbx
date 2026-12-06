@@ -173,6 +173,13 @@ func (o *OutboundDial) Leave(c *Call) {
 // the presentation, and Asterisk then sends Privacy: id and an anonymous
 // From.
 func (c *Call) DialTrunk(choice TrunkChoice, anonymous bool) (*Leg, error) {
+	return c.dialTrunk(choice, anonymous, nil, nil)
+}
+
+// dialTrunk is DialTrunk; with into set the leg does not enter the
+// application but runs that dialplan once answered, with the extra
+// variables set (a fax sent, asterisk.OriginateRequest.Dialplan).
+func (c *Call) dialTrunk(choice TrunkChoice, anonymous bool, into *asterisk.DialplanTarget, extra map[string]string) (*Leg, error) {
 	c.seq++
 	now := c.e.now()
 	l := &Leg{
@@ -202,6 +209,9 @@ func (c *Call) DialTrunk(choice TrunkChoice, anonymous bool) (*Leg, error) {
 	if choice.CallerID == "" {
 		delete(vars, "CONNECTEDLINE(num)")
 	}
+	for k, v := range extra {
+		vars[k] = v
+	}
 	ctx, cancel := c.e.command()
 	routing, _ := c.e.routing(ctx)
 	cancel()
@@ -229,6 +239,7 @@ func (c *Call) DialTrunk(choice TrunkChoice, anonymous bool) (*Leg, error) {
 			Timeout:   timeout + 5*time.Second,
 			AppArgs:   []string{"leg", c.ID},
 			Variables: vars,
+			Dialplan:  into,
 		})
 		return err
 	})

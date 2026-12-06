@@ -111,10 +111,11 @@ calls to 202; 601 "Front desk" hunts 202, 203 and 200 in that order and then goe
 line; the paging group 650 "Workshop speakers" reaches 200, 201 and 203, and only 202 may page it.
 The DID +49 30 23125 005 rings the support line.
 
-Bridges (bridges.md): "Hamburg office" registers here (prefix 88, reaches 200 to 299, 8 calls at
+Bridges (bridges.md): "Hamburg office" registers here (prefix 95, reaches 200 to 299, 8 calls at
 once), "Munich branch" is by address 198.51.100.40 (prefix 76, off, Sales only). Media settings
 (media.md): desk phones offer SRTP and TLS as optional, the STUN server is
-`stun.example.net:3478`, and the first desk phone sends DTMF over SIP INFO. Music on hold: the
+`stun.example.net:3478` (left out for a real Asterisk, which would wait for it on every call), and
+the first desk phone sends DTMF over SIP INFO. Music on hold: the
 classes `fernhill-lobby` (in order, two files) and `fernhill-sales` (shuffled, one file), and
 Sales plays `fernhill-sales`. The files go into the media folder only when the environment names
 `NEOPBX_DATA_DIR` or `NEOPBX_MEDIA_DIR`, as up.sh does; otherwise the classes are rows without
@@ -188,6 +189,7 @@ sudo usermod -aG neopbx-asterisk "$USER"
 mkdir -p "$a"
 sudo install -d -m 2750 -o "$USER" -g 5060 "$a/etc"
 sudo install -d -m 0750 -o 5060 -g 5060 "$a/spool" "$a/spool/recording" "$a/lib" "$a/run"
+sudo install -d -m 2770 -o 5060 -g 5060 "$a/spool/fax"
 sg neopbx-asterisk -c ".github/test-stack/up.sh start main /tmp/neopbx-bin NEOPBX_ASTERISK=on \
   NEOPBX_ASTERISK_CONFIG_DIR=$a/etc NEOPBX_ASTERISK_SPOOL_DIR=$a/spool \
   NEOPBX_ASTERISK_CONTROL=$a/run/asterisk.ctl \
@@ -205,6 +207,9 @@ Why each piece is there:
 - **The folders lie outside the instance's folder.** `stop` removes that folder as your user, and
   Asterisk's files in `spool`, `lib` and `run` belong to uid 5060. Remove them with
   `sudo rm -rf "$a"` after `stop` and `docker rm -f neopbx-main-asterisk`.
+- **Asterisk makes neither `spool/recording` nor `spool/fax`.** Without them voicemail and call
+  recordings fail ("No such file or directory" in Asterisk's log) and no fax arrives. `fax` is
+  setgid with group write, so the server can read and remove what Asterisk received.
 - **The server runs in Asterisk's group** (gid 5060): it reaches the control socket (mode 0660)
   and the spool through it, and the setgid bit of `etc` gives Asterisk's group every file the
   server writes there. A shell opened before `usermod` lacks the group; `sg` gives it from

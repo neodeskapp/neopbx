@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/recordings/HEAD_api_recording-rules__id.json
  "id": "HEAD /api/recording-rules/{id}",
  "request": {
   "method": "HEAD",
   "path": "/api/recording-rules/999999999"
+========
+ "id": "HEAD /api/provisioning/settings",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/provisioning/settings"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_provisioning_settings.json
  },
  "answers": [
   {

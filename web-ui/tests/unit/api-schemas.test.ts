@@ -43,6 +43,16 @@ import {
 	NumberPage,
 	NumberSpace
 } from '../../src/lib/api/extensions.ts';
+import {
+	Fax,
+	FaxBox,
+	FaxBoxPage,
+	FaxDetection,
+	FaxDetectionPage,
+	FaxLimits,
+	FaxPage,
+	FaxSettings
+} from '../../src/lib/api/fax.ts';
 import { HotDeskDevice, HotDeskDevicePage, HotDeskSettings, HotDeskUser } from '../../src/lib/api/hotdesk.ts';
 import { ImpersonationStatus } from '../../src/lib/api/impersonation.ts';
 import { Me, PasswordChanged, RecoveryCodes, StepUp, TotpStart } from '../../src/lib/api/me.ts';
@@ -468,7 +478,15 @@ const PAIRS: [string, unknown, string][] = [
 	['HotDeskDevice', HotDeskDevice, 'HotDeskDevice'],
 	['HotDeskDevicePage', HotDeskDevicePage, 'HotDeskDevicePage'],
 	['HotDeskSettings', HotDeskSettings, 'HotDeskSettings'],
-	['HotDeskUser', HotDeskUser, 'HotDeskUser']
+	['HotDeskUser', HotDeskUser, 'HotDeskUser'],
+	['FaxBox', FaxBox, 'FaxBox'],
+	['FaxBoxPage', FaxBoxPage, 'FaxBoxPage'],
+	['Fax', Fax, 'Fax'],
+	['FaxPage', FaxPage, 'FaxPage'],
+	['FaxLimits', FaxLimits, 'FaxLimits'],
+	['FaxDetection', FaxDetection, 'FaxDetection'],
+	['FaxDetectionPage', FaxDetectionPage, 'FaxDetectionPage'],
+	['FaxSettings', FaxSettings, 'FaxSettings']
 ];
 
 describe('the console schemas against openapi.json', () => {

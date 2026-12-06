@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_ldap.json
  "id": "HEAD /api/settings/ldap",
  "request": {
   "method": "HEAD",
   "path": "/api/settings/ldap"
+========
+ "id": "fax/fax-delete",
+ "request": {
+  "method": "DELETE",
+  "path": "/api/faxes/{fax_in}"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/fax/fax-delete.json
  },
  "answers": [
   {
@@ -26,11 +33,19 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_ldap.json
    "volatile": [
     "data.port"
    ],
+========
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/fax/fax-delete.json
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -40,7 +55,7 @@
     "group_admin",
     "manager"
    ],
-   "status": 403,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -57,11 +72,19 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_ldap.json
    "volatile": [
     "data.port"
    ],
+========
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/fax/fax-delete.json
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "fax_not_found",
+     "error": "The fax does not exist.",
+     "success": false
+    }
    }
   },
   {
@@ -88,11 +111,17 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_ldap.json
    "volatile": [
     "data.port"
    ],
+========
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/fax/fax-delete.json
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "success": true
+    }
    }
   }
  ]

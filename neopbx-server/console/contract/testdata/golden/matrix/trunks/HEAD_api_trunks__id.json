@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/trunks/HEAD_api_trunks__id.json
  "id": "HEAD /api/trunks/{id}",
  "request": {
   "method": "HEAD",
   "path": "/api/trunks/999999999"
+========
+ "id": "HEAD /api/media/overrides",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/media/overrides"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/media/HEAD_api_media_overrides.json
  },
  "answers": [
   {

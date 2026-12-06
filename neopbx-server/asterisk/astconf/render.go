@@ -422,6 +422,11 @@ func renderDevices(cfg Config) *confWriter {
 			w.set("media_encryption", "sdes")
 			w.setBool("media_encryption_optimistic", d.SRTPOptional)
 		}
+		if d.T38 {
+			w.setBool("t38_udptl", true)
+			w.set("t38_udptl_ec", "redundancy")
+			w.setBool("t38_udptl_nat", !d.WebRTC)
+		}
 		w.set("moh_suggest", orDefault(d.MusicOnHold, "default"))
 		// After a transfer the engine tells the phone who it talks to now
 		// (CONNECTEDLINE); Asterisk sends that only with P-Asserted-Identity.

@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/hotdesk/HEAD_api_hotdesk_devices.json
  "id": "HEAD /api/hotdesk/devices",
  "request": {
   "method": "HEAD",
   "path": "/api/hotdesk/devices"
+========
+ "id": "HEAD /api/outbound-rules",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/outbound-rules"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/call_rules/HEAD_api_outbound-rules.json
  },
  "answers": [
   {

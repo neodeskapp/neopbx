@@ -416,11 +416,25 @@
         "kind": "conference_room",
         "name": "Customer workshop",
         "number": "852"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "fax",
+        "name": "Invoices",
+        "number": "887"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "fax",
+        "name": "Office fax",
+        "number": "888"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 27
+      "total": 29
      },
      "success": true
     }

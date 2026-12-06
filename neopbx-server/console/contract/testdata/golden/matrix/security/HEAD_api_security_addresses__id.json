@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/security/HEAD_api_security_addresses__id.json
  "id": "HEAD /api/security/addresses/{id}",
  "request": {
   "method": "HEAD",
   "path": "/api/security/addresses/999999999"
+========
+ "id": "HEAD /api/settings/mail",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/settings/mail"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/mail/HEAD_api_settings_mail.json
  },
  "answers": [
   {
