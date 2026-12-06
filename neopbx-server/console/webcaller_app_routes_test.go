@@ -73,7 +73,7 @@ func TestPushSubscriptionsBelongToTheirPersonAndFollowTheSettings(t *testing.T) 
 			if err != nil {
 				t.Fatal(err)
 			}
-			o.Push = webpush.New(webpush.Options{DB: db, Sealer: sealer, Client: svc.Client(),
+			o.Push = webpush.New(webpush.Options{DB: db, Sealer: sealer, Client: svc.Client(), Now: o.Now,
 				AllowEndpoint: func(u string) bool { return strings.HasPrefix(u, svc.URL+"/") }})
 		})
 		owner := s.setup()

@@ -75,6 +75,15 @@ func accountOf(r *http.Request) int64 {
 	return 0
 }
 
+// sessionOf is the browser session of the request; subscribe takes
+// sessions only (a.SessionOnly).
+func sessionOf(r *http.Request) int64 {
+	if p := authn.From(r); p != nil && p.Session != nil {
+		return p.Session.ID
+	}
+	return 0
+}
+
 type extensionView struct {
 	ID           string `json:"id"`
 	Number       string `json:"number"`
@@ -220,7 +229,7 @@ func (h *handlers) subscribe(w http.ResponseWriter, r *http.Request) {
 	var saved webpush.Subscription
 	var created bool
 	err = h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
-		if saved, created, err = h.push.Save(r.Context(), tx, accountOf(r), sub); err != nil {
+		if saved, created, err = h.push.Save(r.Context(), tx, accountOf(r), sessionOf(r), sub); err != nil {
 			return err
 		}
 		return auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{Action: "webcaller.push_subscribed", TargetType: "push_subscription",

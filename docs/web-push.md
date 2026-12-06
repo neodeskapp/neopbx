@@ -44,6 +44,11 @@ open": it asks for notification permission when it was not given, subscribes wit
 - The browser's keys must be a P-256 point and a 16-byte secret (`push_keys_invalid`).
 - An endpoint the server knows moves to the account that subscribes with it. An account keeps at
   most 10; a new one beyond that replaces the oldest.
+- A subscription belongs to the browser session that made it (only a session may subscribe) and
+  goes with it: a sign-out, Sign out everywhere, a session an admin ends and the housekeeping of
+  ended sessions delete it, and nothing is pushed to a subscription whose session is past its end
+  (#464). The web caller also ends the browser's own subscription at the push service when the
+  person signs out, so a shared computer never shows the next person the calls of the one who left.
 - The list (`GET /api/webcaller/push/subscriptions`) names the push service's host, the label, when
   the last push went out and the last error; it never answers the endpoint or the keys.
 
