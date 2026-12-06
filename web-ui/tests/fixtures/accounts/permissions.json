@@ -351,6 +351,12 @@
 				"about": "Send faxes from the console."
 			},
 			{
+				"name": "fax.edit",
+				"section": "fax",
+				"system": false,
+				"about": "Change fax boxes of a department."
+			},
+			{
 				"name": "report.view",
 				"section": "reports",
 				"system": false,

@@ -41,7 +41,7 @@ func (f *Fake) Originate(ctx context.Context, req asterisk.OriginateRequest) (as
 			Language:  "en",
 			CreatedAt: f.clock.Now(),
 		},
-		inApp:    true,
+		inApp:    req.Dialplan == nil,
 		subs:     2,
 		phone:    ph,
 		outgoing: true,
@@ -70,6 +70,19 @@ func (f *Fake) Originate(ctx context.Context, req asterisk.OriginateRequest) (as
 	}
 	f.channels[c.ID] = c
 	ph.channels = append(ph.channels, c.ID)
+	if d := req.Dialplan; d != nil {
+		// A channel Asterisk dials itself: no StasisStart, its events come
+		// through the endpoint subscription, and once answered it is in the
+		// dialplan (InDialplan) until the test brings it back.
+		c.subs = 0
+		c.dialplan = *d
+		if !f.endpointWatchedLocked(c) {
+			f.quiet[c.ID] = true
+		}
+		snap := c.Channel
+		f.dialLocked(c, req.Timeout)
+		return snap, nil
+	}
 	f.emitLocked(asterisk.StasisStart{At: f.at(), Channel: c.Channel, Args: append([]string(nil), req.AppArgs...)})
 	snap := c.Channel
 	f.dialLocked(c, req.Timeout)

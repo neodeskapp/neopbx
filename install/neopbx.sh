@@ -517,6 +517,8 @@ make_folders() {
 	folder "$AST_ETC" "$SERVER_USER:$ASTERISK_USER" 2750
 	folder "$AST_LIB" "$ASTERISK_USER:$ASTERISK_USER" 0750
 	folder "$AST_SPOOL" "$ASTERISK_USER:$ASTERISK_USER" 0750
+	# Received faxes: Asterisk writes, the server reads and removes them
+	folder "$AST_SPOOL/fax" "$ASTERISK_USER:$ASTERISK_USER" 2770
 	# Asterisk records voicemail and calls into spool/recording and does not make it
 	folder "$AST_SPOOL/recording" "$ASTERISK_USER:$ASTERISK_USER" 0750
 	folder "$AST_LOG" "$ASTERISK_USER:$ASTERISK_USER" 0750
@@ -898,7 +900,7 @@ SuccessExitStatus=3
 TimeoutStopSec=30
 LimitNOFILE=65536
 UMask=0027
-ReadWritePaths=$DATA $MEDIA $AST_ETC
+ReadWritePaths=$DATA $MEDIA $AST_ETC -$AST_SPOOL/fax
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes

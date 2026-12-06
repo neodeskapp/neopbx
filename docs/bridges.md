@@ -88,7 +88,7 @@ outside calls may still call across. Emergency calls never use a bridge.
 - the bridge is limited to a department and the number belongs to another one,
 - the call went in a circle or passed too many servers (below).
 
-The caller's number gets the prefix (`88` and `201` show as `88201`), so a phone can call back by
+The caller's number gets the prefix (`95` and `201` show as `95201`), so a phone can call back by
 pressing redial. A caller in E.164 form (a call the other side took from outside and forwarded) is
 shown in this country's national form instead, without the prefix.
 
@@ -152,7 +152,7 @@ makes a new password and deletes.
 - `web-ui/e2e/bridges/bridges.spec.ts`: the page against the seeded server.
 - The contract suite's group `bridges`.
 
-The seed (`cmd/devseed`, step `bridges`) adds "Hamburg office" (registers here, prefix 88,
+The seed (`cmd/devseed`, step `bridges`) adds "Hamburg office" (registers here, prefix 95,
 reaches 200-299, 8 calls at once) and "Munich branch" (by address 198.51.100.40, prefix 76, off,
 Sales only).
 

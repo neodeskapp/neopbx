@@ -111,7 +111,7 @@ calls to 202; 601 "Front desk" hunts 202, 203 and 200 in that order and then goe
 line; the paging group 650 "Workshop speakers" reaches 200, 201 and 203, and only 202 may page it.
 The DID +49 30 23125 005 rings the support line.
 
-Bridges (bridges.md): "Hamburg office" registers here (prefix 88, reaches 200 to 299, 8 calls at
+Bridges (bridges.md): "Hamburg office" registers here (prefix 95, reaches 200 to 299, 8 calls at
 once), "Munich branch" is by address 198.51.100.40 (prefix 76, off, Sales only). Media settings
 (media.md): desk phones offer SRTP and TLS as optional, the STUN server is
 `stun.example.net:3478`, and the first desk phone sends DTMF over SIP INFO. Music on hold: the
