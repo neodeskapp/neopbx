@@ -674,6 +674,31 @@ func TestAnSMSWaitsForTheRingGroupAndTheFirstAnswerTakesIt(t *testing.T) {
 	})
 }
 
+func TestARingGroupMemberWithoutChatViewIsNotOffered(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		w := newSMSWorld(t, db)
+		w.tx(func(tx *store.Tx) error {
+			return access.CreateCustomRole(w.ctx, tx, "phone_only", "Phone only", "", "user", []string{"presence.view"})
+		})
+		eve := w.account("eve", w.main, "phone_only")
+		eveExt := w.extension("204", w.main, eve)
+		w.tx(func(tx *store.Tx) error {
+			_, err := tx.Exec(w.ctx, `INSERT INTO ring_group_members (ring_group_id, extension_id, position) VALUES (?, ?, 2)`, w.ringGroup, eveExt)
+			return err
+		})
+		w.inbound("+49176231250002", "Hello?")
+		id := mustID(w.only(w.viewer(w.ben), "waiting")[0].ID)
+		ev := w.viewer(eve)
+		if got := w.only(ev, "waiting"); len(got) != 0 {
+			t.Errorf("eve, without chat.view, lists %v", ids(got))
+		}
+		_, err := w.s.Get(w.ctx, ev, id)
+		wantErr(t, "eve reads it", err, ErrNotFound)
+		_, err = w.s.Take(w.ctx, ev, act, id)
+		wantErr(t, "eve takes it", err, ErrNotFound)
+	})
+}
+
 func TestStopEndsTheMessagesToAContactUntilStart(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		w := newSMSWorld(t, db)
@@ -710,6 +735,20 @@ func TestStopEndsTheMessagesToAContactUntilStart(t *testing.T) {
 		if err := db.QueryRow(w.ctx, `SELECT COUNT(*) FROM chat_contacts WHERE address = '+49176231250003'`).Scan(&n); err != nil || n != 0 {
 			t.Errorf("a contact of a dropped SMS: %d %v", n, err)
 		}
+		// A number an admin turned off or removed refuses answers.
+		mv := w.viewer(w.mia)
+		off := false
+		must(w.s.UpdateSMSNumber(w.ctx, mv, act, w.number, SMSNumberInput{Enabled: &off}))
+		_, err = w.s.Send(w.ctx, bv, act, id, SendInput{Body: "x"})
+		wantErr(t, "a message from a number turned off", err, ErrChannelOff)
+		on := true
+		must(w.s.UpdateSMSNumber(w.ctx, mv, act, w.number, SMSNumberInput{Enabled: &on}))
+		must(w.s.Send(w.ctx, bv, act, id, SendInput{Body: "Back on"}))
+		if err := w.s.DeleteSMSNumber(w.ctx, mv, act, w.number); err != nil {
+			t.Fatal(err)
+		}
+		_, err = w.s.Send(w.ctx, bv, act, id, SendInput{Body: "x"})
+		wantErr(t, "a message from a removed number", err, ErrChannelOff)
 		// A channel that is off refuses answers.
 		w.ch.ready = false
 		_, err = w.s.Send(w.ctx, bv, act, id, SendInput{Body: "x"})

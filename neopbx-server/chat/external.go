@@ -103,8 +103,19 @@ func (s *Service) checkOutbound(ctx context.Context, q store.Querier, c conversa
 	if ct.OptedOut {
 		return ErrOptedOut
 	}
-	if c.Channel == ChannelSMS && !numbering.ValidE164(ct.Address) {
-		return ErrNotReachable
+	if c.Channel == ChannelSMS {
+		if !numbering.ValidE164(ct.Address) {
+			return ErrNotReachable
+		}
+		// The number the conversation runs on must still take SMS: one an
+		// admin turned off or removed sends nothing more.
+		n, err := smsNumberOf(ctx, q, c.ChannelAddress)
+		if errors.Is(err, ErrSMSNumberNotFound) || (err == nil && !n.Enabled) {
+			return ErrChannelOff
+		}
+		if err != nil {
+			return err
+		}
 	}
 	return nil
 }
