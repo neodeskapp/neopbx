@@ -111,6 +111,10 @@ calls to 202; 601 "Front desk" hunts 202, 203 and 200 in that order and then goe
 line; the paging group 650 "Workshop speakers" reaches 200, 201 and 203, and only 202 may page it.
 The DID +49 30 23125 005 rings the support line.
 
+Supervisors (supervisor.md): Lukas Meyer (203) and Mira Novak (300) supervise the support queue
+700, Mira also Sales 710; the wallboard "Support floor" shows 700 and has a kiosk link, "Sales
+team" shows 710.
+
 Trunks and call rules pages (trunks-and-call-rules.md): the step `calling-pages` adds "Fernhill
 backup line", a generic trunk that is on (off when the server drives a real Asterisk, see
 [With a real Asterisk](#with-a-real-asterisk)), outbound only and reached by address in the
@@ -126,6 +130,7 @@ The secrets folder holds:
 | `second_factor_totp_secret`    | The TOTP secret of `e2e_second_factor`, base32                                             |
 | `second_factor_recovery_codes` | Its eight recovery codes, one per line                                                     |
 | `expired_password_link`        | The token of the expired link                                                              |
+| `wallboard_kiosk_token`        | The token of the kiosk link of the wallboard "Support floor"                               |
 | `fake_idp_client_secret`       | The client secret the fake OpenID Connect provider takes                                   |
 | `fake_ldap_password`           | The password of the fake directory's people and its service account                       |
 | `fake_ldap_ca.pem`             | The fake directory's certificate                                                           |
