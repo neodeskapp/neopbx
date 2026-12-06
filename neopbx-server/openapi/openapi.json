@@ -15738,7 +15738,7 @@
           "statuses"
         ],
         "summary": "Change a dial code",
-        "description": "Codes: feature_code_invalid (the form, or a code that starts another one), feature_code_taken.",
+        "description": "Codes: feature_code_invalid (the form, or a code that starts another one), feature_code_taken. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26).",
         "x-permission": "server.config",
         "security": [
           {
@@ -15881,7 +15881,7 @@
           "statuses"
         ],
         "summary": "Change the server's names of the custom statuses",
-        "description": "Up to 40 characters each; empty for the default words.",
+        "description": "Up to 40 characters each; empty for the default words. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26).",
         "x-permission": "server.config",
         "security": [
           {

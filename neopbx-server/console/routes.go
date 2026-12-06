@@ -59,7 +59,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	users.Register(d, a)
 	departments.Register(d, a)
 	calling.Register(d, a)
-	forwarding.Register(d)
+	forwarding.Register(d, a)
 	officehours.Register(d, a)
 	ivrmenus.Register(d, a)
 	presence.Register(d, a)
