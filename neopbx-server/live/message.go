@@ -52,7 +52,11 @@ type Message struct {
 	Extension *Presence  `json:"extension,omitempty"`
 	Link      *LinkState `json:"link,omitempty"`
 	Chat      *Chat      `json:"chat,omitempty"`
-	Audience  Audience   `json:"-"`
+	// Parking, Conference and HotDesk are the messages of features.go.
+	Parking    *ParkSlot       `json:"slot,omitempty"`
+	Conference *ConferenceRoom `json:"room,omitempty"`
+	HotDesk    *HotDesk        `json:"desk,omitempty"`
+	Audience   Audience        `json:"-"`
 }
 
 // Key names what the message is about. A later message with the same key
@@ -69,6 +73,12 @@ func (m *Message) Key() string {
 		return "extension:" + m.Extension.ID
 	case m.Chat != nil:
 		return m.Type + ":" + m.Chat.ConversationID + ":" + m.Chat.MessageID + ":" + m.Chat.AccountID
+	case m.Parking != nil:
+		return "slot:" + m.Parking.ID
+	case m.Conference != nil:
+		return "room:" + m.Conference.ID
+	case m.HotDesk != nil:
+		return "desk:" + m.HotDesk.DeviceID
 	}
 	return m.Type
 }

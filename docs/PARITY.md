@@ -12,8 +12,8 @@ it names exist and pass.
 
 | Status | Rows |
 |---|---:|
-| planned | 448 |
-| done | 32 |
+| planned | 442 |
+| done | 38 |
 | deferred by owner | 27 |
 | not applicable | 11 |
 | total | 518 |
@@ -23,9 +23,9 @@ it names exist and pass.
 | 0 | Foundation | 20 | 0 |
 | 1 | Core calling | 78 | 20 |
 | 2 | Web caller | 22 | 0 |
-| 3 | Groups and call centre | 73 | 12 |
+| 3 | Groups and call centre | 73 | 17 |
 | 4 | Voicemail, recording, fax | 31 | 0 |
-| 5 | Desk phones | 34 | 0 |
+| 5 | Desk phones | 34 | 1 |
 | 6 | Reports and logs | 29 | 0 |
 | 7 | Security and system | 40 | 0 |
 | 8 | Chat and messaging | 26 | 0 |
@@ -76,7 +76,7 @@ it names exist and pass.
 | EXT-32 | SRTP mode per extension | planned | 1 |  |  |
 | EXT-33 | Network restrictions per extension | planned | 1 |  |  |
 | EXT-34 | E911 location per user | planned | 1 |  |  |
-| EXT-35 | Allow hot desking | planned | 3 |  |  |
+| EXT-35 | Allow hot desking | planned | 3 | `e2e:a simple PIN is refused before it is sent`<br>`e2e:sets her own PIN on My status`<br>`go:TestHotDeskingNeedsAnAllowedExtensionAndKeepsThePINToItsPerson`<br>`web:a PIN is 4 to 12 digits, not one digit repeated and not a run`<br>`web:a simple PIN is refused before it is sent, a good one is saved and said` | Per-extension permission and PIN for hot desking on the Hot desking page; people set their own PIN on My status. |
 | EXT-36 | SSO and 2FA per user | planned | 0 |  | Sign-in through any OIDC provider. |
 | EXT-37 | Credentials | planned | 1 | `go:TestDevicePasswordIsShownOnceAndRevealNeedsAStepUp`<br>`e2e:adds a device and shows its SIP login once, again after a step-up, and a new one`<br>`web:puts user, password, server and transport into the QR text` | Device logins shown once with Copy and a QR code, shown again after a step-up, made new per device; bulk resets and voicemail PINs come with their features. |
 | EXT-38 | Personal call and meeting link name | planned | 11 |  |  |
@@ -136,8 +136,8 @@ it names exist and pass.
 | PHN-22 | DND key remap | planned | 5 |  | Not built yet: needs the status part; status keys (kind status) exist. |
 | PHN-23 | BLF keys | planned | 5 | `e2e:adds a BLF key, moves it up and removes it again`<br>`go:TestAChangeOfModelChangesTheFiles`<br>`go:TestDeviceKeysBelongToTheirPersonAndShowOnlyWhatTheyMaySee`<br>`go:TestKeysAreCheckedNumberedAndKeptInOrder` | Line, BLF, speed dial, DTMF, intercom, voicemail and park keys, expansion modules. Keys per device in the store, API, CLI and console; provisioning still renders its own keys. |
 | PHN-24 | Default BLF transfer method | planned | 5 |  | Not built yet: the key data has no transfer method; provisioning adds it with the phone templates. |
-| PHN-25 | Hot desking phones | planned | 5 |  |  |
-| PHN-26 | Hot desking admin | planned | 5 |  |  |
+| PHN-25 | Hot desking phones | planned | 5 | `go:TestAPhoneLogsInWithTheCodeAndThePINAndOutWithTheCodeAlone`<br>`go:TestASharedDeskPhoneRingsForWhoLoggedIn`<br>`go:TestWrongPINsLockTheExtensionOut` | Shared desk phones log in with *77*&lt;extension> and PIN, out with *77*; the endpoint stays dev-&lt;id>, the directory and Asterisk follow the person; provisioning of the person's keys is open. |
+| PHN-26 | Hot desking admin | done | 5 | `e2e:changes the logout time of a desk`<br>`e2e:shows a login made elsewhere at once, because the server pushes it`<br>`go:TestParkingConferenceAndHotDeskMessagesReachWhoMaySeeThem`<br>`e2e:lists the shared phones, who is logged in and the dial code, and axe finds nothing`<br>`e2e:logs Jonas in at the free desk and out again`<br>`e2e:shares a new desk phone and stops sharing it`<br>`go:TestOnlyDeskPhonesAreSharedAndALoginNeedsThePermission`<br>`go:TestTheLogoutTimeLogsThePhoneOutOnceADay`<br>`web:only desk phones, adapters and SIP devices that are not shared yet can be shared`<br>`web:the logout time and who is logged in` | Hot desking page with who is logged in, log in or out remotely and a daily logout time. |
 | PHN-27 | DECT | planned | 5 |  |  |
 | PHN-28 | ATAs (FXS) | planned | 5 |  |  |
 | PHN-29 | Door phones, PA, conference phones | planned | 5 |  |  |
@@ -206,23 +206,23 @@ it names exist and pass.
 | CALL-04 | Divert | planned | 1 |  |  |
 | CALL-05 | Hold and music on hold | planned | 1 | `go:TestPhoneHoldIsJournalledAsSegments`<br>`go:TestHoldThroughTheAPI`<br>`go:TestHoldPlaysMusicToTheOtherSide`<br>`go:TestMusicPartSetsTheDevicesClass` | Hold from phones and the API with the settings' class; department and queue classes and MOH management belong to CALL-22 and CALL-10. |
 | CALL-06 | New call / second line | planned | 1 | `go:TestCallWaitingAndSwitchingBetweenCalls` | A device takes several calls and switches with hold; the web caller's second line is phase 2. |
-| CALL-07 | Park orbits | planned | 3 |  |  |
-| CALL-08 | Shared parking | planned | 3 |  |  |
-| CALL-09 | Park auto-pickup | planned | 3 |  |  |
-| CALL-10 | Parking MOH per department | planned | 3 |  |  |
-| CALL-11 | Max parked calls | planned | 3 |  |  |
+| CALL-07 | Park orbits | done | 3 | `e2e:adds a slot, changes how many calls it holds and deletes it`<br>`e2e:codes that start each other are refused; the limit is saved after the password again`<br>`go:TestParkNumbersAndCodesResolve`<br>`go:TestTheRetrieveCodeTakesTheCallOneExtensionParked`<br>`web:the park and retrieve codes may not start each other` | Slots with a capacity are park orbits; park by transfer to *00*&lt;slot>, take with *10*&lt;slot> or *10*&lt;slot>*&lt;extension>; console page Parking. |
+| CALL-08 | Shared parking | done | 3 | `e2e:lists the seeded slots, no parked calls and the dial codes, and axe finds nothing`<br>`e2e:shows with its slot and who parked it, and Take says why the phone does not ring`<br>`go:TestABlindTransferToASlotParksTheCallAndDiallingTheSlotTakesIt`<br>`go:TestAPhoneParksACallAndAnotherDialsTheSlot`<br>`go:TestTheLampsAreSetAgainAfterAReconnect`<br>`web:a new slot sends everything, an edit only what changed`<br>`web:the calls that wait come oldest first, with their slot` | Shared slots as internal numbers with a BLF hint and lamp; park by REFER or API, take by dialling or on the Parking page. |
+| CALL-09 | Park auto-pickup | done | 3 | `e2e:adds a slot, changes how many calls it holds and deletes it`<br>`go:TestAParkedCallComesBackToTheParkerWhenItsTimeIsUp`<br>`go:TestAParkedCallComesBackToTheParkersPhone` | A parked call comes back to the parker or the slot's return destination after its timeout; then Next (forwarding, voicemail). |
+| CALL-10 | Parking MOH per department | planned | 3 | `go:TestASlotWithItsOwnMusicPlaysIt` | Each slot plays its own music on hold class (a department's music); the class per department itself comes with the music on hold settings. |
+| CALL-11 | Max parked calls | done | 3 | `e2e:codes that start each other are refused; the limit is saved after the password again`<br>`go:TestAFullSlotRefusesTheTransferAndThePhoneKeepsItsCall`<br>`go:TestTheParkingSettingsRefuseCodesThatHideEachOther` | Slot capacity and the server-wide max_parked_calls setting. |
 | CALL-12 | Directed and group pickup | done | 3 | `go:TestDirectedPickupTakesTheCallThatRingsAtTheExtension`<br>`go:TestGroupPickupTakesTheCallThatRangLongest`<br>`go:TestDirectedPickupAcrossDepartmentsIsRefused`<br>`go:TestPickupFollowsTheDepartmentsRuleAndCallControl`<br>`go:TestDirectedPickupFromABLFKeyConnectsTheCaller`<br>`go:TestGroupPickupByCodeConnectsTheCaller`<br>`go:TestPickupFromAnotherDepartmentIsRefused`<br>`web:saves the pickup rule, and the shares only when they changed`<br>`e2e:Support’s pickup rule changes and goes back, and axe finds nothing` | *20*&lt;ext> and *20* in the engine; who may pick up is a rule per department (presence.md). |
 | CALL-13 | Intercom | planned | 3 | `go:TestIntercomCodeCallsTheExtensionWithAutoAnswerAndTalksBothWays`<br>`go:TestIntercomFollowsTheScope`<br>`go:TestIntercomToAnExtensionInAnEmergencyCallIsBusy`<br>`go:TestIntercomAsksThePhoneToAnswerAndTalksBothWays`<br>`e2e:changes the intercom code and who may call whom, then back` | Intercom code (*9 by default) and an extension, auto-answer headers per vendor from ringgroups/autoanswer.json, scope off, department or everyone; never reaches an emergency call. |
 | CALL-14 | Paging group | planned | 3 | `go:TestPagePutsEveryDeviceIntoOneBridgeListenOnly`<br>`go:TestPageNeverReachesAMemberInAnEmergencyCall`<br>`go:TestPageRefusesCallersWhoMayNotPage`<br>`go:TestPageCarriesTheCallersVoiceOneWayToEveryPhone`<br>`e2e:adds a paging group that only listed people may page` | Paging groups: one-way audio to every member device through one bridge, senders everyone, department or listed, busy devices left out unless set, never an emergency call. |
 | CALL-15 | Multicast paging | planned | 3 |  | Multicast paging is configured on the phones by provisioning (PHN-33); the server side pages over SIP (CALL-14). |
 | CALL-16 | Ad hoc conference in call | planned | 2 | `go:TestMergeMakesAConferenceOfThree` | Merge of two calls into a call of three through the API and CLI; adding a party directly and the console are open. |
-| CALL-17 | Conference shortcut | planned | 3 |  |  |
-| CALL-18 | Scheduled audio conference | planned | 3 |  |  |
-| CALL-19 | Conference DTMF relay | planned | 3 |  |  |
+| CALL-17 | Conference shortcut | planned | 3 | `e2e:mutes a person and says so`<br>`e2e:shows who is in the room, moderators first, and who speaks`<br>`go:TestAModeratorMutesLocksRemovesAndEnds`<br>`go:TestAnInvitedExtensionJoinsWhenItAnswers`<br>`go:TestThreePhonesMeetInAConferenceRoom`<br>`web:people show as speaking, muted or listening, moderators first` | Rooms with live participants, mute one or all, remove, lock, call an extension in, end; outside numbers cannot be called in yet. |
+| CALL-18 | Scheduled audio conference | planned | 3 | `e2e:lists the seeded rooms, opens one with its settings, and axe finds nothing`<br>`go:TestAConferenceRoomAsksForItsPIN`<br>`go:TestAScheduledRoomTakesNobodyOutsideItsTimes`<br>`go:TestThePINDecidesTheRoleAndThreeWrongPINsEndTheCall`<br>`web:the form refuses what the server would`<br>`web:the opening times go between the local fields and RFC 3339 in the zone` | Dial-in rooms with participant and moderator PINs, opening times and music; calling a list of people at the start is open. |
+| CALL-19 | Conference DTMF relay | done | 3 | `e2e:adds a room with a PIN, refuses a simple one first, and deletes the room`<br>`go:TestKeysMuteOneselfAndLetAModeratorLockTheRoom`<br>`go:TestKeysPassToTheOthersWhenTheRoomSaysSo` | A room passes keys on (dtmf_passthrough) or uses them for its own controls. |
 | CALL-20 | On-demand recording | planned | 4 | `go:TestControlThroughTheEngineLoop`<br>`go:TestPausedSpanHoldsNoAudio`<br>`go:TestPausedSpanOfARecordingHoldsNeitherParty` | Start, stop, pause and resume by dial codes (*1, *2) and POST /api/calls/{id}/recording are built; no record button in the web caller yet. |
 | CALL-21 | Stereo recording | planned | 4 | `go:TestAlwaysRuleRecordsTheCallInStereo`<br>`go:TestMergeLinesTracksUpByTheirOffsets`<br>`go:TestRecordingHoldsEachPartyInItsOwnChannel` | Calls of two are recorded with a channel per party through snoop channels; calls of three are mixed. |
 | CALL-22 | Music on hold files and playlists | planned | 1 | `go:TestMusicOnHoldLinksTheMusicPack` | A default music pack (CC0) and a chime fallback are in place (docs/prompts.md); uploads and playlists are open. |
-| CALL-23 | Dial codes | planned | 3 | `go:TestFeatureCodesRunTheirHandler`<br>`go:TestStatusDialCodeSetsDoNotDisturb` | Feature code table and engine.Features; status codes *30 to *35 done; park, pickup and the rest add their codes. |
+| CALL-23 | Dial codes | planned | 3 | `go:TestFeatureCodesRunTheirHandler`<br>`go:TestStatusDialCodeSetsDoNotDisturb`<br>`go:TestTheDialCodeFollowsTheFeatureCodeTable`<br>`go:TestTheSettingsKeepTheCodesApart` | Feature code table and engine.Features; status codes *30 to *35, pickup *20*, park *00*, retrieve *10* and hot desking *77* done; the rest add their codes. |
 | CALL-24 | Call control by dial codes from the mobile | planned | 3 |  |  |
 | CALL-25 | Echo test | planned | 1 |  |  |
 | CALL-26 | Operator extension | planned | 1 |  |  |
@@ -389,7 +389,7 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| CHAT-01 | Internal chat | planned | 8 | `go:TestTeamConversationsArePrivateToTheirMembers`<br>`go:TestGroupRolesDecideWhoManagesTheGroup`<br>`go:TestChatMessagesReachTheSocketsOfTheConversationsReadersOnly`<br>`web:Enter sends the text and empties the field; Shift+Enter does not send`<br>`e2e:two people chat through the server and see each other type and write` | Direct, group and department conversations with roles, replies, mentions, edits, read marks and search; docs/chat.md. Texts English outside de until translated. |
+| CHAT-01 | Internal chat | planned | 8 | `go:TestTeamConversationsArePrivateToTheirMembers`<br>`go:TestGroupRolesDecideWhoManagesTheGroup`<br>`go:TestChatRoutesThroughThePipeline`<br>`web:Enter sends the text and empties the field; Shift+Enter does not send`<br>`e2e:two people chat through the server and see each other type and write` | Direct, group and department conversations with roles, replies, mentions, edits, read marks and search; docs/chat.md. Texts English outside de until translated. |
 | CHAT-02 | Unified inbox | planned | 8 | `go:TestAnSMSWaitsForTheRingGroupAndTheFirstAnswerTakesIt`<br>`e2e:an SMS comes in live, Ben takes it and answers through the provider` | Team and SMS conversations share one list with filters; live chat comes with the widget part, WhatsApp, Facebook and RCS are deferred. |
 | CHAT-03 | Routing to queue or user | planned | 8 | `go:TestAnSMSBelongsToTheDepartmentThatAnswersIt` | SMS numbers route to an extension, ring group or queue; following department hours is open. |
 | CHAT-04 | Take ownership | planned | 8 | `go:TestAReaderWhoLostAConversationIsToldItIsGone` | The first answer or Take gives an agent the conversation; the others lose it at once. |
@@ -407,7 +407,7 @@ it names exist and pass.
 | CHAT-16 | WordPress plugin and embed code | planned | 8 |  |  |
 | CHAT-17 | WhatsApp messaging | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
 | CHAT-18 | Facebook Messenger | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
-| CHAT-19 | SMS/MMS | planned | 8 | `go:TestSevenSendsTheFormAndReadsTheMessageID`<br>`go:TestSevenWebhooksAreSignedFreshAndOnce`<br>`go:TestStopEndsTheMessagesToAContactUntilStart`<br>`go:TestAnSMSComesInThroughTheWebhookAndTheAnswerGoesOut` | Two-way SMS through seven.io (untested with an account) or the test provider; STOP and START; MMS is open. |
+| CHAT-19 | SMS/MMS | planned | 8 | `go:TestSevenSendsTheFormAndReadsTheMessageID`<br>`go:TestSevenWebhooksAreSignedFreshAndOnce`<br>`go:TestStopEndsTheMessagesToAContactUntilStart`<br>`go:TestChatRoutesThroughThePipeline` | Two-way SMS through seven.io (untested with an account) or the test provider; STOP and START; MMS is open. |
 | CHAT-20 | Chat retention | planned | 8 |  | Retention by days and closing quiet conversations; a remote archive is open. |
 | CHAT-21 | Chat notifications | planned | 8 | `go:TestNotificationsGoToReadersWithoutATabUnlessTheyMuted`<br>`go:TestAChatMessageIsPushedWithItsConversationAndNoText`<br>`go:TestDigestsMailUnreadMessagesOnceAfterTheWait`<br>`web:a message of another conversation counts as unread and tells the reader` | Toast, sound and browser notification in the app, Web Push without a tab, mail digests. |
 | CHAT-22 | RCS channel | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
