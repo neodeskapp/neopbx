@@ -138,7 +138,11 @@ docker exec "$SERVER" grep -Eq '^Groups:.*\b5060\b' /proc/1/status || fail "the 
 docker exec "$ASTERISK" grep -q '^Uid:[[:space:]]*5060' /proc/1/status || fail "Asterisk does not run as uid 5060"
 [ "$(docker exec "$ASTERISK" stat -c '%u:%g %a' /run/asterisk/asterisk.ctl)" = "5060:5060 660" ] ||
 	fail "the control socket is $(docker exec "$ASTERISK" stat -c '%u:%g %a' /run/asterisk/asterisk.ctl)"
-pass "folders, files and processes have the owners docs/install.md names"
+# Asterisk logs to Docker's capped log only: nothing rotates files in the
+# container (#576)
+[ -z "$(docker exec "$ASTERISK" ls -A /var/log/asterisk)" ] ||
+	fail "Asterisk writes log files in its container: $(docker exec "$ASTERISK" ls -A /var/log/asterisk | xargs)"
+pass "folders, files and processes have the owners docs/install.md names; Asterisk writes no log file"
 
 step "the owner account"
 password=$(owner_password)
