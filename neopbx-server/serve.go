@@ -290,7 +290,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	queueService := queuestore.NewService(db, bus, serverzone.Location(),
 		queues.PromptPlayer{Library: mediaFolder.Library(), Language: cfg.DefaultLanguage})
 	registry.Add("queues", queueService.Run)
-	hub := live.NewHub(live.Options{Bus: bus, Lookup: calls.Directory()})
+	hub := live.NewHub(live.Options{Bus: bus, Lookup: feats.liveLookup(calls.Directory())})
 	registry.Add("live state", hub.Run)
 	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, registry, mediaFolder.Library(), queueService, hub, feats)
 	if err != nil {

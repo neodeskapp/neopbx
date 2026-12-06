@@ -63,6 +63,9 @@ changes is the mapping from device to extension:
   with its rights and caller ID; the extension's devices include the phone (`Devices`), so calls
   to the extension ring it, and its home extension's no longer do. A login from the phone counts at
   once; the store writes it in the background.
+- **In the live state.** The live hub ([live-events.md](live-events.md)) reads devices through the
+  same directory, so the live calls and presence count the phone for the person logged in. A
+  device's registration is read again at its next registration event.
 - **In Asterisk.** `hotdesk.Part` (after core calling's and presence's parts) gives the phone's
   endpoint the person's caller ID name and number, message lamp and BLF scope, and moves the device
   from its home extension's hint into the person's.

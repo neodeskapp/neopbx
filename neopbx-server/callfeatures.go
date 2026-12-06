@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
@@ -10,6 +11,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/hotdesk"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/parking"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
@@ -80,6 +82,29 @@ func speaker(lib *prompts.Library, lang string) engine.Speaker {
 // logged in, and the numbers and codes of slots and rooms resolve.
 func (f *callFeatures) directory(inner engine.Directory) engine.Directory {
 	return f.rooms.Directory(f.parking.Directory(f.desks.Directory(inner)))
+}
+
+// liveLookup is the directory the live state reads devices through: a
+// shared phone counts for the person logged in at it, as in the engine.
+// The trunks come from inner.
+func (f *callFeatures) liveLookup(inner routingDirectory) live.Lookup {
+	return liveDirectory{Directory: f.desks.Directory(inner), inner: inner}
+}
+
+// routingDirectory is the calling store's directory, which also knows the
+// trunks.
+type routingDirectory interface {
+	engine.Directory
+	Routing(ctx context.Context) (*engine.Routing, error)
+}
+
+type liveDirectory struct {
+	engine.Directory
+	inner routingDirectory
+}
+
+func (d liveDirectory) Routing(ctx context.Context) (*engine.Routing, error) {
+	return d.inner.Routing(ctx)
 }
 
 // addParts adds the parts of the features to Asterisk's configuration,

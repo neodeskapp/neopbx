@@ -1,8 +1,17 @@
 package main
 
 import (
+	"context"
+	"strconv"
 	"testing"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/conferences"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+	"github.com/neodeskapp/neopbx/neopbx-server/hotdesk"
+	"github.com/neodeskapp/neopbx/neopbx-server/parking"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 )
 
@@ -28,5 +37,59 @@ func TestThePromptsOfParkingConferencesAndHotDeskingExist(t *testing.T) {
 				t.Errorf("%s has no %s text", k, lang)
 			}
 		}
+	}
+}
+
+// The live state sees a shared desk phone as the device of whoever is
+// logged in at it, as the engine does.
+func TestTheLiveStateSeesASharedPhoneAsItsPerson(t *testing.T) {
+	ctx := context.Background()
+	db := storetest.SQLite(t)
+	if _, err := db.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	const secret = "test-only-server-secret-of-some-length"
+	calls, err := calling.New(db, secret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &callFeatures{parking: parking.For(calls), rooms: conferences.For(calls), desks: hotdesk.For(calls)}
+	if err := f.desks.UseSecret(secret); err != nil {
+		t.Fatal(err)
+	}
+	dept, err := access.DefaultDepartment(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var home, alice, desk int64
+	yes, pin := true, "8264"
+	err = db.InTx(ctx, func(tx *store.Tx) error {
+		var err error
+		if home, err = calls.CreateExtension(ctx, tx, calling.Extension{Number: "290", DepartmentID: dept, Name: "Hot desk", Enabled: true}); err != nil {
+			return err
+		}
+		if alice, err = calls.CreateExtension(ctx, tx, calling.Extension{Number: "201", DepartmentID: dept, Name: "Alice Example", Enabled: true}); err != nil {
+			return err
+		}
+		if desk, _, err = calls.CreateDevice(ctx, tx, calling.Device{ExtensionID: home, Name: "Desk", Kind: calling.DeviceDeskPhone, Enabled: true}); err != nil {
+			return err
+		}
+		if _, err = f.desks.Enable(ctx, tx, desk, ""); err != nil {
+			return err
+		}
+		if err = f.desks.SaveUser(ctx, tx, alice, &yes, &pin); err != nil {
+			return err
+		}
+		_, err = f.desks.Login(ctx, tx, desk, alice)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls.Changed()
+	f.desks.Invalidate()
+	d, err := f.liveLookup(calls.Directory()).DeviceByResource(ctx, "dev-"+strconv.FormatInt(desk, 10))
+	if err != nil || d.ExtensionID != strconv.FormatInt(alice, 10) {
+		t.Fatalf("the live state sees the phone as %+v (%v), want alice's", d, err)
 	}
 }
