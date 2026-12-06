@@ -31,7 +31,7 @@ import (
 var bootHead string
 
 // PublicPaths are the console pages that work without a session.
-var PublicPaths = []string{"/login", "/setup", "/error", "/set-password"}
+var PublicPaths = []string{"/login", "/setup", "/error", "/set-password", "/meet"}
 
 type handlers struct {
 	d     *kit.Deps

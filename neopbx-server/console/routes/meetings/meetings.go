@@ -1,0 +1,494 @@
+// Package meetings holds the routes of video meetings (docs/meetings.md):
+// meetings in the console (/api/meetings), the meeting page that guests
+// and colleagues use through a meeting's link (/api/meet/{link}), the
+// SFU's signalling socket (/sfu/rtc) and its events.
+//
+// Every signed-in person may hold meetings of their own and needs no
+// permission for them. meeting.view shows the meetings of the departments
+// it reaches and meeting.edit lets an account run and change them; a
+// meeting the account does not see answers 404. The meeting page knows a
+// participant by the key it got when it joined (X-Meeting-Key), not by a
+// session, so guests without an account use it too.
+package meetings
+
+import (
+	"context"
+	"net/http"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+	"github.com/neodeskapp/neopbx/neopbx-server/meetings"
+)
+
+type handlers struct {
+	d   *kit.Deps
+	a   *authn.Service
+	svc *meetings.Service
+	now func() time.Time
+}
+
+// Register adds the group's routes. Without a store there are none.
+func Register(d *kit.Deps, a *authn.Service, svc *meetings.Service) {
+	if d.Store == nil || svc == nil || a == nil {
+		return
+	}
+	h := &handlers{d: d, a: a, svc: svc, now: time.Now}
+	r := d.Router
+	r.Get("/api/meetings", h.list, d.RequireAuth)
+	r.Post("/api/meetings", h.create, d.RequireAuth)
+	r.Get("/api/meetings/personal", h.personal, d.RequireAuth)
+	r.Post("/api/meetings/personal", h.ensurePersonal, d.RequireAuth)
+	r.Get("/api/meetings/status", h.status, d.RequireAuth)
+	r.Get("/api/meetings/settings", h.settings, d.RequirePermission("server.config"))
+	r.Put("/api/meetings/settings", h.saveSettings, d.RequirePermission("server.config"), a.StepUpForSessions)
+	r.Get("/api/meetings/{id}", h.get, d.RequireAuth)
+	r.Patch("/api/meetings/{id}", h.update, d.RequireAuth)
+	r.Delete("/api/meetings/{id}", h.remove, d.RequireAuth)
+	r.Get("/api/meetings/{id}/participants", h.participants, d.RequireAuth)
+	r.Post("/api/meetings/{id}/participants/{pid}/actions", h.participantAction, d.RequireAuth)
+	r.Post("/api/meetings/{id}/actions", h.meetingAction, d.RequireAuth)
+	r.Post("/api/meetings/{id}/dial-out", h.dialOut, d.RequireAuth)
+	r.Post("/api/meetings/{id}/invitations", h.invite, d.RequireAuth)
+	r.Get("/api/meetings/{id}/invitation.ics", h.ics, d.RequireAuth)
+	r.Get("/api/meetings/{id}/recordings", h.recordings, d.RequireAuth)
+	r.Get("/api/meetings/recordings/{id}/file", h.recordingFile, d.RequireAuth)
+	r.Delete("/api/meetings/recordings/{id}", h.deleteRecording, d.RequireAuth)
+	registerMeet(h)
+	registerSFU(h)
+	d.Job("meeting recordings", func(ctx context.Context) { expireRecordings(ctx, svc) })
+}
+
+// expireRecordings deletes recordings past the retention setting, with
+// their files, every hour.
+func expireRecordings(ctx context.Context, svc *meetings.Service) {
+	t := time.NewTicker(time.Hour)
+	defer t.Stop()
+	for {
+		if _, err := svc.ExpireRecordings(ctx); err != nil && ctx.Err() == nil {
+			logging.Logf("meetings", "WARN: old recordings were not deleted: %v", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
+}
+
+// fail answers an error of the package or the store.
+func fail(w http.ResponseWriter, r *http.Request, where string, err error) {
+	if p, ok := meetings.AsProblem(err); ok {
+		routeutil.Fail(w, r, p.Status, "api_errors."+p.Code, p.Code)
+		return
+	}
+	routeutil.Internal(w, r, where, err)
+}
+
+func viewer(r *http.Request) meetings.Viewer {
+	p := authn.From(r)
+	if p == nil {
+		return meetings.Viewer{}
+	}
+	return meetings.Viewer{AccountID: p.Account.ID, Grants: authn.Grants(r)}
+}
+
+// meetingID reads {id} and the meeting the viewer sees.
+func (h *handlers) meeting(w http.ResponseWriter, r *http.Request) (*meetings.Meeting, bool) {
+	id, ok := routeutil.ID(w, r, "id", "api_errors.meeting_not_found", "meeting_not_found")
+	if !ok {
+		return nil, false
+	}
+	m, err := h.svc.Get(r.Context(), viewer(r), id)
+	if err != nil {
+		fail(w, r, "read meeting", err)
+		return nil, false
+	}
+	h.fill(r, m)
+	return m, true
+}
+
+// fill puts the meeting's address into an answer.
+func (h *handlers) fill(r *http.Request, m *meetings.Meeting) {
+	m.URL = h.base(r) + "/meet/" + m.Link
+}
+
+// base is the console's address as people reach it.
+func (h *handlers) base(r *http.Request) string {
+	if h.d.Config != nil && h.d.Config.PublicURL != "" {
+		return strings.TrimRight(h.d.Config.PublicURL, "/")
+	}
+	scheme := "http"
+	if kit.Secure(r) {
+		scheme = "https"
+	}
+	return scheme + "://" + kit.Host(r)
+}
+
+// sfuURL is where the meeting page's browser connects to the SFU: the
+// server's own /sfu socket.
+func (h *handlers) sfuURL(r *http.Request) string {
+	b := h.base(r)
+	switch {
+	case strings.HasPrefix(b, "https://"):
+		b = "wss://" + strings.TrimPrefix(b, "https://")
+	case strings.HasPrefix(b, "http://"):
+		b = "ws://" + strings.TrimPrefix(b, "http://")
+	}
+	return b + "/sfu"
+}
+
+func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 200)
+	if !ok {
+		return
+	}
+	q := r.URL.Query()
+	f := meetings.Filter{Kind: q.Get("kind"), Search: q.Get("search"), Upcoming: q.Get("upcoming") == "true"}
+	switch q.Get("scope") {
+	case "", "mine":
+		f.Mine = true
+	case "all":
+	default:
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.meeting_scope_invalid", "meeting_scope_invalid")
+		return
+	}
+	list, total, err := h.svc.List(r.Context(), viewer(r), f, limit, offset)
+	if err != nil {
+		fail(w, r, "list meetings", err)
+		return
+	}
+	for _, m := range list {
+		h.fill(r, m)
+	}
+	kit.OK(w, r, kit.Page[*meetings.Meeting]{Items: list, Total: total, Limit: limit, Offset: offset})
+}
+
+func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
+	var in meetings.Input
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	m, err := h.svc.Create(r.Context(), viewer(r), authn.Actor(r), in)
+	if err != nil {
+		fail(w, r, "create meeting", err)
+		return
+	}
+	h.fill(r, m)
+	kit.Created(w, r, m)
+}
+
+func (h *handlers) personal(w http.ResponseWriter, r *http.Request) {
+	v := viewer(r)
+	m, err := meetings.Personal(r.Context(), h.d.Store, v.AccountID)
+	if err != nil {
+		fail(w, r, "read personal room", err)
+		return
+	}
+	m, err = h.svc.Get(r.Context(), v, m.RowID())
+	if err != nil {
+		fail(w, r, "read personal room", err)
+		return
+	}
+	h.fill(r, m)
+	kit.OK(w, r, m)
+}
+
+func (h *handlers) ensurePersonal(w http.ResponseWriter, r *http.Request) {
+	m, made, err := h.svc.EnsurePersonal(r.Context(), viewer(r), authn.Actor(r))
+	if err != nil {
+		fail(w, r, "make personal room", err)
+		return
+	}
+	h.fill(r, m)
+	if made {
+		kit.Created(w, r, m)
+		return
+	}
+	kit.OK(w, r, m)
+}
+
+func (h *handlers) status(w http.ResponseWriter, r *http.Request) {
+	st, err := h.svc.Status(r.Context(), authn.Grants(r).Scope("meeting.view"))
+	if err != nil {
+		fail(w, r, "meetings status", err)
+		return
+	}
+	kit.OK(w, r, st)
+}
+
+func (h *handlers) get(w http.ResponseWriter, r *http.Request) {
+	m, ok := h.meeting(w, r)
+	if !ok {
+		return
+	}
+	kit.OK(w, r, m)
+}
+
+func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
+	id, ok := routeutil.ID(w, r, "id", "api_errors.meeting_not_found", "meeting_not_found")
+	if !ok {
+		return
+	}
+	var in meetings.Input
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	m, err := h.svc.Update(r.Context(), viewer(r), authn.Actor(r), id, in)
+	if err != nil {
+		fail(w, r, "update meeting", err)
+		return
+	}
+	h.fill(r, m)
+	kit.OK(w, r, m)
+}
+
+func (h *handlers) remove(w http.ResponseWriter, r *http.Request) {
+	id, ok := routeutil.ID(w, r, "id", "api_errors.meeting_not_found", "meeting_not_found")
+	if !ok {
+		return
+	}
+	if err := h.svc.Delete(r.Context(), viewer(r), authn.Actor(r), id); err != nil {
+		fail(w, r, "delete meeting", err)
+		return
+	}
+	kit.OK(w, r, map[string]any{"deleted": true})
+}
+
+// running reads the meeting for an action: the viewer must be allowed to
+// run it.
+func (h *handlers) running(w http.ResponseWriter, r *http.Request) (*meetings.Meeting, bool) {
+	m, ok := h.meeting(w, r)
+	if !ok {
+		return nil, false
+	}
+	if !viewer(r).MayEdit(m) {
+		fail(w, r, "", meetings.ErrNotOrganiser)
+		return nil, false
+	}
+	return m, true
+}
+
+func (h *handlers) participants(w http.ResponseWriter, r *http.Request) {
+	m, ok := h.running(w, r)
+	if !ok {
+		return
+	}
+	list, err := meetings.Participants(r.Context(), h.d.Store, m)
+	if err != nil {
+		fail(w, r, "list participants", err)
+		return
+	}
+	kit.OK(w, r, kit.Page[*meetings.Participant]{Items: list, Total: len(list), Limit: len(list), Offset: 0})
+}
+
+type actionInput struct {
+	Action string `json:"action"`
+}
+
+func (h *handlers) participantAction(w http.ResponseWriter, r *http.Request) {
+	m, ok := h.running(w, r)
+	if !ok {
+		return
+	}
+	pid, ok := routeutil.ID(w, r, "pid", "api_errors.meeting_participant_not_found", "meeting_participant_not_found")
+	if !ok {
+		return
+	}
+	var in actionInput
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	p, err := h.svc.ActOnParticipant(r.Context(), m, authn.Actor(r), 0, pid, in.Action)
+	if err != nil {
+		fail(w, r, "participant action", err)
+		return
+	}
+	kit.OK(w, r, p)
+}
+
+func (h *handlers) meetingAction(w http.ResponseWriter, r *http.Request) {
+	m, ok := h.running(w, r)
+	if !ok {
+		return
+	}
+	var in actionInput
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	name := authn.From(r).Account.Username
+	m, err := h.svc.ActOnMeeting(r.Context(), m, authn.Actor(r), name, in.Action)
+	if err != nil {
+		fail(w, r, "meeting action", err)
+		return
+	}
+	m, err = h.svc.Get(r.Context(), viewer(r), m.RowID())
+	if err != nil {
+		fail(w, r, "read meeting", err)
+		return
+	}
+	h.fill(r, m)
+	kit.OK(w, r, m)
+}
+
+type dialInput struct {
+	Number string `json:"number"`
+}
+
+func (h *handlers) dialOut(w http.ResponseWriter, r *http.Request) {
+	m, ok := h.running(w, r)
+	if !ok {
+		return
+	}
+	var in dialInput
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	p, err := h.svc.DialOut(r.Context(), m, authn.Actor(r), authn.From(r).Account.ID, in.Number)
+	if err != nil {
+		fail(w, r, "dial out", err)
+		return
+	}
+	kit.Created(w, r, p)
+}
+
+func (h *handlers) recordings(w http.ResponseWriter, r *http.Request) {
+	m, ok := h.meeting(w, r)
+	if !ok {
+		return
+	}
+	if !h.mayPlay(r, m) {
+		fail(w, r, "", meetings.ErrNotFound)
+		return
+	}
+	list, err := meetings.Recordings(r.Context(), h.d.Store, m.RowID())
+	if err != nil {
+		fail(w, r, "list recordings", err)
+		return
+	}
+	kit.OK(w, r, kit.Page[*meetings.Recording]{Items: list, Total: len(list), Limit: len(list), Offset: 0})
+}
+
+// mayPlay reports whether the viewer may play a meeting's recordings: its
+// organiser, and recording.view in its department.
+func (h *handlers) mayPlay(r *http.Request, m *meetings.Meeting) bool {
+	v := viewer(r)
+	return m.OrganiserID() == v.AccountID || v.Grants.HasIn("recording.view", m.Department())
+}
+
+// recording reads {id} as a recording and its meeting.
+func (h *handlers) recording(w http.ResponseWriter, r *http.Request) (*meetings.Recording, *meetings.Meeting, bool) {
+	id, ok := routeutil.ID(w, r, "id", "api_errors.meeting_recording_not_found", "meeting_recording_not_found")
+	if !ok {
+		return nil, nil, false
+	}
+	rec, err := meetings.GetRecording(r.Context(), h.d.Store, id)
+	if err != nil {
+		fail(w, r, "read recording", err)
+		return nil, nil, false
+	}
+	m, err := meetings.MeetingOfRecording(r.Context(), h.d.Store, rec)
+	if err != nil {
+		fail(w, r, "read meeting", err)
+		return nil, nil, false
+	}
+	if !h.mayPlay(r, m) {
+		fail(w, r, "", meetings.ErrRecordingNotFound)
+		return nil, nil, false
+	}
+	return rec, m, true
+}
+
+func (h *handlers) recordingFile(w http.ResponseWriter, r *http.Request) {
+	rec, _, ok := h.recording(w, r)
+	if !ok {
+		return
+	}
+	path, err := h.svc.RecordingPath(rec)
+	if err != nil {
+		fail(w, r, "", err)
+		return
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		fail(w, r, "", meetings.ErrRecordingNotFound)
+		return
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		routeutil.Internal(w, r, "recording file", err)
+		return
+	}
+	w.Header().Set("Content-Type", "video/mp4")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+rec.File()+`"`)
+	http.ServeContent(w, r, rec.File(), info.ModTime(), f)
+}
+
+func (h *handlers) deleteRecording(w http.ResponseWriter, r *http.Request) {
+	rec, m, ok := h.recording(w, r)
+	if !ok {
+		return
+	}
+	v := viewer(r)
+	if m.OrganiserID() != v.AccountID && !v.Grants.HasIn("recording.delete", m.Department()) {
+		routeutil.Forbidden(w, r)
+		return
+	}
+	if err := h.svc.DeleteRecording(r.Context(), rec, authn.Actor(r)); err != nil {
+		fail(w, r, "delete recording", err)
+		return
+	}
+	kit.OK(w, r, map[string]any{"deleted": true})
+}
+
+// Settings are the meeting settings people change.
+type Settings struct {
+	MaxParticipants        int    `json:"max_participants"`
+	RecordingRetentionDays int    `json:"recording_retention_days"`
+	DialInNumber           string `json:"dial_in_number"`
+}
+
+func (h *handlers) readSettings(ctx context.Context) Settings {
+	return Settings{MaxParticipants: h.svc.MaxParticipants(ctx), RecordingRetentionDays: h.svc.RetentionDays(ctx), DialInNumber: h.svc.DialInNumber(ctx)}
+}
+
+func (h *handlers) settings(w http.ResponseWriter, r *http.Request) {
+	kit.OK(w, r, h.readSettings(r.Context()))
+}
+
+func (h *handlers) saveSettings(w http.ResponseWriter, r *http.Request) {
+	var in Settings
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	in.DialInNumber = strings.TrimSpace(in.DialInNumber)
+	if in.MaxParticipants < 2 || in.MaxParticipants > 1000 || in.RecordingRetentionDays < 0 || in.RecordingRetentionDays > 3650 ||
+		len(in.DialInNumber) > 32 || strings.Trim(in.DialInNumber, "+0123456789 ") != "" {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.meeting_settings_invalid", "meeting_settings_invalid")
+		return
+	}
+	err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
+		for k, v := range map[string]string{meetings.ConfigMaxParticipants: strconv.Itoa(in.MaxParticipants),
+			meetings.ConfigRetentionDays: strconv.Itoa(in.RecordingRetentionDays), meetings.ConfigDialInNumber: in.DialInNumber} {
+			if _, err := tx.Exec(r.Context(), `INSERT INTO server_config (key, value, updated_at) VALUES (?, ?, ?)
+				ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, k, v, store.TimeValue(h.now())); err != nil {
+				return err
+			}
+		}
+		return auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{Action: "meeting.settings_updated", TargetType: "settings", TargetID: "meetings",
+			Details: map[string]any{"max_participants": in.MaxParticipants, "recording_retention_days": in.RecordingRetentionDays, "dial_in_number": in.DialInNumber}})
+	})
+	if err != nil {
+		routeutil.Internal(w, r, "save meeting settings", err)
+		return
+	}
+	kit.OK(w, r, h.readSettings(r.Context()))
+}

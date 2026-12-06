@@ -499,11 +499,13 @@ type Public struct {
 	EndsAt           httpx.Time `json:"ends_at"`
 	Role             string     `json:"role"`
 	Available        bool       `json:"available"`
+	// ViewerName is the signed-in person's name, "" for a guest.
+	ViewerName string `json:"viewer_name"`
 }
 
 // PublicInfo answers a meeting by its link. accountID is the signed-in
 // person, 0 for a guest; it decides the role they would join with.
-func (s *Service) PublicInfo(ctx context.Context, link string, accountID int64, g *access.Grants) (*Public, error) {
+func (s *Service) PublicInfo(ctx context.Context, link string, accountID int64, g *access.Grants, viewerName string) (*Public, error) {
 	m, err := ByLink(ctx, s.db, link)
 	if err != nil {
 		return nil, err
@@ -520,7 +522,7 @@ func (s *Service) PublicInfo(ctx context.Context, link string, accountID int64, 
 		Title: m.Title, Kind: m.Kind, Organiser: organiser, Profile: m.Profile,
 		NeedsPasscode: m.HasPasscode && role == RoleParticipant, Lobby: m.Lobby, Locked: m.Locked, AllowGuests: m.AllowGuests,
 		WaitForOrganiser: m.WaitForOrganiser, Live: m.Live(), Closed: m.Closed(), StartsAt: m.StartsAt, EndsAt: m.EndsAt,
-		Role: role, Available: s.sfu != nil,
+		Role: role, Available: s.sfu != nil, ViewerName: viewerName,
 	}, nil
 }
 

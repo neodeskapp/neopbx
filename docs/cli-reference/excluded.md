@@ -71,6 +71,10 @@ Takes a backup file as the raw body. On the server, neopbx-server restore FILE t
 
 - `POST /api/backups/upload`
 
+The SFU on the same machine sends its events there, signed with its key; nobody calls it by hand.
+
+- `POST /api/meetings/sfu-events`
+
 The console's colours and icon, which every page of the web console loads in the browser.
 
 - `GET /branding/favicon.svg`
@@ -93,6 +97,22 @@ The identity provider calls it during a browser sign-in; nobody calls it by hand
 The language picker of the sign-in page; it sets a cookie for the browser. neopbx account show names your account's language, neopbx users update changes it.
 
 - `PUT /api/console/language`
+
+The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings.
+
+- `GET /api/meet/{link}`
+- `GET /api/meet/{link}/invitation.ics`
+- `GET /api/meet/{link}/me`
+- `GET /api/meet/{link}/messages`
+- `GET /api/meet/{link}/participants`
+- `POST /api/meet/{link}/actions`
+- `POST /api/meet/{link}/dial-out`
+- `POST /api/meet/{link}/hand`
+- `POST /api/meet/{link}/join`
+- `POST /api/meet/{link}/leave`
+- `POST /api/meet/{link}/messages`
+- `POST /api/meet/{link}/participants/{pid}/actions`
+- `POST /api/meet/{link}/token`
 
 The search box of the web console, whose answers link to console pages; the list commands take --search.
 

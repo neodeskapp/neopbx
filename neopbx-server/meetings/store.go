@@ -490,8 +490,8 @@ func saveInvitees(ctx context.Context, tx *store.Tx, m *Meeting, list []Invitee)
 	return loadInvitees(ctx, tx, m)
 }
 
-// markInvited notes when the invitees got their invitation.
-func markInvited(ctx context.Context, q store.Querier, meetingID int64, emails []string, now time.Time) error {
+// MarkInvited notes when the invitees got their invitation.
+func MarkInvited(ctx context.Context, q store.Querier, meetingID int64, emails []string, now time.Time) error {
 	for _, e := range emails {
 		if _, err := q.Exec(ctx, `UPDATE meeting_invitees SET invited_at = ? WHERE meeting_id = ? AND email = ?`, store.TimeValue(now), meetingID, e); err != nil {
 			return fmt.Errorf("mark invited: %w", err)

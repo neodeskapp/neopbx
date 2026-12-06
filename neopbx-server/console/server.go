@@ -25,6 +25,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/limits"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/media"
+	meetingroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/meetings"
 	provroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/provisioning"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/sipws"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
@@ -33,6 +34,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
+	"github.com/neodeskapp/neopbx/neopbx-server/meetings"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
@@ -99,6 +101,9 @@ type Options struct {
 	// Push sends the web caller's Web Push messages; nil makes one on
 	// Store (webpush).
 	Push *webpush.Service
+	// Meetings is the video meetings service; nil makes one over the
+	// store with meetings off (docs/meetings.md).
+	Meetings *meetings.Service
 
 	// The seams where the sign-in part plugs in. When all are nil and the
 	// server has a store, console/authn fills them; a test may set its own.
@@ -301,7 +306,13 @@ func New(o Options) (*Server, error) {
 			return nil, err
 		}
 	}
+	if o.Meetings == nil && o.Store != nil {
+		if o.Meetings, err = meetings.New(meetings.Options{DB: o.Store, Secret: o.Secret}); err != nil {
+			return nil, err
+		}
+	}
 	registerRoutes(d, auth, phones, o.Push)
+	meetingroutes.Register(d, auth, o.Meetings)
 	if auth != nil {
 		startLivePush(d, auth)
 	}
