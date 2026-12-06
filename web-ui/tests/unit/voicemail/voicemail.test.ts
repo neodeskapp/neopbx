@@ -98,9 +98,19 @@ describe('the server settings', () => {
 		quota_bytes: 512 << 20,
 		warn_percent: 80,
 		callback: true,
+		callback_outside: false,
 		attach_max_bytes: 10 << 20,
 		default_delivery: 'notify'
 	};
+
+	test('calling back from elsewhere is off until it is switched on, and saves alone', () => {
+		const values = serverValues(saved);
+		expect(values.callback_outside).toBe(false);
+		expect(serverValues(null).callback_outside).toBe(false);
+		expect(serverChange({ ...values, callback_outside: true }, ['callback_outside'])).toEqual({
+			callback_outside: true
+		});
+	});
 
 	test('sizes are shown in MiB and sent back in bytes', () => {
 		const values = serverValues(saved);

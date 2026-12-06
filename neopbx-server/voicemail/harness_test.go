@@ -346,6 +346,31 @@ func (h *harness) audited(action string) bool {
 	return false
 }
 
+// auditDetails returns the details of the last audit entry of action.
+func (h *harness) auditDetails(action string) map[string]any {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for i := len(h.audits) - 1; i >= 0; i-- {
+		if h.audits[i].action == action {
+			return h.audits[i].details
+		}
+	}
+	return nil
+}
+
+// journalHas reports whether a call of the journal has a segment that
+// ended with result.
+func (h *harness) journalHas(result string) bool {
+	for _, rec := range h.journal.All() {
+		for _, s := range rec.Segments {
+			if s.Result == result {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // putMessage stores a message with a file, as a caller would have left it.
 func (h *harness) putMessage(b Box, from string, at time.Time, heard bool) Message {
 	h.t.Helper()

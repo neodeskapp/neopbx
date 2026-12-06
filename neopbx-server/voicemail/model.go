@@ -204,8 +204,15 @@ type Settings struct {
 	// WarnPercent of it the admins get a mail once.
 	QuotaBytes  int64 `json:"quota_bytes"`
 	WarnPercent int   `json:"warn_percent"`
-	// Callback lets the menu call a message's caller back.
+	// Callback lets the menu call a message's caller back from the phones
+	// of the box's own extension.
 	Callback bool `json:"callback"`
+	// CallbackOutside lets it call back also when the menu was reached
+	// from outside or from another extension's phone: with that
+	// extension's rights, else the box's. Off by default, because a
+	// caller who knows a PIN could make the server call the number a
+	// message came from.
+	CallbackOutside bool `json:"callback_outside"`
 	// AttachMaxBytes is the largest recording a mail carries; a larger
 	// one goes as a link.
 	AttachMaxBytes int64 `json:"attach_max_bytes"`
@@ -221,7 +228,7 @@ func DefaultSettings() Settings {
 	return Settings{
 		MaxMessageSeconds: 180, MinMessageSeconds: 2, SilenceSeconds: 5, MaxMessages: 100,
 		PINMinLength: 4, PINMaxFailures: 5, PINLockoutSeconds: 900,
-		RetentionDays: 0, QuotaBytes: 0, WarnPercent: 80, Callback: false,
+		RetentionDays: 0, QuotaBytes: 0, WarnPercent: 80, Callback: false, CallbackOutside: false,
 		AttachMaxBytes: 10 << 20, DefaultDelivery: DeliveryNotify,
 	}
 }

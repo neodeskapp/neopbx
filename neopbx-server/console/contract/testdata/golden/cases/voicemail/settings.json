@@ -96,6 +96,7 @@
      "data": {
       "attach_max_bytes": 10485760,
       "callback": true,
+      "callback_outside": false,
       "default_delivery": "notify",
       "max_message_seconds": 180,
       "max_messages": 100,

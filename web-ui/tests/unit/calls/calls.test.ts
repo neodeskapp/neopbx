@@ -107,7 +107,8 @@ describe('the words of a call', () => {
 		expect(text(OUTCOME_KEY.voicemail)).toBe('Voicemail');
 		expect(text(SEGMENT_KEY.voicemail)).toBe('Voicemail');
 		expect(text(RESULT_KEY.message)).toBe('left a message');
-		for (const result of ['box_full', 'operator', 'call_back']) expect(text(RESULT_KEY[result])).toBeTruthy();
+		for (const result of ['box_full', 'operator', 'call_back', 'call_back_refused'])
+			expect(text(RESULT_KEY[result])).toBeTruthy();
 	});
 
 	test('names come from the filter choices and stay empty for the rest', () => {

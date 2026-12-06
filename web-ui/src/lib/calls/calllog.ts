@@ -177,7 +177,8 @@ export const RESULT_KEY: Readonly<Record<string, string>> = {
 	message: 'calls.result_vm_message',
 	box_full: 'calls.result_vm_box_full',
 	operator: 'calls.result_vm_operator',
-	call_back: 'calls.result_vm_call_back'
+	call_back: 'calls.result_vm_call_back',
+	call_back_refused: 'calls.result_vm_call_back_refused'
 };
 
 /** What a segment was; a kind a later part adds shows as it is */

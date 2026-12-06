@@ -14467,7 +14467,14 @@
               "name": "callback",
               "in": "body",
               "type": "bool",
-              "help": "the menu may call a caller back"
+              "help": "the menu may call a caller back from the box's own extension's phones"
+            },
+            {
+              "name": "callback-outside",
+              "in": "body",
+              "type": "bool",
+              "help": "the menu may call back also when reached from outside or another extension",
+              "field": "callback_outside"
             },
             {
               "name": "attach-max-bytes",

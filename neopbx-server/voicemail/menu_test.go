@@ -164,6 +164,82 @@ func TestDeleteForwardAndCallBackFromTheMenu(t *testing.T) {
 	if !c1.Ringing() {
 		t.Fatalf("the call back does not ring Carol: %v", h.ast.Actions())
 	}
+	h.until("the call back audited", func() bool { return h.audited("voicemail.call_back") })
+	if d := h.auditDetails("voicemail.call_back"); d["from"] != "own_extension" {
+		t.Fatalf("the call back's details: %v", d)
+	}
+}
+
+// TestACallBackFromElsewhereIsRefusedUnlessTheSettingAllowsIt: with call
+// back on, Bob's own phone calls a caller back (audited); Alice, who logs
+// in to Bob's box from her phone with the PIN, is neither offered it nor
+// let through, which the journal and the audit log keep, until the
+// setting for callers from elsewhere is on. A caller from outside is
+// "elsewhere" the same way.
+func TestACallBackFromElsewhereIsRefusedUnlessTheSettingAllowsIt(t *testing.T) {
+	h := newHarness(t)
+	bob, b1 := h.extension("202", "Bob Example", "b1", fake.Behaviour{})
+	_, a1 := h.extension("201", "Alice Example", "a1", fake.Behaviour{})
+	_, c1 := h.extension("203", "Carol Example", "c1", fake.Behaviour{})
+	h.setSettings(func(s *Settings) { s.Callback = true })
+	h.setPIN(h.box(bob), "4826")
+	h.putMessage(h.box(bob), "203", start.Add(-time.Hour), false)
+	if err := h.db.InTx(h.ctx, func(tx txT) error {
+		_, err := tx.Exec(h.ctx, `UPDATE voicemail_boxes SET enabled = 0 WHERE extension_id <> ?`, bob.id)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	h.refresh()
+
+	fromAlice := func(list string) {
+		t.Helper()
+		a1.Dial("*97")
+		h.sync()
+		h.dtmf(a1, "202#")
+		h.dtmf(a1, "4826#")
+		if !h.played("voicemail/main_menu") {
+			t.Fatalf("Bob's box did not open with its PIN: %v", h.ast.Actions())
+		}
+		h.dtmf(a1, list)
+	}
+	fromAlice(keyNew)
+	if h.played("voicemail/callback_option") {
+		t.Fatal("call back offered to another extension's phone")
+	}
+	h.dtmf(a1, keyCallBack)
+	h.advance(time.Second)
+	if c1.Ringing() {
+		t.Fatal("the call back from another extension's phone rang")
+	}
+	if !h.played("error/no_permission") {
+		t.Fatalf("the refusal was not said: %v", h.ast.Actions())
+	}
+	h.until("the refusal audited", func() bool { return h.audited("voicemail.call_back_refused") })
+	if d := h.auditDetails("voicemail.call_back_refused"); d["from"] != "other_extension" {
+		t.Fatalf("the refusal's details: %v", d)
+	}
+	a1.HangUp()
+	h.sync()
+	if !h.journalHas("call_back_refused") {
+		t.Fatal("the journal does not show the refused call back")
+	}
+
+	h.setSettings(func(s *Settings) { s.Callback = true; s.CallbackOutside = true })
+	fromAlice(keySaved)
+	if !h.played("voicemail/callback_option") {
+		t.Fatalf("no call back offered with the setting for elsewhere on: %v", h.ast.Actions())
+	}
+	h.dtmf(a1, keyCallBack)
+	h.advance(time.Second)
+	if !c1.Ringing() {
+		t.Fatalf("the call back from elsewhere did not ring Carol: %v", h.ast.Actions())
+	}
+	h.until("the call back audited", func() bool { return h.audited("voicemail.call_back") })
+	if d := h.auditDetails("voicemail.call_back"); d["from"] != "other_extension" {
+		t.Fatalf("the call back's details: %v", d)
+	}
+	_ = b1
 }
 
 // TestNoCallBackWhileTheSettingIsOff.

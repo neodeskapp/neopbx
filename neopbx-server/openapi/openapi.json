@@ -22146,7 +22146,11 @@
                   },
                   "callback": {
                     "type": "boolean",
-                    "description": "The dial-in menu may call a message's caller back."
+                    "description": "The dial-in menu may call a message's caller back, from the phones of the box's own extension."
+                  },
+                  "callback_outside": {
+                    "type": "boolean",
+                    "description": "The dial-in menu may call back also when it was reached from outside or from another extension's phone. Off by default."
                   },
                   "attach_max_bytes": {
                     "type": "integer",
@@ -35573,7 +35577,11 @@
           },
           "callback": {
             "type": "boolean",
-            "description": "The dial-in menu may call a message's caller back."
+            "description": "The dial-in menu may call a message's caller back, from the phones of the box's own extension."
+          },
+          "callback_outside": {
+            "type": "boolean",
+            "description": "The dial-in menu may call back also when it was reached from outside or from another extension's phone. Off by default."
           },
           "attach_max_bytes": {
             "type": "integer",
@@ -35603,6 +35611,7 @@
           "quota_bytes",
           "warn_percent",
           "callback",
+          "callback_outside",
           "attach_max_bytes",
           "default_delivery"
         ]

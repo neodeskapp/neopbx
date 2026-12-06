@@ -101,6 +101,7 @@ export const Settings = v.object({
 	quota_bytes: v.number(),
 	warn_percent: v.number(),
 	callback: v.boolean(),
+	callback_outside: v.boolean(),
 	attach_max_bytes: v.number(),
 	default_delivery: v.picklist(DELIVERIES)
 });

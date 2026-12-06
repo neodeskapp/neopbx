@@ -43,7 +43,8 @@
 		retention_days: { label: t('voicemail.srv_retention') },
 		quota_mib: { label: t('voicemail.srv_quota') },
 		warn_percent: { label: t('voicemail.srv_warn') },
-		callback: { label: t('voicemail.srv_callback') }
+		callback: { label: t('voicemail.srv_callback') },
+		callback_outside: { label: t('voicemail.srv_callback_outside') }
 	});
 	$effect(() => draft.track());
 
@@ -207,6 +208,16 @@
 				changed={draft.isChanged('callback')}
 				onchange={(on) => draft.set('callback', on)}
 			/>
+			{#if draft.values.callback}
+				<SettingRow
+					id="vm-srv-callback-outside"
+					label={t('voicemail.srv_callback_outside')}
+					help={t('voicemail.srv_callback_outside_help')}
+					checked={draft.values.callback_outside}
+					changed={draft.isChanged('callback_outside')}
+					onchange={(on) => draft.set('callback_outside', on)}
+				/>
+			{/if}
 		</SettingsGroup>
 
 		<SettingsGroup

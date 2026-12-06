@@ -110,11 +110,17 @@ is asked for its PIN all the same, so nobody learns which numbers have a box.
 | * | | back to the main menu | back | back |
 
 A message counts as heard once it starts playing. The envelope says the message's number, when it
-came and who left it, as the box says. Calling back is offered only with the server's setting on
-and a number to call: it places the call as the caller's own extension would dial it (or the box's
-extension from outside), with its barring, block lists, refused ranges and outbound rules. A
-greeting recorded in the menu is converted like an upload. Every change by phone writes its audit
-entry with `by: phone`.
+came and who left it, as the box says. Calling back is offered only with the server's setting
+`callback` on, a number to call, and the menu reached from a device of the box's own extension. From
+outside (a DID to `voicemail_menu`) or from another extension's phone it is refused unless
+`callback_outside` is on too, which is off by default: a caller who knows a PIN could otherwise make
+the server call the number a message came from. The call goes out as the caller's own extension
+would dial it (the box's extension from outside), with its barring, block lists, refused ranges and
+outbound rules. A call back writes the audit entry `voicemail.call_back` and ends the voicemail
+segment of the call with `call_back`; a refused one says so, writes `voicemail.call_back_refused`
+and a segment that ends with `call_back_refused`. Both name where the menu was reached from
+(`own_extension`, `other_extension` or `outside`). A greeting recorded in the menu is converted
+like an upload. Every change by phone writes its audit entry with `by: phone`.
 
 ## Greetings by upload and by phone
 
@@ -155,6 +161,7 @@ token does not), saved as JSON under `voicemail.settings`:
 `max_message_seconds` (180), `min_message_seconds` (2), `silence_seconds` (5), `max_messages`
 (100), `pin_min_length` (4), `pin_max_failures` (5), `pin_lockout_seconds` (900),
 `retention_days` (0 keeps), `quota_bytes` (0 is no limit), `warn_percent` (80), `callback` (off),
+`callback_outside` (off),
 `attach_max_bytes` (10 MiB), `default_delivery` (notify). The job "voicemail housekeeping" runs
 every hour: it deletes messages past the retention with their files, removes the boxes of deleted
 extensions, removes files no row names (older than an hour) and sends the quota warning.

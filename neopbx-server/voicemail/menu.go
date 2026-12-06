@@ -291,10 +291,32 @@ func (m *menu) listMessages(c *engine.Call, which string) {
 }
 
 // callBackAllowed reports whether the menu offers to call the message's
-// caller back: the setting is on, the caller left a number, and the call
-// has an extension whose rights the call back takes.
+// caller back: the setting is on, the caller left a number, the call has
+// an extension whose rights the call back takes, and the menu was reached
+// from a phone of the box's own extension, or from elsewhere while the
+// setting for that is on.
 func (m *menu) callBackAllowed(msg Message) bool {
-	return m.snap.settings.Callback && msg.CallerNumber != "" && m.rightsExtension() != 0
+	s := m.snap.settings
+	return s.Callback && msg.CallerNumber != "" && m.rightsExtension() != 0 && (m.fromOwnExtension() || s.CallbackOutside)
+}
+
+// fromOwnExtension reports whether the menu was reached from a device of
+// the box's own extension.
+func (m *menu) fromOwnExtension() bool {
+	return m.callerExt != 0 && m.box.ExtensionID != nil && *m.box.ExtensionID == m.callerExt
+}
+
+// callBackFrom names where the menu was reached from, for the journal and
+// the audit log.
+func (m *menu) callBackFrom() string {
+	switch {
+	case m.fromOwnExtension():
+		return "own_extension"
+	case m.callerExt != 0:
+		return "other_extension"
+	default:
+		return "outside"
+	}
 }
 
 // rightsExtension is the extension a call back is placed as: the caller's
@@ -374,6 +396,10 @@ func (m *menu) messageKey(c *engine.Call, k string) {
 	case keyCallBack:
 		if m.callBackAllowed(msg) {
 			m.callBack(c, msg)
+			return
+		}
+		if m.snap.settings.Callback && msg.CallerNumber != "" {
+			m.callBackRefused(c, msg)
 			return
 		}
 		m.playMessage(c, false)
@@ -492,9 +518,40 @@ func (m *menu) callBack(c *engine.Call, msg Message) {
 	if dev.ID == "" {
 		dev = engine.Device{ExtensionID: u.ID}
 	}
+	m.auditCallBack(c, "voicemail.call_back", msg, map[string]any{"as_extension_id": idText(extID)})
 	m.stop(c)
 	c.EndSegment("call_back")
 	c.DialAs(dev, u, msg.CallerNumber)
+}
+
+// callBackRefused answers a call back the menu does not allow from where
+// it was reached: the journal and the audit log keep it, and the caller
+// hears that it is not allowed.
+func (m *menu) callBackRefused(c *engine.Call, msg Message) {
+	m.auditCallBack(c, "voicemail.call_back_refused", msg, nil)
+	c.EndSegment("call_back_refused")
+	c.StartSegment(SegmentKind, "")
+	m.say(c, func(c *engine.Call) { m.playMessage(c, false) }, say("error.no_permission"))
+}
+
+func (m *menu) auditCallBack(c *engine.Call, action string, msg Message, extra map[string]any) {
+	box := m.box
+	details := map[string]any{"message_id": idText(msg.ID), "from": m.callBackFrom(), "call_id": c.Record().ID, "by": "phone"}
+	if m.callerExt != 0 {
+		details["caller_extension_id"] = idText(m.callerExt)
+	}
+	for k, v := range extra {
+		details[k] = v
+	}
+	m.s.background(c, 5*time.Second, func(ctx context.Context) error {
+		return m.s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+			return m.s.writeAudit(ctx, tx, action, box, details)
+		})
+	}, func(c *engine.Call, err error) {
+		if err != nil {
+			c.Logger().Warn("voicemail could not write the audit entry of a call back", "action", action, "err", err)
+		}
+	})
 }
 
 func (m *menu) greetingsMenu(c *engine.Call, before ...any) {

@@ -377,7 +377,8 @@ neopbx voicemail set-settings [flags]
 | `--retention-days N` | delete older messages; 0 keeps them |
 | `--quota-bytes N` | all voicemail together; 0 is no limit |
 | `--warn-percent N` | mail the admins at this share of the quota |
-| `--callback` | the menu may call a caller back |
+| `--callback` | the menu may call a caller back from the box's own extension's phones |
+| `--callback-outside` | the menu may call back also when reached from outside or another extension |
 | `--attach-max-bytes N` | larger recordings go by link |
 | `--default-delivery none\|notify\|attach\|attach_delete` | the delivery of new boxes |
 

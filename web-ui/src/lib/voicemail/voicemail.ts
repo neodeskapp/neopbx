@@ -121,6 +121,7 @@ export interface ServerValues {
 	quota_mib: number;
 	warn_percent: number;
 	callback: boolean;
+	callback_outside: boolean;
 	attach_max_mib: number;
 	default_delivery: Delivery;
 }
@@ -140,6 +141,7 @@ export function serverValues(s: Settings | null): ServerValues {
 		quota_mib: Math.round((s?.quota_bytes ?? 0) / MiB),
 		warn_percent: s?.warn_percent ?? 80,
 		callback: s?.callback ?? false,
+		callback_outside: s?.callback_outside ?? false,
 		attach_max_mib: Math.round((s?.attach_max_bytes ?? 10 * MiB) / MiB),
 		default_delivery: s?.default_delivery ?? 'notify'
 	};
