@@ -644,6 +644,41 @@ func TestRecordingStartsOnlyInALiveMeetingAndFollowsTheEgress(t *testing.T) {
 	}
 }
 
+func TestDeletingAMeetingTakesItsRecordingFilesAlong(t *testing.T) {
+	w := newWorld(t)
+	anna := w.person("anna", w.department("Sales"), "user")
+	m := w.instant(anna, Input{})
+	w.join(m, "Anna", &anna, "")
+	m, _ = Get(w.ctx, w.db, m.id)
+	r, err := w.svc.StartRecording(w.ctx, m, actor(anna), "Anna")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := w.svc.Delete(w.ctx, anna, actor(anna), m.id); !errors.Is(err, ErrRecordingRunning) {
+		t.Fatalf("deleting a meeting while it records: %v", err)
+	}
+	if err := w.svc.HandleEvent(w.ctx, &Event{Event: "egress_ended", EgressInfo: &EgressInfo{EgressID: "EG_1", Status: "EGRESS_COMPLETE"}}); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := GetRecording(w.ctx, w.db, r.id)
+	path, err := w.svc.RecordingPath(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("mp4"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.svc.Delete(w.ctx, anna, actor(anna), m.id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Error("the recording's file stayed after its meeting was deleted")
+	}
+	if _, err := GetRecording(w.ctx, w.db, r.id); !errors.Is(err, ErrRecordingNotFound) {
+		t.Errorf("the recording's row: %v", err)
+	}
+}
+
 func TestConfigsKeepTheSFUOnTheLoopbackAndWriteOnlyWhatIsOn(t *testing.T) {
 	dir := t.TempDir()
 	s := Settings{On: true, SFUURL: "http://127.0.0.1:7880", ConfigDir: dir, RTCPortStart: 50000, RTCPortEnd: 50999, RTCTCPPort: 7881,

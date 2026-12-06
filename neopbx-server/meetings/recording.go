@@ -156,15 +156,25 @@ func (s *Service) RecordingPath(r *Recording) (string, error) {
 	return filepath.Join(s.settings.RecordingsDir, r.file), nil
 }
 
+// removeRecordingFile removes a recording's file from the recordings
+// folder; a name that would leave the folder is left alone.
+func (s *Service) removeRecordingFile(file string) error {
+	if file == "" || strings.ContainsAny(file, `/\`) || strings.HasPrefix(file, ".") {
+		return nil
+	}
+	if err := os.Remove(filepath.Join(s.settings.RecordingsDir, file)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
 // DeleteRecording removes a recording and its file.
 func (s *Service) DeleteRecording(ctx context.Context, r *Recording, actor auditlog.Actor) error {
 	if r.State == RecordingStarting || r.State == RecordingRecording {
 		return ErrRecordingRunning
 	}
-	if r.file != "" && !strings.ContainsAny(r.file, `/\`) {
-		if err := os.Remove(filepath.Join(s.settings.RecordingsDir, r.file)); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return err
-		}
+	if err := s.removeRecordingFile(r.file); err != nil {
+		return err
 	}
 	return s.db.InTx(ctx, func(tx *store.Tx) error {
 		if _, err := tx.Exec(ctx, `DELETE FROM meeting_recordings WHERE id = ?`, r.id); err != nil {
@@ -204,11 +214,9 @@ func (s *Service) ExpireRecordings(ctx context.Context) (int, error) {
 	rows.Close()
 	n := 0
 	for _, o := range list {
-		if o.file != "" && !strings.ContainsAny(o.file, `/\`) {
-			if err := os.Remove(filepath.Join(s.settings.RecordingsDir, o.file)); err != nil && !errors.Is(err, os.ErrNotExist) {
-				s.log.Warn("an expired recording's file could not be removed", "recording", o.id, "err", err)
-				continue
-			}
+		if err := s.removeRecordingFile(o.file); err != nil {
+			s.log.Warn("an expired recording's file could not be removed", "recording", o.id, "err", err)
+			continue
 		}
 		if _, err := s.db.Exec(ctx, `DELETE FROM meeting_recordings WHERE id = ?`, o.id); err != nil {
 			return n, err

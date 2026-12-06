@@ -465,7 +465,9 @@ func changedFields(a, b *Meeting, in Input) []string {
 	return out
 }
 
-// Delete removes a meeting; a live one ends first. A personal room stays.
+// Delete removes a meeting with its recordings and their files; a live
+// one ends first. A personal room stays, and a meeting stays while a
+// recording of it runs.
 func (s *Service) Delete(ctx context.Context, v Viewer, actor auditlog.Actor, id int64) error {
 	m, err := Get(ctx, s.db, id)
 	if err != nil {
@@ -480,18 +482,40 @@ func (s *Service) Delete(ctx context.Context, v Viewer, actor auditlog.Actor, id
 	if m.Kind == KindPersonal {
 		return ErrPersonalKept
 	}
+	recs, err := Recordings(ctx, s.db, m.id)
+	if err != nil {
+		return err
+	}
+	for _, r := range recs {
+		if r.State == RecordingStarting || r.State == RecordingRecording {
+			return ErrRecordingRunning
+		}
+	}
 	if m.Live() && s.sfu != nil {
 		if err := s.sfu.DeleteRoom(ctx, RoomName(m.id, m.session)); err != nil {
 			s.log.Warn("the room of a deleted meeting could not be closed", "meeting", m.ID, "err", err)
 		}
 	}
-	return s.db.InTx(ctx, func(tx *store.Tx) error {
+	err = s.db.InTx(ctx, func(tx *store.Tx) error {
 		if _, err := tx.Exec(ctx, `DELETE FROM meetings WHERE id = ?`, m.id); err != nil {
 			return fmt.Errorf("delete meeting: %w", err)
 		}
+		details := auditDetails(m)
+		details["recordings"] = len(recs)
 		return auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "meeting.deleted", TargetType: "meeting", TargetID: m.ID,
-			DepartmentID: m.department, Details: auditDetails(m)})
+			DepartmentID: m.department, Details: details})
 	})
+	if err != nil {
+		return err
+	}
+	// The rows went with the meeting; their files must not stay behind,
+	// where no retention reaches them.
+	for _, r := range recs {
+		if err := s.removeRecordingFile(r.file); err != nil {
+			s.log.Warn("a recording's file of a deleted meeting could not be removed", "meeting", m.ID, "recording", r.ID, "err", err)
+		}
+	}
+	return nil
 }
 
 // Public is what anyone with a meeting's link learns before joining.

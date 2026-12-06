@@ -34155,7 +34155,7 @@
           "meetings"
         ],
         "summary": "Delete a meeting",
-        "description": "Ends it first when it is live. A personal room stays (409 `meeting_personal_kept`). Writes `meeting.deleted`.",
+        "description": "Ends it first when it is live, and deletes its recordings with their files. A personal room stays (409 `meeting_personal_kept`), and so does a meeting while a recording of it runs (409 `meeting_recording_running`). Writes `meeting.deleted`.",
         "security": [
           {
             "session": []
