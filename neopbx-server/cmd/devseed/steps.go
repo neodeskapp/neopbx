@@ -74,11 +74,15 @@ var steps = []step{
 	{"call-log", "calls of every kind on the five days before the seed, with legs and segments", seedCallLog},
 	{"webcaller", "company phonebooks of Fernhill IT and Support, two personal books, and favourites on the owner's web caller", seedWebCaller},
 	{"backups", "a folder target, a daily schedule, and after the steps two backups (one encrypted)", seedBackupSettings},
+	{"webhooks", "two webhooks with deliveries that worked, failed and wait, one paused, and two route points", seedWebhooks},
 }
 
 // seeder is what the steps share.
 type seeder struct {
-	secrets string
+	// serverSecret is the server's secret, for parts that seal with a key
+	// of their own (webhooks).
+	serverSecret string
+	secrets      string
 	sealer  *auth.Sealer
 	now     time.Time
 	// password is the e2e password, hash its stored form.
@@ -132,7 +136,7 @@ func seed(ctx context.Context, db *store.DB, serverSecret, secrets string, out i
 	if err != nil {
 		return err
 	}
-	s := &seeder{secrets: secrets, sealer: sealer, now: time.Now(), password: password, hash: hash, departments: map[string]int64{}, calling: calls,
+	s := &seeder{serverSecret: serverSecret, secrets: secrets, sealer: sealer, now: time.Now(), password: password, hash: hash, departments: map[string]int64{}, calling: calls,
 		offsite: filepath.Join(filepath.Dir(filepath.Clean(secrets)), "offsite")}
 	for _, st := range steps {
 		var said string

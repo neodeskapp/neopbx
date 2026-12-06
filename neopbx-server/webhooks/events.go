@@ -312,3 +312,7 @@ func exampleAudit(action, targetType, targetID string) auditlog.Row {
 	}
 	return r
 }
+
+// TimeOf is the API time of an instant, for the seed and tests that build
+// events.
+func TimeOf(t time.Time) httpx.Time { return httpx.TimeOf(t) }
