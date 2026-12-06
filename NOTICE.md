@@ -23,6 +23,27 @@ NeoDesk is a modified version of BetterDesk by UNITRONIX
 Every folder that holds copied code has an `UPSTREAM.md` that names the NeoDesk
 commit it was copied from and what was changed.
 
+## Contributions
+
+Contributors keep the copyright in what they contribute and sign the
+[Contributor License Agreement](https://github.com/neodeskapp/cla/blob/main/CLA.md);
+see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Enterprise features and licence keys
+
+All of NeoPBX's source code is in this repository under the AGPL-3.0. That
+includes the enterprise features: features a server switches on only with a
+licence key. Their code is public and under the same licence as everything
+else. There is no second edition with closed code.
+
+Licence keys are sold by the company that runs the project, named in the
+[imprint](https://neopbx.org/imprint). No key is on sale yet, and no server can
+open a feature that needs one. `neopbx-server/gate` is the one place in the
+code that decides what needs a key.
+
+The AGPL-3.0 lets you change every part of the code. A changed version may not
+carry the NeoPBX name and logo: [TRADEMARKS.md](TRADEMARKS.md) has the rules.
+
 ## Third-party material
 
 Fonts, images and the npm packages the web console bundles are listed with their
