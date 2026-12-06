@@ -466,8 +466,9 @@ func changedFields(a, b *Meeting, in Input) []string {
 }
 
 // Delete removes a meeting with its recordings and their files; a live
-// one ends first. A personal room stays, and a meeting stays while a
-// recording of it runs.
+// one ends first. A personal room stays, and so does a live meeting while
+// a recording of it runs. In a meeting that is not live no recording can
+// run, so a row still marked running is one the egress never finished.
 func (s *Service) Delete(ctx context.Context, v Viewer, actor auditlog.Actor, id int64) error {
 	m, err := Get(ctx, s.db, id)
 	if err != nil {
@@ -487,7 +488,7 @@ func (s *Service) Delete(ctx context.Context, v Viewer, actor auditlog.Actor, id
 		return err
 	}
 	for _, r := range recs {
-		if r.State == RecordingStarting || r.State == RecordingRecording {
+		if m.Live() && (r.State == RecordingStarting || r.State == RecordingRecording) {
 			return ErrRecordingRunning
 		}
 	}

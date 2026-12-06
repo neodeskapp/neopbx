@@ -674,14 +674,16 @@ func TestDeletingAMeetingTakesItsRecordingFilesAlong(t *testing.T) {
 	if err := w.svc.Delete(w.ctx, anna, actor(anna), m.id); !errors.Is(err, ErrRecordingRunning) {
 		t.Fatalf("deleting a meeting while it records: %v", err)
 	}
-	if err := w.svc.HandleEvent(w.ctx, &Event{Event: "egress_ended", EgressInfo: &EgressInfo{EgressID: "EG_1", Status: "EGRESS_COMPLETE"}}); err != nil {
+	// The meeting ends; the egress has not said yet that the file is done,
+	// which must not keep the meeting from being deleted.
+	if m, err = w.svc.ActOnMeeting(w.ctx, m, actor(anna), "Anna", ActionEnd); err != nil {
 		t.Fatal(err)
 	}
 	got, _ := GetRecording(w.ctx, w.db, r.id)
-	path, err := w.svc.RecordingPath(got)
-	if err != nil {
-		t.Fatal(err)
+	if got.State != RecordingStarting || got.file == "" {
+		t.Fatalf("recording %+v", got)
 	}
+	path := filepath.Join(w.svc.settings.RecordingsDir, got.file)
 	if err := os.WriteFile(path, []byte("mp4"), 0o600); err != nil {
 		t.Fatal(err)
 	}

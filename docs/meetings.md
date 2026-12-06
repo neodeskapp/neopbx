@@ -298,7 +298,8 @@ from `starting` to `recording` to `done` (with size and length) or `failed`. Onl
 runs per meeting; ending the meeting stops it. The organiser and `recording.view` in the meeting's
 department list and download recordings, the organiser and `recording.delete` delete them. A job
 deletes recordings older than the retention setting every hour, with their files. Deleting a
-meeting deletes its recordings and their files too; it waits until no recording of it runs. The browsers see
+meeting deletes its recordings and their files too; a live meeting waits until no recording of it
+runs. The browsers see
 "Recording" while one runs. When the recording part's storage lands, meeting recordings move into
 its archive targets and rights (#507).
 
