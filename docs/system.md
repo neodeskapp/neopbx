@@ -37,7 +37,7 @@ the system notifications mail the first two. The public test instance's disk onc
 
 Each area's retention is the setting of the part that owns it; this page reads it and links to
 the page that changes it (`settings_path`). The folders are measured every 30 minutes, or now with
-`POST /api/system/storage/measure`. Chat files are not an area yet: team chat is not on main.
+`POST /api/system/storage/measure`. Chat files are not an area yet (#608).
 
 The recording part stops new recordings when its disk has less free space than its
 `min_free_bytes` (500 MB by default) and mails the admins; that is 3CX's disk protect mode.
@@ -113,8 +113,8 @@ The sender's name and address are the mail settings' (Settings, Mail).
 `?q=` searches the name, the saved key and the text; `?source=` keeps one source. The list is
 read only: environment settings are changed in the env file (`NEOPBX_ENV_FILE`) and take a
 restart, saved settings on their pages. The texts (`about`) are the English lines of the settings
-table, as the env file template has them; they are not translated yet (#issue in the pull
-request).
+table, as the env file template has them; they are not translated yet
+(#606).
 
 This is NeoPBX's form of 3CX's parameters table. NeoDesk's `advancedconfig` edits configuration
 files on disk; NeoPBX does not copy it, because the native install's unit cannot write its env
@@ -132,3 +132,10 @@ file and every setting a console page can change is already saved in the store.
   templates, the variables rule, a changed German text goes out in German mails only and back to
   the default after a reset.
 - `console/config/parameters_test.go`: sources and secrets.
+- `web-ui/tests/unit/system`: the page's logic and each tab against answers recorded from a
+  seeded server; `web-ui/e2e/system/system.spec.ts`: every tab in a browser against the test
+  stack.
+
+The test stack's seed (`cmd/devseed`, step `system`) saves the notifications with every topic off
+and the extra address `it-alerts@fernhill.example`, so a server of the stack mails nothing by
+itself, changes the German heading of the system alert mail, and writes two disk events.

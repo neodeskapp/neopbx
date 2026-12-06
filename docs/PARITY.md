@@ -12,8 +12,8 @@ it names exist and pass.
 
 | Status | Rows |
 |---|---:|
-| planned | 419 |
-| done | 61 |
+| planned | 414 |
+| done | 66 |
 | deferred by owner | 27 |
 | not applicable | 11 |
 | total | 518 |
@@ -27,7 +27,7 @@ it names exist and pass.
 | 4 | Voicemail, recording, fax | 31 | 0 |
 | 5 | Desk phones | 34 | 1 |
 | 6 | Reports and logs | 29 | 20 |
-| 7 | Security and system | 40 | 0 |
+| 7 | Security and system | 40 | 5 |
 | 8 | Chat and messaging | 26 | 0 |
 | 9 | Call flows and API | 31 | 0 |
 | 10 | Speech and AI | 28 | 0 |
@@ -555,7 +555,7 @@ it names exist and pass.
 | SEC-14 | OAuth clients | planned | 9 |  |  |
 | SEC-15 | Firewall checker | planned | 7 |  |  |
 | SEC-16 | Backup encryption | planned | 7 | `go:TestRestoreRefusesAWrongPassphraseADamagedFileAndANewerVersion` | A passphrase encrypts the whole backup with age (#237). |
-| SEC-17 | Automatic security hotfixes | planned | 7 |  |  |
+| SEC-17 | Automatic security hotfixes | planned | 7 |  | The server looks for signed releases daily and mails new ones (docs/updates.md); installing them stays a person's choice, no automatic install. |
 | SEC-18 | Remote support access | planned | 7 |  |  |
 
 ## System administration (SYS)
@@ -571,19 +571,19 @@ it names exist and pass.
 | SYS-07 | Backup targets | planned | 7 | `go:TestFolderTarget`<br>`go:TestSFTPTarget`<br>`go:TestS3Target` | Folder, SFTP and S3-compatible targets (#237); FTP and SMB are #253. |
 | SYS-08 | Restore | planned | 7 | `go:TestARestoreBringsBackTheDatabaseKeysAndFiles`<br>`go:TestAnInterruptedRestoreLeavesTheInstallAsItWas` | Restore with a safety backup and a staged swap, across machines (#237); from a target is #251. |
 | SYS-09 | Backup by command line | planned | 7 | `go:TestTheLocalCommandsBackUpAndRestore` | neopbx-server backup and restore, neopbx-docker.sh backup and restore (#237). |
-| SYS-10 | Active-passive failover | planned | 7 |  |  |
+| SYS-10 | Active-passive failover | done | 7 | `go:TestAStandbyTakesOverWhenTheActiveServerStops`<br>`go:TestAStandbyWithoutTheAutomaticRuleOnlyReports`<br>`go:TestTheSettingsOfAStandbyCheck`<br>`go:TestTheStandbySettingsNeedTheRestoreRight`<br>`web:says the server is active, and a system admin without backup.restore gets no save`<br>`e2e:the standby tab says this server is active and checks the standby settings` | A passive standby that keeps itself current from the active server's scheduled backups, probes its health and takes over by command or an optional rule, with a hook for the address (docs/failover.md); no quorum. |
 | SYS-11 | Remote storage and archive | planned | 7 | `go:TestArchiveMovesOldRecordingsToTheTargetAndPlaysThemFromThere` | Recordings are copied or moved after N days to a backup target (folder, SFTP, S3) and played back from there; waits for the website docs page. |
 | SYS-12 | Recording storage | planned | 4 | `go:TestRetentionDeletesExpiredRecordings`<br>`go:TestEncryptedFilesAnswerRanges`<br>`go:TestEncryptedRecordingOpensWithTheKey` | Files in media/recordings, retention per rule or setting, encryption at rest with the server secret and the optional backup group are built; waits for the website docs page. |
 | SYS-13 | Disk protect mode | planned | 4 | `go:TestStorageFullSkipsTheRecordingAndNotTheCall` | A quota or too little free disk stops new recordings with a mail to the admins and never blocks a call; waits for the website docs page. |
-| SYS-14 | Maintenance purge | planned | 7 |  |  |
-| SYS-15 | Updates | planned | 7 |  |  |
-| SYS-16 | Alerts | planned | 7 | `go:TestNoticesGoOutAtMostOncePerInterval` | A mail to the admins when the attack protection blocks addresses, rate-limited (docs/security.md); the other alerts are open. |
+| SYS-14 | Maintenance purge | planned | 7 | `go:TestMeasureCountsFoldersRowsAndReadsEachRetention`<br>`web:lists each kind of data with its retention and where it is set`<br>`e2e:the storage tab lists the disks and each kind of data with its retention` | Each kind of data keeps its own retention, purged by the part that owns it, and System › Storage shows them in one place (docs/system.md); no one-off purge of all old data. |
+| SYS-15 | Updates | done | 7 | `go:TestNewestPicksTheChannelsNewestSignedRelease`<br>`go:TestAManifestNeedsAValidSignatureFromAKnownKey`<br>`go:TestInstallSwapsKeepsThePreviousBinaryAndAsksForARestart`<br>`go:TestStartupRollsBackAfterThreeFailedStarts`<br>`go:TestApplyPutsTheOldBinaryBackWhenTheNewOneDoesNotAnswer`<br>`go:TestTheUpdatesPageFindsARequestsAndCancelsAnInstall`<br>`go:TestADockerInstallNamesTheCommandAndNeverInstalls`<br>`go:TestSignWritesAManifestAndSumsTheServerAndInstallersAccept`<br>`web:offers the install of a newer release when the server can install it`<br>`e2e:the updates tab shows the running version and that this build cannot install releases` | Signed releases (ed25519 manifest, SHA-256), install with rollback, native update service, Docker shows the command (docs/updates.md); installs wait for the owner's release key. |
+| SYS-16 | Alerts | done | 7 | `go:TestSystemNotificationsMailEachTopicOncePerInterval`<br>`go:TestAlertSettingsRefuseWhatDoesNotCheckAndSendATest`<br>`go:TestTheWatcherWritesEachChangeOfTheDiskOnce`<br>`web:saves the topics and the extra addresses, one per line, each once`<br>`e2e:a test notification goes to the seeded extra address`<br>`e2e:a topic switched on is saved and shows after a reload` | Mails for trunk down, Asterisk lost, disk, certificate, backup failed, attack, updates and the standby server, rate-limited per event, on System › Notifications (docs/system.md). |
 | SYS-17 | Email server | planned | 7 | `e2e:shows the seeded mail server and outbox, and a test mail arrives`<br>`go:TestMailQueueRetriesAndSurvivesARestart`<br>`go:TestMailSettingsKeepThePasswordAndSendATestMail` | SMTP settings, a queue with retries, the test mail and the security notices are built; the docs page is open. |
-| SYS-18 | Email templates | planned | 7 |  |  |
+| SYS-18 | Email templates | done | 7 | `go:TestATextMayUseOnlyTheVariablesOfItsDefault`<br>`go:TestAnOverrideWinsOnlyInItsLanguage`<br>`go:TestAChangedMailTextGoesOutInItsLanguageOnly`<br>`web:a variable the default does not have blocks the save; a good change sends only that text`<br>`e2e:a changed mail text shows in the preview, is saved and taken back` | Every mail's texts per language with their variables and a preview, on one layout (System › Mail texts, docs/system.md). |
 | SYS-19 | Language and time zone | planned | 0 |  |  |
 | SYS-20 | Prompt sets | planned | 7 | `go:TestPromptsFromInstalledPacks` | Installed packs and prompt sets are in the API and command line (docs/prompts.md); switching the set per department and the console page are open. |
 | SYS-21 | Music on hold settings | planned | 1 | `go:TestUploadedClassPlaysItsFilesInOrder`<br>`go:TestMusicOnHoldThroughTheAPI`<br>`go:TestHoldPlaysTheUploadedClassOfTheHoldingPhone`<br>`e2e:a class made with its order of play takes an uploaded file` | Classes from packs and uploads, shuffled or in order, the default class and a class per department are built (docs/media.md). |
-| SYS-22 | Parameters | planned | 7 |  |  |
+| SYS-22 | Parameters | done | 7 | `go:TestParametersNameTheSourceAndHideSecrets`<br>`go:TestTheAdvancedSettingsSearchAndNameTheSource`<br>`web:lists the settings with their source and sends the search to the server`<br>`e2e:the advanced settings find a setting and say where its value comes from` | Read-only list of every documented setting with its value, source and whether it needs a restart (System › Advanced); environment settings change in the env file. |
 | SYS-23 | Network settings | planned | 1 |  | STUN, TURN and the ICE host candidates for web and app callers are on Settings › Media (docs/media.md); the server's NAT settings are on Settings › Network. |
 | SYS-24 | Codecs | planned | 1 | `go:TestMediaSettingsThroughTheAPI`<br>`e2e:a codec order and a STUN server save and stay after a reload` | Codec order per device kind, trunks and per device or trunk, with G.722 and Opus, is built (docs/media.md). |
 | SYS-25 | Dial code settings | planned | 3 | `go:TestFeatureCodesAreDataAndStayUnique` | Codes are changed and switched off through the API and CLI (PATCH /api/feature-codes); a console page is to come. |
@@ -594,7 +594,7 @@ it names exist and pass.
 | SYS-30 | Scheduler | planned | 7 |  |  |
 | SYS-31 | General options | planned | 7 |  | Limit call pickup: the pickup rule per department (presence.md). |
 | SYS-32 | Templates admin | planned | 7 |  |  |
-| SYS-33 | Licence page | planned | 7 |  | An about page with version and licence; there is no licence key. |
+| SYS-33 | Licence page | planned | 7 |  | The running version is on System › Updates; there is no licence key (NA-01). |
 | SYS-34 | Configuration at install | planned | 7 |  |  |
 | SYS-35 | Operating system updates | planned | 14 |  |  |
 | SYS-36 | Directory browser | planned | 7 |  |  |
@@ -624,7 +624,7 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| HOST-01 | Install on Debian | planned | 0 |  | Docker Compose (install.sh) or two systemd units (install.sh --native), docs/install.md; installing a signed release waits for #121. |
+| HOST-01 | Install on Debian | planned | 0 |  | Docker Compose (install.sh) or two systemd units (install.sh --native), docs/install.md; install.sh --release checks SHA256SUMS against the release key, which the owner has not made yet. |
 | HOST-02 | Install on Windows | deferred by owner | none |  | Linux only; Docker Desktop on Windows is for trying it out. |
 | HOST-03 | Virtualisation | planned | 14 |  |  |
 | HOST-04 | Proxmox auto-deployment | planned | 14 |  |  |

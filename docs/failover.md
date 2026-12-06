@@ -132,6 +132,8 @@ that a manual takeover leaves a restore waiting for the restart.
 
 ## Not built
 
+What is left is in #607.
+
 - Moving phones' registrations without a floating address or DNS: the hook is the place for it.
 - A quorum or a witness that would avoid split brain.
 - Copying recordings and voicemail between backups (they come with the next backup only).
