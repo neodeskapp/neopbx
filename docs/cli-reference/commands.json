@@ -20403,6 +20403,613 @@
           ]
         }
       ]
+    },
+    {
+      "name": "live-chat",
+      "summary": "The live chat widget on websites: widgets, their embed code and the visitors.",
+      "commands": [
+        {
+          "name": "live-chat block",
+          "action": "block",
+          "summary": "Block a visitor's address for some hours.",
+          "description": "The address reaches neither the widgets nor the console nor SIP until the block ends. The session ends.",
+          "usage": "neopbx live-chat block \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/live-chat/visitors/{id}/block",
+          "args": [
+            {
+              "name": "id",
+              "help": "the visitor's id, from neopbx live-chat visitors"
+            }
+          ],
+          "flags": [
+            {
+              "name": "reason",
+              "in": "body",
+              "type": "string",
+              "help": "why, at most 200 characters"
+            },
+            {
+              "name": "hours",
+              "in": "body",
+              "type": "int",
+              "help": "1 to 720; 24 when left out"
+            }
+          ],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx live-chat block 12 --hours 48 --reason spam --yes"
+          ]
+        },
+        {
+          "name": "live-chat conversation-visitor",
+          "action": "conversation-visitor",
+          "summary": "Show the visitor behind a chat conversation.",
+          "usage": "neopbx live-chat conversation-visitor \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/live-chat/conversations/{id}/visitor",
+          "args": [
+            {
+              "name": "id",
+              "help": "the conversation's id"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx live-chat conversation-visitor 40"
+          ]
+        },
+        {
+          "name": "live-chat create",
+          "action": "create",
+          "summary": "Add a live chat widget.",
+          "usage": "neopbx live-chat create --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/live-chat/widgets",
+          "args": [],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the widget's name, at most 80 characters",
+              "required": true
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department's id; the default one when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "whether the widget answers visitors"
+            },
+            {
+              "name": "destination",
+              "in": "body",
+              "type": "json",
+              "help": "where chats go, as JSON: {\"kind\":\"queue\",\"id\":\"2\"}, or null"
+            },
+            {
+              "name": "call",
+              "in": "body",
+              "type": "bool",
+              "help": "offer a call from the browser",
+              "field": "call_enabled"
+            },
+            {
+              "name": "call-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls go, as JSON: {\"kind\":\"ring_group\",\"id\":\"1\"}, or null",
+              "field": "call_destination"
+            },
+            {
+              "name": "schedule",
+              "in": "body",
+              "type": "string",
+              "help": "the office hours' id; empty is always open",
+              "field": "schedule_id"
+            },
+            {
+              "name": "language",
+              "in": "body",
+              "type": "string",
+              "help": "a fixed language; empty follows the visitor's browser"
+            },
+            {
+              "name": "origins",
+              "in": "body",
+              "type": "list",
+              "help": "the sites the widget answers, comma-separated: https://www.example.com",
+              "field": "allowed_origins"
+            },
+            {
+              "name": "look",
+              "in": "body",
+              "type": "json",
+              "help": "colour, position, style, theme, show_on_mobile, agent_display, agent_name as JSON"
+            },
+            {
+              "name": "texts",
+              "in": "body",
+              "type": "json",
+              "help": "the widget's own texts by language as JSON: {\"de\":{\"title\":\"...\"}}"
+            },
+            {
+              "name": "prechat",
+              "in": "body",
+              "type": "json",
+              "help": "name, email and phone: off, optional or required, as JSON"
+            },
+            {
+              "name": "offline-form",
+              "in": "body",
+              "type": "bool",
+              "help": "show a form when nobody is there",
+              "field": "offline_form"
+            },
+            {
+              "name": "offline-mail-to",
+              "in": "body",
+              "type": "string",
+              "help": "where offline messages are mailed",
+              "field": "offline_mail_to"
+            },
+            {
+              "name": "ratings",
+              "in": "body",
+              "type": "bool",
+              "help": "ask visitors to rate the chat",
+              "field": "ratings_enabled"
+            },
+            {
+              "name": "transcript",
+              "in": "body",
+              "type": "bool",
+              "help": "let visitors have the chat mailed",
+              "field": "transcript_enabled"
+            },
+            {
+              "name": "challenge",
+              "in": "body",
+              "type": "string",
+              "help": "what a browser must do before a session",
+              "enum": [
+                "proof_of_work",
+                "off"
+              ]
+            },
+            {
+              "name": "limits",
+              "in": "body",
+              "type": "json",
+              "help": "the limits per address and widget as JSON"
+            }
+          ],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx live-chat create --name Website --destination '{\"kind\":\"queue\",\"id\":\"2\"}' --origins https://www.example.com"
+          ]
+        },
+        {
+          "name": "live-chat delete",
+          "action": "delete",
+          "summary": "Delete a live chat widget.",
+          "usage": "neopbx live-chat delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/live-chat/widgets/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the widget's id, from neopbx live-chat list"
+            }
+          ],
+          "flags": [],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx live-chat delete 1 --yes"
+          ]
+        },
+        {
+          "name": "live-chat embed",
+          "action": "embed",
+          "summary": "Show the embed code of a widget.",
+          "usage": "neopbx live-chat embed \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/live-chat/widgets/{id}/embed",
+          "args": [
+            {
+              "name": "id",
+              "help": "the widget's id, from neopbx live-chat list"
+            }
+          ],
+          "flags": [],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx live-chat embed 1 --value snippet"
+          ]
+        },
+        {
+          "name": "live-chat end",
+          "action": "end",
+          "summary": "End a visitor's chat.",
+          "usage": "neopbx live-chat end \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/live-chat/visitors/{id}/end",
+          "args": [
+            {
+              "name": "id",
+              "help": "the visitor's id, from neopbx live-chat visitors"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx live-chat end 12 --yes"
+          ]
+        },
+        {
+          "name": "live-chat list",
+          "action": "list",
+          "summary": "List the live chat widgets.",
+          "usage": "neopbx live-chat list [flags]",
+          "method": "GET",
+          "path": "/api/live-chat/widgets",
+          "args": [],
+          "flags": [
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "only widgets whose name holds this",
+              "field": "q"
+            },
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "only this department's",
+              "field": "department_id"
+            }
+          ],
+          "permission": "chat.edit",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx live-chat list",
+            "neopbx live-chat list --value public_key"
+          ]
+        },
+        {
+          "name": "live-chat new-key",
+          "action": "new-key",
+          "summary": "Give a widget a new public key; the old embed code stops working.",
+          "usage": "neopbx live-chat new-key \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/live-chat/widgets/{id}/key",
+          "args": [
+            {
+              "name": "id",
+              "help": "the widget's id, from neopbx live-chat list"
+            }
+          ],
+          "flags": [],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx live-chat new-key 1 --yes"
+          ]
+        },
+        {
+          "name": "live-chat show",
+          "action": "show",
+          "summary": "Show one live chat widget.",
+          "usage": "neopbx live-chat show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/live-chat/widgets/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the widget's id, from neopbx live-chat list"
+            }
+          ],
+          "flags": [],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx live-chat show 1"
+          ]
+        },
+        {
+          "name": "live-chat update",
+          "action": "update",
+          "summary": "Change a live chat widget. Give only what changes.",
+          "description": "--origins replaces the list of sites.",
+          "usage": "neopbx live-chat update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/live-chat/widgets/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the widget's id, from neopbx live-chat list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the widget's name, at most 80 characters"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department's id; the default one when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "whether the widget answers visitors"
+            },
+            {
+              "name": "destination",
+              "in": "body",
+              "type": "json",
+              "help": "where chats go, as JSON: {\"kind\":\"queue\",\"id\":\"2\"}, or null"
+            },
+            {
+              "name": "call",
+              "in": "body",
+              "type": "bool",
+              "help": "offer a call from the browser",
+              "field": "call_enabled"
+            },
+            {
+              "name": "call-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls go, as JSON: {\"kind\":\"ring_group\",\"id\":\"1\"}, or null",
+              "field": "call_destination"
+            },
+            {
+              "name": "schedule",
+              "in": "body",
+              "type": "string",
+              "help": "the office hours' id; empty is always open",
+              "field": "schedule_id"
+            },
+            {
+              "name": "language",
+              "in": "body",
+              "type": "string",
+              "help": "a fixed language; empty follows the visitor's browser"
+            },
+            {
+              "name": "origins",
+              "in": "body",
+              "type": "list",
+              "help": "the sites the widget answers, comma-separated: https://www.example.com",
+              "field": "allowed_origins"
+            },
+            {
+              "name": "look",
+              "in": "body",
+              "type": "json",
+              "help": "colour, position, style, theme, show_on_mobile, agent_display, agent_name as JSON"
+            },
+            {
+              "name": "texts",
+              "in": "body",
+              "type": "json",
+              "help": "the widget's own texts by language as JSON: {\"de\":{\"title\":\"...\"}}"
+            },
+            {
+              "name": "prechat",
+              "in": "body",
+              "type": "json",
+              "help": "name, email and phone: off, optional or required, as JSON"
+            },
+            {
+              "name": "offline-form",
+              "in": "body",
+              "type": "bool",
+              "help": "show a form when nobody is there",
+              "field": "offline_form"
+            },
+            {
+              "name": "offline-mail-to",
+              "in": "body",
+              "type": "string",
+              "help": "where offline messages are mailed",
+              "field": "offline_mail_to"
+            },
+            {
+              "name": "ratings",
+              "in": "body",
+              "type": "bool",
+              "help": "ask visitors to rate the chat",
+              "field": "ratings_enabled"
+            },
+            {
+              "name": "transcript",
+              "in": "body",
+              "type": "bool",
+              "help": "let visitors have the chat mailed",
+              "field": "transcript_enabled"
+            },
+            {
+              "name": "challenge",
+              "in": "body",
+              "type": "string",
+              "help": "what a browser must do before a session",
+              "enum": [
+                "proof_of_work",
+                "off"
+              ]
+            },
+            {
+              "name": "limits",
+              "in": "body",
+              "type": "json",
+              "help": "the limits per address and widget as JSON"
+            }
+          ],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx live-chat update 1 --origins https://www.example.com,https://shop.example.com",
+            "neopbx live-chat update 1 --enabled false"
+          ]
+        },
+        {
+          "name": "live-chat visitor",
+          "action": "visitor",
+          "summary": "Show one visitor.",
+          "usage": "neopbx live-chat visitor \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/live-chat/visitors/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the visitor's id, from neopbx live-chat visitors"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx live-chat visitor 12"
+          ]
+        },
+        {
+          "name": "live-chat visitors",
+          "action": "visitors",
+          "summary": "List the visitors of the widgets.",
+          "usage": "neopbx live-chat visitors [flags]",
+          "method": "GET",
+          "path": "/api/live-chat/visitors",
+          "args": [],
+          "flags": [
+            {
+              "name": "widget",
+              "in": "query",
+              "type": "string",
+              "help": "only this widget's",
+              "field": "widget_id"
+            },
+            {
+              "name": "active",
+              "in": "query",
+              "type": "bool",
+              "help": "only visitors on the site now"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx live-chat visitors --active",
+            "neopbx live-chat visitors --widget 1 --all"
+          ]
+        }
+      ]
     }
   ],
   "excluded": [
@@ -20621,11 +21228,63 @@
     {
       "route": "POST /api/webcaller/push/subscriptions",
       "reason": "A browser subscribes itself with the keys of its push service; only the web caller in that browser can do it, with its session."
+    },
+    {
+      "route": "GET /widget/v1/widget.js",
+      "reason": "The widget's script, which a website's pages load."
+    },
+    {
+      "route": "GET /widget/v1/call.js",
+      "reason": "The widget's call script, which the widget loads when a visitor calls."
+    },
+    {
+      "route": "GET /widget/v1/lang/{code}",
+      "reason": "The widget's own texts, which the widget loads in the visitor's language."
+    },
+    {
+      "route": "GET /widget/v1/w/{key}/config",
+      "reason": "A route of the widget on a website, for a visitor's browser on a site the widget lists; nobody calls it from a shell."
+    },
+    {
+      "route": "POST /widget/v1/w/{key}/challenge",
+      "reason": "A route of the widget on a website, for a visitor's browser on a site the widget lists; nobody calls it from a shell."
+    },
+    {
+      "route": "POST /widget/v1/w/{key}/sessions",
+      "reason": "A route of the widget on a website, for a visitor's browser on a site the widget lists; nobody calls it from a shell."
+    },
+    {
+      "route": "POST /widget/v1/w/{key}/poll",
+      "reason": "A route of the widget on a website, for a visitor's browser on a site the widget lists; nobody calls it from a shell."
+    },
+    {
+      "route": "POST /widget/v1/w/{key}/messages",
+      "reason": "A route of the widget on a website, for a visitor's browser on a site the widget lists; nobody calls it from a shell."
+    },
+    {
+      "route": "POST /widget/v1/w/{key}/end",
+      "reason": "A route of the widget on a website, for a visitor's browser on a site the widget lists; nobody calls it from a shell."
+    },
+    {
+      "route": "POST /widget/v1/w/{key}/rating",
+      "reason": "A route of the widget on a website, for a visitor's browser on a site the widget lists; nobody calls it from a shell."
+    },
+    {
+      "route": "POST /widget/v1/w/{key}/transcript",
+      "reason": "A route of the widget on a website, for a visitor's browser on a site the widget lists; nobody calls it from a shell."
+    },
+    {
+      "route": "POST /widget/v1/w/{key}/offline",
+      "reason": "A route of the widget on a website, for a visitor's browser on a site the widget lists; nobody calls it from a shell."
+    },
+    {
+      "route": "POST /widget/v1/w/{key}/call",
+      "reason": "A route of the widget on a website, for a visitor's browser on a site the widget lists; nobody calls it from a shell."
     }
   ],
   "counts": {
-    "commands": 460,
-    "excluded": 54,
-    "groups": 57
+    "commands": 472,
+    "excluded": 67,
+    "groups": 58
   }
 }

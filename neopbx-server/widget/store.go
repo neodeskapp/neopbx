@@ -1,0 +1,317 @@
+package widget
+
+import (
+	"context"
+	"crypto/rand"
+	"database/sql"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/schedules"
+)
+
+func init() {
+	// A widget points at destinations; when one goes, its reference is
+	// emptied and the widget shows its offline form.
+	for _, c := range []string{"destination", "call_destination"} {
+		calling.RegisterDestinationColumns(calling.DestinationColumns{Table: "chat_widgets", KindColumn: c + "_kind", IDColumn: c + "_id",
+			OnRelease: calling.ReleaseClear})
+	}
+}
+
+func idText(id int64) string { return strconv.FormatInt(id, 10) }
+
+// ParseID reads an id of the API.
+func ParseID(s string) (int64, bool) {
+	id, err := strconv.ParseInt(s, 10, 64)
+	return id, err == nil && id > 0
+}
+
+// NewPublicKey makes a widget's public key: 18 random bytes, 24
+// characters. It names the widget in the embed code; it is not a secret,
+// but nobody can guess the key of another widget.
+func NewPublicKey() string {
+	b := make([]byte, 18)
+	if _, err := rand.Read(b); err != nil {
+		panic(err)
+	}
+	return base64.RawURLEncoding.EncodeToString(b)
+}
+
+const widgetColumns = `id, department_id, name, public_key, enabled, destination_kind, destination_id, call_enabled,
+	call_destination_kind, call_destination_id, schedule_id, language, allowed_origins, look, texts, prechat, offline_form,
+	offline_mail_to, ratings_enabled, transcript_enabled, challenge, limits, created_at, updated_at`
+
+func optDestination(kind, id string) *calling.Destination {
+	if kind == "" && id == "" {
+		return nil
+	}
+	return &calling.Destination{Kind: kind, ID: id}
+}
+
+func scanWidget(sc interface{ Scan(...any) error }) (Widget, error) {
+	var w Widget
+	var id, dept int64
+	var enabled, callEnabled, offline, ratings, transcript int
+	var dk, di, ck, ci, origins, look, texts, prechat, limits string
+	err := sc.Scan(&id, &dept, &w.Name, &w.PublicKey, &enabled, &dk, &di, &callEnabled, &ck, &ci, &w.ScheduleID, &w.Language,
+		&origins, &look, &texts, &prechat, &offline, &w.OfflineMailTo, &ratings, &transcript, &w.Challenge, &limits,
+		&w.CreatedAt, &w.UpdatedAt)
+	if err != nil {
+		return w, err
+	}
+	w.ID, w.DepartmentID = idText(id), idText(dept)
+	w.Enabled, w.CallEnabled, w.OfflineForm = enabled != 0, callEnabled != 0, offline != 0
+	w.RatingsEnabled, w.TranscriptEnabled = ratings != 0, transcript != 0
+	w.Destination, w.CallDestination = optDestination(dk, di), optDestination(ck, ci)
+	w.AllowedOrigins, w.Look, w.Texts, w.Limits = []string{}, DefaultLook(), map[string]Texts{}, DefaultLimits()
+	_ = json.Unmarshal([]byte(origins), &w.AllowedOrigins)
+	_ = json.Unmarshal([]byte(look), &w.Look)
+	_ = json.Unmarshal([]byte(texts), &w.Texts)
+	_ = json.Unmarshal([]byte(prechat), &w.Prechat)
+	_ = json.Unmarshal([]byte(limits), &w.Limits)
+	if w.AllowedOrigins == nil {
+		w.AllowedOrigins = []string{}
+	}
+	if w.Texts == nil {
+		w.Texts = map[string]Texts{}
+	}
+	return w, nil
+}
+
+// Get reads a widget by id.
+func Get(ctx context.Context, q store.Querier, id int64) (Widget, error) {
+	w, err := scanWidget(q.QueryRow(ctx, `SELECT `+widgetColumns+` FROM chat_widgets WHERE id = ?`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return w, ErrNotFound
+	}
+	return w, err
+}
+
+// ByKey reads a widget by its public key.
+func ByKey(ctx context.Context, q store.Querier, key string) (Widget, error) {
+	if key == "" || len(key) > 64 {
+		return Widget{}, ErrNotFound
+	}
+	w, err := scanWidget(q.QueryRow(ctx, `SELECT `+widgetColumns+` FROM chat_widgets WHERE public_key = ?`, key))
+	if errors.Is(err, sql.ErrNoRows) {
+		return w, ErrNotFound
+	}
+	return w, err
+}
+
+// Filter narrows a list of widgets.
+type Filter struct {
+	Search       string
+	DepartmentID int64
+}
+
+// List reads the widgets of the departments a scope reaches.
+func List(ctx context.Context, q store.Querier, scope access.Scope, f Filter, limit, offset int) ([]Widget, int, error) {
+	if scope.None() {
+		return []Widget{}, 0, nil
+	}
+	where, args := scope.SQL("department_id")
+	if f.DepartmentID != 0 {
+		where += ` AND department_id = ?`
+		args = append(args, f.DepartmentID)
+	}
+	if s := strings.TrimSpace(f.Search); s != "" {
+		where += ` AND LOWER(name) LIKE ? ESCAPE '\'`
+		args = append(args, "%"+store.EscapeLike(strings.ToLower(s))+"%")
+	}
+	var total int
+	if err := q.QueryRow(ctx, `SELECT COUNT(*) FROM chat_widgets WHERE `+where, args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	rows, err := q.Query(ctx, `SELECT `+widgetColumns+` FROM chat_widgets WHERE `+where+` ORDER BY LOWER(name), id LIMIT ? OFFSET ?`,
+		append(args, limit, offset)...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	out := []Widget{}
+	for rows.Next() {
+		w, err := scanWidget(rows)
+		if err != nil {
+			return nil, 0, err
+		}
+		out = append(out, w)
+	}
+	return out, total, rows.Err()
+}
+
+// All reads every widget, for the configuration of Asterisk.
+func All(ctx context.Context, q store.Querier) ([]Widget, error) {
+	rows, err := q.Query(ctx, `SELECT `+widgetColumns+` FROM chat_widgets ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Widget
+	for rows.Next() {
+		w, err := scanWidget(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, w)
+	}
+	return out, rows.Err()
+}
+
+// check checks a widget against the store: its fields, its destinations
+// (they exist, and in multi-company mode lie in its department) and its
+// schedule (it exists and belongs to the department or to none).
+func check(ctx context.Context, q store.Querier, w *Widget) error {
+	if err := w.Check(); err != nil {
+		return err
+	}
+	dept, ok := ParseID(w.DepartmentID)
+	if !ok {
+		return calling.ErrDepartmentInvalid
+	}
+	var n int
+	if err := q.QueryRow(ctx, `SELECT COUNT(*) FROM departments WHERE id = ?`, dept).Scan(&n); err != nil {
+		return err
+	}
+	if n == 0 {
+		return calling.ErrDepartmentInvalid
+	}
+	for _, d := range []*calling.Destination{w.Destination, w.CallDestination} {
+		if err := calling.CheckDestination(ctx, q, d, dept); err != nil {
+			if _, ok := calling.AsProblem(err); ok {
+				return ErrDestinationInvalid
+			}
+			return err
+		}
+	}
+	if w.ScheduleID != "" {
+		s, err := schedules.GetText(ctx, q, w.ScheduleID)
+		if err != nil {
+			return ErrScheduleInvalid
+		}
+		multi, err := access.MultiCompany(ctx, q)
+		if err != nil {
+			return err
+		}
+		if multi && s.DepartmentID != 0 && s.DepartmentID != dept {
+			return ErrScheduleInvalid
+		}
+	}
+	return nil
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+func destValues(d *calling.Destination) (string, string) {
+	if d == nil {
+		return "", ""
+	}
+	return d.Kind, d.ID
+}
+
+// Create checks and stores a new widget and returns its id. The public
+// key is made here.
+func Create(ctx context.Context, tx *store.Tx, now time.Time, w *Widget) (int64, error) {
+	if err := check(ctx, tx, w); err != nil {
+		return 0, err
+	}
+	w.PublicKey = NewPublicKey()
+	dept, _ := ParseID(w.DepartmentID)
+	dk, di := destValues(w.Destination)
+	ck, ci := destValues(w.CallDestination)
+	id, err := tx.Insert(ctx, `INSERT INTO chat_widgets (department_id, name, public_key, enabled, destination_kind, destination_id,
+		call_enabled, call_destination_kind, call_destination_id, schedule_id, language, allowed_origins, look, texts, prechat,
+		offline_form, offline_mail_to, ratings_enabled, transcript_enabled, challenge, limits, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		dept, w.Name, w.PublicKey, boolInt(w.Enabled), dk, di, boolInt(w.CallEnabled), ck, ci, w.ScheduleID, w.Language,
+		marshal(w.AllowedOrigins), marshal(w.Look), marshal(w.Texts), marshal(w.Prechat), boolInt(w.OfflineForm), w.OfflineMailTo,
+		boolInt(w.RatingsEnabled), boolInt(w.TranscriptEnabled), w.Challenge, marshal(w.Limits),
+		store.TimeValue(now), store.TimeValue(now))
+	if err != nil {
+		return 0, err
+	}
+	w.ID = idText(id)
+	return id, nil
+}
+
+// Update checks and stores a changed widget.
+func Update(ctx context.Context, tx *store.Tx, now time.Time, w *Widget) error {
+	if err := check(ctx, tx, w); err != nil {
+		return err
+	}
+	id, _ := ParseID(w.ID)
+	dept, _ := ParseID(w.DepartmentID)
+	dk, di := destValues(w.Destination)
+	ck, ci := destValues(w.CallDestination)
+	res, err := tx.Exec(ctx, `UPDATE chat_widgets SET department_id = ?, name = ?, enabled = ?, destination_kind = ?, destination_id = ?,
+		call_enabled = ?, call_destination_kind = ?, call_destination_id = ?, schedule_id = ?, language = ?, allowed_origins = ?,
+		look = ?, texts = ?, prechat = ?, offline_form = ?, offline_mail_to = ?, ratings_enabled = ?,
+		transcript_enabled = ?, challenge = ?, limits = ?, updated_at = ? WHERE id = ?`,
+		dept, w.Name, boolInt(w.Enabled), dk, di, boolInt(w.CallEnabled), ck, ci, w.ScheduleID, w.Language, marshal(w.AllowedOrigins),
+		marshal(w.Look), marshal(w.Texts), marshal(w.Prechat), boolInt(w.OfflineForm), w.OfflineMailTo,
+		boolInt(w.RatingsEnabled), boolInt(w.TranscriptEnabled), w.Challenge, marshal(w.Limits), store.TimeValue(now), id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// NewKey gives a widget a new public key: the old embed code stops
+// working at once.
+func NewKey(ctx context.Context, tx *store.Tx, now time.Time, id int64) (string, error) {
+	key := NewPublicKey()
+	res, err := tx.Exec(ctx, `UPDATE chat_widgets SET public_key = ?, updated_at = ? WHERE id = ?`, key, store.TimeValue(now), id)
+	if err != nil {
+		return "", err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return "", ErrNotFound
+	}
+	return key, nil
+}
+
+// Delete removes a widget with its sessions.
+func Delete(ctx context.Context, tx *store.Tx, id int64) error {
+	res, err := tx.Exec(ctx, `DELETE FROM chat_widgets WHERE id = ?`, id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// UsesSchedule lists the widgets that follow a schedule.
+func UsesSchedule(ctx context.Context, q store.Querier, scheduleID string) ([]string, error) {
+	rows, err := q.Query(ctx, `SELECT name FROM chat_widgets WHERE schedule_id = ? ORDER BY name`, scheduleID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var n string
+		if err := rows.Scan(&n); err != nil {
+			return nil, err
+		}
+		out = append(out, n)
+	}
+	return out, rows.Err()
+}

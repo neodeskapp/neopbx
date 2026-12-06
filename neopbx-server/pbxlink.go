@@ -40,6 +40,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
+	"github.com/neodeskapp/neopbx/neopbx-server/widget"
 )
 
 // startPBX starts the link to Asterisk (package pbx) in the background:
@@ -50,7 +51,7 @@ import (
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
 	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, pres *presence.Service, sec *security.Service, registry *jobs.Registry,
 	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub, vm *voicemail.Service, push *webpush.Notifier, rec *recording.Service,
-	feats *callFeatures, folder *media.Service, faxes *fax.Service, sup *supervisor.Service) (*pbx.Service, error) {
+	feats *callFeatures, folder *media.Service, faxes *fax.Service, sup *supervisor.Service, widgets *widget.Service) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -114,6 +115,10 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// whose addresses it always permits; the manager interface reports
 	// failed SIP requests (docs/security.md).
 	source.Add(securityPart(cfg, sec, password, registry))
+	// The guest slots of the live chat widgets' calls.
+	if widgets != nil {
+		source.Add(widget.Part{S: widgets})
+	}
 	journal := calling.NewJournal(db)
 	registry.Add("call journal", journal.Run)
 	// The directory reads the store again after each change in the
@@ -194,8 +199,14 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		Companions: rec.Companions,
 		// The recording's dial codes during a call need the digits.
 		BridgeDTMF: true,
-		// Parking, conference rooms and hot desking.
-		Tune: feats.tune,
+		// Parking, conference rooms and hot desking, and the guests of
+		// the live chat widgets.
+		Tune: func(c *engine.Config) {
+			feats.tune(c)
+			if widgets != nil {
+				widgets.Tune(c)
+			}
+		},
 	})
 	if err != nil {
 		return nil, err
@@ -210,6 +221,10 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		rec.SetPort(r)
 	}
 	pres.Attach(svc)
+	if widgets != nil {
+		widgets.SetChanged(svc.Changed)
+		widgets.SetCallsReady(svc.Connected)
+	}
 	faxes.Attach(svc)
 	faxes.OnChange(calls.Changed)
 	// Voicemail reads its recordings over ARI and lights the lamps

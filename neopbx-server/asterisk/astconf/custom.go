@@ -194,7 +194,7 @@ func checkEndpoints(ctx context.Context, l EndpointLister, files Files) error {
 	}
 	have := map[string]bool{}
 	for _, e := range running {
-		if strings.HasPrefix(e, "dev-") || strings.HasPrefix(e, "trk-") {
+		if strings.HasPrefix(e, "dev-") || strings.HasPrefix(e, "trk-") || strings.HasPrefix(e, GuestPrefix) {
 			have[e] = true
 		}
 	}

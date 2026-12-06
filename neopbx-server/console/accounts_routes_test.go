@@ -47,6 +47,22 @@ var publicRoutes = map[string]bool{
 	// certificate, not a sign-in (docs/provisioning.md)
 	"GET /provisioning/{id}/{token}/{file}": true,
 	"GET /provisioning/mac/{file}":          true,
+	// The live chat widget on a website: its scripts and texts, and the
+	// routes a visitor's browser calls with the widget's key, its origin
+	// and the visitor's token (docs/live-chat.md)
+	"GET /widget/v1/widget.js":           true,
+	"GET /widget/v1/call.js":             true,
+	"GET /widget/v1/lang/{code}":         true,
+	"GET /widget/v1/w/{key}/config":      true,
+	"POST /widget/v1/w/{key}/challenge":  true,
+	"POST /widget/v1/w/{key}/sessions":   true,
+	"POST /widget/v1/w/{key}/poll":       true,
+	"POST /widget/v1/w/{key}/messages":   true,
+	"POST /widget/v1/w/{key}/end":        true,
+	"POST /widget/v1/w/{key}/rating":     true,
+	"POST /widget/v1/w/{key}/transcript": true,
+	"POST /widget/v1/w/{key}/offline":    true,
+	"POST /widget/v1/w/{key}/call":       true,
 }
 
 // Every route that needs a sign-in answers 401 signed out, every route

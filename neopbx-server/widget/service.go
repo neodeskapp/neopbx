@@ -1,0 +1,969 @@
+package widget
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/base64"
+	"encoding/hex"
+	"errors"
+	"net"
+	"net/url"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+)
+
+// Inbox is where visitor conversations go: the chat's external
+// conversations on the channel "web". The chat (package chat) provides
+// it; MemoryInbox stands in for tests.
+type Inbox interface {
+	// Deliver hands a visitor's message to the agents. ConversationID is
+	// 0 for the first message of a session; the answer is the
+	// conversation it went into, which waits for the widget's
+	// destination by the rules of docs/chat.md.
+	Deliver(ctx context.Context, d Delivery) (conversationID int64, err error)
+	// Ended tells the agents that the visitor ended the session.
+	Ended(ctx context.Context, conversationID, sessionID int64) error
+}
+
+// Delivery is one message of a visitor for the agents.
+type Delivery struct {
+	ConversationID int64
+	DepartmentID   int64
+	Destination    *calling.Destination
+	WidgetID       int64
+	SessionID      int64
+	// VisitorName is what the visitor typed, or "" for none.
+	VisitorName string
+	Text        string
+	// Offline marks a message of the offline form: nobody was there.
+	Offline bool
+}
+
+// Mailer sends the mails of the widget: a transcript to the visitor and
+// an offline message to the company.
+type Mailer interface {
+	Transcript(ctx context.Context, to, lang string, w Widget, s Session, msgs []Message) error
+	OfflineMessage(ctx context.Context, w Widget, s Session, text string) error
+}
+
+// Options configure the service.
+type Options struct {
+	DB *store.DB
+	// Hours answers the state of a schedule; nil is always open.
+	Hours func(ctx context.Context, scheduleID string, at time.Time) (engine.HoursState, error)
+	// Inbox takes the visitors' messages; nil refuses chats with
+	// ErrChatUnavailable.
+	Inbox Inbox
+	// Mail sends transcripts and offline messages; nil sends none.
+	Mail Mailer
+	// Challenge is the built-in challenge; nil makes a proof of work with
+	// DefaultPoWBits.
+	Challenge Challenger
+	// CallsReady reports whether the link to Asterisk can carry a call;
+	// nil means never.
+	CallsReady func() bool
+	// Changed tells the link to Asterisk that the guest endpoints changed.
+	Changed func()
+	// PollWait is how long a poll waits for news; 0 is 25 seconds.
+	PollWait time.Duration
+	// GrantTTL is how long a call grant waits for its socket; 0 is a
+	// minute.
+	GrantTTL time.Duration
+	Now      func() time.Time
+}
+
+// Service runs the widgets' public side and keeps what the agents see of
+// the visitors.
+type Service struct {
+	o      Options
+	limits *counters
+
+	mu      sync.Mutex
+	waiters map[int64][]chan struct{}
+
+	calls callTable
+}
+
+// NewService returns the service.
+func NewService(o Options) *Service {
+	if o.Now == nil {
+		o.Now = time.Now
+	}
+	if o.Challenge == nil {
+		o.Challenge = NewProofOfWork(DefaultPoWBits)
+	}
+	if o.PollWait <= 0 {
+		o.PollWait = 25 * time.Second
+	}
+	if o.GrantTTL <= 0 {
+		o.GrantTTL = time.Minute
+	}
+	s := &Service{o: o, waiters: map[int64][]chan struct{}{}}
+	s.limits = newCounters(func() time.Time { return s.o.Now() })
+	s.calls = newCallTable()
+	return s
+}
+
+// SetInbox sets the inbox once the chat exists.
+func (s *Service) SetInbox(in Inbox) { s.o.Inbox = in }
+
+// SetMail sets the mailer.
+func (s *Service) SetMail(m Mailer) { s.o.Mail = m }
+
+// SetCallsReady sets the check of the link to Asterisk.
+func (s *Service) SetCallsReady(f func() bool) { s.o.CallsReady = f }
+
+// SetChanged sets what the service calls when the guest endpoints change.
+func (s *Service) SetChanged(f func()) { s.o.Changed = f }
+
+// DB is the store.
+func (s *Service) DB() *store.DB { return s.o.DB }
+
+func (s *Service) now() time.Time { return s.o.Now().UTC() }
+
+// Changed tells the link to Asterisk that widgets changed.
+func (s *Service) Changed() {
+	if s.o.Changed != nil {
+		s.o.Changed()
+	}
+}
+
+// Public reads the widget of a public key for a request from origin. A
+// widget that is off or not there is ErrNotFound; an origin the widget
+// does not list is ErrOriginRefused.
+func (s *Service) Public(ctx context.Context, key, origin string) (Widget, error) {
+	w, err := ByKey(ctx, s.o.DB, key)
+	if err != nil {
+		return w, err
+	}
+	if !w.Enabled {
+		return Widget{}, ErrNotFound
+	}
+	if !w.AllowsOrigin(origin) {
+		return Widget{}, ErrOriginRefused
+	}
+	return w, nil
+}
+
+// Online reports whether a widget takes chats now: it has a destination
+// and its office hours are open. A schedule that cannot be read counts
+// as open, so a broken schedule never hides the company.
+func (s *Service) Online(ctx context.Context, w Widget) bool {
+	if w.Destination == nil {
+		return false
+	}
+	return s.open(ctx, w)
+}
+
+func (s *Service) open(ctx context.Context, w Widget) bool {
+	if w.ScheduleID == "" || s.o.Hours == nil {
+		return true
+	}
+	st, err := s.o.Hours(ctx, w.ScheduleID, s.now())
+	if err != nil {
+		return true
+	}
+	return st == engine.HoursOpen
+}
+
+// CallOnline reports whether a widget offers a call now.
+func (s *Service) CallOnline(ctx context.Context, w Widget) bool {
+	return w.CallEnabled && w.CallDestination != nil && s.o.CallsReady != nil && s.o.CallsReady() && s.open(ctx, w)
+}
+
+// PublicConfig is what a widget's script reads before it shows anything.
+type PublicConfig struct {
+	Name              string  `json:"name"`
+	Language          string  `json:"language"`
+	Online            bool    `json:"online"`
+	CallOnline        bool    `json:"call_online"`
+	Texts             Texts   `json:"texts"`
+	Look              Look    `json:"look"`
+	Prechat           Prechat `json:"prechat"`
+	OfflineForm       bool    `json:"offline_form"`
+	RatingsEnabled    bool    `json:"ratings_enabled"`
+	TranscriptEnabled bool    `json:"transcript_enabled"`
+	Challenge         string  `json:"challenge"`
+	MaxMessageRunes   int     `json:"max_message_runes"`
+}
+
+// Config is the public configuration of a widget for a visitor whose
+// browser asks for lang (a code of Languages, or "" for the widget's).
+func (s *Service) Config(ctx context.Context, w Widget, lang string) PublicConfig {
+	if w.Language != "" {
+		lang = w.Language
+	}
+	if !IsLanguage(lang) {
+		lang = "en"
+	}
+	look := w.Look
+	if look.AgentDisplay != "default" {
+		look.AgentName = ""
+	}
+	return PublicConfig{
+		Name: w.Name, Language: lang, Online: s.Online(ctx, w), CallOnline: s.CallOnline(ctx, w), Texts: w.TextsFor(lang),
+		Look: look, Prechat: w.Prechat, OfflineForm: w.OfflineForm, RatingsEnabled: w.RatingsEnabled,
+		TranscriptEnabled: w.TranscriptEnabled, Challenge: w.Challenge, MaxMessageRunes: MaxMessageRunes,
+	}
+}
+
+func (s *Service) challenger(w Widget) Challenger {
+	if w.Challenge == ChallengeOff {
+		return noChallenge{}
+	}
+	return s.o.Challenge
+}
+
+// Challenge makes a challenge for a visitor of the widget.
+func (s *Service) Challenge(w Widget) (Challenge, error) {
+	id, _ := ParseID(w.ID)
+	return s.challenger(w).Issue(id)
+}
+
+// Session is a visitor's session as the store keeps it.
+type Session struct {
+	ID             string      `json:"id"`
+	WidgetID       string      `json:"widget_id"`
+	Address        string      `json:"address"`
+	UserAgent      string      `json:"user_agent"`
+	PageURL        string      `json:"page_url"`
+	PageTitle      string      `json:"page_title"`
+	Referrer       string      `json:"referrer"`
+	Language       string      `json:"language"`
+	Name           string      `json:"name"`
+	Email          string      `json:"email"`
+	Phone          string      `json:"phone"`
+	ConversationID string      `json:"conversation_id"`
+	Rating         string      `json:"rating"`
+	RatingComment  string      `json:"rating_comment"`
+	Offline        bool        `json:"offline"`
+	CreatedAt      httpx.Time  `json:"created_at"`
+	LastSeenAt     httpx.Time  `json:"last_seen_at"`
+	EndedAt        *httpx.Time `json:"ended_at"`
+	EndedBy        string      `json:"ended_by"`
+}
+
+const sessionColumns = `id, widget_id, address, user_agent, page_url, page_title, referrer, language, name, email, phone,
+	conversation_id, rating, rating_comment, offline, created_at, last_seen_at, ended_at, ended_by`
+
+func scanSession(sc interface{ Scan(...any) error }) (Session, error) {
+	var x Session
+	var id, widget int64
+	var conv sql.NullInt64
+	var offline int
+	err := sc.Scan(&id, &widget, &x.Address, &x.UserAgent, &x.PageURL, &x.PageTitle, &x.Referrer, &x.Language, &x.Name, &x.Email,
+		&x.Phone, &conv, &x.Rating, &x.RatingComment, &offline, &x.CreatedAt, &x.LastSeenAt, &x.EndedAt, &x.EndedBy)
+	x.ID, x.WidgetID, x.Offline = idText(id), idText(widget), offline != 0
+	if conv.Valid {
+		x.ConversationID = idText(conv.Int64)
+	}
+	return x, err
+}
+
+// GetSession reads a session by id.
+func GetSession(ctx context.Context, q store.Querier, id int64) (Session, error) {
+	x, err := scanSession(q.QueryRow(ctx, `SELECT `+sessionColumns+` FROM chat_widget_sessions WHERE id = ?`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return x, ErrSessionNotFound
+	}
+	return x, err
+}
+
+// SessionOfConversation reads the session that feeds a conversation.
+func SessionOfConversation(ctx context.Context, q store.Querier, conversationID int64) (Session, error) {
+	x, err := scanSession(q.QueryRow(ctx, `SELECT `+sessionColumns+` FROM chat_widget_sessions WHERE conversation_id = ?
+		ORDER BY id DESC LIMIT 1`, conversationID))
+	if errors.Is(err, sql.ErrNoRows) {
+		return x, ErrVisitorNotFound
+	}
+	return x, err
+}
+
+// TokenPrefix starts every visitor token, so a scanner for leaked
+// secrets can tell it.
+const TokenPrefix = "npv_"
+
+// HashToken is what the store keeps of a token.
+func HashToken(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(sum[:])
+}
+
+func newToken() string {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		panic(err)
+	}
+	return TokenPrefix + base64.RawURLEncoding.EncodeToString(b)
+}
+
+// ValidToken reports a token of the right form, before any lookup.
+func ValidToken(t string) bool {
+	if len(t) != len(TokenPrefix)+43 || !strings.HasPrefix(t, TokenPrefix) {
+		return false
+	}
+	_, err := base64.RawURLEncoding.DecodeString(t[len(TokenPrefix):])
+	return err == nil
+}
+
+// SessionIdle is how long a session lives without a request.
+const SessionIdle = 24 * time.Hour
+
+// VisitorSession reads the session of a token for a widget. A token of
+// another widget, an unknown one and one idle for longer than SessionIdle
+// are all ErrSessionNotFound, so a guess learns nothing.
+func (s *Service) VisitorSession(ctx context.Context, w Widget, token string) (Session, error) {
+	if !ValidToken(token) {
+		return Session{}, ErrSessionNotFound
+	}
+	x, err := scanSession(s.o.DB.QueryRow(ctx, `SELECT `+sessionColumns+` FROM chat_widget_sessions WHERE token_hash = ?`, HashToken(token)))
+	if errors.Is(err, sql.ErrNoRows) {
+		return x, ErrSessionNotFound
+	}
+	if err != nil {
+		return x, err
+	}
+	if x.WidgetID != w.ID || s.now().Sub(x.LastSeenAt.Time) > SessionIdle {
+		return Session{}, ErrSessionNotFound
+	}
+	return x, nil
+}
+
+// StartInput is what a visitor's browser sends to open a session.
+type StartInput struct {
+	Challenge string `json:"challenge"`
+	Answer    string `json:"answer"`
+	PageURL   string `json:"page_url"`
+	PageTitle string `json:"page_title"`
+	Referrer  string `json:"referrer"`
+	Language  string `json:"language"`
+	Name      string `json:"name"`
+	Email     string `json:"email"`
+	Phone     string `json:"phone"`
+	// Text is the first message, or the message of the offline form.
+	Text string `json:"text"`
+}
+
+// Visitor is who sends a request: the client's address and browser.
+type Visitor struct {
+	Address   string
+	UserAgent string
+}
+
+// pageURL keeps a page address of http or https without its user part
+// and fragment; anything else is dropped.
+func pageURL(s string) string {
+	s = strings.TrimSpace(s)
+	if s == "" || len(s) > 1000 {
+		return ""
+	}
+	u, err := url.Parse(s)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+		return ""
+	}
+	u.User, u.Fragment = nil, ""
+	return u.String()
+}
+
+var phoneChars = "0123456789+ ()-/"
+
+func (s *Service) checkPrechat(w Widget, in *StartInput) error {
+	in.Name = oneLine(in.Name)
+	in.Email = strings.TrimSpace(in.Email)
+	in.Phone = oneLine(in.Phone)
+	field := func(state, v string, ok bool) error {
+		if v == "" {
+			if state == FieldRequired {
+				return ErrFieldInvalid
+			}
+			return nil
+		}
+		if state == FieldOff || !ok {
+			return ErrFieldInvalid
+		}
+		return nil
+	}
+	if err := field(w.Prechat.Name, in.Name, runes(in.Name) <= MaxNameRunes); err != nil {
+		return err
+	}
+	if err := field(w.Prechat.Email, in.Email, ValidMail(in.Email)); err != nil {
+		return err
+	}
+	return field(w.Prechat.Phone, in.Phone, len(in.Phone) <= 30 && strings.Trim(in.Phone, phoneChars) == "")
+}
+
+func cut(s string, n int) string {
+	if runes(s) <= n {
+		return s
+	}
+	r := []rune(s)
+	return string(r[:n])
+}
+
+// widgetSessionsPerHour is the most sessions one widget opens in an hour
+// from every address together, so a flood from many addresses cannot fill
+// the store.
+const widgetSessionsPerHour = 2000
+
+// admit counts a new session or offline message against the limits.
+func (s *Service) admit(w Widget, v Visitor) error {
+	addr := addressKey(v.Address)
+	if !s.limits.take("session|"+w.ID+"|"+addr, w.Limits.SessionsPerHour, time.Hour) {
+		return ErrRateLimited
+	}
+	if !s.limits.take("widget|"+w.ID, widgetSessionsPerHour, time.Hour) {
+		return ErrBusy
+	}
+	return nil
+}
+
+// StartSession opens a visitor's session after the challenge. With a
+// first message (Text) it goes to the agents at once.
+func (s *Service) StartSession(ctx context.Context, w Widget, v Visitor, in StartInput) (string, Session, error) {
+	id, _ := ParseID(w.ID)
+	if err := s.checkPrechat(w, &in); err != nil {
+		return "", Session{}, err
+	}
+	text := cleanText(in.Text)
+	if runes(text) > MaxMessageRunes {
+		return "", Session{}, ErrMessageInvalid
+	}
+	if err := s.challenger(w).Verify(id, in.Challenge, in.Answer); err != nil {
+		return "", Session{}, err
+	}
+	if err := s.admit(w, v); err != nil {
+		return "", Session{}, err
+	}
+	if text != "" && !s.Online(ctx, w) {
+		return "", Session{}, ErrOffline
+	}
+	token := newToken()
+	now := s.now()
+	lang := knownLanguage(in.Language)
+	sid, err := s.o.DB.Insert(ctx, `INSERT INTO chat_widget_sessions (widget_id, token_hash, address, user_agent, page_url, page_title,
+		referrer, language, name, email, phone, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		id, HashToken(token), v.Address, cut(oneLine(v.UserAgent), 300), pageURL(in.PageURL), cut(oneLine(in.PageTitle), 200),
+		pageURL(in.Referrer), lang, in.Name, in.Email, in.Phone, store.TimeValue(now), store.TimeValue(now))
+	if err != nil {
+		return "", Session{}, err
+	}
+	x, err := GetSession(ctx, s.o.DB, sid)
+	if err != nil {
+		return "", Session{}, err
+	}
+	if text != "" {
+		if _, err := s.Send(ctx, w, x, text); err != nil {
+			return "", Session{}, err
+		}
+		x, _ = GetSession(ctx, s.o.DB, sid)
+	}
+	return token, x, nil
+}
+
+// Message is a line of the conversation as the visitor sees it.
+type Message struct {
+	ID        string     `json:"id"`
+	Direction string     `json:"direction"`
+	Author    string     `json:"author"`
+	Text      string     `json:"text"`
+	Code      string     `json:"code"`
+	CreatedAt httpx.Time `json:"created_at"`
+}
+
+// The directions of a message.
+const (
+	DirectionIn     = "in"
+	DirectionOut    = "out"
+	DirectionSystem = "system"
+)
+
+// The codes of the widget's own lines.
+const (
+	CodeEndedByVisitor = "ended_by_visitor"
+	CodeEndedByAgent   = "ended_by_agent"
+	CodeCallStarted    = "call_started"
+	CodeOfflineSent    = "offline_sent"
+)
+
+func (s *Service) addMessage(ctx context.Context, q store.Querier, sid int64, dir, author, text, code string, chatMessageID int64) (int64, error) {
+	var cm any
+	if chatMessageID != 0 {
+		cm = chatMessageID
+	}
+	return q.Insert(ctx, `INSERT INTO chat_widget_messages (session_id, direction, author_name, body, system_code, chat_message_id, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?)`, sid, dir, author, text, code, cm, store.TimeValue(s.now()))
+}
+
+// Send takes a visitor's message: it is kept for the visitor and goes to
+// the agents. A session whose chat has not begun needs the widget online.
+func (s *Service) Send(ctx context.Context, w Widget, x Session, text string) (Message, error) {
+	text = cleanText(text)
+	if text == "" || runes(text) > MaxMessageRunes {
+		return Message{}, ErrMessageInvalid
+	}
+	if x.EndedAt != nil {
+		return Message{}, ErrSessionEnded
+	}
+	if !s.limits.take("message|"+x.ID, w.Limits.MessagesPerMinute, time.Minute) {
+		return Message{}, ErrRateLimited
+	}
+	if s.o.Inbox == nil {
+		return Message{}, ErrChatUnavailable
+	}
+	if x.ConversationID == "" && !s.Online(ctx, w) {
+		return Message{}, ErrOffline
+	}
+	sid, _ := ParseID(x.ID)
+	wid, _ := ParseID(w.ID)
+	dept, _ := ParseID(w.DepartmentID)
+	conv, _ := ParseID(x.ConversationID)
+	newConv, err := s.o.Inbox.Deliver(ctx, Delivery{ConversationID: conv, DepartmentID: dept, Destination: w.Destination, WidgetID: wid,
+		SessionID: sid, VisitorName: x.Name, Text: text, Offline: x.Offline})
+	if err != nil {
+		return Message{}, err
+	}
+	var mid int64
+	err = s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+		if newConv != conv {
+			if _, err := tx.Exec(ctx, `UPDATE chat_widget_sessions SET conversation_id = ? WHERE id = ?`, newConv, sid); err != nil {
+				return err
+			}
+		}
+		var err error
+		mid, err = s.addMessage(ctx, tx, sid, DirectionIn, x.Name, text, "", 0)
+		return err
+	})
+	if err != nil {
+		return Message{}, err
+	}
+	s.touch(ctx, sid, "", "")
+	s.notify(sid)
+	return s.message(ctx, mid)
+}
+
+func (s *Service) message(ctx context.Context, id int64) (Message, error) {
+	var m Message
+	var mid int64
+	err := s.o.DB.QueryRow(ctx, `SELECT id, direction, author_name, body, system_code, created_at FROM chat_widget_messages WHERE id = ?`, id).
+		Scan(&mid, &m.Direction, &m.Author, &m.Text, &m.Code, &m.CreatedAt)
+	m.ID = idText(mid)
+	return m, err
+}
+
+// Messages lists a session's messages after an id, oldest first, at most
+// limit.
+func (s *Service) Messages(ctx context.Context, sid, afterID int64, limit int) ([]Message, error) {
+	rows, err := s.o.DB.Query(ctx, `SELECT id, direction, author_name, body, system_code, created_at FROM chat_widget_messages
+		WHERE session_id = ? AND id > ? ORDER BY id LIMIT ?`, sid, afterID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Message{}
+	for rows.Next() {
+		var m Message
+		var id int64
+		if err := rows.Scan(&id, &m.Direction, &m.Author, &m.Text, &m.Code, &m.CreatedAt); err != nil {
+			return nil, err
+		}
+		m.ID = idText(id)
+		out = append(out, m)
+	}
+	return out, rows.Err()
+}
+
+// touch marks a session as seen now and keeps the page the visitor is on.
+func (s *Service) touch(ctx context.Context, sid int64, page, title string) {
+	page = pageURL(page)
+	var err error
+	if page != "" {
+		_, err = s.o.DB.Exec(ctx, `UPDATE chat_widget_sessions SET last_seen_at = ?, page_url = ?, page_title = ? WHERE id = ?`,
+			store.TimeValue(s.now()), page, cut(oneLine(title), 200), sid)
+	} else {
+		_, err = s.o.DB.Exec(ctx, `UPDATE chat_widget_sessions SET last_seen_at = ? WHERE id = ?`, store.TimeValue(s.now()), sid)
+	}
+	if err != nil {
+		logging.Logf("widget", "WARN: mark session %d seen: %v", sid, err)
+	}
+}
+
+// PollAnswer is what a poll answers: the new messages and the session's
+// state.
+type PollAnswer struct {
+	Messages []Message `json:"messages"`
+	Ended    bool      `json:"ended"`
+	// Waiting is true while no agent answered yet.
+	Waiting bool `json:"waiting"`
+}
+
+// maxPollsPerAddress is how many polls one address may hold open at once.
+const maxPollsPerAddress = 20
+
+// Poll answers the messages after afterID, and waits up to PollWait for
+// one when there are none. The visitor's page and the time it was seen
+// are kept.
+func (s *Service) Poll(ctx context.Context, x Session, v Visitor, afterID int64, page, title string) (PollAnswer, error) {
+	sid, _ := ParseID(x.ID)
+	if !s.limits.hold("poll|"+addressKey(v.Address), maxPollsPerAddress) {
+		return PollAnswer{}, ErrRateLimited
+	}
+	defer s.limits.release("poll|" + addressKey(v.Address))
+	s.touch(ctx, sid, page, title)
+	ch := s.wait(sid)
+	defer s.unwait(sid, ch)
+	deadline := time.NewTimer(s.o.PollWait)
+	defer deadline.Stop()
+	for {
+		msgs, err := s.Messages(ctx, sid, afterID, 100)
+		if err != nil {
+			return PollAnswer{}, err
+		}
+		cur, err := GetSession(ctx, s.o.DB, sid)
+		if err != nil {
+			return PollAnswer{}, err
+		}
+		answer := PollAnswer{Messages: msgs, Ended: cur.EndedAt != nil, Waiting: s.waiting(ctx, sid)}
+		if len(msgs) > 0 || answer.Ended {
+			return answer, nil
+		}
+		select {
+		case <-ch:
+		case <-deadline.C:
+			return answer, nil
+		case <-ctx.Done():
+			return answer, nil
+		}
+	}
+}
+
+// waiting reports a session whose conversation has no answer from an
+// agent yet.
+func (s *Service) waiting(ctx context.Context, sid int64) bool {
+	var in, out int
+	_ = s.o.DB.QueryRow(ctx, `SELECT
+		COALESCE(SUM(CASE WHEN direction = 'in' THEN 1 ELSE 0 END), 0),
+		COALESCE(SUM(CASE WHEN direction = 'out' THEN 1 ELSE 0 END), 0)
+		FROM chat_widget_messages WHERE session_id = ?`, sid).Scan(&in, &out)
+	return in > 0 && out == 0
+}
+
+func (s *Service) wait(sid int64) chan struct{} {
+	ch := make(chan struct{}, 1)
+	s.mu.Lock()
+	s.waiters[sid] = append(s.waiters[sid], ch)
+	s.mu.Unlock()
+	return ch
+}
+
+func (s *Service) unwait(sid int64, ch chan struct{}) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	list := s.waiters[sid]
+	for i, c := range list {
+		if c == ch {
+			list = append(list[:i], list[i+1:]...)
+			break
+		}
+	}
+	if len(list) == 0 {
+		delete(s.waiters, sid)
+	} else {
+		s.waiters[sid] = list
+	}
+}
+
+func (s *Service) notify(sid int64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, ch := range s.waiters[sid] {
+		select {
+		case ch <- struct{}{}:
+		default:
+		}
+	}
+}
+
+// End ends a session for the visitor.
+func (s *Service) End(ctx context.Context, x Session) error {
+	if x.EndedAt != nil {
+		return nil
+	}
+	sid, _ := ParseID(x.ID)
+	if err := s.endSession(ctx, sid, "visitor", CodeEndedByVisitor); err != nil {
+		return err
+	}
+	if conv, ok := ParseID(x.ConversationID); ok && s.o.Inbox != nil {
+		if err := s.o.Inbox.Ended(ctx, conv, sid); err != nil {
+			logging.Logf("widget", "WARN: tell the chat that session %d ended: %v", sid, err)
+		}
+	}
+	return nil
+}
+
+func (s *Service) endSession(ctx context.Context, sid int64, by, code string) error {
+	err := s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+		res, err := tx.Exec(ctx, `UPDATE chat_widget_sessions SET ended_at = ?, ended_by = ? WHERE id = ? AND ended_at IS NULL`,
+			store.TimeValue(s.now()), by, sid)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return nil
+		}
+		_, err = s.addMessage(ctx, tx, sid, DirectionSystem, "", "", code, 0)
+		return err
+	})
+	if err == nil {
+		s.notify(sid)
+		s.calls.endSession(sid)
+	}
+	return err
+}
+
+// Rate keeps the visitor's rating of the chat: good or bad, with a
+// comment.
+func (s *Service) Rate(ctx context.Context, w Widget, x Session, rating, comment string) error {
+	if !w.RatingsEnabled {
+		return ErrRatingsOff
+	}
+	comment = cleanText(comment)
+	if (rating != "good" && rating != "bad") || runes(comment) > MaxTextRunes {
+		return ErrRatingInvalid
+	}
+	if x.ConversationID == "" {
+		return ErrRatingInvalid
+	}
+	sid, _ := ParseID(x.ID)
+	_, err := s.o.DB.Exec(ctx, `UPDATE chat_widget_sessions SET rating = ?, rating_comment = ? WHERE id = ?`, rating, comment, sid)
+	return err
+}
+
+// transcriptsPerHour is how many transcripts one address may ask for.
+const transcriptsPerHour = 5
+
+// Transcript mails the conversation as the visitor sees it. Only a
+// session an agent answered may ask, and only once, so the server is no
+// way to send mail of a stranger's making to a stranger.
+func (s *Service) Transcript(ctx context.Context, w Widget, x Session, v Visitor, to, lang string) error {
+	if !w.TranscriptEnabled || s.o.Mail == nil {
+		return ErrTranscriptOff
+	}
+	to = strings.TrimSpace(to)
+	if !ValidMail(to) {
+		return ErrFieldInvalid
+	}
+	sid, _ := ParseID(x.ID)
+	msgs, err := s.Messages(ctx, sid, 0, 500)
+	if err != nil {
+		return err
+	}
+	answered := false
+	for _, m := range msgs {
+		if m.Direction == DirectionOut {
+			answered = true
+		}
+	}
+	if !answered {
+		return ErrTranscriptOff
+	}
+	if !s.limits.take("transcript|"+addressKey(v.Address), transcriptsPerHour, time.Hour) ||
+		!s.limits.take("transcript-session|"+x.ID, 1, 24*time.Hour) {
+		return ErrRateLimited
+	}
+	if !IsLanguage(lang) {
+		lang = "en"
+	}
+	return s.o.Mail.Transcript(ctx, to, lang, w, x, msgs)
+}
+
+// Offline takes a message of the offline form: a session that is marked
+// offline, its message to the agents (they find it waiting in the chat),
+// and a mail to the widget's address when it has one.
+func (s *Service) Offline(ctx context.Context, w Widget, v Visitor, in StartInput) error {
+	if !w.OfflineForm {
+		return ErrOffline
+	}
+	id, _ := ParseID(w.ID)
+	in.Name, in.Email = oneLine(in.Name), strings.TrimSpace(in.Email)
+	text := cleanText(in.Text)
+	if in.Name == "" || runes(in.Name) > MaxNameRunes || !ValidMail(in.Email) || text == "" || runes(text) > MaxMessageRunes {
+		return ErrFieldInvalid
+	}
+	in.Phone = oneLine(in.Phone)
+	if len(in.Phone) > 30 || strings.Trim(in.Phone, phoneChars) != "" {
+		return ErrFieldInvalid
+	}
+	if err := s.challenger(w).Verify(id, in.Challenge, in.Answer); err != nil {
+		return err
+	}
+	if err := s.admit(w, v); err != nil {
+		return err
+	}
+	now := s.now()
+	sid, err := s.o.DB.Insert(ctx, `INSERT INTO chat_widget_sessions (widget_id, token_hash, address, user_agent, page_url, page_title,
+		referrer, language, name, email, phone, offline, created_at, last_seen_at, ended_at, ended_by)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 'visitor')`,
+		id, HashToken(newToken()), v.Address, cut(oneLine(v.UserAgent), 300), pageURL(in.PageURL), cut(oneLine(in.PageTitle), 200),
+		pageURL(in.Referrer), knownLanguage(in.Language), in.Name, in.Email, in.Phone,
+		store.TimeValue(now), store.TimeValue(now), store.TimeValue(now))
+	if err != nil {
+		return err
+	}
+	if _, err := s.addMessage(ctx, s.o.DB, sid, DirectionIn, in.Name, text, "", 0); err != nil {
+		return err
+	}
+	x, err := GetSession(ctx, s.o.DB, sid)
+	if err != nil {
+		return err
+	}
+	if s.o.Inbox != nil {
+		dept, _ := ParseID(w.DepartmentID)
+		conv, err := s.o.Inbox.Deliver(ctx, Delivery{DepartmentID: dept, Destination: w.Destination, WidgetID: id, SessionID: sid,
+			VisitorName: in.Name, Text: text, Offline: true})
+		if err != nil {
+			logging.Logf("widget", "WARN: hand an offline message of widget %d to the chat: %v", id, err)
+		} else {
+			_, _ = s.o.DB.Exec(ctx, `UPDATE chat_widget_sessions SET conversation_id = ? WHERE id = ?`, conv, sid)
+		}
+	}
+	if s.o.Mail != nil && w.OfflineMailTo != "" {
+		if err := s.o.Mail.OfflineMessage(ctx, w, x, text); err != nil {
+			logging.Logf("widget", "WARN: mail an offline message of widget %d: %v", id, err)
+		}
+	}
+	return nil
+}
+
+// Reply is an agent's answer to a visitor: the channel "web" hands it
+// here. author is the agent's name; the widget shows the name its look
+// says.
+func (s *Service) Reply(ctx context.Context, sessionID int64, author, text string, chatMessageID int64) error {
+	x, err := GetSession(ctx, s.o.DB, sessionID)
+	if err != nil {
+		return err
+	}
+	if x.EndedAt != nil {
+		return ErrSessionEnded
+	}
+	wid, _ := ParseID(x.WidgetID)
+	w, err := Get(ctx, s.o.DB, wid)
+	if err != nil {
+		return err
+	}
+	if w.Look.AgentDisplay == "default" {
+		author = w.Look.AgentName
+	}
+	if _, err := s.addMessage(ctx, s.o.DB, sessionID, DirectionOut, oneLine(author), cleanText(text), "", chatMessageID); err != nil {
+		return err
+	}
+	s.notify(sessionID)
+	return nil
+}
+
+// AgentEnded ends the session of a conversation an agent closed.
+func (s *Service) AgentEnded(ctx context.Context, conversationID int64) error {
+	x, err := SessionOfConversation(ctx, s.o.DB, conversationID)
+	if err != nil {
+		return err
+	}
+	if x.EndedAt != nil {
+		return nil
+	}
+	sid, _ := ParseID(x.ID)
+	return s.endSession(ctx, sid, "agent", CodeEndedByAgent)
+}
+
+// addressKey is what the limits count an address under: IPv4 as it is,
+// IPv6 as its /64.
+func addressKey(addr string) string {
+	ip := net.ParseIP(addr)
+	if ip == nil {
+		return addr
+	}
+	if v4 := ip.To4(); v4 != nil {
+		return v4.String()
+	}
+	return ip.Mask(net.CIDRMask(64, 128)).String() + "/64"
+}
+
+// knownLanguage is the code when it is one of Languages, else "".
+func knownLanguage(code string) string {
+	if IsLanguage(code) {
+		return code
+	}
+	return ""
+}
+
+// AgentEnd ends a visitor's session for an agent: the widget says that
+// the chat ended, and the chat's conversation is told like after the
+// visitor's own end.
+func (s *Service) AgentEnd(ctx context.Context, x Session) error {
+	if x.EndedAt != nil {
+		return nil
+	}
+	sid, _ := ParseID(x.ID)
+	if err := s.endSession(ctx, sid, "agent", CodeEndedByAgent); err != nil {
+		return err
+	}
+	if conv, ok := ParseID(x.ConversationID); ok && s.o.Inbox != nil {
+		if err := s.o.Inbox.Ended(ctx, conv, sid); err != nil {
+			logging.Logf("widget", "WARN: tell the chat that session %d ended: %v", sid, err)
+		}
+	}
+	return nil
+}
+
+// VisitorFilter narrows the list of visitors.
+type VisitorFilter struct {
+	WidgetID int64
+	// Active keeps the sessions that did not end and were seen within
+	// the last minute.
+	Active bool
+}
+
+// ListSessions lists the visitors of the widgets of the departments a
+// scope reaches, newest first.
+func ListSessions(ctx context.Context, q store.Querier, scope access.Scope, f VisitorFilter, now time.Time, limit, offset int) ([]Session, int, error) {
+	if scope.None() {
+		return []Session{}, 0, nil
+	}
+	where, args := scope.SQL("w.department_id")
+	if f.WidgetID != 0 {
+		where += ` AND s.widget_id = ?`
+		args = append(args, f.WidgetID)
+	}
+	if f.Active {
+		where += ` AND s.ended_at IS NULL AND s.last_seen_at > ?`
+		args = append(args, store.TimeValue(now.Add(-time.Minute)))
+	}
+	from := ` FROM chat_widget_sessions s JOIN chat_widgets w ON w.id = s.widget_id WHERE ` + where
+	var total int
+	if err := q.QueryRow(ctx, `SELECT COUNT(*)`+from, args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	cols := "s." + strings.ReplaceAll(sessionColumns, ", ", ", s.")
+	rows, err := q.Query(ctx, `SELECT `+cols+from+` ORDER BY s.last_seen_at DESC, s.id DESC LIMIT ? OFFSET ?`, append(args, limit, offset)...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	out := []Session{}
+	for rows.Next() {
+		x, err := scanSession(rows)
+		if err != nil {
+			return nil, 0, err
+		}
+		out = append(out, x)
+	}
+	return out, total, rows.Err()
+}

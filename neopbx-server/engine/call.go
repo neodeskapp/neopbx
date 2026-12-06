@@ -333,6 +333,8 @@ func (e *Engine) newCall(ev asterisk.StasisStart) {
 		e.routeDeviceCall(c, ev.Channel)
 	case "trunk":
 		e.routeTrunkCall(c, ev.Channel)
+	case "guest":
+		e.routeGuestCall(c, ev.Channel)
 	default:
 		e.log.Warn("no route for this kind of call", "call", c.ID, "kind", kind, "channel", ev.Channel.ID)
 		c.End(OutcomeNoRoute, EndedBySystem, asterisk.CauseNoRoute)
