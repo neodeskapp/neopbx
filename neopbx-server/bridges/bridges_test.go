@@ -263,3 +263,28 @@ func TestRoutingAddsTheBridgesToTheDirectorysRouting(t *testing.T) {
 }
 
 func itoa(id int64) string { return TrunkID(id)[1:] }
+
+// A bridge limited to a department never outlives it as a bridge for
+// every department: that would open every extension to the other side.
+func TestDeletingTheDepartmentRemovesItsBridge(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		var dept int64
+		if err := db.InTx(f.ctx, func(tx *store.Tx) error {
+			var err error
+			dept, err = access.CreateDepartment(f.ctx, tx, access.Department{Name: "Sales", Language: "de", TimeZone: "Europe/Berlin"})
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		b := berlin()
+		b.DepartmentID = &dept
+		made := f.mustCreate(b, "")
+		if err := db.InTx(f.ctx, func(tx *store.Tx) error { return access.DeleteDepartment(f.ctx, tx, dept) }); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := Get(f.ctx, db, made.ID); !errors.Is(err, ErrNotFound) {
+			t.Fatalf("after the department went: %+v %v", got, err)
+		}
+	})
+}

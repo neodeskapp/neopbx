@@ -63,7 +63,7 @@ answered by the API.
 | `prefix` | One to four digits, not starting with 0, that people here dial before a number of the other side. It must not overlap another bridge's prefix or start a number of the number space, must not start like the country's national or international prefix, and no emergency number may start with it. |
 | `send_prepend` | Digits put before each number that goes across, for another side whose numbers need a lead digit. Usually empty. |
 | `exposed` | The internal numbers calls from the other side may reach: numbers and ranges such as `200-299,301`. Empty is every internal number. |
-| `department_id` | A bridge limited to a department: only its people may call across, and calls from there reach only its extensions. Null is every department. |
+| `department_id` | A bridge limited to a department: only its people may call across, and calls from there reach only its extensions. Null is every department. Deleting the department deletes the bridge. |
 | `call_limit` | Calls at once in both directions; 0 for no limit. A call over the limit is refused with a busy cause. |
 | `max_hops` | How many servers a call may have passed before it is refused; 0 for the default of 4. |
 | `inbound`, `outbound`, `enabled` | Take calls from the other side, send calls there, and the bridge as a whole. |

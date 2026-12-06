@@ -21,7 +21,7 @@ CREATE TABLE bridges (
     srtp TEXT NOT NULL DEFAULT 'off',
     call_limit INTEGER NOT NULL DEFAULT 0,
     max_hops INTEGER NOT NULL DEFAULT 0,
-    department_id INTEGER REFERENCES departments (id) ON DELETE SET NULL,
+    department_id INTEGER REFERENCES departments (id) ON DELETE CASCADE,
     enabled INTEGER NOT NULL DEFAULT 1,
     inbound INTEGER NOT NULL DEFAULT 1,
     outbound INTEGER NOT NULL DEFAULT 1,
