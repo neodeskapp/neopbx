@@ -491,6 +491,7 @@
 				label={t('callflows.view_label')}
 				onchange={(v) => (view = v as 'canvas' | 'outline')}
 			/>
+			<div class="designer-status" aria-live="polite"><FormStatus message={status} {tone} /></div>
 		</div>
 
 		<div class="page-cols">
