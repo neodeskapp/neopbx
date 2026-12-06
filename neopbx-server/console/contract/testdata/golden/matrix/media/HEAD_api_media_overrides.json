@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/settings/network",
+ "id": "HEAD /api/media/overrides",
  "request": {
   "method": "HEAD",
-  "path": "/api/settings/network"
+  "path": "/api/media/overrides"
  },
  "answers": [
   {

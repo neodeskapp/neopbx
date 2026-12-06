@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/inbound-rules",
+ "id": "HEAD /api/prompts/languages",
  "request": {
   "method": "HEAD",
-  "path": "/api/inbound-rules"
+  "path": "/api/prompts/languages"
  },
  "answers": [
   {
