@@ -156,7 +156,8 @@ func (h *handlers) invite(w http.ResponseWriter, r *http.Request) {
 }
 
 // inviteMail is the invitation of one invitee: when, the link, the
-// meeting number and passcode, and a link to the calendar file.
+// meeting number and passcode, and the calendar file, attached and by
+// link.
 func (h *handlers) inviteMail(r *http.Request, m *meetings.Meeting, i meetings.Invitee, lang string) (pbxmail.Mail, error) {
 	t := func(key string, vars i18n.Vars) string { return h.d.I18n.T(lang, key, vars) }
 	zone := time.UTC
@@ -198,5 +199,8 @@ func (h *handlers) inviteMail(r *http.Request, m *meetings.Meeting, i meetings.I
 	if err != nil {
 		return pbxmail.Mail{}, err
 	}
-	return pbxmail.Mail{Kind: mailKind, To: i.Email, Lang: lang, Subject: subject, Text: text, HTML: html}, nil
+	// The calendar file goes along, so a mail program offers to add it.
+	ics := meetings.ICS(h.invitation(r.Context(), r, m, lang, true))
+	return pbxmail.Mail{Kind: mailKind, To: i.Email, Lang: lang, Subject: subject, Text: text, HTML: html,
+		Attachments: []pbxmail.Attachment{{Name: "meeting.ics", ContentType: "text/calendar", Data: ics}}}, nil
 }

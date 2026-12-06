@@ -5,8 +5,12 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"io"
+	"mime"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	stdmail "net/mail"
 	"strings"
 	"testing"
 	"time"
@@ -15,6 +19,8 @@ import (
 	"github.com/go-jose/go-jose/v4"
 	josejwt "github.com/go-jose/go-jose/v4/jwt"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/mail/mailtest"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/meetings"
 	"github.com/neodeskapp/neopbx/neopbx-server/meetings/fakesfu"
@@ -265,6 +271,60 @@ func TestTheSFUSocketPassesSignallingToLiveKit(t *testing.T) {
 		typ, echo, err := c.Read(ctx)
 		if err != nil || typ != websocket.MessageBinary || string(echo) != string([]byte{1, 2, 3}) {
 			t.Fatalf("echo %v %v %v", typ, echo, err)
+		}
+	})
+}
+
+func TestAnInvitationMailCarriesTheCalendarFile(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		fake := mailtest.Start(t, mailtest.Options{User: "pbx", Password: "relay password"})
+		s := newServerWith(t, db, nil, func(o *Options) {
+			o.MailTransport = &mail.SMTP{RootCAs: fake.Roots, HelloName: "pbx.test"}
+			svc, err := meetings.New(meetings.Options{DB: db, Secret: o.Secret, Settings: meetings.Settings{On: true}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			o.Meetings = svc
+		})
+		owner := s.setup()
+		configureMail(t, owner, fake)
+		start := time.Now().Add(48 * time.Hour).UTC().Truncate(time.Hour)
+		created := owner.do("POST", "/api/meetings", map[string]any{"kind": "scheduled", "title": "Supplier review", "passcode": "551204",
+			"starts_at": start.Format(time.RFC3339), "ends_at": start.Add(time.Hour).Format(time.RFC3339),
+			"invitees": []map[string]any{{"email": "lena.vogt@vogt.example", "name": "Lena Vogt"}}})
+		if created.status != 201 {
+			t.Fatalf("create: %d %s", created.status, created.raw)
+		}
+		m := created.data()
+		owner.do("POST", "/api/meetings/"+m["id"].(string)+"/invitations", nil).want(t, 200, "send invitations")
+		s.deliver()
+		got := fake.Wait(t, 1, 5*time.Second)
+		msg, err := stdmail.ReadMessage(strings.NewReader(got[0].Data))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, params, _ := mime.ParseMediaType(msg.Header.Get("Content-Type"))
+		r := multipart.NewReader(msg.Body, params["boundary"])
+		var ics string
+		for {
+			p, err := r.NextPart()
+			if err != nil {
+				break
+			}
+			if ct, _, _ := mime.ParseMediaType(p.Header.Get("Content-Type")); ct == "text/calendar" && p.FileName() == "meeting.ics" {
+				raw, _ := io.ReadAll(p)
+				data, err := base64.StdEncoding.DecodeString(strings.ReplaceAll(string(raw), "\r\n", ""))
+				if err != nil {
+					t.Fatal(err)
+				}
+				ics = string(data)
+			}
+		}
+		unfolded := strings.ReplaceAll(ics, "\r\n ", "")
+		for _, want := range []string{"BEGIN:VCALENDAR", "METHOD:REQUEST", "SUMMARY:Supplier review", "DTSTART:" + start.Format("20060102T150405Z"), "/meet/" + m["link"].(string), "551204"} {
+			if !strings.Contains(unfolded, want) {
+				t.Errorf("the attached calendar file lacks %q:\n%s", want, ics)
+			}
 		}
 	})
 }
