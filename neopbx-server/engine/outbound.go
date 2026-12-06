@@ -209,6 +209,15 @@ func (c *Call) DialTrunk(choice TrunkChoice, anonymous bool) (*Leg, error) {
 		if t, ok := routing.Trunks[choice.TrunkID]; ok && t.NetworkHeader == "ppi" && !anonymous && choice.CallerID != "" {
 			vars["PJSIP_HEADER(add,P-Preferred-Identity)"] = fmt.Sprintf("<sip:%s@%s>", choice.CallerID, t.Domain)
 		}
+		if t, ok := routing.Trunks[choice.TrunkID]; ok && t.Bridge != nil {
+			// The other side shows the caller's name too, and learns the
+			// servers the call passed, to refuse it if it comes back.
+			if !anonymous {
+				vars["CONNECTEDLINE(name)"] = c.rec.From.Name
+				shown.Name = c.rec.From.Name
+			}
+			vars["PJSIP_HEADER(add,"+BridgePathHeader+")"] = c.bridgePathOut(t.Bridge.LocalID)
+		}
 	}
 	c.trunk, c.trunkDept = choice.TrunkID, c.rec.DepartmentID
 	timeout := c.e.cfg.OutboundRingTimeout

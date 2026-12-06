@@ -1,0 +1,43 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"name": "default",
+				"source": "pack",
+				"sort": "random",
+				"files": 1,
+				"duration_ms": 20000,
+				"pack": "music-default",
+				"in_use": ["default"],
+				"created_at": null,
+				"updated_at": null
+			},
+			{
+				"name": "fernhill-lobby",
+				"source": "upload",
+				"sort": "alpha",
+				"files": 2,
+				"duration_ms": 4800,
+				"pack": "",
+				"in_use": [],
+				"created_at": "2026-12-06T00:15:05.317Z",
+				"updated_at": "2026-12-06T00:15:05.317Z"
+			},
+			{
+				"name": "fernhill-sales",
+				"source": "upload",
+				"sort": "random",
+				"files": 1,
+				"duration_ms": 2400,
+				"pack": "",
+				"in_use": ["department:3"],
+				"created_at": "2026-12-06T00:15:05.380Z",
+				"updated_at": "2026-12-06T00:15:05.380Z"
+			}
+		],
+		"total": 3,
+		"limit": 100,
+		"offset": 0
+	}
+}

@@ -1,0 +1,30 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"department_id": "4",
+				"name": "Accounting",
+				"class": ""
+			},
+			{
+				"department_id": "1",
+				"name": "Fernhill IT",
+				"class": ""
+			},
+			{
+				"department_id": "3",
+				"name": "Sales",
+				"class": "fernhill-sales"
+			},
+			{
+				"department_id": "2",
+				"name": "Support",
+				"class": ""
+			}
+		],
+		"total": 4,
+		"limit": 100,
+		"offset": 0
+	}
+}

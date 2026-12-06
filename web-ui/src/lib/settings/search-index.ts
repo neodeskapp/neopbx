@@ -141,6 +141,56 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'server.config'
 	],
 	[
+		'media',
+		'media-desk_phone-codecs',
+		'media.codecs',
+		'media.target_desk_phone',
+		['media.codecs_help'],
+		'server.config'
+	],
+	[
+		'media',
+		'media-desk_phone-srtp',
+		'media.srtp',
+		'media.target_desk_phone',
+		['media.srtp_help'],
+		'server.config'
+	],
+	[
+		'media',
+		'media-desk_phone-tls',
+		'media.tls',
+		'media.target_desk_phone',
+		['media.tls_help'],
+		'server.config'
+	],
+	[
+		'media',
+		'media-desk_phone-dtmf',
+		'media.dtmf',
+		'media.target_desk_phone',
+		['media.dtmf_help'],
+		'server.config'
+	],
+	[
+		'media',
+		'media-trunk-codecs',
+		'media.codecs',
+		'media.target_trunk',
+		['media.codecs_help_trunk'],
+		'server.config'
+	],
+	['media', 'media-stun', 'media.stun', 'media.ice_title', ['media.stun_help'], 'server.config'],
+	['media', 'media-turn', 'media.turn', 'media.ice_title', ['media.turn_help'], 'server.config'],
+	[
+		'media',
+		'media-tone-zone',
+		'media.tone_zone',
+		'media.tones_title',
+		['media.tone_zone_help'],
+		'server.config'
+	],
+	[
 		'network',
 		'sip-port',
 		'settings.network.sip_port',

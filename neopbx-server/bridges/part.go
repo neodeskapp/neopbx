@@ -1,0 +1,178 @@
+package bridges
+
+import (
+	"context"
+	"slices"
+	"strconv"
+	"sync"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+)
+
+// TrunkConfig is a bridge as Asterisk's trunk "trk-b<id>".
+func TrunkConfig(b Bridge, password string) astconf.Trunk {
+	t := astconf.Trunk{
+		ID: b.TrunkID(), Transport: astconf.Transport(b.Transport), Codecs: slices.Clone(b.Codecs), SendPAI: true,
+		SRTP: b.SRTP == SRTPRequired, SRTPOptional: b.SRTP == SRTPOptional,
+	}
+	switch b.Mode {
+	case ModeAccept:
+		t.Mode, t.Password = astconf.TrunkPeer, password
+	case ModeRegister:
+		// The From user is the endpoint name the other server knows this
+		// one by; the caller's number goes in P-Asserted-Identity.
+		t.Mode, t.Host, t.Port, t.Username, t.Password, t.FromUser = astconf.TrunkRegister, b.Host, b.Port, b.Username, password, b.Username
+	case ModeAddress:
+		t.Mode, t.Host, t.Port = astconf.TrunkAddress, b.Host, b.Port
+	}
+	return t
+}
+
+// EngineTrunk is a bridge as the engine routes calls over it.
+func EngineTrunk(b Bridge, serverID string) engine.Trunk {
+	t := engine.Trunk{
+		ID: b.TrunkID(), Name: b.Name, Enabled: b.Enabled, Inbound: b.Inbound, Outbound: b.Outbound, CallLimit: b.CallLimit,
+		InboundSource: "request_uri",
+		Bridge: &engine.BridgeLink{Prefix: b.Prefix, SendPrepend: b.SendPrepend, Exposed: b.Exposed, LocalID: serverID,
+			MaxHops: b.MaxHops},
+	}
+	if b.DepartmentID != nil {
+		t.Departments = map[string]int{strconv.FormatInt(*b.DepartmentID, 10): 0}
+	}
+	return t
+}
+
+// Part is the pbx.Part of bridges: every bridge that is on becomes a trunk
+// in Asterisk's configuration. A bridge on a transport the server does
+// not offer (TLS before a certificate is there) stays out with a warning.
+// Add it after the Part of core calling.
+type Part struct {
+	DB     *store.DB
+	Sealer Sealer
+}
+
+var _ pbx.Part = Part{}
+
+// Fill adds the bridges' trunks.
+func (p Part) Fill(ctx context.Context, m *pbx.Model) error {
+	list, _, err := List(ctx, p.DB, 1000000, 0)
+	if err != nil {
+		return err
+	}
+	sys := m.Asterisk.System
+	offered := map[string]bool{"udp": sys.UDP.Enabled, "tcp": sys.TCP.Enabled, "tls": sys.TLS.Enabled}
+	for _, b := range list {
+		if !b.Enabled {
+			continue
+		}
+		if !offered[b.Transport] {
+			logging.Logf("bridges", "WARN: %s is left out of Asterisk: the server does not offer %s", b, b.Transport)
+			continue
+		}
+		password, err := Password(p.Sealer, b)
+		if err != nil {
+			logging.Logf("bridges", "WARN: %s is left out: its password does not open with this server's secret", b)
+			continue
+		}
+		m.Asterisk.Trunks = append(m.Asterisk.Trunks, TrunkConfig(b, password))
+	}
+	return nil
+}
+
+// Routing adds the bridges to the routing data of another source, the
+// call directory. It reads the bridges in the background after each
+// change (Reload), so the engine never waits for the database; until the
+// first reading it adds none.
+type Routing struct {
+	src engine.RoutingSource
+	db  *store.DB
+
+	mu      sync.Mutex
+	trunks  []engine.Trunk
+	base    *engine.Routing
+	cached  *engine.Routing
+	loading bool
+	again   bool
+}
+
+var _ engine.RoutingSource = (*Routing)(nil)
+
+// NewRouting returns the source and reads the bridges once.
+func NewRouting(ctx context.Context, src engine.RoutingSource, db *store.DB) *Routing {
+	r := &Routing{src: src, db: db}
+	r.load(ctx)
+	return r
+}
+
+// Reload reads the bridges again in the background; the server calls it
+// after every change.
+func (r *Routing) Reload() {
+	r.mu.Lock()
+	if r.loading {
+		r.again = true
+		r.mu.Unlock()
+		return
+	}
+	r.loading = true
+	r.mu.Unlock()
+	go func() {
+		for {
+			r.load(context.Background())
+			r.mu.Lock()
+			if !r.again {
+				r.loading = false
+				r.mu.Unlock()
+				return
+			}
+			r.again = false
+			r.mu.Unlock()
+		}
+	}()
+}
+
+func (r *Routing) load(ctx context.Context) {
+	list, _, err := List(ctx, r.db, 1000000, 0)
+	if err != nil {
+		logging.Logf("bridges", "WARN: the bridges could not be read; calls keep the last reading: %v", err)
+		return
+	}
+	id, err := ServerID(ctx, r.db)
+	if err != nil {
+		logging.Logf("bridges", "WARN: this server's id could not be read: %v", err)
+		return
+	}
+	trunks := make([]engine.Trunk, 0, len(list))
+	for _, b := range list {
+		trunks = append(trunks, EngineTrunk(b, id))
+	}
+	r.mu.Lock()
+	r.trunks, r.cached = trunks, nil
+	r.mu.Unlock()
+}
+
+// Routing returns the source's routing with the bridges added.
+func (r *Routing) Routing(ctx context.Context) (*engine.Routing, error) {
+	base, err := r.src.Routing(ctx)
+	if err != nil || base == nil {
+		return base, err
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.cached != nil && r.base == base {
+		return r.cached, nil
+	}
+	out := *base
+	out.Trunks = make(map[string]engine.Trunk, len(base.Trunks)+len(r.trunks))
+	for id, t := range base.Trunks {
+		out.Trunks[id] = t
+	}
+	for _, t := range r.trunks {
+		out.Trunks[t.ID] = t
+	}
+	r.base, r.cached = base, &out
+	return r.cached, nil
+}
