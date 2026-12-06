@@ -1061,6 +1061,8 @@
     "prefix_invalid": "請使用一到四位且不以 0 開頭的數字。",
     "reaches": "可到達 {numbers}",
     "reaches_all": "可到達所有號碼",
+    "reaches_department": "可到達 {department} 的分機",
+    "reaches_one_department": "可到達一個部門的分機",
     "registers_here": "在這裡註冊",
     "save": "儲存",
     "send_prepend": "前置數字",

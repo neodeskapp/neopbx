@@ -1061,6 +1061,8 @@
     "prefix_invalid": "Használj egy–négy számjegyet, amely nem 0-val kezdődik.",
     "reaches": "Eléri: {numbers}",
     "reaches_all": "Minden számot elér",
+    "reaches_department": "Eléri a(z) {department} mellékeit",
+    "reaches_one_department": "Egy részleg mellékeit éri el",
     "registers_here": "Itt regisztrál",
     "save": "Mentés",
     "send_prepend": "Elé tett számjegyek",

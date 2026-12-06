@@ -1061,6 +1061,8 @@
     "prefix_invalid": "Brug et til fire cifre, der ikke starter med 0.",
     "reaches": "Når {numbers}",
     "reaches_all": "Når alle numre",
+    "reaches_department": "Når lokalnumrene i {department}",
+    "reaches_one_department": "Når lokalnumrene i én afdeling",
     "registers_here": "Registrerer sig her",
     "save": "Gem",
     "send_prepend": "Cifre foran",

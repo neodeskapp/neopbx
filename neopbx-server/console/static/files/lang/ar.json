@@ -1061,6 +1061,8 @@
     "prefix_invalid": "استخدم من رقم إلى أربعة أرقام لا تبدأ بـ 0.",
     "reaches": "يصل إلى {numbers}",
     "reaches_all": "يصل إلى كل الأرقام",
+    "reaches_department": "يصل إلى تحويلات {department}",
+    "reaches_one_department": "يصل إلى تحويلات قسم واحد",
     "registers_here": "يسجّل هنا",
     "save": "حفظ",
     "send_prepend": "أرقام في البداية",

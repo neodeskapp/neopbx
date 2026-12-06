@@ -50,6 +50,8 @@ test.describe('Bridges', () => {
 		const munich = page.getByRole('row', { name: /Munich branch/ });
 		await expect(munich).toContainText('198.51.100.40');
 		await expect(munich).toContainText('Off');
+		// Limited to Sales, so it does not reach every number (#471)
+		await expect(munich).toContainText('Reaches the extensions of Sales');
 		await expectNoAxeViolations(page);
 	});
 

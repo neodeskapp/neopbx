@@ -1061,6 +1061,8 @@
     "prefix_invalid": "Käytä yhdestä neljään numeroa, jotka eivät ala nollalla.",
     "reaches": "Tavoittaa {numbers}",
     "reaches_all": "Tavoittaa kaikki numerot",
+    "reaches_department": "Tavoittaa osaston {department} alanumerot",
+    "reaches_one_department": "Tavoittaa yhden osaston alanumerot",
     "registers_here": "Rekisteröityy tänne",
     "save": "Tallenna",
     "send_prepend": "Numerot eteen",

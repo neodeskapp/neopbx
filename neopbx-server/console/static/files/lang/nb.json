@@ -1061,6 +1061,8 @@
     "prefix_invalid": "Bruk ett til fire sifre som ikke begynner med 0.",
     "reaches": "Når {numbers}",
     "reaches_all": "Når alle numre",
+    "reaches_department": "Når internnumrene i {department}",
+    "reaches_one_department": "Når internnumrene i én avdeling",
     "registers_here": "Registrerer seg her",
     "save": "Lagre",
     "send_prepend": "Sifre foran",

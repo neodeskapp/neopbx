@@ -1061,6 +1061,8 @@
     "prefix_invalid": "Använd en till fyra siffror som inte börjar med 0.",
     "reaches": "Når {numbers}",
     "reaches_all": "Når alla nummer",
+    "reaches_department": "Når anknytningarna i {department}",
+    "reaches_one_department": "Når anknytningarna i en avdelning",
     "registers_here": "Registrerar sig här",
     "save": "Spara",
     "send_prepend": "Siffror framför",

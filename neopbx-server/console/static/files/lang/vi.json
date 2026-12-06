@@ -1061,6 +1061,8 @@
     "prefix_invalid": "Dùng từ một đến bốn chữ số không bắt đầu bằng 0.",
     "reaches": "Tới {numbers}",
     "reaches_all": "Tới mọi số",
+    "reaches_department": "Tới các số nội bộ của {department}",
+    "reaches_one_department": "Tới các số nội bộ của một phòng ban",
     "registers_here": "Đăng ký tại đây",
     "save": "Lưu",
     "send_prepend": "Chữ số phía trước",

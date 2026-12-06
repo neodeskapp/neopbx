@@ -1061,6 +1061,8 @@
     "prefix_invalid": "Gebruik één tot vier cijfers die niet met 0 beginnen.",
     "reaches": "Bereikt {numbers}",
     "reaches_all": "Bereikt elk nummer",
+    "reaches_department": "Bereikt de toestellen van {department}",
+    "reaches_one_department": "Bereikt de toestellen van één afdeling",
     "registers_here": "Registreert zich hier",
     "save": "Opslaan",
     "send_prepend": "Cijfers ervoor",

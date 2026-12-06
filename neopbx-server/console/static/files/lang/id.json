@@ -1061,6 +1061,8 @@
     "prefix_invalid": "Gunakan satu sampai empat angka yang tidak diawali 0.",
     "reaches": "Menjangkau {numbers}",
     "reaches_all": "Menjangkau semua nomor",
+    "reaches_department": "Menjangkau ekstensi {department}",
+    "reaches_one_department": "Menjangkau ekstensi satu departemen",
     "registers_here": "Mendaftar di sini",
     "save": "Simpan",
     "send_prepend": "Angka di depan",

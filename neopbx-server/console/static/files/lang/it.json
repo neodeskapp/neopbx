@@ -1061,6 +1061,8 @@
     "prefix_invalid": "Usa da una a quattro cifre che non iniziano con 0.",
     "reaches": "Raggiunge {numbers}",
     "reaches_all": "Raggiunge tutti i numeri",
+    "reaches_department": "Raggiunge gli interni di {department}",
+    "reaches_one_department": "Raggiunge gli interni di un reparto",
     "registers_here": "Si registra qui",
     "save": "Salva",
     "send_prepend": "Cifre davanti",

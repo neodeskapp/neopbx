@@ -1061,6 +1061,8 @@
     "prefix_invalid": "Use one to four digits that do not start with 0.",
     "reaches": "Reaches {numbers}",
     "reaches_all": "Reaches every number",
+    "reaches_department": "Reaches the extensions of {department}",
+    "reaches_one_department": "Reaches the extensions of one department",
     "registers_here": "Registers here",
     "save": "Save",
     "send_prepend": "Digits in front",

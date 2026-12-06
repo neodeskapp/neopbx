@@ -1061,6 +1061,8 @@
     "prefix_invalid": "एक से चार अंक इस्तेमाल करें जो 0 से शुरू न हों।",
     "reaches": "{numbers} तक पहुँचता है",
     "reaches_all": "हर नंबर तक पहुँचता है",
+    "reaches_department": "{department} के एक्सटेंशन तक पहुँचता है",
+    "reaches_one_department": "एक विभाग के एक्सटेंशन तक पहुँचता है",
     "registers_here": "यहाँ रजिस्टर होता है",
     "save": "सहेजें",
     "send_prepend": "आगे जोड़े जाने वाले अंक",

@@ -23,7 +23,14 @@ import {
 	usageText,
 	warningsFor
 } from '../../../src/lib/media/media.ts';
-import { codeLooksRight, exposedOk, hostOk, otherSide, prefixOk } from '../../../src/lib/bridges/bridges.ts';
+import {
+	codeLooksRight,
+	exposedOk,
+	hostOk,
+	otherSide,
+	prefixOk,
+	reachLine
+} from '../../../src/lib/bridges/bridges.ts';
 
 const fixtures = path.resolve(__dirname, '../../fixtures/media');
 const read = (name: string) => JSON.parse(fs.readFileSync(path.join(fixtures, name), 'utf8')).data;
@@ -148,6 +155,22 @@ describe('music on hold', () => {
 });
 
 describe('bridges', () => {
+	test('a bridge limited to a department does not say it reaches every number (#471)', () => {
+		const names = (id: string) => ({ '3': 'Sales' })[id];
+		expect(reachLine({ exposed: '', department_id: '3' }, names)).toEqual({
+			key: 'bridges.reaches_department',
+			values: { department: 'Sales' }
+		});
+		expect(reachLine({ exposed: '', department_id: '9' }, names)).toEqual({
+			key: 'bridges.reaches_one_department'
+		});
+		expect(reachLine({ exposed: '400-499', department_id: '3' }, names)).toEqual({
+			key: 'bridges.reaches',
+			values: { numbers: '400-499' }
+		});
+		expect(reachLine({ exposed: '', department_id: null }, names)).toEqual({ key: 'bridges.reaches_all' });
+	});
+
 	test('the recorded bridges, a code and a status read', () => {
 		const b = v.parse(Bridge, read('bridge.json'));
 		expect(otherSide(b, 'registers here')).toBe('registers here');

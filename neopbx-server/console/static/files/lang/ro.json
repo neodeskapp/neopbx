@@ -1061,6 +1061,8 @@
     "prefix_invalid": "Folosește una până la patru cifre care nu încep cu 0.",
     "reaches": "Ajunge la {numbers}",
     "reaches_all": "Ajunge la orice număr",
+    "reaches_department": "Ajunge la interioarele din {department}",
+    "reaches_one_department": "Ajunge la interioarele unui departament",
     "registers_here": "Se înregistrează aici",
     "save": "Salvează",
     "send_prepend": "Cifre în față",

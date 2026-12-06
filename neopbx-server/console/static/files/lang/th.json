@@ -1061,6 +1061,8 @@
     "prefix_invalid": "ใช้ตัวเลขหนึ่งถึงสี่หลักที่ไม่ขึ้นต้นด้วย 0",
     "reaches": "ถึง {numbers}",
     "reaches_all": "ถึงทุกหมายเลข",
+    "reaches_department": "ถึงหมายเลขภายในของ {department}",
+    "reaches_one_department": "ถึงหมายเลขภายในของแผนกเดียว",
     "registers_here": "ลงทะเบียนที่นี่",
     "save": "บันทึก",
     "send_prepend": "ตัวเลขนำหน้า",

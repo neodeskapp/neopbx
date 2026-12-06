@@ -1061,6 +1061,8 @@
     "prefix_invalid": "Use de um a quatro dígitos que não comecem por 0.",
     "reaches": "Alcança {numbers}",
     "reaches_all": "Alcança todos os números",
+    "reaches_department": "Alcança os ramais de {department}",
+    "reaches_one_department": "Alcança os ramais de um departamento",
     "registers_here": "Regista-se aqui",
     "save": "Guardar",
     "send_prepend": "Dígitos à frente",

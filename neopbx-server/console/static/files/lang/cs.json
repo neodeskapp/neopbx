@@ -1061,6 +1061,8 @@
     "prefix_invalid": "Použij jednu až čtyři číslice, které nezačínají 0.",
     "reaches": "Dovolá se na {numbers}",
     "reaches_all": "Dovolá se na všechna čísla",
+    "reaches_department": "Dovolá se na linky oddělení {department}",
+    "reaches_one_department": "Dovolá se na linky jednoho oddělení",
     "registers_here": "Registruje se sem",
     "save": "Uložit",
     "send_prepend": "Číslice na začátek",

@@ -20,7 +20,8 @@
 		type BridgeStatus,
 		type BridgeWithCode
 	} from '#lib/api/bridges.ts';
-	import { LINK_TEXT, LINK_TONE, MODE_KEY, otherSide } from '#lib/bridges/bridges.ts';
+	import { LINK_TEXT, LINK_TONE, MODE_KEY, otherSide, reachLine } from '#lib/bridges/bridges.ts';
+	import { allDepartments } from '#lib/api/departments.ts';
 	import { formatNumber } from '#lib/i18n/format.ts';
 	import { pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
@@ -78,6 +79,18 @@
 	$effect(() => {
 		if (!allowed) return;
 		untrack(() => void load());
+	});
+
+	/* The names of the departments a bridge may be limited to, when the person may see them */
+	let departmentNames = $state.raw<Record<string, string>>({});
+	$effect(() => {
+		if (!allowed || !can('department.view')) return;
+		const ctrl = new AbortController();
+		allDepartments(ctrl.signal).then(
+			(list) => (departmentNames = Object.fromEntries(list.map((d) => [d.id, d.name]))),
+			() => {}
+		);
+		return () => ctrl.abort();
 	});
 
 	let editing = $state.raw<Bridge | 'new' | null>(null);
@@ -147,10 +160,10 @@
 {#snippet otherCell(b: Bridge)}{otherSide(b, t('bridges.registers_here'))}{#if b.peer_name}<span
 			class="cell-sub">{t('bridges.peer_name', { name: b.peer_name })}</span
 		>{/if}{/snippet}
-{#snippet prefixCell(b: Bridge)}{#if b.prefix}<span class="mono">{b.prefix}</span>{:else}<Empty
-			word={t('bridges.no_prefix')}
-		/>{/if}<span class="cell-sub"
-		>{b.exposed ? t('bridges.reaches', { numbers: b.exposed }) : t('bridges.reaches_all')}</span
+{#snippet prefixCell(b: Bridge)}{@const reach = reachLine(b, (id) => departmentNames[id])}{#if b.prefix}<span
+			class="mono">{b.prefix}</span
+		>{:else}<Empty word={t('bridges.no_prefix')} />{/if}<span class="cell-sub"
+		>{t(reach.key, reach.values)}</span
 	>{/snippet}
 {#snippet stateCell(b: Bridge)}
 	{@const s = statuses[b.id]}

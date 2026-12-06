@@ -1061,6 +1061,8 @@
     "prefix_invalid": "0 で始まらない 1〜4 桁の数字を使ってください。",
     "reaches": "{numbers} に届く",
     "reaches_all": "すべての番号に届く",
+    "reaches_department": "{department} の内線に届く",
+    "reaches_one_department": "1つの部署の内線に届く",
     "registers_here": "ここに登録する",
     "save": "保存",
     "send_prepend": "先頭に付ける数字",

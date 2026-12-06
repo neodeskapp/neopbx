@@ -1061,6 +1061,8 @@
     "prefix_invalid": "0 ile başlamayan bir ile dört rakam kullan.",
     "reaches": "{numbers} numaralarına ulaşır",
     "reaches_all": "Her numaraya ulaşır",
+    "reaches_department": "{department} dahililerine ulaşır",
+    "reaches_one_department": "Bir departmanın dahililerine ulaşır",
     "registers_here": "Buraya kaydolur",
     "save": "Kaydet",
     "send_prepend": "Öne eklenen rakamlar",

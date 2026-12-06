@@ -1061,6 +1061,8 @@
     "prefix_invalid": "Використай від однієї до чотирьох цифр, що не починаються з 0.",
     "reaches": "Досягає {numbers}",
     "reaches_all": "Досягає всіх номерів",
+    "reaches_department": "Досягає внутрішніх номерів {department}",
+    "reaches_one_department": "Досягає внутрішніх номерів одного відділу",
     "registers_here": "Реєструється тут",
     "save": "Зберегти",
     "send_prepend": "Цифри на початку",

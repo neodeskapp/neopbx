@@ -1061,6 +1061,8 @@
     "prefix_invalid": "Nutz eine bis vier Ziffern, die nicht mit 0 beginnen.",
     "reaches": "Erreicht {numbers}",
     "reaches_all": "Erreicht jede Nummer",
+    "reaches_department": "Erreicht die Durchwahlen von {department}",
+    "reaches_one_department": "Erreicht die Durchwahlen einer Abteilung",
     "registers_here": "Registriert sich hier",
     "save": "Speichern",
     "send_prepend": "Vorangestellte Ziffern",

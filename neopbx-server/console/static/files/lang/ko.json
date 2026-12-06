@@ -1061,6 +1061,8 @@
     "prefix_invalid": "0으로 시작하지 않는 1~4자리 숫자를 쓰세요.",
     "reaches": "{numbers}에 닿음",
     "reaches_all": "모든 번호에 닿음",
+    "reaches_department": "{department}의 내선에 닿음",
+    "reaches_one_department": "한 부서의 내선에 닿음",
     "registers_here": "여기에 등록",
     "save": "저장",
     "send_prepend": "앞에 붙일 숫자",

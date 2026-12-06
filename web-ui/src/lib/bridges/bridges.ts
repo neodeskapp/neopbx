@@ -33,6 +33,26 @@ export function otherSide(
 	return b.port ? `${b.host}:${b.port}` : b.host;
 }
 
+/**
+ * What calls from the bridge may reach, as a language key and its values:
+ * the numbers it exposes; else, for a bridge limited to a department, the
+ * extensions of that department (its name when the person may see it);
+ * else every number.
+ */
+export function reachLine(
+	b: Pick<Bridge, 'exposed' | 'department_id'>,
+	departmentName: (id: string) => string | undefined
+): { key: string; values?: Record<string, string> } {
+	if (b.exposed) return { key: 'bridges.reaches', values: { numbers: b.exposed } };
+	if (b.department_id) {
+		const name = departmentName(b.department_id);
+		return name
+			? { key: 'bridges.reaches_department', values: { department: name } }
+			: { key: 'bridges.reaches_one_department' };
+	}
+	return { key: 'bridges.reaches_all' };
+}
+
 /** A prefix: one to four digits, not starting with 0; empty is allowed */
 export function prefixOk(prefix: string): boolean {
 	return prefix === '' || /^[1-9]\d{0,3}$/.test(prefix);
