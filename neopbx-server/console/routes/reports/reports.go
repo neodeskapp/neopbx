@@ -385,16 +385,13 @@ const filterMax = 1000
 
 // filters answers what the reports' filters offer: the departments,
 // extensions, queues, ring groups and IVR menus report.view reaches, and
-// the trunks.
+// the trunks those departments may use.
 func (h *handlers) filters(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	scope := authn.Grants(r).Scope("report.view")
 	out := filterChoices{}
 	read := func(sqlText, dept string) ([]named, error) {
 		cond, args := scope.SQL(dept)
-		if dept == "" {
-			cond, args = "1=1", nil
-		}
 		rows, err := h.d.Store.Query(ctx, sqlText+` WHERE `+cond+` ORDER BY 2, 3 LIMIT `+strconv.Itoa(filterMax), args...)
 		if err != nil {
 			return nil, err
@@ -420,7 +417,7 @@ func (h *handlers) filters(w http.ResponseWriter, r *http.Request) {
 					if out.IVRMenus, err = read(`SELECT id, name, number FROM ivr_menus`, "department_id"); err == nil {
 						out.Trunks = []named{}
 						if !scope.None() {
-							out.Trunks, err = read(`SELECT id, name, '' FROM trunks`, "")
+							out.Trunks, err = h.trunkChoices(r, scope)
 						}
 					}
 				}
@@ -432,6 +429,42 @@ func (h *handlers) filters(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kit.OK(w, r, out)
+}
+
+// trunkChoices are the trunks the departments of scope may use, as the
+// trunk list shows them: a department role sees the trunks assigned to
+// its departments and, outside multi-company mode, the trunks assigned to
+// none; a system role sees all.
+func (h *handlers) trunkChoices(r *http.Request, scope access.Scope) ([]named, error) {
+	ctx := r.Context()
+	cond, args := "1=1", []any(nil)
+	if !scope.All {
+		c, a := scope.SQL("td.department_id")
+		cond, args = `EXISTS (SELECT 1 FROM trunk_departments td WHERE td.trunk_id = t.id AND `+c+`)`, a
+		multi, err := access.MultiCompany(ctx, h.d.Store)
+		if err != nil {
+			return nil, err
+		}
+		if !multi {
+			cond = `(` + cond + ` OR NOT EXISTS (SELECT 1 FROM trunk_departments td WHERE td.trunk_id = t.id))`
+		}
+	}
+	rows, err := h.d.Store.Query(ctx, `SELECT t.id, t.name FROM trunks t WHERE `+cond+` ORDER BY t.name, t.id LIMIT `+strconv.Itoa(filterMax), args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	list := []named{}
+	for rows.Next() {
+		var id int64
+		var n named
+		if err := rows.Scan(&id, &n.Name); err != nil {
+			return nil, err
+		}
+		n.ID = strconv.FormatInt(id, 10)
+		list = append(list, n)
+	}
+	return list, rows.Err()
 }
 
 func routeutilLog(format string, args ...any) {

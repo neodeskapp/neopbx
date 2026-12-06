@@ -338,9 +338,9 @@ func SaveSchedule(ctx context.Context, tx *store.Tx, s Schedule, owner int64, no
 			return 0, err
 		}
 	} else {
-		res, err := tx.Exec(ctx, `UPDATE report_schedules SET department_id = ?, name = ?, report_id = ?, params = ?, format = ?, frequency = ?,
-			hour = ?, weekday = ?, month_day = ?, time_zone = ?, enabled = ?, next_run_at = ?, updated_at = ? WHERE id = ?`,
-			s.DepartmentID, s.Name, s.ReportID, string(params), s.Format, s.Frequency, s.Hour, s.Weekday, s.MonthDay, s.TimeZone,
+		res, err := tx.Exec(ctx, `UPDATE report_schedules SET department_id = ?, account_id = ?, name = ?, report_id = ?, params = ?, format = ?,
+			frequency = ?, hour = ?, weekday = ?, month_day = ?, time_zone = ?, enabled = ?, next_run_at = ?, updated_at = ? WHERE id = ?`,
+			s.DepartmentID, owner, s.Name, s.ReportID, string(params), s.Format, s.Frequency, s.Hour, s.Weekday, s.MonthDay, s.TimeZone,
 			boolInt(s.Enabled), next, ts, s.ID)
 		if err != nil {
 			return 0, err

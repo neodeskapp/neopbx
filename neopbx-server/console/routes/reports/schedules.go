@@ -269,7 +269,10 @@ func (h *handlers) updateSchedule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	owner, _ := strconv.ParseInt(s.OwnerID, 10, 64)
+	// Whoever changes a schedule owns it from then on: the report runs
+	// with what they may see, so a change cannot borrow a wider scope from
+	// the account that made it.
+	owner := authn.From(r).Account.ID
 	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
 		if _, err := reports.SaveSchedule(ctx, tx, s, owner, h.now(), serverzone.Location()); err != nil {
 			return err

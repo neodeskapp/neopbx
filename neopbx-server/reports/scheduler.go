@@ -153,6 +153,19 @@ func (s *Scheduler) Send(ctx context.Context, sched Schedule, kind string) (Sche
 			break
 		}
 		scope = g.Scope(def.ScopePermission())
+		// In multi-company mode the report stays in the schedule's
+		// company, also for an owner who reaches every company.
+		multi, err := access.MultiCompany(ctx, s.DB)
+		if err != nil {
+			return run, err
+		}
+		if multi {
+			if scope.Contains(sched.DepartmentID) {
+				scope = access.Scope{IDs: []int64{sched.DepartmentID}}
+			} else {
+				scope = access.Scope{}
+			}
+		}
 		if !g.Has("report.view") || !g.Has("report.schedule") || scope.None() {
 			fail(RunSkipped, "owner_no_permission")
 		}

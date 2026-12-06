@@ -7,7 +7,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/eventlog"
 )
 
@@ -291,6 +294,103 @@ func TestAScheduledReportIsMailedInTheRecipientsLanguageWithTheFile(t *testing.T
 		name := "report-queue-performance-" + monday.AddDate(0, 0, -7).Format("2006-01-02") + "--" + monday.AddDate(0, 0, -1).Format("2006-01-02") + ".pdf"
 		if !strings.Contains(raw, `filename="`+name+`"`) || !strings.Contains(raw, "Content-Type: application/pdf") {
 			t.Errorf("the mail carries no %s: %.2000s", name, raw)
+		}
+	})
+}
+
+// A manager who changes a schedule another account made owns it from then
+// on, so the report runs with what the manager may see and not with the
+// wider scope of the account that made it.
+func TestWhoeverChangesAScheduleOwnsIt(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		w := newJournalWorld(t, db)
+		miraID := w.mira.do("GET", "/api/me", nil).want(t, 200, "me").data()["id"].(string)
+		ownerID := w.owner.do("GET", "/api/me", nil).want(t, 200, "owner").data()["id"].(string)
+		id := w.owner.do("POST", "/api/report-schedules", map[string]any{"name": "Sales daily", "report_id": "calls_by_department",
+			"frequency": "daily", "department_id": w.sales, "recipient_ids": []string{miraID}}).want(t, 201, "create").data()["id"].(string)
+		if got := w.mira.do("GET", "/api/report-schedules/"+id, nil).want(t, 200, "read").data()["owner_id"]; got != ownerID {
+			t.Fatalf("owner before the change: %v", got)
+		}
+		got := w.mira.do("PATCH", "/api/report-schedules/"+id, map[string]any{"params": map[string]any{"department_id": w.main}}).
+			want(t, 200, "change").data()
+		if got["owner_id"] != miraID {
+			t.Errorf("after the manager's change the schedule runs as %v, want the manager %s", got["owner_id"], miraID)
+		}
+	})
+}
+
+// The trunks the reports' filters offer a department role are those its
+// departments may use, as in the trunk list; in multi-company mode not
+// even the trunks assigned to nobody.
+func TestReportFiltersOfferOnlyTheTrunksOfTheReadersDepartments(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		w := newJournalWorld(t, db)
+		trunk := func(name, host string) string {
+			return w.owner.do("POST", "/api/trunks", map[string]any{"name": name, "template_id": "generic", "transport": "udp",
+				"settings": map[string]any{"mode": "address", "host": host}}).want(t, 201, name).data()["id"].(string)
+		}
+		sales, head, shared := trunk("Sales line", "192.0.2.10"), trunk("Head office line", "192.0.2.11"), trunk("Shared line", "192.0.2.12")
+		w.owner.do("PUT", "/api/trunks/"+sales+"/departments", map[string]any{"departments": []any{map[string]any{"department_id": w.sales}}}).
+			want(t, 200, "assign sales")
+		w.owner.do("PUT", "/api/trunks/"+head+"/departments", map[string]any{"departments": []any{map[string]any{"department_id": w.main}}}).
+			want(t, 200, "assign head office")
+		trunks := func(c *client) []string {
+			var out []string
+			for _, it := range c.do("GET", "/api/reports/filters", nil).want(t, 200, "filters").data()["trunks"].([]any) {
+				out = append(out, it.(map[string]any)["id"].(string))
+			}
+			return out
+		}
+		if got := strings.Join(trunks(w.owner), ","); got != strings.Join([]string{head, sales, shared}, ",") {
+			t.Errorf("the owner's trunks: %s", got)
+		}
+		if got := strings.Join(trunks(w.mira), ","); got != sales+","+shared {
+			t.Errorf("the manager's trunks: %s, want %s and %s", got, sales, shared)
+		}
+		if err := db.InTx(context.Background(), func(tx *store.Tx) error { return access.SetMultiCompany(context.Background(), tx, true) }); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Join(trunks(w.mira), ","); got != sales {
+			t.Errorf("the manager's trunks in multi-company mode: %s, want %s", got, sales)
+		}
+	})
+}
+
+// In multi-company mode a scheduled report covers the schedule's company
+// only, also when its owner reaches every company.
+func TestAScheduledReportStaysInItsCompany(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s, fake := mailServer(t, db)
+		owner := s.setup()
+		configureMail(t, owner, fake)
+		main := defaultDepartment(t, owner)
+		sales := s.department(owner, "Sales")
+		miraID := s.addUser(owner, "mira", sales, "manager")
+		ctx := context.Background()
+		if _, err := db.Exec(ctx, `UPDATE accounts SET email = 'mira@fernhill.example' WHERE id = ?`, miraID); err != nil {
+			t.Fatal(err)
+		}
+		yesterday := time.Now().UTC().AddDate(0, 0, -1)
+		at := time.Date(yesterday.Year(), yesterday.Month(), yesterday.Day(), 12, 0, 0, 0, time.UTC)
+		recs := []engine.CallRecord{
+			{ID: "callmain1", Direction: engine.DirectionInternal, DepartmentID: main, StartedAt: at, EndedAt: at.Add(time.Minute),
+				From: engine.Party{Number: "201"}, To: engine.Party{Number: "202"}, Outcome: engine.OutcomeNoAnswer, EndedBy: engine.EndedBySystem},
+			{ID: "callsales1", Direction: engine.DirectionInternal, DepartmentID: sales, StartedAt: at, EndedAt: at.Add(time.Minute),
+				From: engine.Party{Number: "301"}, To: engine.Party{Number: "302"}, Outcome: engine.OutcomeNoAnswer, EndedBy: engine.EndedBySystem},
+		}
+		if err := db.InTx(ctx, func(tx *store.Tx) error { return calling.WriteCalls(ctx, tx, recs) }); err != nil {
+			t.Fatal(err)
+		}
+		id := owner.do("POST", "/api/report-schedules", map[string]any{"name": "Sales daily", "report_id": "calls_by_department",
+			"frequency": "daily", "time_zone": "UTC", "department_id": sales, "recipient_ids": []string{miraID}}).want(t, 201, "create").data()["id"].(string)
+		if run := owner.do("POST", "/api/report-schedules/"+id+"/send", nil).want(t, 200, "send").data(); run["row_count"] != 2.0 {
+			t.Fatalf("outside multi-company mode the owner's report has %v rows, want both departments", run["row_count"])
+		}
+		if err := db.InTx(ctx, func(tx *store.Tx) error { return access.SetMultiCompany(ctx, tx, true) }); err != nil {
+			t.Fatal(err)
+		}
+		if run := owner.do("POST", "/api/report-schedules/"+id+"/send", nil).want(t, 200, "send").data(); run["row_count"] != 1.0 {
+			t.Errorf("in multi-company mode the report has %v rows, want Sales only", run["row_count"])
 		}
 	})
 }

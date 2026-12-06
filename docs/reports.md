@@ -124,7 +124,8 @@ server's number plan: the country's refused ranges are special numbers, its mobi
   outside any department for a system role only).
 - A report the account may not run answers 404 `report_not_found`.
 - `GET /api/reports/filters` names the departments, extensions, queues, ring groups and IVR menus
-  of the departments `report.view` reaches, and the trunks.
+  of the departments `report.view` reaches, and the trunks those departments may use, as the trunk
+  list shows them.
 
 ## Exports
 
@@ -150,9 +151,10 @@ A schedule mails a report with its parameters to accounts as a CSV or PDF file:
 - each run covers the day, the week (Monday to Sunday) or the month before it, in **each
   recipient's** time zone, and goes to each recipient in their language through the mail queue
   ([mail.md](mail.md)), with the console's link to the schedule when the console address is set;
-- the report runs with what the schedule's **owner** (the account that made it) may see when it
-  runs. When the owner's account is gone, disabled or lost `report.view` or `report.schedule`, the
-  run sends nothing and says why;
+- the report runs with what the schedule's **owner** (the account that made it or changed it
+  last) may see when it runs, and in multi-company mode only over the schedule's company. When the
+  owner's account is gone, disabled or lost `report.view` or `report.schedule`, the run sends
+  nothing and says why;
 - recipients are active accounts `report.schedule` reaches; in multi-company mode members of the
   schedule's department (or holders of a system role), so no report leaves its company. An
   account without a mail address gets nothing;
