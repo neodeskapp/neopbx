@@ -433,13 +433,14 @@
         "id": "<id>",
         "name": "Tobias Lang",
         "number": "400",
-        "outbound_caller_id": "",
+        "outbound_caller_id": "<id>",
         "outbound_calls": "all",
         "ring_seconds": 0,
         "updated_at": "<time>"
        },
        {
         "account_id": "<id>",
+        "account_name": "Nora Wagner",
         "created_at": "<time>",
         "department_id": "<id>",
         "devices": 1,
@@ -456,7 +457,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 9
+      "total": 13
      },
      "success": true
     }
@@ -492,6 +493,7 @@
       "items": [
        {
         "account_id": "<id>",
+        "account_name": "Clara Fernhill",
         "created_at": "<time>",
         "department_id": "<id>",
         "devices": 2,
@@ -500,13 +502,14 @@
         "id": "<id>",
         "name": "Clara Fernhill",
         "number": "200",
-        "outbound_caller_id": "",
+        "outbound_caller_id": "<id>",
         "outbound_calls": "all",
         "ring_seconds": 0,
         "updated_at": "<time>"
        },
        {
         "account_id": "<id>",
+        "account_name": "Jonas Weber",
         "created_at": "<time>",
         "department_id": "<id>",
         "devices": 2,
@@ -522,6 +525,7 @@
        },
        {
         "account_id": "<id>",
+        "account_name": "Lea Brandt",
         "created_at": "<time>",
         "department_id": "<id>",
         "devices": 3,
@@ -530,13 +534,14 @@
         "id": "<id>",
         "name": "Lea Brandt",
         "number": "202",
-        "outbound_caller_id": "",
+        "outbound_caller_id": "<id>",
         "outbound_calls": "all",
         "ring_seconds": 0,
         "updated_at": "<time>"
        },
        {
         "account_id": "<id>",
+        "account_name": "Lukas Meyer",
         "created_at": "<time>",
         "department_id": "<id>",
         "devices": 1,
@@ -551,7 +556,56 @@
         "updated_at": "<time>"
        },
        {
+        "account_id": null,
+        "account_name": "",
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "devices": 1,
+        "emergency_caller_id": "",
+        "enabled": true,
+        "id": "<id>",
+        "name": "Meeting room",
+        "number": "210",
+        "outbound_caller_id": "",
+        "outbound_calls": "national",
+        "ring_seconds": 0,
+        "updated_at": "<time>"
+       },
+       {
+        "account_id": null,
+        "account_name": "",
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "devices": 1,
+        "emergency_caller_id": "",
+        "enabled": false,
+        "id": "<id>",
+        "name": "Door phone",
+        "number": "211",
+        "outbound_caller_id": "",
+        "outbound_calls": "internal",
+        "ring_seconds": 0,
+        "updated_at": "<time>"
+       },
+       {
+        "account_id": null,
+        "account_name": "",
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "devices": 1,
+        "emergency_caller_id": "",
+        "enabled": true,
+        "id": "<id>",
+        "name": "Warehouse",
+        "number": "212",
+        "outbound_caller_id": "",
+        "outbound_calls": "internal",
+        "ring_seconds": 0,
+        "updated_at": "<time>"
+       },
+       {
         "account_id": "<id>",
+        "account_name": "Mira Novak",
         "created_at": "<time>",
         "department_id": "<id>",
         "devices": 2,
@@ -567,6 +621,7 @@
        },
        {
         "account_id": "<id>",
+        "account_name": "Ben Schulz",
         "created_at": "<time>",
         "department_id": "<id>",
         "devices": 2,
@@ -582,6 +637,7 @@
        },
        {
         "account_id": "<id>",
+        "account_name": "Ada Kim",
         "created_at": "<time>",
         "department_id": "<id>",
         "devices": 1,
@@ -596,7 +652,24 @@
         "updated_at": "<time>"
        },
        {
+        "account_id": null,
+        "account_name": "",
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "devices": 2,
+        "emergency_caller_id": "",
+        "enabled": true,
+        "id": "<id>",
+        "name": "Support hotline desk",
+        "number": "310",
+        "outbound_caller_id": "",
+        "outbound_calls": "national",
+        "ring_seconds": 0,
+        "updated_at": "<time>"
+       },
+       {
         "account_id": "<id>",
+        "account_name": "Tobias Lang",
         "created_at": "<time>",
         "department_id": "<id>",
         "devices": 2,

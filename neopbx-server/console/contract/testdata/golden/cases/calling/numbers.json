@@ -170,7 +170,7 @@
       ],
       "limit": 3,
       "offset": 0,
-      "total": 4
+      "total": 5
      },
      "success": true
     }
@@ -230,11 +230,7 @@
       ],
       "limit": 3,
       "offset": 0,
-<<<<<<< HEAD
-      "total": 13
-=======
-      "total": 18
->>>>>>> origin/main
+      "total": 22
      },
      "success": true
     }

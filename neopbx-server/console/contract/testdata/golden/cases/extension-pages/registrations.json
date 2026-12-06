@@ -1,16 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/extension-pages/registrations.json
  "id": "extension-pages/registrations",
  "request": {
   "method": "GET",
   "path": "/api/devices/registrations?extension_id=%7Bext200%7D"
-========
- "id": "PATCH /api/status-settings",
- "request": {
-  "method": "PATCH",
-  "path": "/api/status-settings",
-  "body": {}
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/statuses/PATCH_api_status-settings.json
  },
  "answers": [
   {
@@ -69,7 +61,6 @@
     "kind": "json",
     "json": {
      "code": "permission_denied",
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/extension-pages/registrations.json
      "error": "You do not have the permission device.view.",
      "success": false
     }
@@ -106,11 +97,6 @@
      },
      "success": true
     }
-========
-     "error": "You do not have the permission server.config.",
-     "success": false
-    }
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/statuses/PATCH_api_status-settings.json
    }
   },
   {
@@ -139,7 +125,6 @@
     "kind": "json",
     "json": {
      "data": {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/extension-pages/registrations.json
       "asterisk": "off",
       "items": [
        {
@@ -151,10 +136,6 @@
         "state": "unknown"
        }
       ]
-========
-      "custom_1": "",
-      "custom_2": ""
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/statuses/PATCH_api_status-settings.json
      },
      "success": true
     }

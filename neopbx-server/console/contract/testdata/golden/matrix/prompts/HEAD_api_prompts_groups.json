@@ -1,16 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/extensions/POST_api_extensions_bulk_check.json
- "id": "POST /api/extensions/bulk/check",
- "request": {
-  "method": "POST",
-  "path": "/api/extensions/bulk/check",
-  "body": {}
-========
- "id": "HEAD /api/schedules/{id}/holidays",
+ "id": "HEAD /api/prompts/groups",
  "request": {
   "method": "HEAD",
-  "path": "/api/schedules/999999999/holidays"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/office_hours/HEAD_api_schedules__id_holidays.json
+  "path": "/api/prompts/groups"
  },
  "answers": [
   {
@@ -35,17 +27,13 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "json",
-    "json": {
-     "code": "session_required",
-     "error": "Sign in to continue.",
-     "success": false
-    }
+    "kind": "empty"
    }
   },
   {
    "roles": [
-    "user"
+    "user",
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -65,23 +53,17 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "json",
-    "json": {
-     "code": "permission_denied",
-     "error": "You do not have the permission extension.edit.",
-     "success": false
-    }
+    "kind": "empty"
    }
   },
   {
    "roles": [
-    "receptionist",
     "group_admin",
     "manager",
     "system_admin",
     "owner"
    ],
-   "status": 400,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -99,12 +81,7 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "json",
-    "json": {
-     "code": "bulk_size",
-     "error": "Send 1 to 500 items.",
-     "success": false
-    }
+    "kind": "empty"
    }
   }
  ]

@@ -42,6 +42,7 @@
       "items": [
        {
         "account_id": "{depext200}",
+        "account_name": "Clara Fernhill",
         "created_at": "<time>",
         "department_id": "{depext200}",
         "devices": 2,
@@ -50,7 +51,7 @@
         "id": "{depext200}",
         "name": "Clara Fernhill",
         "number": "200",
-        "outbound_caller_id": "",
+        "outbound_caller_id": "<id>",
         "outbound_calls": "all",
         "ring_seconds": 0,
         "updated_at": "<time>"

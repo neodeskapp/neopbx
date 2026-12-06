@@ -129,15 +129,19 @@
      "data": {
       "items": [
        {
+        "break_destination": null,
+        "closed_destination": null,
         "created_at": "<time>",
         "department_id": "{account200}",
         "destination": {
          "id": "{account200}",
          "kind": "extension"
         },
+        "holiday_destination": null,
         "id": "<id>",
         "name": "Line of 200",
         "number": "+493023125001",
+        "schedule_id": "",
         "trunk_id": "{account200}",
         "updated_at": "<time>"
        }
