@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
 	"github.com/neodeskapp/neopbx/neopbx-server/callflows/expr"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
@@ -304,6 +306,34 @@ func TestATransferByNumberReachesAnExtensionOrAnOutsideNumber(t *testing.T) {
 		h.settle()
 		h.clean()
 	}
+}
+
+// In multi-company mode a transfer by number reaches the flow's own
+// company only: an extension of another company is an error, which takes
+// the fallback or ends the call.
+func TestATransferByNumberStaysInTheFlowsCompany(t *testing.T) {
+	d := newFlow().node("start", TypeStart, StartConfig{}).node("go", TypeTransfer, TransferConfig{Target: "number", Number: "203"}).
+		edge("start", "next", "go")
+	h := newHarness(t, d.Document)
+	h.routing.MultiCompany = true
+	h.dir.AddExtension(engine.Extension{ID: "carol", Number: "203", Name: "Carol", DepartmentID: "2"})
+	h.dir.AddDevice(engine.Device{ID: "c1", ExtensionID: "carol"})
+	carol := h.ast.AddPhone("dev-c1", asterisk.Party{Name: "Carol", Number: "203"}, fake.Behaviour{})
+	h.callIn()
+	if carol.Ringing() {
+		t.Fatal("an extension of another company rings")
+	}
+	refused := false
+	for _, ev := range h.traces {
+		if ev.Event == "end" && strings.HasPrefix(ev.Detail, ResultError+": ") && strings.Contains(ev.Detail, "another company") {
+			refused = true
+		}
+	}
+	if !refused {
+		t.Fatalf("the flow did not refuse the transfer: %+v", h.traces)
+	}
+	h.advance(5 * time.Second)
+	h.clean()
 }
 
 func TestConditionsTakeTheFirstTrueBranch(t *testing.T) {

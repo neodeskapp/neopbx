@@ -154,6 +154,7 @@ type harness struct {
 	trunk      *fake.Phone
 	ids        int
 	multi      bool
+	routing    *engine.Routing
 	states     map[string]string
 }
 
@@ -192,6 +193,7 @@ func newHarness(t *testing.T, docs ...Document) *harness {
 		DIDs: map[string]engine.DID{"+493023125100": {Number: "+493023125100", TrunkID: "1", DepartmentID: "1",
 			Destination: engine.Ref{Kind: Kind, ID: "1"}}},
 	}
+	h.routing = routing
 	h.rt = &Runtime{Flows: h.flows, Speaker: ToneSpeaker{Dir: "/t", Tones: tones}, Requests: h.requests,
 		Lookups: map[string]LookupProvider{"phonebook": phonebook{"+493023125017": {Name: "Ben Schulz", Company: "Fernhill IT"}}},
 		Mailer:  h.mailer,
