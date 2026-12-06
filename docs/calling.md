@@ -144,6 +144,8 @@ It is asked on every internal call path:
 - `Call.Forward`: the forward is refused with the segment result `refused`;
 - ring groups, paging groups and queues leave out members and agents of another company, and a
   paging group or intercom scope "everyone" means everyone of the company.
+- a fax sent to the internal number of another company's fax box is refused
+  (`fax_recipient_invalid`).
 
 A record that the company it leaves still uses does not move to another department in
 multi-company mode (`used_by_another_company`, 409, #384). `calling.Move`, which every kind with an
