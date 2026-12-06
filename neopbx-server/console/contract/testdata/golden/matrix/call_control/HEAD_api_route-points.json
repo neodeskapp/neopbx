@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/fax/detection",
+ "id": "HEAD /api/route-points",
  "request": {
   "method": "HEAD",
-  "path": "/api/fax/detection"
+  "path": "/api/route-points"
  },
  "answers": [
   {

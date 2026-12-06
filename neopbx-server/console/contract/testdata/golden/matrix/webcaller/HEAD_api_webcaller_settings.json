@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/settings/oidc/providers",
+ "id": "HEAD /api/webcaller/settings",
  "request": {
   "method": "HEAD",
-  "path": "/api/settings/oidc/providers"
+  "path": "/api/webcaller/settings"
  },
  "answers": [
   {
@@ -26,9 +26,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.items[*].issuer_url"
-   ],
    "body": {
     "kind": "empty"
    }
@@ -57,9 +54,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.items[*].issuer_url"
-   ],
    "body": {
     "kind": "empty"
    }
@@ -86,9 +80,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.items[*].issuer_url"
-   ],
    "body": {
     "kind": "empty"
    }

@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/console/HEAD_api_notifications.json
- "id": "HEAD /api/notifications",
- "request": {
-  "method": "HEAD",
-  "path": "/api/notifications"
-========
  "id": "HEAD /api/calls/{id}",
  "request": {
   "method": "HEAD",
   "path": "/api/calls/999999999"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/calls/HEAD_api_calls__id.json
  },
  "answers": [
   {
@@ -46,7 +39,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",

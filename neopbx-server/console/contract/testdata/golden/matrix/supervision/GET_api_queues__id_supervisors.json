@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/parking/HEAD_api_park-slots__id.json
- "id": "HEAD /api/park-slots/{id}",
- "request": {
-  "method": "HEAD",
-  "path": "/api/park-slots/999999999"
-========
  "id": "GET /api/queues/{id}/supervisors",
  "request": {
   "method": "GET",
   "path": "/api/queues/999999999/supervisors"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/supervision/GET_api_queues__id_supervisors.json
  },
  "answers": [
   {

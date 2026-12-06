@@ -218,37 +218,10 @@
         "talk_ms": 255000
        },
        {
-        "direction": "incoming",
-        "id": "<id>",
-        "name": "",
-        "number": "+493023125022",
-        "outcome": "no_answer",
-        "started_at": "<time>",
-        "talk_ms": 0
-       },
-       {
-        "direction": "incoming",
-        "id": "<id>",
-        "name": "",
-        "number": "+493023125010",
-        "outcome": "answered",
-        "started_at": "<time>",
-        "talk_ms": 252000
-       },
-       {
         "direction": "outgoing",
         "id": "<id>",
-        "name": "",
-        "number": "+493023125066",
-        "outcome": "trunks_failed",
-        "started_at": "<time>",
-        "talk_ms": 0
-       },
-       {
-        "direction": "incoming",
-        "id": "<id>",
-        "name": "Ada Kim",
-        "number": "302",
+        "name": "Support line",
+        "number": "600",
         "outcome": "cancelled",
         "started_at": "<time>",
         "talk_ms": 0
@@ -257,7 +230,25 @@
         "direction": "incoming",
         "id": "<id>",
         "name": "",
-        "number": "+493023125022",
+        "number": "+493023125343",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 240000
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "",
+        "number": "+493023125336",
+        "outcome": "no_answer",
+        "started_at": "<time>",
+        "talk_ms": 0
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Support line",
+        "number": "600",
         "outcome": "no_answer",
         "started_at": "<time>",
         "talk_ms": 0
@@ -266,15 +257,24 @@
         "direction": "incoming",
         "id": "<id>",
         "name": "",
-        "number": "+493023125010",
+        "number": "+493023125022",
+        "outcome": "no_answer",
+        "started_at": "<time>",
+        "talk_ms": 0
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Support line",
+        "number": "600",
         "outcome": "answered",
         "started_at": "<time>",
-        "talk_ms": 252000
+        "talk_ms": 120000
        }
       ],
       "limit": 10,
       "offset": 0,
-      "total": 14
+      "total": 50
      },
      "success": true
     }
@@ -474,6 +474,15 @@
        {
         "direction": "incoming",
         "id": "<id>",
+        "name": "Lea Brandt",
+        "number": "202",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 120000
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
         "name": "",
         "number": "+493023125022",
         "outcome": "no_answer",
@@ -483,25 +492,16 @@
        {
         "direction": "incoming",
         "id": "<id>",
-        "name": "",
-        "number": "+493023125010",
+        "name": "Lea Brandt",
+        "number": "202",
         "outcome": "answered",
         "started_at": "<time>",
-        "talk_ms": 252000
-       },
-       {
-        "direction": "incoming",
-        "id": "<id>",
-        "name": "Ben Schulz",
-        "number": "301",
-        "outcome": "busy",
-        "started_at": "<time>",
-        "talk_ms": 0
+        "talk_ms": 120000
        }
       ],
       "limit": 10,
       "offset": 0,
-      "total": 14
+      "total": 20
      },
      "success": true
     }
@@ -674,6 +674,15 @@
        {
         "direction": "incoming",
         "id": "<id>",
+        "name": "",
+        "number": "+493023125329",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 545000
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
         "name": "Nora Wagner",
         "number": "500",
         "outcome": "busy",
@@ -683,11 +692,29 @@
        {
         "direction": "incoming",
         "id": "<id>",
+        "name": "",
+        "number": "+493023125330",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 545000
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
         "name": "Lukas Meyer",
         "number": "203",
         "outcome": "answered",
         "started_at": "<time>",
         "talk_ms": 125000
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "",
+        "number": "+493023125331",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 545000
        },
        {
         "direction": "outgoing",
@@ -697,38 +724,11 @@
         "outcome": "answered",
         "started_at": "<time>",
         "talk_ms": 125000
-       },
-       {
-        "direction": "outgoing",
-        "id": "<id>",
-        "name": "Nora Wagner",
-        "number": "500",
-        "outcome": "cancelled",
-        "started_at": "<time>",
-        "talk_ms": 0
-       },
-       {
-        "direction": "incoming",
-        "id": "<id>",
-        "name": "Nora Wagner",
-        "number": "500",
-        "outcome": "busy",
-        "started_at": "<time>",
-        "talk_ms": 0
-       },
-       {
-        "direction": "incoming",
-        "id": "<id>",
-        "name": "Lukas Meyer",
-        "number": "203",
-        "outcome": "answered",
-        "started_at": "<time>",
-        "talk_ms": 125000
        }
       ],
       "limit": 10,
       "offset": 0,
-      "total": 10
+      "total": 16
      },
      "success": true
     }
