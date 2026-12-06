@@ -1,0 +1,738 @@
+{
+ "id": "GET /api/clicktocall/calls",
+ "request": {
+  "method": "GET",
+  "path": "/api/clicktocall/calls"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Mira Novak",
+        "number": "300",
+        "outcome": "busy",
+        "started_at": "<time>",
+        "talk_ms": 0
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Mira Novak",
+        "number": "300",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 18000
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Mira Novak",
+        "number": "300",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 397000
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Ada Kim",
+        "number": "302",
+        "outcome": "busy",
+        "started_at": "<time>",
+        "talk_ms": 0
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Jonas Weber",
+        "number": "201",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 125000
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Ada Kim",
+        "number": "302",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 48000
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Mira Novak",
+        "number": "300",
+        "outcome": "busy",
+        "started_at": "<time>",
+        "talk_ms": 0
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Ada Kim",
+        "number": "302",
+        "outcome": "busy",
+        "started_at": "<time>",
+        "talk_ms": 0
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Jonas Weber",
+        "number": "201",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 125000
+       }
+      ],
+      "limit": 10,
+      "offset": 0,
+      "total": 9
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "receptionist"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Hausverwaltung Kranich",
+        "number": "+493023125994",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 26000
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Caller from Berlin",
+        "number": "+493023125990",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 192500
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Jonas Weber",
+        "number": "",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 596000
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Caller from Berlin",
+        "number": "+493023125992",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 255000
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Support line",
+        "number": "600",
+        "outcome": "cancelled",
+        "started_at": "<time>",
+        "talk_ms": 0
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "",
+        "number": "+493023125343",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 240000
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "",
+        "number": "+493023125336",
+        "outcome": "no_answer",
+        "started_at": "<time>",
+        "talk_ms": 0
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Support line",
+        "number": "600",
+        "outcome": "no_answer",
+        "started_at": "<time>",
+        "talk_ms": 0
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "",
+        "number": "+493023125022",
+        "outcome": "no_answer",
+        "started_at": "<time>",
+        "talk_ms": 0
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Support line",
+        "number": "600",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 120000
+       }
+      ],
+      "limit": 10,
+      "offset": 0,
+      "total": 50
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Spreeblick GmbH",
+        "number": "+493023125993",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 41000
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "",
+        "number": "+493023125991",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 423000
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "",
+        "number": "+493023125031",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 700000
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "",
+        "number": "+493023125045",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 200000
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "",
+        "number": "+493023125031",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 700000
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "",
+        "number": "+493023125031",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 700000
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "",
+        "number": "+493023125045",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 200000
+       }
+      ],
+      "limit": 10,
+      "offset": 0,
+      "total": 7
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "",
+        "number": "+493023125995",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 12000
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Ben Schulz",
+        "number": "",
+        "outcome": "busy",
+        "started_at": "<time>",
+        "talk_ms": 0
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Ben Schulz",
+        "number": "301",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 18000
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Caller from Berlin",
+        "number": "+493023125992",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 32000
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Clara Fernhill",
+        "number": "200",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 62000
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Ben Schulz",
+        "number": "",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 397000
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Ada Kim",
+        "number": "302",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 48000
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Lea Brandt",
+        "number": "202",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 120000
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "",
+        "number": "+493023125022",
+        "outcome": "no_answer",
+        "started_at": "<time>",
+        "talk_ms": 0
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Lea Brandt",
+        "number": "202",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 120000
+       }
+      ],
+      "limit": 10,
+      "offset": 0,
+      "total": 20
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Clara Fernhill",
+        "number": "",
+        "outcome": "no_answer",
+        "started_at": "<time>",
+        "talk_ms": 0
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Clara Fernhill",
+        "number": "200",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 44000
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Lea Brandt",
+        "number": "202",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 596000
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Ben Schulz",
+        "number": "301",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 125000
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "",
+        "number": "+493023125066",
+        "outcome": "trunks_failed",
+        "started_at": "<time>",
+        "talk_ms": 0
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Lukas Meyer",
+        "number": "203",
+        "outcome": "cancelled",
+        "started_at": "<time>",
+        "talk_ms": 0
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Ben Schulz",
+        "number": "301",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 125000
+       }
+      ],
+      "limit": 10,
+      "offset": 0,
+      "total": 7
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Jonas Weber",
+        "number": "201",
+        "outcome": "no_answer",
+        "started_at": "<time>",
+        "talk_ms": 0
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Jonas Weber",
+        "number": "",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 44000
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Mira Novak",
+        "number": "",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 62000
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Nora Wagner",
+        "number": "500",
+        "outcome": "cancelled",
+        "started_at": "<time>",
+        "talk_ms": 0
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "",
+        "number": "+493023125329",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 545000
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Nora Wagner",
+        "number": "500",
+        "outcome": "busy",
+        "started_at": "<time>",
+        "talk_ms": 0
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "",
+        "number": "+493023125330",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 545000
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Lukas Meyer",
+        "number": "203",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 125000
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "",
+        "number": "+493023125331",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 545000
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Mira Novak",
+        "number": "300",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 125000
+       }
+      ],
+      "limit": 10,
+      "offset": 0,
+      "total": 16
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

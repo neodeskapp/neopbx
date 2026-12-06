@@ -1,0 +1,35 @@
+/**
+ * Starting the app when the person signs in. Windows and macOS do it
+ * through Electron's login item settings; Linux has no such call, so the
+ * app writes an XDG autostart entry (~/.config/autostart/neopbx.desktop).
+ */
+
+import path from 'node:path';
+
+/** Where the autostart entry goes, after the XDG rules. */
+export function autostartFile(env: NodeJS.ProcessEnv, home: string): string {
+	const config =
+		env.XDG_CONFIG_HOME && path.isAbsolute(env.XDG_CONFIG_HOME)
+			? env.XDG_CONFIG_HOME
+			: path.join(home, '.config');
+	return path.join(config, 'autostart', 'neopbx.desktop');
+}
+
+/** Quotes a path for the Exec line of a desktop entry. */
+function quote(arg: string): string {
+	return /^[A-Za-z0-9_./-]+$/.test(arg) ? arg : `"${arg.replace(/(["`$\\])/g, '\\$1')}"`;
+}
+
+/** The autostart entry that starts the app hidden in the tray. */
+export function autostartEntry(exec: string, name = 'NeoPBX'): string {
+	return [
+		'[Desktop Entry]',
+		'Type=Application',
+		`Name=${name}`,
+		`Exec=${quote(exec)} --hidden`,
+		'Icon=neopbx',
+		'Terminal=false',
+		'X-GNOME-Autostart-enabled=true',
+		''
+	].join('\n');
+}

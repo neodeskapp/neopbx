@@ -48,6 +48,10 @@ var publicRoutes = map[string]bool{
 	// certificate, not a sign-in (docs/provisioning.md)
 	"GET /provisioning/{id}/{token}/{file}": true,
 	"GET /provisioning/mac/{file}":          true,
+	// The browser extension starts and polls its pairing with its own
+	// poll secret before it has a token (docs/apps.md)
+	"POST /api/clicktocall/pairings":            true,
+	"POST /api/clicktocall/pairings/{id}/token": true,
 	// SMS providers prove themselves with the token in the address and
 	// their signature (docs/chat.md)
 	"POST /api/chat/sms/webhook/{token}": true,

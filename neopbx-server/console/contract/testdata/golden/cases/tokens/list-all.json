@@ -107,6 +107,7 @@
         "permissions": [
          "account.view"
         ],
+        "purpose": "",
         "read_only": true,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -123,6 +124,7 @@
         "permissions": [
          "account.view"
         ],
+        "purpose": "",
         "read_only": true,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -139,6 +141,7 @@
         "permissions": [
          "server.config"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -155,6 +158,7 @@
         "permissions": [
          "server.config"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -171,6 +175,7 @@
         "permissions": [
          "server.config"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -188,6 +193,7 @@
          "device.edit",
          "server.config"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -204,6 +210,7 @@
         "permissions": [
          "server.config"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -220,6 +227,7 @@
         "permissions": [
          "server.config"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -237,6 +245,7 @@
          "integration.edit",
          "integration.view"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -253,6 +262,7 @@
         "permissions": [
          "server.config"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -269,10 +279,101 @@
         "permissions": [
          "server.config"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
         "username": "e2e_system_admin"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": "<time>",
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
+        "name": "Click to call: Contract browser",
+        "permissions": [],
+        "purpose": "click_to_call",
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_owner"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": "<time>",
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
+        "name": "Click to call: Contract browser",
+        "permissions": [],
+        "purpose": "click_to_call",
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_system_admin"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": "<time>",
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
+        "name": "Click to call: Contract browser",
+        "permissions": [],
+        "purpose": "click_to_call",
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_manager"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": "<time>",
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
+        "name": "Click to call: Contract browser",
+        "permissions": [],
+        "purpose": "click_to_call",
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_group_admin"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": "<time>",
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
+        "name": "Click to call: Contract browser",
+        "permissions": [],
+        "purpose": "click_to_call",
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_receptionist"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": "<time>",
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
+        "name": "Click to call: Contract browser",
+        "permissions": [],
+        "purpose": "click_to_call",
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_user"
        },
        {
         "created_at": "<time>",
@@ -285,6 +386,7 @@
         "permissions": [
          "server.config"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -302,6 +404,7 @@
          "device.edit",
          "device.view"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -319,6 +422,7 @@
          "device.edit",
          "device.view"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -336,6 +440,7 @@
          "device.edit",
          "device.view"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -353,6 +458,7 @@
          "device.edit",
          "device.view"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -370,6 +476,7 @@
          "device.edit",
          "device.view"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -387,6 +494,7 @@
          "device.edit",
          "device.view"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -404,6 +512,7 @@
          "device.edit",
          "device.view"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -420,6 +529,7 @@
         "permissions": [
          "extension.view"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -436,6 +546,7 @@
         "permissions": [
          "trunk.edit"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -454,6 +565,7 @@
          "backup.run",
          "backup.view"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -471,15 +583,31 @@
          "backup.run",
          "backup.view"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
         "username": "e2e_system_admin"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": "<time>",
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "198.51.100.20",
+        "name": "Click to call: Firefox (Linux)",
+        "permissions": [],
+        "purpose": "click_to_call",
+        "read_only": false,
+        "revoked_at": null,
+        "user_id": "<id>",
+        "username": "e2e_user"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 23
+      "total": 30
      },
      "success": true
     }
@@ -524,6 +652,7 @@
         "permissions": [
          "account.view"
         ],
+        "purpose": "",
         "read_only": true,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -540,6 +669,7 @@
         "permissions": [
          "account.view"
         ],
+        "purpose": "",
         "read_only": true,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -556,6 +686,7 @@
         "permissions": [
          "account.view"
         ],
+        "purpose": "",
         "read_only": true,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -572,6 +703,7 @@
         "permissions": [
          "server.config"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -588,6 +720,7 @@
         "permissions": [
          "server.config"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -604,6 +737,7 @@
         "permissions": [
          "server.config"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -621,6 +755,7 @@
          "device.edit",
          "server.config"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -637,6 +772,7 @@
         "permissions": [
          "server.config"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -653,6 +789,7 @@
         "permissions": [
          "server.config"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -670,6 +807,7 @@
          "integration.edit",
          "integration.view"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -686,6 +824,7 @@
         "permissions": [
          "server.config"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -702,10 +841,101 @@
         "permissions": [
          "server.config"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
         "username": "e2e_system_admin"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": "<time>",
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
+        "name": "Click to call: Contract browser",
+        "permissions": [],
+        "purpose": "click_to_call",
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_owner"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": "<time>",
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
+        "name": "Click to call: Contract browser",
+        "permissions": [],
+        "purpose": "click_to_call",
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_system_admin"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": "<time>",
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
+        "name": "Click to call: Contract browser",
+        "permissions": [],
+        "purpose": "click_to_call",
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_manager"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": "<time>",
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
+        "name": "Click to call: Contract browser",
+        "permissions": [],
+        "purpose": "click_to_call",
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_group_admin"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": "<time>",
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
+        "name": "Click to call: Contract browser",
+        "permissions": [],
+        "purpose": "click_to_call",
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_receptionist"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": "<time>",
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
+        "name": "Click to call: Contract browser",
+        "permissions": [],
+        "purpose": "click_to_call",
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_user"
        },
        {
         "created_at": "<time>",
@@ -718,6 +948,7 @@
         "permissions": [
          "server.config"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -735,6 +966,7 @@
          "device.edit",
          "device.view"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -752,6 +984,7 @@
          "device.edit",
          "device.view"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -769,6 +1002,7 @@
          "device.edit",
          "device.view"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -786,6 +1020,7 @@
          "device.edit",
          "device.view"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -803,6 +1038,7 @@
          "device.edit",
          "device.view"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -820,6 +1056,7 @@
          "device.edit",
          "device.view"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -837,6 +1074,7 @@
          "device.edit",
          "device.view"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -853,6 +1091,7 @@
         "permissions": [
          "extension.view"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -869,6 +1108,7 @@
         "permissions": [
          "trunk.edit"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -887,6 +1127,7 @@
          "backup.run",
          "backup.view"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
@@ -904,15 +1145,31 @@
          "backup.run",
          "backup.view"
         ],
+        "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
         "username": "e2e_system_admin"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": "<time>",
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "198.51.100.20",
+        "name": "Click to call: Firefox (Linux)",
+        "permissions": [],
+        "purpose": "click_to_call",
+        "read_only": false,
+        "revoked_at": null,
+        "user_id": "<id>",
+        "username": "e2e_user"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 24
+      "total": 31
      },
      "success": true
     }

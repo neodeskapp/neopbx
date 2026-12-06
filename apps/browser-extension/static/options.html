@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>NeoPBX</title>
+		<link rel="stylesheet" href="page.css" />
+		<link rel="stylesheet" href="options.css" />
+		<script src="options.js" defer></script>
+	</head>
+	<body>
+		<main>
+			<h1 data-t="extension.options_title"></h1>
+
+			<section aria-labelledby="server-title">
+				<h2 id="server-title" data-t="extension.options_server_title"></h2>
+				<div id="pair-form-box">
+					<form id="pair-form">
+						<label for="server" data-t="apps.server_address"></label>
+						<input
+							id="server"
+							type="url"
+							autocomplete="url"
+							inputmode="url"
+							spellcheck="false"
+							aria-describedby="server-hint"
+						/>
+						<p id="server-hint" class="hint" data-t="apps.server_hint"></p>
+						<button type="submit" class="primary" id="pair" data-t="extension.options_pair"></button>
+					</form>
+				</div>
+				<div id="pairing" hidden>
+					<p data-t="extension.options_pair_steps"></p>
+					<p class="code" id="code" aria-live="polite"></p>
+					<p>
+						<a
+							id="approve-link"
+							target="_blank"
+							rel="noopener noreferrer"
+							data-t="extension.options_open_page"
+						></a>
+					</p>
+					<button type="button" id="stop" data-t="extension.options_stop"></button>
+				</div>
+				<div id="paired-box" hidden>
+					<p id="paired-text"></p>
+					<label for="device" data-t="extension.options_device"></label>
+					<select id="device"></select>
+					<p class="hint" data-t="extension.options_device_hint"></p>
+					<button type="button" class="danger" id="unpair" data-t="extension.options_unpair"></button>
+				</div>
+				<p id="pair-status" class="status" role="status"></p>
+			</section>
+
+			<section aria-labelledby="sites-title">
+				<h2 id="sites-title" data-t="extension.options_sites_title"></h2>
+				<fieldset class="modes">
+					<legend data-t="extension.options_mode"></legend>
+					<label class="switch"
+						><input type="radio" name="mode" value="allow" /><span
+							data-t="extension.options_mode_allow"
+						></span
+					></label>
+					<label class="switch"
+						><input type="radio" name="mode" value="all" /><span data-t="extension.options_mode_all"></span
+					></label>
+					<p class="hint" data-t="extension.options_mode_all_hint"></p>
+				</fieldset>
+				<div id="allowed-box">
+					<h3 data-t="extension.options_allowed"></h3>
+					<ul id="allowed" class="list"></ul>
+					<p id="allowed-empty" class="muted" data-t="extension.options_none"></p>
+				</div>
+				<div id="blocked-box" hidden>
+					<h3 data-t="extension.options_blocked"></h3>
+					<ul id="blocked" class="list"></ul>
+					<p id="blocked-empty" class="muted" data-t="extension.options_none"></p>
+					<form id="block-form" class="row">
+						<label for="block-site" class="visually-hidden" data-t="extension.options_block_site"></label>
+						<input id="block-site" type="text" spellcheck="false" placeholder="example.com" />
+						<button type="submit" data-t="extension.options_block"></button>
+					</form>
+				</div>
+				<p id="sites-status" class="status" role="status"></p>
+			</section>
+		</main>
+	</body>
+</html>

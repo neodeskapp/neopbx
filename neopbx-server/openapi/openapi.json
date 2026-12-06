@@ -170,6 +170,11 @@
     {"name": "logs", "x-displayName": "Logs", "description": "The server's event log and how long the logs are kept."},
     {"name": "fax", "x-displayName": "Fax", "description": "Fax boxes, the faxes received and sent with their PDF, sending a fax from a file, fax detection on voice numbers and the fax settings."},
     {
+      "name": "clicktocall",
+      "x-displayName": "Click to call",
+      "description": "What the browser extension needs (docs/apps.md): the pairing that gives it an API token made only for placing calls from the account's own extension, who it calls as, the last calls, and placing a call. A person approves a pairing by typing the extension's code on the console page Click to call (/click-to-call); the token then appears under API tokens, where it can be revoked."
+    },
+    {
       "name": "chat",
       "x-displayName": "Chat",
       "description": "Team chat between people, conversations with people outside the company through message channels, SMS with its numbers and provider, quick replies and the chat settings."
@@ -45683,6 +45688,715 @@
           }
         }
       }
+    },
+    "/api/clicktocall/pairings": {
+      "post": {
+        "operationId": "startClickToCallPairing",
+        "tags": [
+          "clicktocall"
+        ],
+        "summary": "Start pairing a browser extension",
+        "description": "The browser extension starts a pairing. It makes a random poll secret of 32 to 128 base64url characters and sends it as `Authorization: Bearer <secret>`; the secret is no API token and signs nobody in. The answer holds the pairing's id and a code of eight letters, which the extension shows while the person types it on the console page `verification_path`. The pairing waits 10 minutes. An address may start as many pairings in 15 minutes as NEOPBX_RATE_LIMIT_LOGIN allows sign-in attempts.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "client_name"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "client_name": {
+                    "type": "string",
+                    "description": "The browser and extension, as the approval page shows them: 1 to 80 characters."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClickToCallPairingStarted"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No valid poll secret (`pairing_secret_invalid`) or client name (`pairing_client_name_invalid`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/clicktocall/pairings/{id}/token": {
+      "post": {
+        "operationId": "pollClickToCallPairing",
+        "tags": [
+          "clicktocall"
+        ],
+        "summary": "Ask whether a pairing was approved",
+        "description": "The extension asks with the pairing's id and its poll secret as `Authorization: Bearer <secret>`, at most every `interval_seconds`. `status` is `pending` while the person has not decided, `denied` or `expired` at the end, and `delivered` once: that answer holds the API token, made for the one purpose of placing calls from the account's own extension (it reaches only `/api/clicktocall/me`, `/api/clicktocall/calls`, `/api/clicktocall/call`, `/api/tokens/current` and revoking itself) and working for 365 days. Every later poll answers `expired`. An unknown id and a wrong secret are both 404 `pairing_not_found`. The token's delivery writes the audit entry `clicktocall.token_issued`.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The pairing's id."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClickToCallPoll"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "No such pairing, or the wrong secret (`pairing_not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/clicktocall/pairings/check": {
+      "post": {
+        "operationId": "checkClickToCallPairing",
+        "tags": [
+          "clicktocall"
+        ],
+        "summary": "Find the pairing of a code",
+        "description": "The approval page sends the code the person typed and gets the pairing that waits for it, to show which browser asks and from where. Browser sessions only. A person may send twice as many codes in 15 minutes as NEOPBX_RATE_LIMIT_LOGIN allows sign-in attempts, counted with approve and deny.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "description": "The code the extension shows, like WDJB-MJHT; case, spaces and the dash do not matter."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClickToCallPairing"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The code has the wrong form (`pairing_code_invalid`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "No pairing waits for this code (`pairing_not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/clicktocall/pairings/approve": {
+      "post": {
+        "operationId": "approveClickToCallPairing",
+        "tags": [
+          "clicktocall"
+        ],
+        "summary": "Approve the pairing of a code",
+        "description": "Approves the pairing for the signed-in account; the extension's next poll gets its token. The account needs an extension (409 `no_extension`). Browser sessions only, not while signed in as someone else. Writes the audit entry `clicktocall.pairing_approved`.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "description": "The code the extension shows, like WDJB-MJHT; case, spaces and the dash do not matter."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClickToCallPairing"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The code has the wrong form (`pairing_code_invalid`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "No pairing waits for this code (`pairing_not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The account has no extension (`no_extension`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/clicktocall/pairings/deny": {
+      "post": {
+        "operationId": "denyClickToCallPairing",
+        "tags": [
+          "clicktocall"
+        ],
+        "summary": "Deny the pairing of a code",
+        "description": "Denies the pairing; the extension's next poll answers `denied`. Browser sessions only. Writes the audit entry `clicktocall.pairing_denied`.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "description": "The code the extension shows, like WDJB-MJHT; case, spaces and the dash do not matter."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClickToCallPairing"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The code has the wrong form (`pairing_code_invalid`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "No pairing waits for this code (`pairing_not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/clicktocall/me": {
+      "get": {
+        "operationId": "getClickToCallProfile",
+        "tags": [
+          "clicktocall"
+        ],
+        "summary": "Who the extension calls as",
+        "description": "The account, its extension and the extension's devices with their registration, for the extension's popup and its choice of the device that rings. Needs no permission.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClickToCallProfile"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/clicktocall/calls": {
+      "get": {
+        "operationId": "listClickToCallCalls",
+        "tags": [
+          "clicktocall"
+        ],
+        "summary": "The last calls of your own extension",
+        "description": "The calls of the signed-in account's own extension, newest first, each with the other party as the extension sees it. Only one's own calls, whatever else the account may see. An account without an extension gets an empty list. 10 by default, at most 50.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClickToCallCallPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "limit or offset do not read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/clicktocall/call": {
+      "post": {
+        "operationId": "placeClickToCallCall",
+        "tags": [
+          "clicktocall"
+        ],
+        "summary": "Call a number from your own extension",
+        "description": "Rings the devices of the signed-in account's own extension (or the one named); once one answers, the number is dialled from there with every rule of a dialled call. The number may be written as people write it: spaces, dashes, dots, slashes, parentheses and a `tel:` in front are taken away; what is left must be digits with an optional `+`, `*` and `#`, at most 32. Needs no permission. Writes the audit entry `call.started`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "number": {
+                    "type": "string"
+                  },
+                  "device_id": {
+                    "type": "string",
+                    "description": "One of the extension's devices; empty rings all of them."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallStarted"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No number to dial (`dial_number_invalid`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "The device is not one of the extension's (`device_not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No extension (`no_extension`), no device registered (`no_device_online`), or the server runs without Asterisk (`asterisk_off`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "description": "Asterisk does not answer (`asterisk_unavailable`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -46391,14 +47105,36 @@
       },
       "Health": {
         "type": "object",
-        "required": ["status", "version", "store_reachable", "asterisk"],
+        "required": [
+          "status",
+          "product",
+          "version",
+          "store_reachable",
+          "asterisk"
+        ],
         "additionalProperties": false,
         "properties": {
-          "status": { "const": "ok" },
-          "version": { "type": "string", "description": "The running build's version." },
-          "store_reachable": { "type": "boolean", "description": "Whether the database answered." },
+          "status": {
+            "const": "ok"
+          },
+          "product": {
+            "const": "neopbx",
+            "description": "Always neopbx: apps check with it that an address is a NeoPBX server."
+          },
+          "version": {
+            "type": "string",
+            "description": "The running build's version."
+          },
+          "store_reachable": {
+            "type": "boolean",
+            "description": "Whether the database answered."
+          },
           "asterisk": {
-            "enum": ["connected", "disconnected", "off"],
+            "enum": [
+              "connected",
+              "disconnected",
+              "off"
+            ],
             "description": "Whether the server's ARI connection to Asterisk is up; `off` when the server runs without Asterisk (`NEOPBX_ASTERISK`). It does not change `status`: the server serves without Asterisk."
           }
         }
@@ -46847,6 +47583,7 @@
           "full",
           "permissions",
           "read_only",
+          "purpose",
           "created_at",
           "expires_at",
           "last_used_at",
@@ -46855,25 +47592,67 @@
         ],
         "additionalProperties": false,
         "properties": {
-          "id": { "type": "string" },
-          "name": { "type": "string" },
-          "user_id": { "type": "string", "description": "An id: digits as text." },
-          "username": { "type": "string" },
-          "full": { "type": "boolean" },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "username": {
+            "type": "string"
+          },
+          "full": {
+            "type": "boolean"
+          },
           "permissions": {
             "type": "array",
-            "items": { "type": "string" }
+            "items": {
+              "type": "string"
+            }
           },
-          "read_only": { "type": "boolean" },
+          "read_only": {
+            "type": "boolean"
+          },
+          "purpose": {
+            "enum": [
+              "",
+              "click_to_call"
+            ],
+            "description": "Empty for a token people make; click_to_call for the browser extension's, which places calls from its account's own extension and reaches nothing else."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds."
           },
-          "expires_at": { "type": ["string", "null"], "format": "date-time" },
-          "last_used_at": { "type": ["string", "null"], "format": "date-time" },
-          "last_used_ip": { "type": "string" },
-          "revoked_at": { "type": ["string", "null"], "format": "date-time" }
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "last_used_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "last_used_ip": {
+            "type": "string"
+          },
+          "revoked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
         }
       },
       "TokenPage": {
@@ -65922,6 +66701,297 @@
           "items": {
             "items": {
               "$ref": "#/components/schemas/ChatContact"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "ClickToCallPairingStarted": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "verification_path",
+          "expires_at",
+          "interval_seconds"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[BCDFGHJKLMNPQRSTVWXZ]{4}-[BCDFGHJKLMNPQRSTVWXZ]{4}$",
+            "description": "Eight letters with a dash, for people to type."
+          },
+          "verification_path": {
+            "type": "string",
+            "description": "The console page where the person types the code."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "interval_seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "How long to wait between two polls."
+          }
+        }
+      },
+      "ClickToCallPoll": {
+        "type": "object",
+        "required": [
+          "status",
+          "token",
+          "token_id",
+          "expires_at",
+          "account"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "enum": [
+              "pending",
+              "denied",
+              "expired",
+              "delivered"
+            ]
+          },
+          "token": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The API token, only when status is delivered."
+          },
+          "token_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "account": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "username",
+                  "name"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "username": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "ClickToCallPairing": {
+        "type": "object",
+        "required": [
+          "id",
+          "client_name",
+          "client_ip",
+          "status",
+          "created_at",
+          "expires_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "client_name": {
+            "type": "string"
+          },
+          "client_ip": {
+            "type": "string",
+            "description": "The address the pairing started from."
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "denied"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "ClickToCallProfile": {
+        "type": "object",
+        "required": [
+          "account",
+          "extension",
+          "devices",
+          "calling"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "type": "object",
+            "required": [
+              "username",
+              "name"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "username": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "number",
+                  "name"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "An id: digits as text."
+                  },
+                  "number": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "kind",
+                "enabled",
+                "registered"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "An id: digits as text."
+                },
+                "name": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "registered": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "calling": {
+            "type": "boolean",
+            "description": "The server drives Asterisk, so calls can be placed."
+          }
+        }
+      },
+      "ClickToCallCall": {
+        "type": "object",
+        "required": [
+          "id",
+          "direction",
+          "number",
+          "name",
+          "outcome",
+          "started_at",
+          "talk_ms"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "incoming",
+              "outgoing"
+            ]
+          },
+          "number": {
+            "type": "string",
+            "description": "The other party's number."
+          },
+          "name": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "talk_ms": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "ClickToCallCallPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ClickToCallCall"
             }
           }
         },

@@ -1,0 +1,28 @@
+html,
+body {
+	height: 100%;
+	overflow: hidden;
+}
+body {
+	border: 1px solid var(--rule);
+}
+.call {
+	padding: var(--space-3) var(--space-4);
+}
+.what {
+	color: var(--muted);
+	font-size: 13px;
+	margin: 0;
+}
+.who {
+	font-size: 16px;
+	font-weight: 600;
+	margin: 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.number {
+	color: var(--muted);
+	margin: 0 0 var(--space-2);
+}

@@ -34,6 +34,8 @@
 	import { caller } from '#lib/webcaller/caller.svelte.ts';
 	import IncomingCall from '#lib/webcaller/IncomingCall.svelte';
 	import { closeIncoming, notifyIncoming } from '#lib/webcaller/notify.ts';
+	import { cleanNumber } from '#lib/webcaller/dial.ts';
+	import { connectDesktop, desktopBridge } from '#lib/desktop/bridge.ts';
 	import { onAnswerRequest, sendTexts, startInstall } from '#lib/webcaller/install.svelte.ts';
 	import StatusMenu from '#lib/webcaller/StatusMenu.svelte';
 
@@ -66,13 +68,37 @@
 		void notifyIncoming(call, name, t('webcaller.incoming.title'));
 	}
 
+	/** Connects the desktop app's bridge, when the page runs in the app (docs/apps.md) */
+	function startDesktop(): () => void {
+		const bridge = desktopBridge();
+		const phone = caller.phone;
+		if (!bridge || !phone) return () => undefined;
+		return connectDesktop(bridge, {
+			subscribe: (l) => phone.phone.subscribe(l),
+			answer: (id) => answer(id),
+			decline: (id) => phone.phone.hangup(id),
+			dial: (n) => caller.dial(n),
+			prefill: (n) => {
+				caller.prefill = n;
+				// eslint-disable-next-line svelte/no-navigation-without-resolve
+				void goto(link('/phone'));
+			},
+			nameOf: (n, f) => caller.nameOf(n, f),
+			failed: () => (answerError = t('webcaller.call_failed'))
+		});
+	}
+
 	onMount(() => {
+		let offDesktop: () => void = () => undefined;
 		void start().then(() => {
 			if (!session.ready) return;
 			startGuard(session.raw?.session_policy);
-			// A push notification opens /phone?answer=<call id>
+			// A push notification opens /phone?answer=<call id>; a link may
+			// bring a number to dial with /phone?dial=<number>
 			caller.answerCall = page.url.searchParams.get('answer');
+			caller.prefill = cleanNumber(page.url.searchParams.get('dial') ?? '');
 			caller.start(undefined, { onIncoming });
+			offDesktop = startDesktop();
 			// The browser call tests (e2e/calls) read the softphone of the app as
 			// they read the test page's; only builds with the component kit have it
 			if (__NEOPBX_KIT__) (window as unknown as { neopbxWebCaller?: unknown }).neopbxWebCaller = caller.phone;
@@ -94,6 +120,7 @@
 			void goto(link('/phone'));
 		});
 		return () => {
+			offDesktop();
 			offAnswer();
 			stopGuard();
 			caller.stop();
@@ -131,10 +158,10 @@
 	});
 
 	let answerError = $state('');
-	async function answer(call: CallSnapshot) {
+	async function answer(id: string) {
 		answerError = '';
 		try {
-			await phone?.phone.answer(call.id);
+			await caller.phone?.phone.answer(id);
 		} catch {
 			answerError = t(ERROR_KEY.microphone_unavailable);
 		}
@@ -188,7 +215,7 @@
 					{call}
 					name={caller.nameOf(call.remote.number, call.remote.name)}
 					{othersUp}
-					onanswer={() => void answer(call)}
+					onanswer={() => void answer(call.id)}
 					ondecline={() => phone?.phone.hangup(call.id)}
 				/>
 			{/each}

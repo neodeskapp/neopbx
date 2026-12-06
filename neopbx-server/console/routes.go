@@ -15,6 +15,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/certificates"
 	chatroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/chat"
+	clicktocallroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/clicktocall"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/departments"
 	faxroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/fax"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/forwarding"
@@ -88,6 +89,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	overview.Register(d)
 	phonebookroutes.Register(d)
 	webcallerroutes.Register(d, a, push)
+	clicktocallroutes.Register(d, a, nil)
 	roles.Register(d, a)
 	tokens.Register(d, a)
 	me.Register(d, a)
