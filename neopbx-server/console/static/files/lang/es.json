@@ -456,6 +456,7 @@
     "push_label_invalid": "El nombre del navegador admite hasta 80 caracteres y sin saltos de línea.",
     "push_off": "El push de llamadas entrantes está desactivado en este servidor.",
     "push_subscription_not_found": "Este navegador no recibe tus llamadas por push.",
+    "push_test_rate_limited": "Acabas de enviar varias notificaciones de prueba. Espera un minuto y vuelve a intentarlo.",
     "queue_agent_invalid": "Un agente no es una extensión del departamento de la cola, aparece dos veces o tiene un nivel de habilidad fuera de 1 a 5.",
     "queue_callback_invalid": "Los ajustes de devolución de llamada no son válidos: una tecla, una espera de hasta una hora y un prefijo de hasta cuatro dígitos.",
     "queue_language_invalid": "El idioma de los mensajes no es un código de idioma como de o en.",

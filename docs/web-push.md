@@ -62,7 +62,7 @@ holds 1024 events; a full queue drops an event rather than hold up the engine.
 |---|---|---|
 | `call.ringing` | `{"type":"call","call_id":"...","at":"..."}`, TTL 45 s, Urgency high, Topic the call's id | the accounts of the called extension and of every extension whose device rings, once per call and account |
 | `call.ended` without an answer | `{"type":"missed","call_id":"...","at":"..."}`, TTL 1 hour | the accounts that got the call's push |
-| `POST /api/webcaller/push/test` | `{"type":"test","at":"..."}` | the signed-in account |
+| `POST /api/webcaller/push/test` | `{"type":"test","at":"..."}`, at most 3 a minute per person (429 `push_test_rate_limited`, #465) | the signed-in account |
 
 - No push goes to the caller's own extension, to an extension without an account or switched off,
   or to an account whose web device holds an open SIP socket: that tab rings by itself.

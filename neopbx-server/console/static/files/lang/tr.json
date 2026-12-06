@@ -456,6 +456,7 @@
     "push_label_invalid": "Tarayıcı adı en fazla 80 karakter olabilir; satır sonu olamaz.",
     "push_off": "Bu sunucuda gelen aramalar için anlık bildirim kapalı.",
     "push_subscription_not_found": "Bu tarayıcı aramalarını anlık bildirimle almıyor.",
+    "push_test_rate_limited": "Az önce birkaç test bildirimi gönderdin. Bir dakika bekle ve yeniden dene.",
     "queue_agent_invalid": "Bir temsilci kuyruğun departmanının dahili numarası değil, iki kez listelenmiş ya da yetenek düzeyi 1 ile 5 arasında değil.",
     "queue_callback_invalid": "Geri arama ayarları geçersiz: tek tuş, en fazla bir saat bekleme ve en fazla dört haneli önek.",
     "queue_language_invalid": "Anons dili de veya en gibi bir dil kodu değil.",

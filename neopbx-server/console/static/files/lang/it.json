@@ -456,6 +456,7 @@
     "push_label_invalid": "Il nome del browser può avere fino a 80 caratteri, senza a capo.",
     "push_off": "Il push per le chiamate in arrivo è disattivato su questo server.",
     "push_subscription_not_found": "Questo browser non riceve le tue chiamate via push.",
+    "push_test_rate_limited": "Hai appena inviato diverse notifiche di prova. Attendi un minuto e riprova.",
     "queue_agent_invalid": "Un agente non è un interno del reparto della coda, è elencato due volte o ha un livello di competenza fuori da 1 a 5.",
     "queue_callback_invalid": "Le impostazioni della richiamata non sono valide: un tasto, un'attesa fino a un'ora e un prefisso fino a quattro cifre.",
     "queue_language_invalid": "La lingua degli annunci non è un codice di lingua come de o en.",

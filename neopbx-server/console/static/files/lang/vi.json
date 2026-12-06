@@ -456,6 +456,7 @@
     "push_label_invalid": "Tên trình duyệt tối đa 80 ký tự, không xuống dòng.",
     "push_off": "Thông báo đẩy cho cuộc gọi đến đang tắt trên máy chủ này.",
     "push_subscription_not_found": "Trình duyệt này không nhận cuộc gọi của bạn qua thông báo đẩy.",
+    "push_test_rate_limited": "Bạn vừa gửi nhiều thông báo thử. Hãy đợi một phút rồi thử lại.",
     "queue_agent_invalid": "Một nhân viên không phải máy nhánh của phòng ban của hàng đợi, bị liệt kê hai lần hoặc có mức kỹ năng ngoài 1 đến 5.",
     "queue_callback_invalid": "Cài đặt gọi lại không hợp lệ: một phím, thời gian chờ tối đa một giờ và tiền tố tối đa bốn chữ số.",
     "queue_language_invalid": "Ngôn ngữ lời nhắn không phải mã ngôn ngữ như de hoặc en.",

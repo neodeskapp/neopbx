@@ -456,6 +456,7 @@
     "push_label_invalid": "Nazwa przeglądarki może mieć do 80 znaków, bez podziału wiersza.",
     "push_off": "Push dla połączeń przychodzących jest wyłączony na tym serwerze.",
     "push_subscription_not_found": "Ta przeglądarka nie otrzymuje Twoich połączeń przez push.",
+    "push_test_rate_limited": "Właśnie wysłano kilka powiadomień testowych. Odczekaj minutę i spróbuj ponownie.",
     "queue_agent_invalid": "Agent nie jest numerem wewnętrznym działu kolejki, występuje dwa razy lub ma poziom umiejętności spoza zakresu 1–5.",
     "queue_callback_invalid": "Ustawienia oddzwaniania są nieprawidłowe: jeden klawisz, czekanie do godziny i prefiks do czterech cyfr.",
     "queue_language_invalid": "Język komunikatów nie jest kodem języka, takim jak de lub en.",

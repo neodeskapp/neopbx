@@ -456,6 +456,7 @@
     "push_label_invalid": "The browser's name may hold up to 80 characters and no line breaks.",
     "push_off": "Push for incoming calls is switched off on this server.",
     "push_subscription_not_found": "This browser does not get your calls by push.",
+    "push_test_rate_limited": "You sent several test notifications just now. Wait a minute and try again.",
     "queue_agent_invalid": "An agent is no extension of the queue's department, is listed twice, or has a skill level outside 1 to 5.",
     "queue_callback_invalid": "The callback settings are not valid: one key, a wait of up to an hour and a prefix of up to four digits.",
     "queue_language_invalid": "The prompt language is not a language code such as de or en.",

@@ -456,6 +456,7 @@
     "push_label_invalid": "A böngésző neve legfeljebb 80 karakter lehet, sortörés nélkül.",
     "push_off": "A bejövő hívások push-értesítése ki van kapcsolva ezen a szerveren.",
     "push_subscription_not_found": "Ez a böngésző nem kapja push-értesítésként a hívásaidat.",
+    "push_test_rate_limited": "Az imént több tesztértesítést küldtél. Várj egy percet, és próbáld újra.",
     "queue_agent_invalid": "Egy ügynök nem a várólista osztályának mellékállomása, kétszer szerepel, vagy a képzettségi szintje nem 1 és 5 között van.",
     "queue_callback_invalid": "A visszahívás beállításai érvénytelenek: egy gomb, legfeljebb egy óra várakozás és legfeljebb négy számjegyű előtag.",
     "queue_language_invalid": "A bemondások nyelve nem nyelvkód, például de vagy en.",

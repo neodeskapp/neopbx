@@ -79,3 +79,29 @@ func TestAPushSubscriptionEndsWithItsSession(t *testing.T) {
 		}
 	})
 }
+
+// The test push is limited per person (#465).
+func TestTheTestPushIsLimitedPerPerson(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		svc, pushes := pushServer(t)
+		s := newServerWith(t, db, nil, withPush(t, db, svc, nil))
+		owner := s.setup()
+		s.addUser(owner, "ben", defaultDepartment(t, owner), "user")
+		b := s.login("ben", "ben-password", "192.0.2.195")
+		b.do("POST", "/api/webcaller/push/subscriptions", browserSubscription(svc.URL+"/ben")).want(t, 201, "subscribe")
+		for i := 0; i < 3; i++ {
+			if got := b.do("POST", "/api/webcaller/push/test", nil).want(t, 200, "test push").data(); got["sent"] != float64(1) {
+				t.Fatalf("test push %d: %v", i, got)
+			}
+		}
+		a := b.do("POST", "/api/webcaller/push/test", nil)
+		if a.status != 429 || a.code() != "push_test_rate_limited" || a.header.Get("Retry-After") == "" {
+			t.Fatalf("fourth test push: %d %s", a.status, a.raw)
+		}
+		if got := pushes.Load(); got != 3 {
+			t.Fatalf("%d pushes went out, want 3", got)
+		}
+		// Another person has a limit of their own.
+		owner.do("POST", "/api/webcaller/push/test", nil).want(t, 200, "the owner's test push")
+	})
+}

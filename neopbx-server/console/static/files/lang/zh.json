@@ -456,6 +456,7 @@
     "push_label_invalid": "浏览器名称最多 80 个字符，且不能换行。",
     "push_off": "此服务器已关闭来电推送。",
     "push_subscription_not_found": "此浏览器不会通过推送接收你的来电。",
+    "push_test_rate_limited": "你刚刚发送了多条测试通知。请等一分钟后再试。",
     "queue_agent_invalid": "有坐席不是队列所属部门的分机、重复列出，或技能等级不在 1 到 5 之间。",
     "queue_callback_invalid": "回拨设置无效：只能一个按键、等候最多一小时、前缀最多四位数字。",
     "queue_language_invalid": "提示音语言不是像 de 或 en 这样的语言代码。",

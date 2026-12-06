@@ -456,6 +456,7 @@
     "push_label_invalid": "Numele browserului poate avea cel mult 80 de caractere, fără rânduri noi.",
     "push_off": "Push-ul pentru apeluri primite este oprit pe acest server.",
     "push_subscription_not_found": "Acest browser nu primește apelurile tale prin push.",
+    "push_test_rate_limited": "Tocmai ai trimis mai multe notificări de test. Așteaptă un minut și încearcă din nou.",
     "queue_agent_invalid": "Un agent nu este interior al departamentului cozii, apare de două ori sau are un nivel de competență în afara intervalului 1–5.",
     "queue_callback_invalid": "Setările de apel înapoi nu sunt valide: o tastă, o așteptare de cel mult o oră și un prefix de cel mult patru cifre.",
     "queue_language_invalid": "Limba mesajelor nu este un cod de limbă precum de sau en.",

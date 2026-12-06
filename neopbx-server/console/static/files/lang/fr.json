@@ -456,6 +456,7 @@
     "push_label_invalid": "Le nom du navigateur compte au plus 80 caractères, sans saut de ligne.",
     "push_off": "Le push des appels entrants est désactivé sur ce serveur.",
     "push_subscription_not_found": "Ce navigateur ne reçoit pas vos appels par push.",
+    "push_test_rate_limited": "Vous venez d'envoyer plusieurs notifications de test. Attendez une minute et réessayez.",
     "queue_agent_invalid": "Un agent n'est pas un poste du service de la file, figure deux fois ou a un niveau de compétence hors de 1 à 5.",
     "queue_callback_invalid": "Les réglages du rappel ne sont pas valides : une touche, une attente d'une heure au plus et un préfixe de quatre chiffres au plus.",
     "queue_language_invalid": "La langue des annonces n'est pas un code de langue comme de ou en.",

@@ -456,6 +456,7 @@
     "push_label_invalid": "De naam van de browser mag tot 80 tekens hebben, zonder regeleinden.",
     "push_off": "Push voor inkomende oproepen staat uit op deze server.",
     "push_subscription_not_found": "Deze browser krijgt je oproepen niet via push.",
+    "push_test_rate_limited": "Je hebt net meerdere testmeldingen gestuurd. Wacht een minuut en probeer het opnieuw.",
     "queue_agent_invalid": "Een agent is geen toestel van de afdeling van de wachtrij, staat er twee keer in of heeft een vaardigheidsniveau buiten 1 tot 5.",
     "queue_callback_invalid": "De instellingen voor terugbellen zijn ongeldig: één toets, een wachttijd van hoogstens een uur en een voorvoegsel van hoogstens vier cijfers.",
     "queue_language_invalid": "De taal van de aankondigingen is geen taalcode zoals de of en.",
