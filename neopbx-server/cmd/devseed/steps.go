@@ -70,7 +70,7 @@ var steps = []step{
 	{"ring-groups", "two ring groups, a paging group and a DID that rings the support line", seedRingGroups},
 	{"office-hours", "office hours of the company and the support hotline, with Berlin's public holidays", seedOfficeHours},
 	{"ivr", "IVR menus 800, 801 and 802, the main number to the main menu, the sales line by office hours", seedIVR},
-	{"call-flows", "call flows 870 and 871 published, 872 a draft with an output that leads nowhere", seedCallFlows},
+	{"call-flows", "call flows 680 and 681 published, 682 a draft with an output that leads nowhere", seedCallFlows},
 	{"queues", "three call queues with agents, and a DID that leads to the support line", seedQueues},
 	{"voicemail", "a box per extension, the shared box 690 of Support, messages in three boxes, a greeting and a PIN of the owner's box", seedVoicemail},
 	{"call-log", "calls of every kind on the five days before the seed, with legs and segments", seedCallLog},

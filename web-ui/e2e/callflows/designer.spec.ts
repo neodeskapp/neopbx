@@ -20,13 +20,13 @@ test.describe.configure({ mode: 'serial' });
 test.describe('call flows as the owner', () => {
 	test('lists the seeded flows with what calls run, and axe finds nothing', async ({ page }) => {
 		await open(page, '/call-flows', 'Call flows');
-		await expect(page.getByRole('row', { name: /870.*Order line/ })).toContainText('Version 1');
-		await expect(page.getByRole('row', { name: /870.*Order line/ })).toContainText('Changes not published');
-		await expect(page.getByRole('row', { name: /871.*After hours messages/ })).toContainText('Version 2');
-		await expect(page.getByRole('row', { name: /872.*Support triage/ })).toContainText('Not published');
+		await expect(page.getByRole('row', { name: /680.*Order line/ })).toContainText('Version 1');
+		await expect(page.getByRole('row', { name: /680.*Order line/ })).toContainText('Changes not published');
+		await expect(page.getByRole('row', { name: /681.*After hours messages/ })).toContainText('Version 2');
+		await expect(page.getByRole('row', { name: /682.*Support triage/ })).toContainText('Not published');
 		await page.getByRole('searchbox', { name: 'Search call flows' }).fill('triage');
-		await expect(page.getByRole('row', { name: /870/ })).toHaveCount(0);
-		await expect(page.getByRole('row', { name: /872.*Support triage/ })).toBeVisible();
+		await expect(page.getByRole('row', { name: /680/ })).toHaveCount(0);
+		await expect(page.getByRole('row', { name: /682.*Support triage/ })).toBeVisible();
 		await expectNoAxeViolations(page);
 	});
 

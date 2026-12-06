@@ -207,7 +207,7 @@ The command line has the same as `neopbx call-flows` ([cli-reference/call-flows.
 the state, with a secret `api_key`) and `after_hours` (office hours, then a message by mail).
 `POST /api/call-flows` with `template` starts a flow from one; without one a new flow plays a short
 welcome and says goodbye. The sample company in devseed has an
-order line (870), messages after hours (871) and a support triage draft (872).
+order line (680), messages after hours (681) and a support triage draft (682).
 
 ## The designer
 

@@ -10,10 +10,10 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
 
-// The sample call flows of Fernhill IT: the order line on 870 from the
+// The sample call flows of Fernhill IT: the order line on 680 from the
 // ready-made flow (published, with a made-up shop key and a draft that
-// differs), the after-hours messages on 871 (published twice), and a
-// support triage on 872 in Support that is not published yet and still
+// differs), the after-hours messages on 681 (published twice), and a
+// support triage on 682 in Support that is not published yet and still
 // has an output that leads nowhere.
 
 func seedCallFlows(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
@@ -30,7 +30,7 @@ func seedCallFlows(ctx context.Context, s *seeder, tx *store.Tx) (string, error)
 		return id, nil
 	}
 	orders, _ := callflows.TemplateByID("order_status")
-	orderID, err := add("870", "Order line", "Callers hear where their order is; the shop answers by its API.", fern, orders)
+	orderID, err := add("680", "Order line", "Callers hear where their order is; the shop answers by its API.", fern, orders)
 	if err != nil {
 		return "", err
 	}
@@ -45,7 +45,7 @@ func seedCallFlows(ctx context.Context, s *seeder, tx *store.Tx) (string, error)
 		return "", err
 	}
 	night, _ := callflows.TemplateByID("after_hours")
-	nightID, err := add("871", "After hours messages", "Outside office hours callers leave a message, which goes to the office by mail.", fern, night)
+	nightID, err := add("681", "After hours messages", "Outside office hours callers leave a message, which goes to the office by mail.", fern, night)
 	if err != nil {
 		return "", err
 	}
@@ -61,11 +61,11 @@ func seedCallFlows(ctx context.Context, s *seeder, tx *store.Tx) (string, error)
 	}
 	triage, _ := callflows.TemplateByID("menu")
 	triage.Edges = triage.Edges[:len(triage.Edges)-1] // the invalid key leads nowhere yet
-	if _, err := add("872", "Support triage", "Sorts support calls by product before they reach the queue.", support, triage); err != nil {
+	if _, err := add("682", "Support triage", "Sorts support calls by product before they reach the queue.", support, triage); err != nil {
 		return "", err
 	}
 	if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "devseed.call_flows_seeded", TargetType: "call_flow"}); err != nil {
 		return "", err
 	}
-	return "call flows 870 and 871 published, 872 a draft with a problem", nil
+	return "call flows 680 and 681 published, 682 a draft with a problem", nil
 }

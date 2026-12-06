@@ -8,7 +8,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/contract"
 )
 
-// Call flows. The seed gives Fernhill IT its order line on 870. Each turn
+// Call flows. The seed gives Fernhill IT its order line on 680. Each turn
 // adds a flow on 880 from the ready-made menu, saves its draft back,
 // publishes it, tests it with a caller who presses 1, publishes again,
 // rolls back, keeps and removes a secret, and deletes the flow.
