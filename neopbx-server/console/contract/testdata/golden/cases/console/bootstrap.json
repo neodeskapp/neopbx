@@ -789,6 +789,17 @@
          {
           "bottom": false,
           "core": false,
+          "external": false,
+          "group": "",
+          "href": "/developer",
+          "icon": "code",
+          "keywords": "",
+          "page": "api",
+          "text": "API"
+         },
+         {
+          "bottom": false,
+          "core": false,
           "external": true,
           "group": "",
           "href": "https://neopbx.org/docs",
@@ -1739,6 +1750,17 @@
         "icon": "settings",
         "id": "<id>",
         "pages": [
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/developer",
+          "icon": "code",
+          "keywords": "",
+          "page": "api",
+          "text": "API"
+         },
          {
           "bottom": false,
           "core": false,
@@ -2877,6 +2899,17 @@
           "keywords": "",
           "page": "tokens",
           "text": "API tokens"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/developer",
+          "icon": "code",
+          "keywords": "",
+          "page": "api",
+          "text": "API"
          },
          {
           "bottom": false,
@@ -4091,6 +4124,17 @@
           "keywords": "",
           "page": "tokens",
           "text": "API tokens"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/developer",
+          "icon": "code",
+          "keywords": "",
+          "page": "api",
+          "text": "API"
          },
          {
           "bottom": false,
@@ -5342,6 +5386,17 @@
           "bottom": false,
           "core": false,
           "external": false,
+          "group": "",
+          "href": "/developer",
+          "icon": "code",
+          "keywords": "",
+          "page": "api",
+          "text": "API"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
           "group": "Logs",
           "href": "/audit",
           "icon": "policy",
@@ -6311,6 +6366,17 @@
           "keywords": "",
           "page": "tokens",
           "text": "API tokens"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/developer",
+          "icon": "code",
+          "keywords": "",
+          "page": "api",
+          "text": "API"
          },
          {
           "bottom": false,

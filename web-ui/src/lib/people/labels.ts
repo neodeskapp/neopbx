@@ -217,6 +217,7 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	recording: 'audit.area_recording',
 	recording_rule: 'audit.area_recording_rule',
 	role: 'audit.area_role',
+	route_point: 'audit.area_route_point',
 	schedule: 'audit.area_schedule',
 	session: 'audit.area_session',
 	settings: 'audit.area_settings',
@@ -225,7 +226,8 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	trunk: 'audit.area_trunk',
 	voicemail: 'audit.area_voicemail',
 	webcaller: 'audit.area_webcaller',
-	wallboard: 'audit.area_wallboard'
+	wallboard: 'audit.area_wallboard',
+	webhook: 'audit.area_webhook'
 };
 
 /** How an audit entry came in */
@@ -366,6 +368,7 @@ export const TARGET_KEY: Readonly<Record<string, string>> = {
 	recording: 'audit.target_recording',
 	recording_rule: 'audit.target_recording_rule',
 	role: 'audit.target_role',
+	route_point: 'audit.target_route_point',
 	schedule: 'audit.target_schedule',
 	session: 'audit.target_session',
 	settings: 'audit.target_settings',
@@ -373,5 +376,6 @@ export const TARGET_KEY: Readonly<Record<string, string>> = {
 	token: 'audit.target_token',
 	trunk: 'audit.target_trunk',
 	voicemail_box: 'audit.target_voicemail_box',
-	wallboard: 'audit.target_wallboard'
+	wallboard: 'audit.target_wallboard',
+	webhook: 'audit.target_webhook'
 };
