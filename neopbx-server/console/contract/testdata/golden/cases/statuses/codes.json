@@ -64,10 +64,24 @@
      "data": {
       "items": [
        {
+        "code": "*00*",
+        "enabled": true,
+        "feature": "park",
+        "id": "{code}",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*10*",
+        "enabled": true,
+        "feature": "park.retrieve",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*20*",
         "enabled": true,
         "feature": "pickup",
-        "id": "{code}",
+        "id": "<id>",
         "updated_at": "<time>"
        },
        {
@@ -120,6 +134,13 @@
         "updated_at": "<time>"
        },
        {
+        "code": "*77*",
+        "enabled": true,
+        "feature": "hotdesk",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*80",
         "enabled": true,
         "feature": "monitor.listen",
@@ -148,9 +169,9 @@
         "updated_at": "<time>"
        }
       ],
-      "limit": 12,
+      "limit": 15,
       "offset": 0,
-      "total": 12
+      "total": 15
      },
      "success": true
     }
@@ -185,10 +206,24 @@
      "data": {
       "items": [
        {
+        "code": "*00*",
+        "enabled": true,
+        "feature": "park",
+        "id": "{code}",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*10*",
+        "enabled": true,
+        "feature": "park.retrieve",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*20*",
         "enabled": true,
         "feature": "pickup",
-        "id": "{code}",
+        "id": "<id>",
         "updated_at": "<time>"
        },
        {
@@ -241,6 +276,13 @@
         "updated_at": "<time>"
        },
        {
+        "code": "*77*",
+        "enabled": true,
+        "feature": "hotdesk",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*80",
         "enabled": true,
         "feature": "monitor.listen",
@@ -269,9 +311,9 @@
         "updated_at": "<time>"
        }
       ],
-      "limit": 12,
+      "limit": 15,
       "offset": 0,
-      "total": 12
+      "total": 15
      },
      "success": true
     }
@@ -306,10 +348,24 @@
      "data": {
       "items": [
        {
+        "code": "*00*",
+        "enabled": true,
+        "feature": "park",
+        "id": "{code}",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*10*",
+        "enabled": true,
+        "feature": "park.retrieve",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*20*",
         "enabled": true,
         "feature": "pickup",
-        "id": "{code}",
+        "id": "<id>",
         "updated_at": "<time>"
        },
        {
@@ -362,6 +418,13 @@
         "updated_at": "<time>"
        },
        {
+        "code": "*77*",
+        "enabled": true,
+        "feature": "hotdesk",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*80",
         "enabled": true,
         "feature": "monitor.listen",
@@ -390,9 +453,9 @@
         "updated_at": "<time>"
        }
       ],
-      "limit": 12,
+      "limit": 15,
       "offset": 0,
-      "total": 12
+      "total": 15
      },
      "success": true
     }
@@ -427,10 +490,24 @@
      "data": {
       "items": [
        {
+        "code": "*00*",
+        "enabled": true,
+        "feature": "park",
+        "id": "{code}",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*10*",
+        "enabled": true,
+        "feature": "park.retrieve",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*20*",
         "enabled": true,
         "feature": "pickup",
-        "id": "{code}",
+        "id": "{entry}",
         "updated_at": "<time>"
        },
        {
@@ -483,6 +560,13 @@
         "updated_at": "<time>"
        },
        {
+        "code": "*77*",
+        "enabled": true,
+        "feature": "hotdesk",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*80",
         "enabled": true,
         "feature": "monitor.listen",
@@ -511,9 +595,9 @@
         "updated_at": "<time>"
        }
       ],
-      "limit": 12,
+      "limit": 15,
       "offset": 0,
-      "total": 12
+      "total": 15
      },
      "success": true
     }
@@ -548,10 +632,24 @@
      "data": {
       "items": [
        {
+        "code": "*00*",
+        "enabled": true,
+        "feature": "park",
+        "id": "{code}",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*10*",
+        "enabled": true,
+        "feature": "park.retrieve",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*20*",
         "enabled": true,
         "feature": "pickup",
-        "id": "{code}",
+        "id": "{exc}",
         "updated_at": "<time>"
        },
        {
@@ -604,6 +702,13 @@
         "updated_at": "<time>"
        },
        {
+        "code": "*77*",
+        "enabled": true,
+        "feature": "hotdesk",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*80",
         "enabled": true,
         "feature": "monitor.listen",
@@ -632,9 +737,9 @@
         "updated_at": "<time>"
        }
       ],
-      "limit": 12,
+      "limit": 15,
       "offset": 0,
-      "total": 12
+      "total": 15
      },
      "success": true
     }
@@ -669,10 +774,31 @@
      "data": {
       "items": [
        {
+        "code": "*00*",
+        "enabled": true,
+        "feature": "park",
+        "id": "{code}",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*10*",
+        "enabled": true,
+        "feature": "park.retrieve",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*20*",
+        "enabled": true,
+        "feature": "pickup",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*30",
         "enabled": true,
         "feature": "status.available",
-        "id": "{code}",
+        "id": "{ext200}",
         "updated_at": "<time>"
        },
        {
@@ -718,9 +844,9 @@
         "updated_at": "<time>"
        },
        {
-        "code": "*70",
+        "code": "*77*",
         "enabled": true,
-        "feature": "pickup",
+        "feature": "hotdesk",
         "id": "<id>",
         "updated_at": "<time>"
        },
@@ -753,9 +879,9 @@
         "updated_at": "<time>"
        }
       ],
-      "limit": 12,
+      "limit": 15,
       "offset": 0,
-      "total": 12
+      "total": 15
      },
      "success": true
     }

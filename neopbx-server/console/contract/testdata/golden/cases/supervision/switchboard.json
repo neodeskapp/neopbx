@@ -162,6 +162,17 @@
        },
        {
         "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Hot desk",
+        "number": "290",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
         "department_id": "{ext201}",
         "devices_online": 0,
         "extension_id": "{ext300}",
@@ -349,6 +360,17 @@
         "line": "offline",
         "name": "Warehouse",
         "number": "212",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Hot desk",
+        "number": "290",
         "status": "available",
         "status_message": ""
        },
@@ -546,6 +568,17 @@
        },
        {
         "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Hot desk",
+        "number": "290",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
         "department_id": "{ext201}",
         "devices_online": 0,
         "extension_id": "{ext300}",
@@ -733,6 +766,17 @@
         "line": "offline",
         "name": "Warehouse",
         "number": "212",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Hot desk",
+        "number": "290",
         "status": "available",
         "status_message": ""
        },
@@ -930,6 +974,17 @@
        },
        {
         "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Hot desk",
+        "number": "290",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
         "department_id": "{ext201}",
         "devices_online": 0,
         "extension_id": "{ext300}",
@@ -1117,6 +1172,17 @@
         "line": "offline",
         "name": "Warehouse",
         "number": "212",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Hot desk",
+        "number": "290",
         "status": "available",
         "status_message": ""
        },

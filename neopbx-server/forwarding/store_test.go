@@ -274,13 +274,15 @@ func TestFeatureCodesAreDataAndStayUnique(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		f := newFixture(t, db)
 		codes, err := f.s.FeatureCodes(f.ctx)
-		// The status codes, call pickup's (presence.md), voicemail's (voicemail.md) and listen-in's (supervisor.md), by code.
-		if err != nil || len(codes) != 12 || codes[0].Code != "*20*" || codes[0].Feature != engine.FeaturePickup ||
-			codes[1].Code != "*30" || codes[1].Feature != forwarding.FeatureAvailable {
+		// The status codes, call pickup's (presence.md), parking's and hot
+		// desking's (parking.md, hot-desking.md), voicemail's (voicemail.md)
+		// and listen-in's (supervisor.md), by code.
+		if err != nil || len(codes) != 15 || codes[2].Code != "*20*" || codes[2].Feature != engine.FeaturePickup ||
+			codes[3].Code != "*30" || codes[3].Feature != forwarding.FeatureAvailable {
 			t.Fatalf("codes %+v %v", codes, err)
 		}
 		rows, _ := forwarding.ListFeatureCodes(f.ctx, db)
-		row := rows[3] // *32, do not disturb
+		row := rows[5] // *32, do not disturb
 		for code, want := range map[string]error{"*31": forwarding.ErrFeatureCodeTaken, "*3": forwarding.ErrFeatureCodeInvalid,
 			"30": forwarding.ErrFeatureCodeInvalid, "*301": forwarding.ErrFeatureCodeInvalid, "*2": forwarding.ErrFeatureCodeInvalid,
 			"*20*": forwarding.ErrFeatureCodeTaken} {

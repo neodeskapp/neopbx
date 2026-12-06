@@ -160,6 +160,17 @@
         "devices_online": 0,
         "extension_id": "<id>",
         "line": "offline",
+        "name": "Hot desk",
+        "number": "290",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
         "name": "Mira Novak",
         "number": "300",
         "status": "dnd",
@@ -340,6 +351,17 @@
         "line": "offline",
         "name": "Warehouse",
         "number": "212",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Hot desk",
+        "number": "290",
         "status": "available",
         "status_message": ""
        },
@@ -538,6 +560,17 @@
         "devices_online": 0,
         "extension_id": "<id>",
         "line": "offline",
+        "name": "Hot desk",
+        "number": "290",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
         "name": "Mira Novak",
         "number": "300",
         "status": "dnd",
@@ -718,6 +751,17 @@
         "line": "offline",
         "name": "Warehouse",
         "number": "212",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Hot desk",
+        "number": "290",
         "status": "available",
         "status_message": ""
        },
@@ -916,6 +960,17 @@
         "devices_online": 0,
         "extension_id": "<id>",
         "line": "offline",
+        "name": "Hot desk",
+        "number": "290",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
         "name": "Mira Novak",
         "number": "300",
         "status": "dnd",
@@ -1096,6 +1151,17 @@
         "line": "offline",
         "name": "Warehouse",
         "number": "212",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Hot desk",
+        "number": "290",
         "status": "available",
         "status_message": ""
        },

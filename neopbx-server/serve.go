@@ -296,6 +296,16 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 			log.Printf("WARN: presence: %v", err)
 		}
 	})
+	// Parking, conference rooms and hot desking share the calling store
+	// with their routes.
+	feats, err := newCallFeatures(cfg, calls, secret, bus, mediaFolder.Library(), registry)
+	if err != nil {
+		log.Printf("FATAL: parking, conferences and hot desking: %v", err)
+		return exitFailed
+	}
+	// Their dial codes are rows of the feature code table, which the
+	// forwarding store keeps.
+	statuses.OnChange(feats.codesChanged)
 	// The attack protection and the limits of outside calls: core calling
 	// asks the limits, Asterisk gets the address list as its SIP ACL.
 	sec, callLimits := newSecurity(ctx, cfg, db, bus, calls)
@@ -307,7 +317,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	sup := supervisor.New(db, mediaFolder.Library(), cfg.DefaultLanguage)
 	registry.Add("listen-in audit", sup.Run)
 	registry.Add("queue live push", func(ctx context.Context) { supervisor.PushQueues(ctx, db, bus) })
-	hub := live.NewHub(live.Options{Bus: bus, Lookup: calls.Directory()})
+	hub := live.NewHub(live.Options{Bus: bus, Lookup: feats.liveLookup(calls.Directory())})
 	registry.Add("live state", hub.Run)
 	// The web caller's push tells a browser without an open tab that a
 	// call rings for its person (docs/web-push.md).
@@ -327,7 +337,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		return exitFailed
 	}
 	registry.Add("recording", rec.Run)
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, sec, registry, mediaFolder.Library(), queueService, hub, vm, notifier, rec, sup)
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, sec, registry, mediaFolder.Library(), queueService, hub, vm, notifier, rec, feats, sup)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
