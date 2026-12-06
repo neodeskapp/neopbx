@@ -57,7 +57,7 @@
       ],
       "name": "Before the phone rollout",
       "product_version": "<version>",
-      "schema_version": 20,
+      "schema_version": 22,
       "secret_matches": true,
       "size_bytes": 0
      },
