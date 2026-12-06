@@ -3,8 +3,8 @@
 	"data": {
 		"bridge_id": "1",
 		"enabled": true,
-		"asterisk": "connected",
-		"link": "up",
+		"asterisk": "off",
+		"link": "unknown",
 		"calls_up": 0,
 		"last_error": "",
 		"last_error_at": null

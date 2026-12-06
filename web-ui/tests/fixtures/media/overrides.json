@@ -4,19 +4,19 @@
 		"items": [
 			{
 				"target": "device",
-				"id": "12",
-				"name": "Lobby phone",
+				"id": "1",
+				"name": "Desk phone",
 				"kind": "desk_phone",
-				"codecs": ["alaw"],
-				"srtp": "off",
-				"tls": "optional",
+				"codecs": [],
+				"srtp": "",
+				"tls": "",
 				"dtmf": "info",
 				"nat": "",
-				"updated_at": "2026-12-05T10:00:00.000Z"
+				"updated_at": "2026-12-06T00:15:05.307Z"
 			}
 		],
 		"total": 1,
-		"limit": 1000,
+		"limit": 100,
 		"offset": 0
 	}
 }
