@@ -204,7 +204,7 @@ func (s *Service) Settings(ctx context.Context) (Settings, error) {
 		MaxFailures:         int(num(KeyLoginMaxFailures, c.LoginMaxFailures)),
 		Lockout:             time.Duration(num(KeyLoginLockout, c.LoginLockoutSeconds)) * time.Second,
 		AddressMaxFailures:  int(num(KeyAddressMaxFailures, c.LoginAddressMaxFailures)),
-		RequireSecondFactor: saved[KeyRequireSecond] == "1",
+		RequireSecondFactor: c.RequireSecondFactor,
 		PublicURL:           c.PublicURL,
 		PasskeySignIn:       saved[KeyPasskeySignIn] != "0",
 	}
@@ -221,6 +221,10 @@ func (s *Service) Settings(ctx context.Context) (Settings, error) {
 				out.PublicURL = config.HTTPSURL(h, c.HTTPSPort)
 			}
 		}
+	}
+	// A saved value, on or off, wins over NEOPBX_REQUIRE_SECOND_FACTOR.
+	if v, ok := saved[KeyRequireSecond]; ok {
+		out.RequireSecondFactor = v == "1"
 	}
 	if list, err := allowfrom.Parse(saved[allowfrom.Key]); err == nil {
 		out.AllowFrom = list

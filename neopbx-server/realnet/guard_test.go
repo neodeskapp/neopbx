@@ -80,3 +80,22 @@ func TestTheListRefusesNumbersThatMayNeverBeDialled(t *testing.T) {
 		}
 	}
 }
+
+// Shared-cost and personal numbers, named by the country data, are no
+// allowed numbers; freephone and national numbers are (#411).
+func TestAllowedNumbersRefuseSharedCostAndPersonalNumbers(t *testing.T) {
+	plan := germany(t)
+	for _, bad := range []string{"+491806123125", "+497001231250"} {
+		if _, err := NewGuard(plan, []string{"+493023125010"}, []string{bad}); err == nil {
+			t.Errorf("allowed number %q was taken", bad)
+		}
+	}
+	for _, good := range []string{"+498001231250", "+4932123125000", "+493023125020", "+4915123125000"} {
+		if _, err := NewGuard(plan, []string{"+493023125010"}, []string{good}); err != nil {
+			t.Errorf("allowed number %q was refused: %v", good, err)
+		}
+	}
+	if plan.Class("+491806123125") != numbering.ClassSharedCost || plan.Class("+497001231250") != numbering.ClassPersonal || plan.Class("+493023125010") != "" {
+		t.Error("the country data does not class the ranges")
+	}
+}

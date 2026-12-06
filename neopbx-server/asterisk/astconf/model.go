@@ -166,6 +166,12 @@ type System struct {
 	// RTP port range, both ends included.
 	RTPPortStart int
 	RTPPortEnd   int
+	// MediaAddress, when set, is the one IP address every device and
+	// trunk sends and takes audio on (media_address with
+	// bind_rtp_to_media_address), for a machine that should listen on one
+	// of its addresses only (#278). The SIP listeners get the same
+	// address. Empty takes every address.
+	MediaAddress string
 	// STUNServer is an optional "host" or "host:port" that Asterisk asks
 	// for its public address for ICE.
 	STUNServer string
@@ -186,6 +192,11 @@ type System struct {
 	// networks that need no address rewriting.
 	ExternalAddress string
 	LocalNetworks   []string
+
+	// TLSCiphers are the TLS 1.2 cipher suites of the TLS transport in
+	// OpenSSL's names, comma separated; empty means DefaultTLSCiphers.
+	// TLS 1.3 has its own suites, all of them AEAD.
+	TLSCiphers string
 
 	// TLS certificate files for the TLS transport. TLSCAFile lists the
 	// certificate authorities Asterisk trusts when it connects to a server

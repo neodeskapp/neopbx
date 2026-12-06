@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"io/fs"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -57,6 +58,30 @@ type Range struct {
 	Note   string `json:"note"`
 }
 
+// The classes of number ranges of a country file (Plan.Classes).
+const (
+	// ClassSharedCost: the caller pays a share of the cost per minute
+	// (0180 in Germany).
+	ClassSharedCost = "shared_cost"
+	// ClassPersonal: a personal number that forwards anywhere, also
+	// abroad, at a price per minute (0700 in Germany).
+	ClassPersonal = "personal"
+	// ClassFreephone: free for the caller (0800).
+	ClassFreephone = "freephone"
+	// ClassNational: a subscriber number without a place (032).
+	ClassNational = "national"
+)
+
+// Classes lists the known classes.
+var Classes = []string{ClassSharedCost, ClassPersonal, ClassFreephone, ClassNational}
+
+// ClassRange puts an E.164 prefix in a class.
+type ClassRange struct {
+	Prefix string `json:"prefix"`
+	Class  string `json:"class"`
+	Note   string `json:"note"`
+}
+
 // Plan is one country's number plan.
 type Plan struct {
 	Country             string `json:"country"`
@@ -83,6 +108,22 @@ type Plan struct {
 	// RefusedByDefault are the ranges a new server refuses until an admin
 	// changes the list.
 	RefusedByDefault []Range `json:"refused_by_default"`
+	// Classes name the ranges of special kinds of number, so a rule can
+	// treat them as data: the real-network test refuses shared-cost and
+	// personal numbers (#411).
+	Classes []ClassRange `json:"classes"`
+}
+
+// Class returns the class of the longest range that holds an E.164
+// number, "" for none.
+func (p *Plan) Class(e164 string) string {
+	best, class := 0, ""
+	for _, r := range p.Classes {
+		if strings.HasPrefix(e164, r.Prefix) && len(r.Prefix) > best {
+			best, class = len(r.Prefix), r.Class
+		}
+	}
+	return class
 }
 
 //go:embed countries/*.json
@@ -185,6 +226,11 @@ func Parse(b []byte) (*Plan, error) {
 	for _, r := range p.RefusedByDefault {
 		if !ValidPrefix(r.Prefix) || r.Note == "" {
 			return nil, fmt.Errorf("refused range %q needs an E.164 prefix and a note", r.Prefix)
+		}
+	}
+	for _, r := range p.Classes {
+		if !ValidPrefix(r.Prefix) || r.Note == "" || !slices.Contains(Classes, r.Class) {
+			return nil, fmt.Errorf("class range %q needs an E.164 prefix, a known class and a note", r.Prefix)
 		}
 	}
 	for _, s := range raw.Sources {

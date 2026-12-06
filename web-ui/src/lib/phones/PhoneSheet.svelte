@@ -4,14 +4,17 @@
   device certificate), the MAC address typed or from a barcode scanner
   (readMAC takes the address out of what the scanner sends), and the
   extension whose device the phone uses: one of its desk phone devices, or
-  a new desk phone device made for it (POST /api/devices, then POST
-  /api/phones). Editing changes the model, the MAC address, the device and
+  a new desk phone device the server makes with the phone in one request
+  (POST /api/phones with new_device), so a refused phone leaves no device
+  behind. Editing changes the model, the MAC address, the device and
   the phone's own language, time zone and VLAN (PATCH /api/phones/{id}).
+  A phone with a device and a move to another device open the window that
+  hands out the SIP password, so a browser session proves the password
+  first (withStepUp, StepUpHost on the page; #579).
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import {
-		createDeskDevice,
 		createPhone,
 		listDevices,
 		listExtensions,
@@ -22,6 +25,7 @@
 		type PhoneModel,
 		type PhoneVendor
 	} from '#lib/api/phones.ts';
+	import { StepUpCancelled, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import { formatNumber, timeZones } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { session } from '#lib/state/session.svelte.ts';
@@ -93,24 +97,42 @@
 				vlan_id: v.vlan_id ? Number(v.vlan_id) : 0
 			};
 			if (adding) {
-				let deviceId = v.device;
-				if (v.device_choice === 'new') {
-					const name = t('phones.new_device_name', { model: selectedModel?.name ?? v.model });
-					deviceId = (await createDeskDevice(v.extension, name)).id;
+				const device =
+					v.device_choice === 'new'
+						? {
+								new_device: {
+									extension_id: v.extension,
+									name: t('phones.new_device_name', { model: selectedModel?.name ?? v.model })
+								}
+							}
+						: { device_id: v.device };
+				let created: Phone;
+				try {
+					created = await withStepUp(() => createPhone({ mac, model: v.model, ...device, settings }));
+				} catch (err) {
+					if (err instanceof StepUpCancelled) return;
+					throw err;
 				}
-				const created = await createPhone({ mac, model: v.model, device_id: deviceId, settings });
 				toast.success(t('phones.added_done', { mac: created.mac }));
 				onsaved(created);
 				onclose();
 				return;
 			}
 			if (!phone) return;
-			const saved = await updatePhone(phone.id, {
+			const id = phone.id;
+			const input = {
 				mac,
 				model: v.model,
 				...(v.device && v.device !== phone.device_id ? { device_id: v.device } : {}),
 				settings
-			});
+			};
+			let saved: Phone;
+			try {
+				saved = await withStepUp(() => updatePhone(id, input));
+			} catch (err) {
+				if (err instanceof StepUpCancelled) return;
+				throw err;
+			}
 			if (saved.redirect_error) toast.error(t('phones.redirect_out_of_step'));
 			else toast.success(t('phones.saved_done', { mac: saved.mac }));
 			onsaved(saved);

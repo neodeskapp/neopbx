@@ -7,11 +7,13 @@ import (
 	"strings"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 	prov "github.com/neodeskapp/neopbx/neopbx-server/provisioning"
 )
@@ -160,10 +162,37 @@ type phoneInput struct {
 	DeviceID *string             `json:"device_id"`
 	Keys     *[]prov.Key         `json:"keys"`
 	Settings *prov.PhoneSettings `json:"settings"`
+	// NewDevice makes a desk phone device on an extension for the phone,
+	// in place of device_id (create only, #469).
+	NewDevice *newDeviceInput `json:"new_device"`
+	// newDeviceDept is the department of the extension of NewDevice once
+	// it was checked.
+	newDeviceDept int64
 }
 
-// apply puts the input on the phone and checks the device: it must exist
-// and the permission must reach its department.
+// newDeviceInput names the extension and the name of a new device.
+type newDeviceInput struct {
+	ExtensionID string `json:"extension_id"`
+	Name        string `json:"name"`
+}
+
+// steppedUp asks a browser session for a step-up where only some
+// requests of a route need one, and answers the refusal itself. An API
+// token passes (decision P26).
+func (h *handlers) steppedUp(w http.ResponseWriter, r *http.Request) bool {
+	ok := false
+	h.a.StepUpForSessions(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { ok = true })).ServeHTTP(w, r)
+	return ok
+}
+
+// phoneKinds are the kinds of device a phone may use. A web caller or app
+// device has credentials the web caller issues, which end after 12 hours
+// (decision P42), and a second endpoint on one SIP identity (#468).
+var phoneKinds = map[string]bool{"desk_phone": true, "adapter": true, "sip": true}
+
+// apply puts the input on the phone and checks the device: it must exist,
+// be of a kind a phone may use and the permission must reach its
+// department.
 func (h *handlers) apply(w http.ResponseWriter, r *http.Request, in phoneInput, ph *prov.Phone) bool {
 	if in.MAC != nil {
 		mac, ok := prov.NormalizeMAC(*in.MAC)
@@ -199,12 +228,16 @@ func (h *handlers) apply(w http.ResponseWriter, r *http.Request, in phoneInput, 
 				fail(w, r, http.StatusBadRequest, "api_errors.phone_device_not_found", "device_not_found", nil)
 				return false
 			}
+			if dev.Kind != "" && !phoneKinds[dev.Kind] {
+				fail(w, r, http.StatusBadRequest, "api_errors.phone_device_kind", "device_kind", nil)
+				return false
+			}
 			ph.DepartmentID = dev.DepartmentID
 		}
 	}
 	// A phone without a device belongs to no department: only a system
 	// role may keep one
-	if ph.DeviceID == "" && !authn.Grants(r).Scope("device.edit").All {
+	if ph.DeviceID == "" && in.newDeviceDept == 0 && !authn.Grants(r).Scope("device.edit").All {
 		fail(w, r, http.StatusBadRequest, "api_errors.phone_device_not_found", "device_not_found", nil)
 		return false
 	}
@@ -224,11 +257,29 @@ func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, http.StatusBadRequest, "api_errors.phone_mac_invalid", "mac_invalid", nil)
 		return
 	}
+	// A new phone with a device opens its window, and the MAC path then
+	// hands out the files with the SIP password: a browser session proves
+	// the password first, as for a new device (#372, #579).
+	if (in.NewDevice != nil || (in.DeviceID != nil && *in.DeviceID != "")) && !h.steppedUp(w, r) {
+		return
+	}
 	ctx := r.Context()
 	set, err := h.svc.Settings(ctx)
 	if err != nil {
 		routeutil.Internal(w, r, "provisioning settings", err)
 		return
+	}
+	var ext calling.Extension
+	if in.NewDevice != nil {
+		if in.DeviceID != nil && *in.DeviceID != "" {
+			fail(w, r, http.StatusBadRequest, "api_errors.phone_device_choice", "device_choice", nil)
+			return
+		}
+		var ok bool
+		if ext, ok = h.newDeviceExtension(w, r, *in.NewDevice); !ok {
+			return
+		}
+		in.DeviceID, in.newDeviceDept = nil, ext.DepartmentID
 	}
 	ph := prov.Phone{}
 	if !h.apply(w, r, in, &ph) {
@@ -241,10 +292,31 @@ func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
 	now := h.now().UTC()
 	ph.CreatedAt, ph.UpdatedAt = now, now
 	h.svc.OpenWindow(set, &ph)
+	var newDevice int64
+	if in.NewDevice != nil {
+		name := strings.TrimSpace(in.NewDevice.Name)
+		if m := h.svc.Catalog.Model(ph.Model); name == "" && m != nil {
+			// Without a name the device is named by the phone's model.
+			name = m.Name
+		}
+		if newDevice, err = h.makeDevice(r, ext, name); err != nil {
+			routeutil.Internal(w, r, "new device", err)
+			return
+		}
+		ph.DeviceID, ph.DepartmentID = strconv.FormatInt(newDevice, 10), ext.DepartmentID
+	}
 	created, err := h.svc.Store.CreatePhone(ctx, ph)
 	if err != nil {
+		// The device was made for this phone only: it goes again, so a
+		// refused phone leaves no SIP login behind (#469).
+		if newDevice != 0 {
+			h.dropDevice(r, ext, newDevice)
+		}
 		engineError(w, r, "create phone", err)
 		return
+	}
+	if newDevice != 0 && h.d.Calling != nil {
+		h.d.Calling.Changed()
 	}
 	h.audit(r, "phone.created", created, map[string]any{"mac": prov.FormatMAC(created.MAC), "model": created.Model, "device_id": created.DeviceID})
 	kit.Created(w, r, h.viewOf(created))
@@ -257,6 +329,10 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 	}
 	var in phoneInput
 	if !kit.Bind(w, r, &in) {
+		return
+	}
+	// Another device puts its SIP password into the phone's files (#579)
+	if in.DeviceID != nil && *in.DeviceID != "" && *in.DeviceID != ph.DeviceID && !h.steppedUp(w, r) {
 		return
 	}
 	before := ph
@@ -743,4 +819,57 @@ func (h *handlers) discovered(w http.ResponseWriter, r *http.Request) {
 		all = append(all, v)
 	}
 	kit.OK(w, r, kit.Page[discoveredView]{Items: pageOf(all, limit, offset), Total: len(all), Limit: limit, Offset: offset})
+}
+
+// newDeviceExtension reads the extension a new device is made on: it
+// must exist and device.edit must reach its department.
+func (h *handlers) newDeviceExtension(w http.ResponseWriter, r *http.Request, in newDeviceInput) (calling.Extension, bool) {
+	var x calling.Extension
+	id, err := strconv.ParseInt(in.ExtensionID, 10, 64)
+	if err != nil {
+		// No id of an extension: the same answer as an unknown one.
+		err = calling.ErrExtensionNotFound
+	} else if h.d.Store != nil {
+		x, err = calling.GetExtension(r.Context(), h.d.Store, id)
+	}
+	if err != nil && !errors.Is(err, calling.ErrExtensionNotFound) {
+		routeutil.Internal(w, r, "extension", err)
+		return x, false
+	}
+	if err != nil || h.d.Calling == nil || !authn.Grants(r).HasIn("device.edit", x.DepartmentID) {
+		fail(w, r, http.StatusBadRequest, "api_errors.phone_device_not_found", "device_not_found", nil)
+		return x, false
+	}
+	return x, true
+}
+
+// makeDevice makes the desk phone device of a new phone. Its SIP
+// password goes to the phone by provisioning and is never answered.
+func (h *handlers) makeDevice(r *http.Request, x calling.Extension, name string) (int64, error) {
+	var id int64
+	err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
+		var err error
+		if id, _, err = h.d.Calling.CreateDevice(r.Context(), tx, calling.Device{ExtensionID: x.ID, Name: name, Enabled: true,
+			Kind: calling.DeviceDeskPhone, Transport: "udp"}); err != nil {
+			return err
+		}
+		return auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{Action: "device.created", TargetType: "device",
+			TargetID: strconv.FormatInt(id, 10), DepartmentID: x.DepartmentID,
+			Details: map[string]any{"extension": x.Number, "name": name, "kind": calling.DeviceDeskPhone, "for_phone": true}})
+	})
+	return id, err
+}
+
+// dropDevice removes the device a refused phone was to use.
+func (h *handlers) dropDevice(r *http.Request, x calling.Extension, id int64) {
+	err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
+		if err := h.d.Calling.DeleteDevice(r.Context(), tx, id); err != nil {
+			return err
+		}
+		return auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{Action: "device.deleted", TargetType: "device",
+			TargetID: strconv.FormatInt(id, 10), DepartmentID: x.DepartmentID, Details: map[string]any{"reason": "phone_refused"}})
+	})
+	if err != nil {
+		logging.Logf("provisioning", "ERROR: the device %d of a refused phone stays: %v", id, err)
+	}
 }

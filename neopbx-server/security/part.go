@@ -99,7 +99,8 @@ func trunkNetworks(trunks []astconf.Trunk) []netip.Prefix {
 func (m *Matcher) acl(max int, own []netip.Addr, extra []netip.Prefix) (deny, permit []string, left int) {
 	seen := map[netip.Prefix]bool{}
 	var allow []netip.Prefix
-	for _, r := range m.rules {
+	rules := m.all()
+	for _, r := range rules {
 		if r.Action == ActionAllow && !seen[r.Prefix] {
 			seen[r.Prefix] = true
 			allow = append(allow, r.Prefix)
@@ -116,7 +117,7 @@ func (m *Matcher) acl(max int, own []netip.Addr, extra []netip.Prefix) (deny, pe
 	}
 	blocked := map[netip.Prefix]bool{}
 	take := func(fromFeed bool) {
-		for _, r := range m.rules {
+		for _, r := range rules {
 			if r.Action != ActionBlock || (r.FeedID != "") != fromFeed || blocked[r.Prefix] {
 				continue
 			}
