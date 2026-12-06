@@ -848,10 +848,10 @@
 					{/each}
 				</ul>
 			{:else if status}
-				<p class="muted">{t('speech.jobs_empty')}</p>
+				<p class="muted line">{t('speech.jobs_empty')}</p>
 			{/if}
 			{#if status && status.recent.some((d) => !d.ok)}
-				<p class="muted">
+				<p class="muted line">
 					{t('speech.jobs_failed', { count: String(status.recent.filter((d) => !d.ok).length) })}
 				</p>
 			{/if}
@@ -874,6 +874,18 @@
 	}
 	.engine-state {
 		margin: 0 0 var(--space-3);
+	}
+	/* Lines and blocks between the rows of a group line up with the rows' text */
+	.engine-state,
+	.local-state,
+	.speed,
+	.install,
+	.installed,
+	.try,
+	.service-actions,
+	.jobs,
+	.line {
+		padding-inline: var(--row-pad-x);
 	}
 	.install {
 		display: grid;
