@@ -40,7 +40,10 @@ function show(part: 'form' | 'pairing' | 'paired'): void {
 
 async function showPaired(s: Stored): Promise<void> {
 	show('paired');
-	$('paired-text').textContent = t('extension.options_paired', { server: new URL(s.server).host, name: s.account_name });
+	$('paired-text').textContent = t('extension.options_paired', {
+		server: new URL(s.server).host,
+		name: s.account_name
+	});
 	const select = $<HTMLSelectElement>('device');
 	select.replaceChildren(new Option(t('extension.options_device_all'), ''));
 	select.value = '';
@@ -154,7 +157,8 @@ async function renderSites(): Promise<void> {
 	const s = await load();
 	const granted = (await chrome.permissions.getAll()).origins ?? [];
 	const mode: Mode = s.mode === 'all' && grantsAll(granted) ? 'all' : 'allow';
-	for (const r of document.querySelectorAll<HTMLInputElement>('input[name=mode]')) r.checked = r.value === mode;
+	for (const r of document.querySelectorAll<HTMLInputElement>('input[name=mode]'))
+		r.checked = r.value === mode;
 	$('allowed-box').hidden = mode !== 'allow';
 	$('blocked-box').hidden = mode !== 'all';
 	const allowed = allowedOrigins(granted, s.server || null);
@@ -191,7 +195,9 @@ async function setMode(mode: Mode): Promise<void> {
 	} else {
 		const s = await load();
 		const keep = s.server ? [patternOf(s.server)] : [];
-		await chrome.permissions.remove({ origins: ALL_SITES.filter((p) => !keep.includes(p)) }).catch(() => false);
+		await chrome.permissions
+			.remove({ origins: ALL_SITES.filter((p) => !keep.includes(p)) })
+			.catch(() => false);
 	}
 	await save({ mode });
 	say('sites-status', t('extension.options_saved'), 'ok');

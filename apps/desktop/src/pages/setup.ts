@@ -77,7 +77,9 @@ async function main(): Promise<void> {
 		document.title = t('desktop.settings_title');
 		$('current-server').textContent = s.server;
 		$('version').textContent = t('desktop.settings_version', { version: s.version });
-		$('hotkey-hint').textContent = t(s.selection ? 'desktop.settings_hotkey_hint_select' : 'desktop.settings_hotkey_hint_copy');
+		$('hotkey-hint').textContent = t(
+			s.selection ? 'desktop.settings_hotkey_hint_select' : 'desktop.settings_hotkey_hint_copy'
+		);
 		$('change-server').onclick = () => {
 			$<HTMLInputElement>('address').value = s.server;
 			showFirst();
@@ -91,8 +93,26 @@ async function main(): Promise<void> {
 		const saved = async (v: Parameters<typeof appApi.saveSettings>[0]) => {
 			const r = await appApi.saveSettings(v);
 			if (r.ok) say('settings-status', t('desktop.settings_saved'), 'ok');
-			else say('settings-status', t(r.error === 'hotkey_taken' ? 'desktop.settings_hotkey_taken' : 'desktop.settings_hotkey_invalid'), 'error');
+			else
+				say(
+					'settings-status',
+					t(
+						r.error === 'hotkey_taken'
+							? 'desktop.settings_hotkey_taken'
+							: r.error === 'call_page_invalid'
+								? 'desktop.settings_call_page_invalid'
+								: 'desktop.settings_hotkey_invalid'
+					),
+					'error'
+				);
 			return r;
+		};
+		const callPage = $<HTMLInputElement>('call-page');
+		callPage.value = s.callPage;
+		$<HTMLFormElement>('call-page-form').onsubmit = async (e) => {
+			e.preventDefault();
+			const r = await saved({ callPage: callPage.value });
+			if (r.ok && r.callPage !== undefined) callPage.value = r.callPage;
 		};
 		launch.onchange = () => void saved({ launchAtLogin: launch.checked });
 		protocols.onchange = () => void saved({ protocols: protocols.checked });

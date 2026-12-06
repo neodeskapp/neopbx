@@ -53,7 +53,12 @@ export function clientName(userAgent: string): string {
 }
 
 /** Runs a pairing to its end. Errors of the server come through as ApiError. */
-export async function pair(server: string, name: string, deps: PairingDeps, signal?: AbortSignal): Promise<PairingResult> {
+export async function pair(
+	server: string,
+	name: string,
+	deps: PairingDeps,
+	signal?: AbortSignal
+): Promise<PairingResult> {
 	const secret = pollSecret(deps.random);
 	const started = await startPairing(deps.fetch, server, secret, name);
 	deps.onCode(started.code, server + started.verification_path);

@@ -20,9 +20,15 @@ describe('the shortcut', () => {
 
 describe('starting at sign-in on Linux', () => {
 	it('writes an XDG autostart entry that starts the app in the tray', () => {
-		expect(autostartFile({}, '/home/ben')).toBe(path.join('/home/ben', '.config', 'autostart', 'neopbx.desktop'));
-		expect(autostartFile({ XDG_CONFIG_HOME: '/srv/cfg' }, '/home/ben')).toBe(path.join('/srv/cfg', 'autostart', 'neopbx.desktop'));
-		expect(autostartFile({ XDG_CONFIG_HOME: 'relative' }, '/home/ben')).toBe(path.join('/home/ben', '.config', 'autostart', 'neopbx.desktop'));
+		expect(autostartFile({}, '/home/ben')).toBe(
+			path.join('/home/ben', '.config', 'autostart', 'neopbx.desktop')
+		);
+		expect(autostartFile({ XDG_CONFIG_HOME: '/srv/cfg' }, '/home/ben')).toBe(
+			path.join('/srv/cfg', 'autostart', 'neopbx.desktop')
+		);
+		expect(autostartFile({ XDG_CONFIG_HOME: 'relative' }, '/home/ben')).toBe(
+			path.join('/home/ben', '.config', 'autostart', 'neopbx.desktop')
+		);
 		const entry = autostartEntry('/home/ben/Apps/NeoPBX 1.AppImage');
 		expect(entry).toContain('Exec="/home/ben/Apps/NeoPBX 1.AppImage" --hidden\n');
 		expect(entry.startsWith('[Desktop Entry]\nType=Application\n')).toBe(true);
@@ -35,7 +41,13 @@ describe('the tray', () => {
 		expect(trayStatus({ registration: 'registered', in_call: false, ringing: [] })).toBe('ready');
 		expect(trayStatus({ registration: 'reconnecting', in_call: false, ringing: [] })).toBe('connecting');
 		expect(trayStatus({ registration: 'registered', in_call: true, ringing: [] })).toBe('in_call');
-		expect(trayStatus({ registration: 'registered', in_call: true, ringing: [{ call_id: 'a', number: '1', name: '' }] })).toBe('ringing');
+		expect(
+			trayStatus({
+				registration: 'registered',
+				in_call: true,
+				ringing: [{ call_id: 'a', number: '1', name: '' }]
+			})
+		).toBe('ringing');
 		expect(trayStatus({ registration: 'failed', in_call: false, ringing: [] })).toBe('offline');
 	});
 });

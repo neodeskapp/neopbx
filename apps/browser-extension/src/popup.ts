@@ -141,7 +141,8 @@ async function main(): Promise<void> {
 	};
 	$('scan').onclick = async () => {
 		const tab = await activeTab();
-		if (tab?.id) await injectNow(tab.id).catch(() => say($('call-status'), t('extension.popup_scan_refused'), 'error'));
+		if (tab?.id)
+			await injectNow(tab.id).catch(() => say($('call-status'), t('extension.popup_scan_refused'), 'error'));
 	};
 	void siteSwitch(s);
 	void loadRecent();
@@ -157,7 +158,9 @@ async function main(): Promise<void> {
 		if (err instanceof ApiError && err.status === 401) {
 			await save({ token_ended: true });
 			problem.textContent = t('extension.token_ended');
-		} else problem.textContent = err instanceof ApiError && err.code === UNREACHABLE ? t('apps.err_unreachable') : failureText(err, t);
+		} else
+			problem.textContent =
+				err instanceof ApiError && err.code === UNREACHABLE ? t('apps.err_unreachable') : failureText(err, t);
 		problem.hidden = false;
 	}
 }

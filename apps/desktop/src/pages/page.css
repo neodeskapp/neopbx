@@ -15,7 +15,11 @@
 	--space-3: 12px;
 	--space-4: 16px;
 	--space-5: 24px;
-	font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif;
+	font:
+		14px/1.45 system-ui,
+		-apple-system,
+		'Segoe UI',
+		sans-serif;
 }
 @media (prefers-color-scheme: dark) {
 	:root {

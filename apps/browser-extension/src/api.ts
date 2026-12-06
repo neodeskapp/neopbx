@@ -103,7 +103,12 @@ export interface Started {
 	interval_seconds: number;
 }
 
-export async function startPairing(f: Fetch, server: string, secret: string, clientName: string): Promise<Started> {
+export async function startPairing(
+	f: Fetch,
+	server: string,
+	secret: string,
+	clientName: string
+): Promise<Started> {
 	const d = await request(f, server, 'POST', '/api/clicktocall/pairings', {
 		bearer: secret,
 		body: { client_name: clientName }
@@ -134,7 +139,10 @@ export async function pollPairing(f: Fetch, server: string, id: string, secret: 
 	});
 	if (!isObject(d) || !['pending', 'denied', 'expired', 'delivered'].includes(d.status as string))
 		throw new ApiError('', 200, NOT_NEOPBX);
-	if (d.status === 'delivered' && (!str(d.token) || !d.token.startsWith('npt_') || !str(d.token_id) || !isObject(d.account)))
+	if (
+		d.status === 'delivered' &&
+		(!str(d.token) || !d.token.startsWith('npt_') || !str(d.token_id) || !isObject(d.account))
+	)
 		throw new ApiError('', 200, NOT_NEOPBX);
 	return d as unknown as Polled;
 }
@@ -156,7 +164,8 @@ export interface Profile {
 
 export async function profile(f: Fetch, server: string, token: string): Promise<Profile> {
 	const d = await request(f, server, 'GET', '/api/clicktocall/me', { bearer: token });
-	if (!isObject(d) || !isObject(d.account) || !Array.isArray(d.devices)) throw new ApiError('', 200, NOT_NEOPBX);
+	if (!isObject(d) || !isObject(d.account) || !Array.isArray(d.devices))
+		throw new ApiError('', 200, NOT_NEOPBX);
 	return d as unknown as Profile;
 }
 
@@ -178,7 +187,13 @@ export async function recentCalls(f: Fetch, server: string, token: string, limit
 	);
 }
 
-export async function placeCall(f: Fetch, server: string, token: string, number: string, deviceId = ''): Promise<string> {
+export async function placeCall(
+	f: Fetch,
+	server: string,
+	token: string,
+	number: string,
+	deviceId = ''
+): Promise<string> {
 	const d = await request(f, server, 'POST', '/api/clicktocall/call', {
 		bearer: token,
 		body: deviceId ? { number, device_id: deviceId } : { number }

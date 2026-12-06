@@ -14,10 +14,21 @@ describe('the server address', () => {
 
 	it('is a NeoPBX server only when its health answer says so', async () => {
 		const ok = json({ success: true, data: { status: 'ok', product: 'neopbx', version: '0.0.66' } });
-		expect(await checkServer('pbx.fernhill.example', ok)).toEqual({ ok: true, origin: 'https://pbx.fernhill.example', version: '0.0.66' });
+		expect(await checkServer('pbx.fernhill.example', ok)).toEqual({
+			ok: true,
+			origin: 'https://pbx.fernhill.example',
+			version: '0.0.66'
+		});
 		expect((ok.mock.calls[0] as unknown as [string])[0]).toBe('https://pbx.fernhill.example/api/health');
-		expect(await checkServer('pbx.fernhill.example', json({ success: true, data: { status: 'ok' } }))).toEqual({ ok: false, error: 'not_neopbx' });
-		expect(await checkServer('pbx.fernhill.example', vi.fn(async () => new Response('<html>')))).toEqual({ ok: false, error: 'not_neopbx' });
+		expect(
+			await checkServer('pbx.fernhill.example', json({ success: true, data: { status: 'ok' } }))
+		).toEqual({ ok: false, error: 'not_neopbx' });
+		expect(
+			await checkServer(
+				'pbx.fernhill.example',
+				vi.fn(async () => new Response('<html>'))
+			)
+		).toEqual({ ok: false, error: 'not_neopbx' });
 		const down = vi.fn(async () => {
 			throw new TypeError('connection refused');
 		});

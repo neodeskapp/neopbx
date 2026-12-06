@@ -4,8 +4,22 @@
  * letter away from every other program.
  */
 
-const MODIFIERS = new Set(['Command', 'Cmd', 'Control', 'Ctrl', 'CommandOrControl', 'CmdOrCtrl', 'Alt', 'Option', 'AltGr', 'Shift', 'Super', 'Meta']);
-const KEY = /^(?:[A-Z0-9]|F(?:[1-9]|1[0-9]|2[0-4])|Space|Tab|Backspace|Delete|Insert|Return|Enter|Up|Down|Left|Right|Home|End|PageUp|PageDown|Escape|Esc|Plus|[`\-=[\];',./\\])$/;
+const MODIFIERS = new Set([
+	'Command',
+	'Cmd',
+	'Control',
+	'Ctrl',
+	'CommandOrControl',
+	'CmdOrCtrl',
+	'Alt',
+	'Option',
+	'AltGr',
+	'Shift',
+	'Super',
+	'Meta'
+]);
+const KEY =
+	/^(?:[A-Z0-9]|F(?:[1-9]|1[0-9]|2[0-4])|Space|Tab|Backspace|Delete|Insert|Return|Enter|Up|Down|Left|Right|Home|End|PageUp|PageDown|Escape|Esc|Plus|[`\-=[\];',./\\])$/;
 
 /** The accelerator in its written form, or null when it is not a valid shortcut. */
 export function readHotkey(input: string): string | null {

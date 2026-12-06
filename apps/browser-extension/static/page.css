@@ -15,7 +15,11 @@
 	--space-3: 12px;
 	--space-4: 16px;
 	--space-5: 24px;
-	font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif;
+	font:
+		14px/1.45 system-ui,
+		-apple-system,
+		'Segoe UI',
+		sans-serif;
 }
 @media (prefers-color-scheme: dark) {
 	:root {
@@ -158,7 +162,11 @@ ul.list .sub {
 	font-size: 13px;
 }
 .code {
-	font: 600 28px/1.2 ui-monospace, 'SF Mono', Consolas, monospace;
+	font:
+		600 28px/1.2 ui-monospace,
+		'SF Mono',
+		Consolas,
+		monospace;
 	margin: var(--space-2) 0 var(--space-3);
 }
 [hidden] {

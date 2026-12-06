@@ -6,13 +6,16 @@ export interface Texts {
 	texts: Record<string, string>;
 }
 
-export type CheckResult = { ok: true; origin: string; version: string } | { ok: false; error: 'address' | 'unreachable' | 'not_neopbx' };
+export type CheckResult =
+	| { ok: true; origin: string; version: string }
+	| { ok: false; error: 'address' | 'unreachable' | 'not_neopbx' };
 
 export interface AppSettings {
 	server: string;
 	launchAtLogin: boolean;
 	protocols: boolean;
 	hotkey: string;
+	callPage: string;
 	/** The shortcut reads the selection (Linux), not the clipboard */
 	selection: boolean;
 	version: string;
@@ -29,7 +32,9 @@ export interface AppApi {
 	check(address: string): Promise<CheckResult>;
 	connect(origin: string): Promise<{ ok: boolean }>;
 	settings(): Promise<AppSettings>;
-	saveSettings(v: Partial<AppSettings>): Promise<{ ok: boolean; error?: string; hotkey?: string }>;
+	saveSettings(
+		v: Partial<AppSettings>
+	): Promise<{ ok: boolean; error?: string; hotkey?: string; callPage?: string }>;
 	onRinging(listener: (calls: RingingCall[]) => void): void;
 	callAction(a: { action: 'answer' | 'decline'; call_id: string }): void;
 }

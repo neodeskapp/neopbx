@@ -8,7 +8,10 @@ import path from 'node:path';
 
 /** Where the autostart entry goes, after the XDG rules. */
 export function autostartFile(env: NodeJS.ProcessEnv, home: string): string {
-	const config = env.XDG_CONFIG_HOME && path.isAbsolute(env.XDG_CONFIG_HOME) ? env.XDG_CONFIG_HOME : path.join(home, '.config');
+	const config =
+		env.XDG_CONFIG_HOME && path.isAbsolute(env.XDG_CONFIG_HOME)
+			? env.XDG_CONFIG_HOME
+			: path.join(home, '.config');
 	return path.join(config, 'autostart', 'neopbx.desktop');
 }
 

@@ -21,7 +21,10 @@ const dist = path.resolve(here, '../dist/chromium');
 const server = process.env.E2E_LIVE_URL ?? '';
 const secrets = process.env.E2E_LIVE_SECRETS_DIR ?? '';
 
-test.skip(!server || !secrets, 'needs E2E_LIVE_URL and E2E_LIVE_SECRETS_DIR (the live instance of the test stack)');
+test.skip(
+	!server || !secrets,
+	'needs E2E_LIVE_URL and E2E_LIVE_SECRETS_DIR (the live instance of the test stack)'
+);
 test.describe.configure({ mode: 'serial' });
 
 /** A page of another site, with numbers and things that are no numbers. */
@@ -101,7 +104,9 @@ test('pairs with the server through the code the person approves', async () => {
 	await expect(options.locator('#code')).toHaveText(/^[A-Z]{4}-[A-Z]{4}$/);
 	const code = (await options.locator('#code').textContent()) ?? '';
 	await approve(await approval, code);
-	await expect(options.locator('#paired-text')).toContainText(/Paired with .* as Ben Schulz\./, { timeout: 30_000 });
+	await expect(options.locator('#paired-text')).toContainText(/Paired with .* as Ben Schulz\./, {
+		timeout: 30_000
+	});
 	expect(await storedToken()).toMatch(/^npt_/);
 });
 
@@ -115,7 +120,9 @@ test('turns numbers on a page into links, and a click calls from the extension',
 	await expect(page.locator('#price a, #order a')).toHaveCount(0);
 
 	await page.locator('#lena a.neopbx-click-to-call').click();
-	await expect(page.locator('#neopbx-click-to-call-toast')).toContainText('Your phone rings. Answer it to call 03023125210.');
+	await expect(page.locator('#neopbx-click-to-call-toast')).toContainText(
+		'Your phone rings. Answer it to call 03023125210.'
+	);
 
 	// The page's own tel: link calls through the extension too
 	await page.locator('#tel').click();

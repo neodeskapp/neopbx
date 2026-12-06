@@ -17,7 +17,14 @@
 				<div id="pair-form-box">
 					<form id="pair-form">
 						<label for="server" data-t="apps.server_address"></label>
-						<input id="server" type="url" autocomplete="url" inputmode="url" spellcheck="false" aria-describedby="server-hint" />
+						<input
+							id="server"
+							type="url"
+							autocomplete="url"
+							inputmode="url"
+							spellcheck="false"
+							aria-describedby="server-hint"
+						/>
 						<p id="server-hint" class="hint" data-t="apps.server_hint"></p>
 						<button type="submit" class="primary" id="pair" data-t="extension.options_pair"></button>
 					</form>
@@ -25,7 +32,14 @@
 				<div id="pairing" hidden>
 					<p data-t="extension.options_pair_steps"></p>
 					<p class="code" id="code" aria-live="polite"></p>
-					<p><a id="approve-link" target="_blank" rel="noopener noreferrer" data-t="extension.options_open_page"></a></p>
+					<p>
+						<a
+							id="approve-link"
+							target="_blank"
+							rel="noopener noreferrer"
+							data-t="extension.options_open_page"
+						></a>
+					</p>
 					<button type="button" id="stop" data-t="extension.options_stop"></button>
 				</div>
 				<div id="paired-box" hidden>
@@ -42,8 +56,14 @@
 				<h2 id="sites-title" data-t="extension.options_sites_title"></h2>
 				<fieldset class="modes">
 					<legend data-t="extension.options_mode"></legend>
-					<label class="switch"><input type="radio" name="mode" value="allow" /><span data-t="extension.options_mode_allow"></span></label>
-					<label class="switch"><input type="radio" name="mode" value="all" /><span data-t="extension.options_mode_all"></span></label>
+					<label class="switch"
+						><input type="radio" name="mode" value="allow" /><span
+							data-t="extension.options_mode_allow"
+						></span
+					></label>
+					<label class="switch"
+						><input type="radio" name="mode" value="all" /><span data-t="extension.options_mode_all"></span
+					></label>
 					<p class="hint" data-t="extension.options_mode_all_hint"></p>
 				</fieldset>
 				<div id="allowed-box">

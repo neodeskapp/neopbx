@@ -66,7 +66,8 @@ chrome.runtime.onStartup.addListener(() => {
 chrome.permissions.onAdded.addListener(() => void syncContentScript());
 chrome.permissions.onRemoved.addListener(() => void syncContentScript());
 chrome.storage.onChanged.addListener((changes, area) => {
-	if (area === 'local' && ('mode' in changes || 'blocked' in changes || 'server' in changes)) void syncContentScript();
+	if (area === 'local' && ('mode' in changes || 'blocked' in changes || 'server' in changes))
+		void syncContentScript();
 });
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {

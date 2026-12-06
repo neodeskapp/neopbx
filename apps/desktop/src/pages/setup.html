@@ -16,7 +16,14 @@
 				<p data-t="desktop.setup_intro"></p>
 				<form id="server-form" novalidate>
 					<label for="address" data-t="apps.server_address"></label>
-					<input id="address" type="url" autocomplete="url" inputmode="url" spellcheck="false" aria-describedby="address-hint address-status" />
+					<input
+						id="address"
+						type="url"
+						autocomplete="url"
+						inputmode="url"
+						spellcheck="false"
+						aria-describedby="address-hint address-status"
+					/>
 					<p id="address-hint" class="hint" data-t="apps.server_hint"></p>
 					<p id="address-status" class="status" role="status"></p>
 					<button type="submit" class="primary" id="connect" data-t="desktop.setup_connect"></button>
@@ -40,18 +47,43 @@
 				<button type="button" id="change-server" data-t="desktop.settings_change_server"></button>
 
 				<h2 data-t="desktop.settings_start_title"></h2>
-				<label class="switch"><input type="checkbox" id="launch" /><span data-t="desktop.settings_launch"></span></label>
-				<label class="switch"><input type="checkbox" id="protocols" /><span data-t="desktop.settings_protocols"></span></label>
+				<label class="switch"
+					><input type="checkbox" id="launch" /><span data-t="desktop.settings_launch"></span
+				></label>
+				<label class="switch"
+					><input type="checkbox" id="protocols" /><span data-t="desktop.settings_protocols"></span
+				></label>
 				<p class="effect" data-t="desktop.settings_applies"></p>
 
 				<h2 data-t="desktop.settings_hotkey"></h2>
 				<form id="hotkey-form">
 					<label for="hotkey" data-t="desktop.settings_hotkey_label"></label>
 					<div class="row">
-						<input id="hotkey" type="text" spellcheck="false" autocomplete="off" aria-describedby="hotkey-hint" />
+						<input
+							id="hotkey"
+							type="text"
+							spellcheck="false"
+							autocomplete="off"
+							aria-describedby="hotkey-hint"
+						/>
 						<button type="submit" data-t="desktop.settings_save"></button>
 					</div>
 					<p id="hotkey-hint" class="hint"></p>
+				</form>
+				<h2 data-t="desktop.settings_call_page_title"></h2>
+				<form id="call-page-form">
+					<label for="call-page" data-t="desktop.settings_call_page_label"></label>
+					<div class="row">
+						<input
+							id="call-page"
+							type="url"
+							spellcheck="false"
+							autocomplete="off"
+							aria-describedby="call-page-hint"
+						/>
+						<button type="submit" data-t="desktop.settings_save"></button>
+					</div>
+					<p id="call-page-hint" class="hint" data-t="desktop.settings_call_page_hint"></p>
 				</form>
 				<p id="settings-status" class="status" role="status"></p>
 				<p class="facts" id="version"></p>

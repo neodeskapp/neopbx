@@ -3,7 +3,11 @@ import { strings } from '../../sources.ts';
 import { pickLanguage, translator } from '../../src/strings.ts';
 
 describe('the texts', () => {
-	const table = { en: { 'x.hi': 'Hello {name}', 'x.only_en': 'Only English' }, de: { 'x.hi': 'Hallo {name}' }, 'zh-TW': { 'x.hi': '你好 {name}' } };
+	const table = {
+		en: { 'x.hi': 'Hello {name}', 'x.only_en': 'Only English' },
+		de: { 'x.hi': 'Hallo {name}' },
+		'zh-TW': { 'x.hi': '你好 {name}' }
+	};
 
 	it('follow the browser’s languages', () => {
 		expect(pickLanguage(table, ['de-AT', 'en'])).toBe('de');

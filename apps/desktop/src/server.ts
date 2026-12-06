@@ -23,7 +23,9 @@ export function serverOrigin(input: string): string | null {
 	return null;
 }
 
-export type CheckResult = { ok: true; origin: string; version: string } | { ok: false; error: 'address' | 'unreachable' | 'not_neopbx' };
+export type CheckResult =
+	| { ok: true; origin: string; version: string }
+	| { ok: false; error: 'address' | 'unreachable' | 'not_neopbx' };
 
 /** Checks an address: its form, then the server's health answer. */
 export async function checkServer(input: string, f: typeof fetch, timeoutMs = 10_000): Promise<CheckResult> {

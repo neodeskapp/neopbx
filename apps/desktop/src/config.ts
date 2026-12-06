@@ -18,13 +18,16 @@ export interface Settings {
 	protocols: boolean;
 	/** The shortcut that calls the selected number, an Electron accelerator; "" for none */
 	hotkey: string;
+	/** A web address with {number} the app opens when a call rings; "" for none */
+	callPage: string;
 }
 
 export const DEFAULTS: Settings = {
 	server: '',
 	launchAtLogin: false,
 	protocols: true,
-	hotkey: 'CommandOrControl+Shift+D'
+	hotkey: 'CommandOrControl+Shift+D',
+	callPage: ''
 };
 
 /** The part of safeStorage the settings use. */
@@ -42,6 +45,33 @@ interface FileShape {
 	launchAtLogin: boolean;
 	protocols: boolean;
 	hotkey: string;
+	callPage?: string;
+}
+
+/**
+ * The page to open when a call rings, as people type it: a web address
+ * (https, or http for this computer) that holds {number} once. "" is none;
+ * null when it is not such an address.
+ */
+export function readCallPage(input: string): string | null {
+	const t = input.trim();
+	if (!t) return '';
+	if (t.length > 500 || t.split('{number}').length !== 2) return null;
+	let u: URL;
+	try {
+		u = new URL(t.replace('{number}', '0'));
+	} catch {
+		return null;
+	}
+	const loopback = u.hostname === 'localhost' || /^127\./.test(u.hostname);
+	if (u.username || u.password || !(u.protocol === 'https:' || (u.protocol === 'http:' && loopback)))
+		return null;
+	return t;
+}
+
+/** The page for a number: {number} replaced by the number, encoded for an address. */
+export function callPageUrl(template: string, number: string): string {
+	return template.replace('{number}', encodeURIComponent(number));
 }
 
 export class Config {
@@ -65,6 +95,7 @@ export class Config {
 		if (typeof raw.launchAtLogin === 'boolean') out.launchAtLogin = raw.launchAtLogin;
 		if (typeof raw.protocols === 'boolean') out.protocols = raw.protocols;
 		if (typeof raw.hotkey === 'string') out.hotkey = raw.hotkey;
+		if (typeof raw.callPage === 'string' && readCallPage(raw.callPage) !== null) out.callPage = raw.callPage;
 		if (typeof raw.server === 'string' && raw.server) {
 			try {
 				out.server = raw.sealed ? this.sealer.decryptString(Buffer.from(raw.server, 'base64')) : raw.server;
@@ -84,7 +115,8 @@ export class Config {
 			sealed,
 			launchAtLogin: s.launchAtLogin,
 			protocols: s.protocols,
-			hotkey: s.hotkey
+			hotkey: s.hotkey,
+			callPage: s.callPage
 		};
 		fs.mkdirSync(path.dirname(this.file), { recursive: true, mode: 0o700 });
 		const tmp = `${this.file}.tmp`;

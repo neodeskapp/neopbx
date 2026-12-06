@@ -34,7 +34,8 @@ async function start(): Promise<void> {
 			const a = (e.target as Element | null)?.closest?.('a');
 			if (!a) return;
 			const href = a.getAttribute('href') ?? '';
-			const number = a.getAttribute(MARK) ?? (/^tel:/i.test(href) ? numberInSelection(href, plan, PLANS) : null);
+			const number =
+				a.getAttribute(MARK) ?? (/^tel:/i.test(href) ? numberInSelection(href, plan, PLANS) : null);
 			if (!number) return;
 			e.preventDefault();
 			call(number);
@@ -44,7 +45,8 @@ async function start(): Promise<void> {
 	let pending: Node[] = [];
 	let timer: ReturnType<typeof setTimeout> | null = null;
 	new MutationObserver((records) => {
-		for (const r of records) for (const n of r.addedNodes) if (n.nodeType === 1 || n.nodeType === 3) pending.push(n);
+		for (const r of records)
+			for (const n of r.addedNodes) if (n.nodeType === 1 || n.nodeType === 3) pending.push(n);
 		if (timer) return;
 		timer = setTimeout(() => {
 			timer = null;

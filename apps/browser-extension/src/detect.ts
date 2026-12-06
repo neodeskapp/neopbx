@@ -45,7 +45,8 @@ export interface Found {
 const RUN = /\+?\(?\d[\d  ()./-]*\d/g;
 const DATE = /^\(?\d{1,4}[./-]\d{1,2}[./-]\d{1,4}\)?$/;
 const CURRENCY_BEFORE = /(?:[€$£¥₹]|\b(?:eur|usd|chf|gbp|jpy|sek|nok|dkk|pln|czk|huf))\s*$/i;
-const CURRENCY_AFTER = /^\s*(?:[€$£¥₹%‰]|(?:eur|usd|chf|gbp|jpy|sek|nok|dkk|pln|czk|huf|kg|km|cm|mm|ms|mb|gb|kb)\b)/i;
+const CURRENCY_AFTER =
+	/^\s*(?:[€$£¥₹%‰]|(?:eur|usd|chf|gbp|jpy|sek|nok|dkk|pln|czk|huf|kg|km|cm|mm|ms|mb|gb|kb)\b)/i;
 const ID_WORD =
 	/\b(?:iban|bic|swift|ust|vat|steuer|tax|order|bestell|auftrag|invoice|rechnung|kunden|customer|ticket|ref|referenz|isbn|issn|ean|gtin|plz|zip|id|nr|no|art|sku|serial|seriennummer)\w*[\s.:#-]*$/i;
 const PHONE_WORD = /\b(?:tel|phone|fon|mobil|handy|call|anruf|ruf|hotline|zentrale|durchwahl|telefon)/i;
@@ -56,7 +57,8 @@ const digitsOf = (s: string) => s.replace(/\D/g, '');
 function planOfInternational(digits: string, plans: readonly Plan[]): Plan | null {
 	let best: Plan | null = null;
 	for (const p of plans)
-		if (digits.startsWith(p.country_code) && (!best || p.country_code.length > best.country_code.length)) best = p;
+		if (digits.startsWith(p.country_code) && (!best || p.country_code.length > best.country_code.length))
+			best = p;
 	return best;
 }
 
@@ -67,7 +69,8 @@ function internationalOk(digits: string, plans: readonly Plan[]): boolean {
 	if (!p) return true;
 	let national = digits.slice(p.country_code.length);
 	// "+49 (0)30 ...": the national prefix in parentheses is not dialled
-	if (p.national_prefix && national.startsWith(p.national_prefix)) national = national.slice(p.national_prefix.length);
+	if (p.national_prefix && national.startsWith(p.national_prefix))
+		national = national.slice(p.national_prefix.length);
 	return national.length >= p.national_number_min_digits && national.length <= p.national_number_max_digits;
 }
 
@@ -76,7 +79,13 @@ function internationalOk(digits: string, plans: readonly Plan[]): boolean {
  * the plans; home is the plan whose national form counts. Returns what
  * to dial, or null.
  */
-export function classify(run: string, before: string, after: string, home: Plan, plans: readonly Plan[]): string | null {
+export function classify(
+	run: string,
+	before: string,
+	after: string,
+	home: Plan,
+	plans: readonly Plan[]
+): string | null {
 	const text = run.trim();
 	if (text.length > 26 || DATE.test(text) || /\s-\s/.test(text)) return null;
 	if (CURRENCY_BEFORE.test(before) || CURRENCY_AFTER.test(after)) return null;
@@ -106,7 +115,10 @@ export function classify(run: string, before: string, after: string, home: Plan,
 	if (np && digits.startsWith(np)) {
 		if (!separated || text.includes('.')) return null;
 		const national = digits.slice(np.length);
-		if (national.length < home.national_number_min_digits || national.length > home.national_number_max_digits)
+		if (
+			national.length < home.national_number_min_digits ||
+			national.length > home.national_number_max_digits
+		)
 			return null;
 		// At least five digits after the prefix: shorter runs are years,
 		// counts and postal codes far more often than phone numbers
@@ -130,7 +142,13 @@ export function findNumbers(text: string, home: Plan, plans: readonly Plan[]): F
 		// Trailing separators belong to the sentence, not the number
 		const trimmed = run.replace(/[\s .(/-]+$/, '');
 		const end = start + trimmed.length;
-		const dial = classify(trimmed, text.slice(Math.max(0, start - 40), start), text.slice(end, end + 12), home, plans);
+		const dial = classify(
+			trimmed,
+			text.slice(Math.max(0, start - 40), start),
+			text.slice(end, end + 12),
+			home,
+			plans
+		);
 		if (dial) out.push({ start, end, text: trimmed, dial });
 	}
 	return out;

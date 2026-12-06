@@ -12,9 +12,11 @@ if (location.protocol === 'neopbx-app:') {
 		/** The texts of the system's language, its code and direction */
 		texts: (): Promise<unknown> => ipcRenderer.invoke('neopbx:texts'),
 		/** Checks an address: { ok, origin, version } or { ok: false, error } */
-		check: (address: unknown): Promise<unknown> => ipcRenderer.invoke('neopbx:check', String(address).slice(0, 2048)),
+		check: (address: unknown): Promise<unknown> =>
+			ipcRenderer.invoke('neopbx:check', String(address).slice(0, 2048)),
 		/** Uses the checked server and opens it */
-		connect: (origin: unknown): Promise<unknown> => ipcRenderer.invoke('neopbx:connect', String(origin).slice(0, 2048)),
+		connect: (origin: unknown): Promise<unknown> =>
+			ipcRenderer.invoke('neopbx:connect', String(origin).slice(0, 2048)),
 		/** The settings and what the app is */
 		settings: (): Promise<unknown> => ipcRenderer.invoke('neopbx:settings'),
 		/** Saves some settings; answers { ok } or { ok: false, error } */

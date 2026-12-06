@@ -18,7 +18,10 @@ describe('sites', () => {
 		expect(siteEnabled('https://news.example', s, granted, server)).toBe(false);
 		expect(siteEnabled(server, s, granted, server)).toBe(false);
 		expect(allowedOrigins(granted, server)).toEqual(['https://crm.example']);
-		expect(scriptMatches(s, granted, server)).toEqual({ matches: ['https://crm.example/*'], excludeMatches: [] });
+		expect(scriptMatches(s, granted, server)).toEqual({
+			matches: ['https://crm.example/*'],
+			excludeMatches: []
+		});
 	});
 
 	it('runs nowhere while nothing is granted', () => {

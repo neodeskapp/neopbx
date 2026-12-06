@@ -3,7 +3,8 @@
  * the first start checks the address, the web caller opens and signs Ben
  * Schulz in, a tel: link reaches the dial field through the bridge, the
  * incoming call window answers through the bridge, other sites open in
- * the browser, and the microphone is granted while the camera is not.
+ * the browser, the microphone is granted while the camera is not, and a
+ * ringing call opens the page set for incoming calls.
  *
  *   node build.ts
  *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> xvfb-run -a npx playwright test
@@ -24,6 +25,8 @@ const secrets = process.env.E2E_SECRETS_DIR ?? '';
 test.skip(!server || !secrets, 'needs NEOPBX_URL and E2E_SECRETS_DIR (the main instance of the test stack)');
 test.describe.configure({ mode: 'serial' });
 
+const CRM = 'https://crm.fernhill.example/search?phone={number}';
+
 let app: ElectronApplication;
 let phone: Page;
 let other: http.Server;
@@ -38,13 +41,23 @@ test.beforeAll(async () => {
 	});
 	await new Promise<void>((r) => other.listen(0, '127.0.0.1', r));
 	otherURL = `http://127.0.0.1:${(other.address() as AddressInfo).port}`;
+	// A profile with a page for incoming calls set and no shortcut, which
+	// the first start keeps
+	const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'neopbx-desktop-'));
+	fs.writeFileSync(
+		path.join(profile, 'settings.json'),
+		JSON.stringify({
+			version: 1,
+			server: '',
+			sealed: false,
+			launchAtLogin: false,
+			protocols: true,
+			hotkey: '',
+			callPage: CRM
+		})
+	);
 	app = await electron.launch({
-		args: [
-			appDir,
-			`--profile=${fs.mkdtempSync(path.join(os.tmpdir(), 'neopbx-desktop-'))}`,
-			'--use-fake-device-for-media-stream',
-			'--lang=en-US'
-		],
+		args: [appDir, `--profile=${profile}`, '--use-fake-device-for-media-stream', '--lang=en-US'],
 		env: { ...process.env, LANG: 'en_US.UTF-8', LANGUAGE: 'en' }
 	});
 	// Links to other sites go to the default browser: record them instead
@@ -88,7 +101,11 @@ test('the first start checks the address and opens the server’s web caller', a
 	await phone.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await phone.waitForURL(/\/phone/);
 	await expect(phone.getByRole('heading', { level: 1, name: 'Phone' })).toBeVisible();
-	expect(await phone.evaluate(() => (window as unknown as { neopbxDesktop?: { version: number } }).neopbxDesktop?.version)).toBe(1);
+	expect(
+		await phone.evaluate(
+			() => (window as unknown as { neopbxDesktop?: { version: number } }).neopbxDesktop?.version
+		)
+	).toBe(1);
 });
 
 test('a tel: link puts its number into the dial field', async () => {
@@ -147,12 +164,18 @@ test('the incoming call window answers through the bridge', async () => {
 	);
 	const incoming = await shown;
 	await expect(incoming.getByText('Lena Vogt')).toBeVisible();
+	// The page for incoming calls opens in the browser with the caller's number, once
+	await expect.poll(opened).toContain('https://crm.fernhill.example/search?phone=%2B493023125000');
 	await expect(incoming.getByText('+493023125000')).toBeVisible();
 	await incoming.getByRole('button', { name: 'Answer' }).click();
-	await expect.poll(() => phone.evaluate(() => (window as unknown as { actions: unknown[] }).actions)).toEqual([
-		{ action: 'answer', call_id: 'c1' }
-	]);
-	expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.webContents.getURL().startsWith('http') && w.isVisible()))).toBe(true);
+	await expect
+		.poll(() => phone.evaluate(() => (window as unknown as { actions: unknown[] }).actions))
+		.toEqual([{ action: 'answer', call_id: 'c1' }]);
+	expect(
+		await app.evaluate(({ BrowserWindow }) =>
+			BrowserWindow.getAllWindows().some((w) => w.webContents.getURL().startsWith('http') && w.isVisible())
+		)
+	).toBe(true);
 	// A state of the wrong shape changes nothing
 	await phone.evaluate(() =>
 		(window as unknown as { neopbxDesktop: { reportState(s: unknown): void } }).neopbxDesktop.reportState({

@@ -8,7 +8,13 @@ function server(statuses: string[]) {
 		if (url.endsWith('/api/clicktocall/pairings'))
 			return Response.json({
 				success: true,
-				data: { id: 'p1', code: 'WDJB-MJHT', verification_path: '/click-to-call', expires_at: '2026-12-06T09:10:00.000Z', interval_seconds: 3 }
+				data: {
+					id: 'p1',
+					code: 'WDJB-MJHT',
+					verification_path: '/click-to-call',
+					expires_at: '2026-12-06T09:10:00.000Z',
+					interval_seconds: 3
+				}
 			});
 		polls.push(auth ?? '');
 		const status = statuses.shift() ?? 'pending';
@@ -16,7 +22,13 @@ function server(statuses: string[]) {
 			success: true,
 			data:
 				status === 'delivered'
-					? { status, token: 'npt_abcdefghijkm_' + 'A'.repeat(40), token_id: 'abcdefghijkm', expires_at: null, account: { username: 'e2e_user', name: 'Ben Schulz' } }
+					? {
+							status,
+							token: 'npt_abcdefghijkm_' + 'A'.repeat(40),
+							token_id: 'abcdefghijkm',
+							expires_at: null,
+							account: { username: 'e2e_user', name: 'Ben Schulz' }
+						}
 					: { status, token: null, token_id: null, expires_at: null, account: null }
 		});
 	});
@@ -48,13 +60,17 @@ describe('the pairing', () => {
 	});
 
 	it('ends when the person denies, when the code runs out, and when stopped', async () => {
-		expect((await pair('https://pbx', 'x', deps(server(['denied']).f as unknown as typeof fetch).d)).status).toBe('denied');
+		expect(
+			(await pair('https://pbx', 'x', deps(server(['denied']).f as unknown as typeof fetch).d)).status
+		).toBe('denied');
 		let t = Date.parse('2026-12-06T09:00:00.000Z');
 		const late = deps(server([]).f as unknown as typeof fetch, () => (t += 60_000)).d;
 		expect((await pair('https://pbx', 'x', late)).status).toBe('expired');
 		const ac = new AbortController();
 		ac.abort();
-		expect((await pair('https://pbx', 'x', deps(server([]).f as unknown as typeof fetch).d, ac.signal)).status).toBe('stopped');
+		expect(
+			(await pair('https://pbx', 'x', deps(server([]).f as unknown as typeof fetch).d, ac.signal)).status
+		).toBe('stopped');
 	});
 
 	it('makes a poll secret the server takes', () => {
@@ -62,8 +78,18 @@ describe('the pairing', () => {
 	});
 
 	it('names the browser for the approval page', () => {
-		expect(clientName('Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0')).toBe('Firefox (Linux)');
-		expect(clientName('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Safari/537.36 Edg/143.0')).toBe('Edge (Windows)');
-		expect(clientName('Mozilla/5.0 (Macintosh; Intel Mac OS X 15_1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Safari/537.36')).toBe('Chrome (macOS)');
+		expect(clientName('Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0')).toBe(
+			'Firefox (Linux)'
+		);
+		expect(
+			clientName(
+				'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Safari/537.36 Edg/143.0'
+			)
+		).toBe('Edge (Windows)');
+		expect(
+			clientName(
+				'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Safari/537.36'
+			)
+		).toBe('Chrome (macOS)');
 	});
 });

@@ -40,9 +40,31 @@ const virtual: Plugin = {
 // store and the browser's list of extensions; the extension's own pages
 // use all 26 languages from the bundle
 const STORE_LOCALES: Record<string, string> = {
-	ar: 'ar', cs: 'cs', da: 'da', de: 'de', en: 'en', es: 'es', fi: 'fi', fr: 'fr', hi: 'hi', hu: 'hu',
-	id: 'id', it: 'it', ja: 'ja', ko: 'ko', nl: 'nl', pl: 'pl', pt: 'pt_BR', ro: 'ro', sv: 'sv', th: 'th',
-	tr: 'tr', uk: 'uk', vi: 'vi', zh: 'zh_CN', 'zh-TW': 'zh_TW'
+	ar: 'ar',
+	cs: 'cs',
+	da: 'da',
+	de: 'de',
+	en: 'en',
+	es: 'es',
+	fi: 'fi',
+	fr: 'fr',
+	hi: 'hi',
+	hu: 'hu',
+	id: 'id',
+	it: 'it',
+	ja: 'ja',
+	ko: 'ko',
+	nl: 'nl',
+	pl: 'pl',
+	pt: 'pt_BR',
+	ro: 'ro',
+	sv: 'sv',
+	th: 'th',
+	tr: 'tr',
+	uk: 'uk',
+	vi: 'vi',
+	zh: 'zh_CN',
+	'zh-TW': 'zh_TW'
 };
 
 type Browser = 'chromium' | 'firefox';
@@ -55,8 +77,17 @@ function manifest(browser: Browser): Record<string, unknown> {
 		description: '__MSG_description__',
 		default_locale: 'en',
 		version,
-		icons: { 16: 'icons/app-icon-16.png', 32: 'icons/app-icon-32.png', 48: 'icons/app-icon-48.png', 128: 'icons/app-icon-128.png' },
-		action: { default_popup: 'popup.html', default_title: 'NeoPBX', default_icon: { 16: 'icons/app-icon-16.png', 32: 'icons/app-icon-32.png' } },
+		icons: {
+			16: 'icons/app-icon-16.png',
+			32: 'icons/app-icon-32.png',
+			48: 'icons/app-icon-48.png',
+			128: 'icons/app-icon-128.png'
+		},
+		action: {
+			default_popup: 'popup.html',
+			default_title: 'NeoPBX',
+			default_icon: { 16: 'icons/app-icon-16.png', 32: 'icons/app-icon-32.png' }
+		},
 		options_ui: { page: 'options.html', open_in_tab: true },
 		// activeTab: the page the person is on when they click the button or
 		// the menu; scripting: the content script; contextMenus: "Call the
@@ -75,7 +106,11 @@ function manifest(browser: Browser): Record<string, unknown> {
 	} else {
 		m.background = { scripts: ['background.js'] };
 		m.browser_specific_settings = {
-			gecko: { id: 'click-to-call@neopbx.org', strict_min_version: '128.0', data_collection_permissions: { required: ['none'] } }
+			gecko: {
+				id: 'click-to-call@neopbx.org',
+				strict_min_version: '128.0',
+				data_collection_permissions: { required: ['none'] }
+			}
 		};
 	}
 	return m;
@@ -157,7 +192,8 @@ async function buildFor(browser: Browser): Promise<string> {
 		plugins: [virtual],
 		logLevel: 'warning'
 	});
-	for (const f of fs.readdirSync(path.join(here, 'static'))) fs.copyFileSync(path.join(here, 'static', f), path.join(out, f));
+	for (const f of fs.readdirSync(path.join(here, 'static')))
+		fs.copyFileSync(path.join(here, 'static', f), path.join(out, f));
 	for (const f of fs.readdirSync(path.join(here, 'icons')).filter((x) => x.endsWith('.png')))
 		fs.copyFileSync(path.join(here, 'icons', f), path.join(out, 'icons', f));
 	fs.copyFileSync(path.join(root, 'LICENSE'), path.join(out, 'LICENSE'));

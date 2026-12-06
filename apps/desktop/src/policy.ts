@@ -45,7 +45,12 @@ export function startsSignIn(url: string, server: string | null): boolean {
  * default browser, or refuse it. ssoUntil is the end of a sign-in that
  * left the server (0 for none).
  */
-export function decideNavigation(url: string, server: string | null, ssoUntil: number, now: number): Navigation {
+export function decideNavigation(
+	url: string,
+	server: string | null,
+	ssoUntil: number,
+	now: number
+): Navigation {
 	const u = parse(url);
 	if (!u) return 'deny';
 	if (isAppPage(url)) return 'allow';
@@ -79,7 +84,12 @@ export function allowPermission(
 }
 
 /** The same for the checks a page makes before asking (navigator.permissions and the like). */
-export function checkPermission(permission: string, origin: string | undefined, server: string | null, mediaType?: string): boolean {
+export function checkPermission(
+	permission: string,
+	origin: string | undefined,
+	server: string | null,
+	mediaType?: string
+): boolean {
 	if (!server || !origin || parse(origin)?.origin !== server) return false;
 	if (permission === 'media') return mediaType === 'audio';
 	return GRANTED.has(permission);

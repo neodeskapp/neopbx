@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { Config, DEFAULTS, type Sealer } from '../../src/config.ts';
+import { callPageUrl, Config, DEFAULTS, readCallPage, type Sealer } from '../../src/config.ts';
 
 /** A key store that turns text around, so sealed text is not the address */
 const sealer = (available = true): Sealer => ({
@@ -30,16 +30,45 @@ describe('the settings', () => {
 		expect(file).not.toContain('pbx.fernhill.example');
 		expect(JSON.parse(file).sealed).toBe(true);
 		expect(c.load()).toMatchObject({ server: 'https://pbx.fernhill.example', launchAtLogin: true });
-		if (process.platform !== 'win32') expect(fs.statSync(path.join(d, 'settings.json')).mode & 0o777).toBe(0o600);
+		if (process.platform !== 'win32')
+			expect(fs.statSync(path.join(d, 'settings.json')).mode & 0o777).toBe(0o600);
 	});
 
 	it('say plainly when the system has no key store, and ask again when the key changed', () => {
 		const d = dir();
 		new Config(d, sealer(false)).save({ ...DEFAULTS, server: 'https://pbx.fernhill.example' });
-		expect(JSON.parse(fs.readFileSync(path.join(d, 'settings.json'), 'utf8'))).toMatchObject({ sealed: false, server: 'https://pbx.fernhill.example' });
+		expect(JSON.parse(fs.readFileSync(path.join(d, 'settings.json'), 'utf8'))).toMatchObject({
+			sealed: false,
+			server: 'https://pbx.fernhill.example'
+		});
 		const other = dir();
 		new Config(other, sealer()).save({ ...DEFAULTS, server: 'https://pbx.fernhill.example' });
-		const broken: Sealer = { ...sealer(), decryptString: () => { throw new Error('other key'); } };
+		const broken: Sealer = {
+			...sealer(),
+			decryptString: () => {
+				throw new Error('other key');
+			}
+		};
 		expect(new Config(other, broken).load().server).toBe('');
+	});
+});
+
+describe('the page for incoming calls', () => {
+	it('is a web address that holds {number} once', () => {
+		expect(readCallPage('https://crm.fernhill.example/search?phone={number}')).toBe(
+			'https://crm.fernhill.example/search?phone={number}'
+		);
+		expect(readCallPage('  ')).toBe('');
+		expect(readCallPage('https://crm.fernhill.example/search')).toBeNull();
+		expect(readCallPage('https://crm.fernhill.example/{number}/{number}')).toBeNull();
+		expect(readCallPage('http://crm.fernhill.example/?q={number}')).toBeNull();
+		expect(readCallPage('javascript:alert({number})')).toBeNull();
+		expect(readCallPage('file:///tmp/{number}')).toBeNull();
+	});
+
+	it('gets the caller’s number, encoded', () => {
+		expect(callPageUrl('https://crm.fernhill.example/search?phone={number}', '+493023125000')).toBe(
+			'https://crm.fernhill.example/search?phone=%2B493023125000'
+		);
 	});
 });

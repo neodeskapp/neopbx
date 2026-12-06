@@ -4,7 +4,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const langDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../neopbx-server/console/static/files/lang');
+const langDir = path.resolve(
+	path.dirname(fileURLToPath(import.meta.url)),
+	'../../neopbx-server/console/static/files/lang'
+);
 
 type Tree = { [k: string]: string | Tree };
 

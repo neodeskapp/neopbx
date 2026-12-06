@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { allowPermission, checkPermission, decideNavigation, isAppPage, startsSignIn } from '../../src/policy.ts';
+import {
+	allowPermission,
+	checkPermission,
+	decideNavigation,
+	isAppPage,
+	startsSignIn
+} from '../../src/policy.ts';
 
 const server = 'https://pbx.fernhill.example';
 const now = 1_000_000;
@@ -24,9 +30,13 @@ describe('navigation', () => {
 		expect(startsSignIn(`${server}/api/auth/oidc/2/start`, server)).toBe(true);
 		expect(startsSignIn('https://evil.example/api/auth/oidc/2/start', server)).toBe(false);
 		expect(decideNavigation('https://login.fernhill.example/authorize', server, now + 1, now)).toBe('allow');
-		expect(decideNavigation('https://login.fernhill.example/authorize', server, now - 1, now)).toBe('external');
+		expect(decideNavigation('https://login.fernhill.example/authorize', server, now - 1, now)).toBe(
+			'external'
+		);
 		// Never plain http, also not during a sign-in
-		expect(decideNavigation('http://login.fernhill.example/authorize', server, now + 1, now)).toBe('external');
+		expect(decideNavigation('http://login.fernhill.example/authorize', server, now + 1, now)).toBe(
+			'external'
+		);
 	});
 
 	it('holds a window without a server to the app’s pages', () => {

@@ -53,11 +53,20 @@ export interface SiteSettings {
 
 /** Whether the browser granted every site. */
 export function grantsAll(granted: readonly string[]): boolean {
-	return ALL_SITES.every((p) => granted.includes(p)) || granted.includes('<all_urls>') || granted.includes('*://*/*');
+	return (
+		ALL_SITES.every((p) => granted.includes(p)) ||
+		granted.includes('<all_urls>') ||
+		granted.includes('*://*/*')
+	);
 }
 
 /** Whether a page of this origin gets links now. */
-export function siteEnabled(origin: string, s: SiteSettings, granted: readonly string[], server: string | null): boolean {
+export function siteEnabled(
+	origin: string,
+	s: SiteSettings,
+	granted: readonly string[],
+	server: string | null
+): boolean {
 	if (origin === server) return false;
 	const host = new URL(origin).host;
 	if (s.mode === 'all') return grantsAll(granted) && !s.blocked.includes(host);
@@ -83,7 +92,8 @@ export function scriptMatches(
 ): { matches: string[]; excludeMatches: string[] } | null {
 	const serverHost = server ? new URL(server).host : null;
 	const exclude = [...s.blocked, ...(serverHost ? [serverHost] : [])].map(hostPattern);
-	if (s.mode === 'all' && grantsAll(granted)) return { matches: ALL_SITES, excludeMatches: [...new Set(exclude)] };
+	if (s.mode === 'all' && grantsAll(granted))
+		return { matches: ALL_SITES, excludeMatches: [...new Set(exclude)] };
 	const matches = allowedOrigins(granted, server).map(patternOf);
 	return matches.length ? { matches, excludeMatches: [] } : null;
 }

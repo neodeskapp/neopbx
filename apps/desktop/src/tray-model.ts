@@ -9,7 +9,8 @@ export function trayStatus(s: DesktopState | null): TrayStatus {
 	if (s.ringing.length) return 'ringing';
 	if (s.in_call) return 'in_call';
 	if (s.registration === 'registered') return 'ready';
-	if (['fetching_credentials', 'connecting', 'registering', 'reconnecting'].includes(s.registration)) return 'connecting';
+	if (['fetching_credentials', 'connecting', 'registering', 'reconnecting'].includes(s.registration))
+		return 'connecting';
 	return 'offline';
 }
 

@@ -9,7 +9,8 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import { CHANNEL, readCallAction, readDial, readState, type CallAction, type DialRequest } from './bridge.ts';
 
-const server = process.argv.find((a) => a.startsWith('--neopbx-server='))?.slice('--neopbx-server='.length) ?? '';
+const server =
+	process.argv.find((a) => a.startsWith('--neopbx-server='))?.slice('--neopbx-server='.length) ?? '';
 
 if (server && location.origin === server) {
 	const dialListeners = new Set<(r: DialRequest) => void>();

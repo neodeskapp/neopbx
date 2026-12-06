@@ -38,7 +38,7 @@ import path from 'node:path';
 import table from 'neopbx:strings';
 import { autostartEntry, autostartFile } from './autostart.ts';
 import { CHANNEL, readCallAction, readState, type DesktopState, type DialRequest } from './bridge.ts';
-import { Config, type Settings } from './config.ts';
+import { callPageUrl, Config, readCallPage, type Settings } from './config.ts';
 import { readHotkey } from './hotkey.ts';
 import { linkInArgs, numberInText, numberOfLink } from './numbers.ts';
 import {
@@ -69,7 +69,12 @@ app.enableSandbox();
 const PAGES = path.join(__dirname, 'pages');
 const CSP =
 	"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
-const TYPES: Record<string, string> = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', png: 'image/png' };
+const TYPES: Record<string, string> = {
+	html: 'text/html; charset=utf-8',
+	js: 'text/javascript',
+	css: 'text/css',
+	png: 'image/png'
+};
 
 let config: Config;
 let settings: Settings;
@@ -82,6 +87,8 @@ let setup: BrowserWindow | null = null;
 let incoming: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let phone: DesktopState | null = null;
+/** The calls whose page was opened, so each opens once */
+const pageOpened = new Set<string>();
 let ssoUntil = 0;
 let quitting = false;
 let lastChecked = '';
@@ -124,7 +131,12 @@ function hardenContents(contents: WebContents): void {
 		const d = decideNavigation(url, server, ssoUntil, now);
 		if (d === 'allow') {
 			// Back on the server's pages: the sign-in is over
-			if (server && url.startsWith(server) && !startsSignIn(url, server) && !url.startsWith(`${server}/api/auth/oidc/`))
+			if (
+				server &&
+				url.startsWith(server) &&
+				!startsSignIn(url, server) &&
+				!url.startsWith(`${server}/api/auth/oidc/`)
+			)
 				ssoUntil = 0;
 			return;
 		}
@@ -143,7 +155,12 @@ function guardSessions(): void {
 		callback(allowPermission(permission, details.requestingUrl, settings.server || null, media));
 	});
 	serverSession.setPermissionCheckHandler((_wc, permission, origin, details) =>
-		checkPermission(permission, origin, settings.server || null, (details as { mediaType?: string }).mediaType)
+		checkPermission(
+			permission,
+			origin,
+			settings.server || null,
+			(details as { mediaType?: string }).mediaType
+		)
 	);
 	serverSession.setDevicePermissionHandler(() => false);
 	serverSession.setDisplayMediaRequestHandler((_req, callback) => callback({}));
@@ -181,7 +198,14 @@ function openSetup(mode: 'first' | 'settings' | 'offline', address = ''): void {
 		setup.focus();
 		return;
 	}
-	setup = pageWindow({ width: 520, height: 680, minWidth: 360, minHeight: 480, title: 'NeoPBX', show: false });
+	setup = pageWindow({
+		width: 520,
+		height: 680,
+		minWidth: 360,
+		minHeight: 480,
+		title: 'NeoPBX',
+		show: false
+	});
 	setup.once('ready-to-show', () => setup?.show());
 	setup.on('closed', () => {
 		setup = null;
@@ -359,6 +383,18 @@ function updateIncoming(): void {
 	incoming.showInactive();
 }
 
+/** Opens the configured page (a CRM, a ticket system) once for each call that starts ringing. */
+function openCallPages(s: DesktopState): void {
+	const ringing = new Set(s.ringing.map((r) => r.call_id));
+	for (const id of [...pageOpened]) if (!ringing.has(id)) pageOpened.delete(id);
+	if (!settings.callPage) return;
+	for (const r of s.ringing) {
+		if (pageOpened.has(r.call_id) || !r.number) continue;
+		pageOpened.add(r.call_id);
+		void shell.openExternal(callPageUrl(settings.callPage, r.number));
+	}
+}
+
 /** Whether an IPC message comes from one of the app's own pages. */
 const fromAppPage = (e: IpcMainInvokeEvent | IpcMainEvent) => isAppPage(e.senderFrame?.url ?? '');
 
@@ -401,6 +437,7 @@ function handleIpc(): void {
 			launchAtLogin: settings.launchAtLogin,
 			protocols: settings.protocols,
 			hotkey: settings.hotkey,
+			callPage: settings.callPage,
 			selection: process.platform === 'linux',
 			version: app.getVersion()
 		}))
@@ -431,9 +468,14 @@ function handleIpc(): void {
 				}
 				next.hotkey = hotkey;
 			}
+			if ('callPage' in o) {
+				const page = typeof o.callPage === 'string' ? readCallPage(o.callPage) : null;
+				if (page === null) return { ok: false, error: 'call_page_invalid' };
+				next.callPage = page;
+			}
 			settings = next;
 			config.save(settings);
-			return { ok: true, hotkey: settings.hotkey };
+			return { ok: true, hotkey: settings.hotkey, callPage: settings.callPage };
 		})
 	);
 	ipcMain.on(CHANNEL.state, (e, v: unknown) => {
@@ -450,6 +492,7 @@ function handleIpc(): void {
 		const s = readState(v);
 		if (!s) return;
 		phone = s;
+		openCallPages(s);
 		updateTray();
 		updateIncoming();
 	});
@@ -494,7 +537,9 @@ function start(): void {
 		guardSessions();
 		handleIpc();
 		if (process.platform === 'darwin')
-			Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]));
+			Menu.setApplicationMenu(
+				Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }])
+			);
 		else Menu.setApplicationMenu(null);
 		tray = new Tray(icon(process.platform === 'win32' ? 16 : 32));
 		tray.on('click', () => (main ? showMain() : openSetup('first')));

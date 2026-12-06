@@ -37,11 +37,17 @@ export const DEFAULTS: Stored = {
 
 /** Reads everything, with the defaults for what is missing or of the wrong type. */
 export async function load(area: chrome.storage.StorageArea = chrome.storage.local): Promise<Stored> {
-	const got = (await area.get(Object.keys(DEFAULTS) as (keyof Stored)[])) as Partial<Record<keyof Stored, unknown>>;
+	const got = (await area.get(Object.keys(DEFAULTS) as (keyof Stored)[])) as Partial<
+		Record<keyof Stored, unknown>
+	>;
 	const out = { ...DEFAULTS };
 	for (const key of Object.keys(DEFAULTS) as (keyof Stored)[]) {
 		const v = got[key];
-		if (v !== undefined && typeof v === typeof DEFAULTS[key] && Array.isArray(v) === Array.isArray(DEFAULTS[key]))
+		if (
+			v !== undefined &&
+			typeof v === typeof DEFAULTS[key] &&
+			Array.isArray(v) === Array.isArray(DEFAULTS[key])
+		)
 			(out as Record<string, unknown>)[key] = v;
 	}
 	if (out.mode !== 'allow' && out.mode !== 'all') out.mode = 'allow';
@@ -49,11 +55,21 @@ export async function load(area: chrome.storage.StorageArea = chrome.storage.loc
 	return out;
 }
 
-export function save(values: Partial<Stored>, area: chrome.storage.StorageArea = chrome.storage.local): Promise<void> {
+export function save(
+	values: Partial<Stored>,
+	area: chrome.storage.StorageArea = chrome.storage.local
+): Promise<void> {
 	return area.set(values);
 }
 
 /** Forgets the pairing; the sites stay as they were. */
 export function forgetPairing(area: chrome.storage.StorageArea = chrome.storage.local): Promise<void> {
-	return area.set({ token: '', token_id: '', account_name: '', extension: '', token_ended: false, device_id: '' });
+	return area.set({
+		token: '',
+		token_id: '',
+		account_name: '',
+		extension: '',
+		token_ended: false,
+		device_id: ''
+	});
 }

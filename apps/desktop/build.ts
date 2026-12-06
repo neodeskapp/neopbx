@@ -21,13 +21,21 @@ const virtual: Plugin = {
 	name: 'neopbx-strings',
 	setup(b) {
 		b.onResolve({ filter: /^neopbx:strings$/ }, (a) => ({ path: a.path, namespace: 'neopbx' }));
-		b.onLoad({ filter: /.*/, namespace: 'neopbx' }, () => ({ contents: JSON.stringify(strings()), loader: 'json' }));
+		b.onLoad({ filter: /.*/, namespace: 'neopbx' }, () => ({
+			contents: JSON.stringify(strings()),
+			loader: 'json'
+		}));
 	}
 };
 
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(path.join(dist, 'pages'), { recursive: true });
-const common = { bundle: true, legalComments: 'none' as const, logLevel: 'warning' as const, plugins: [virtual] };
+const common = {
+	bundle: true,
+	legalComments: 'none' as const,
+	logLevel: 'warning' as const,
+	plugins: [virtual]
+};
 await Promise.all([
 	build({
 		...common,
