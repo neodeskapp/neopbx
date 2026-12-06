@@ -61,8 +61,8 @@ The helper and the models are optional downloads; the server image ships neither
 | large-v3-turbo-q5_0 | 574 MB | about 1.7 GB | many times the audio without a GPU |
 
 The settings page shows what the server measured over its last jobs. As a reference, the tiny
-model at nice 10 with two threads took 4 to 45 seconds for 16 seconds of speech on a busy shared
-test machine.
+model took about 2 seconds for 16 seconds of speech on a GitHub amd64 runner and about 5 seconds
+on an arm64 runner.
 
 Installing: `POST /api/speech/models/{name}/install` (or `neopbx speech install <name>`, or the
 button on the settings page) downloads the helper if it is missing and then the model, checks each
