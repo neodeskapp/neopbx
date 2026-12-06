@@ -32,16 +32,6 @@ const (
 	DefaultRetentionDays   = 90
 )
 
-// Passcode attempts: ten wrong ones from one address in 15 minutes, or
-// one hundred for one meeting in an hour, stop further tries for that
-// long.
-const (
-	attemptsPerAddress = 10
-	attemptsPerMeeting = 100
-	addressWindow      = 15 * time.Minute
-	meetingWindow      = time.Hour
-)
-
 // Dialer places dial-out calls: the call engine's side (dialin.go).
 type Dialer interface {
 	// CheckDialOut refuses a number the extension may not call.
@@ -74,6 +64,9 @@ type Service struct {
 
 	mu       sync.Mutex
 	attempts map[string][]time.Time
+	// admit holds the count of admitted participants and the change that
+	// adds one together, so two joins at once cannot both pass the limit.
+	admit sync.Mutex
 	dialer   Dialer
 	extOf    func(ctx context.Context, accountID int64) (string, error)
 }
@@ -628,38 +621,6 @@ type Connection struct {
 	ExpiresAt httpx.Time `json:"expires_at"`
 }
 
-// allowAttempt reports whether another passcode may be tried from an
-// address for a meeting; fail records a wrong one.
-func (s *Service) allowAttempt(link, ip string, fail bool) bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	now := s.now()
-	prune := func(key string, window time.Duration) []time.Time {
-		list := s.attempts[key]
-		i := 0
-		for i < len(list) && now.Sub(list[i]) > window {
-			i++
-		}
-		list = list[i:]
-		if len(list) == 0 {
-			delete(s.attempts, key)
-		} else {
-			s.attempts[key] = list
-		}
-		return list
-	}
-	byAddress, byMeeting := "a\x00"+link+"\x00"+ip, "m\x00"+link
-	a, m := prune(byAddress, addressWindow), prune(byMeeting, meetingWindow)
-	if len(a) >= attemptsPerAddress || len(m) >= attemptsPerMeeting {
-		return false
-	}
-	if fail {
-		s.attempts[byAddress] = append(a, now)
-		s.attempts[byMeeting] = append(m, now)
-	}
-	return true
-}
-
 // Join adds a person to a meeting through its link. Organisers come in at
 // once; the others wait in the lobby when it is on, wait for an organiser
 // when the meeting says so, and come in otherwise.
@@ -705,7 +666,7 @@ func (s *Service) Join(ctx context.Context, link string, req JoinRequest) (*Join
 			if !s.allowAttempt(link, req.IP, false) {
 				return nil, ErrPasscodeAttempts
 			}
-			if req.Passcode != s.PasscodeOf(m) {
+			if !sameCode(req.Passcode, s.PasscodeOf(m)) {
 				s.allowAttempt(link, req.IP, true)
 				return nil, ErrPasscodeWrong
 			}
@@ -714,6 +675,8 @@ func (s *Service) Join(ctx context.Context, link string, req JoinRequest) (*Join
 	p := &Participant{Name: name, Role: role, Via: ViaBrowser, accountID: req.AccountID}
 	key, hash := newKey()
 	now := s.now()
+	s.admit.Lock()
+	defer s.admit.Unlock()
 	err = s.db.InTx(ctx, func(tx *store.Tx) error {
 		if m, err = Get(ctx, tx, m.id); err != nil {
 			return err
@@ -980,6 +943,8 @@ func (s *Service) ActOnParticipant(ctx context.Context, m *Meeting, actor auditl
 		if p.State != StateWaiting {
 			return p, nil
 		}
+		s.admit.Lock()
+		defer s.admit.Unlock()
 		n, err := countAdmitted(ctx, s.db, m)
 		if err != nil {
 			return nil, err

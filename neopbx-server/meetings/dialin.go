@@ -278,7 +278,15 @@ func (a *dialInApp) submit(c *engine.Call) {
 			a.join(c)
 		})
 	case stepPasscode:
-		if digits != svc.PasscodeOf(a.meeting) {
+		// Wrong passcodes by phone count like those of browsers, per
+		// calling number, so redialling does not give more tries (#580).
+		from := "tel:" + c.From().Number
+		if !svc.allowAttempt(a.meeting.Link, from, false) {
+			a.goodbye(c, PromptGoodbye)
+			return
+		}
+		if !sameCode(digits, svc.PasscodeOf(a.meeting)) {
+			svc.allowAttempt(a.meeting.Link, from, true)
 			a.retry(c, PromptWrongCode, PromptPasscode)
 			return
 		}
@@ -433,6 +441,8 @@ func (s *Service) JoinByPhone(ctx context.Context, m *Meeting, caller string) (*
 	}
 	p := &Participant{Name: name, Role: RoleParticipant, Via: ViaPhone, PhoneNumber: caller}
 	now := s.now()
+	s.admit.Lock()
+	defer s.admit.Unlock()
 	err := s.db.InTx(ctx, func(tx *store.Tx) error {
 		var err error
 		if m, err = Get(ctx, tx, m.id); err != nil {
