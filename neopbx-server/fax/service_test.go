@@ -228,6 +228,27 @@ func TestBoxesKeepTheirNumberAndWhoReadsThem(t *testing.T) {
 	})
 }
 
+// In multi-company mode a shared box takes members of its own company
+// only, so a company's admin cannot let people of another company read
+// its faxes, nor find out which account ids exist there.
+func TestMultiCompanySharedBoxesTakeMembersOfTheirOwnDepartment(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		jana := f.account("jana", "jana@fernhill.example", f.main)
+		tom := f.account("tom", "tom@fernhill.example", f.sales)
+		f.box(Box{DepartmentID: f.main, Name: "Before", Kind: KindShared, MemberIDs: []string{idText(tom)}})
+		f.tx(func(tx *store.Tx) error { return access.SetMultiCompany(f.ctx, tx, true) })
+		f.box(Box{DepartmentID: f.main, Name: "Own", Kind: KindShared, MemberIDs: []string{idText(jana)}})
+		err := db.InTx(f.ctx, func(tx *store.Tx) error {
+			_, err := CreateBox(f.ctx, tx, Box{DepartmentID: f.main, Name: "Leak", Kind: KindShared, MemberIDs: []string{idText(jana), idText(tom)}}, f.now)
+			return err
+		})
+		if !errors.Is(err, ErrMembersInvalid) {
+			t.Fatalf("a shared box with a member of another company: %v", err)
+		}
+	})
+}
+
 // faxTIFF writes pages with a box on each as a received fax.
 func faxTIFF(t *testing.T, pages int) []byte {
 	t.Helper()

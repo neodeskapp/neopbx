@@ -26,7 +26,7 @@ A fax box has faxes received and sent. It belongs to one of:
 |---|---|
 | `user` | The person whose extension it names (`extension_id`, an extension of the box's department) |
 | `department` | Every member of the department |
-| `shared` | The accounts in `members` (at most 200) |
+| `shared` | The accounts in `members` (at most 200; in multi-company mode only accounts of the box's department) |
 
 | Member | What it holds |
 |---|---|

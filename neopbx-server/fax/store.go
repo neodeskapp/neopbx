@@ -270,13 +270,22 @@ func checkBox(ctx context.Context, q store.Querier, b *Box) error {
 	if len(b.MemberIDs) > 200 {
 		return ErrMembersInvalid
 	}
+	// In multi-company mode the members are of the box's own company.
+	multi, err := access.MultiCompany(ctx, q)
+	if err != nil {
+		return err
+	}
 	for _, m := range b.MemberIDs {
 		id, ok := parseID(m)
 		if !ok {
 			return ErrMembersInvalid
 		}
 		var n int
-		if err := q.QueryRow(ctx, `SELECT COUNT(*) FROM accounts WHERE id = ?`, id).Scan(&n); err != nil {
+		query, args := `SELECT COUNT(*) FROM accounts WHERE id = ?`, []any{id}
+		if multi {
+			query, args = `SELECT COUNT(*) FROM memberships WHERE account_id = ? AND department_id = ?`, []any{id, b.DepartmentID}
+		}
+		if err := q.QueryRow(ctx, query, args...).Scan(&n); err != nil {
 			return err
 		}
 		if n == 0 {
