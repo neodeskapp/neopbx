@@ -223,6 +223,14 @@
     {
       "name": "alerts",
       "summary": "System notifications: which events of the event log are mailed to the admins."
+    },
+    {
+      "name": "mail-templates",
+      "summary": "The texts of the mails the server sends, per mail and language."
+    },
+    {
+      "name": "standby",
+      "summary": "The standby server: the role, the settings, a sync and a takeover."
     }
   ],
   "commands": [
@@ -14852,6 +14860,7 @@
       "description": "On a native install the root unit installs it; a Docker install is updated by its manager and answers update_by_manager. The old binary comes back when the new one does not start.",
       "route": "POST /api/system/updates/install",
       "permission": "server.config",
+      "exec": true,
       "examples": [
         "neopbx updates install"
       ]
@@ -15012,6 +15021,285 @@
       "permission": "server.config",
       "examples": [
         "neopbx alerts test"
+      ]
+    },
+    {
+      "name": "mail-templates list",
+      "summary": "List the mails the server sends, with how many texts are changed.",
+      "route": "GET /api/mail-templates",
+      "permission": "server.config",
+      "list": true,
+      "columns": [
+        "name",
+        "keys",
+        "changed"
+      ],
+      "flags": [
+        {
+          "name": "lang",
+          "in": "query",
+          "type": "string",
+          "help": "the language, the server's default when left out"
+        }
+      ],
+      "examples": [
+        "neopbx mail-templates list --lang de"
+      ]
+    },
+    {
+      "name": "mail-templates show",
+      "summary": "Show a mail's texts with their defaults and variables.",
+      "route": "GET /api/mail-templates/{name}",
+      "permission": "server.config",
+      "args": [
+        {
+          "name": "name",
+          "help": "the mail, from neopbx mail-templates list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "lang",
+          "in": "query",
+          "type": "string",
+          "help": "the language"
+        }
+      ],
+      "examples": [
+        "neopbx mail-templates show welcome --lang de"
+      ]
+    },
+    {
+      "name": "mail-templates update",
+      "summary": "Change a mail's texts in one language; an empty text goes back to the default.",
+      "route": "PUT /api/mail-templates/{name}",
+      "permission": "server.config",
+      "args": [
+        {
+          "name": "name",
+          "help": "the mail"
+        }
+      ],
+      "flags": [
+        {
+          "name": "lang",
+          "in": "body",
+          "type": "string",
+          "help": "the language",
+          "field": "lang"
+        },
+        {
+          "name": "texts",
+          "in": "body",
+          "type": "json",
+          "help": "the texts by key, as JSON",
+          "field": "texts",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx mail-templates update welcome --lang de --texts '{\"server.mail.welcome.subject\": \"Willkommen bei Fernhill\"}'"
+      ]
+    },
+    {
+      "name": "mail-templates reset",
+      "summary": "Take back every changed text of a mail in one language.",
+      "route": "DELETE /api/mail-templates/{name}",
+      "permission": "server.config",
+      "destructive": true,
+      "args": [
+        {
+          "name": "name",
+          "help": "the mail"
+        }
+      ],
+      "flags": [
+        {
+          "name": "lang",
+          "in": "query",
+          "type": "string",
+          "help": "the language"
+        }
+      ],
+      "examples": [
+        "neopbx mail-templates reset welcome --lang de --yes"
+      ]
+    },
+    {
+      "name": "mail-templates preview",
+      "summary": "Lay a mail out with sample values, with texts that are not saved yet.",
+      "route": "POST /api/mail-templates/{name}/preview",
+      "permission": "server.config",
+      "args": [
+        {
+          "name": "name",
+          "help": "the mail"
+        }
+      ],
+      "flags": [
+        {
+          "name": "lang",
+          "in": "body",
+          "type": "string",
+          "help": "the language",
+          "field": "lang"
+        },
+        {
+          "name": "texts",
+          "in": "body",
+          "type": "json",
+          "help": "texts to try, as JSON; {} for the saved ones",
+          "field": "texts",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx mail-templates preview welcome --lang de --texts '{}' --value subject"
+      ]
+    },
+    {
+      "name": "server parameters",
+      "summary": "List the documented settings with their values, sources and whether a change needs a restart.",
+      "route": "GET /api/system/parameters",
+      "permission": "server.config",
+      "list": true,
+      "columns": [
+        "name",
+        "value",
+        "source",
+        "restart"
+      ],
+      "flags": [
+        {
+          "name": "q",
+          "in": "query",
+          "type": "string",
+          "help": "part of the name, the saved key or the text"
+        },
+        {
+          "name": "source",
+          "in": "query",
+          "type": "string",
+          "help": "only values from here",
+          "enum": [
+            "saved",
+            "environment",
+            "default"
+          ]
+        }
+      ],
+      "examples": [
+        "neopbx server parameters --q sip",
+        "neopbx server parameters --source environment"
+      ]
+    },
+    {
+      "name": "standby show",
+      "summary": "Show the role, the standby's settings and what it knows.",
+      "route": "GET /api/system/standby",
+      "permission": "server.config",
+      "examples": [
+        "neopbx standby show"
+      ]
+    },
+    {
+      "name": "standby update",
+      "summary": "Change the role and the standby's settings. Give only what changes.",
+      "route": "PUT /api/system/standby",
+      "permission": "backup.restore",
+      "flags": [
+        {
+          "name": "role",
+          "in": "body",
+          "type": "string",
+          "help": "active or standby",
+          "enum": [
+            "active",
+            "standby"
+          ],
+          "field": "role"
+        },
+        {
+          "name": "active-url",
+          "in": "body",
+          "type": "string",
+          "help": "the active server's console address",
+          "field": "active_url"
+        },
+        {
+          "name": "target",
+          "in": "body",
+          "type": "string",
+          "help": "the backup target the active server copies to, from neopbx backups targets",
+          "field": "target_id"
+        },
+        {
+          "name": "sync-minutes",
+          "in": "body",
+          "type": "int",
+          "help": "how often to look for a backup, 5 to 1440",
+          "field": "sync_minutes"
+        },
+        {
+          "name": "probe-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "how often to ask the active server, 10 to 600",
+          "field": "probe_seconds"
+        },
+        {
+          "name": "failures",
+          "in": "body",
+          "type": "int",
+          "help": "failed checks in a row that count as down, 2 to 100",
+          "field": "failures_to_take_over"
+        },
+        {
+          "name": "auto",
+          "in": "body",
+          "type": "bool",
+          "help": "take over by itself once the active server is down",
+          "field": "auto_take_over"
+        },
+        {
+          "name": "hook",
+          "in": "body",
+          "type": "string",
+          "help": "absolute path of a script run before a takeover",
+          "field": "hook"
+        },
+        {
+          "name": "passphrase",
+          "in": "body",
+          "type": "string",
+          "help": "the passphrase of the active server's backups; prefer --passphrase-stdin",
+          "field": "passphrase",
+          "secret": true
+        }
+      ],
+      "changes_access": true,
+      "examples": [
+        "neopbx standby update --role standby --active-url https://pbx.example.com --target 2 --passphrase-stdin < pass.txt"
+      ]
+    },
+    {
+      "name": "standby sync",
+      "summary": "Take and check the newest backup of the active server now.",
+      "route": "POST /api/system/standby/sync",
+      "permission": "server.config",
+      "examples": [
+        "neopbx standby sync"
+      ]
+    },
+    {
+      "name": "standby take-over",
+      "summary": "Take over from the active server: restore its newest backup and restart.",
+      "route": "POST /api/system/standby/take-over",
+      "permission": "backup.restore",
+      "destructive": true,
+      "exec": true,
+      "examples": [
+        "neopbx standby take-over --yes"
       ]
     }
   ],

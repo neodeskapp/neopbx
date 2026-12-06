@@ -35997,6 +35997,872 @@
           }
         }
       }
+    },
+    "/api/mail-templates": {
+      "get": {
+        "operationId": "listMailTemplates",
+        "tags": [
+          "system"
+        ],
+        "summary": "List the mails",
+        "description": "Every mail the server sends, `common` first for the texts all mails share, with how many texts are changed in the language.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The language, the server's default language when left out."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MailTemplateItemPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/mail-templates/{name}": {
+      "get": {
+        "operationId": "getMailTemplate",
+        "tags": [
+          "system"
+        ],
+        "summary": "Read a mail's texts",
+        "description": "Each text with the language file's default, the changed text and the variables it may use.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The mail: welcome, voicemail, common and the others the list names."
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The language, the server's default language when left out."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MailTemplate"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "No such mail (`mail_template_not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveMailTemplate",
+        "tags": [
+          "system"
+        ],
+        "summary": "Change a mail's texts",
+        "description": "Changes the texts named in `texts` in one language; an empty text goes back to the default. A text may use only the variables of its default. Mails sent from now on use it. A browser session needs a step-up first; an API token with `server.config` does not.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The mail: welcome, voicemail, common and the others the list names."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "texts"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "lang": {
+                    "type": "string"
+                  },
+                  "texts": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MailTemplate"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "No such mail (`mail_template_not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "resetMailTemplate",
+        "tags": [
+          "system"
+        ],
+        "summary": "Take back a mail's changed texts",
+        "description": "Every text of the mail in the language goes back to the default. A browser session needs a step-up first; an API token with `server.config` does not.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The mail: welcome, voicemail, common and the others the list names."
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The language, the server's default language when left out."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MailTemplate"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "No such mail (`mail_template_not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/mail-templates/{name}/preview": {
+      "post": {
+        "operationId": "previewMailTemplate",
+        "tags": [
+          "system"
+        ],
+        "summary": "Preview a mail",
+        "description": "Lays the mail out with the texts given over the saved ones and sample values for the variables. Nothing is saved or sent.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The mail: welcome, voicemail, common and the others the list names."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "texts"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "lang": {
+                    "type": "string"
+                  },
+                  "texts": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MailPreview"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "No such mail (`mail_template_not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/system/parameters": {
+      "get": {
+        "operationId": "listParameters",
+        "tags": [
+          "system"
+        ],
+        "summary": "List the advanced settings",
+        "description": "Every documented setting with its value, where the value comes from and whether a change needs a restart. Secrets show only whether they are set.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of the name, the saved key or the text."
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "saved",
+                "environment",
+                "default"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ParameterPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/system/standby": {
+      "get": {
+        "operationId": "getStandby",
+        "tags": [
+          "system"
+        ],
+        "summary": "Read the standby server",
+        "description": "The role, the settings and what the standby knows: its newest checked backup and the active server's state.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Standby"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveStandby",
+        "tags": [
+          "system"
+        ],
+        "summary": "Change the standby server",
+        "description": "Members left out keep their value. A new role applies to Asterisk at the next start. Needs `backup.restore`, because the standby holds the passphrase of backups with keys. A browser session needs a step-up first; an API token with `backup.restore` does not.",
+        "x-permission": "backup.restore",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "role": {
+                    "enum": [
+                      "active",
+                      "standby"
+                    ]
+                  },
+                  "active_url": {
+                    "type": "string"
+                  },
+                  "target_id": {
+                    "type": "string"
+                  },
+                  "sync_minutes": {
+                    "type": "integer"
+                  },
+                  "probe_seconds": {
+                    "type": "integer"
+                  },
+                  "failures_to_take_over": {
+                    "type": "integer"
+                  },
+                  "auto_take_over": {
+                    "type": "boolean"
+                  },
+                  "hook": {
+                    "type": "string"
+                  },
+                  "passphrase": {
+                    "type": "string",
+                    "description": "The passphrase of the active server's backups; empty removes it."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Standby"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/system/standby/sync": {
+      "post": {
+        "operationId": "syncStandby",
+        "tags": [
+          "system"
+        ],
+        "summary": "Take the newest backup now",
+        "description": "Looks at the target now and takes and checks a newer backup of the active server.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Standby"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Not a standby (`standby_not_standby`), no checked backup (`standby_no_backup`, `standby_none_found`), or busy (`standby_busy`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "description": "The target or the backup failed (`standby_failed`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/system/standby/take-over": {
+      "post": {
+        "operationId": "takeOver",
+        "tags": [
+          "system"
+        ],
+        "summary": "Take over from the active server",
+        "description": "Runs the hook, restores the newest checked backup and restarts as the active server. Every call on this server ends. A browser session needs a step-up first; an API token with `backup.restore` does not.",
+        "x-permission": "backup.restore",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "The restore is prepared; the server restarts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Standby"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Not a standby (`standby_not_standby`), no checked backup (`standby_no_backup`, `standby_none_found`), or busy (`standby_busy`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "description": "The target or the backup failed (`standby_failed`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -49989,6 +50855,336 @@
           }
         },
         "description": "Which events of the event log are mailed, and to whom."
+      },
+      "MailTemplateItem": {
+        "type": "object",
+        "required": [
+          "name",
+          "keys",
+          "changed"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "keys": {
+            "type": "integer",
+            "description": "Its texts."
+          },
+          "changed": {
+            "type": "integer",
+            "description": "Its texts changed in the language."
+          }
+        },
+        "description": "A mail the server sends."
+      },
+      "MailTemplateItemPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MailTemplateItem"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "MailTemplateText": {
+        "type": "object",
+        "required": [
+          "key",
+          "default",
+          "text",
+          "variables"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "default": {
+            "type": "string",
+            "description": "The language file's text."
+          },
+          "text": {
+            "type": "string",
+            "description": "The changed text, empty when the default applies."
+          },
+          "variables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The {variables} the text may use."
+          }
+        },
+        "description": "One text of a mail."
+      },
+      "MailTemplate": {
+        "type": "object",
+        "required": [
+          "name",
+          "lang",
+          "texts"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "lang": {
+            "type": "string"
+          },
+          "texts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MailTemplateText"
+            }
+          }
+        },
+        "description": "A mail's texts in one language."
+      },
+      "MailPreview": {
+        "type": "object",
+        "required": [
+          "subject",
+          "text",
+          "html"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "subject": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "html": {
+            "type": "string"
+          }
+        },
+        "description": "A mail laid out with sample values."
+      },
+      "Parameter": {
+        "type": "object",
+        "required": [
+          "name",
+          "default",
+          "value",
+          "source",
+          "saved_key",
+          "secret",
+          "set",
+          "restart",
+          "about"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The environment variable."
+          },
+          "default": {
+            "type": "string",
+            "description": "The default, empty for a secret."
+          },
+          "value": {
+            "type": "string",
+            "description": "What the server reads now, empty for a secret."
+          },
+          "source": {
+            "enum": [
+              "saved",
+              "environment",
+              "default"
+            ]
+          },
+          "saved_key": {
+            "type": "string",
+            "description": "The key a console page saves it under, empty for a setting only the environment sets."
+          },
+          "secret": {
+            "type": "boolean"
+          },
+          "set": {
+            "type": "boolean",
+            "description": "Whether it has a value."
+          },
+          "restart": {
+            "type": "boolean",
+            "description": "A change takes a restart of the server."
+          },
+          "about": {
+            "type": "string",
+            "description": "What it does, in English."
+          }
+        },
+        "description": "A documented setting of the server."
+      },
+      "ParameterPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Parameter"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "StandbyState": {
+        "type": "object",
+        "required": [
+          "backup_id",
+          "backup_created_at",
+          "backup_version",
+          "synced_at",
+          "sync_error",
+          "active",
+          "failures",
+          "probed_at",
+          "took_over_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "backup_id": {
+            "type": "string",
+            "description": "The newest checked backup of the active server, empty before the first."
+          },
+          "backup_created_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "backup_version": {
+            "type": "string"
+          },
+          "synced_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sync_error": {
+            "type": "string",
+            "description": "Why the last sync failed, empty when it worked."
+          },
+          "active": {
+            "enum": [
+              "unknown",
+              "up",
+              "down"
+            ]
+          },
+          "failures": {
+            "type": "integer",
+            "description": "Failed checks of the active server in a row."
+          },
+          "probed_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "took_over_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "description": "What the standby server knows now."
+      },
+      "Standby": {
+        "type": "object",
+        "required": [
+          "role",
+          "active_url",
+          "target_id",
+          "sync_minutes",
+          "probe_seconds",
+          "failures_to_take_over",
+          "auto_take_over",
+          "hook",
+          "passphrase_set",
+          "running",
+          "state"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "enum": [
+              "active",
+              "standby"
+            ]
+          },
+          "active_url": {
+            "type": "string"
+          },
+          "target_id": {
+            "type": "string",
+            "description": "The backup target the active server copies its backups to, empty for none."
+          },
+          "sync_minutes": {
+            "type": "integer"
+          },
+          "probe_seconds": {
+            "type": "integer"
+          },
+          "failures_to_take_over": {
+            "type": "integer"
+          },
+          "auto_take_over": {
+            "type": "boolean"
+          },
+          "hook": {
+            "type": "string",
+            "description": "A script run before a takeover, empty for none."
+          },
+          "passphrase_set": {
+            "type": "boolean"
+          },
+          "running": {
+            "type": "boolean",
+            "description": "Whether this start runs as a standby server, without Asterisk."
+          },
+          "state": {
+            "$ref": "#/components/schemas/StandbyState"
+          }
+        },
+        "description": "The standby server's settings and state."
       }
     }
   }

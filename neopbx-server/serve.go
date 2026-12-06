@@ -28,6 +28,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/failover"
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/envfile"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
@@ -214,6 +215,12 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	if cfg, err = config.Load(os.Getenv, saved); err != nil {
 		log.Printf("FATAL: the saved settings do not read:\n%v", err)
 		return exitFailed
+	}
+	// A standby server holds no trunk registrations and writes nothing into
+	// Asterisk until it takes over (docs/failover.md)
+	if failover.IsStandby(saved) && cfg.Asterisk {
+		log.Printf("This server is a standby server: the link to Asterisk stays off until it takes over")
+		cfg.Asterisk = false
 	}
 	logging.Setup(cfg.LogFormat, cfg.LogLevel)
 	serverzone.Set(cfg.TimeZone)

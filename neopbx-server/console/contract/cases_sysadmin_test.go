@@ -3,6 +3,8 @@
 package contract_test
 
 import (
+	"net/url"
+
 	"github.com/neodeskapp/neopbx/neopbx-server/console/contract"
 )
 
@@ -58,6 +60,29 @@ func init() {
 		write(contract.Case{Name: "alerts-test", Method: "POST", Path: "/api/settings/alerts/test"}),
 		write(contract.Case{Name: "alerts-back", Method: "PUT", Path: "/api/settings/alerts",
 			Body: map[string]any{"addresses": []string{}, "topics": map[string]any{"attack": false}, "interval_minutes": 60}}),
+
+		// The texts of the mails, in German
+		{Name: "mail-templates", Path: "/api/mail-templates", Query: url.Values{"lang": {"de"}, "limit": {"3"}}, Roles: admins},
+		{Name: "mail-template", Path: "/api/mail-templates/welcome", Query: url.Values{"lang": {"de"}}, Roles: admins},
+		{Name: "mail-template-unknown", Path: "/api/mail-templates/no_such_mail", Roles: admin},
+		write(contract.Case{Name: "mail-template-bad-variable", Method: "PUT", Path: "/api/mail-templates/welcome",
+			Body: map[string]any{"lang": "de", "texts": map[string]any{"server.mail.welcome.lead": "Hallo {first_name}"}}}),
+		write(contract.Case{Name: "mail-template-preview", Method: "POST", Path: "/api/mail-templates/welcome/preview",
+			Body: map[string]any{"lang": "de", "texts": map[string]any{"server.mail.welcome.subject": "Willkommen bei Fernhill"}}}),
+		write(contract.Case{Name: "mail-template-save", Method: "PUT", Path: "/api/mail-templates/welcome",
+			Body: map[string]any{"lang": "de", "texts": map[string]any{"server.mail.welcome.subject": "Willkommen bei Fernhill"}}}),
+		write(contract.Case{Name: "mail-template-reset", Method: "DELETE", Path: "/api/mail-templates/welcome", Query: url.Values{"lang": {"de"}}}),
+
+		// The advanced settings: what the test stack sets
+		{Name: "parameters", Path: "/api/system/parameters", Query: url.Values{"q": {"NEOPBX_UPDATE"}}, Roles: admins},
+		{Name: "parameters-bad-source", Path: "/api/system/parameters", Query: url.Values{"source": {"disk"}}, Roles: admin},
+
+		// The standby server: a system admin may look, the owner's right
+		// backup.restore changes it
+		{Name: "standby", Path: "/api/system/standby", Roles: admins},
+		write(contract.Case{Name: "standby-sync-not-standby", Method: "POST", Path: "/api/system/standby/sync"}),
+		write(contract.Case{Name: "standby-save-refused", Method: "PUT", Path: "/api/system/standby", Body: map[string]any{"role": "active"}}),
+		write(contract.Case{Name: "standby-take-over-refused", Method: "POST", Path: "/api/system/standby/take-over"}),
 	}
 	cases = append(cases, contract.Case{Name: "token-revoke", Method: "DELETE", Path: "/api/tokens/{sysadmin_token_id}", Roles: admin})
 	contract.Group("sysadmin", cases...)

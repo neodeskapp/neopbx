@@ -2,6 +2,8 @@ package console
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -143,6 +145,89 @@ func TestStorageShowsTheAreasAndSavesTheThresholds(t *testing.T) {
 		}
 		if th := owner.do("POST", "/api/system/storage/measure", nil).want(t, 200, "measure").data()["thresholds"].(map[string]any); th["low_free_percent"].(float64) != 25 {
 			t.Fatalf("thresholds %v", th)
+		}
+	})
+}
+
+func TestTheAdvancedSettingsSearchAndNameTheSource(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, map[string]string{"NEOPBX_LOG_LEVEL": "debug", "NEOPBX_SECRET": "an-env-secret-of-length"})
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		owner.do("PUT", "/api/settings/updates", map[string]any{"channel": "prerelease"}).want(t, 200, "save the channel")
+		page := owner.do("GET", "/api/system/parameters?q=NEOPBX_UPDATE", nil).want(t, 200, "search").data()
+		var names []string
+		for _, it := range page["items"].([]any) {
+			p := it.(map[string]any)
+			names = append(names, p["name"].(string))
+			if p["name"] == "NEOPBX_UPDATE_CHANNEL" && (p["source"] != "saved" || p["value"] != "prerelease" || p["restart"] != false) {
+				t.Errorf("channel %v", p)
+			}
+		}
+		if strings.Join(names, ",") != "NEOPBX_UPDATE_SOURCE,NEOPBX_UPDATE_CHANNEL,NEOPBX_UPDATE_CHECK" || page["total"].(float64) != 3 {
+			t.Fatalf("search update: %v", names)
+		}
+		env := owner.do("GET", "/api/system/parameters?source=environment", nil).want(t, 200, "from the environment").items()
+		for _, it := range env {
+			p := it.(map[string]any)
+			if p["name"] == "NEOPBX_SECRET" && (p["value"] != "" || p["set"] != true) {
+				t.Fatalf("the secret shows: %v", p)
+			}
+			if p["source"] != "environment" {
+				t.Fatalf("source filter: %v", p)
+			}
+		}
+		owner.do("GET", "/api/system/parameters?source=disk", nil).want(t, 400, "a bad source")
+	})
+}
+
+func TestTheStandbySettingsNeedTheRestoreRight(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		got := owner.do("GET", "/api/system/standby", nil).want(t, 200, "read").data()
+		if got["role"] != "active" || got["running"] != false || got["passphrase_set"] != false || got["state"].(map[string]any)["active"] != "unknown" {
+			t.Fatalf("a new server %v", got)
+		}
+		folder := filepath.Join(t.TempDir(), "shared")
+		if err := os.MkdirAll(folder, 0o750); err != nil {
+			t.Fatal(err)
+		}
+		body := map[string]any{"role": "standby", "active_url": "https://pbx.fernhill-it.example", "target_id": "999", "passphrase": "standby passphrase"}
+		if a := owner.do("PUT", "/api/system/standby", body); a.status != 403 || a.code() != "step_up_required" {
+			t.Fatalf("without a step-up: %d %s", a.status, a.raw)
+		}
+		owner.stepUp(ownerPassword)
+		if a := owner.do("PUT", "/api/system/standby", body); a.status != 400 || a.code() != "standby_target_id_invalid" {
+			t.Fatalf("an unknown target: %d %s", a.status, a.raw)
+		}
+		tgt := owner.do("POST", "/api/backup-targets", map[string]any{"name": "Shared", "kind": "folder", "path": folder}).want(t, 201, "target").data()
+		body["target_id"] = tgt["id"]
+		body["active_url"] = "pbx.fernhill-it.example"
+		if a := owner.do("PUT", "/api/system/standby", body); a.status != 400 || a.code() != "standby_active_url_invalid" {
+			t.Fatalf("an address without a scheme: %d %s", a.status, a.raw)
+		}
+		body["active_url"] = "https://pbx.fernhill-it.example"
+		saved := owner.do("PUT", "/api/system/standby", body).want(t, 200, "save").data()
+		if saved["role"] != "standby" || saved["passphrase_set"] != true || saved["running"] != false || strings.Contains(string(owner.do("GET", "/api/system/standby", nil).raw), "standby passphrase") {
+			t.Fatalf("saved %v", saved)
+		}
+		if a := owner.do("POST", "/api/system/standby/sync", nil); a.status != 409 || a.code() != "standby_none_found" {
+			t.Fatalf("sync of an empty folder: %d %s", a.status, a.raw)
+		}
+		if a := owner.do("POST", "/api/system/standby/take-over", nil); a.status != 409 || a.code() != "standby_no_backup" {
+			t.Fatalf("takeover without a backup: %d %s", a.status, a.raw)
+		}
+		// A system admin may look but not change it: a backup with keys
+		// opens every sealed value
+		samID := s.addUser(owner, "sam", defaultDepartment(t, owner), "user")
+		owner.do("PUT", "/api/users/"+samID+"/system-role", map[string]any{"role": "system_admin"}).want(t, 200, "system admin")
+		sam := s.login("sam", "sam-password", "192.0.2.30")
+		sam.do("GET", "/api/system/standby", nil).want(t, 200, "a system admin reads")
+		sam.stepUp("sam-password")
+		sam.do("PUT", "/api/system/standby", map[string]any{"role": "active"}).want(t, 403, "a system admin changes")
+		if auditCount(t, db, "standby.changed") != 1 || auditCount(t, db, "standby.take_over") != 1 {
+			t.Fatal("audit entries")
 		}
 	})
 }

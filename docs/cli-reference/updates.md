@@ -40,7 +40,7 @@ On a native install the root unit installs it; a Docker install is updated by it
 neopbx updates install [flags]
 ```
 
-Needs the permission server.config; changes something, so the token needs read and write access. Calls `POST /api/system/updates/install`.
+Needs the permission server.config; changes something, so the token needs read and write access; runs something on the server or a phone. Calls `POST /api/system/updates/install`.
 
 ```sh
 neopbx updates install
