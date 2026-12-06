@@ -78,12 +78,14 @@ var steps = []step{
 	{"backups", "a folder target, a daily schedule, and after the steps two backups (one encrypted)", seedBackupSettings},
 	{"security", "blocked and allowed addresses, the events of automatic blocks, a feed that is off, and limits of outside calls", seedSecurity},
 	{"recordings", "recording rules, the recording settings, and five recorded calls (stereo, paused, mixed, encrypted, failed)", seedRecordings},
+	{"parking-conferences", "parking slots, conference rooms with PINs and moderators, and two shared desk phones with one person logged in", seedParkingConferences},
 	{"webhooks", "two webhooks with deliveries that worked, failed and wait, one paused, and two route points", seedWebhooks},
 }
 
 // seeder is what the steps share.
 type seeder struct {
-	// serverSecret seals what the parts keep sealed with their own key.
+	// serverSecret seals what the parts keep sealed with their own key and
+	// makes the keys of the dialled PINs (package pinhash).
 	serverSecret string
 	secrets      string
 	sealer       *auth.Sealer

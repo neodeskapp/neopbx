@@ -189,11 +189,18 @@
         "kind": "voicemail",
         "name": "",
         "number": "690"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "conference_room",
+        "name": "Support stand-up",
+        "number": "851"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 7
+      "total": 8
      },
      "success": true
     }
@@ -290,6 +297,13 @@
         "kind": "route_point",
         "name": "Order status line",
         "number": "251"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "extension",
+        "name": "Hot desk",
+        "number": "290"
        },
        {
         "department_id": "<id>",
@@ -402,11 +416,32 @@
         "kind": "ivr_menu",
         "name": "After hours",
         "number": "802"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "conference_room",
+        "name": "Weekly team call",
+        "number": "850"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "conference_room",
+        "name": "Support stand-up",
+        "number": "851"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "conference_room",
+        "name": "Customer workshop",
+        "number": "852"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 25
+      "total": 29
      },
      "success": true
     }

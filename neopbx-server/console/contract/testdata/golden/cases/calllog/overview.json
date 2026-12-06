@@ -539,9 +539,29 @@
         "kind": "sip",
         "name": "Headset softphone",
         "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "290",
+        "extension_id": "<id>",
+        "extension_name": "Hot desk",
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk by the window",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "290",
+        "extension_id": "<id>",
+        "extension_name": "Hot desk",
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk by the door",
+        "registered": false
        }
       ],
-      "devices_on": 18,
+      "devices_on": 20,
       "devices_registered": 0,
       "trunks": [
        {

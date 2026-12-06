@@ -124,6 +124,7 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -135,6 +136,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -198,11 +200,27 @@
         "name": "",
         "number": "690",
         "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "park_slot",
+        "name": "Support hand-over",
+        "number": "780",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "conference_room",
+        "name": "Support stand-up",
+        "number": "851",
+        "owner_id": "<id>"
        }
       ],
       "limit": 100,
       "offset": 0,
-      "total": 7
+      "total": 9
      },
      "success": true
     }
@@ -313,6 +331,14 @@
         "created_at": "<time>",
         "department_id": "<id>",
         "kind": "extension",
+        "name": "Hot desk",
+        "number": "290",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "extension",
         "name": "Mira Novak",
         "number": "300",
         "owner_id": "<id>"
@@ -416,6 +442,30 @@
        {
         "created_at": "<time>",
         "department_id": "<id>",
+        "kind": "park_slot",
+        "name": "Front desk",
+        "number": "770",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "park_slot",
+        "name": "Workshop",
+        "number": "771",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "park_slot",
+        "name": "Support hand-over",
+        "number": "780",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
         "kind": "ivr_menu",
         "name": "Main menu",
         "number": "800",
@@ -436,11 +486,35 @@
         "name": "After hours",
         "number": "802",
         "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "conference_room",
+        "name": "Weekly team call",
+        "number": "850",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "conference_room",
+        "name": "Support stand-up",
+        "number": "851",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "conference_room",
+        "name": "Customer workshop",
+        "number": "852",
+        "owner_id": "<id>"
        }
       ],
       "limit": 100,
       "offset": 0,
-      "total": 25
+      "total": 32
      },
      "success": true
     }

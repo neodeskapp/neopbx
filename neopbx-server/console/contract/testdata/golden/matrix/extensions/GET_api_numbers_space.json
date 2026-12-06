@@ -125,7 +125,7 @@
      "data": {
       "department_id": "<id>",
       "end": "999",
-      "free": 873,
+      "free": 866,
       "own_range": false,
       "ranges": [
        {
@@ -154,9 +154,14 @@
         "start": "213"
        },
        {
-        "count": 48,
-        "end": "299",
+        "count": 38,
+        "end": "289",
         "start": "252"
+       },
+       {
+        "count": 9,
+        "end": "299",
+        "start": "291"
        },
        {
         "count": 7,
@@ -204,19 +209,34 @@
         "start": "711"
        },
        {
-        "count": 79,
-        "end": "799",
+        "count": 49,
+        "end": "769",
         "start": "721"
        },
        {
-        "count": 197,
-        "end": "999",
+        "count": 8,
+        "end": "779",
+        "start": "772"
+       },
+       {
+        "count": 19,
+        "end": "799",
+        "start": "781"
+       },
+       {
+        "count": 47,
+        "end": "849",
         "start": "803"
+       },
+       {
+        "count": 147,
+        "end": "999",
+        "start": "853"
        }
       ],
       "reserved": 2,
       "start": "100",
-      "taken": 25
+      "taken": 32
      },
      "success": true
     }

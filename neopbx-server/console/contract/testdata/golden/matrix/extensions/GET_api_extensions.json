@@ -359,6 +359,22 @@
         "updated_at": "<time>"
        },
        {
+        "account_id": null,
+        "account_name": "",
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "devices": 2,
+        "emergency_caller_id": "",
+        "enabled": true,
+        "id": "<id>",
+        "name": "Hot desk",
+        "number": "290",
+        "outbound_caller_id": "",
+        "outbound_calls": "internal",
+        "ring_seconds": 0,
+        "updated_at": "<time>"
+       },
+       {
         "account_id": "<id>",
         "account_name": "Mira Novak",
         "created_at": "<time>",
@@ -457,7 +473,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 13
+      "total": 14
      },
      "success": true
     }
@@ -604,6 +620,22 @@
         "updated_at": "<time>"
        },
        {
+        "account_id": null,
+        "account_name": "",
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "devices": 2,
+        "emergency_caller_id": "",
+        "enabled": true,
+        "id": "<id>",
+        "name": "Hot desk",
+        "number": "290",
+        "outbound_caller_id": "",
+        "outbound_calls": "internal",
+        "ring_seconds": 0,
+        "updated_at": "<time>"
+       },
+       {
         "account_id": "<id>",
         "account_name": "Mira Novak",
         "created_at": "<time>",
@@ -702,7 +734,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 13
+      "total": 14
      },
      "success": true
     }

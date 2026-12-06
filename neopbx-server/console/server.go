@@ -356,6 +356,7 @@ func New(o Options) (*Server, error) {
 		Certs:        o.Certs,
 		HasPage:      o.WebUI.HasPage,
 		Media:        mediaFolder,
+		Secret:       o.Secret,
 		Recording:    rec,
 		Version:      o.Version,
 		Commit:       o.Commit,
