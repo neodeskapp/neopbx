@@ -75,6 +75,7 @@ var Permissions = []Permission{
 	{"call.listen", "live_calls", false, "Listen, whisper and barge in."},
 	{"recording.view", "recordings", false, "Play and download the recordings of others."},
 	{"recording.delete", "recordings", false, "Delete recordings."},
+	{"recording.edit", "recordings", false, "Change recording rules: which calls are recorded and how."},
 	{"voicemail.view", "voicemail", false, "Listen to the voicemail of others and shared boxes."},
 	{"voicemail.edit", "voicemail", false, "Change voicemail boxes and greetings of others."},
 	{"fax.view", "fax", false, "See received and sent faxes of others."},

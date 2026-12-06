@@ -36,6 +36,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/provisioning/dbstore"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
+	"github.com/neodeskapp/neopbx/neopbx-server/recording"
 	"github.com/neodeskapp/neopbx/neopbx-server/reload"
 	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
 	"github.com/neodeskapp/neopbx/neopbx-server/timesync"
@@ -311,6 +312,15 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	}
 	notifier := webpush.NewNotifier(push)
 	registry.Add("web push", notifier.Run)
+	// Call recording gives every answered call a recorder and turns
+	// Asterisk's recordings into files of the media folder.
+	rec, err := recording.New(recording.Options{Store: db, MediaDir: cfg.MediaDir, Secret: secret,
+		Library: mediaFolder.Library(), Language: func() string { return cfg.DefaultLanguage }, Bus: bus})
+	if err != nil {
+		log.Printf("FATAL: recording: %v", err)
+		return exitFailed
+	}
+	registry.Add("recording", rec.Run)
 	// Video meetings run through the SFU next to the server
 	// (docs/meetings.md).
 	meetingService, err := startMeetings(ctx, cfg, db, secret, registry)
@@ -318,7 +328,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		log.Printf("FATAL: meetings: %v", err)
 		return exitFailed
 	}
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, sec, registry, mediaFolder.Library(), queueService, hub, vm, notifier, meetingService)
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, sec, registry, mediaFolder.Library(), queueService, hub, vm, notifier, rec, meetingService)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
@@ -341,7 +351,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	var restartOnce sync.Once
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
-		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Voicemail: vm, Certs: certManager, Media: mediaFolder, Push: push,
+		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Voicemail: vm, Certs: certManager, Media: mediaFolder, Push: push, Recording: rec,
 		Security: sec, CallLimits: callLimits,
 		PhoneStore: phones, Meetings: meetingService, Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})

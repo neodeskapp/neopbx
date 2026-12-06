@@ -745,6 +745,86 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'security.daily_title',
 		['security.daily_desc'],
 		'server.config'
+	],
+	[
+		'recordings',
+		'recording-stereo',
+		'settings.recordings.stereo',
+		'settings.recordings.how_title',
+		['settings.recordings.stereo_help'],
+		'server.config'
+	],
+	[
+		'recordings',
+		'recording-encrypt',
+		'settings.recordings.encrypt',
+		'settings.recordings.how_title',
+		['settings.recordings.encrypt_help'],
+		'server.config'
+	],
+	[
+		'recordings',
+		'recording-toggle-code',
+		'settings.recordings.toggle_code',
+		'settings.recordings.how_title',
+		['settings.recordings.toggle_code_help'],
+		'server.config'
+	],
+	[
+		'recordings',
+		'recording-pause-code',
+		'settings.recordings.pause_code',
+		'settings.recordings.how_title',
+		['settings.recordings.pause_code_help'],
+		'server.config'
+	],
+	[
+		'recordings',
+		'recording-retention',
+		'settings.recordings.retention',
+		'settings.recordings.storage_title',
+		['settings.recordings.retention_help'],
+		'server.config'
+	],
+	[
+		'recordings',
+		'recording-quota',
+		'settings.recordings.quota',
+		'settings.recordings.storage_title',
+		['settings.recordings.quota_help'],
+		'server.config'
+	],
+	[
+		'recordings',
+		'recording-min-free',
+		'settings.recordings.min_free',
+		'settings.recordings.storage_title',
+		['settings.recordings.min_free_help'],
+		'server.config'
+	],
+	[
+		'recordings',
+		'recording-archive-target',
+		'settings.recordings.archive_target',
+		'settings.recordings.archive_title',
+		['settings.recordings.archive_target_help'],
+		'server.config'
+	],
+	[
+		'recordings',
+		'recording-archive-after',
+		'settings.recordings.archive_after',
+		'settings.recordings.archive_title',
+		['settings.recordings.archive_after_help'],
+		'server.config'
+	],
+	[
+		'recordings',
+		'recording-archive-mode',
+		'settings.recordings.archive_mode',
+		'settings.recordings.archive_title',
+		['settings.recordings.archive_mode_help'],
+		'server.config'
 	]
 ];
 
@@ -761,5 +841,6 @@ export const TAB_IDS: Readonly<Record<string, string>> = {
 	general: 'address-group',
 	calling: 'calling-numbers-group calling-journal-group calling-failsafe-group',
 	certificates: 'certificate-in-use certificate-host certificate-source certificate-use cert-acme-order',
-	backups: 'backups-list backup-schedule backup-targets'
+	backups: 'backups-list backup-schedule backup-targets',
+	recordings: 'recording-group recording-storage-group recording-archive-group'
 };

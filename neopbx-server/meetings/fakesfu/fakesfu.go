@@ -15,10 +15,10 @@ import (
 	josejwt "github.com/go-jose/go-jose/v4/jwt"
 )
 
-// Key and Secret are the key pair of the fake.
+// Key and Secret are the key pair of the fake, made up for the tests.
 const (
 	Key    = "neopbx"
-	Secret = "0123456789abcdef0123456789abcdef0123456789abcdef"
+	Secret = "fake-sfu-fake-sfu-fake-sfu-fake-sfu-fake-sfu-fake"
 )
 
 // Participant is someone in a room.
