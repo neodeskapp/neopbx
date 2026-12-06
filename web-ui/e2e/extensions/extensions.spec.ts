@@ -31,6 +31,8 @@ test('lists the extensions, filters them in the address and opens one', async ({
 	await expect(page).toHaveURL(/status=off/);
 	await expect(page.getByRole('row', { name: /Meeting room/ })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Clear filters' }).click();
+	// The cleared address first, or its navigation can drop the search typed during it
+	await expect(page).not.toHaveURL(/status=off/);
 	await page.getByRole('searchbox', { name: 'Search number or name' }).fill('Meeting');
 	await expect(page).toHaveURL(/q=Meeting/);
 	await expect(page.getByRole('row', { name: /Door phone/ })).toHaveCount(0);

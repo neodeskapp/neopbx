@@ -87,6 +87,11 @@ type DID struct {
 	Destination  Ref
 	// Hours sends calls elsewhere outside office hours.
 	Hours Hours
+	// FaxDetect, when set, listens for a fax machine on the DID's calls
+	// and sends those to this fax destination (FaxDetect, docs/fax.md),
+	// for FaxDetectSeconds (zero means five).
+	FaxDetect        Ref
+	FaxDetectSeconds int
 }
 
 // InboundRule sends calls to a DID whose caller matches Pattern

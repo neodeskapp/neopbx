@@ -12,6 +12,8 @@
 #                                                     through its group; setgid keeps
 #                                                     new files in Asterisk's group
 #   /var/spool/asterisk    asterisk:asterisk    0750  Asterisk writes, the server reads
+#   /var/spool/asterisk/fax asterisk:asterisk   2770  faxes Asterisk received; the server
+#                                                     reads and removes them
 #   /var/lib/asterisk      asterisk:asterisk    0750  Asterisk's own data
 #   /run/asterisk          asterisk:asterisk    0750  the control socket (0660), which the
 #                                                     server reaches through the group
@@ -57,6 +59,13 @@ if [ "$(id -u)" = 0 ]; then
 		fix "${NEOPBX_ASTERISK_CONFIG_DIR:-/etc/asterisk}" "$(id -u neopbx):$ASTERISK_ID" 2750
 		spool=${NEOPBX_ASTERISK_SPOOL_DIR:-/var/spool/asterisk}
 		fix "$spool" "$ASTERISK_ID:$ASTERISK_ID" 0750
+		# Asterisk writes the faxes it receives into spool/fax; the server
+		# reads and removes them through Asterisk's group (docs/fax.md). Root
+		# cannot enter the spool without DAC_OVERRIDE, so Asterisk's user
+		# makes the folder; a spool with the wrong owner was fixed above,
+		# with everything below it
+		# shellcheck disable=SC2016 # the inner shell expands its arguments
+		su-exec "$ASTERISK_ID:$ASTERISK_ID" sh -c 'mkdir -p "$1" && chmod 2770 "$1"' sh "$spool/fax"
 		# Asterisk records calls into recording/ of its spool and does not
 		# make that folder itself; root cannot enter the spool without
 		# DAC_OVERRIDE, so Asterisk's user makes it

@@ -189,6 +189,13 @@ func (o *OutboundDial) Leave(c *Call) {
 // outside (#461). A leg the guard refuses is not made and the error is
 // ErrLimited; an emergency call never meets the guard.
 func (c *Call) DialTrunk(choice TrunkChoice, anonymous bool) (*Leg, error) {
+	return c.dialTrunk(choice, anonymous, nil, nil)
+}
+
+// dialTrunk is DialTrunk; with into set the leg does not enter the
+// application but runs that dialplan once answered, with the extra
+// variables set (a fax sent, asterisk.OriginateRequest.Dialplan).
+func (c *Call) dialTrunk(choice TrunkChoice, anonymous bool, into *asterisk.DialplanTarget, extra map[string]string) (*Leg, error) {
 	if !choice.Emergency && choice.E164 != "" {
 		if why := c.AdmitOutside(choice.For, choice.E164); why != "" {
 			return nil, fmt.Errorf("%w: %s", ErrLimited, why)
@@ -223,6 +230,9 @@ func (c *Call) DialTrunk(choice TrunkChoice, anonymous bool) (*Leg, error) {
 	if choice.CallerID == "" {
 		delete(vars, "CONNECTEDLINE(num)")
 	}
+	for k, v := range extra {
+		vars[k] = v
+	}
 	ctx, cancel := c.e.command()
 	routing, _ := c.e.routing(ctx)
 	cancel()
@@ -250,6 +260,7 @@ func (c *Call) DialTrunk(choice TrunkChoice, anonymous bool) (*Leg, error) {
 			Timeout:   timeout + 5*time.Second,
 			AppArgs:   []string{"leg", c.ID},
 			Variables: vars,
+			Dialplan:  into,
 		})
 		return err
 	})

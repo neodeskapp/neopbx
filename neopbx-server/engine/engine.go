@@ -533,7 +533,7 @@ func (e *Engine) dispatch(leg *Leg, ev asterisk.Event) {
 	if !c.ended {
 		c.companionEvent(leg, ev)
 	}
-	if !c.ended && !c.precall && c.caller.Gone {
+	if !c.ended && !c.precall && !c.keepOpen && c.caller.Gone {
 		// The application did not end the call although the caller is
 		// gone: end it here so nothing is left behind.
 		outcome := OutcomeCancelled

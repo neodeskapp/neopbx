@@ -1,0 +1,101 @@
+package astconf
+
+// Fax is the dialplan the call engine uses for fax. Receiving and sending
+// a fax are the dialplan applications ReceiveFAX and SendFAX of res_fax,
+// which ARI cannot run, so the engine sends the call into a helper context
+// with the settings in channel variables, and the context hands the call
+// back with the result (docs/fax.md):
+//
+//	FaxReceiveContext  ReceiveFAX(${NPBX_FAX_FILE},${NPBX_FAX_OPTIONS})
+//	FaxSendContext     SendFAX(${NPBX_FAX_FILE},${NPBX_FAX_OPTIONS})
+//
+// Both apply FAXOPT(ecm), minrate, maxrate, localstationid and headerinfo
+// from the variables below, copy the result into the FaxResult variables
+// (also from a hangup handler, so a call that ends during the fax still
+// sets them) and return into Stasis with the argument FaxDoneArg.
+//
+// TrunkContext also gets the extension "fax": fax detection
+// (FAXOPT(faxdetect), set by the engine on a call it answered) jumps there
+// when it hears a fax machine's calling tone, and the extension hands the
+// call back to the engine with the argument FaxDetectedArg.
+type Fax struct {
+	// Enabled writes the helper contexts and the "fax" extension.
+	Enabled bool
+}
+
+// The names of fax's dialplan and channel variables.
+const (
+	FaxReceiveContext = "neopbx-fax-receive"
+	FaxSendContext    = "neopbx-fax-send"
+	FaxResultContext  = "neopbx-fax-result"
+	// FaxDetectExtension is the extension fax detection jumps to in the
+	// channel's context.
+	FaxDetectExtension = "fax"
+	// FaxDoneArg and FaxDetectedArg are the Stasis arguments a call returns
+	// with after a fax and after fax detection.
+	FaxDoneArg     = "fax-done"
+	FaxDetectedArg = "fax-detected"
+
+	// The settings the engine sets before it sends a call to a helper.
+	FaxVarFile      = "NPBX_FAX_FILE"
+	FaxVarOptions   = "NPBX_FAX_OPTIONS"
+	FaxVarECM       = "NPBX_FAX_ECM"
+	FaxVarMinRate   = "NPBX_FAX_MINRATE"
+	FaxVarMaxRate   = "NPBX_FAX_MAXRATE"
+	FaxVarStationID = "NPBX_FAX_STATIONID"
+	FaxVarHeader    = "NPBX_FAX_HEADER"
+
+	// The result the helpers set.
+	FaxVarStatus   = "NPBX_FAX_STATUS"
+	FaxVarError    = "NPBX_FAX_ERROR"
+	FaxVarPages    = "NPBX_FAX_PAGES"
+	FaxVarRate     = "NPBX_FAX_RATE"
+	FaxVarRemoteID = "NPBX_FAX_REMOTE"
+	FaxVarECMUsed  = "NPBX_FAX_ECM_USED"
+	FaxVarMode     = "NPBX_FAX_MODE"
+)
+
+// FaxResultVars are the variables a helper sets with the result, in the
+// order it sets them.
+var FaxResultVars = []string{FaxVarStatus, FaxVarError, FaxVarPages, FaxVarRate, FaxVarRemoteID, FaxVarECMUsed, FaxVarMode}
+
+func renderFax(w *confWriter, cfg Config) {
+	if !cfg.Fax.Enabled {
+		return
+	}
+	helper := func(context, app, what string) {
+		w.section(context, "The call engine sends a call here to "+what+": the settings come in NPBX_FAX_",
+			"variables, the result goes into NPBX_FAX_ variables, and the call returns to the engine.")
+		w.dialplan("exten => s,1,Set(FAXOPT(ecm)=${" + FaxVarECM + "})")
+		w.dialplan(" same => n,Set(FAXOPT(minrate)=${" + FaxVarMinRate + "})")
+		w.dialplan(" same => n,Set(FAXOPT(maxrate)=${" + FaxVarMaxRate + "})")
+		w.dialplan(" same => n,Set(FAXOPT(localstationid)=${" + FaxVarStationID + "})")
+		w.dialplan(" same => n,Set(FAXOPT(headerinfo)=${" + FaxVarHeader + "})")
+		w.dialplan(" same => n,Set(CHANNEL(hangup_handler_push)=" + FaxResultContext + ",s,1)")
+		w.dialplan(" same => n," + app + "(${" + FaxVarFile + "},${" + FaxVarOptions + "})")
+		w.dialplan(" same => n,Gosub(" + FaxResultContext + ",s,1)")
+		w.dialplan(" same => n,Stasis(" + ARIApplication + "," + FaxDoneArg + ")")
+		w.dialplan(" same => n,Hangup()")
+	}
+	helper(FaxReceiveContext, "ReceiveFAX", "receive a fax")
+	helper(FaxSendContext, "SendFAX", "send a fax")
+	w.section(FaxResultContext, "The result of a fax, copied where the engine reads it. It also runs as the",
+		"hangup handler, so a call that ends during the fax still has it.")
+	w.dialplan("exten => s,1,Set(" + FaxVarStatus + "=${FAXOPT(status)})")
+	w.dialplan(" same => n,Set(" + FaxVarError + "=${FAXOPT(error)})")
+	w.dialplan(" same => n,Set(" + FaxVarPages + "=${FAXOPT(pages)})")
+	w.dialplan(" same => n,Set(" + FaxVarRate + "=${FAXOPT(rate)})")
+	w.dialplan(" same => n,Set(" + FaxVarRemoteID + "=${FAXOPT(remotestationid)})")
+	w.dialplan(" same => n,Set(" + FaxVarECMUsed + "=${FAXOPT(ecm)})")
+	w.dialplan(" same => n,Set(" + FaxVarMode + "=${FAXMODE})")
+	w.dialplan(" same => n,Return()")
+}
+
+// faxDetectEntry is the extension of TrunkContext fax detection jumps to.
+func faxDetectEntry(w *confWriter, cfg Config) {
+	if !cfg.Fax.Enabled {
+		return
+	}
+	w.dialplan("exten => " + FaxDetectExtension + ",1,Stasis(" + ARIApplication + "," + FaxDetectedArg + ")")
+	w.dialplan(" same => n,Hangup()")
+}

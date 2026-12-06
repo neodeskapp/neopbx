@@ -1,0 +1,158 @@
+// Package fax is NeoPBX's fax server (docs/fax.md): fax boxes of users,
+// departments and teams, faxes received on DIDs and internal numbers and
+// turned into PDF, faxes sent from uploads through the outbound rules with
+// retries, delivery by mail and in the console, fax detection on voice
+// numbers, retention and the pbx.Part that turns on the dialplan helpers.
+//
+// The pages themselves are package fax/document; the calls are the call
+// engine's (engine.FaxReceive, engine.FaxDetect, Engine.SendFax).
+package fax
+
+import (
+	"errors"
+	"net/http"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+)
+
+// The kinds of fax box: who reads it.
+const (
+	KindUser       = "user"
+	KindDepartment = "department"
+	KindShared     = "shared"
+)
+
+// The directions and states of a fax.
+const (
+	DirectionIn  = "in"
+	DirectionOut = "out"
+
+	StatusReceiving = "receiving"
+	StatusReceived  = "received"
+	StatusQueued    = "queued"
+	StatusSending   = "sending"
+	StatusSent      = "sent"
+	StatusFailed    = "failed"
+	StatusCancelled = "cancelled"
+)
+
+// NumberKind is the kind of a fax box's internal number in the number
+// space, and the destination kind of a fax box.
+const NumberKind = "fax"
+
+// Box is a fax box.
+type Box struct {
+	ID           int64  `json:"id,string"`
+	DepartmentID int64  `json:"department_id,string"`
+	Name         string `json:"name"`
+	Kind         string `json:"kind"`
+	// ExtensionID is the extension of the box's owner, for a user's box.
+	ExtensionID *int64 `json:"extension_id,string"`
+	// Number is the box's internal number, "" for none.
+	Number string `json:"number"`
+	// FaxNumber is the outside number of the box (E.164).
+	FaxNumber string `json:"fax_number"`
+	// StationID is the number sent as the box's own, "" for FaxNumber.
+	StationID string `json:"station_id"`
+	// Header is printed at the top of each page sent.
+	Header string `json:"header"`
+	// MailTo are addresses that get each received fax as a PDF.
+	MailTo []string `json:"mail_to"`
+	// MailMembers mails the people who read the box too.
+	MailMembers bool `json:"mail_members"`
+	// MemberIDs are the accounts that read a shared box.
+	MemberIDs []string `json:"member_ids"`
+	// Unread counts the received faxes nobody opened yet.
+	Unread    int        `json:"unread"`
+	CreatedAt httpx.Time `json:"created_at"`
+	UpdatedAt httpx.Time `json:"updated_at"`
+}
+
+// Fax is one fax received or sent.
+type Fax struct {
+	ID              int64      `json:"id,string"`
+	BoxID           int64      `json:"box_id,string"`
+	BoxName         string     `json:"box_name"`
+	DepartmentID    int64      `json:"department_id,string"`
+	Direction       string     `json:"direction"`
+	Status          string     `json:"status"`
+	RemoteNumber    string     `json:"remote_number"`
+	RemoteName      string     `json:"remote_name"`
+	RemoteStationID string     `json:"remote_station_id"`
+	Subject         string     `json:"subject"`
+	Pages           int        `json:"pages"`
+	RateBPS         int        `json:"rate_bps"`
+	ECM             bool       `json:"ecm"`
+	T38             bool       `json:"t38"`
+	Error           string     `json:"error"`
+	Detail          string     `json:"detail"`
+	CallID          string     `json:"call_id"`
+	FileBytes       int64      `json:"file_bytes"`
+	HasDocument     bool       `json:"has_document"`
+	Cover           bool       `json:"cover"`
+	Attempts        int        `json:"attempts"`
+	MaxAttempts     int        `json:"max_attempts"`
+	NextAttemptAt   httpx.Time `json:"next_attempt_at"`
+	SentBy          *int64     `json:"sent_by,string"`
+	ReadAt          httpx.Time `json:"read_at"`
+	CreatedAt       httpx.Time `json:"created_at"`
+	StartedAt       httpx.Time `json:"started_at"`
+	FinishedAt      httpx.Time `json:"finished_at"`
+
+	file string
+}
+
+// Detection is a DID that listens for fax machines.
+type Detection struct {
+	DIDID        int64      `json:"did_id,string"`
+	DIDNumber    string     `json:"did_number"`
+	DepartmentID int64      `json:"department_id,string"`
+	BoxID        int64      `json:"box_id,string"`
+	BoxName      string     `json:"box_name"`
+	UpdatedAt    httpx.Time `json:"updated_at"`
+}
+
+// Problem is a refusal with the HTTP status and the code of the answer.
+// The text is the language key api_errors.<code>.
+type Problem struct {
+	Status int
+	Code   string
+}
+
+func (p *Problem) Error() string { return "fax: " + p.Code }
+
+// AsProblem finds a Problem in err.
+func AsProblem(err error) (*Problem, bool) {
+	var p *Problem
+	ok := errors.As(err, &p)
+	return p, ok
+}
+
+func problem(status int, code string) *Problem { return &Problem{Status: status, Code: code} }
+
+// The refusals of the package.
+var (
+	ErrBoxNotFound       = problem(http.StatusNotFound, "fax_box_not_found")
+	ErrFaxNotFound       = problem(http.StatusNotFound, "fax_not_found")
+	ErrBoxInvalid        = problem(http.StatusUnprocessableEntity, "fax_box_invalid")
+	ErrKindInvalid       = problem(http.StatusUnprocessableEntity, "fax_kind_invalid")
+	ErrExtensionInvalid  = problem(http.StatusUnprocessableEntity, "fax_extension_invalid")
+	ErrMembersInvalid    = problem(http.StatusUnprocessableEntity, "fax_members_invalid")
+	ErrNumberInvalid     = problem(http.StatusUnprocessableEntity, "fax_number_invalid")
+	ErrStationIDInvalid  = problem(http.StatusUnprocessableEntity, "fax_station_id_invalid")
+	ErrMailInvalid       = problem(http.StatusUnprocessableEntity, "fax_mail_invalid")
+	ErrRecipientInvalid  = problem(http.StatusUnprocessableEntity, "fax_recipient_invalid")
+	ErrUploadMissing     = problem(http.StatusUnprocessableEntity, "fax_upload_missing")
+	ErrUploadTooLarge    = problem(http.StatusRequestEntityTooLarge, "fax_upload_too_large")
+	ErrUploadTooManyPage = problem(http.StatusUnprocessableEntity, "fax_upload_too_many_pages")
+	ErrUploadUnsupported = problem(http.StatusUnsupportedMediaType, "fax_upload_unsupported")
+	ErrUploadCorrupt     = problem(http.StatusUnprocessableEntity, "fax_upload_corrupt")
+	ErrPDFUnsupported    = problem(http.StatusUnprocessableEntity, "fax_pdf_unsupported")
+	ErrNoExtension       = problem(http.StatusConflict, "fax_no_extension")
+	ErrNotRetryable      = problem(http.StatusConflict, "fax_not_retryable")
+	ErrNotCancellable    = problem(http.StatusConflict, "fax_not_cancellable")
+	ErrSettingsInvalid   = problem(http.StatusUnprocessableEntity, "fax_settings_invalid")
+	ErrNoDocument        = problem(http.StatusNotFound, "fax_no_document")
+	ErrBoxInUse          = problem(http.StatusConflict, "fax_box_in_use")
+	ErrDIDNotFound       = problem(http.StatusNotFound, "did_not_found")
+)

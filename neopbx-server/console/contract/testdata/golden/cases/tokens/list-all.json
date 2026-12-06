@@ -265,7 +265,7 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
-        "name": "Certificate script",
+        "name": "Fax script",
         "permissions": [
          "server.config"
         ],
@@ -281,117 +281,14 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
-        "name": "Calling script",
+        "name": "Certificate script",
         "permissions": [
-         "device.edit",
-         "device.view"
+         "server.config"
         ],
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
-        "username": "e2e_owner"
-       },
-       {
-        "created_at": "<time>",
-        "expires_at": null,
-        "full": false,
-        "id": "<id>",
-        "last_used_at": "<time>",
-        "last_used_ip": "<client-ip>",
-        "name": "Calling script",
-        "permissions": [
-         "device.edit",
-         "device.view"
-        ],
-        "read_only": false,
-        "revoked_at": "<time>",
-        "user_id": "<id>",
-        "username": "e2e_owner"
-       },
-       {
-        "created_at": "<time>",
-        "expires_at": null,
-        "full": false,
-        "id": "<id>",
-        "last_used_at": "<time>",
-        "last_used_ip": "<client-ip>",
-        "name": "Calling script",
-        "permissions": [
-         "device.edit",
-         "device.view"
-        ],
-        "read_only": false,
-        "revoked_at": "<time>",
-        "user_id": "<id>",
-        "username": "e2e_owner"
-       },
-       {
-        "created_at": "<time>",
-        "expires_at": null,
-        "full": false,
-        "id": "<id>",
-        "last_used_at": "<time>",
-        "last_used_ip": "<client-ip>",
-        "name": "Calling script",
-        "permissions": [
-         "device.edit",
-         "device.view"
-        ],
-        "read_only": false,
-        "revoked_at": "<time>",
-        "user_id": "<id>",
-        "username": "e2e_owner"
-       },
-       {
-        "created_at": "<time>",
-        "expires_at": null,
-        "full": false,
-        "id": "<id>",
-        "last_used_at": "<time>",
-        "last_used_ip": "<client-ip>",
-        "name": "Calling script",
-        "permissions": [
-         "device.edit",
-         "device.view"
-        ],
-        "read_only": false,
-        "revoked_at": "<time>",
-        "user_id": "<id>",
-        "username": "e2e_owner"
-       },
-       {
-        "created_at": "<time>",
-        "expires_at": null,
-        "full": false,
-        "id": "<id>",
-        "last_used_at": "<time>",
-        "last_used_ip": "<client-ip>",
-        "name": "Calling script",
-        "permissions": [
-         "device.edit",
-         "device.view"
-        ],
-        "read_only": false,
-        "revoked_at": "<time>",
-        "user_id": "<id>",
-        "username": "e2e_owner"
-       },
-       {
-        "created_at": "<time>",
-        "expires_at": null,
-        "full": false,
-        "id": "<id>",
-        "last_used_at": "<time>",
-        "last_used_ip": "<client-ip>",
-        "name": "Calling script",
-        "permissions": [
-         "device.edit",
-         "device.view"
-        ],
-        "read_only": false,
-        "revoked_at": "<time>",
-        "user_id": "<id>",
-        "username": "e2e_owner"
+        "username": "e2e_system_admin"
        },
        {
         "created_at": "<time>",
@@ -447,7 +344,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 21
+      "total": 15
      },
      "success": true
     }
@@ -666,7 +563,7 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
-        "name": "Certificate script",
+        "name": "Fax script",
         "permissions": [
          "server.config"
         ],
@@ -682,117 +579,14 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
-        "name": "Calling script",
+        "name": "Certificate script",
         "permissions": [
-         "device.edit",
-         "device.view"
+         "server.config"
         ],
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
-        "username": "e2e_owner"
-       },
-       {
-        "created_at": "<time>",
-        "expires_at": null,
-        "full": false,
-        "id": "<id>",
-        "last_used_at": "<time>",
-        "last_used_ip": "<client-ip>",
-        "name": "Calling script",
-        "permissions": [
-         "device.edit",
-         "device.view"
-        ],
-        "read_only": false,
-        "revoked_at": "<time>",
-        "user_id": "<id>",
-        "username": "e2e_owner"
-       },
-       {
-        "created_at": "<time>",
-        "expires_at": null,
-        "full": false,
-        "id": "<id>",
-        "last_used_at": "<time>",
-        "last_used_ip": "<client-ip>",
-        "name": "Calling script",
-        "permissions": [
-         "device.edit",
-         "device.view"
-        ],
-        "read_only": false,
-        "revoked_at": "<time>",
-        "user_id": "<id>",
-        "username": "e2e_owner"
-       },
-       {
-        "created_at": "<time>",
-        "expires_at": null,
-        "full": false,
-        "id": "<id>",
-        "last_used_at": "<time>",
-        "last_used_ip": "<client-ip>",
-        "name": "Calling script",
-        "permissions": [
-         "device.edit",
-         "device.view"
-        ],
-        "read_only": false,
-        "revoked_at": "<time>",
-        "user_id": "<id>",
-        "username": "e2e_owner"
-       },
-       {
-        "created_at": "<time>",
-        "expires_at": null,
-        "full": false,
-        "id": "<id>",
-        "last_used_at": "<time>",
-        "last_used_ip": "<client-ip>",
-        "name": "Calling script",
-        "permissions": [
-         "device.edit",
-         "device.view"
-        ],
-        "read_only": false,
-        "revoked_at": "<time>",
-        "user_id": "<id>",
-        "username": "e2e_owner"
-       },
-       {
-        "created_at": "<time>",
-        "expires_at": null,
-        "full": false,
-        "id": "<id>",
-        "last_used_at": "<time>",
-        "last_used_ip": "<client-ip>",
-        "name": "Calling script",
-        "permissions": [
-         "device.edit",
-         "device.view"
-        ],
-        "read_only": false,
-        "revoked_at": "<time>",
-        "user_id": "<id>",
-        "username": "e2e_owner"
-       },
-       {
-        "created_at": "<time>",
-        "expires_at": null,
-        "full": false,
-        "id": "<id>",
-        "last_used_at": "<time>",
-        "last_used_ip": "<client-ip>",
-        "name": "Calling script",
-        "permissions": [
-         "device.edit",
-         "device.view"
-        ],
-        "read_only": false,
-        "revoked_at": "<time>",
-        "user_id": "<id>",
-        "username": "e2e_owner"
+        "username": "e2e_system_admin"
        },
        {
         "created_at": "<time>",
@@ -848,7 +642,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 22
+      "total": 16
      },
      "success": true
     }

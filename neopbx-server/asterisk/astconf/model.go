@@ -119,6 +119,8 @@ type Config struct {
 	// presence (Device.SubscribeScope).
 	SubscribeScopes []SubscribeScope
 	MusicOnHold     []MusicOnHoldClass
+	// Fax writes the dialplan helpers for fax (fax.go).
+	Fax Fax
 	// ACL is the address list every SIP request passes before anything
 	// else (pjsip_acl.conf, docs/security.md).
 	ACL ACL
@@ -362,6 +364,9 @@ type Device struct {
 	// SubscribeScope is the id of the SubscribeScope the device subscribes
 	// in for BLF and presence. Empty means HintContext.
 	SubscribeScope string
+	// T38 turns on fax relay with T.38 over UDPTL, for a fax machine
+	// behind an analogue adapter.
+	T38 bool
 }
 
 // TrunkMode says how a trunk finds the provider.

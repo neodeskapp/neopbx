@@ -26,7 +26,7 @@ import (
 // seedBridges makes a bridge the Hamburg office registers at, and one by
 // address to a Munich branch that is off.
 func seedBridges(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
-	hamburg := bridges.Bridge{Name: "Hamburg office", Mode: bridges.ModeAccept, Prefix: "88", Exposed: "200-299",
+	hamburg := bridges.Bridge{Name: "Hamburg office", Mode: bridges.ModeAccept, Prefix: "95", Exposed: "200-299",
 		Enabled: true, Inbound: true, Outbound: true, CallLimit: 8}
 	if _, err := bridges.Create(ctx, tx, s.calling, hamburg, ""); err != nil {
 		return "", fmt.Errorf("hamburg: %w", err)
@@ -40,7 +40,7 @@ func seedBridges(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 	if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "devseed.bridges_seeded", TargetType: "bridge"}); err != nil {
 		return "", err
 	}
-	return "2 bridges, Hamburg office (they register here, prefix 88) and Munich branch (by address, off)", nil
+	return "2 bridges, Hamburg office (they register here, prefix 95) and Munich branch (by address, off)", nil
 }
 
 // seedMedia sets desk phones to offer SRTP over TLS, a STUN server, and
