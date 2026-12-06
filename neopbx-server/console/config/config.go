@@ -79,6 +79,7 @@ var Settings = []Setting{
 	{Env: "NEOPBX_ASTERISK_ARI_URL", Default: "http://127.0.0.1:8088", About: "Asterisk's HTTP server for ARI; Asterisk is set to listen there."},
 	{Env: "NEOPBX_ASTERISK_SPOOL_DIR", Default: "/var/spool/asterisk", About: "Asterisk's spool folder (recordings, fax), shared with the server."},
 	{Env: "NEOPBX_ASTERISK_CONTROL", Default: "/run/asterisk/asterisk.ctl", About: "Asterisk's control socket, for reloads and restarts."},
+	{Env: "NEOPBX_ASTERISK_AMI_PORT", Default: "5038", About: "Port of Asterisk's manager interface on the ARI address, which reports SIP attacks to the server; 0 turns it off."},
 	{Env: "NEOPBX_ASTERISK_SIMULATED", Default: "off", About: "On runs the call engine against an Asterisk simulated in memory, for the test stack and demos; never for real calls."},
 	{Env: "NEOPBX_MEDIA_DIR", Default: "DATA_DIR/media", About: "Folder of sound packs, custom prompts and music on hold, which Asterisk reads."},
 	{Env: "NEOPBX_SOUND_PACKS_DIR", Default: "/usr/share/neopbx/sounds", About: "Folder of sound pack archives the server installs at the start."},
@@ -179,6 +180,9 @@ type Config struct {
 	AsteriskConfigDir string
 	AsteriskSpoolDir  string
 	AsteriskControl   string
+	// AsteriskAMIPort is the port of Asterisk's manager interface on
+	// ARIHost, which reports security events; 0 is off.
+	AsteriskAMIPort int
 	// MediaDir is where the sound packs are installed and custom prompts
 	// and music on hold are kept; Asterisk reads it. SoundPacksDir holds
 	// the pack archives to install.
@@ -513,6 +517,7 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		AsteriskConfigDir: r.absPath("NEOPBX_ASTERISK_CONFIG_DIR"),
 		AsteriskSpoolDir:  r.absPath("NEOPBX_ASTERISK_SPOOL_DIR"),
 		AsteriskControl:   r.absPath("NEOPBX_ASTERISK_CONTROL"),
+		AsteriskAMIPort:   int(r.number("NEOPBX_ASTERISK_AMI_PORT", 0, 65535)),
 		MediaDir:          r.text("NEOPBX_MEDIA_DIR"),
 		SoundPacksDir:     r.absPath("NEOPBX_SOUND_PACKS_DIR"),
 		SIPPort:           int(r.number("NEOPBX_SIP_PORT", 1, 65535)),

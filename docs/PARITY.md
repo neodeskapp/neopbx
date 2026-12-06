@@ -188,7 +188,7 @@ it names exist and pass.
 | TRK-33 | Call types | planned | 1 |  |  |
 | TRK-34 | Hide caller ID per call | planned | 1 | `go:TestAnonymousCallHidesTheCallerID`<br>`go:TestAnonymousCallHidesTheNumberAtTheSimulator` | #31# from the country data, or anonymous per call through the API. |
 | TRK-35 | Number blacklist | done | 1 | `go:TestBlockedCallerNeverRings`<br>`go:TestBlockedNumberNeverReachesATrunk`<br>`e2e:blocks a number pattern and unblocks it after asking` | Blocked numbers and patterns, inbound, outbound or both, per server or department. |
-| TRK-36 | Allowed country codes | planned | 1 | `go:TestBlockedRefusedAndBarredNumbersNeverReachATrunk` | Refused ranges (premium rate by default) and national-only barring per extension; the console lists and edits refused ranges, no browser test of them yet. |
+| TRK-36 | Allowed country codes | planned | 1 | `go:TestBlockedRefusedAndBarredNumbersNeverReachATrunk`<br>`go:TestTheCallGuardRefusesCountriesBeforeAnyTrunk`<br>`go:TestCallLimitsFollowTheServerAndTheDepartment`<br>`e2e:gives a department its own limit and takes it away again`<br>`go:TestCallLimitsHoldOnRealCalls` | Refused ranges (premium rate by default) and national-only barring per extension, and allowed countries per server and department in the call guard (docs/security.md); the console lists and edits refused ranges, no browser test of them yet. |
 | TRK-37 | Emergency numbers | done | 1 | `go:TestEmergencyCallFromABarredExtensionTakesTheEmergencyRoute`<br>`go:TestEmergencyCallFromABarredDeviceThroughTheEngine`<br>`go:TestCountriesNameTheirEmergencyNumbers`<br>`e2e:the emergency tab names the numbers, warns that the emergency trunk is off, and tries 112`<br>`web:with every trunk off it warns that emergency calls cannot go out`<br>`go:TestFailsafeFromTheStorePlacesEmergencyCalls`<br>`go:TestPartRoutesEmergencyCallsWithoutAServerTrunk`<br>`go:TestAnEmergencyCallGoesOutWhileTheStoreHangs`<br>`go:TestACallWithoutDirectoryGoesToTheFailsafe` | Emergency calls skip every rule and limit; server and department routes, numbers from the country plan, a warning and a dry run in the console. |
 | TRK-38 | Emergency notifications | planned | 8 |  |  |
 | TRK-39 | E911 geolocation | planned | 1 |  |  |
@@ -228,7 +228,7 @@ it names exist and pass.
 | CALL-26 | Operator extension | planned | 1 |  |  |
 | CALL-27 | Barge, listen, whisper | planned | 3 |  |  |
 | CALL-28 | Call takeover | planned | 1 |  |  |
-| CALL-29 | Max call duration | planned | 1 |  |  |
+| CALL-29 | Max call duration | planned | 1 | `go:TestTheCallGuardEndsAnOutsideCallAtItsMaximumDuration`<br>`go:TestCallLimitsHoldOnRealCalls` | Outside calls end after the call guard's maximum duration; internal calls open (#406). |
 | CALL-30 | Loop protection | done | 1 | `go:TestForwardLoopsEnd`<br>`go:TestForwardChainsEndAfterTheLimit`<br>`go:TestForwardRefusesLoopsAndEndsAfterMaxForwards` | Forwards refuse a destination the call was at and end after 5 (engine.MaxForwards); queues use the same count later. |
 | CALL-31 | Codec priority for apps | planned | 12 |  |  |
 | CALL-32 | Video calls | planned | 2 |  |  |
@@ -346,20 +346,20 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| CLI-01 | Web caller | planned | 2 | `e2e:the browser calls a phone and both hear each other`<br>`e2e:a phone calls the browser and both hear each other`<br>`go:TestTheSIPSocketFollowsTheSession`<br>`e2e:two tabs: only one registers and rings, the other takes over when it closes`<br>`go:TestWebCredentialsExpireAndAreRenewed` | The softphone core, the SIP socket and the browser call tests are built; the pages come next. |
-| CLI-02 | Install the web caller as an app | planned | 2 |  |  |
+| CLI-01 | Web caller | planned | 2 | `e2e:the browser calls a phone and both hear each other`<br>`e2e:a phone calls the browser and both hear each other`<br>`go:TestTheSIPSocketFollowsTheSession`<br>`e2e:two tabs: only one registers and rings, the other takes over when it closes`<br>`go:TestWebCredentialsExpireAndAreRenewed`<br>`e2e:the phone shows the dial pad and the favourites, and finds contacts as you type`<br>`e2e:the app calls a phone from the dial pad; mute, hold and End call work from the call screen` | The web caller app at /phone: dial pad, call screen, history, contacts, favourites and settings on the softphone core (docs/web-caller.md). |
+| CLI-02 | Install the web caller as an app | planned | 2 | `e2e:settings offer audio, ring tones and push; the app is installable with its service worker`<br>`go:TestTheServiceWorkerAndManifestAreRevalidatedEveryTime` | Installable with a manifest, the NeoPBX app icons and a service worker that caches the shell only (docs/web-push.md). |
 | CLI-03 | Login | planned | 2 |  |  |
-| CLI-04 | Team view | planned | 2 |  | GET /api/presence and the presence_changed event are the feed for the team view. |
-| CLI-05 | Dialer | planned | 2 |  |  |
-| CLI-06 | In-call actions | planned | 2 | `e2e:the browser holds and resumes, and so does the phone`<br>`e2e:keys go both ways: RFC 4733 from the browser, tones from the phone`<br>`e2e:mute sends silence`<br>`web:a blind transfer refers the call and ends it as transferred` | Hold, switch, mute, keys and transfers are in the softphone core; the call controls page comes next. |
+| CLI-04 | Team view | planned | 2 | `e2e:the company phonebook and the colleagues with their lamps; a favourite comes and goes` | Contacts, Colleagues: the extensions one sees with lamps from the live presence, Call or Pick up. |
+| CLI-05 | Dialer | planned | 2 | `web:digits as people type them find phonebook numbers and extensions`<br>`e2e:a pasted number loses its formatting` | Number field with paste cleaning and search over colleagues and both phonebooks; choosing a device or outbound number is open (#402). |
+| CLI-06 | In-call actions | planned | 2 | `e2e:the browser holds and resumes, and so does the phone`<br>`e2e:keys go both ways: RFC 4733 from the browser, tones from the phone`<br>`e2e:mute sends silence`<br>`web:a blind transfer refers the call and ends it as transferred`<br>`web:mute, hold and keys act on the softphone and say their state`<br>`e2e:Transfer now from the call screen hands the phone to another one`<br>`e2e:a call that rings during another one is answered and the first waits on hold` | Call screen: mute, hold, keypad, transfers, add call and switch, merge through the engine; attended transfer #403, record on demand #399, video #396. |
 | CLI-07 | Pop-out dialer | planned | 2 |  |  |
-| CLI-08 | BLF panel | planned | 2 |  | GET /api/presence and the presence_changed event are the feed for the web caller's BLF panel. |
-| CLI-09 | Call history | planned | 2 |  |  |
-| CLI-10 | Contacts view | planned | 2 |  |  |
+| CLI-08 | BLF panel | planned | 2 | `web:a free colleague is called, a ringing one is picked up` | Favourites are the web device's BLF keys with lamps; Pick up while a call rings there. |
+| CLI-09 | Call history | planned | 2 | `e2e:history lists the calls of the own extension, and the filter is in the address`<br>`web:incoming, outgoing and missed, with call back` | History of one's own extension from the journal, all or missed, with call back; transcription snippets come with phase 10. |
+| CLI-10 | Contacts view | planned | 2 | `e2e:adds a contact to the personal phonebook, finds it and deletes it`<br>`go:TestPhonebookRoutesKeepPersonalBooksPrivateAndCompanyBooksToTheirPermissions` | Contacts with the personal and company phonebooks: add, edit, delete, CSV and vCard import and export (docs/phonebook.md). |
 | CLI-11 | Recordings view | planned | 4 |  |  |
-| CLI-12 | Settings: forwarding | planned | 2 |  |  |
-| CLI-13 | Settings: greetings, BLF, call link, chat, audio and video | planned | 2 |  |  |
-| CLI-14 | Notifications | planned | 2 |  |  |
+| CLI-12 | Settings: forwarding | planned | 2 |  | The web caller's bar sets one's status and links to the forwarding rules (/status). |
+| CLI-13 | Settings: greetings, BLF, call link, chat, audio and video | planned | 2 |  | Settings: microphone with level meter, speaker and ringing device with test tones, ring tones; greetings and chat settings come with their parts. |
+| CLI-14 | Notifications | planned | 2 | `go:TestARingingCallIsPushedOnceWithoutTheCallerUnlessTheSettingSaysSo`<br>`web:a call push names no caller unless the server sent one, and opens the call` | Incoming calls as browser notifications in a hidden tab, and Web Push when no tab is open (docs/web-push.md). |
 | CLI-15 | Banner and branding | planned | 2 |  |  |
 | CLI-16 | Interaction history | planned | 8 |  |  |
 | CLI-17 | Click to call browser extension | planned | 12 |  |  |
@@ -371,7 +371,7 @@ it names exist and pass.
 | CLI-23 | Set up the phone apps from the desktop app | planned | 12 |  |  |
 | CLI-24 | iOS app | planned | 12 |  |  |
 | CLI-25 | Android app | planned | 12 |  |  |
-| CLI-26 | QR and file provisioning | planned | 2 |  |  |
+| CLI-26 | QR and file provisioning | planned | 2 |  | QR and file setup of the phone apps is open (#397). |
 | CLI-27 | Push notifications | planned | 12 |  |  |
 | CLI-28 | Tunnel in apps | planned | 14 |  |  |
 | CLI-29 | Apple Watch | planned | 12 |  |  |
@@ -383,7 +383,7 @@ it names exist and pass.
 | CLI-35 | Calling from Microsoft Teams | deferred by owner | none |  | Generic SIP trunks over TLS are built instead. |
 | CLI-36 | TAPI driver | deferred by owner | none |  | The call control API and webhooks are built instead. |
 | CLI-37 | Override office hours in clients | planned | 3 |  |  |
-| CLI-38 | Accessibility | planned | 2 |  |  |
+| CLI-38 | Accessibility | planned | 2 |  | Lamps and states say their meaning in words next to the mark; every call control has a name and keyboard use. |
 
 ## Chat and messaging (CHAT)
 
@@ -539,17 +539,17 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| SEC-01 | IP blocklist | planned | 7 |  |  |
-| SEC-02 | Anti-hacking tuning | planned | 7 |  |  |
-| SEC-03 | Shared list of attacker addresses | planned | 7 |  |  |
-| SEC-04 | Console restrictions | planned | 7 |  |  |
+| SEC-01 | IP blocklist | planned | 7 | `go:TestRepeatedWrongSIPPasswordsBlockTheAddress`<br>`go:TestASIPScannerIsBlockedAndARealPhoneKeepsCalling`<br>`go:TestTheAddressListCannotLockTheAdminOut`<br>`web:sends the block with its reason and end, and checks the address first`<br>`e2e:blocks a network with an end and removes it again` | Address list for SIP (Asterisk ACL) and the console, automatic blocks from security events and sign-ins; bulk delete open (#410). |
+| SEC-02 | Anti-hacking tuning | planned | 7 | `go:TestFailuresSpreadWiderThanTheWindowDoNotBlock`<br>`go:TestFailedSignInsBlockAnAddressForTheWholeConsole`<br>`web:shows the thresholds in minutes and saves the change in seconds`<br>`e2e:saves a threshold and puts it back` | Thresholds, windows and block times for SIP and the web (Security › Automatic blocks); request rate barriers open (#409). |
+| SEC-03 | Shared list of attacker addresses | planned | 7 | `go:TestAFeedBlocksItsAddressesButNeverAKnownOrTheCreatorsOne`<br>`e2e:adds a feed that is off and removes it` | Generic form: address feeds fetched from an https address the admin names (3CX's shared list is its own service). |
+| SEC-04 | Console restrictions | planned | 7 | `go:TestTheAllowListLocksTheConsole`<br>`go:TestConsoleAllowFromClear` | The console allow list of Settings › Sign-in with its lock-out guard; the address list also refuses blocked addresses before sign-in. |
 | SEC-05 | 2FA | planned | 0 | `e2e:a passkey is added on Your account and then signs in alone, after the password and at a step-up`<br>`go:TestPasskeySignsInWithAndWithoutAPassword`<br>`go:TestTheMandatorySecondFactorCountsAPasskey` | TOTP and passkeys are built: second factor, sign-in without a password, step-up; the docs page is open. |
 | SEC-06 | SSO | planned | 0 |  | Sign-in through any OIDC provider. |
-| SEC-07 | Password policy | planned | 7 |  |  |
+| SEC-07 | Password policy | planned | 7 | `go:TestThePasswordRulesApplyToNewPasswords`<br>`go:TestPasswordPolicyNamesEveryBrokenRule`<br>`go:TestWeakPasswordsAreFlaggedUntilThePasswordChanges`<br>`e2e:shows the password rules and the call limits of each department` | Password rules on every path that sets a local password, weak passwords flagged at sign-in; hints on the password pages open (#408). |
 | SEC-08 | Credential reset | planned | 7 |  |  |
 | SEC-09 | Certificates | planned | 1 |  |  |
-| SEC-10 | Secure SIP | planned | 1 |  |  |
-| SEC-11 | SRTP | planned | 1 |  |  |
+| SEC-10 | Secure SIP | planned | 1 |  | TLS for trunks and phones exists in core calling; requiring TLS for phones is open (#436). |
+| SEC-11 | SRTP | planned | 1 |  | SRTP for trunks (required or optional); per device and the three 3CX modes are open (#436). |
 | SEC-12 | Encrypted tunnel | planned | 14 |  |  |
 | SEC-13 | Session tokens | planned | 0 |  |  |
 | SEC-14 | OAuth clients | planned | 9 |  |  |
@@ -577,7 +577,7 @@ it names exist and pass.
 | SYS-13 | Disk protect mode | planned | 4 |  |  |
 | SYS-14 | Maintenance purge | planned | 7 |  |  |
 | SYS-15 | Updates | planned | 7 |  |  |
-| SYS-16 | Alerts | planned | 7 |  |  |
+| SYS-16 | Alerts | planned | 7 | `go:TestNoticesGoOutAtMostOncePerInterval` | A mail to the admins when the attack protection blocks addresses, rate-limited (docs/security.md); the other alerts are open. |
 | SYS-17 | Email server | planned | 7 | `e2e:shows the seeded mail server and outbox, and a test mail arrives`<br>`go:TestMailQueueRetriesAndSurvivesARestart`<br>`go:TestMailSettingsKeepThePasswordAndSendATestMail` | SMTP settings, a queue with retries, the test mail and the security notices are built; the docs page is open. |
 | SYS-18 | Email templates | planned | 7 |  |  |
 | SYS-19 | Language and time zone | planned | 0 |  |  |
@@ -588,7 +588,7 @@ it names exist and pass.
 | SYS-24 | Codecs | planned | 1 |  |  |
 | SYS-25 | Dial code settings | planned | 3 | `go:TestFeatureCodesAreDataAndStayUnique` | Codes are changed and switched off through the API and CLI (PATCH /api/feature-codes); a console page is to come. |
 | SYS-26 | Phonebook options | planned | 2 |  |  |
-| SYS-27 | Company and department phonebooks | planned | 2 |  |  |
+| SYS-27 | Company and department phonebooks | planned | 2 | `go:TestPhonebookImportSkipsWhatDoesNotCheckOutAndExportsWhatItHas`<br>`go:TestCSVReadsOwnAnd3CXHeadersWithEitherSeparator` | Company phonebooks per department with CSV and vCard import of up to 1000 entries and export (docs/phonebook.md); bulk delete is open (#401). |
 | SYS-28 | Logging | planned | 7 |  |  |
 | SYS-29 | Remote syslog | planned | 7 |  |  |
 | SYS-30 | Scheduler | planned | 7 |  |  |

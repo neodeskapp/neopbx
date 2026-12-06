@@ -102,7 +102,34 @@ import {
 	QueuePage
 } from '../../src/lib/api/queues.ts';
 import { Token, TokenCreated, TokenPage } from '../../src/lib/api/tokens.ts';
-import { WebCallerCredentials } from '../../src/lib/api/webcaller.ts';
+import {
+	PushSubscription,
+	PushSubscriptionPage,
+	WebCallerCredentials,
+	WebCallerProfile,
+	WebCallerPush,
+	WebCallerSettings
+} from '../../src/lib/api/webcaller.ts';
+import {
+	PhonebookEntry,
+	PhonebookEntryPage,
+	PhonebookImport,
+	PhonebookLookup
+} from '../../src/lib/api/phonebook.ts';
+import {
+	CallLimitsAnswer,
+	Country,
+	PasswordPolicy,
+	SecurityCheck,
+	SecurityEntry,
+	SecurityEntryPage,
+	SecurityEventPage,
+	SecurityFeedAnswer,
+	SecurityFeedPage,
+	SecuritySettings,
+	SecurityStatus,
+	WeakPasswordPage
+} from '../../src/lib/api/security.ts';
 import {
 	Ended,
 	Membership,
@@ -274,6 +301,16 @@ const PAIRS: [string, unknown, string][] = [
 	['TokenCreated', TokenCreated, 'TokenCreated'],
 	['TokenPage', TokenPage, 'TokenPage'],
 	['Ended', Ended, 'Ended'],
+	['PhonebookEntry', PhonebookEntry, 'PhonebookEntry'],
+	['PhonebookEntryPage', PhonebookEntryPage, 'PhonebookEntryPage'],
+	['PhonebookLookup', PhonebookLookup, 'PhonebookLookup'],
+	['PhonebookImport', PhonebookImport, 'PhonebookImport'],
+	['WebCallerProfile', WebCallerProfile, 'WebCallerProfile'],
+	['WebCallerPush', WebCallerPush, 'WebCallerPush'],
+	['WebCallerSettings', WebCallerSettings, 'WebCallerSettings'],
+	['PushSubscription', PushSubscription, 'PushSubscription'],
+	['PushSubscriptionPage', PushSubscriptionPage, 'PushSubscriptionPage'],
+
 	['Membership', Membership, 'Membership'],
 	['PanelAccessRows', PanelAccessRows, 'PanelAccess'],
 	['PasswordLink', PasswordLink, 'PasswordLink'],
@@ -350,7 +387,19 @@ const PAIRS: [string, unknown, string][] = [
 	['PhoneFetchPage', PhoneFetchPage, 'PhoneFetchPage'],
 	['PhoneVendor', PhoneVendor, 'PhoneVendor'],
 	['PhoneModel', PhoneModel, 'PhoneModel'],
-	['ProvisioningSettings', ProvisioningSettings, 'ProvisioningSettings']
+	['ProvisioningSettings', ProvisioningSettings, 'ProvisioningSettings'],
+	['SecurityEntry', SecurityEntry, 'SecurityEntry'],
+	['SecurityEntryPage', SecurityEntryPage, 'SecurityEntryPage'],
+	['SecurityStatus', SecurityStatus, 'SecurityStatus'],
+	['SecurityCheck', SecurityCheck, 'SecurityCheck'],
+	['SecuritySettings', SecuritySettings, 'SecuritySettings'],
+	['SecurityEventPage', SecurityEventPage, 'SecurityEventPage'],
+	['SecurityFeedPage', SecurityFeedPage, 'SecurityFeedPage'],
+	['SecurityFeedAnswer', SecurityFeedAnswer, 'SecurityFeedAnswer'],
+	['PasswordPolicy', PasswordPolicy, 'SecurityPasswordPolicy'],
+	['WeakPasswordPage', WeakPasswordPage, 'SecurityWeakPasswordPage'],
+	['CallLimitsAnswer', CallLimitsAnswer, 'SecurityCallLimitsAnswer'],
+	['Country', Country, 'SecurityCountry']
 ];
 
 describe('the console schemas against openapi.json', () => {

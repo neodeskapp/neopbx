@@ -320,3 +320,17 @@ Ring groups and Paging groups (`src/lib/api/ringgroups.ts`) call `GET`, `POST /a
 page by page. The shapes are those of `openapi.json` (RingGroup, RingGroupPage, PagingGroup,
 PagingGroupPage, GroupMember, IntercomSettings, Extension); docs/ring-groups.md describes the
 server's side.
+
+## Security
+
+The Security page (`/security`, server.config) calls `GET /api/security/status`, `GET` and `POST
+/api/security/addresses`, `PATCH` and `DELETE /api/security/addresses/{id}`, `POST
+/api/security/addresses/check`, `GET` and `PATCH /api/security/settings`, `GET
+/api/security/events`, `GET` and `POST /api/security/feeds`, `PATCH` and `DELETE
+/api/security/feeds/{id}`, `POST /api/security/feeds/{id}/fetch`, `GET` and `PUT
+/api/security/password-policy`, `GET /api/security/weak-passwords`, `GET` and `PUT
+/api/security/call-limits`, `PUT /api/security/call-limits/departments/{id}` and `GET
+/api/security/countries` (`src/lib/api/security.ts`). Changes need a step-up in the browser. A
+request from a blocked address gets 403 `address_blocked` on every route. The shapes are those of
+`openapi.json` (SecurityEntry, SecurityStatus, SecuritySettings, SecurityFeed, SecurityCallLimits
+and the rest); docs/security.md describes the server's side.

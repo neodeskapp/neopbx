@@ -112,7 +112,8 @@ line; the paging group 650 "Workshop speakers" reaches 200, 201 and 203, and onl
 The DID +49 30 23125 005 rings the support line.
 
 Trunks and call rules pages (trunks-and-call-rules.md): the step `calling-pages` adds "Fernhill
-backup line", a generic trunk that is on, outbound only and reached by address in the
+backup line", a generic trunk that is on (off when the server drives a real Asterisk, see
+[With a real Asterisk](#with-a-real-asterisk)), outbound only and reached by address in the
 documentation network 192.0.2.0/24; the server rule "Mobile numbers" (01, 11 to 12 digits) on the
 Plusnet line and the backup line, so the outbound rules have three places; and a block of hidden
 callers for Sales.
@@ -210,7 +211,8 @@ Why each piece is there:
 - **ARI** listens on `127.0.0.1:8088` (`NEOPBX_ASTERISK_ARI_URL`); only one such instance runs on
   a host unless each gets its own port.
 
-The seeded trunks stay off, so Asterisk gets no trunk and nothing leaves the machine: an outside
+The seeded trunks stay off (the backup line too, when `NEOPBX_ASTERISK` is on and not simulated
+while the seed runs), so Asterisk gets no trunk and nothing leaves the machine: an outside
 number ends with 404 (Q.850 cause 3) and 110 or 112 with 503 (cause 34). A phone signs in with a
 device's SIP user (`dev-<id>`) and password: `POST /api/devices/{id}/password/reveal` as
 `e2e_owner` after a step-up, or `neopbx devices password <id>` with an API token. Web and app

@@ -36,8 +36,8 @@ type DestinationQuery struct {
 // ListDestinations lists the destinations a scope sees, by number. It
 // reads the number space: every registered kind reserves its internal
 // numbers there (docs/calling.md), so a kind a later feature adds shows
-// up here without code of its own. The name is the owner's; a kind with
-// a table of its own adds it to destinationName.
+// up here without code of its own. The name is the owner's, from the
+// table a kind registers with RegisterNumberNames.
 func ListDestinations(ctx context.Context, q store.Querier, scope access.Scope, f DestinationQuery, limit, offset int) ([]DestinationOption, int, error) {
 	cond, args := scope.SQL("n.department_id")
 	kinds := DestinationKinds()
@@ -57,7 +57,7 @@ func ListDestinations(ctx context.Context, q store.Querier, scope access.Scope, 
 	}
 	if f.Search != "" {
 		like := "%" + store.EscapeLike(strings.ToLower(f.Search)) + "%"
-		cond += ` AND (n.number LIKE ? ESCAPE '\' OR lower(` + destinationName + `) LIKE ? ESCAPE '\')`
+		cond += ` AND (n.number LIKE ? ESCAPE '\' OR lower(` + numberNameSQL() + `) LIKE ? ESCAPE '\')`
 		args = append(args, like, like)
 	}
 	if f.Refs != nil {
@@ -83,7 +83,7 @@ func ListDestinations(ctx context.Context, q store.Querier, scope access.Scope, 
 	if err != nil {
 		return nil, 0, fmt.Errorf("count destinations: %w", err)
 	}
-	rows, err := q.Query(ctx, `SELECT n.kind, n.owner_id, n.number, `+destinationName+`, n.department_id`+from+
+	rows, err := q.Query(ctx, `SELECT n.kind, n.owner_id, n.number, `+numberNameSQL()+`, n.department_id`+from+
 		` ORDER BY length(n.number), n.number LIMIT ? OFFSET ?`, append(args, limit, offset)...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list destinations: %w", err)
@@ -102,10 +102,7 @@ func ListDestinations(ctx context.Context, q store.Querier, scope access.Scope, 
 	return out, total, rows.Err()
 }
 
-// destinationJoins and destinationName give a number's owner its name. A
-// kind with a table of its own joins it here and adds its column to the
-// COALESCE.
-const (
-	destinationJoins = `LEFT JOIN extensions e ON n.kind = 'extension' AND e.id = n.owner_id`
-	destinationName  = `COALESCE(e.name, '')`
-)
+// destinationJoins gives an extension's number its row; numberNameSQL
+// names the owner of every kind, with the tables later features register
+// (RegisterNumberNames).
+const destinationJoins = `LEFT JOIN extensions e ON n.kind = 'extension' AND e.id = n.owner_id`
