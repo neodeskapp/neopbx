@@ -114,10 +114,11 @@ func Register(d *kit.Deps, a *authn.Service, svc *prov.Service) {
 	d.Router.Patch("/api/phones/{id}", h.update, edit)
 	d.Router.Delete("/api/phones/{id}", h.remove, edit)
 	// The URL opens the phone's files like a password: a browser session
-	// shows it only after a step-up (P26); a token with device.edit may
+	// shows it only after a step-up (P26); a token with device.edit may.
+	// A rotation answers the new URL with the same secrets
 	d.Router.Get("/api/phones/{id}/provisioning", h.provisioning, edit, a.StepUpForSessions)
 	d.Router.Get("/api/phones/{id}/provisioning/qr", h.qr, edit, a.StepUpForSessions)
-	d.Router.Post("/api/phones/{id}/provisioning/rotate", h.rotate, edit)
+	d.Router.Post("/api/phones/{id}/provisioning/rotate", h.rotate, edit, a.StepUpForSessions)
 	d.Router.Post("/api/phones/{id}/provisioning/window", h.window, edit)
 	d.Router.Get("/api/phones/{id}/config", h.config, edit)
 	d.Router.Post("/api/phones/{id}/resync", h.resync, edit)

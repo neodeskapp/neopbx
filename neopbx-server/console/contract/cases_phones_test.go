@@ -14,7 +14,8 @@ import (
 // be sent to it, so those routes answer their conflicts. The provisioning
 // settings change with an API token, as in the settings group, and are
 // put back to the seed's address at the end of the turn. The phone's URL
-// needs a step-up in a browser session; the token reads it without.
+// and a new one need a step-up in a browser session; the token gets
+// them without.
 func init() {
 	admins := contract.Roles("signed-out", "manager", "system_admin")
 	admin := contract.Roles("system_admin")
@@ -84,7 +85,7 @@ func init() {
 			Body: map[string]any{"yealink_rps": map[string]any{"access_key_id": "contract-id"}}, Roles: admin, Headers: bearer, NoCookies: true,
 		},
 		contract.Case{Name: "provisioning", Path: "/api/phones/{phone}/provisioning", Roles: admin, Volatile: secrets, Headers: bearer, NoCookies: true},
-		contract.Case{Name: "rotate", Method: "POST", Path: "/api/phones/{phone}/provisioning/rotate", Roles: admin, Volatile: secrets},
+		contract.Case{Name: "rotate", Method: "POST", Path: "/api/phones/{phone}/provisioning/rotate", Roles: admin, Volatile: secrets, Headers: bearer, NoCookies: true},
 		contract.Case{Name: "window", Method: "POST", Path: "/api/phones/{phone}/provisioning/window", Roles: admin},
 		contract.Case{Name: "config-without-device", Path: "/api/phones/{phone}/config", Roles: admin},
 		contract.Case{Name: "resync-without-asterisk", Method: "POST", Path: "/api/phones/{phone}/resync", Roles: admin},

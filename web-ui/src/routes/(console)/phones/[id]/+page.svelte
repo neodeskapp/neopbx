@@ -185,7 +185,7 @@
 		});
 		if (!ok) return;
 		await act('rotate', async () => {
-			const p = await rotateURL(id);
+			const p = await withStepUp(() => rotateURL(id));
 			return p.redirect_error ? t('phones.redirect_out_of_step') : t('phones.rotate_done');
 		});
 	}

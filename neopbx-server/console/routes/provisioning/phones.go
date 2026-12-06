@@ -485,6 +485,17 @@ func (h *handlers) rotate(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	// Without the server's address there is no new URL to answer: refuse
+	// before the old one stops working, so nothing changes unaudited
+	set, err := h.svc.Settings(r.Context())
+	if err != nil {
+		routeutil.Internal(w, r, "provisioning settings", err)
+		return
+	}
+	if _, err := h.svc.PhoneURL(set, ph); err != nil {
+		engineError(w, r, "phone url", err)
+		return
+	}
 	before := ph
 	ph.TokenGeneration++
 	ph.UpdatedAt = h.now().UTC()

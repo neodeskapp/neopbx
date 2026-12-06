@@ -8089,7 +8089,7 @@
         "operationId": "rotatePhoneURL",
         "tags": ["phones"],
         "summary": "Give the phone a new URL",
-        "description": "The old URL stops working at once; the phone needs the new one (by hand, a redirect service, or the MAC path in its window).",
+        "description": "The old URL stops working at once; the phone needs the new one (by hand, a redirect service, or the MAC path in its window). The answer holds the new URL and the phone's secrets: a browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },

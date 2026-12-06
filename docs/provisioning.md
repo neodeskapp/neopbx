@@ -409,8 +409,8 @@ answers `redirect_not_available` (#222).
 
 Permissions: `device.view` and `device.edit` (docs/accounts.md: "See phones and other devices",
 "Add, change, provision and restart devices"); the provisioning settings need `server.config` and,
-for a browser session, a step-up. The phone's URL and QR code need a step-up too for a browser
-session; an API token with `device.edit` gets them without (decision P26). No new permission names
+for a browser session, a step-up. The phone's URL and QR code, and a new URL, need a step-up too
+for a browser session; an API token with `device.edit` gets them without (decision P26). No new permission names
 were needed.
 
 | Route | What it does |
