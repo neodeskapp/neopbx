@@ -1,0 +1,27 @@
+{
+	"success": true,
+	"data": {
+		"name": "voicemail_quota",
+		"lang": "en",
+		"texts": [
+			{
+				"key": "server.mail.voicemail_quota.action",
+				"default": "Open the voicemail settings",
+				"text": "",
+				"variables": []
+			},
+			{
+				"key": "server.mail.voicemail_quota.lead",
+				"default": "Voicemail uses {used_mib} MiB of its {quota_mib} MiB quota. When it is full, callers can no longer leave messages.",
+				"text": "",
+				"variables": ["quota_mib", "used_mib"]
+			},
+			{
+				"key": "server.mail.voicemail_quota.subject",
+				"default": "Voicemail is {percent}% full",
+				"text": "",
+				"variables": ["percent"]
+			}
+		]
+	}
+}

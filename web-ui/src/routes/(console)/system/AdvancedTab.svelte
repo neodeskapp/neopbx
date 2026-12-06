@@ -75,15 +75,15 @@
 	]);
 
 	const columns = $derived<Column<Parameter>[]>([
-		{ id: 'name', label: t('system.advanced.col_name'), cell: nameCell, primary: true },
+		{ id: 'name', label: t('system.advanced.col_name'), cell: nameCell, primary: true, minWidth: '17rem' },
 		{ id: 'value', label: t('system.advanced.col_value'), cell: valueCell, minWidth: '10rem' },
 		{ id: 'source', label: t('system.advanced.col_source'), cell: sourceCell },
-		{ id: 'applies', label: t('system.advanced.col_applies'), cell: appliesCell },
+		{ id: 'applies', label: t('system.advanced.col_applies'), cell: appliesCell, minWidth: '9rem' },
 		{ id: 'about', label: t('system.advanced.col_about'), cell: aboutCell, minWidth: '16rem' }
 	]);
 </script>
 
-{#snippet nameCell(p: Parameter)}<span class="mono" dir="ltr">{p.name}</span>{/snippet}
+{#snippet nameCell(p: Parameter)}<span class="mono name" dir="ltr">{p.name}</span>{/snippet}
 {#snippet valueCell(p: Parameter)}
 	{#if p.secret}
 		{p.set ? t('system.advanced.secret_set') : t('system.advanced.secret_unset')}
@@ -164,6 +164,10 @@
 	.mono {
 		font-family: var(--mono);
 		overflow-wrap: anywhere;
+	}
+	.name {
+		overflow-wrap: normal;
+		white-space: nowrap;
 	}
 	.muted {
 		color: var(--text-muted);

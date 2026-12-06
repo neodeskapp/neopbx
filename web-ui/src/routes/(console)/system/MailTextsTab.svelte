@@ -78,6 +78,7 @@
 		{#snippet children(f)}<Select
 				id={f.id}
 				describedby={f.describedby}
+				width={f.width}
 				options={languages.length ? languages : [{ value: lang, label: lang }]}
 				value={lang}
 				onchange={(e) => changeLang(e.currentTarget.value)}
@@ -102,6 +103,7 @@
 		name={open.name}
 		title={name(open)}
 		{lang}
+		langName={languages.find((l) => l.value === lang)?.label ?? lang}
 		onclose={() => {
 			open = null;
 			void load();

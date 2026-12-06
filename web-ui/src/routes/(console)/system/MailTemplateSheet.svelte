@@ -21,14 +21,18 @@
 	import { changedTexts, textKind, textName, unknownVariables } from '#lib/system/system.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
-	import FormStatus from '#lib/ui/FormStatus.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import States from '#lib/ui/States.svelte';
 	import Textarea from '#lib/ui/Textarea.svelte';
 	import { confirm } from '#lib/ui/dialogs.svelte.ts';
 
-	let { name, title, lang, onclose }: { name: string; title: string; lang: string; onclose: () => void } =
-		$props();
+	let {
+		name,
+		title,
+		lang,
+		langName,
+		onclose
+	}: { name: string; title: string; lang: string; langName: string; onclose: () => void } = $props();
 
 	let tpl = $state.raw<MailTemplate | null>(null);
 	let error = $state<string | null>(null);
@@ -131,7 +135,7 @@
 
 <Sheet
 	{title}
-	subtitle={t('system.mail.sheet_subtitle', { lang })}
+	subtitle={t('system.mail.sheet_subtitle', { lang: langName })}
 	wide
 	status={line.message || undefined}
 	statusTone={line.tone === 'error' ? 'error' : line.tone === 'ok' ? 'ok' : 'neutral'}
@@ -179,7 +183,6 @@
 				>
 			</div>
 		{/if}
-		<FormStatus message={line.message} tone={line.tone} />
 	{/if}
 
 	{#snippet footer()}
