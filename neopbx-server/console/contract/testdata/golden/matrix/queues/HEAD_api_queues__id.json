@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/queues/HEAD_api_queues__id.json
  "id": "HEAD /api/queues/{id}",
  "request": {
   "method": "HEAD",
   "path": "/api/queues/999999999"
+========
+ "id": "HEAD /api/users/{id}/panel-access",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/users/999999999/panel-access"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/users/HEAD_api_users__id_panel-access.json
  },
  "answers": [
   {
@@ -32,7 +39,8 @@
   },
   {
    "roles": [
-    "user"
+    "user",
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -57,7 +65,6 @@
   },
   {
    "roles": [
-    "receptionist",
     "group_admin",
     "manager",
     "system_admin",

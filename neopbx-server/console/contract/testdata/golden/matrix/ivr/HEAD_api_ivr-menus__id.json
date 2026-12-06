@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/ivr/HEAD_api_ivr-menus__id.json
  "id": "HEAD /api/ivr-menus/{id}",
  "request": {
   "method": "HEAD",
   "path": "/api/ivr-menus/999999999"
+========
+ "id": "HEAD /api/dids/{id}",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/dids/999999999"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/trunks/HEAD_api_dids__id.json
  },
  "answers": [
   {

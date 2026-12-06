@@ -12,8 +12,8 @@ it names exist and pass.
 
 | Status | Rows |
 |---|---:|
-| planned | 453 |
-| done | 27 |
+| planned | 451 |
+| done | 29 |
 | deferred by owner | 27 |
 | not applicable | 11 |
 | total | 518 |
@@ -21,7 +21,7 @@ it names exist and pass.
 | Phase | Name | Rows | Done |
 |---:|---|---:|---:|
 | 0 | Foundation | 20 | 0 |
-| 1 | Core calling | 78 | 9 |
+| 1 | Core calling | 78 | 11 |
 | 2 | Web caller | 22 | 0 |
 | 3 | Groups and call centre | 73 | 17 |
 | 4 | Voicemail, recording, fax | 31 | 0 |
@@ -42,10 +42,10 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| EXT-01 | Create user | planned | 1 | `go:TestNumberSpaceKeepsEveryNumberOnce` | API, CLI and engine in phase 1 core (docs/calling.md); console page to come. |
-| EXT-02 | Extension number length | planned | 1 |  |  |
-| EXT-03 | Assigned DIDs per user | planned | 1 | `go:TestInboundCallToADIDRingsTheExtensionsDevices` | DIDs point at extensions through typed destinations; console page to come. |
-| EXT-04 | Outbound caller ID per user | planned | 1 | `go:TestOutboundCallPresentsTheCallerIDInTheTrunksFormat` | Presented when it is one of the trunk's DIDs, else the trunk's main number; console page to come. |
+| EXT-01 | Create user | planned | 1 | `go:TestNumberSpaceKeepsEveryNumberOnce`<br>`go:TestBulkCheckSaysWhatEachItemWouldDoAndMakesNothing`<br>`e2e:an account's page shows the person's extension` | Extension sheet with the next free number, the person and the caller ID, and the extension on an account's page (docs/extensions.md); the welcome mail and a mobile number belong to the accounts part. |
+| EXT-02 | Extension number length | planned | 1 | `go:TestNumberSpaceShowsTheFreeRunsAndTheDepartmentsRange`<br>`e2e:the number plan shows the space, the free runs and what owns each number` | Numbers of 2 to 8 digits; a department range fixes the length in multi-company mode; the number plan page shows the space and its free runs. |
+| EXT-03 | Assigned DIDs per user | done | 1 | `go:TestInboundCallToADIDRingsTheExtensionsDevices`<br>`go:TestDIDsListByDestination`<br>`web:matches a DID exactly, by a 3CX mask, or not at all when two fit`<br>`e2e:adds an extension with the next free number, a DID and its caller ID, then deletes it`<br>`e2e:imports a CSV in 3CX layout after a preview of every row` | DIDs ticked in the extension sheet and listed on its page (docs/extensions.md). |
+| EXT-04 | Outbound caller ID per user | done | 1 | `go:TestOutboundCallPresentsTheCallerIDInTheTrunksFormat`<br>`go:TestDryRunShowsTheRuleTrunkAndCallerID`<br>`e2e:adds an extension with the next free number, a DID and its caller ID, then deletes it` | Picked from the department's DIDs in the extension sheet; presented when it is one of the trunk's DIDs, else the trunk's main number. |
 | EXT-05 | User picks outbound number | planned | 1 |  |  |
 | EXT-06 | Statuses (profiles) | done | 1 | `go:TestStatusesAreSavedAndTemporaryOnesRevert`<br>`go:TestStatusAndForwardingRoutesFollowOwnershipAndDepartments`<br>`web:shows busy on a call, the own name of a custom status, and no form without the right to change`<br>`e2e:sets a status with a message for a while, and back`<br>`e2e:the list filters by status and opens an extension with its rules` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
 | EXT-07 | Custom status message | done | 1 | `go:TestStatusesAreSavedAndTemporaryOnesRevert`<br>`web:sets a temporary status with a message and says so`<br>`e2e:sets a status with a message for a while, and back` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
@@ -78,11 +78,11 @@ it names exist and pass.
 | EXT-34 | E911 location per user | planned | 1 |  |  |
 | EXT-35 | Allow hot desking | planned | 3 | `e2e:a simple PIN is refused before it is sent`<br>`e2e:sets her own PIN on My status`<br>`go:TestHotDeskingNeedsAnAllowedExtensionAndKeepsThePINToItsPerson`<br>`web:a PIN is 4 to 12 digits, not one digit repeated and not a run`<br>`web:a simple PIN is refused before it is sent, a good one is saved and said` | Per-extension permission and PIN for hot desking on the Hot desking page; people set their own PIN on My status. |
 | EXT-36 | SSO and 2FA per user | planned | 0 |  | Sign-in through any OIDC provider. |
-| EXT-37 | Credentials | planned | 1 | `go:TestDevicePasswordIsShownOnceAndRevealNeedsAStepUp` | Device SIP passwords made by the server, sealed, shown once, reveal with a step-up; console page to come. |
+| EXT-37 | Credentials | planned | 1 | `go:TestDevicePasswordIsShownOnceAndRevealNeedsAStepUp`<br>`e2e:adds a device and shows its SIP login once, again after a step-up, and a new one`<br>`web:puts user, password, server and transport into the QR text` | Device logins shown once with Copy and a QR code, shown again after a step-up, made new per device; bulk resets and voicemail PINs come with their features. |
 | EXT-38 | Personal call and meeting link name | planned | 11 |  |  |
 | EXT-39 | Calendar and contacts sync toggles | deferred by owner | none |  | Status and contacts can be set through the API and lookup providers instead. |
 | EXT-40 | User tags | planned | 1 |  |  |
-| EXT-41 | CSV import and export | planned | 1 | `go:TestBulkExtensionsAreAllOrNothing` | Bulk create through the API and CLI; CSV in the console to come. |
+| EXT-41 | CSV import and export | planned | 1 | `go:TestBulkExtensionsAreAllOrNothing`<br>`go:TestBulkCheckSaysWhatEachItemWouldDoAndMakesNothing`<br>`web:plans an import: departments, accounts by address, DIDs, and what keeps a row out`<br>`e2e:imports a CSV in 3CX layout after a preview of every row`<br>`e2e:exports the filtered list as CSV in 3CX layout` | CSV import with a preview and export in 3CX layout in the console; the command line makes and checks many extensions from JSON, not CSV. |
 | EXT-42 | Multi-edit | planned | 1 |  |  |
 | EXT-43 | Directory sync from Microsoft 365 and Google Workspace | deferred by owner | none |  | LDAP sync and OIDC sign-in are built instead. |
 | EXT-44 | Avatar | planned | 1 |  |  |
@@ -116,10 +116,10 @@ it names exist and pass.
 | PHN-02 | Provisioning through vendor redirect services | planned | 5 | `go:TestTheYealinkRPSClient`<br>`go:TestRedirectGivesTheServiceThePhonesOwnURL` | Yealink RPS client built; Snom SRAPS waits for its API reference and an account. |
 | PHN-03 | Plug and play discovery | planned | 5 | `go:TestPnPAnswersASubscribeWithTheURL` | SIP PnP answered by the server, list at GET /api/provisioning/discovered; not tried next to Asterisk on port 5060. |
 | PHN-04 | DHCP option 66 | planned | 5 | `go:TestTheMACPath` | The MAC path /provisioning/mac/ serves under the first-contact rules. |
-| PHN-05 | Manual configuration | planned | 5 |  | The manual member of GET /api/phones/{id}/provisioning. |
+| PHN-05 | Manual configuration | planned | 5 | `go:TestNewDeviceSaysWhereToRegister`<br>`e2e:adds a device and shows its SIP login once, again after a step-up, and a new one` | A generic SIP device shows server, port, transport, user, auth name, password and a QR code on the extension page; phones get the manual member of GET /api/phones/{id}/provisioning; the SBC address comes with phase 14. |
 | PHN-06 | Connection path | planned | 5 |  |  |
 | PHN-07 | Secure provisioning | planned | 5 | `go:TestRefusalsLookAlike`<br>`go:TestDeviceCertificates`<br>`go:TestTheFirstContactRules` | Per-phone tokens, device certificates, first-contact rules, lockout; threat model in docs/provisioning.md. |
-| PHN-08 | Phones page | planned | 5 |  |  |
+| PHN-08 | Phones page | planned | 5 | `go:TestDeviceRegistrationsFollowTheEndpointEvents` | Registration of each device live on the extension's page; the phones inventory comes with provisioning. |
 | PHN-09 | Bulk phone actions | planned | 5 |  |  |
 | PHN-10 | Move phone | planned | 5 |  |  |
 | PHN-11 | Switch template | planned | 5 |  |  |

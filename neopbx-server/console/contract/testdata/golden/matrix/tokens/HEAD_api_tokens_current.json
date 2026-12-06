@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/tokens/HEAD_api_tokens_current.json
  "id": "HEAD /api/tokens/current",
  "request": {
   "method": "HEAD",
   "path": "/api/tokens/current"
+========
+ "id": "HEAD /api/me/sessions",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/me/sessions"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/me/HEAD_api_me_sessions.json
  },
  "answers": [
   {

@@ -170,31 +170,23 @@
        {
         "created_at": "<time>",
         "department_id": "<id>",
+        "kind": "extension",
+        "name": "Support hotline desk",
+        "number": "310",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
         "kind": "ring_group",
         "name": "Support line",
         "number": "600",
-        "owner_id": "<id>"
-       },
-       {
-        "created_at": "<time>",
-        "department_id": "<id>",
-        "kind": "park_slot",
-        "name": "",
-        "number": "780",
-        "owner_id": "<id>"
-       },
-       {
-        "created_at": "<time>",
-        "department_id": "<id>",
-        "kind": "conference_room",
-        "name": "",
-        "number": "851",
         "owner_id": "<id>"
        }
       ],
       "limit": 100,
       "offset": 0,
-      "total": 6
+      "total": 5
      },
      "success": true
     }
@@ -265,8 +257,24 @@
         "created_at": "<time>",
         "department_id": "<id>",
         "kind": "extension",
-        "name": "Hot desk",
-        "number": "290",
+        "name": "Meeting room",
+        "number": "210",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "extension",
+        "name": "Door phone",
+        "number": "211",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "extension",
+        "name": "Warehouse",
+        "number": "212",
         "owner_id": "<id>"
        },
        {
@@ -291,6 +299,14 @@
         "kind": "extension",
         "name": "Ada Kim",
         "number": "302",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "extension",
+        "name": "Support hotline desk",
+        "number": "310",
         "owner_id": "<id>"
        },
        {
@@ -360,30 +376,6 @@
        {
         "created_at": "<time>",
         "department_id": "<id>",
-        "kind": "park_slot",
-        "name": "",
-        "number": "770",
-        "owner_id": "<id>"
-       },
-       {
-        "created_at": "<time>",
-        "department_id": "<id>",
-        "kind": "park_slot",
-        "name": "",
-        "number": "771",
-        "owner_id": "<id>"
-       },
-       {
-        "created_at": "<time>",
-        "department_id": "<id>",
-        "kind": "park_slot",
-        "name": "",
-        "number": "780",
-        "owner_id": "<id>"
-       },
-       {
-        "created_at": "<time>",
-        "department_id": "<id>",
         "kind": "ivr_menu",
         "name": "Main menu",
         "number": "800",
@@ -404,35 +396,11 @@
         "name": "After hours",
         "number": "802",
         "owner_id": "<id>"
-       },
-       {
-        "created_at": "<time>",
-        "department_id": "<id>",
-        "kind": "conference_room",
-        "name": "",
-        "number": "850",
-        "owner_id": "<id>"
-       },
-       {
-        "created_at": "<time>",
-        "department_id": "<id>",
-        "kind": "conference_room",
-        "name": "",
-        "number": "851",
-        "owner_id": "<id>"
-       },
-       {
-        "created_at": "<time>",
-        "department_id": "<id>",
-        "kind": "conference_room",
-        "name": "",
-        "number": "852",
-        "owner_id": "<id>"
        }
       ],
       "limit": 100,
       "offset": 0,
-      "total": 25
+      "total": 22
      },
      "success": true
     }

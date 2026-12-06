@@ -1,8 +1,16 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/hotdesk/settings.json
  "id": "hotdesk/settings",
  "request": {
   "method": "GET",
   "path": "/api/hotdesk/settings"
+========
+ "id": "POST /api/extensions/bulk/check",
+ "request": {
+  "method": "POST",
+  "path": "/api/extensions/bulk/check",
+  "body": {}
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/extensions/POST_api_extensions_bulk_check.json
  },
  "answers": [
   {
@@ -61,7 +69,11 @@
     "kind": "json",
     "json": {
      "code": "permission_denied",
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/hotdesk/settings.json
      "error": "You do not have the permission device.view.",
+========
+     "error": "You do not have the permission extension.edit.",
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/extensions/POST_api_extensions_bulk_check.json
      "success": false
     }
    }
@@ -73,7 +85,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 400,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -93,10 +105,16 @@
    "body": {
     "kind": "json",
     "json": {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/hotdesk/settings.json
      "data": {
       "dial_code": "*77*"
      },
      "success": true
+========
+     "code": "bulk_size",
+     "error": "Send 1 to 500 items.",
+     "success": false
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/extensions/POST_api_extensions_bulk_check.json
     }
    }
   }

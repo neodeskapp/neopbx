@@ -130,7 +130,7 @@ func TestNumberSpaceKeepsEveryNumberOnce(t *testing.T) {
 		if _, found, _ := Lookup(f.ctx, db, "202"); found {
 			t.Fatal("202 still taken after the delete")
 		}
-		list, total, err := ListNumbers(f.ctx, db, access.Scope{All: true}, 10, 0)
+		list, total, err := ListNumbers(f.ctx, db, access.Scope{All: true}, NumberFilter{}, 10, 0)
 		if err != nil || total != 0 || len(list) != 0 {
 			t.Fatalf("numbers left: %v %d %v", list, total, err)
 		}
@@ -177,7 +177,7 @@ func TestListsAreScopedByDepartment(t *testing.T) {
 		if total != 1 || list[0].Number != "301" {
 			t.Fatalf("search: %+v", list)
 		}
-		nums, total, _ := ListNumbers(f.ctx, db, access.Scope{IDs: []int64{f.main}}, 50, 0)
+		nums, total, _ := ListNumbers(f.ctx, db, access.Scope{IDs: []int64{f.main}}, NumberFilter{}, 50, 0)
 		if total != 1 || nums[0].Number != "201" {
 			t.Fatalf("numbers of main: %+v", nums)
 		}

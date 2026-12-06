@@ -129,8 +129,18 @@
        },
        {
         "id": "<id>",
-        "name": "Hot desk",
-        "number": "290"
+        "name": "Meeting room",
+        "number": "210"
+       },
+       {
+        "id": "<id>",
+        "name": "Door phone",
+        "number": "211"
+       },
+       {
+        "id": "<id>",
+        "name": "Warehouse",
+        "number": "212"
        }
       ],
       "trunks": [
@@ -253,6 +263,11 @@
         "id": "<id>",
         "name": "Ada Kim",
         "number": "302"
+       },
+       {
+        "id": "<id>",
+        "name": "Support hotline desk",
+        "number": "310"
        }
       ],
       "trunks": [
@@ -343,8 +358,18 @@
        },
        {
         "id": "<id>",
-        "name": "Hot desk",
-        "number": "290"
+        "name": "Meeting room",
+        "number": "210"
+       },
+       {
+        "id": "<id>",
+        "name": "Door phone",
+        "number": "211"
+       },
+       {
+        "id": "<id>",
+        "name": "Warehouse",
+        "number": "212"
        },
        {
         "id": "<id>",
@@ -360,6 +385,11 @@
         "id": "<id>",
         "name": "Ada Kim",
         "number": "302"
+       },
+       {
+        "id": "<id>",
+        "name": "Support hotline desk",
+        "number": "310"
        },
        {
         "id": "<id>",

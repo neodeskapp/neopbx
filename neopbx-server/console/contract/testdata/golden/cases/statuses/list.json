@@ -132,12 +132,12 @@
         "department_id": "{ext200}",
         "extension_id": "<id>",
         "message": "",
-        "name": "Hot desk",
+        "name": "Meeting room",
         "names": {
          "custom_1": "",
          "custom_2": ""
         },
-        "number": "290",
+        "number": "210",
         "on_call": false,
         "revert_to": "",
         "status": "available",
@@ -146,7 +146,7 @@
       ],
       "limit": 5,
       "offset": 0,
-      "total": 10
+      "total": 13
      },
      "success": true
     }
@@ -249,12 +249,12 @@
         "department_id": "{ext200}",
         "extension_id": "<id>",
         "message": "",
-        "name": "Hot desk",
+        "name": "Meeting room",
         "names": {
          "custom_1": "",
          "custom_2": ""
         },
-        "number": "290",
+        "number": "210",
         "on_call": false,
         "revert_to": "",
         "status": "available",
@@ -263,7 +263,7 @@
       ],
       "limit": 5,
       "offset": 0,
-      "total": 10
+      "total": 13
      },
      "success": true
     }
@@ -367,12 +367,12 @@
         "department_id": "{ext200}",
         "extension_id": "<id>",
         "message": "",
-        "name": "Hot desk",
+        "name": "Meeting room",
         "names": {
          "custom_1": "",
          "custom_2": ""
         },
-        "number": "290",
+        "number": "210",
         "on_call": false,
         "revert_to": "",
         "status": "available",
@@ -381,7 +381,7 @@
       ],
       "limit": 5,
       "offset": 0,
-      "total": 10
+      "total": 13
      },
      "success": true
     }
@@ -484,12 +484,12 @@
         "department_id": "{ext200}",
         "extension_id": "<id>",
         "message": "",
-        "name": "Hot desk",
+        "name": "Meeting room",
         "names": {
          "custom_1": "",
          "custom_2": ""
         },
-        "number": "290",
+        "number": "210",
         "on_call": false,
         "revert_to": "",
         "status": "available",
@@ -498,7 +498,7 @@
       ],
       "limit": 5,
       "offset": 0,
-      "total": 10
+      "total": 13
      },
      "success": true
     }
@@ -601,12 +601,12 @@
         "department_id": "{ext200}",
         "extension_id": "<id>",
         "message": "",
-        "name": "Hot desk",
+        "name": "Meeting room",
         "names": {
          "custom_1": "",
          "custom_2": ""
         },
-        "number": "290",
+        "number": "210",
         "on_call": false,
         "revert_to": "",
         "status": "available",
@@ -615,7 +615,7 @@
       ],
       "limit": 5,
       "offset": 0,
-      "total": 10
+      "total": 13
      },
      "success": true
     }

@@ -122,8 +122,20 @@
         "devices_online": 0,
         "extension_id": "<id>",
         "line": "offline",
-        "name": "Hot desk",
-        "number": "290",
+        "name": "Meeting room",
+        "number": "210",
+        "ringing": false,
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "changed_at": "<time>",
+        "department_id": "<id>",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Warehouse",
+        "number": "212",
         "ringing": false,
         "status": "available",
         "status_message": ""
@@ -170,6 +182,18 @@
         "devices_online": 0,
         "extension_id": "<id>",
         "line": "offline",
+        "name": "Support hotline desk",
+        "number": "310",
+        "ringing": false,
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "changed_at": "<time>",
+        "department_id": "<id>",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
         "name": "Tobias Lang",
         "number": "400",
         "ringing": false,
@@ -191,7 +215,7 @@
       ],
       "limit": 100,
       "offset": 0,
-      "total": 10
+      "total": 12
      },
      "success": true
     }
