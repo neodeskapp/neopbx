@@ -3,7 +3,8 @@
  * sent lists of the seeded boxes, a fax marked as read and its PDF opened,
  * a failed fax sent again, a fax sent to another box of the server with a
  * cover page and arriving there, a file that is no fax refused, a box
- * added and deleted, and what a user sees. The tests change the seeded
+ * added and deleted, fax detection turned on and off for a voice number,
+ * and what a user sees. The tests change the seeded
  * faxes, so they run in order.
  *
  *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test fax
@@ -135,6 +136,30 @@ test.describe('fax as the owner', () => {
 		await toastSays(page, 'Browser box was deleted.');
 		await expect(row).toHaveCount(0);
 		await expectNoAxeViolations(page);
+	});
+
+	test('a voice number starts and stops listening for fax machines', async ({ page }) => {
+		await open(page, '/fax?tab=boxes', 'Fax');
+		const row = page.getByRole('row', { name: /^\+493023125005/ });
+		await expect(row).toHaveCount(0);
+		await page.getByRole('button', { name: 'Add a number' }).click();
+		const ask = dialog(page, 'Fax detection');
+		const numbers = ask.getByRole('combobox', { name: 'Number' });
+		const option = numbers.locator('option', { hasText: /^\+493023125005/ });
+		await numbers.selectOption({ value: (await option.getAttribute('value')) ?? '' });
+		await ask.getByRole('combobox', { name: 'Faxes go to' }).selectOption({ label: 'Invoices' });
+		await expectNoAxeViolations(page);
+		const sent = nextRequest(page, 'PUT', /^\/api\/fax\/detection\/\d+$/);
+		await ask.getByRole('button', { name: 'Turn on' }).click();
+		expect(bodyOf(await sent)).toMatchObject({ box_id: expect.any(String) });
+		await toastSays(page, '+493023125005 now listens for fax machines.');
+		await expect(row).toContainText('Invoices');
+
+		await row.getByRole('button', { name: 'Actions for +493023125005' }).click();
+		await page.getByRole('menuitem', { name: 'Stop listening…' }).click();
+		await confirm(page, 'Stop fax detection', 'Stop listening');
+		await toastSays(page, '+493023125005 no longer listens for fax machines.');
+		await expect(row).toHaveCount(0);
 	});
 
 	test.describe('the fax settings', () => {
