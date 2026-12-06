@@ -51,6 +51,8 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [presence](presence.md) | BLF and presence: what extensions are doing right now. | 2 |
 | [office-hours](office-hours.md) | Office hours: weekly hours, breaks, holidays and public holiday sets, opened or closed by hand. | 10 |
 | [ivr-menus](ivr-menus.md) | Digital receptionists: IVR menus with greetings, keys and office hours. | 8 |
+| [phonebook](phonebook.md) | The personal and the company phonebooks: people and companies outside the phone system. | 8 |
+| [webcaller](webcaller.md) | The web caller: what it offers you, the browsers that get your calls by push, and the push settings. | 7 |
 | [fax](fax.md) | Fax: boxes, faxes received and sent, fax detection and the settings. | 20 |
 
 ## Commands of the command line itself

@@ -149,6 +149,14 @@
       "summary": "Digital receptionists: IVR menus with greetings, keys and office hours."
     },
     {
+      "name": "phonebook",
+      "summary": "The personal and the company phonebooks: people and companies outside the phone system."
+    },
+    {
+      "name": "webcaller",
+      "summary": "The web caller: what it offers you, the browsers that get your calls by push, and the push settings."
+    },
+    {
       "name": "fax",
       "summary": "Fax: boxes, faxes received and sent, fax detection and the settings."
     }
@@ -9142,6 +9150,366 @@
       ]
     },
     {
+      "name": "phonebook list",
+      "summary": "List the phonebook entries you see, by name.",
+      "description": "Your own entries and the company entries of the departments you see.",
+      "route": "GET /api/phonebook",
+      "permission": "",
+      "list": true,
+      "columns": [
+        "id",
+        "scope",
+        "display_name",
+        "company",
+        "numbers"
+      ],
+      "flags": [
+        {
+          "name": "scope",
+          "in": "query",
+          "type": "string",
+          "help": "only this book",
+          "enum": [
+            "personal",
+            "company"
+          ]
+        },
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "part of a name, the company or digits of a number"
+        }
+      ],
+      "examples": [
+        "neopbx phonebook list --scope company",
+        "neopbx phonebook list --search 030 2312"
+      ]
+    },
+    {
+      "name": "phonebook show",
+      "summary": "Show one phonebook entry.",
+      "route": "GET /api/phonebook/{id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the entry's id, from neopbx phonebook list"
+        }
+      ]
+    },
+    {
+      "name": "phonebook add",
+      "summary": "Add an entry to your own or the company phonebook.",
+      "description": "Numbers may be written as you dial them; the server stores them in E.164. The company book needs phonebook.edit in the department.",
+      "route": "POST /api/phonebook",
+      "permission": "",
+      "flags": [
+        {
+          "name": "scope",
+          "in": "body",
+          "type": "string",
+          "help": "the book",
+          "required": true,
+          "enum": [
+            "personal",
+            "company"
+          ]
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department of a company entry",
+          "field": "department_id"
+        },
+        {
+          "name": "first-name",
+          "in": "body",
+          "type": "string",
+          "help": "the first name",
+          "field": "first_name"
+        },
+        {
+          "name": "last-name",
+          "in": "body",
+          "type": "string",
+          "help": "the last name",
+          "field": "last_name"
+        },
+        {
+          "name": "company",
+          "in": "body",
+          "type": "string",
+          "help": "the company"
+        },
+        {
+          "name": "email",
+          "in": "body",
+          "type": "string",
+          "help": "the mail address"
+        },
+        {
+          "name": "numbers",
+          "in": "body",
+          "type": "json",
+          "help": "the numbers, as JSON: [{\"kind\":\"work\",\"number\":\"030 23125000\"}]",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx phonebook add --scope company --company \"Fernhill Supplies\" --numbers '[{\"kind\":\"work\",\"number\":\"030 23125200\"}]'"
+      ]
+    },
+    {
+      "name": "phonebook update",
+      "summary": "Change a phonebook entry. Give only what changes.",
+      "description": "--numbers replaces all numbers of the entry.",
+      "route": "PATCH /api/phonebook/{id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the entry's id, from neopbx phonebook list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "first-name",
+          "in": "body",
+          "type": "string",
+          "help": "the first name",
+          "field": "first_name"
+        },
+        {
+          "name": "last-name",
+          "in": "body",
+          "type": "string",
+          "help": "the last name",
+          "field": "last_name"
+        },
+        {
+          "name": "company",
+          "in": "body",
+          "type": "string",
+          "help": "the company"
+        },
+        {
+          "name": "email",
+          "in": "body",
+          "type": "string",
+          "help": "the mail address"
+        },
+        {
+          "name": "numbers",
+          "in": "body",
+          "type": "json",
+          "help": "all numbers, as JSON: [{\"kind\":\"mobile\",\"number\":\"+493023125501\"}]"
+        }
+      ],
+      "examples": [
+        "neopbx phonebook update 12 --email info@fernhill.example"
+      ]
+    },
+    {
+      "name": "phonebook delete",
+      "summary": "Delete a phonebook entry.",
+      "route": "DELETE /api/phonebook/{id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the entry's id, from neopbx phonebook list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx phonebook delete 12 --yes"
+      ]
+    },
+    {
+      "name": "phonebook lookup",
+      "summary": "Show whose number this is, as an incoming call would.",
+      "route": "GET /api/phonebook/lookup",
+      "permission": "",
+      "flags": [
+        {
+          "name": "number",
+          "in": "query",
+          "type": "string",
+          "help": "an internal number, E.164 or a national number",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx phonebook lookup --number 030 23125200"
+      ]
+    },
+    {
+      "name": "phonebook import",
+      "summary": "Import a CSV or vCard file into a phonebook.",
+      "description": "Up to 1000 entries. Entries that do not check out, or whose number the book has already, are listed with their line and left out.",
+      "route": "POST /api/phonebook/import",
+      "permission": "",
+      "flags": [
+        {
+          "name": "scope",
+          "in": "query",
+          "type": "string",
+          "help": "the book (default personal)",
+          "enum": [
+            "personal",
+            "company"
+          ]
+        },
+        {
+          "name": "department",
+          "in": "query",
+          "type": "string",
+          "help": "the department of the company book",
+          "field": "department_id"
+        },
+        {
+          "name": "format",
+          "in": "query",
+          "type": "string",
+          "help": "the file's format, read from its content without it",
+          "enum": [
+            "csv",
+            "vcard"
+          ]
+        }
+      ],
+      "upload": "file",
+      "examples": [
+        "neopbx phonebook import --scope company --file contacts.csv",
+        "neopbx phonebook import --file contacts.vcf"
+      ]
+    },
+    {
+      "name": "phonebook export",
+      "summary": "Save a phonebook as CSV or vCard (use --output).",
+      "route": "GET /api/phonebook/export",
+      "permission": "",
+      "flags": [
+        {
+          "name": "scope",
+          "in": "query",
+          "type": "string",
+          "help": "the book (default personal)",
+          "enum": [
+            "personal",
+            "company"
+          ]
+        },
+        {
+          "name": "department",
+          "in": "query",
+          "type": "string",
+          "help": "only the company entries of this department",
+          "field": "department_id"
+        },
+        {
+          "name": "format",
+          "in": "query",
+          "type": "string",
+          "help": "csv (default) or vcard",
+          "enum": [
+            "csv",
+            "vcard"
+          ]
+        }
+      ],
+      "examples": [
+        "neopbx phonebook export --scope company --format vcard -o phonebook.vcf"
+      ]
+    },
+    {
+      "name": "webcaller me",
+      "summary": "Show your extension, your web device and what the web caller offers on this server.",
+      "route": "GET /api/webcaller/me",
+      "permission": "",
+      "examples": [
+        "neopbx webcaller me",
+        "neopbx webcaller me --value features"
+      ]
+    },
+    {
+      "name": "webcaller push",
+      "summary": "Show whether the server pushes incoming calls to browsers, with its public key.",
+      "route": "GET /api/webcaller/push",
+      "permission": ""
+    },
+    {
+      "name": "webcaller push-list",
+      "summary": "List the browsers that get your incoming calls by push.",
+      "route": "GET /api/webcaller/push/subscriptions",
+      "permission": "",
+      "list": true,
+      "columns": [
+        "id",
+        "label",
+        "service",
+        "created_at",
+        "last_sent_at",
+        "last_error"
+      ]
+    },
+    {
+      "name": "webcaller push-remove",
+      "summary": "Stop pushing your calls to one browser.",
+      "route": "DELETE /api/webcaller/push/subscriptions/{id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the subscription's id, from neopbx webcaller push-list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx webcaller push-remove 3 --yes"
+      ]
+    },
+    {
+      "name": "webcaller push-test",
+      "summary": "Send a test notification to each of your browsers.",
+      "route": "POST /api/webcaller/push/test",
+      "permission": "",
+      "exec": true
+    },
+    {
+      "name": "webcaller settings",
+      "summary": "Show the push settings of the web caller.",
+      "route": "GET /api/webcaller/settings",
+      "permission": "server.config"
+    },
+    {
+      "name": "webcaller settings-set",
+      "summary": "Change the push settings of the web caller. Give only what changes.",
+      "description": "With --show-caller true the push message carries the caller's name and number through the browser maker's push service, encrypted for the browser.",
+      "route": "PATCH /api/webcaller/settings",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "push incoming calls to browsers without an open tab"
+        },
+        {
+          "name": "show-caller",
+          "in": "body",
+          "type": "bool",
+          "help": "put the caller into the push message",
+          "field": "show_caller"
+        }
+      ],
+      "examples": [
+        "neopbx webcaller settings-set --show-caller false"
+      ]
+    },
+    {
       "name": "fax box-list",
       "summary": "List the fax boxes you see.",
       "route": "GET /api/fax/boxes",
@@ -10022,6 +10390,10 @@
     {
       "route": "GET /provisioning/mac/{file}",
       "reason": "What desk phones fetch through DHCP option 66 and SIP PnP; neopbx phones provisioning shows the address."
+    },
+    {
+      "route": "POST /api/webcaller/push/subscriptions",
+      "reason": "A browser subscribes itself with the keys of its push service; only the web caller in that browser can do it, with its session."
     }
   ]
 }

@@ -223,6 +223,10 @@ func (w *World) MayPickUp(picker, target int64) bool {
 	if !ok1 || !ok2 || !p.Enabled {
 		return false
 	}
+	// A call that rings at one's own extension is one's own call.
+	if picker == target {
+		return true
+	}
 	rule := w.Pickup[t.DepartmentID]
 	if rule == "" {
 		rule = PickupDepartment
