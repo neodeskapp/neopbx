@@ -722,7 +722,7 @@
         "department_id": null,
         "details": {
          "account": "e2e_user",
-         "client": "Firefox on Linux"
+         "client": "Firefox (Linux)"
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -1868,7 +1868,7 @@
         "department_id": null,
         "details": {
          "account": "e2e_user",
-         "client": "Firefox on Linux"
+         "client": "Firefox (Linux)"
         },
         "id": "<id>",
         "impersonator_id": null,

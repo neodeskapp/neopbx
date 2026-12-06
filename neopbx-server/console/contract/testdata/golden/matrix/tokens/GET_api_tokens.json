@@ -68,7 +68,7 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "198.51.100.20",
-        "name": "Click to call: Firefox on Linux",
+        "name": "Click to call: Firefox (Linux)",
         "permissions": [],
         "purpose": "click_to_call",
         "read_only": false,
