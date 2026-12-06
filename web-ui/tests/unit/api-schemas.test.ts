@@ -55,6 +55,20 @@ import {
 } from '../../src/lib/api/fax.ts';
 import { HotDeskDevice, HotDeskDevicePage, HotDeskSettings, HotDeskUser } from '../../src/lib/api/hotdesk.ts';
 import { ImpersonationStatus } from '../../src/lib/api/impersonation.ts';
+import {
+	Connection as MeetingConnection,
+	Joined as MeetingJoined,
+	Me as MeetingMe,
+	Meeting,
+	MeetingPage,
+	Message as MeetingMessage,
+	Participant as MeetingParticipant,
+	Public as MeetingPublic,
+	Recording as MeetingRecording,
+	Settings as MeetingSettings,
+	State as MeetingState,
+	Status as MeetingStatus
+} from '../../src/lib/api/meetings.ts';
 import { Me, PasswordChanged, RecoveryCodes, StepUp, TotpStart } from '../../src/lib/api/me.ts';
 import {
 	ExtensionChoice,
@@ -342,6 +356,18 @@ function drift(valibot: Valibot, schema: Schema, at = '$'): string[] {
 
 /** Each console schema and the openapi.json schema it reads */
 const PAIRS: [string, unknown, string][] = [
+	['Meeting', Meeting, 'Meeting'],
+	['MeetingPage', MeetingPage, 'MeetingPage'],
+	['MeetingParticipant', MeetingParticipant, 'MeetingParticipant'],
+	['MeetingPublic', MeetingPublic, 'MeetingPublic'],
+	['MeetingConnection', MeetingConnection, 'MeetingConnection'],
+	['MeetingJoined', MeetingJoined, 'MeetingJoined'],
+	['MeetingState', MeetingState, 'MeetingState'],
+	['MeetingMe', MeetingMe, 'MeetingMe'],
+	['MeetingMessage', MeetingMessage, 'MeetingMessage'],
+	['MeetingRecording', MeetingRecording, 'MeetingRecording'],
+	['MeetingStatus', MeetingStatus, 'MeetingStatus'],
+	['MeetingSettings', MeetingSettings, 'MeetingSettings'],
 	['Schedule', Schedule, 'Schedule'],
 	['SchedulePage', SchedulePage, 'SchedulePage'],
 	['ScheduleRange', ScheduleRange, 'ScheduleRange'],

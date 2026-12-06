@@ -11,6 +11,12 @@ import type { Plugin } from 'vite';
 
 export const ALLOWED = new Set(['MIT', 'ISC', '0BSD', 'BSD-2-Clause', 'BSD-3-Clause', 'Apache-2.0']);
 
+/** Whether a package's license may ship: one of ALLOWED, or an SPDX "(A AND B)" of them */
+export function allowedLicense(license: string): boolean {
+	const parts = license.replace(/^\((.*)\)$/, '$1').split(' AND ');
+	return parts.every((p) => ALLOWED.has(p.trim()));
+}
+
 /**
  * Packages whose package.json names no license, with the license their
  * own license file grants (none today)
@@ -59,7 +65,7 @@ export function licenseText(ids: Iterable<string>): { text: string; problems: st
 	for (const [name, dir] of [...dirs].sort(([a], [b]) => a.localeCompare(b))) {
 		const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')) as Pkg;
 		const license = typeof pkg.license === 'string' ? pkg.license : (UNNAMED.get(name) ?? '');
-		if (!ALLOWED.has(license)) problems.push(`${name}: license "${license}" is not one the console ships`);
+		if (!allowedLicense(license)) problems.push(`${name}: license "${license}" is not one the console ships`);
 		const file = fs.readdirSync(dir).find((f) => /^licen[cs]e/i.test(f));
 		const text = file ? fs.readFileSync(path.join(dir, file), 'utf8').trim() : leadingComment(dir, pkg);
 		if (!text) problems.push(`${name}: no license text in the package`);

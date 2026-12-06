@@ -1,0 +1,128 @@
+{
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/trunks/HEAD_api_providers.json
+ "id": "HEAD /api/providers",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/providers"
+========
+ "id": "HEAD /api/reports/{id}",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/reports/999999999"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/reports/HEAD_api_reports__id.json
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/trunks/HEAD_api_providers.json
+========
+   "volatile": [
+    "?data.from",
+    "?data.to"
+   ],
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/reports/HEAD_api_reports__id.json
+   "body": {
+    "kind": "empty"
+   }
+  },
+  {
+   "roles": [
+    "user",
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/trunks/HEAD_api_providers.json
+    "receptionist"
+========
+    "receptionist",
+    "group_admin",
+    "system_admin"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/reports/HEAD_api_reports__id.json
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/trunks/HEAD_api_providers.json
+========
+   "volatile": [
+    "?data.from",
+    "?data.to"
+   ],
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/reports/HEAD_api_reports__id.json
+   "body": {
+    "kind": "empty"
+   }
+  },
+  {
+   "roles": [
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/trunks/HEAD_api_providers.json
+    "group_admin",
+    "manager",
+    "system_admin",
+========
+    "manager",
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/reports/HEAD_api_reports__id.json
+    "owner"
+   ],
+   "status": 404,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/trunks/HEAD_api_providers.json
+========
+   "volatile": [
+    "?data.from",
+    "?data.to"
+   ],
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/reports/HEAD_api_reports__id.json
+   "body": {
+    "kind": "empty"
+   }
+  }
+ ]
+}

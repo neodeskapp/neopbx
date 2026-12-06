@@ -78,6 +78,7 @@ var steps = []step{
 	{"webcaller", "company phonebooks of Fernhill IT and Support, two personal books, and favourites on the owner's web caller", seedWebCaller},
 	{"phones", "desk phones of four vendors, their fetch log and the address for phones", seedPhones},
 	{"click-to-call", "a browser extension e2e_user paired a week ago, with its click to call token", seedClickToCall},
+	{"meetings", "the owner's personal room, scheduled meetings with invitees, a webinar and an ad hoc meeting", seedMeetings},
 	{"fax", "fax boxes of a department, a person and accounting with faxes received and sent, the office fax number and fax detection", seedFax},
 	{"backups", "a folder target, a daily schedule, and after the steps two backups (one encrypted)", seedBackupSettings},
 	{"security", "blocked and allowed addresses, the events of automatic blocks, a feed that is off, and limits of outside calls", seedSecurity},
