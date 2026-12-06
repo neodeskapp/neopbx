@@ -53,6 +53,10 @@ export function skippedKey(reason: string): string {
  */
 export const KIND_KEY: Readonly<Record<string, string>> = {
 	extension: 'callrules.kind_extension',
+	ring_group: 'callrules.kind_ring_group',
+	paging_group: 'callrules.kind_paging_group',
+	queue: 'callrules.kind_queue',
+	ivr_menu: 'callrules.kind_ivr_menu',
 	fax: 'callrules.kind_fax'
 };
 

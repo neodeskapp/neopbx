@@ -29,6 +29,8 @@ func init() {
 		}
 		return dept, err
 	}})
+	// The number space and the destination lists name a box by its name.
+	calling.RegisterNumberNames(NumberKind, "fax_boxes")
 }
 
 func isNoRows(err error) bool { return errors.Is(err, sql.ErrNoRows) }

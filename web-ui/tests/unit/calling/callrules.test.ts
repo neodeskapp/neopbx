@@ -78,10 +78,18 @@ describe('a rule in words', () => {
 		for (const r of ['disabled', 'outbound_off', 'not_assigned', 'unknown_trunk'])
 			expect(t(skippedKey(r))).not.toBe(SKIPPED[r]);
 		expect(t(KIND_KEY.extension!)).toBe('Extension');
+		// Every destination kind the server registers has its name, not its raw kind
+		const names: Record<string, string> = {
+			ring_group: 'Ring group',
+			paging_group: 'Paging group',
+			queue: 'Queue',
+			ivr_menu: 'IVR menu',
+			fax: 'Fax box'
+		};
+		for (const [kind, name] of Object.entries(names)) expect(t(KIND_KEY[kind]!)).toBe(name);
 		expect(destinationParts({ kind: 'fax', number: '888', name: 'Office fax' }).kindKey).toBe(
 			'callrules.kind_fax'
 		);
-		expect(t(KIND_KEY.fax!)).toBe('Fax box');
 	});
 });
 

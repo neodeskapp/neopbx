@@ -401,7 +401,7 @@
         "created_at": "<time>",
         "department_id": "<id>",
         "kind": "fax",
-        "name": "",
+        "name": "Invoices",
         "number": "887",
         "owner_id": "<id>"
        },
@@ -409,7 +409,7 @@
         "created_at": "<time>",
         "department_id": "<id>",
         "kind": "fax",
-        "name": "",
+        "name": "Office fax",
         "number": "888",
         "owner_id": "<id>"
        }
