@@ -30,23 +30,17 @@ type Store struct {
 	dirty bool
 }
 
-var (
-	storesMu sync.Mutex
-	stores   = map[*calling.Store]*Store{}
-)
+// storeKey is the key of this part's store in calling.Store.Shared.
+type storeKey struct{}
 
 // For returns the store that belongs to a calling store; the routes and
 // the call engine share it.
 func For(c *calling.Store) *Store {
-	storesMu.Lock()
-	defer storesMu.Unlock()
-	if s, ok := stores[c]; ok {
+	return c.Shared(storeKey{}, func() any {
+		s := &Store{calls: c, now: time.Now, dirty: true}
+		c.OnChange(s.Invalidate)
 		return s
-	}
-	s := &Store{calls: c, now: time.Now, dirty: true}
-	c.OnChange(s.Invalidate)
-	stores[c] = s
-	return s
+	}).(*Store)
 }
 
 // Calls is the calling store this store belongs to.

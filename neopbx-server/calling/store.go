@@ -52,6 +52,28 @@ type Store struct {
 	// schedules are the office hours DIDs and rules follow; their cache
 	// empties with every Changed.
 	schedules *schedules.Store
+
+	// shared are the stores other parts keep per calling store (Shared).
+	sharedMu sync.Mutex
+	shared   map[any]any
+}
+
+// Shared returns the value a part keeps for this calling store under key,
+// made by build on the first call. It lives as long as the calling store,
+// so the parts' stores (ring groups, parking, conferences, hot desking)
+// go with it instead of staying in a map of their own.
+func (s *Store) Shared(key any, build func() any) any {
+	s.sharedMu.Lock()
+	defer s.sharedMu.Unlock()
+	if v, ok := s.shared[key]; ok {
+		return v
+	}
+	if s.shared == nil {
+		s.shared = map[any]any{}
+	}
+	v := build()
+	s.shared[key] = v
+	return v
 }
 
 // SealPurpose is the purpose of the key SIP passwords are sealed with.

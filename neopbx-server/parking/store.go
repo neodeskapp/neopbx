@@ -121,23 +121,17 @@ type Store struct {
 	multi    bool
 }
 
-var (
-	storesMu sync.Mutex
-	stores   = map[*calling.Store]*Store{}
-)
+// storeKey is the key of this part's store in calling.Store.Shared.
+type storeKey struct{}
 
 // For returns the parking store of a calling store: the same one for the
 // routes and the engine, so a write reaches the engine.
 func For(c *calling.Store) *Store {
-	storesMu.Lock()
-	defer storesMu.Unlock()
-	if s, ok := stores[c]; ok {
+	return c.Shared(storeKey{}, func() any {
+		s := &Store{calls: c, db: c.DB(), now: time.Now, dirty: true}
+		c.OnChange(s.Invalidate)
 		return s
-	}
-	s := &Store{calls: c, db: c.DB(), now: time.Now, dirty: true}
-	c.OnChange(s.Invalidate)
-	stores[c] = s
-	return s
+	}).(*Store)
 }
 
 // Invalidate makes the engine's next question read the tables again.
