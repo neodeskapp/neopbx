@@ -585,10 +585,10 @@ func TestAnSMSWaitsForTheRingGroupAndTheFirstAnswerTakesIt(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		w := newSMSWorld(t, db)
 		bv, cv, mv, dv := w.viewer(w.ben), w.viewer(w.carl), w.viewer(w.mia), w.viewer(w.dan)
-		w.inbound("49176231250001", "Is my order ready?")
+		w.inbound("493023125831", "Is my order ready?")
 		for name, v := range map[string]Viewer{"ben": bv, "carl": cv, "mia": mv} {
 			list := w.only(v, "waiting")
-			if len(list) != 1 || list[0].Title != "+49176231250001" || list[0].State != StateWaiting || list[0].DestinationName != "600 Support line" {
+			if len(list) != 1 || list[0].Title != "+493023125831" || list[0].State != StateWaiting || list[0].DestinationName != "600 Support line" {
 				t.Fatalf("%s's waiting list %+v", name, list)
 			}
 		}
@@ -600,7 +600,7 @@ func TestAnSMSWaitsForTheRingGroupAndTheFirstAnswerTakesIt(t *testing.T) {
 			t.Errorf("dan reads it: %v", err)
 		}
 		// A second message of the same person goes into the same conversation.
-		w.inbound("+49176231250001", "Order 4711")
+		w.inbound("+493023125831", "Order 4711")
 		if got := must(w.s.Get(w.ctx, cv, id)); got.UnreadCount != 2 {
 			t.Errorf("carl's unread count %d", got.UnreadCount)
 		}
@@ -621,7 +621,7 @@ func TestAnSMSWaitsForTheRingGroupAndTheFirstAnswerTakesIt(t *testing.T) {
 		if n := must(w.s.SendQueued(w.ctx)); n != 1 {
 			t.Fatalf("sent %d", n)
 		}
-		if len(w.ch.sent) != 1 || w.ch.sent[0].From != ourNumber || w.ch.sent[0].To.Address != "+49176231250001" || w.ch.sent[0].Text != "Yes, it is." {
+		if len(w.ch.sent) != 1 || w.ch.sent[0].From != ourNumber || w.ch.sent[0].To.Address != "+493023125831" || w.ch.sent[0].Text != "Yes, it is." {
 			t.Errorf("the channel got %+v", w.ch.sent)
 		}
 		if err := w.s.Status(w.ctx, channel.Status{Channel: ChannelSMS, ProviderID: "p-1", State: channel.Delivered}); err != nil {
@@ -653,7 +653,7 @@ func TestAnSMSWaitsForTheRingGroupAndTheFirstAnswerTakesIt(t *testing.T) {
 		_, err = w.s.Send(w.ctx, cv, act, id, SendInput{Body: "One more thing"})
 		wantErr(t, "a message to a closed conversation", err, ErrClosed)
 		// The same person writes again: a new conversation, waiting again.
-		w.inbound("+49176231250001", "Thanks!")
+		w.inbound("+493023125831", "Thanks!")
 		waiting := w.only(bv, "waiting")
 		if len(waiting) != 1 || waiting[0].ID == idText(id) {
 			t.Errorf("after closing a new message opens %v", ids(waiting))
@@ -733,7 +733,7 @@ func TestARingGroupMemberWithoutChatViewIsNotOffered(t *testing.T) {
 			_, err := tx.Exec(w.ctx, `INSERT INTO ring_group_members (ring_group_id, extension_id, position) VALUES (?, ?, 2)`, w.ringGroup, eveExt)
 			return err
 		})
-		w.inbound("+49176231250002", "Hello?")
+		w.inbound("+493023125832", "Hello?")
 		id := mustID(w.only(w.viewer(w.ben), "waiting")[0].ID)
 		ev := w.viewer(eve)
 		if got := w.only(ev, "waiting"); len(got) != 0 {
@@ -750,17 +750,17 @@ func TestStopEndsTheMessagesToAContactUntilStart(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		w := newSMSWorld(t, db)
 		bv := w.viewer(w.ben)
-		w.inbound("+49176231250002", "Hello")
+		w.inbound("+493023125832", "Hello")
 		id := mustID(w.only(bv, "waiting")[0].ID)
 		must(w.s.Send(w.ctx, bv, act, id, SendInput{Body: "Hi, how can I help?"}))
-		w.inbound("+49176231250002", " Stop! ")
+		w.inbound("+493023125832", " Stop! ")
 		_, err := w.s.Send(w.ctx, bv, act, id, SendInput{Body: "Are you sure?"})
 		wantErr(t, "a message after STOP", err, ErrOptedOut)
 		got := must(w.s.Get(w.ctx, bv, id))
 		if got.Contact == nil || !got.Contact.OptedOut {
 			t.Errorf("the contact %+v", got.Contact)
 		}
-		w.inbound("+49176231250002", "START")
+		w.inbound("+493023125832", "START")
 		if _, err := w.s.Send(w.ctx, bv, act, id, SendInput{Body: "Welcome back"}); err != nil {
 			t.Errorf("a message after START: %v", err)
 		}
@@ -775,11 +775,11 @@ func TestStopEndsTheMessagesToAContactUntilStart(t *testing.T) {
 			t.Errorf("the lines %v", codes)
 		}
 		// A message to a number without SMS is dropped.
-		if err := w.s.Receive(w.ctx, channel.Inbound{Channel: ChannelSMS, To: "+493023125999", From: channel.Identity{Address: "+49176231250003"}, Text: "x"}); err != nil {
+		if err := w.s.Receive(w.ctx, channel.Inbound{Channel: ChannelSMS, To: "+493023125999", From: channel.Identity{Address: "+493023125833"}, Text: "x"}); err != nil {
 			t.Errorf("an SMS to another number: %v", err)
 		}
 		var n int
-		if err := db.QueryRow(w.ctx, `SELECT COUNT(*) FROM chat_contacts WHERE address = '+49176231250003'`).Scan(&n); err != nil || n != 0 {
+		if err := db.QueryRow(w.ctx, `SELECT COUNT(*) FROM chat_contacts WHERE address = '+493023125833'`).Scan(&n); err != nil || n != 0 {
 			t.Errorf("a contact of a dropped SMS: %d %v", n, err)
 		}
 		// A number an admin turned off or removed refuses answers.
@@ -807,7 +807,7 @@ func TestTheOutboxRetriesAndGivesUp(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		w := newSMSWorld(t, db)
 		bv := w.viewer(w.ben)
-		w.inbound("+49176231250004", "Hello")
+		w.inbound("+493023125834", "Hello")
 		id := mustID(w.only(bv, "waiting")[0].ID)
 		m := must(w.s.Send(w.ctx, bv, act, id, SendInput{Body: "One moment"}))
 		w.ch.fail = errors.New("timeout")
@@ -937,27 +937,27 @@ func TestDigestsMailUnreadMessagesOnceAfterTheWait(t *testing.T) {
 func TestCloseIdleClosesOnlyQuietExternalConversations(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		w := newSMSWorld(t, db)
-		w.inbound("+49176231250005", "Hello")
+		w.inbound("+493023125835", "Hello")
 		w.tx(func(tx *store.Tx) error {
 			st := DefaultSettings()
 			st.CloseAfterDays = 2
 			return WriteSettings(w.ctx, tx, st, w.clock.now())
 		})
 		w.clock.add(24 * time.Hour)
-		w.inbound("+49176231250006", "Hi")
+		w.inbound("+493023125836", "Hi")
 		w.clock.add(25 * time.Hour)
 		if n := must(w.s.CloseIdle(w.ctx)); n != 1 {
 			t.Errorf("closed %d, want the one quiet for 49 hours", n)
 		}
-		if got := w.only(w.viewer(w.mia), "waiting"); len(got) != 1 || got[0].Title != "+49176231250006" {
+		if got := w.only(w.viewer(w.mia), "waiting"); len(got) != 1 || got[0].Title != "+493023125836" {
 			t.Errorf("still waiting %v", ids(got))
 		}
 	})
 }
 
 func TestNormalizeAddressAndKeywords(t *testing.T) {
-	for in, want := range map[string]string{"49176231250001": "+49176231250001", "+49176231250001": "+49176231250001",
-		"0049176231250001": "+49176231250001", "Fernhill": "Fernhill", "0176231250001": "0176231250001", " 4930 ": "+4930"} {
+	for in, want := range map[string]string{"493023125831": "+493023125831", "+493023125831": "+493023125831",
+		"00493023125831": "+493023125831", "Fernhill": "Fernhill", "03023125831": "03023125831", " 4930 ": "+4930"} {
 		if got := NormalizeAddress(in); got != want {
 			t.Errorf("NormalizeAddress(%q) = %q, want %q", in, got, want)
 		}
@@ -997,7 +997,7 @@ func TestAnSMSBelongsToTheDepartmentThatAnswersIt(t *testing.T) {
 			_, err := tx.Exec(w.ctx, `INSERT INTO ring_group_members (ring_group_id, extension_id, position) VALUES (?, ?, 5)`, w.ringGroup, evaExt)
 			return err
 		})
-		w.inbound("+49176231250007", "Hello Support")
+		w.inbound("+493023125837", "Hello Support")
 		list := w.only(w.viewer(eva), "waiting")
 		if len(list) != 1 || list[0].DepartmentID == nil || *list[0].DepartmentID != idText(w.support) {
 			t.Fatalf("eva's waiting list %+v", list)
@@ -1063,7 +1063,7 @@ func TestQuickRepliesFollowChatEditInTheirDepartment(t *testing.T) {
 func TestAReaderWhoLostAConversationIsToldItIsGone(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		w := newSMSWorld(t, db)
-		w.inbound("+49176231250008", "Hello")
+		w.inbound("+493023125838", "Hello")
 		id := mustID(w.only(w.viewer(w.ben), "waiting")[0].ID)
 		sub := w.bus.SubscribeBuffered(live.BusType, 64)
 		defer w.bus.Unsubscribe(sub)

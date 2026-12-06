@@ -40,7 +40,7 @@ func IsOptOut(text string) bool { return slices.Contains(optOutWords, keyword(te
 func IsOptIn(text string) bool  { return slices.Contains(optInWords, keyword(text)) }
 
 // NormalizeAddress turns a sender as a provider writes it into E.164 when
-// it is a number ("49176..." or "0049176..." become "+49176..."); an
+// it is a number ("4930..." or "004930..." become "+4930..."); an
 // alphanumeric sender stays as it is.
 func NormalizeAddress(s string) string {
 	s = strings.TrimSpace(s)

@@ -154,7 +154,8 @@ test.describe('Chat', () => {
 			)
 				.json()
 				.then((b) => b.data as { webhook_path: string });
-			const from = '+49176231250' + String(Date.now() % 100).padStart(2, '0');
+			// A number of the reserved Berlin range that no seeded contact has
+			const from = '+493023125' + String(850 + (Date.now() % 100));
 			const hook = await request.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
 			const res = await hook.post(webhook_path, {
 				data: { event: 'inbound', from, to: '+493023125005', text: 'Is the screen of my phone fixed?' }
@@ -218,7 +219,7 @@ test.describe('Chat', () => {
 		await page.getByRole('tab', { name: 'Quick replies' }).click();
 		await expect(page.getByRole('row', { name: /Repair ready/ })).toBeVisible();
 		await page.getByRole('tab', { name: 'Contacts' }).click();
-		await expect(page.getByRole('row', { name: /\+4917623125004/ })).toContainText('Sent STOP');
+		await expect(page.getByRole('row', { name: /\+493023125824/ })).toContainText('Sent STOP');
 		await expectNoAxeViolations(page);
 	});
 });

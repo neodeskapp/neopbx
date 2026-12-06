@@ -164,7 +164,7 @@ a browser, a step-up.
 webhooks:
 
 ```json
-{"event": "inbound", "from": "+4917623125001", "to": "+493023125005", "text": "Hello"}
+{"event": "inbound", "from": "+493023125821", "to": "+493023125005", "text": "Hello"}
 {"event": "status", "id": "test-1", "state": "delivered"}
 ```
 
@@ -175,7 +175,7 @@ tests and screenshots have SMS without a provider.
 
 - An SMS number is a DID that takes SMS (`/api/chat/sms/numbers`), with a destination and an on
   switch; one per DID. An SMS to a number without one is dropped with a log line.
-- Numbers are E.164. A sender a provider writes as `49176…` or `0049176…` becomes `+49176…`; an
+- Numbers are E.164. A sender a provider writes as `4930…` or `004930…` becomes `+4930…`; an
   alphanumeric sender stays as it is and cannot get an answer (`chat_contact_not_reachable`). A
   number a person types to start a conversation is read with the server's number plan and area
   code.

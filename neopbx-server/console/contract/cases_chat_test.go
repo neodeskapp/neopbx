@@ -95,7 +95,7 @@ func init() {
 		contract.Case{Name: "sms-number-delete-unknown", Method: "DELETE", Path: "/api/chat/sms/numbers/999999999"},
 		contract.Case{
 			Name: "sms-start", Method: "POST", Path: "/api/chat/conversations", As: "owner",
-			Body:    map[string]any{"kind": "external", "channel": "sms", "number_id": "{number}", "to": "0176 23125009", "body": "Your repair is ready."},
+			Body:    map[string]any{"kind": "external", "channel": "sms", "number_id": "{number}", "to": "030 23125829", "body": "Your repair is ready."},
 			Capture: map[string]string{"sms": "data.id"},
 		},
 		contract.Case{

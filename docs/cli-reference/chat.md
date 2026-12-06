@@ -659,7 +659,7 @@ Needs a signed-in account; changes something, so the token needs read and write 
 ```sh
 neopbx chat start --kind direct --account 7
 neopbx chat start --kind group --title "Project Elbe" --members 7,9
-neopbx chat start --kind external --channel sms --number 1 --to "0176 23125001" --body "Your order is ready."
+neopbx chat start --kind external --channel sms --number 1 --to "030 23125821" --body "Your order is ready."
 ```
 
 ### neopbx chat take

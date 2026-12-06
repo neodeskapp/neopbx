@@ -47,7 +47,7 @@ func (f *fakeSeven) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_, _ = io.WriteString(w, `{"success":"100","total_price":0.075,"balance":593.9,"debug":"false","sms_type":"direct",
-		"messages":[{"id":"77229318510","sender":"493023125005","recipient":"49176231250001","text":"Hello","encoding":"gsm",
+		"messages":[{"id":"77229318510","sender":"493023125005","recipient":"493023125831","text":"Hello","encoding":"gsm",
 		"label":null,"parts":1,"udh":null,"is_binary":false,"price":0.075,"success":true,"error":null,"error_text":null}]}`)
 }
 
@@ -56,28 +56,28 @@ func TestSevenSendsTheFormAndReadsTheMessageID(t *testing.T) {
 	srv := httptest.NewServer(f)
 	defer srv.Close()
 	p := &Seven{APIKey: "test-key", URL: srv.URL, Client: srv.Client(), Now: time.Now}
-	id, err := p.Send(context.Background(), "+493023125005", "+49176231250001", "Hello")
+	id, err := p.Send(context.Background(), "+493023125005", "+493023125831", "Hello")
 	if err != nil || id != "77229318510" {
 		t.Fatalf("send: %q %v", id, err)
 	}
-	if len(f.got) != 1 || f.got[0].Get("to") != "49176231250001" || f.got[0].Get("from") != "493023125005" || f.got[0].Get("text") != "Hello" {
+	if len(f.got) != 1 || f.got[0].Get("to") != "493023125831" || f.got[0].Get("from") != "493023125005" || f.got[0].Get("text") != "Hello" {
 		t.Errorf("seven got %v", f.got)
 	}
 	// A refused recipient is permanent; a lack of credit is not.
 	f.answer = `{"success":"202","messages":[]}`
-	if _, err := p.Send(context.Background(), "", "+49176231250001", "x"); !channel.IsPermanent(err) {
+	if _, err := p.Send(context.Background(), "", "+493023125831", "x"); !channel.IsPermanent(err) {
 		t.Errorf("code 202: %v", err)
 	}
 	f.answer = `{"success":"500","messages":[]}`
-	if _, err := p.Send(context.Background(), "", "+49176231250001", "x"); err == nil || channel.IsPermanent(err) {
+	if _, err := p.Send(context.Background(), "", "+493023125831", "x"); err == nil || channel.IsPermanent(err) {
 		t.Errorf("code 500: %v", err)
 	}
 	f.answer = `{"success":"100","messages":[{"id":"1","success":false,"error":"407004"}]}`
-	if _, err := p.Send(context.Background(), "", "+49176231250001", "x"); !channel.IsPermanent(err) || !strings.Contains(err.Error(), "407004") {
+	if _, err := p.Send(context.Background(), "", "+493023125831", "x"); !channel.IsPermanent(err) || !strings.Contains(err.Error(), "407004") {
 		t.Errorf("an unsubscribed recipient: %v", err)
 	}
 	wrong := &Seven{APIKey: "other", URL: srv.URL, Client: srv.Client(), Now: time.Now}
-	if _, err := wrong.Send(context.Background(), "", "+49176231250001", "x"); !channel.IsPermanent(err) {
+	if _, err := wrong.Send(context.Background(), "", "+493023125831", "x"); !channel.IsPermanent(err) {
 		t.Errorf("a wrong key: %v", err)
 	}
 }
@@ -109,13 +109,13 @@ func TestSevenWebhooksAreSignedFreshAndOnce(t *testing.T) {
 	now := time.Date(2026, 12, 6, 10, 0, 0, 0, time.UTC)
 	address := "https://pbx.fernhill.example/api/chat/sms/webhook/abc"
 	p := &Seven{SigningKey: "sign-key", Now: func() time.Time { return now }, Nonces: &nonces{seen: map[string]bool{}}}
-	mo := `{"data":{"id":"681590","sender":"49176231250001","system":"493023125005","text":"Hello World","time":"1765015200","message_type":"SMS"},"webhook_event":"sms_mo","webhook_timestamp":"2026-12-06 10:00:00"}`
+	mo := `{"data":{"id":"681590","sender":"493023125831","system":"493023125005","text":"Hello World","time":"1765015200","message_type":"SMS"},"webhook_event":"sms_mo","webhook_timestamp":"2026-12-06 10:00:00"}`
 	evs, err := p.Webhook(signed(t, "sign-key", address, mo, now, "fpPRhAd1s8GXacfR39mWqKPynmmXfJnc"), address, []byte(mo))
 	if err != nil || len(evs) != 1 || evs[0].Inbound == nil {
 		t.Fatalf("an inbound message: %v %v", evs, err)
 	}
 	in := evs[0].Inbound
-	if in.To != "493023125005" || in.From.Address != "49176231250001" || in.Text != "Hello World" || in.ProviderID != "681590" {
+	if in.To != "493023125005" || in.From.Address != "493023125831" || in.Text != "Hello World" || in.ProviderID != "681590" {
 		t.Errorf("the message %+v", in)
 	}
 	_, err = p.Webhook(signed(t, "sign-key", address, mo, now, "fpPRhAd1s8GXacfR39mWqKPynmmXfJnc"), address, []byte(mo))
@@ -196,7 +196,7 @@ func TestTheTestProviderNeedsATestStackDatabase(t *testing.T) {
 		if !ch.Ready(ctx) {
 			t.Fatal("the test channel is not ready")
 		}
-		id, err := ch.Send(ctx, channel.Outbound{From: "+493023125005", To: channel.Identity{Address: "+49176231250001"}, Text: "Hi"})
+		id, err := ch.Send(ctx, channel.Outbound{From: "+493023125005", To: channel.Identity{Address: "+493023125831"}, Text: "Hi"})
 		if err != nil || id != "test-1" || s.TestProvider().Outbox()[0].Text != "Hi" {
 			t.Errorf("sent %q %v", id, err)
 		}

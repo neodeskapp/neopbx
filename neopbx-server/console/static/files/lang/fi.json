@@ -2020,7 +2020,7 @@
     "sms_first_message": "First message",
     "sms_from": "Send from",
     "sms_to": "To number",
-    "sms_to_hint": "As you dial it, such as 0176 23125001.",
+    "sms_to_hint": "As you dial it, such as 030 23125821.",
     "sms_via": "SMS to {number}",
     "someone": "Someone",
     "sound": "Play a sound for new messages",

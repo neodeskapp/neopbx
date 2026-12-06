@@ -214,7 +214,7 @@ func seedChat(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 		_, err := msg(c, "e2e_user", body, ago, map[string]any{"direction": "out", "delivery": delivery, "provider_id": fmt.Sprintf("seed-%d", messages+1)})
 		return err
 	}
-	waiting, err := contact("+4917623125001", "", false)
+	waiting, err := contact("+493023125821", "", false)
 	if err != nil {
 		return "", err
 	}
@@ -222,10 +222,10 @@ func seedChat(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if err := in(wc, "+4917623125001", "Hello, is my laptop repair ready? Order 4711.", 12*time.Minute); err != nil {
+	if err := in(wc, "+493023125821", "Hello, is my laptop repair ready? Order 4711.", 12*time.Minute); err != nil {
 		return "", err
 	}
-	active, err := contact("+4917623125002", "Frieda Lorenz", false)
+	active, err := contact("+493023125822", "Frieda Lorenz", false)
 	if err != nil {
 		return "", err
 	}
@@ -248,7 +248,7 @@ func seedChat(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 	if err := out(ac, "Then open Bluetooth on the phone and look for Fernhill H2.", "sent", 2*time.Hour+38*time.Minute); err != nil {
 		return "", err
 	}
-	done, err := contact("+4917623125003", "Henrik Paulsen", false)
+	done, err := contact("+493023125823", "Henrik Paulsen", false)
 	if err != nil {
 		return "", err
 	}
@@ -265,7 +265,7 @@ func seedChat(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 	if _, err := system(dc, "closed", map[string]string{"name": names["e2e_user"]}, 2*24*time.Hour-time.Hour); err != nil {
 		return "", err
 	}
-	stopped, err := contact("+4917623125004", "", true)
+	stopped, err := contact("+493023125824", "", true)
 	if err != nil {
 		return "", err
 	}
@@ -273,10 +273,10 @@ func seedChat(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if err := in(sc, "+4917623125004", "STOP", 4*24*time.Hour); err != nil {
+	if err := in(sc, "+493023125824", "STOP", 4*24*time.Hour); err != nil {
 		return "", err
 	}
-	if _, err := system(sc, "contact_opted_out", map[string]string{"name": "+4917623125004"}, 4*24*time.Hour); err != nil {
+	if _, err := system(sc, "contact_opted_out", map[string]string{"name": "+493023125824"}, 4*24*time.Hour); err != nil {
 		return "", err
 	}
 	if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "devseed.chat_seeded", TargetType: "chat", TargetID: "devseed",
