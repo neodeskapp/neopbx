@@ -8,7 +8,7 @@
    "channel": "sms",
    "kind": "external",
    "number_id": "{number}",
-   "to": "0176 23125009"
+   "to": "030 23125829"
   },
   "notes": [
    "sent as owner in every role's turn"
@@ -92,7 +92,7 @@
       "channel_address": "+493023125005",
       "closed_at": null,
       "contact": {
-       "address": "+4917623125009",
+       "address": "+493023125829",
        "channel": "sms",
        "created_at": "<time>",
        "department_id": "<id>",
@@ -127,7 +127,7 @@
       "peer": null,
       "role": "",
       "state": "active",
-      "title": "+4917623125009",
+      "title": "+493023125829",
       "unread_count": 0,
       "updated_at": "<time>"
      },
@@ -181,7 +181,7 @@
       "channel_address": "+493023125005",
       "closed_at": null,
       "contact": {
-       "address": "+4917623125009",
+       "address": "+493023125829",
        "channel": "sms",
        "created_at": "<time>",
        "department_id": "{file}",
@@ -216,7 +216,7 @@
       "peer": null,
       "role": "",
       "state": "active",
-      "title": "+4917623125009",
+      "title": "+493023125829",
       "unread_count": 0,
       "updated_at": "<time>"
      },
@@ -272,7 +272,7 @@
       "channel_address": "+493023125005",
       "closed_at": null,
       "contact": {
-       "address": "+4917623125009",
+       "address": "+493023125829",
        "channel": "sms",
        "created_at": "<time>",
        "department_id": "<id>",
@@ -307,7 +307,7 @@
       "peer": null,
       "role": "",
       "state": "active",
-      "title": "+4917623125009",
+      "title": "+493023125829",
       "unread_count": 0,
       "updated_at": "<time>"
      },

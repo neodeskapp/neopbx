@@ -1,5 +1,4 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/chat/sms-set.json
  "id": "chat/sms-set",
  "request": {
   "method": "PATCH",
@@ -7,12 +6,6 @@
   "body": {
    "provider": "test"
   }
-========
- "id": "HEAD /api/event-log",
- "request": {
-  "method": "HEAD",
-  "path": "/api/event-log"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/logs/HEAD_api_event-log.json
  },
  "answers": [
   {
@@ -37,13 +30,8 @@
     "x-frame-options": "DENY"
    },
    "volatile": [
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/chat/sms-set.json
     "data.webhook_path",
     "data.webhook_url"
-========
-    "data.items",
-    "data.total"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/logs/HEAD_api_event-log.json
    ],
    "body": {
     "kind": "json",
@@ -77,13 +65,8 @@
     "x-frame-options": "DENY"
    },
    "volatile": [
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/chat/sms-set.json
     "data.webhook_path",
     "data.webhook_url"
-========
-    "data.items",
-    "data.total"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/logs/HEAD_api_event-log.json
    ],
    "body": {
     "kind": "json",
@@ -104,7 +87,6 @@
    "status": 403,
    "headers": {
     "cache-control": "no-store",
-    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -116,18 +98,12 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
    "volatile": [
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/chat/sms-set.json
     "data.webhook_path",
     "data.webhook_url"
-========
-    "data.items",
-    "data.total"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/logs/HEAD_api_event-log.json
    ],
    "body": {
     "kind": "json",

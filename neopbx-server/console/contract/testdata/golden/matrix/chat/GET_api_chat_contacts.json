@@ -129,7 +129,7 @@
      "data": {
       "items": [
        {
-        "address": "+4917623125004",
+        "address": "+493023125824",
         "channel": "sms",
         "created_at": "<time>",
         "department_id": "<id>",
@@ -140,7 +140,7 @@
         "updated_at": "<time>"
        },
        {
-        "address": "+4917623125003",
+        "address": "+493023125823",
         "channel": "sms",
         "created_at": "<time>",
         "department_id": "<id>",
@@ -151,7 +151,7 @@
         "updated_at": "<time>"
        },
        {
-        "address": "+4917623125002",
+        "address": "+493023125822",
         "channel": "sms",
         "created_at": "<time>",
         "department_id": "<id>",
@@ -162,7 +162,7 @@
         "updated_at": "<time>"
        },
        {
-        "address": "+4917623125001",
+        "address": "+493023125821",
         "channel": "sms",
         "created_at": "<time>",
         "department_id": "<id>",

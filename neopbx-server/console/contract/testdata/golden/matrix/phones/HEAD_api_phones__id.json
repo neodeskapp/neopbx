@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/music/HEAD_api_music_departments.json
- "id": "HEAD /api/music/departments",
+ "id": "HEAD /api/phones/{id}",
  "request": {
   "method": "HEAD",
-  "path": "/api/music/departments"
-========
- "id": "HEAD /api/security/weak-passwords",
- "request": {
-  "method": "HEAD",
-  "path": "/api/security/weak-passwords"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/security/HEAD_api_security_weak-passwords.json
+  "path": "/api/phones/999999999"
  },
  "answers": [
   {
@@ -70,7 +63,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",

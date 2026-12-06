@@ -1,29 +1,23 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/console/HEAD_api_console_strings__lang.json
- "id": "HEAD /api/console/strings/{lang}",
+ "id": "HEAD /api/kiosk/wallboard",
  "request": {
   "method": "HEAD",
-  "path": "/api/console/strings/999999999"
-========
- "id": "webhooks/revoke-token",
- "request": {
-  "method": "DELETE",
-  "path": "/api/tokens/{token_id}"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/webhooks/revoke-token.json
+  "path": "/api/kiosk/wallboard"
  },
  "answers": [
   {
    "roles": [
+    "signed-out",
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager",
+    "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 401,
    "headers": {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/console/HEAD_api_console_strings__lang.json
-    "cache-control": "no-cache",
-    "content-encoding": "gzip",
-========
     "cache-control": "no-store",
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/webhooks/revoke-token.json
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -35,18 +29,11 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "$"
-   ],
    "body": {
-    "kind": "json",
-    "json": {
-     "success": true
-    }
+    "kind": "empty"
    }
   }
  ]

@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/chat/sms.json
- "id": "chat/sms",
- "request": {
-  "method": "GET",
-  "path": "/api/chat/sms"
-========
- "id": "HEAD /api/reports/filters",
+ "id": "HEAD /api/prompts/sets/{id}",
  "request": {
   "method": "HEAD",
-  "path": "/api/reports/filters"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/reports/HEAD_api_reports_filters.json
+  "path": "/api/prompts/sets/999999999"
  },
  "answers": [
   {
@@ -33,25 +26,14 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.webhook_path",
-    "data.webhook_url"
-   ],
    "body": {
-    "kind": "json",
-    "json": {
-     "code": "session_required",
-     "error": "Sign in to continue.",
-     "success": false
-    }
+    "kind": "empty"
    }
   },
   {
    "roles": [
     "user",
-    "receptionist",
-    "group_admin",
-    "system_admin"
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -70,71 +52,20 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.webhook_path",
-    "data.webhook_url"
-   ],
    "body": {
-    "kind": "json",
-    "json": {
-     "code": "permission_denied",
-     "error": "You do not have the permission chat.edit.",
-     "success": false
-    }
+    "kind": "empty"
    }
   },
   {
    "roles": [
-    "manager"
-   ],
-   "status": 200,
-   "headers": {
-    "cache-control": "no-store",
-    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-    "content-type": "application/json; charset=utf-8",
-    "cross-origin-opener-policy": "same-origin",
-    "cross-origin-resource-policy": "same-origin",
-    "etag": "<present>",
-    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
-    "ratelimit-limit": "1000000",
-    "ratelimit-policy": "1000000;w=60",
-    "ratelimit-remaining": "<n>",
-    "ratelimit-reset": "<n>",
-    "referrer-policy": "strict-origin-when-cross-origin",
-    "x-content-type-options": "nosniff",
-    "x-frame-options": "DENY"
-   },
-   "volatile": [
-    "data.webhook_path",
-    "data.webhook_url"
-   ],
-   "body": {
-    "kind": "json",
-    "json": {
-     "data": {
-      "api_key_set": false,
-      "can_edit": false,
-      "provider": "test",
-      "providers": [
-       "seven",
-       "test"
-      ],
-      "signing_key_set": false,
-      "webhook_path": "<volatile>",
-      "webhook_url": "<volatile>"
-     },
-     "success": true
-    }
-   }
-  },
-  {
-   "roles": [
+    "group_admin",
+    "manager",
+    "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
-    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -146,31 +77,11 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.webhook_path",
-    "data.webhook_url"
-   ],
    "body": {
-    "kind": "json",
-    "json": {
-     "data": {
-      "api_key_set": false,
-      "can_edit": true,
-      "provider": "test",
-      "providers": [
-       "seven",
-       "test"
-      ],
-      "signing_key_set": false,
-      "webhook_path": "<volatile>",
-      "webhook_url": "<volatile>"
-     },
-     "success": true
-    }
+    "kind": "empty"
    }
   }
  ]

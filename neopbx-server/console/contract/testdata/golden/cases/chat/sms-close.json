@@ -114,7 +114,7 @@
       "channel_address": "+493023125005",
       "closed_at": "<time>",
       "contact": {
-       "address": "+4917623125009",
+       "address": "+493023125829",
        "channel": "sms",
        "created_at": "<time>",
        "department_id": "<id>",
@@ -154,7 +154,7 @@
       "peer": null,
       "role": "",
       "state": "closed",
-      "title": "+4917623125009",
+      "title": "+493023125829",
       "transcript_queued": false,
       "unread_count": 1,
       "updated_at": "<time>"
@@ -209,7 +209,7 @@
       "channel_address": "+493023125005",
       "closed_at": "<time>",
       "contact": {
-       "address": "+4917623125009",
+       "address": "+493023125829",
        "channel": "sms",
        "created_at": "<time>",
        "department_id": "<id>",
@@ -249,7 +249,7 @@
       "peer": null,
       "role": "",
       "state": "closed",
-      "title": "+4917623125009",
+      "title": "+493023125829",
       "transcript_queued": false,
       "unread_count": 1,
       "updated_at": "<time>"
@@ -304,7 +304,7 @@
       "channel_address": "+493023125005",
       "closed_at": "<time>",
       "contact": {
-       "address": "+4917623125009",
+       "address": "+493023125829",
        "channel": "sms",
        "created_at": "<time>",
        "department_id": "<id>",
@@ -344,7 +344,7 @@
       "peer": null,
       "role": "",
       "state": "closed",
-      "title": "+4917623125009",
+      "title": "+493023125829",
       "transcript_queued": false,
       "unread_count": 0,
       "updated_at": "<time>"

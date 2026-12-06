@@ -79,7 +79,7 @@
         "channel_address": "+493023125005",
         "closed_at": null,
         "contact": {
-         "address": "+4917623125001",
+         "address": "+493023125821",
          "channel": "sms",
          "created_at": "<time>",
          "department_id": "<id>",
@@ -99,7 +99,7 @@
         "id": "<id>",
         "kind": "external",
         "last_message": {
-         "author_name": "+4917623125001",
+         "author_name": "+493023125821",
          "created_at": "<time>",
          "deleted": false,
          "files": 0,
@@ -114,7 +114,7 @@
         "peer": null,
         "role": "",
         "state": "waiting",
-        "title": "+4917623125001",
+        "title": "+493023125821",
         "unread_count": 1,
         "updated_at": "<time>"
        }
@@ -208,7 +208,7 @@
         "channel_address": "+493023125005",
         "closed_at": null,
         "contact": {
-         "address": "+4917623125001",
+         "address": "+493023125821",
          "channel": "sms",
          "created_at": "<time>",
          "department_id": "<id>",
@@ -228,7 +228,7 @@
         "id": "<id>",
         "kind": "external",
         "last_message": {
-         "author_name": "+4917623125001",
+         "author_name": "+493023125821",
          "created_at": "<time>",
          "deleted": false,
          "files": 0,
@@ -243,7 +243,7 @@
         "peer": null,
         "role": "",
         "state": "waiting",
-        "title": "+4917623125001",
+        "title": "+493023125821",
         "unread_count": 1,
         "updated_at": "<time>"
        }

@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_phones__id_fetches.json
- "id": "HEAD /api/phones/{id}/fetches",
+ "id": "HEAD /api/queues/{id}",
  "request": {
   "method": "HEAD",
-  "path": "/api/phones/999999999/fetches"
-========
- "id": "HEAD /api/schedules/{id}",
- "request": {
-  "method": "HEAD",
-  "path": "/api/schedules/999999999"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/office_hours/HEAD_api_schedules__id.json
+  "path": "/api/queues/999999999"
  },
  "answers": [
   {
@@ -39,8 +32,7 @@
   },
   {
    "roles": [
-    "user",
-    "receptionist"
+    "user"
    ],
    "status": 403,
    "headers": {
@@ -65,6 +57,7 @@
   },
   {
    "roles": [
+    "receptionist",
     "group_admin",
     "manager",
     "system_admin",
