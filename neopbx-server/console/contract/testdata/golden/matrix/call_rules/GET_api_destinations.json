@@ -189,11 +189,18 @@
         "kind": "conference_room",
         "name": "Support stand-up",
         "number": "851"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "call_flow",
+        "name": "Support triage",
+        "number": "872"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 7
+      "total": 8
      },
      "success": true
     }
@@ -416,11 +423,32 @@
         "kind": "conference_room",
         "name": "Customer workshop",
         "number": "852"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "call_flow",
+        "name": "Order line",
+        "number": "870"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "call_flow",
+        "name": "After hours messages",
+        "number": "871"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "call_flow",
+        "name": "Support triage",
+        "number": "872"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 27
+      "total": 30
      },
      "success": true
     }

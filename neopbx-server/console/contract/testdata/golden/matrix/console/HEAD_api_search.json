@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/me/HEAD_api_me_sessions.json
- "id": "HEAD /api/me/sessions",
+ "id": "HEAD /api/search",
  "request": {
   "method": "HEAD",
-  "path": "/api/me/sessions"
-========
- "id": "HEAD /api/webcaller/push/subscriptions",
- "request": {
-  "method": "HEAD",
-  "path": "/api/webcaller/push/subscriptions"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/webcaller/HEAD_api_webcaller_push_subscriptions.json
+  "path": "/api/search"
  },
  "answers": [
   {
