@@ -21,6 +21,30 @@ import {
 	LiveCallPage,
 	Overview
 } from '../../src/lib/api/calls.ts';
+import {
+	ChatContact,
+	ChatContactPage,
+	ChatConversation,
+	ChatConversationClosed,
+	ChatConversationPage,
+	ChatFile,
+	ChatMember,
+	ChatMemberPage,
+	ChatMessage,
+	ChatMessagePage,
+	ChatPersonResult,
+	ChatPersonResultPage,
+	ChatPreferences,
+	ChatQuickReply,
+	ChatQuickReplyPage,
+	ChatSearchResult,
+	ChatSearchResultPage,
+	ChatSettings,
+	ChatSMSNumber,
+	ChatSMSNumberPage,
+	ChatSMSSettings,
+	ChatUnread
+} from '../../src/lib/api/chat.ts';
 import { Bootstrap, NavPage, NavSection, PanelAccess } from '../../src/lib/api/console.ts';
 import { Department, DepartmentPage, Member, MemberPage, MemberSet } from '../../src/lib/api/departments.ts';
 import {
@@ -226,6 +250,28 @@ function drift(valibot: Valibot, schema: Schema, at = '$'): string[] {
 
 /** Each console schema and the openapi.json schema it reads */
 const PAIRS: [string, unknown, string][] = [
+	['ChatContact', ChatContact, 'ChatContact'],
+	['ChatContactPage', ChatContactPage, 'ChatContactPage'],
+	['ChatConversation', ChatConversation, 'ChatConversation'],
+	['ChatConversationClosed', ChatConversationClosed, 'ChatConversationClosed'],
+	['ChatConversationPage', ChatConversationPage, 'ChatConversationPage'],
+	['ChatFile', ChatFile, 'ChatFile'],
+	['ChatMember', ChatMember, 'ChatMember'],
+	['ChatMemberPage', ChatMemberPage, 'ChatMemberPage'],
+	['ChatMessage', ChatMessage, 'ChatMessage'],
+	['ChatMessagePage', ChatMessagePage, 'ChatMessagePage'],
+	['ChatPersonResult', ChatPersonResult, 'ChatPersonResult'],
+	['ChatPersonResultPage', ChatPersonResultPage, 'ChatPersonResultPage'],
+	['ChatPreferences', ChatPreferences, 'ChatPreferences'],
+	['ChatQuickReply', ChatQuickReply, 'ChatQuickReply'],
+	['ChatQuickReplyPage', ChatQuickReplyPage, 'ChatQuickReplyPage'],
+	['ChatSearchResult', ChatSearchResult, 'ChatSearchResult'],
+	['ChatSearchResultPage', ChatSearchResultPage, 'ChatSearchResultPage'],
+	['ChatSettings', ChatSettings, 'ChatSettings'],
+	['ChatSMSNumber', ChatSMSNumber, 'ChatSMSNumber'],
+	['ChatSMSNumberPage', ChatSMSNumberPage, 'ChatSMSNumberPage'],
+	['ChatSMSSettings', ChatSMSSettings, 'ChatSMSSettings'],
+	['ChatUnread', ChatUnread, 'ChatUnread'],
 	['Schedule', Schedule, 'Schedule'],
 	['SchedulePage', SchedulePage, 'SchedulePage'],
 	['ScheduleRange', ScheduleRange, 'ScheduleRange'],

@@ -113,6 +113,7 @@ var navigation = []navSection{
 		{page: "voicemail", href: "/voicemail", icon: "voicemail", core: true, bottom: true},
 		{page: "live-calls", href: "/calls/live", icon: "phone_in_talk", core: true, permission: "call.view", panel: "live_calls"},
 		{page: "chat", href: "/chat", icon: "chat", core: true},
+		{page: "chat-settings", href: "/chat/settings", icon: "forum", group: "records", permission: "chat.edit", panel: "chat"},
 		{page: "meetings", href: "/meetings", icon: "videocam"},
 		{page: "recordings", href: "/recordings", icon: "mic", group: "records", permission: "recording.view", panel: "recordings"},
 		{page: "fax", href: "/fax", icon: "fax", group: "records"},

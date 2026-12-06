@@ -34617,6 +34617,9 @@
           }
         ],
         "type": "object",
+        "required": [
+          "has_more"
+        ],
         "properties": {
           "items": {
             "items": {
