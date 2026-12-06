@@ -256,6 +256,7 @@ func New(o Options) (*Server, error) {
 		ClientIP: cfg.TrustProxy.ClientIP,
 		UserKey:  userKey,
 		API:      cfg.RateLimitAPI, Read: cfg.RateLimitRead, Write: cfg.RateLimitWrite, Login: cfg.RateLimitLogin,
+		SecondFactor: cfg.RateLimitSecondFactor,
 	})
 	var house *housekeeping.Service
 	var mailer *mail.Service
@@ -427,14 +428,16 @@ func New(o Options) (*Server, error) {
 			return nil, err
 		}
 	}
-	registerRoutes(d, auth, phones, o.Push, flows)
+	chat := registerRoutes(d, auth, phones, o.Push, flows)
 	meetingroutes.Register(d, auth, o.Meetings)
 	bindMCP, err := startWebhooks(d, auth, &o)
 	if err != nil {
 		return nil, err
 	}
 	if auth != nil {
-		startLivePush(d, auth)
+		if lp := startLivePush(d, auth); lp != nil {
+			chat.SetOnline(lp.Connected)
+		}
 	}
 	if auth != nil && o.Security != nil {
 		secroutes.Register(d, auth, o.Security, o.CallLimits)

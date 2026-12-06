@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -519,10 +520,17 @@ func TestATransportChangeNeedsARestart(t *testing.T) {
 	h.eventually("the restart check", func() bool { return !h.status().Restart.Needed })
 
 	mark := len(h.control.got())
-	h.change(func(m *Model) { m.Asterisk.System.UDP.Port, m.Asterisk.System.TCP.Port = 5070, 5070 })
+	h.change(func(m *Model) {
+		m.Asterisk.System.UDP.Port, m.Asterisk.System.TCP.Port = 5070, 5070
+		m.Asterisk.System.ExternalAddress = "203.0.113.10"
+		m.Asterisk.System.InterfaceAddresses = []netip.Addr{netip.MustParseAddr("10.10.10.86")}
+	})
 	st := h.status()
 	if !st.Restart.Needed || !reflect.DeepEqual(st.Restart.Files, []string{astconf.FilePJSIPTransport}) || st.Restart.Since.IsZero() {
 		t.Fatalf("restart %+v", st.Restart)
+	}
+	if !st.Config.NATMediaWarning {
+		t.Error("no NAT media warning while Asterisk runs the old transport settings")
 	}
 	if got := h.link.Reloads(); len(got) != 0 {
 		t.Errorf("a transport change reloaded %v", got)
@@ -550,6 +558,9 @@ func TestATransportChangeNeedsARestart(t *testing.T) {
 		st := h.status()
 		return !st.Restart.Needed && st.Restart.Scheduled == ""
 	})
+	if h.status().Config.NATMediaWarning {
+		t.Error("NAT media warning after the transport changes took effect")
+	}
 	if err := h.svc.Restart(context.Background(), RestartNow); err != nil {
 		t.Fatal(err)
 	}

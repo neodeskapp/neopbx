@@ -1,0 +1,41 @@
+<!doctype html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>NeoPBX</title>
+		<link rel="stylesheet" href="page.css" />
+		<link rel="stylesheet" href="popup.css" />
+		<script src="popup.js" defer></script>
+	</head>
+	<body>
+		<main>
+			<h1>NeoPBX</h1>
+			<section id="unpaired" hidden>
+				<p data-t="extension.popup_not_paired"></p>
+				<button type="button" class="primary" id="open-options" data-t="extension.popup_pair"></button>
+			</section>
+			<section id="paired" hidden>
+				<p id="who" class="muted"></p>
+				<p id="problem" class="status error" role="alert" hidden></p>
+				<form id="call-form" class="row">
+					<label for="number" class="visually-hidden" data-t="extension.popup_number"></label>
+					<input id="number" type="tel" autocomplete="off" data-t-placeholder="extension.popup_number" />
+					<button type="submit" class="primary" data-t="extension.popup_call"></button>
+				</form>
+				<p id="call-status" class="status" role="status"></p>
+				<div id="site" hidden>
+					<label class="switch"
+						><input type="checkbox" id="site-switch" /><span id="site-label"></span
+					></label>
+					<p id="site-note" class="hint" hidden></p>
+				</div>
+				<button type="button" id="scan" data-t="extension.popup_scan"></button>
+				<h2 data-t="extension.popup_recent"></h2>
+				<p id="recent-state" class="muted" role="status"></p>
+				<ul id="recent" class="list"></ul>
+				<p><button type="button" id="settings" data-t="extension.popup_settings"></button></p>
+			</section>
+		</main>
+	</body>
+</html>

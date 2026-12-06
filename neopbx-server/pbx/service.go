@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -219,6 +220,8 @@ type AsteriskInfo struct {
 // ConfigStatus is the state of Asterisk's configuration files.
 type ConfigStatus struct {
 	Folder string
+	// NATMediaWarning flags configurations that may advertise private audio outside the local networks.
+	NATMediaWarning bool
 	// Revision is a hash of the files of the last apply that wrote them;
 	// "" before the first.
 	Revision  string
@@ -301,13 +304,15 @@ type state struct {
 	linkError     string
 	info          *ari.Info
 
-	revision  string
-	appliedAt time.Time
-	applied   astconf.Files
-	emergency *EmergencyStatus
-	lastError *ApplyError
-	pending   map[string]bool
-	pendingAt time.Time
+	revision        string
+	appliedAt       time.Time
+	applied         astconf.Files
+	emergency       *EmergencyStatus
+	natConfigured   bool
+	natMediaWarning bool
+	lastError       *ApplyError
+	pending         map[string]bool
+	pendingAt       time.Time
 
 	restartFiles []string
 	restartSince time.Time
@@ -605,11 +610,12 @@ func (s *Service) Status(ctx context.Context) Status {
 		Reconnects: s.st.reconnects,
 		LinkError:  s.st.linkError,
 		Config: ConfigStatus{
-			Folder:        s.o.ConfigDir,
-			Revision:      s.st.revision,
-			AppliedAt:     s.st.appliedAt,
-			LastError:     s.st.lastError,
-			ReloadPending: sortedKeys(s.st.pending),
+			Folder:          s.o.ConfigDir,
+			NATMediaWarning: s.st.natMediaWarning || (s.st.natConfigured && slices.Contains(s.st.restartFiles, astconf.FilePJSIPTransport)),
+			Revision:        s.st.revision,
+			AppliedAt:       s.st.appliedAt,
+			LastError:       s.st.lastError,
+			ReloadPending:   sortedKeys(s.st.pending),
 		},
 		Restart: RestartStatus{
 			Needed:      len(s.st.restartFiles) > 0,
@@ -775,6 +781,8 @@ func (s *Service) apply(ctx context.Context, why string) (ApplyResult, error) {
 	s.mu.Lock()
 	s.st.applied, s.st.revision = files, rev
 	s.st.emergency = emergencyStatus(model.Asterisk)
+	s.st.natConfigured = model.Asterisk.System.ExternalAddress != ""
+	s.st.natMediaWarning = model.Asterisk.System.NATMayAdvertisePrivateMedia()
 	if len(res.Changes) > 0 || s.st.appliedAt.IsZero() {
 		s.st.appliedAt = now
 	}

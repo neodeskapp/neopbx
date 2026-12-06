@@ -19,6 +19,8 @@ export const Token = v.object({
 	/** The permissions chosen at creation (scoped tokens) */
 	permissions: v.array(v.string()),
 	read_only: v.boolean(),
+	/** '' for a token people make; click_to_call for the browser extension's */
+	purpose: v.picklist(['', 'click_to_call']),
 	created_at: v.string(),
 	expires_at: v.nullable(v.string()),
 	last_used_at: v.nullable(v.string()),

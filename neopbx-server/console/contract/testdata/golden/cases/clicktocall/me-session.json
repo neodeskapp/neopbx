@@ -1,0 +1,361 @@
+{
+ "id": "clicktocall/me-session",
+ "request": {
+  "method": "GET",
+  "path": "/api/clicktocall/me"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "account": {
+       "name": "Ben Schulz",
+       "username": "e2e_user"
+      },
+      "calling": false,
+      "devices": [
+       {
+        "enabled": true,
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk phone",
+        "registered": false
+       }
+      ],
+      "extension": {
+       "id": "<id>",
+       "name": "Ben Schulz",
+       "number": "301"
+      }
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "receptionist"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "account": {
+       "name": "Lea Brandt",
+       "username": "e2e_receptionist"
+      },
+      "calling": false,
+      "devices": [
+       {
+        "enabled": true,
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk phone",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "id": "<id>",
+        "kind": "web",
+        "name": "Web caller",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "id": "<id>",
+        "kind": "app",
+        "name": "Phone app",
+        "registered": false
+       }
+      ],
+      "extension": {
+       "id": "<id>",
+       "name": "Lea Brandt",
+       "number": "202"
+      }
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "account": {
+       "name": "Tobias Lang",
+       "username": "e2e_group_admin"
+      },
+      "calling": false,
+      "devices": [
+       {
+        "enabled": true,
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk phone",
+        "registered": false
+       }
+      ],
+      "extension": {
+       "id": "<id>",
+       "name": "Tobias Lang",
+       "number": "400"
+      }
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "account": {
+       "name": "Mira Novak",
+       "username": "e2e_manager"
+      },
+      "calling": false,
+      "devices": [
+       {
+        "enabled": true,
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk phone",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "id": "<id>",
+        "kind": "web",
+        "name": "Web caller",
+        "registered": false
+       }
+      ],
+      "extension": {
+       "id": "<id>",
+       "name": "Mira Novak",
+       "number": "300"
+      }
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "account": {
+       "name": "Jonas Weber",
+       "username": "e2e_system_admin"
+      },
+      "calling": false,
+      "devices": [
+       {
+        "enabled": true,
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk phone",
+        "registered": false
+       }
+      ],
+      "extension": {
+       "id": "<id>",
+       "name": "Jonas Weber",
+       "number": "201"
+      }
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "account": {
+       "name": "Clara Fernhill",
+       "username": "e2e_owner"
+      },
+      "calling": false,
+      "devices": [
+       {
+        "enabled": true,
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk phone",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "id": "<id>",
+        "kind": "web",
+        "name": "Web caller",
+        "registered": false
+       }
+      ],
+      "extension": {
+       "id": "<id>",
+       "name": "Clara Fernhill",
+       "number": "200"
+      }
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

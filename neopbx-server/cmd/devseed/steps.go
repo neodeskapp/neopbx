@@ -83,12 +83,14 @@ var steps = []step{
 	{"security", "blocked and allowed addresses, the events of automatic blocks, a feed that is off, and limits of outside calls", seedSecurity},
 	{"recordings", "recording rules, the recording settings, and five recorded calls (stereo, paused, mixed, encrypted, failed)", seedRecordings},
 	{"reports", "calls through the support queue, ring group 600 and menu 800, agent states, server events and two scheduled reports", seedReports},
+	{"chat", "team conversations, a group, quick replies, and SMS conversations through the test provider on the support hotline", seedChat},
 	{"parking-conferences", "parking slots, conference rooms with PINs and moderators, and two shared desk phones with one person logged in", seedParkingConferences},
 	{"bridges", "a bridge the Hamburg office registers at and one by address to a Munich branch, off", seedBridges},
 	{"media", "desk phones that offer SRTP over TLS, a STUN server and one desk phone with DTMF over SIP INFO", seedMedia},
 	{"music", "two music on hold classes with sample files, and Sales playing its own", seedMusic},
 	{"webhooks", "two webhooks with deliveries that worked, failed and wait, one paused, and two route points", seedWebhooks},
 	{"system", "system notifications with an extra address and every topic off, a German change of the system alert mail, and disk events", seedSystem},
+	{"click-to-call", "a browser extension e2e_user paired a week ago, with its click to call token", seedClickToCall},
 }
 
 // seeder is what the steps share.

@@ -36,6 +36,7 @@ func Register(d *kit.Deps, a *authn.Service) {
 	a.SetProviderSignOut(h.signOutURL)
 	login := d.Limits.Login.Middleware
 	d.Router.Get("/api/auth/sign-in-options", h.options)
+	d.Router.Get("/api/auth/oidc/{id}/icon", h.getIcon(true))
 	d.Router.Get("/api/auth/oidc/{id}/start", h.start, login)
 	d.Router.Get("/api/auth/oidc/callback", h.callback, login)
 	d.Router.Get("/api/auth/oidc/step-up", h.stepUp, d.RequireAuth, a.SessionOnly)
@@ -47,6 +48,9 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Get("/api/settings/oidc/providers/{id}", h.getProvider, view)
 	d.Router.Patch("/api/settings/oidc/providers/{id}", h.updateProvider, edit, a.StepUpForSessions)
 	d.Router.Delete("/api/settings/oidc/providers/{id}", h.deleteProvider, edit, a.StepUpForSessions)
+	d.Router.Get("/api/settings/oidc/providers/{id}/icon", h.getIcon(false), view)
+	d.Router.Put("/api/settings/oidc/providers/{id}/icon", h.setIcon, edit, a.StepUpForSessions, kit.TakesUpload("*/*"))
+	d.Router.Delete("/api/settings/oidc/providers/{id}/icon", h.removeIcon, edit, a.StepUpForSessions)
 	d.Router.Get("/api/settings/ldap", h.getDirectory, view)
 	d.Router.Patch("/api/settings/ldap", h.saveDirectory, edit, a.StepUpForSessions)
 	d.Router.Post("/api/settings/ldap/test", h.testDirectory, edit)
@@ -108,8 +112,9 @@ func SafeReturn(raw string) string {
 }
 
 type providerChoice struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	IconURL string `json:"icon_url"`
 }
 
 type signInOptions struct {
@@ -129,7 +134,8 @@ func (h *handlers) options(w http.ResponseWriter, r *http.Request) {
 	out := signInOptions{Providers: []providerChoice{}}
 	for _, p := range list {
 		if p.Enabled {
-			out.Providers = append(out.Providers, providerChoice{ID: routeutil.IDText(p.ID), Name: p.Name})
+			out.Providers = append(out.Providers, providerChoice{ID: routeutil.IDText(p.ID), Name: p.Name,
+				IconURL: iconURL("/api/auth/oidc/", p.ID, p.IconSHA256)})
 		}
 	}
 	dir, err := identity.LoadDirectory(ctx, h.d.Store)

@@ -15,6 +15,8 @@ export interface SwTexts {
 	missed: string;
 	test: string;
 	test_body: string;
+	chat: string;
+	chat_body: string;
 }
 
 export const ENGLISH_TEXTS: SwTexts = {
@@ -22,13 +24,16 @@ export const ENGLISH_TEXTS: SwTexts = {
 	open_to_answer: 'Open NeoPBX to answer.',
 	missed: 'Missed call',
 	test: 'NeoPBX notifications work',
-	test_body: 'Incoming calls will show here when no NeoPBX tab is open.'
+	test_body: 'Incoming calls will show here when no NeoPBX tab is open.',
+	chat: 'New chat message',
+	chat_body: 'Open NeoPBX to read it.'
 };
 
 /** What the server pushes (webpush.Message). */
 export interface PushMessage {
-	type: 'call' | 'missed' | 'test';
+	type: 'call' | 'missed' | 'test' | 'chat';
 	call_id?: string;
+	conversation_id?: string;
 	at?: string;
 	from_name?: string;
 	from_number?: string;
@@ -37,11 +42,12 @@ export interface PushMessage {
 export function readPush(data: unknown): PushMessage | null {
 	if (!data || typeof data !== 'object') return null;
 	const m = data as Record<string, unknown>;
-	if (m.type !== 'call' && m.type !== 'missed' && m.type !== 'test') return null;
+	if (m.type !== 'call' && m.type !== 'missed' && m.type !== 'test' && m.type !== 'chat') return null;
 	const str = (k: string) => (typeof m[k] === 'string' ? (m[k] as string) : undefined);
 	return {
 		type: m.type,
 		call_id: str('call_id'),
+		conversation_id: str('conversation_id'),
 		at: str('at'),
 		from_name: str('from_name'),
 		from_number: str('from_number')
@@ -66,7 +72,11 @@ export function notificationFor(
 	icon: string
 ): NotificationSpec {
 	const who = [m.from_name, m.from_number].filter(Boolean).join(' ');
-	const tag = m.call_id ? 'push-call-' + m.call_id : 'push-' + m.type;
+	const tag = m.call_id
+		? 'push-call-' + m.call_id
+		: m.conversation_id
+			? 'push-chat-' + m.conversation_id
+			: 'push-' + m.type;
 	const base = { icon, badge: icon, tag, timestamp: m.at ? Date.parse(m.at) || Date.now() : Date.now() };
 	switch (m.type) {
 		case 'call':
@@ -80,6 +90,20 @@ export function notificationFor(
 					data: {
 						url: scope + 'phone' + (m.call_id ? '?answer=' + encodeURIComponent(m.call_id) : ''),
 						call_id: m.call_id ?? null
+					}
+				}
+			};
+		case 'chat':
+			// The message names no sender and no text; the click opens the conversation
+			return {
+				title: texts.chat,
+				options: {
+					...base,
+					body: texts.chat_body,
+					data: {
+						url:
+							scope + 'phone/chat' + (m.conversation_id ? '?c=' + encodeURIComponent(m.conversation_id) : ''),
+						call_id: null
 					}
 				}
 			};

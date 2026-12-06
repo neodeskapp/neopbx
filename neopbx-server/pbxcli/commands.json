@@ -249,6 +249,10 @@
       "summary": "The server's event log and how long the logs are kept."
     },
     {
+      "name": "chat",
+      "summary": "Team chat, conversations with people outside the company, SMS numbers, quick replies and the chat settings."
+    },
+    {
       "name": "updates",
       "summary": "Updates of the server: what is available, installing a signed release, the channel."
     },
@@ -980,7 +984,7 @@
     {
       "name": "pbx status",
       "summary": "Show the link to Asterisk: whether it is up, the applied configuration and whether Asterisk needs a restart.",
-      "description": "Also shows Asterisk's version and start, the last failed apply, and how many devices are registered and how many calls are up. On a server that runs without Asterisk only enabled is false.",
+      "description": "Also shows Asterisk's version and start, the last failed apply, NAT media warnings, and how many devices are registered and how many calls are up. On a server that runs without Asterisk only enabled is false.",
       "route": "GET /api/pbx/status",
       "permission": "server.config",
       "examples": [
@@ -1457,10 +1461,12 @@
     {
       "name": "settings network",
       "summary": "Show the network settings for calls: SIP ports, audio ports, external address, local networks.",
+      "description": "Automatic local networks list the server addresses Asterisk uses to rewrite private audio addresses for calls outside your local networks.",
       "route": "GET /api/settings/network",
       "permission": "server.config",
       "examples": [
-        "neopbx settings network"
+        "neopbx settings network",
+        "neopbx settings network --value automatic_local_networks"
       ]
     },
     {
@@ -1502,7 +1508,7 @@
           "name": "external-address",
           "in": "body",
           "type": "string",
-          "help": "the public IP address or host name; empty for none",
+          "help": "the public IPv4 address or host name with an IPv4 address (empty clears it)",
           "field": "external_address"
         },
         {
@@ -2093,6 +2099,7 @@
         "enabled",
         "issuer_url",
         "client_id",
+        "icon_set",
         "linked_accounts"
       ],
       "examples": [
@@ -2102,7 +2109,7 @@
     },
     {
       "name": "oidc get",
-      "summary": "Show one OpenID Connect provider with the callback address to register at the provider.",
+      "summary": "Show one OpenID Connect provider, its callback address and whether it has a sign-in icon.",
       "route": "GET /api/settings/oidc/providers/{id}",
       "permission": "integration.view",
       "args": [
@@ -2114,6 +2121,55 @@
       "examples": [
         "neopbx oidc get 1",
         "neopbx oidc get 1 --value redirect_url"
+      ]
+    },
+    {
+      "name": "oidc icon",
+      "summary": "Download a provider's sign-in button icon (use --output).",
+      "route": "GET /api/settings/oidc/providers/{id}/icon",
+      "permission": "integration.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the provider's id, from neopbx oidc list"
+        }
+      ],
+      "examples": [
+        "neopbx oidc icon 1 --output icon.svg"
+      ]
+    },
+    {
+      "name": "oidc set-icon",
+      "summary": "Upload a sign-in button icon as SVG, PNG or WebP, up to 128 KiB.",
+      "route": "PUT /api/settings/oidc/providers/{id}/icon",
+      "permission": "integration.edit",
+      "changes_access": true,
+      "upload": "*",
+      "args": [
+        {
+          "name": "id",
+          "help": "the provider's id, from neopbx oidc list"
+        }
+      ],
+      "examples": [
+        "neopbx oidc set-icon 1 --file icon.svg"
+      ]
+    },
+    {
+      "name": "oidc remove-icon",
+      "summary": "Remove a provider's sign-in button icon.",
+      "route": "DELETE /api/settings/oidc/providers/{id}/icon",
+      "permission": "integration.edit",
+      "changes_access": true,
+      "destructive": true,
+      "args": [
+        {
+          "name": "id",
+          "help": "the provider's id, from neopbx oidc list"
+        }
+      ],
+      "examples": [
+        "neopbx oidc remove-icon 1 --yes"
       ]
     },
     {
@@ -16998,6 +17054,994 @@
       ]
     },
     {
+      "name": "chat list",
+      "summary": "List the conversations you may read, the newest first.",
+      "route": "GET /api/chat/conversations",
+      "permission": "",
+      "list": true,
+      "columns": [
+        "id",
+        "kind",
+        "title",
+        "state",
+        "unread_count",
+        "last_message_at"
+      ],
+      "flags": [
+        {
+          "name": "show",
+          "in": "query",
+          "type": "string",
+          "help": "which conversations",
+          "enum": [
+            "team",
+            "external",
+            "waiting",
+            "mine",
+            "closed"
+          ]
+        },
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "part of a title, a person's name or a contact's number"
+        }
+      ],
+      "examples": [
+        "neopbx chat list --show waiting",
+        "neopbx chat list --search Elbe"
+      ]
+    },
+    {
+      "name": "chat show",
+      "summary": "Show one conversation.",
+      "route": "GET /api/chat/conversations/{id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ]
+    },
+    {
+      "name": "chat start",
+      "summary": "Start a conversation with a person, a group, or an SMS conversation.",
+      "description": "A direct conversation with a person you already have is shown as it is. An SMS conversation needs one of your SMS numbers (neopbx chat sms-numbers) and the number as you dial it.",
+      "route": "POST /api/chat/conversations",
+      "permission": "",
+      "flags": [
+        {
+          "name": "kind",
+          "in": "body",
+          "type": "string",
+          "help": "direct, group or external",
+          "required": true,
+          "enum": [
+            "direct",
+            "group",
+            "external"
+          ]
+        },
+        {
+          "name": "account",
+          "in": "body",
+          "type": "string",
+          "help": "the other person of a direct conversation",
+          "field": "account_id"
+        },
+        {
+          "name": "title",
+          "in": "body",
+          "type": "string",
+          "help": "the group's title"
+        },
+        {
+          "name": "members",
+          "in": "body",
+          "type": "list",
+          "help": "the accounts of a group, comma-separated",
+          "field": "account_ids"
+        },
+        {
+          "name": "channel",
+          "in": "body",
+          "type": "string",
+          "help": "the channel of an external conversation",
+          "enum": [
+            "sms"
+          ]
+        },
+        {
+          "name": "number",
+          "in": "body",
+          "type": "string",
+          "help": "the SMS number to send from",
+          "field": "number_id"
+        },
+        {
+          "name": "to",
+          "in": "body",
+          "type": "string",
+          "help": "the number to text"
+        },
+        {
+          "name": "body",
+          "in": "body",
+          "type": "string",
+          "help": "the first message of an SMS conversation"
+        }
+      ],
+      "examples": [
+        "neopbx chat start --kind direct --account 7",
+        "neopbx chat start --kind group --title \"Project Elbe\" --members 7,9",
+        "neopbx chat start --kind external --channel sms --number 1 --to \"030 23125821\" --body \"Your order is ready.\""
+      ]
+    },
+    {
+      "name": "chat update",
+      "summary": "Rename a group, or mute or unmute a conversation for yourself.",
+      "route": "PATCH /api/chat/conversations/{id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "title",
+          "in": "body",
+          "type": "string",
+          "help": "the group's new title"
+        },
+        {
+          "name": "muted",
+          "in": "body",
+          "type": "bool",
+          "help": "no notifications unless a message names you"
+        }
+      ],
+      "examples": [
+        "neopbx chat update 12 --muted true"
+      ]
+    },
+    {
+      "name": "chat delete",
+      "summary": "Delete a group or an external conversation with every message.",
+      "route": "DELETE /api/chat/conversations/{id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx chat delete 12 --yes"
+      ]
+    },
+    {
+      "name": "chat members",
+      "summary": "List the members of a conversation.",
+      "route": "GET /api/chat/conversations/{id}/members",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ],
+      "columns": [
+        "id",
+        "username",
+        "name",
+        "role",
+        "online"
+      ]
+    },
+    {
+      "name": "chat add-member",
+      "summary": "Add a person to a group.",
+      "route": "POST /api/chat/conversations/{id}/members",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "account",
+          "in": "body",
+          "type": "string",
+          "help": "the account to add",
+          "required": true,
+          "field": "account_id"
+        }
+      ],
+      "examples": [
+        "neopbx chat add-member 12 --account 9"
+      ]
+    },
+    {
+      "name": "chat set-role",
+      "summary": "Change a group member's role.",
+      "description": "The owner makes members admins; role owner hands the group on.",
+      "route": "PATCH /api/chat/conversations/{id}/members/{account_id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        },
+        {
+          "name": "account_id",
+          "help": "the member's account id"
+        }
+      ],
+      "flags": [
+        {
+          "name": "role",
+          "in": "body",
+          "type": "string",
+          "help": "the new role",
+          "required": true,
+          "enum": [
+            "owner",
+            "admin",
+            "member"
+          ]
+        }
+      ],
+      "examples": [
+        "neopbx chat set-role 12 9 --role admin"
+      ]
+    },
+    {
+      "name": "chat remove-member",
+      "summary": "Remove a person from a group, or leave it with your own id.",
+      "route": "DELETE /api/chat/conversations/{id}/members/{account_id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        },
+        {
+          "name": "account_id",
+          "help": "the member's account id"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx chat remove-member 12 9 --yes"
+      ]
+    },
+    {
+      "name": "chat messages",
+      "summary": "Read the messages of a conversation, the newest page first.",
+      "route": "GET /api/chat/conversations/{id}/messages",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ],
+      "list": true,
+      "columns": [
+        "id",
+        "created_at",
+        "author",
+        "body",
+        "delivery"
+      ],
+      "flags": [
+        {
+          "name": "after",
+          "in": "query",
+          "type": "string",
+          "help": "only the messages after this id",
+          "field": "after_id"
+        }
+      ],
+      "examples": [
+        "neopbx chat messages 12",
+        "neopbx chat messages 12 --after 340"
+      ]
+    },
+    {
+      "name": "chat send",
+      "summary": "Send a message to a conversation.",
+      "description": "@username names a reader. Files are uploaded first with neopbx chat upload.",
+      "route": "POST /api/chat/conversations/{id}/messages",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "body",
+          "in": "body",
+          "type": "string",
+          "help": "the text"
+        },
+        {
+          "name": "reply-to",
+          "in": "body",
+          "type": "string",
+          "help": "the id of the message this one answers",
+          "field": "reply_to_id"
+        },
+        {
+          "name": "files",
+          "in": "body",
+          "type": "list",
+          "help": "ids of your uploads, comma-separated",
+          "field": "file_ids"
+        },
+        {
+          "name": "client-id",
+          "in": "body",
+          "type": "string",
+          "help": "your own id for the message",
+          "field": "client_id"
+        }
+      ],
+      "examples": [
+        "neopbx chat send 12 --body \"The invoice is out.\""
+      ]
+    },
+    {
+      "name": "chat read",
+      "summary": "Mark a conversation read.",
+      "route": "POST /api/chat/conversations/{id}/read",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "last-read",
+          "in": "body",
+          "type": "string",
+          "help": "the newest message you read; the newest of all without it",
+          "field": "last_read_id"
+        }
+      ]
+    },
+    {
+      "name": "chat take",
+      "summary": "Take an external conversation that waits.",
+      "route": "POST /api/chat/conversations/{id}/take",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ]
+    },
+    {
+      "name": "chat transfer",
+      "summary": "Hand an external conversation to a person or a destination.",
+      "route": "POST /api/chat/conversations/{id}/transfer",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "account",
+          "in": "body",
+          "type": "string",
+          "help": "the account to give it to",
+          "field": "account_id"
+        },
+        {
+          "name": "destination",
+          "in": "body",
+          "type": "json",
+          "help": "where it waits again, as JSON: {\"kind\":\"ring_group\",\"id\":\"2\"}"
+        }
+      ],
+      "examples": [
+        "neopbx chat transfer 12 --account 9",
+        "neopbx chat transfer 12 --destination '{\"kind\":\"queue\",\"id\":\"1\"}'"
+      ]
+    },
+    {
+      "name": "chat close",
+      "summary": "Mark an external conversation dealt with.",
+      "route": "POST /api/chat/conversations/{id}/close",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "transcript-to",
+          "in": "body",
+          "type": "string",
+          "help": "a mail address that gets the transcript",
+          "field": "transcript_to"
+        }
+      ],
+      "examples": [
+        "neopbx chat close 12 --transcript-to ada@fernhill.example"
+      ]
+    },
+    {
+      "name": "chat reopen",
+      "summary": "Open a closed conversation again.",
+      "route": "POST /api/chat/conversations/{id}/reopen",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ]
+    },
+    {
+      "name": "chat export",
+      "summary": "Save a conversation as text or JSON (use --output).",
+      "route": "GET /api/chat/conversations/{id}/export",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "format",
+          "in": "query",
+          "type": "string",
+          "help": "text (default) or json",
+          "enum": [
+            "text",
+            "json"
+          ]
+        }
+      ],
+      "examples": [
+        "neopbx chat export 12 -o chat-12.txt"
+      ]
+    },
+    {
+      "name": "chat edit-message",
+      "summary": "Change the text of your own message.",
+      "route": "PATCH /api/chat/messages/{id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the message's id, from neopbx chat messages"
+        }
+      ],
+      "flags": [
+        {
+          "name": "body",
+          "in": "body",
+          "type": "string",
+          "help": "the new text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "chat delete-message",
+      "summary": "Delete a message.",
+      "route": "DELETE /api/chat/messages/{id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the message's id, from neopbx chat messages"
+        }
+      ],
+      "destructive": true
+    },
+    {
+      "name": "chat upload",
+      "summary": "Upload a file to send with neopbx chat send --files.",
+      "route": "POST /api/chat/files",
+      "permission": "",
+      "upload": "file",
+      "examples": [
+        "neopbx chat upload --file offer.pdf"
+      ]
+    },
+    {
+      "name": "chat file",
+      "summary": "Download a file of a message (use --output).",
+      "route": "GET /api/chat/files/{id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the file's id, from the message"
+        }
+      ],
+      "examples": [
+        "neopbx chat file 31 -o offer.pdf"
+      ]
+    },
+    {
+      "name": "chat search",
+      "summary": "Search the messages you may read.",
+      "route": "GET /api/chat/search",
+      "permission": "",
+      "list": true,
+      "flags": [
+        {
+          "name": "words",
+          "in": "query",
+          "type": "string",
+          "help": "the words to find, at least two characters",
+          "required": true,
+          "field": "q"
+        }
+      ],
+      "examples": [
+        "neopbx chat search --words invoice"
+      ]
+    },
+    {
+      "name": "chat people",
+      "summary": "List the people you may chat with.",
+      "route": "GET /api/chat/people",
+      "permission": "",
+      "list": true,
+      "columns": [
+        "id",
+        "username",
+        "name",
+        "extension",
+        "online"
+      ],
+      "flags": [
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "part of a name or an extension number"
+        }
+      ]
+    },
+    {
+      "name": "chat unread",
+      "summary": "Count your unread messages and the conversations that wait to be taken.",
+      "route": "GET /api/chat/unread",
+      "permission": ""
+    },
+    {
+      "name": "chat preferences",
+      "summary": "Show your own chat settings.",
+      "route": "GET /api/chat/preferences",
+      "permission": ""
+    },
+    {
+      "name": "chat preferences-set",
+      "summary": "Change your own chat settings.",
+      "route": "PATCH /api/chat/preferences",
+      "permission": "",
+      "flags": [
+        {
+          "name": "digest-mail",
+          "in": "body",
+          "type": "bool",
+          "help": "mail about messages you missed",
+          "field": "digest_mail"
+        }
+      ]
+    },
+    {
+      "name": "chat quick-replies",
+      "summary": "List the quick replies you may use.",
+      "route": "GET /api/chat/quick-replies",
+      "permission": "",
+      "list": true,
+      "columns": [
+        "id",
+        "category",
+        "language",
+        "title"
+      ],
+      "flags": [
+        {
+          "name": "category",
+          "in": "query",
+          "type": "string",
+          "help": "only this category"
+        },
+        {
+          "name": "language",
+          "in": "query",
+          "type": "string",
+          "help": "only this language code"
+        },
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "part of the title or text"
+        }
+      ]
+    },
+    {
+      "name": "chat quick-reply-add",
+      "summary": "Add a quick reply.",
+      "route": "POST /api/chat/quick-replies",
+      "permission": "chat.edit",
+      "flags": [
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department; empty for every department",
+          "field": "department_id"
+        },
+        {
+          "name": "category",
+          "in": "body",
+          "type": "string",
+          "help": "the category"
+        },
+        {
+          "name": "language",
+          "in": "body",
+          "type": "string",
+          "help": "a language code, empty for any"
+        },
+        {
+          "name": "title",
+          "in": "body",
+          "type": "string",
+          "help": "the title",
+          "required": true
+        },
+        {
+          "name": "body",
+          "in": "body",
+          "type": "string",
+          "help": "the text",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx chat quick-reply-add --category Orders --language en --title \"Order ready\" --body \"Your order is ready to collect.\""
+      ]
+    },
+    {
+      "name": "chat quick-reply-update",
+      "summary": "Change a quick reply. Give only what changes.",
+      "route": "PATCH /api/chat/quick-replies/{id}",
+      "permission": "chat.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the quick reply's id"
+        }
+      ],
+      "flags": [
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department; empty for every department",
+          "field": "department_id"
+        },
+        {
+          "name": "category",
+          "in": "body",
+          "type": "string",
+          "help": "the category"
+        },
+        {
+          "name": "language",
+          "in": "body",
+          "type": "string",
+          "help": "a language code, empty for any"
+        },
+        {
+          "name": "title",
+          "in": "body",
+          "type": "string",
+          "help": "the title"
+        },
+        {
+          "name": "body",
+          "in": "body",
+          "type": "string",
+          "help": "the text"
+        }
+      ]
+    },
+    {
+      "name": "chat quick-reply-delete",
+      "summary": "Delete a quick reply.",
+      "route": "DELETE /api/chat/quick-replies/{id}",
+      "permission": "chat.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the quick reply's id"
+        }
+      ],
+      "destructive": true
+    },
+    {
+      "name": "chat contacts",
+      "summary": "List the people outside the company of your departments.",
+      "route": "GET /api/chat/contacts",
+      "permission": "chat.edit",
+      "list": true,
+      "columns": [
+        "id",
+        "channel",
+        "address",
+        "name",
+        "opted_out"
+      ],
+      "flags": [
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "part of the name or number"
+        },
+        {
+          "name": "opted-out",
+          "in": "query",
+          "type": "bool",
+          "help": "only the people who sent STOP",
+          "field": "opted_out"
+        }
+      ]
+    },
+    {
+      "name": "chat contact-update",
+      "summary": "Change a contact: its name, or an opt-out.",
+      "route": "PATCH /api/chat/contacts/{id}",
+      "permission": "chat.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the contact's id"
+        }
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the name"
+        },
+        {
+          "name": "opted-out",
+          "in": "body",
+          "type": "bool",
+          "help": "the person does not want messages",
+          "field": "opted_out"
+        }
+      ]
+    },
+    {
+      "name": "chat settings",
+      "summary": "Show the chat's settings.",
+      "route": "GET /api/chat/settings",
+      "permission": "chat.edit"
+    },
+    {
+      "name": "chat settings-set",
+      "summary": "Change the chat's settings. Give only what changes.",
+      "description": "Needs chat.edit from a system role.",
+      "route": "PATCH /api/chat/settings",
+      "permission": "chat.edit",
+      "flags": [
+        {
+          "name": "retention-days",
+          "in": "body",
+          "type": "int",
+          "help": "delete messages older than this; 0 keeps them",
+          "field": "retention_days"
+        },
+        {
+          "name": "close-after-days",
+          "in": "body",
+          "type": "int",
+          "help": "close external conversations quiet for this long; 0 never",
+          "field": "close_after_days"
+        },
+        {
+          "name": "edit-minutes",
+          "in": "body",
+          "type": "int",
+          "help": "how long authors may change a message",
+          "field": "edit_minutes"
+        },
+        {
+          "name": "max-file-bytes",
+          "in": "body",
+          "type": "int",
+          "help": "the largest file",
+          "field": "max_file_bytes"
+        },
+        {
+          "name": "digest-minutes",
+          "in": "body",
+          "type": "int",
+          "help": "mail unread messages after this long; 0 never",
+          "field": "digest_minutes"
+        },
+        {
+          "name": "clamd-address",
+          "in": "body",
+          "type": "string",
+          "help": "a clamd that checks uploads: host:port or a socket path",
+          "field": "clamd_address"
+        }
+      ],
+      "examples": [
+        "neopbx chat settings-set --retention-days 365 --digest-minutes 60"
+      ]
+    },
+    {
+      "name": "chat sms",
+      "summary": "Show the SMS provider and the webhook address to give it.",
+      "route": "GET /api/chat/sms",
+      "permission": "chat.edit"
+    },
+    {
+      "name": "chat sms-set",
+      "summary": "Set the SMS provider and its keys.",
+      "description": "Needs chat.edit from a system role. An empty key removes it.",
+      "route": "PATCH /api/chat/sms",
+      "permission": "chat.edit",
+      "flags": [
+        {
+          "name": "provider",
+          "in": "body",
+          "type": "string",
+          "help": "the provider",
+          "enum": [
+            "",
+            "seven",
+            "test"
+          ]
+        },
+        {
+          "name": "api-key",
+          "in": "body",
+          "type": "string",
+          "help": "the provider's API key",
+          "field": "api_key",
+          "secret": true
+        },
+        {
+          "name": "signing-key",
+          "in": "body",
+          "type": "string",
+          "help": "the key the provider signs webhooks with",
+          "field": "signing_key",
+          "secret": true
+        },
+        {
+          "name": "new-webhook-address",
+          "in": "body",
+          "type": "bool",
+          "help": "make a new webhook address; the old one stops working",
+          "field": "new_webhook_token"
+        }
+      ],
+      "examples": [
+        "neopbx chat sms-set --provider seven --api-key-stdin --signing-key-fd 3 3<signing.txt"
+      ]
+    },
+    {
+      "name": "chat sms-numbers",
+      "summary": "List the numbers that take SMS.",
+      "route": "GET /api/chat/sms/numbers",
+      "permission": "",
+      "list": true,
+      "columns": [
+        "id",
+        "number",
+        "destination_name",
+        "enabled"
+      ]
+    },
+    {
+      "name": "chat sms-number-add",
+      "summary": "Let a number take SMS.",
+      "route": "POST /api/chat/sms/numbers",
+      "permission": "chat.edit",
+      "flags": [
+        {
+          "name": "did",
+          "in": "body",
+          "type": "string",
+          "help": "the number (DID) id, from neopbx dids list",
+          "field": "did_id",
+          "required": true
+        },
+        {
+          "name": "destination",
+          "in": "body",
+          "type": "json",
+          "help": "where its messages go, as JSON: {\"kind\":\"ring_group\",\"id\":\"2\"}"
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "the number takes SMS"
+        }
+      ],
+      "examples": [
+        "neopbx chat sms-number-add --did 5 --destination '{\"kind\":\"ring_group\",\"id\":\"1\"}'"
+      ]
+    },
+    {
+      "name": "chat sms-number-update",
+      "summary": "Change where an SMS number sends its messages, or turn it off.",
+      "route": "PATCH /api/chat/sms/numbers/{id}",
+      "permission": "chat.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the SMS number's id"
+        }
+      ],
+      "flags": [
+        {
+          "name": "destination",
+          "in": "body",
+          "type": "json",
+          "help": "where its messages go, as JSON: {\"kind\":\"ring_group\",\"id\":\"2\"}"
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "the number takes SMS"
+        }
+      ]
+    },
+    {
+      "name": "chat sms-number-delete",
+      "summary": "Stop a number taking SMS.",
+      "route": "DELETE /api/chat/sms/numbers/{id}",
+      "permission": "chat.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the SMS number's id"
+        }
+      ],
+      "destructive": true
+    },
+    {
       "name": "updates status",
       "summary": "Show the running version, the last check, what is available and how it is installed.",
       "route": "GET /api/system/updates",
@@ -17650,6 +18694,10 @@
       "reason": "The console's colours and icon, which every page of the web console loads in the browser."
     },
     {
+      "route": "GET /api/auth/oidc/{id}/icon",
+      "reason": "The public image on the sign-in page. neopbx oidc icon downloads the image from settings."
+    },
+    {
       "route": "GET /api/auth/oidc/{id}/start",
       "reason": "Starts a sign-in through a provider in the browser; neopbx oidc options lists the providers."
     },
@@ -17736,6 +18784,46 @@
     {
       "route": "GET /api/kiosk/wallboard",
       "reason": "The board of a kiosk link, for the kiosk screen in a browser; neopbx wallboards live shows the same numbers with an API token."
+    },
+    {
+      "route": "POST /api/clicktocall/pairings",
+      "reason": "The browser extension starts its own pairing with a poll secret it makes; nothing on the command line pairs."
+    },
+    {
+      "route": "POST /api/clicktocall/pairings/{id}/token",
+      "reason": "The browser extension asks for its own token with its poll secret; nothing on the command line pairs."
+    },
+    {
+      "route": "POST /api/clicktocall/pairings/check",
+      "reason": "The approval page of a browser session; the command line signs in with a token, which may not approve a pairing."
+    },
+    {
+      "route": "POST /api/clicktocall/pairings/approve",
+      "reason": "Approving a pairing needs a browser session; the command line signs in with a token, which may not approve one."
+    },
+    {
+      "route": "POST /api/clicktocall/pairings/deny",
+      "reason": "Denying a pairing is part of the approval page of a browser session; a pairing nobody approves ends after ten minutes."
+    },
+    {
+      "route": "GET /api/clicktocall/me",
+      "reason": "The browser extension's view of the account; neopbx account show and neopbx extensions list show the same on the command line."
+    },
+    {
+      "route": "GET /api/clicktocall/calls",
+      "reason": "The browser extension's short list of the last calls; neopbx calls list shows the journal on the command line."
+    },
+    {
+      "route": "POST /api/clicktocall/call",
+      "reason": "The browser extension's way to call; neopbx calls make places the same call on the command line."
+    },
+    {
+      "route": "POST /api/chat/conversations/{id}/typing",
+      "reason": "Tells the other readers that someone types right now; only the chat apps show it."
+    },
+    {
+      "route": "POST /api/chat/sms/webhook/{token}",
+      "reason": "The SMS provider calls it with incoming messages and delivery reports; nobody calls it by hand."
     }
   ]
 }

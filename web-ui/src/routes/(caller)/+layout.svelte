@@ -2,8 +2,8 @@
   The web caller app (/phone and below): a layout made for calling, phone
   screens first. It starts the session like the console does, then the
   softphone (lib/webcaller/caller.svelte.ts), and draws the bar with the
-  connection's state, the app's four places (Phone, History, Contacts,
-  Settings: tabs at the bottom on a phone, a column on the side from
+  connection's state, the app's five places (Phone, History, Contacts,
+  Chat, Settings: tabs at the bottom on a phone, a column on the side from
   900 px) and a calls that rings, above every page. An incoming call is
   announced to screen readers and, while the tab is hidden, shown as a
   notification when the person allowed them.
@@ -34,6 +34,8 @@
 	import { caller } from '#lib/webcaller/caller.svelte.ts';
 	import IncomingCall from '#lib/webcaller/IncomingCall.svelte';
 	import { closeIncoming, notifyIncoming } from '#lib/webcaller/notify.ts';
+	import { cleanNumber } from '#lib/webcaller/dial.ts';
+	import { connectDesktop, desktopBridge } from '#lib/desktop/bridge.ts';
 	import { onAnswerRequest, sendTexts, startInstall } from '#lib/webcaller/install.svelte.ts';
 	import StatusMenu from '#lib/webcaller/StatusMenu.svelte';
 
@@ -66,13 +68,37 @@
 		void notifyIncoming(call, name, t('webcaller.incoming.title'));
 	}
 
+	/** Connects the desktop app's bridge, when the page runs in the app (docs/apps.md) */
+	function startDesktop(): () => void {
+		const bridge = desktopBridge();
+		const phone = caller.phone;
+		if (!bridge || !phone) return () => undefined;
+		return connectDesktop(bridge, {
+			subscribe: (l) => phone.phone.subscribe(l),
+			answer: (id) => answer(id),
+			decline: (id) => phone.phone.hangup(id),
+			dial: (n) => caller.dial(n),
+			prefill: (n) => {
+				caller.prefill = n;
+				// eslint-disable-next-line svelte/no-navigation-without-resolve
+				void goto(link('/phone'));
+			},
+			nameOf: (n, f) => caller.nameOf(n, f),
+			failed: () => (answerError = t('webcaller.call_failed'))
+		});
+	}
+
 	onMount(() => {
+		let offDesktop: () => void = () => undefined;
 		void start().then(() => {
 			if (!session.ready) return;
 			startGuard(session.raw?.session_policy);
-			// A push notification opens /phone?answer=<call id>
+			// A push notification opens /phone?answer=<call id>; a link may
+			// bring a number to dial with /phone?dial=<number>
 			caller.answerCall = page.url.searchParams.get('answer');
+			caller.prefill = cleanNumber(page.url.searchParams.get('dial') ?? '');
 			caller.start(undefined, { onIncoming });
+			offDesktop = startDesktop();
 			// The browser call tests (e2e/calls) read the softphone of the app as
 			// they read the test page's; only builds with the component kit have it
 			if (__NEOPBX_KIT__) (window as unknown as { neopbxWebCaller?: unknown }).neopbxWebCaller = caller.phone;
@@ -82,7 +108,9 @@
 				open_to_answer: t('webcaller.push.open_to_answer'),
 				missed: t('webcaller.push.missed'),
 				test: t('webcaller.push.test_title'),
-				test_body: t('webcaller.push.test_body')
+				test_body: t('webcaller.push.test_body'),
+				chat: t('webcaller.push.chat_title'),
+				chat_body: t('webcaller.push.chat_body')
 			});
 		});
 		// A click on a push notification while this tab is open: take that call
@@ -92,6 +120,7 @@
 			void goto(link('/phone'));
 		});
 		return () => {
+			offDesktop();
 			offAnswer();
 			stopGuard();
 			caller.stop();
@@ -107,6 +136,7 @@
 		{ href: '/phone', key: 'webcaller.nav.phone', icon: 'dialpad' },
 		{ href: '/phone/history', key: 'webcaller.nav.history', icon: 'history' },
 		{ href: '/phone/contacts', key: 'webcaller.nav.contacts', icon: 'contacts' },
+		{ href: '/phone/chat', key: 'webcaller.nav.chat', icon: 'chat' },
 		{ href: '/phone/settings', key: 'webcaller.nav.settings', icon: 'settings' }
 	] as const;
 
@@ -128,10 +158,10 @@
 	});
 
 	let answerError = $state('');
-	async function answer(call: CallSnapshot) {
+	async function answer(id: string) {
 		answerError = '';
 		try {
-			await phone?.phone.answer(call.id);
+			await caller.phone?.phone.answer(id);
 		} catch {
 			answerError = t(ERROR_KEY.microphone_unavailable);
 		}
@@ -185,7 +215,7 @@
 					{call}
 					name={caller.nameOf(call.remote.number, call.remote.name)}
 					{othersUp}
-					onanswer={() => void answer(call)}
+					onanswer={() => void answer(call.id)}
 					ondecline={() => phone?.phone.hangup(call.id)}
 				/>
 			{/each}
@@ -264,7 +294,7 @@
 		bottom: 0;
 		z-index: var(--layer-sticky);
 		display: grid;
-		grid-template-columns: repeat(4, 1fr);
+		grid-template-columns: repeat(5, 1fr);
 		border-top: 1px solid var(--rule);
 		background: var(--bg);
 		padding-bottom: env(safe-area-inset-bottom);

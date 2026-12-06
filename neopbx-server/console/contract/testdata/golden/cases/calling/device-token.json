@@ -58,6 +58,7 @@
         "device.edit",
         "device.view"
        ],
+       "purpose": "",
        "read_only": false,
        "revoked_at": null,
        "user_id": "{ext200}",

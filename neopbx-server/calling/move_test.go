@@ -1,7 +1,9 @@
 package calling
 
 import (
+	"strconv"
 	"testing"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
@@ -63,6 +65,57 @@ func TestARecordInUseDoesNotMoveToAnotherCompany(t *testing.T) {
 		})
 		if err := move(); err != nil {
 			t.Fatalf("move without uses: %v", err)
+		}
+	})
+}
+
+// An SMS number of the chat that sends its messages to an extension keeps
+// the extension in its company like a DID does.
+func TestAnExtensionAnSMSNumberUsesDoesNotMoveToAnotherCompany(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		f.tx(func(tx *store.Tx) error {
+			d, _, _ := access.GetDepartment(f.ctx, tx, f.main)
+			d.NumberRangeStart, d.NumberRangeEnd = "200", "299"
+			return access.UpdateDepartment(f.ctx, tx, d)
+		})
+		x := f.extension("201", f.main)
+		_, did, _ := f.pointAtExtension(x)
+		// Only the chat points at the extension: the DID itself calls nowhere.
+		f.tx(func(tx *store.Tx) error {
+			if _, err := tx.Exec(f.ctx, `DELETE FROM inbound_rules WHERE did_id = ?`, did); err != nil {
+				return err
+			}
+			d, err := GetDID(f.ctx, tx, did)
+			if err != nil {
+				return err
+			}
+			d.Destination = nil
+			if err := f.s.UpdateDID(f.ctx, tx, d); err != nil {
+				return err
+			}
+			_, err = tx.Exec(f.ctx, `INSERT INTO chat_sms_numbers (did_id, department_id, destination_kind, destination_id, created_at, updated_at)
+				VALUES (?, ?, 'extension', ?, ?, ?)`, did, f.main, strconv.FormatInt(x, 10), store.TimeValue(time.Now()), store.TimeValue(time.Now()))
+			return err
+		})
+		f.tx(func(tx *store.Tx) error { return access.SetMultiCompany(f.ctx, tx, true) })
+		move := func() error {
+			return f.try(func(tx *store.Tx) error {
+				e, err := GetExtension(f.ctx, tx, x)
+				if err != nil {
+					return err
+				}
+				e.Number, e.DepartmentID = "301", f.sales
+				return f.s.UpdateExtension(f.ctx, tx, e)
+			})
+		}
+		wantProblem(t, move(), ErrUsedByAnotherCompany)
+		f.tx(func(tx *store.Tx) error {
+			_, err := tx.Exec(f.ctx, `DELETE FROM chat_sms_numbers WHERE did_id = ?`, did)
+			return err
+		})
+		if err := move(); err != nil {
+			t.Fatalf("move without the SMS number: %v", err)
 		}
 	})
 }

@@ -72,6 +72,7 @@ migration, a setting or an environment variable.
 | `monitor`, `supervisor`, `console/routes/supervision` | Listen, whisper and barge, queue supervisors, wallboards with kiosk links, the switchboard ([supervisor.md](supervisor.md)) |
 | `parking`, `conferences`, `hotdesk`, `pinhash`, `console/routes/callfeatures` | Call parking, conference rooms and hot desking, and the stored form of PINs people dial ([parking.md](parking.md), [conferences.md](conferences.md), [hot-desking.md](hot-desking.md)) |
 | `voicemail`, `console/routes/voicemail` | Voicemail: boxes, greetings, messages, the engine applications that take a message and run the dial-in menu, PINs, mails, retention and quota ([voicemail.md](voicemail.md)) |
+| `clicktocall`, `console/routes/clicktocall` | The browser extension's pairing, its token made only for calling, and its routes ([apps.md](apps.md)) |
 | `webhooks`, `console/routes/webhooks` | Webhooks: the event catalogue, the queue of deliveries, signing, retries and pausing, the bridge from the event bus ([webhooks.md](webhooks.md)) |
 | `routepoints`, `console/routes/callcontrol`, `console/apievents` | The call control API: route points, DTMF, the live state, the events socket for API tokens ([call-control.md](call-control.md)) |
 | `console/routes/mcp` | The MCP endpoint over HTTP, `POST /api/mcp` ([cli.md](cli.md)) |
@@ -81,6 +82,7 @@ migration, a setting or an environment variable.
 | `updater`, `cmd/releasesign` | Signed releases: the manifest and its ed25519 signature, the download, the swap of the binary, the rollback after failed starts, the release key and signing ([updates.md](updates.md)) |
 | `storage`, `alerts`, `mailtemplates`, `console/routes/sysadmin` | The System page: storage and retention with the disk watcher, system notifications by mail, the texts of the mails, the advanced settings ([system.md](system.md)) |
 | `failover` | The standby server: it keeps itself current from the active server's backups, watches it and takes over ([failover.md](failover.md)) |
+| `chat`, `chat/channel`, `chat/sms`, `console/routes/chat` | Team chat, conversations with people outside through the message channel interface, SMS through seven.io or the test provider ([chat.md](chat.md)) |
 | `meetings`, `console/routes/meetings` | Video meetings: the store, lobby and roles, the SFU's tokens, configuration and events, recordings, invitations, dial-in and dial-out in the engine ([meetings.md](meetings.md)) |
 
 Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit and what changed.

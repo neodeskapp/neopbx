@@ -206,6 +206,13 @@ func (c *conn) do(ctx context.Context, req request) (*response, error) {
 	var body io.Reader
 	contentType := ""
 	switch {
+	case req.upload != nil && req.upload.field == "":
+		f, err := os.Open(req.upload.path)
+		if err != nil {
+			return nil, &connError{ExitUsage, fmt.Sprintf("open %s: %v", req.upload.path, err)}
+		}
+		defer f.Close()
+		body, contentType = f, "application/octet-stream"
 	case req.upload != nil:
 		var buf bytes.Buffer
 		w := multipart.NewWriter(&buf)

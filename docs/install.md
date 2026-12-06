@@ -224,12 +224,26 @@ change touches.
 | `NEOPBX_SIP_TLS_CIPHERS` | none | TLS 1.2 suites of SIP over TLS in OpenSSL's names; empty takes ECDHE with AEAD only. |
 | `NEOPBX_SIP_IPV6` | `off` | SIP and audio over IPv6 next to IPv4: `on`, `off`, or `auto`, which is on when the machine has a public IPv6 address. |
 | `NEOPBX_RTP_PORT_START`, `NEOPBX_RTP_PORT_END` | `10000`, `10999` | The RTP range. |
-| `NEOPBX_EXTERNAL_ADDRESS`, `NEOPBX_LOCAL_NETWORKS` | none | NAT: the public address and the local networks. With an external address, Contact, Via and the SDP name it, and so does the From of what Asterisk sends a desk phone (also a phone in a local network, because From is set per device and not per contact). |
+| `NEOPBX_EXTERNAL_ADDRESS`, `NEOPBX_LOCAL_NETWORKS` | none | NAT: the public IPv4 address or host name, and the networks that reach the server directly. See [Behind NAT](#behind-nat). |
 | `NEOPBX_TRUST_PROXY` | `off` | Which proxies may name the client. |
 | `NEOPBX_TIMEZONE` | `UTC` | The server's time zone. Asterisk always runs in UTC. |
 
 Don't set `NEOPBX_ASTERISK=off` in a Docker install: Asterisk would then never get its
 configuration.
+
+### Behind NAT
+
+Set the external address to the router's public IPv4 address or a host name with an IPv4 address.
+Forward the SIP ports you use and the UDP audio port range to the server. In local networks, list
+the CIDRs of phones and other SIP peers that reach Asterisk directly. NeoPBX adds host routes
+for its own private, shared, loopback and link-local IPv4 addresses so Asterisk can advertise the
+external address for audio outside the local networks. Asterisk also uses the external address in
+Contact and Via for those peers, and in From when it sends a request to a desk phone on any
+network. Check the added routes in Settings › Network or run `neopbx settings network`.
+Restart Asterisk after changing the NAT settings.
+
+The Docker install shares the host's network with Asterisk. If you run both on a Docker bridge,
+they need to share a network namespace for the server to see the addresses Asterisk uses.
 
 ## Folders and owners
 

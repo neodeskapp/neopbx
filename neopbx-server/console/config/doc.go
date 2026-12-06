@@ -60,6 +60,8 @@
 //	NEOPBX_RATE_LIMIT_READ       600                 Reads per minute and signed-in person.
 //	NEOPBX_RATE_LIMIT_WRITE      120                 Writes per minute and signed-in person.
 //	NEOPBX_RATE_LIMIT_LOGIN      10                  Sign-in attempts per 15 minutes and address.
+//	NEOPBX_RATE_LIMIT_SECOND_FACTOR 10               Second factor codes and password confirmations per 5
+//	                                                 minutes and address.
 //	NEOPBX_ASTERISK              on                  Off runs the server without Asterisk: nothing is written to
 //	                                                 Asterisk's folder and no link is made. For work on the console
 //	                                                 and for tests. GET /api/pbx/status then says "off".

@@ -26,6 +26,8 @@ import type { OidcProvider } from '../../../src/lib/api/identity.ts';
 const provider: OidcProvider = {
 	id: '1',
 	name: 'Fernhill Login',
+	icon_set: false,
+	icon_url: '',
 	enabled: true,
 	position: 1,
 	issuer_url: 'https://login.fernhill.example/realms/fernhill',

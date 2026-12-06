@@ -145,7 +145,7 @@ A command:
 | `exec` | runs something on the server or a phone (a call, a reboot): `neopbx mcp` offers it only with `--allow-exec` |
 | `secrets` | the answer holds passwords, keys or tokens: `neopbx mcp` offers it only with `--allow-secrets` |
 | `changes_access` | changes who may do what (users, roles, departments, tokens, sign-in settings): an AI agent needs the person's yes |
-| `upload` | the form field a file goes in (`--file PATH`, multipart) |
+| `upload` | the multipart field a file goes in (`--file PATH`), or `*` to send the file as the whole body with `application/octet-stream` |
 | `merge` | for a route that sets a whole group of settings: the command reads the current values first (GET on the same path, at this place in the answer, like `data`) and sends the ones not given unchanged |
 | `examples` | command lines for `--help` and the reference |
 
