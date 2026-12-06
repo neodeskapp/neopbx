@@ -52,7 +52,11 @@ func seedMedia(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 	}
 	set.Kinds[calling.DeviceDeskPhone] = mediaconf.Profile{Codecs: []string{"g722", "alaw", "ulaw"}, SRTP: mediaconf.Optional,
 		TLS: mediaconf.Optional, DTMF: "rfc4733", NAT: mediaconf.NATAuto}
-	set.STUNServer = "stun.example.net:3478"
+	// The STUN server is made up: a real Asterisk asks it for the media of
+	// every call and waits until it gives up, so it gets none.
+	if !realAsterisk() {
+		set.STUNServer = "stun.example.net:3478"
+	}
 	if err := mediaconf.Save(ctx, tx, s.calling, set); err != nil {
 		return "", err
 	}
@@ -63,14 +67,14 @@ func seedMedia(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 	err = tx.QueryRow(ctx, `SELECT id FROM devices WHERE kind = ? ORDER BY id LIMIT 1`, calling.DeviceDeskPhone).Scan(&device)
 	switch {
 	case err == sql.ErrNoRows:
-		return "desk phone defaults and a STUN server", nil
+		return "desk phone defaults", nil
 	case err != nil:
 		return "", err
 	}
 	if err := mediaconf.SetOverride(ctx, tx, mediaconf.OverrideDevice, device, mediaconf.Profile{DTMF: "info"}); err != nil {
 		return "", err
 	}
-	return "desk phone defaults, a STUN server and one desk phone with DTMF over SIP INFO", nil
+	return "desk phone defaults and one desk phone with DTMF over SIP INFO", nil
 }
 
 // melody is a few seconds of soft notes, the sample music of a class.

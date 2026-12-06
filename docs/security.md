@@ -59,6 +59,15 @@ privileged helper would be a new way into the machine. Asterisk's ACL refuses a 
 after parsing it, which costs little, and survives a server stop. An admin who wants the kernel to
 drop the packets can feed the list to their own firewall (#405).
 
+The ACL cannot refuse a packet before Asterisk logs it. Each refused request writes two lines, a
+warning of `res_pjsip_acl.c` ("did not pass ACL test") and a notice of `acl.c` ("SIP ACL:
+Rejecting"), and a scanner that keeps sending after its block makes hundreds a second. Asterisk's
+logger chooses lines by level, not by module, so they cannot be left out on their own. The installs
+keep the volume within a limit ([asterisk-config.md](asterisk-config.md#logs)); only a firewall on
+the host stops the packets before Asterisk sees them. On Linux that is nftables: a set of the
+blocked networks that drops UDP and TCP to the SIP ports, or a per-address rate limit on them. It
+must never drop the trunks' addresses or the admin's own.
+
 ### The admin's own address
 
 No change made in the console or the API can block the address of the request that makes it: a

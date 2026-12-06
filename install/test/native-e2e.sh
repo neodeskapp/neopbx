@@ -225,13 +225,32 @@ grep -q "OPENSSL_CONF=/opt/neopbx/asterisk/share/neopbx/openssl.cnf" <<<"$(tr '\
 wait_for "the link after Asterisk's restart" 60 connected
 pass "core restart now: the same process, through the launcher again, connected again"
 
-step "log rotation"
-[ -f /var/log/asterisk/messages.log ] || fail "Asterisk writes no messages.log"
+step "Asterisk's log files: off by default, rotated when on"
+[ -z "$(find /var/log/asterisk -type f -print -quit)" ] ||
+	fail "Asterisk writes log files without NEOPBX_ASTERISK_LOG_FILES: $(ls /var/log/asterisk)"
+grep -q 'Asterisk Ready' <<<"$(journalctl -u "$ASTERISK" --no-pager --since "$since")" ||
+	fail "Asterisk's output does not reach the journal"
+[ "$(systemctl show -p LogRateLimitBurst --value "$ASTERISK")" = 1000 ] ||
+	fail "the Asterisk unit has no log rate limit"
+systemctl is-active --quiet neopbx-asterisk-logrotate.timer || fail "the rotation timer is not active"
+systemctl start neopbx-asterisk-logrotate.service
+[ "$(systemctl show -p ConditionResult --value neopbx-asterisk-logrotate.service)" = no ] ||
+	fail "the rotation ran without log files"
+echo 'NEOPBX_ASTERISK_LOG_FILES=on' >>/etc/neopbx/neopbx.env
+systemctl restart "$SERVER"
+wait_for "messages.log and security.log after NEOPBX_ASTERISK_LOG_FILES=on" 60 \
+	test -f /var/log/asterisk/messages.log -a -f /var/log/asterisk/security.log
+wait_for "the link after the server's restart" 60 connected
+systemctl start neopbx-asterisk-logrotate.service || fail "the rotation service failed"
+[ "$(systemctl show -p ConditionResult --value neopbx-asterisk-logrotate.service)" = yes ] ||
+	fail "the rotation service skipped the log files"
+grep -q '/var/log/asterisk/messages.log' /var/lib/logrotate/neopbx-asterisk.status ||
+	fail "the rotation service did not run logrotate on Asterisk's files"
 logrotate -f /etc/logrotate.d/neopbx-asterisk || fail "logrotate refuses the rotation"
 [ -f /var/log/asterisk/messages.log.1 ] || fail "messages.log was not rotated"
 ast 'logger reload' >/dev/null
 [ -f /var/log/asterisk/messages.log ] || fail "Asterisk did not open a new messages.log"
-pass "logrotate rotates Asterisk's log files and Asterisk opens new ones"
+pass "no log files by default, output in the journal with a rate limit; with the setting on the files appear, the timer's run and logrotate rotate them and Asterisk opens new ones"
 
 step "update to the second server build: Asterisk keeps running"
 build "$work/b" "$server_b" "$tarball_a"

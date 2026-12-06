@@ -288,7 +288,15 @@ the server is down, Asterisk keeps the calls that are up, and new calls take the
 dialplan (emergency calls go out, inbound calls ring the fallback). After a reboot Docker starts
 both; the configuration is there by then.
 
-Both logs go to Docker's json-file driver with at most five files of 10 MB each.
+Both logs go to Docker's json-file driver with at most five files of 10 MB each. Asterisk logs to
+its output only and writes no log file in its container ([asterisk-config.md](asterisk-config.md#logs));
+under a SIP flood the 50 MB hold the last minutes. `NEOPBX_ASTERISK_LOG_FILES=on` would add
+`messages.log` and `security.log` inside the container, where nothing rotates them: leave it off in
+the Docker install.
+
+Docker runs a health check the way `docker exec` runs a command. On a full disk it cannot start one,
+so both containers turn "unhealthy" although the console answers and Asterisk runs; they turn
+healthy again once there is space.
 
 ## Manage
 
@@ -444,7 +452,7 @@ The installer:
    images when they are free, and puts `neopbx` into the group `asterisk`.
 4. Makes the folders below, unpacks Asterisk into `/opt/neopbx/asterisk`, puts the server binary
    into `/opt/neopbx/bin`, adds the server's settings to the settings file as commented-out
-   lines, and writes the units, the log rotation and the command `neopbx`.
+   lines, and writes the units, the log rotation with its timer and the command `neopbx`.
 5. Starts the server, waits until it answers `GET /api/health` and wrote Asterisk's
    configuration, then starts Asterisk and waits until it is fully booted and the server is
    connected to it.
@@ -467,7 +475,8 @@ folders are fixed.
 | `/opt/neopbx/state` | root | 0644 | The installed version and ref, and the SHA-256 of each file |
 | `/etc/neopbx/neopbx.env` | root:neopbx | 0640 | The settings |
 | `/etc/systemd/system/neopbx-server.service`, `neopbx-asterisk.service` | root | 0644 | The units, written again by each update |
-| `/etc/logrotate.d/neopbx-asterisk` | root | 0644 | The rotation of Asterisk's own log files |
+| `/etc/logrotate.d/neopbx-asterisk` | root | 0644 | The rotation of Asterisk's own log files, when `NEOPBX_ASTERISK_LOG_FILES` is on |
+| `/etc/systemd/system/neopbx-asterisk-logrotate.timer`, `.service` | root | 0644 | Run that rotation every 15 minutes |
 | `/usr/local/bin/neopbx` | root | 0755 | The command line |
 | `/var/lib/neopbx/` | neopbx:neopbx | 0700 | The server's data: database, secret, ARI password, the first owner password, `before-update/` with the database copy of the last update |
 | `/var/lib/neopbx-media/` | neopbx:asterisk | 2750 | The media folder (`NEOPBX_MEDIA_DIR`): sound packs, uploaded prompts, music on hold, voicemail messages and greetings (`voicemail/`). The server writes, Asterisk reads through its group; it lies outside `/var/lib/neopbx`, which only the server may enter |
@@ -475,7 +484,7 @@ folders are fixed.
 | `/etc/asterisk/` | neopbx:asterisk | 2750 | Asterisk's configuration, written by the server; `custom/` for local additions |
 | `/var/lib/asterisk/` | asterisk:asterisk | 0750 | Asterisk's own database |
 | `/var/spool/asterisk/` | asterisk:asterisk | 0750 | Recordings and faxes. `recording/` (asterisk, 0750) is where Asterisk records voicemail; Asterisk does not make it, the installer does. The server reads a recording over ARI and moves it into the media folder |
-| `/var/log/asterisk/` | asterisk:asterisk | 0750 | `messages.log` and `security.log` |
+| `/var/log/asterisk/` | asterisk:asterisk | 0750 | `messages.log` and `security.log`, only with `NEOPBX_ASTERISK_LOG_FILES` on |
 | `/var/cache/asterisk/` | asterisk:asterisk | 0750 | Asterisk's cache |
 | `/run/asterisk/` | asterisk:asterisk | 0750 | The control socket (0660), made by systemd for the Asterisk unit and gone when it stops |
 
@@ -511,10 +520,20 @@ Neither unit names the other: stopping, restarting or a crash of the server neve
 Asterisk. On the first install the manager starts Asterisk after the server wrote its
 configuration; at a boot both start at once, and the configuration is there.
 
-Both programs log to the journal, which rotates itself: `journalctl -u neopbx-server -u
-neopbx-asterisk`. Asterisk also writes `messages.log` and `security.log` into
-`/var/log/asterisk`; logrotate keeps eight weeks of them, at most 50 MB each, and tells Asterisk to
-reopen them.
+Both programs log to the journal, which rotates itself and by default keeps at most 10 % of the
+file system (journald.conf `SystemMaxUse=`): `journalctl -u neopbx-server -u neopbx-asterisk`.
+Under a SIP flood Asterisk logs a line or two per packet, so its unit has a rate limit of its own
+(`LogRateLimitIntervalSec=60s`, `LogRateLimitBurst=1000`; journald multiplies the burst by a factor
+of 1 to 6 that grows with the free disk space). Beyond it the journal drops Asterisk's lines for
+the rest of the minute and logs how many it dropped, and the flood cannot push everything else out
+of the journal.
+
+Asterisk writes no log file unless `NEOPBX_ASTERISK_LOG_FILES=on` is in the settings file. Then it
+also writes `messages.log` and `security.log` into `/var/log/asterisk`. logrotate keeps eight
+weeks of them and tells Asterisk to reopen them; `maxsize 50M` rotates a file early, and
+`neopbx-asterisk-logrotate.timer` runs that rule every 15 minutes, with its own state file, so a
+flood is cut within a quarter of an hour and not only at the system's daily logrotate run. The run
+is skipped while there are no log files.
 
 ### The settings file
 
@@ -646,7 +665,7 @@ stage. `.node-version` and the Dockerfile's `ARG NODE_VERSION` must agree; CI ch
 | `install/test/native-unit.sh` | CI (install-checks), anywhere | The native manager: the settings file, the fixed folders, the database file, `--from` (one file per kind, copies checked and used, the folder left as it is, `.sha256` checked, a binary that is no server refused), a tarball with files outside `opt/neopbx/asterisk` refused, `--download` (refused without pins, both files fetched and read, a blob with another digest refused, the sound packs of the pinned commit's lock fetched and checked), the sound packs of `--from DIR/sounds` and their replacement, both units (no dependency on each other, hardening, the capability only below port 1024, also for the HTTPS ports, the launcher), the update's plan for Asterisk, the calls count, the binary and tree swaps with `.prev`, the database copy, the arguments, `install.sh --native` |
 | ShellCheck | CI (install-checks) | Every script |
 | `install/test/e2e.sh IMAGES` | CI (install), or a container with its own network | Install, owners and modes, first start without restarts, the owner's password in no log, sign-in, `GET /api/pbx/status` connected and matching the disk, the failsafe loaded, an update of the server that leaves Asterisk running, an update of Asterisk, the server stopped alone with Asterisk running on with the failsafe, start, uninstall keeping data, a second install over it, purge, and no `ERROR` in either log outside `install/test/log-allow.txt` |
-| `install/test/native-container.sh SYSTEM FIRST SECOND` | CI (native install, on Debian 12 and 13 and Ubuntu 22.04 and 24.04) | Runs `install/test/native-e2e.sh` in a container of that system that boots systemd: install from the files in FIRST, both units active and started once, their sandbox and that the server's does not name Asterisk, users, owners and modes, the processes' users, groups and capabilities, Asterisk started through the launcher, the owner's password in no log, sign-in, `neopbx local` as `neopbx`, `GET /api/pbx/status` connected and matching the disk, the failsafe loaded, `core restart now` in the same process through the launcher, the log rotation, an update to the server build in SECOND with Asterisk running on, rollback and forward, the server stopped alone with Asterisk answering with the failsafe, an update to a broken binary rolled back, an update of Asterisk to a changed tarball, uninstall keeping only the data, a second install over it, purge leaving no file, and no `ERROR` in the journal outside `install/test/log-allow.txt` |
+| `install/test/native-container.sh SYSTEM FIRST SECOND` | CI (native install, on Debian 12 and 13 and Ubuntu 22.04 and 24.04) | Runs `install/test/native-e2e.sh` in a container of that system that boots systemd: install from the files in FIRST, both units active and started once, their sandbox and that the server's does not name Asterisk, users, owners and modes, the processes' users, groups and capabilities, Asterisk started through the launcher, the owner's password in no log, sign-in, `neopbx local` as `neopbx`, `GET /api/pbx/status` connected and matching the disk, the failsafe loaded, `core restart now` in the same process through the launcher, no log files by default and Asterisk's output in the journal with a rate limit, the log files and their rotation (timer and logrotate) with `NEOPBX_ASTERISK_LOG_FILES=on`, an update to the server build in SECOND with Asterisk running on, rollback and forward, the server stopped alone with Asterisk answering with the failsafe, an update to a broken binary rolled back, an update of Asterisk to a changed tarball, uninstall keeping only the data, a second install over it, purge leaving no file, and no `ERROR` in the journal outside `install/test/log-allow.txt` |
 
 `e2e.sh` takes the host's ports; run it only on a machine where nothing else uses them. On a
 shared machine run it inside docker-in-docker:

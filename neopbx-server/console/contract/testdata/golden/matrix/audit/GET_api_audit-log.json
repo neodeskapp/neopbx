@@ -224,8 +224,8 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 19,
-         "rows": 19
+         "matching": 37,
+         "rows": 37
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -470,8 +470,8 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 30,
-         "rows": 30
+         "matching": 126,
+         "rows": 126
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -758,6 +758,26 @@
         "ip": "",
         "target_id": "",
         "target_type": "park_slot",
+        "via": "local"
+       },
+       {
+        "action": "devseed.reports_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "agent_states": 180,
+         "calls": 96,
+         "runs": 5,
+         "schedules": 2
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "report_schedule",
         "via": "local"
        },
        {
@@ -981,28 +1001,11 @@
         "target_id": "<id>",
         "target_type": "extension",
         "via": "local"
-       },
-       {
-        "action": "devseed.presence_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "entries": 15
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "device",
-        "via": "local"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 65
+      "total": 70
      },
      "success": true
     }
@@ -1070,6 +1073,24 @@
         "ip": "<client-ip>",
         "target_id": "<id>",
         "target_type": "device",
+        "via": "session"
+       },
+       {
+        "action": "settings.status_names_updated",
+        "actor_id": "<id>",
+        "actor_name": "e2e_system_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "custom_1": "",
+         "custom_2": ""
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "settings",
         "via": "session"
        },
        {
@@ -1216,6 +1237,46 @@
         "via": "session"
        },
        {
+        "action": "event_log.exported",
+        "actor_id": "<id>",
+        "actor_name": "e2e_system_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "level": "",
+         "matching": 11,
+         "rows": 11,
+         "source": ""
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "event_log",
+        "via": "session"
+       },
+       {
+        "action": "event_log.exported",
+        "actor_id": "<id>",
+        "actor_name": "e2e_system_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "level": "",
+         "matching": 11,
+         "rows": 11,
+         "source": ""
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "event_log",
+        "via": "session"
+       },
+       {
         "action": "call.exported",
         "actor_id": "<id>",
         "actor_name": "e2e_system_admin",
@@ -1223,8 +1284,8 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 59,
-         "rows": 59
+         "matching": 155,
+         "rows": 155
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -1346,8 +1407,8 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 19,
-         "rows": 19
+         "matching": 37,
+         "rows": 37
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -1592,8 +1653,8 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 30,
-         "rows": 30
+         "matching": 126,
+         "rows": 126
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -1862,65 +1923,11 @@
         "target_id": "",
         "target_type": "bridge",
         "via": "local"
-       },
-       {
-        "action": "devseed.parking_conferences_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "rooms": 3,
-         "shared_phones": 2,
-         "slots": 3
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "park_slot",
-        "via": "local"
-       },
-       {
-        "action": "devseed.recordings_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "recordings": 5,
-         "rules": 6
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "recording",
-        "via": "local"
-       },
-       {
-        "action": "devseed.security_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "entries": 6
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "security_address",
-        "via": "local"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 77
+      "total": 85
      },
      "success": true
     }
