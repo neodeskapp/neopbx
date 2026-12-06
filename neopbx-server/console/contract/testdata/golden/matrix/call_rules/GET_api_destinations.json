@@ -103,7 +103,7 @@
         "department_id": "<id>",
         "id": "<id>",
         "kind": "queue",
-        "name": "",
+        "name": "Sales",
         "number": "710"
        }
       ],
@@ -173,7 +173,7 @@
         "department_id": "<id>",
         "id": "<id>",
         "kind": "ring_group",
-        "name": "",
+        "name": "Support line",
         "number": "600"
        }
       ],
@@ -309,63 +309,63 @@
         "department_id": "<id>",
         "id": "<id>",
         "kind": "ring_group",
-        "name": "",
+        "name": "Support line",
         "number": "600"
        },
        {
         "department_id": "<id>",
         "id": "<id>",
         "kind": "ring_group",
-        "name": "",
+        "name": "Front desk",
         "number": "601"
        },
        {
         "department_id": "<id>",
         "id": "<id>",
         "kind": "paging_group",
-        "name": "",
+        "name": "Workshop speakers",
         "number": "650"
        },
        {
         "department_id": "<id>",
         "id": "<id>",
         "kind": "queue",
-        "name": "",
+        "name": "Support line",
         "number": "700"
        },
        {
         "department_id": "<id>",
         "id": "<id>",
         "kind": "queue",
-        "name": "",
+        "name": "Sales",
         "number": "710"
        },
        {
         "department_id": "<id>",
         "id": "<id>",
         "kind": "queue",
-        "name": "",
+        "name": "Billing questions",
         "number": "720"
        },
        {
         "department_id": "<id>",
         "id": "<id>",
         "kind": "ivr_menu",
-        "name": "",
+        "name": "Main menu",
         "number": "800"
        },
        {
         "department_id": "<id>",
         "id": "<id>",
         "kind": "ivr_menu",
-        "name": "",
+        "name": "Support menu",
         "number": "801"
        },
        {
         "department_id": "<id>",
         "id": "<id>",
         "kind": "ivr_menu",
-        "name": "",
+        "name": "After hours",
         "number": "802"
        }
       ],
