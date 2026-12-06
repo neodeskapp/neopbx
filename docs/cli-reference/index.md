@@ -62,6 +62,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [recording-rules](recording-rules.md) | Recording rules: which calls are recorded, with announcement, control and retention. | 5 |
 | [speech](speech.md) | Transcripts, summaries and the speech engines: the local engine and an OpenAI-compatible service. | 15 |
 | [voicemail](voicemail.md) | Voicemail: boxes, messages, greetings and the settings. | 23 |
+| [meetings](meetings.md) | Video meetings: your meetings and personal room, their participants, recordings and settings. | 19 |
 | [webhooks](webhooks.md) | Webhooks: signed HTTP deliveries of events to other systems, and their delivery log. | 10 |
 | [events](events.md) | The catalogue of events that webhooks and the API's events socket send. | 1 |
 | [route-points](route-points.md) | Route points: numbers whose calls an application decides through the call control API. | 8 |

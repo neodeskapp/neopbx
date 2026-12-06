@@ -61,6 +61,10 @@ var matrixVolatile = map[string][]string{
 	"GET /api/speech/status": {"data.default_threads", "data.local.cpu_supported", "data.local.arch"},
 	// Each server makes its own self-signed certificate at the first start
 	"GET /api/certificates": certificateVolatile,
+	// Meeting links and numbers are random, new for each meeting
+	"GET /api/meetings":           {"data.items[*].link", "data.items[*].number", "data.items[*].url"},
+	"GET /api/meetings/personal":  {"data.link", "data.number", "data.url"},
+	"POST /api/meetings/personal": {"data.link", "data.number", "data.url"},
 	// The backup folder of the instance, its free space and the sizes of
 	// what a backup would hold
 	"GET /api/backups/status": {"data.folder", "data.free_bytes", "data.contents"},

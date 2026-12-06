@@ -47,6 +47,22 @@ var publicRoutes = map[string]bool{
 	// certificate, not a sign-in (docs/provisioning.md)
 	"GET /provisioning/{id}/{token}/{file}": true,
 	"GET /provisioning/mac/{file}":          true,
+	// The meeting page knows a participant by its key, guests have no
+	// account (docs/meetings.md)
+	"GET /api/meet/{link}":                             true,
+	"POST /api/meet/{link}/join":                       true,
+	"GET /api/meet/{link}/me":                          true,
+	"POST /api/meet/{link}/token":                      true,
+	"POST /api/meet/{link}/leave":                      true,
+	"GET /api/meet/{link}/participants":                true,
+	"POST /api/meet/{link}/participants/{pid}/actions": true,
+	"POST /api/meet/{link}/actions":                    true,
+	"POST /api/meet/{link}/hand":                       true,
+	"GET /api/meet/{link}/messages":                    true,
+	"POST /api/meet/{link}/messages":                   true,
+	"POST /api/meet/{link}/dial-out":                   true,
+	"GET /api/meet/{link}/invitation.ics":              true,
+	"POST /api/meetings/sfu-events":                    true,
 }
 
 // Every route that needs a sign-in answers 401 signed out, every route

@@ -142,23 +142,17 @@ type userState struct {
 	lockedUntil time.Time
 }
 
-var (
-	storesMu sync.Mutex
-	stores   = map[*calling.Store]*Store{}
-)
+// storeKey is the key of this part's store in calling.Store.Shared.
+type storeKey struct{}
 
 // For returns the hot desking store of a calling store: the same one for
 // the routes and the engine.
 func For(c *calling.Store) *Store {
-	storesMu.Lock()
-	defer storesMu.Unlock()
-	if s, ok := stores[c]; ok {
+	return c.Shared(storeKey{}, func() any {
+		s := &Store{calls: c, db: c.DB(), now: time.Now, dirty: true, pending: map[string]pendingLogin{}}
+		c.OnChange(s.Invalidate)
 		return s
-	}
-	s := &Store{calls: c, db: c.DB(), now: time.Now, dirty: true, pending: map[string]pendingLogin{}}
-	c.OnChange(s.Invalidate)
-	stores[c] = s
-	return s
+	}).(*Store)
 }
 
 // UseSecret sets the server secret the PINs are hashed with.

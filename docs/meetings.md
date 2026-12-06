@@ -1,0 +1,411 @@
+# Video meetings
+
+NeoPBX holds video meetings in the browser: personal rooms, scheduled and ad hoc meetings, guests
+by link, a lobby, dial-in and dial-out by phone and recording. The media runs through a separate
+SFU (selective forwarding unit) next to the server and Asterisk. The server decides who may join,
+issues the SFU's tokens and writes the SFU's configuration.
+
+## The spike: which SFU
+
+The plan named LiveKit as the first candidate. Jitsi is the alternative that is serious for a
+self-hosted product: mature, Apache-licensed, used for exactly this. mediasoup was left out
+because it is a library (Node or Rust) without signalling, rooms or a recorder, so NeoPBX would
+have to write the SFU server around it.
+
+Checked on 2026-12-06 against the projects' repositories, release pages and sample configs.
+
+| | LiveKit | Jitsi |
+|---|---|---|
+| Server | livekit-server v1.13.11 (2026-10-25), Go, one static binary, image 41 MB | jitsi-videobridge, stable 11509 (2026-11-16), Java; with Prosody (XMPP, Lua) and Jicofo (Java) |
+| Licence | Apache-2.0 (server, SIP, Egress, JS client) | Apache-2.0 (videobridge, Jicofo, Jigasi, Jibri, lib-jitsi-meet) |
+| Processes for one node | one; no Redis on a single node | three (Prosody, Jicofo, videobridge), plus the web app |
+| Ports | 7880 TCP (API and signalling, here on 127.0.0.1 behind the server), a UDP range for media, 7881 TCP for ICE over TCP | 10000 UDP for media, 4443 TCP, Prosody's 5222/5280 on the host |
+| TURN | built in (`turn:` with UDP 3478 and TLS 5349), or any TURN server with a shared secret | a separate coturn |
+| Tokens | JWT (HS256) with the room and the rights (publish, subscribe, data, sources) in the claims; the server's own key | JWT through a Prosody token module, rights mostly host or not |
+| Moderation from the server | RoomService over HTTP (Twirp, JSON): mute a track, remove a participant, update rights and attributes, send data; removed tokens can be revoked (`token_revocation`) | through XMPP as a moderator, no plain HTTP API |
+| Recording | Egress v1.15.0 (2026-10-06): a separate service, needs Redis; room composite records the meeting through headless Chrome and GStreamer, an audio-only composite runs without Chrome; image 1.25 GB | Jibri: Chrome and ffmpeg, one Jibri per recording at a time, needs the kernel's ALSA loopback module per instance |
+| Phone dial-in | LiveKit SIP v1.25.0 (2026-11-16): Go with libopus, needs Redis; takes SIP calls into rooms by dispatch rules, mixes the room for the caller; image 65 MB | Jigasi (Java): SIP into a conference through XMPP |
+| JavaScript client | livekit-client 2.24.1 (2026-11-14), Apache-2.0, TypeScript; the minified build is 620 kB, 158 kB with gzip; loaded only by the meeting page | lib-jitsi-meet, Apache-2.0, larger and tied to Jitsi's XMPP signalling |
+| Release pace | server and client every one to three weeks | monthly stable tags |
+
+### Choice
+
+LiveKit, pinned to:
+
+| Part | Pin | Why it is there |
+|---|---|---|
+| livekit-server | v1.13.11 | The SFU |
+| livekit/sip | v1.25.0 | The room's side of a phone caller (below) |
+| livekit/egress | v1.15.0 | Recording |
+| Valkey | 9.1.4 | The bus LiveKit SIP and Egress need (`redis:` in their configs) |
+| livekit-client | 2.24.1 | The meeting page |
+
+Each pin is older than two weeks on the day it was chosen. Valkey replaces Redis because Redis 7.4
+and later are not under an open-source licence compatible with shipping it next to AGPL code;
+Valkey is BSD-3-Clause and speaks the same protocol.
+
+Why LiveKit over Jitsi:
+
+- It is one Go process that runs without anything else for video meetings, and it is configured
+  by one YAML file the server writes. Jitsi needs three Java and Lua processes before a single
+  meeting runs.
+- The server keeps full control: rooms are created only by the server (`auto_create: false`),
+  tokens carry exactly the rights the server decided, and the server mutes, removes and changes
+  rights over plain HTTP. Jitsi's moderation goes through XMPP.
+- Recording and dial-in are optional processes next to it, each turned on only when needed.
+
+What LiveKit costs: Egress is a large image with Chrome, and Egress and SIP need a Redis-protocol
+bus. Both are optional; a server with only video meetings runs livekit-server alone.
+
+### Dial-in: LiveKit SIP behind Asterisk
+
+The plan asks for Asterisk to bridge phone callers. Two ways were weighed:
+
+1. The Go server joins the room as a WebRTC participant (pion) and passes audio between the room
+   and an Asterisk external media channel. It would have to mix every participant's Opus track
+   into one stream for the caller, which needs an Opus decoder; the server is built without cgo.
+2. LiveKit SIP as the room's side: Asterisk keeps the phone side (the DID, the trunk, the IVR that
+   asks for the meeting number and PIN, the outbound rules for dial-out) in NeoPBX's engine, and
+   then bridges the caller with a second leg that it dials to LiveKit SIP on 127.0.0.1. LiveKit
+   SIP mixes the room for the caller and publishes the caller's audio into the room.
+
+NeoPBX takes the second way. Nobody outside the machine reaches LiveKit SIP: it listens on
+127.0.0.1 only and accepts calls only from Asterisk's address. Its own outbound calling is not
+used; dial-out is an outbound call of NeoPBX's engine with the organiser's rights, bridged the
+same way.
+
+### Recording: Egress
+
+Egress records a meeting as one file: a room composite (video grid with audio) through headless
+Chrome, or audio only without Chrome. The files go into the server's data folder. A headless path
+of NeoPBX's own (a recorder that joins the room) was not chosen: it would need the same WebRTC and
+codec stack in the Go server that dial-in avoided.
+
+## The parts
+
+```
+browsers ── HTTPS: /meet/<link>, /api/meet/<link>/... ──▶ neopbx-server ── HTTP on 127.0.0.1 ──▶ LiveKit (7880)
+         ── WSS /sfu/rtc ─────────── passed on ─────────▶                                         ▲
+         ◀═════ UDP 50000-50999, TCP 7881 (media) ═══════════════════════════════════════════▶   │ webhooks to 127.0.0.1:3378
+phones ── SIP/RTP ──▶ Asterisk ── engine: IVR, rules ──▶ SIP on 127.0.0.1:5070 ──▶ LiveKit SIP ──┘ (with Valkey)
+                                                                         Egress (with Valkey) ── MP4 files ──▶ data folder
+```
+
+| Package | What it is |
+|---|---|
+| `neopbx-server/meetings` | The store, the rules of lobby, roles and rights, the SFU's tokens, its server API client, its configuration files, recordings, invitations, and the engine's dial-in and dial-out |
+| `neopbx-server/meetings/fakesfu` | LiveKit's server API in memory, for tests |
+| `neopbx-server/console/routes/meetings` | The routes: `/api/meetings`, `/api/meet/{link}`, the socket `/sfu/rtc` |
+| `neopbx-server/engine/meetings.go` | What the engine adds for meetings: a leg to an endpoint that is no device, work outside the loop, a call that starts from such a leg |
+| `neopbx-server/asterisk/astconf/meetings.go` | The PJSIP endpoint `meet-sfu` the engine dials to reach LiveKit SIP |
+| `web-ui/src/lib/meetings`, `web-ui/src/routes/(meeting)` | The meeting page; `routes/(console)/meetings` is the console page |
+
+## Meetings
+
+A meeting belongs to a department and has an organiser. There are three kinds:
+
+- **Personal room**: one per account, always there, with the lobby on by default. People set it
+  up once on the meetings page; its link and number stay the same.
+- **Scheduled**: a start and an end (at most 31 days apart), a time zone for invitations and
+  invitees, who get the invitation by mail with a calendar file.
+- **Ad hoc** (`instant`): started now; it closes for good when it ends.
+
+Every meeting has an unguessable link (128 random bits as 26 letters and digits), a meeting number
+of nine digits for dial-in (unique on the server) and an optional passcode of 4 to 10 digits, the
+same for browsers and phones. The passcode is sealed with a key made from the server secret; the
+organiser and whoever may edit the meeting see it, everybody else sees only `has_passcode`.
+
+Settings of a meeting:
+
+| Setting | Effect |
+|---|---|
+| `lobby` | Participants wait until an organiser admits or denies them |
+| `wait_for_organiser` | Participants wait until an organiser is in the meeting, then come in by themselves |
+| `allow_guests` | People without an account of the meeting's company may join by link; off, only the company's accounts join (in multi-company mode: members of the department) |
+| `locked` | Nobody but the organisers joins now |
+| `profile` | `meeting` or `webinar`; a webinar's participants watch and chat unless its rights say more |
+| `rights` | What participants may send: `audio`, `video`, `screen_share`, `chat` |
+
+A meeting is held in sessions. The first admitted participant opens a room in the SFU (`live_since`);
+when the room empties (LiveKit closes it 20 seconds after the last one left) or an organiser ends
+it, the session ends, everybody's key stops working and the next session starts with a new room.
+
+### Who may do what
+
+- Every signed-in person may make meetings and run their own; no permission is needed.
+- `meeting.view` shows the meetings of the departments it reaches; `meeting.edit` lets an account
+  change and run them. In the meeting itself an account with `meeting.edit` joins as co-organiser.
+- An invitee whose mail address is an account's and who was invited as co-organiser joins as one.
+  In multi-company mode only accounts of the meeting's company are matched by address.
+- `recording.view` plays and `recording.delete` deletes the recordings of a department's
+  meetings; the organiser may do both for their own.
+- The meeting settings (`/api/meetings/settings`) need `server.config`; a browser session needs a
+  step-up, an API token with the permission does not (decisions P26, P43).
+- A meeting the account does not see answers 404.
+
+### Participants and roles
+
+Joining a meeting makes a participant with a name, a role (`organiser`, `co_organiser`,
+`participant`), a state (`waiting`, `admitted`, `denied`, `removed`, `left`) and a key of 256
+random bits. The meeting page sends the key as `X-Meeting-Key`; the server keeps only its SHA-256.
+Guests have no account and need nothing else. A signed-in person joins with their account, and the
+organiser and co-organisers need no passcode.
+
+Ten wrong passcodes for one meeting from one address in 15 minutes stop further tries from that
+address for the rest of the 15 minutes (`meeting_passcode_attempts`); an IPv6 network /64 counts as
+one address, and by phone the calling number does, over all its calls. A meeting that got 30 wrong
+ones within an hour from everywhere is only slowed down: one try every two seconds, so someone with
+the link cannot lock its real guests out (#580). Passcodes are compared in constant time, the table
+of counts keeps at most 10,000 entries (the oldest go first), and the participant limit is counted
+and filled under one lock, so two joins at once cannot both pass it.
+
+Organisers can admit and deny people in the lobby (one or all), lock and unlock, mute a
+participant's microphone, stop their camera or screen, make a participant co-organiser and back,
+lower a hand, remove someone, call a phone into the meeting, start and stop the recording and end
+the meeting for everybody. Each of these writes an audit entry in the meeting's department
+(`meeting.participant_admitted`, `meeting.participant_removed`, `meeting.locked`, `meeting.ended`,
+`meeting.dialled_out`, `meeting.recording_started`, ...). Guests' entries name the participant and
+its address; they go in with `via` `system` and no account.
+
+A removed participant is dropped by the SFU at once. If they come back with a token they still
+hold, the server sees their `participant_joined` event and drops them again; they cannot get a new
+token with their key.
+
+### Tokens
+
+The server makes a token only for an admitted participant, after its own checks, and only for that
+meeting's current room. A token lives two minutes (LiveKit hands a connected browser fresh tokens
+itself) and carries exactly what the role and the meeting's rights allow: the sources it may publish
+(`camera`, `microphone`, `screen_share`, `screen_share_audio`), subscribe, no data channel and no
+metadata of its own. The participant's role and raised hand are attributes the server sets
+(`neopbx.role`, `neopbx.hand`, `neopbx.participant`). A change of role or rights while someone is in
+the room is pushed with LiveKit's `UpdateParticipant`; taking a right away also mutes what it
+allowed.
+
+### Updates in the room
+
+The server tells the browsers in a room what changed through LiveKit's data channel, topic
+`neopbx.update`: `{"kind":"lobby"}`, `participants`, `meeting`, `recording`, and
+`{"kind":"chat","message":{...}}`. The meeting page reads the server again on each, and every 15
+seconds anyway. Guests in the lobby are not in the room; their page asks `GET /api/meet/{link}/me`
+every two seconds.
+
+### Chat
+
+The chat of a meeting is stored per session in `meeting_messages` (at most 2000 characters a
+message) and sent into the room. `meetings.Chat` is the seam the chat part takes over with its
+conversations once it is built; until then the meeting has its own table. Files in the chat are not
+built yet.
+
+## The SFU next to the server
+
+### Settings
+
+| Variable | Default | What it does |
+|---|---|---|
+| `NEOPBX_MEETINGS` | off | Runs meetings. Off, the console's meetings still work and everything that needs the SFU answers `meetings_off` |
+| `NEOPBX_MEETINGS_SFU_URL` | `http://127.0.0.1:7880` | LiveKit's HTTP address, always a loopback address |
+| `NEOPBX_MEETINGS_EVENTS_PORT` | 3378 | The server's listener on 127.0.0.1 for LiveKit's webhooks |
+| `NEOPBX_MEETINGS_CONFIG_DIR` | `DATA_DIR/meetings` | Where the server writes `livekit.yaml`, `sip.yaml`, `egress.yaml` and `valkey.conf` |
+| `NEOPBX_MEETINGS_RTC_PORT_START`, `_END` | 50000, 50999 | The UDP media ports; must not overlap Asterisk's RTP ports |
+| `NEOPBX_MEETINGS_RTC_TCP_PORT` | 7881 | ICE over TCP for networks that block UDP |
+| `NEOPBX_MEETINGS_NODE_IP` | (none) | The address browsers reach the media ports by, such as the public one behind NAT |
+| `NEOPBX_MEETINGS_DIAL_IN` | off | Runs LiveKit SIP for dial-in and dial-out |
+| `NEOPBX_MEETINGS_SIP_PORT` | 5070 | LiveKit SIP on 127.0.0.1; its RTP ports follow the media range (200 ports after it) |
+| `NEOPBX_MEETINGS_BUS_ADDRESS` | `127.0.0.1:6390` | Valkey, which LiveKit SIP and Egress need |
+| `NEOPBX_MEETINGS_RECORDING` | off | Runs Egress |
+| `NEOPBX_MEETINGS_RECORDINGS_DIR` | `DATA_DIR/meetings/recordings` | Where Egress writes; the same path for Egress and the server |
+
+Settings people change in the console (`PUT /api/meetings/settings`): the most people in one
+meeting (100), how long recordings are kept (90 days, 0 keeps them) and the dial-in number
+invitations name.
+
+### What the server writes
+
+At every start the server reads the SFU's secrets from the store, making them the first time:
+LiveKit's API secret and Valkey's password, 256 random bits each, sealed with a key made from the
+server secret (`meetings.sfu_secret`, `meetings.bus_password` in `server_config`). It then writes the
+configuration files (mode 0640, through a temporary file, only when their content changed):
+
+- `livekit.yaml`: the API and signalling on the loopback only, the media ports, `auto_create: false`
+  (rooms exist only when the server made them), the webhook to the server's events listener, and
+  with dial-in or recording the bus.
+- `sip.yaml`: LiveKit SIP on 127.0.0.1 only, its RTP ports, the bus.
+- `egress.yaml`: the bus; the default layout composed by GStreamer instead of Chrome.
+- `valkey.conf`: bound to 127.0.0.1 with the password.
+
+With meetings off the files are removed. A change of these settings takes a restart of the SFU's
+processes; the Compose install recreates them with `neopbx-docker.sh update`.
+
+### The signalling socket and the webhooks
+
+Browsers reach LiveKit's signalling through the server: `wss://<console>/sfu/rtc` and
+`/sfu/rtc/v1`, which newer clients try first. The server checks the origin like every socket's,
+refuses a request without `access_token`, and passes the messages on to LiveKit on the loopback in
+both directions (at most 1 MiB a message from the browser). LiveKit refuses a bad token itself and
+the browser gets its status. The media does not pass the server.
+
+LiveKit's events come to a listener of their own on 127.0.0.1 (`NEOPBX_MEETINGS_EVENTS_PORT`),
+outside the console, so nothing outside the machine reaches it; each must carry LiveKit's token over
+the SHA-256 of the body. The server uses `participant_joined`, `participant_left`, `room_finished`
+and the egress events.
+
+### Health
+
+`GET /api/meetings/status` answers whether meetings are on, whether the SFU answers (`off`, `ok`,
+`unreachable`), dial-in, recording and how many meetings are live; the meetings page shows it to
+administrators, and says when meetings are off or the SFU does not answer.
+
+### The Compose install
+
+`install/compose.yml` has four services next to the server and Asterisk, each only with its profile
+in `COMPOSE_PROFILES` in `.env`: `livekit` (profile `meetings`), `livekit-sip`
+(`meetings-dial-in`), `egress` (`meetings-recording`) and `valkey` (either of the last two). They use
+the host's network and run as the server's user, read their configuration from
+`data/neopbx/meetings`, and start after the server is healthy. The env file the installer writes
+has the settings commented out; turning meetings on is
+
+```sh
+NEOPBX_MEETINGS=on
+COMPOSE_PROFILES=meetings
+```
+
+in `.env` and `neopbx-docker.sh update`. Open the media ports (UDP 50000 to 50999, TCP 7881) in the
+firewall. The installer checks that they are free when meetings are on.
+
+The native install has no unit for the SFU yet (#506), and the Helm chart runs no SFU and leaves
+meetings off ([kubernetes.md](kubernetes.md)).
+
+## Dial-in and dial-out
+
+A DID, an inbound rule or a trunk's default destination points at `{meeting_dial_in, <department
+id>}`. A caller hears a welcome, enters the meeting number and `#`, then the passcode when the
+meeting has one (three tries each), waits with a notice while the lobby holds them, and is then
+bridged: the engine dials `PJSIP/meet-sfu/sip:<room>@127.0.0.1:5070` with the header
+`X-NeoPBX-Participant` and connects the caller to that leg. LiveKit SIP puts the call into the room
+(a dispatch rule by the called number, made by the server at the start) and mixes the room for the
+caller. Only meetings of the destination's department are found, so in multi-company mode a
+company's number reaches its own meetings only. A caller shows in the meeting by their number; an
+organiser can mute and remove them like everybody else.
+
+Dial-out (`POST /api/meetings/{id}/dial-out`, "Call a phone…" on the meeting page) is an engine call
+that starts with the room's leg and then dials the number with every rule of the organiser's
+extension: outbound rules, barring, caller ID, limits. Emergency numbers and numbers the rules
+block, bar or cannot route are refused before anything is dialled. Internal numbers work too.
+
+The prompts are the group `meeting` of the catalogue (`meeting.welcome`, `meeting.enter_number`,
+`meeting.enter_passcode`, `meeting.waiting`, ...) in English and German.
+
+## Recording
+
+`start_recording` asks Egress for a room composite of the current session into an MP4 file
+`meeting-<id>-<recording>-<time>.mp4` in the recordings folder; the egress events move the row
+from `starting` to `recording` to `done` (with size and length) or `failed`. Only one recording
+runs per meeting; ending the meeting stops it. When Egress never reports back, the row ends as
+`failed` with the error `timeout` (#581): still `starting` after two minutes, or not done five
+minutes after the stop or after the session ended. A job checks every minute, and a new
+recording checks before it starts, so a dead egress never blocks the next one. The organiser and `recording.view` in the meeting's
+department list and download recordings, the organiser and `recording.delete` delete them. A job
+deletes recordings older than the retention setting every hour, with their files. Deleting a
+meeting deletes its recordings and their files too; a live meeting waits until no recording of it
+runs. The browsers see
+"Recording" while one runs. When the recording part's storage lands, meeting recordings move into
+its archive targets and rights (#507).
+
+## Invitations
+
+`POST /api/meetings/{id}/invitations` mails each invitee of a scheduled meeting (or those named) in
+the server's default language: when, the link, the meeting number, the passcode, the dial-in number
+when dial-in is on, and the calendar file, attached as meeting.ics and by link. The links use the
+console address (server.public_url or `NEOPBX_PUBLIC_URL`); without one, invitations are refused
+(`meeting_invitations_need_address`), because a link in a mail is never built from the request.
+`GET /api/meetings/{id}/invitation.ics` is the calendar file (RFC 5545, method REQUEST, times in
+UTC, with the passcode for whoever may change the meeting); `GET /api/meet/{link}/invitation.ics` is
+the same without the passcode, for the link in the mail.
+
+## The meeting page
+
+`/meet/<link>` is its own part of the web app (`routes/(meeting)`): no console shell, the same page
+for guests and colleagues, who see nothing else of the console.
+
+1. Before joining: the meeting's title and organiser, a camera preview and a microphone meter, the
+   devices, whether to come in with microphone and camera on, the name to show (a colleague's is
+   filled in) and the passcode when needed.
+2. The lobby: one sentence while an organiser decides, and Leave.
+3. The meeting: the grid, or the speaker layout with a shared screen or the one who spoke last
+   large; each tile names the person and marks a muted microphone, a raised hand and a caller by
+   phone. The controls: microphone, camera, screen (with the tab's sound in Chromium), raise hand,
+   chat (with the count of new messages), people (with the count waiting), and for organisers a
+   menu with lock, recording, calling a phone and ending for everybody; Leave apart. The people
+   panel lists the lobby with Admit and Deny and everybody in the meeting with the organiser's
+   actions; removing asks first.
+4. Captions: a live region under the stage that shows the last lines of `MeetingSession.captions`;
+   the speech part fills it through `pushCaption` (seam).
+5. The end: why (left, removed, denied, ended, network), and Join again where that makes sense.
+
+The page talks to LiveKit only through `lib/meetings/room.ts`'s port; `livekit.ts` is the one
+adapter, loaded only on this page (about 580 kB minified in its own chunk). Builds with the
+component kit expose the session as `window.neopbxMeeting` for the browser tests.
+
+## The API and the command line
+
+| Routes | Command | Who |
+|---|---|---|
+| `GET/POST /api/meetings`, `GET/PATCH/DELETE /api/meetings/{id}` | `meetings list`, `create`, `get`, `update`, `delete` | signed in; others' with meeting.view, meeting.edit |
+| `GET/POST /api/meetings/personal` | `meetings personal`, `personal-setup` | signed in |
+| `GET /api/meetings/status` | `meetings status` | signed in |
+| `GET/PUT /api/meetings/settings` | `meetings settings`, `settings-set` | server.config |
+| `GET /api/meetings/{id}/participants`, `POST .../participants/{pid}/actions`, `POST /api/meetings/{id}/actions` | `meetings participants`, `participant-action`, `action` | the organiser, meeting.edit |
+| `POST /api/meetings/{id}/dial-out` | `meetings dial-out` | the organiser with an extension |
+| `POST /api/meetings/{id}/invitations`, `GET .../invitation.ics` | `meetings invite`, `ics` | the organiser, meeting.edit |
+| `GET /api/meetings/{id}/recordings`, `GET /api/meetings/recordings/{id}/file`, `DELETE /api/meetings/recordings/{id}` | `meetings recordings`, `recording-download`, `recording-delete` | the organiser, recording.view, recording.delete |
+| `/api/meet/{link}`, `/join`, `/me`, `/token`, `/leave`, `/participants`, `/participants/{pid}/actions`, `/actions`, `/hand`, `/messages`, `/dial-out`, `/invitation.ics` | (the meeting page) | no sign-in; the participant's key |
+
+openapi.json describes every route; the meeting page's routes are excluded from the command line
+because only the page has a participant's key.
+
+## Tests
+
+```sh
+cd neopbx-server
+go test ./meetings/... ./asterisk/astconf/ ./console/ -run 'Meeting|SFU|Caller|DialOut|Lobby|Passcode'
+cd ../web-ui
+npx vitest run tests/unit/meetings
+NEOPBX_URL=... E2E_SECRETS_DIR=... npx playwright test e2e/meetings/meetings.spec.ts
+E2E_MEET=1 NEOPBX_URL=... E2E_SECRETS_DIR=... npx playwright test e2e/meetings/room.spec.ts
+```
+
+- `meetings/meetings_test.go`: links and numbers, who may see and change, scheduled meetings and
+  invitees, the personal room, passcodes and their limit, tokens per role and profile, the lobby,
+  waiting for the organiser, the lock, removal with the webhook that drops a returning participant,
+  mute, promotion, the end of a session, isolation between companies and rooms, the chat, the
+  webhook's signature, recordings and their retention, the configuration files, the sealed keys,
+  the calendar file. They run against `fakesfu`.
+- `meetings/dialin_test.go`: the engine on the fake Asterisk: a caller enters number and passcode
+  and is bridged into the room with the participant header, three wrong passcodes end the call,
+  another company's meeting is not found, the lobby holds a caller until admitted, dial-out with the
+  organiser's rules (an emergency number refused).
+- `console/meetings_routes_test.go`: the routes through the whole pipeline, department isolation,
+  the events listener, and the `/sfu` socket against a stand-in for LiveKit.
+- `e2e/meetings/room.spec.ts` (CI job "meetings through the SFU"): a seeded server with meetings on
+  and LiveKit v1.13.11; Chromium with fake cameras and microphones that play 700, 1300 and 2100 Hz.
+  Two browsers (a guest admitted from the lobby), then three: each must see the others' video frames
+  moving and hear each one's tone on that participant's own track, by frequency (Goertzel). The chat
+  and a raised hand reach the others, a removed guest is dropped and told why, and a second meeting
+  sees nobody of the first.
+- `e2e/meetings/meetings.spec.ts`: the console page against the seeded server.
+
+## Not built yet
+
+Each has an issue:
+
+- Dial-in with a real phone of the phone farm through Asterisk and LiveKit SIP in CI (the engine's
+  side is tested against the fake Asterisk) (#505).
+- The SFU's unit in the native install (#506).
+- Meeting recordings in the recording part's storage, archive targets and rights; a recording test
+  through a real Egress in CI (#507).
+- Whiteboard, PDF and image sharing, files in the chat, Q&A, polls, YouTube streaming and playback,
+  remote control, background blur and quality modes, the self test with statistics, the talk link
+  for queues and ring groups, and notifying the owner of a personal room when someone knocks
+  (#508).
+- TURN for browsers whose networks block UDP and TCP to the media ports (#509).

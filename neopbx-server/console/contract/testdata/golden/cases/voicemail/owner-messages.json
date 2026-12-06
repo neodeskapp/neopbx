@@ -108,8 +108,8 @@
         "id": "{ownerbox}",
         "received_at": "<time>",
         "size_bytes": 224044,
-        "transcript": "Hello, this is Lena Brandt from Brandt Logistics. The invoice for October has the old address on it. Could you send a corrected one? You can reach me on my mobile until five. Thanks.",
-        "transcript_status": "done"
+        "transcript": "",
+        "transcript_status": ""
        },
        {
         "box_id": "{ownerbox}",

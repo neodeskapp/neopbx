@@ -70,7 +70,7 @@ Underwood, public domain, based on the CMU G.722 codec by Chengxiang Lu and Alex
 ## Web console code
 
 The Svelte console in `web-ui/` bundles these npm packages into the code the browser loads. They
-are under the MIT License; each package ships its license, and the resolved versions are in
+are under the MIT License unless named otherwise; each package ships its license, and the resolved versions are in
 `web-ui/package-lock.json`.
 
 - Svelte, copyright Svelte contributors
@@ -84,6 +84,20 @@ are under the MIT License; each package ships its license, and the resolved vers
 - events (used by JsSIP), copyright Joyent, Inc. and other Node contributors
 - debug (used by JsSIP), copyright TJ Holowaychuk and Josh Junon
 - ms (used by debug), copyright Vercel, Inc.
+
+The meeting page bundles LiveKit's JavaScript client and what it uses. They are under the Apache
+License 2.0 unless named otherwise:
+
+- livekit-client, @livekit/protocol and @livekit/mutex, copyright LiveKit, Inc.
+- @bufbuild/protobuf, copyright Buf Technologies, Inc. (Apache-2.0 and BSD-3-Clause)
+- rxjs, copyright Google LLC, Netflix, Inc., Microsoft Corp. and contributors
+- webrtc-adapter, copyright The WebRTC project authors (BSD-3-Clause)
+- jose (MIT), copyright Filip Skokan
+- loglevel (MIT), copyright Tim Perry
+- machina (MIT), copyright Jim Cowart
+- sdp (MIT), copyright Philipp Hancke
+- typed-emitter (MIT), copyright Andy Wermke
+- tslib (0BSD), copyright Microsoft Corp.
 
 Each build writes the full license text of every bundled package to `licenses.txt` next to the
 code, and the build fails when a bundled package is under a license other than MIT, ISC, 0BSD,

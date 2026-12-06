@@ -105,7 +105,7 @@
          "name": "Mira Novak",
          "number": "300"
         },
-        "transcript_state": "done",
+        "transcript_state": "none",
         "trunk_id": ""
        }
       ],
@@ -387,7 +387,7 @@
          "name": "Mira Novak",
          "number": "300"
         },
-        "transcript_state": "done",
+        "transcript_state": "none",
         "trunk_id": ""
        },
        {
@@ -427,7 +427,7 @@
          "name": "Mira Novak",
          "number": "+493023125003"
         },
-        "transcript_state": "done",
+        "transcript_state": "none",
         "trunk_id": "<id>"
        }
       ],
@@ -625,7 +625,7 @@
          "name": "Mira Novak",
          "number": "300"
         },
-        "transcript_state": "done",
+        "transcript_state": "none",
         "trunk_id": ""
        },
        {
@@ -710,7 +710,7 @@
          "name": "Mira Novak",
          "number": "+493023125003"
         },
-        "transcript_state": "done",
+        "transcript_state": "none",
         "trunk_id": "<id>"
        }
       ],

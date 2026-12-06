@@ -213,3 +213,6 @@ it again. Delete the PVC or the namespace only when you intend to remove the dat
 - SIP and RTP through a Kubernetes Service or a load balancer that does not support direct
   server return. The chart uses direct node connectivity and does not configure a DSR design.
 - Zero-downtime Asterisk updates, node drains or rescheduling.
+- Video meetings ([meetings.md](meetings.md)). They need the SFU as a third process next to the
+  server and Asterisk, which the chart does not run, so it leaves `NEOPBX_MEETINGS` off and the
+  console shows no meetings.
