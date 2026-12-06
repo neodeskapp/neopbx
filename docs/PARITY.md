@@ -117,7 +117,7 @@ it names exist and pass.
 | PHN-03 | Plug and play discovery | planned | 5 | `go:TestPnPAnswersASubscribeWithTheURL` | SIP PnP answered by the server, list at GET /api/provisioning/discovered; not tried next to Asterisk on port 5060. |
 | PHN-04 | DHCP option 66 | planned | 5 | `go:TestTheMACPath` | The MAC path /provisioning/mac/ serves under the first-contact rules. |
 | PHN-05 | Manual configuration | planned | 5 |  | The manual member of GET /api/phones/{id}/provisioning. |
-| PHN-06 | Connection path | planned | 5 |  |  |
+| PHN-06 | Connection path | planned | 5 |  | NAT handling (automatic, off, ICE) per device kind and per device is on Settings › Media (docs/media.md); provisioning the path into the phone is open. |
 | PHN-07 | Secure provisioning | planned | 5 | `go:TestRefusalsLookAlike`<br>`go:TestDeviceCertificates`<br>`go:TestTheFirstContactRules` | Per-phone tokens, device certificates, first-contact rules, lockout; threat model in docs/provisioning.md. |
 | PHN-08 | Phones page | planned | 5 |  |  |
 | PHN-09 | Bulk phone actions | planned | 5 |  |  |
@@ -125,7 +125,7 @@ it names exist and pass.
 | PHN-11 | Switch template | planned | 5 |  |  |
 | PHN-12 | View configuration | planned | 5 |  | GET /api/phones/{id}/config renders the files with passwords replaced. |
 | PHN-13 | Phone web console access | planned | 5 |  | A unique admin password per phone in GET /api/phones/{id}/provisioning. |
-| PHN-14 | Per-phone settings | planned | 5 |  |  |
+| PHN-14 | Per-phone settings | planned | 5 |  | Codecs, SRTP, TLS, DTMF and NAT per device are built as media overrides (docs/media.md); the other phone settings are open. |
 | PHN-15 | Firmware library | planned | 5 |  |  |
 | PHN-16 | Per-phone firmware exception | planned | 5 |  |  |
 | PHN-17 | Firmware schedule | planned | 5 |  |  |
