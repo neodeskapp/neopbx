@@ -21,9 +21,13 @@ import { describe, expect, test } from 'vitest';
 
 const src = path.resolve(__dirname, '../../src');
 /** The desktop app and the browser extension build their texts from these files too (docs/apps.md) */
-const APPS = ['../../../apps/desktop/src', '../../../apps/browser-extension/src'].map((p) =>
-	path.resolve(__dirname, p)
-);
+const APPS = [
+	'../../../apps/desktop/src',
+	'../../../apps/browser-extension/src',
+	'../../../apps/browser-extension/static'
+].map((p) => path.resolve(__dirname, p));
+/** Their build scripts, which name the store description's key */
+const APP_FILES = ['../../../apps/browser-extension/build.ts'].map((p) => path.resolve(__dirname, p));
 const langDir = path.resolve(__dirname, '../../../neopbx-server/console/static/files/lang');
 
 type Tree = { [k: string]: string | Tree };
@@ -57,7 +61,7 @@ function sources(): { file: string; code: string }[] {
 		for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
 			const full = path.join(dir, entry.name);
 			if (entry.isDirectory()) walk(full);
-			else if (/\.(ts|svelte)$/.test(entry.name)) {
+			else if (/\.(ts|svelte|html)$/.test(entry.name)) {
 				const code = fs
 					.readFileSync(full, 'utf8')
 					.replace(/\/\*[\s\S]*?\*\//g, '')
@@ -69,6 +73,9 @@ function sources(): { file: string; code: string }[] {
 	};
 	walk(src);
 	for (const app of APPS) if (fs.existsSync(app)) walk(app);
+	for (const f of APP_FILES)
+		if (fs.existsSync(f))
+			out.push({ file: path.relative(src, f).split(path.sep).join('/'), code: fs.readFileSync(f, 'utf8') });
 	return out;
 }
 
