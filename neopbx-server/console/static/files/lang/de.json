@@ -3211,7 +3211,6 @@
     "mode_done": "Jetzt {mode} bei {name}.",
     "mode_for": "Modus für {name}",
     "no_sessions": "Niemand hört mit.",
-    "nobody_waiting": "Niemand wartet.",
     "queue": "Warteschlange",
     "sessions_title": "Hören gerade mit",
     "since": "seit {duration}",

@@ -3211,7 +3211,6 @@
     "mode_done": "Most {mode}: {name}.",
     "mode_for": "Mód: {name}",
     "no_sessions": "Senki sem hallgat bele.",
-    "nobody_waiting": "Senki sem vár.",
     "queue": "Sor",
     "sessions_title": "Most belehallgat",
     "since": "{duration} óta",

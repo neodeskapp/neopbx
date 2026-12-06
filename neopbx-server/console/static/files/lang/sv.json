@@ -3211,7 +3211,6 @@
     "mode_done": "{mode} för {name} nu.",
     "mode_for": "Läge för {name}",
     "no_sessions": "Ingen medlyssnar.",
-    "nobody_waiting": "Ingen väntar.",
     "queue": "Kö",
     "sessions_title": "Medlyssnar nu",
     "since": "i {duration}",

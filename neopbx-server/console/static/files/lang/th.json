@@ -3211,7 +3211,6 @@
     "mode_done": "ตอนนี้เป็น {mode} สำหรับ {name}",
     "mode_for": "โหมดสำหรับ {name}",
     "no_sessions": "ไม่มีใครกำลังฟัง",
-    "nobody_waiting": "ไม่มีผู้รอสาย",
     "queue": "คิว",
     "sessions_title": "กำลังฟังอยู่",
     "since": "{duration} แล้ว",

@@ -3211,7 +3211,6 @@
     "mode_done": "{mode} لـ {name} الآن.",
     "mode_for": "وضع {name}",
     "no_sessions": "لا أحد يستمع.",
-    "nobody_waiting": "لا أحد ينتظر.",
     "queue": "الطابور",
     "sessions_title": "الاستماع الآن",
     "since": "منذ {duration}",

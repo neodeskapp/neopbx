@@ -3211,7 +3211,6 @@
     "mode_done": "Nu {mode} bij {name}.",
     "mode_for": "Modus voor {name}",
     "no_sessions": "Niemand luistert mee.",
-    "nobody_waiting": "Niemand wacht.",
     "queue": "Wachtrij",
     "sessions_title": "Luistert nu mee",
     "since": "al {duration}",

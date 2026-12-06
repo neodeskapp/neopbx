@@ -3211,7 +3211,6 @@
     "mode_done": "{mode} pour {name} maintenant.",
     "mode_for": "Mode pour {name}",
     "no_sessions": "Personne n'écoute.",
-    "nobody_waiting": "Personne n'attend.",
     "queue": "File",
     "sessions_title": "Écoutes en cours",
     "since": "depuis {duration}",

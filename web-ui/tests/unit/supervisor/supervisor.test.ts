@@ -292,7 +292,9 @@ describe('wallboard dialog choices', () => {
 
 	test('offers the departments that have queues, named when the name is known', () => {
 		expect(
-			boardDepartments(queues, [{ id: '1', name: 'Head office' }] as Parameters<typeof boardDepartments>[1])
+			boardDepartments(queues, [{ id: '1', name: 'Head office' }] as unknown as Parameters<
+				typeof boardDepartments
+			>[1])
 		).toEqual([
 			{ value: '2', label: '2' },
 			{ value: '1', label: 'Head office' }

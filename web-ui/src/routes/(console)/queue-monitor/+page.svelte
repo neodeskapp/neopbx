@@ -339,14 +339,14 @@
 				<Notice tone="info" message={t('queues.live_off')} />
 			{:else}
 				<div class="qm-numbers">
-					<p class="qm-headline">
-						{queue.waiting === 0
-							? t('queue_monitor.nobody_waiting')
-							: t(pluralKey('queue_monitor.waiting_one', 'queue_monitor.waiting_other', queue.waiting), {
-									count: formatNumber(queue.waiting),
-									duration: formatDuration(waitedSeconds(queue.longest_waiting_since, now))
-								})}
-					</p>
+					{#if queue.waiting > 0}
+						<p class="qm-headline">
+							{t(pluralKey('queue_monitor.waiting_one', 'queue_monitor.waiting_other', queue.waiting), {
+								count: formatNumber(queue.waiting),
+								duration: formatDuration(waitedSeconds(queue.longest_waiting_since, now))
+							})}
+						</p>
+					{/if}
 					<p>
 						{queue.service_level_percent !== null
 							? t('queue_monitor.day_sla', {

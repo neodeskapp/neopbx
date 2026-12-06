@@ -3211,7 +3211,6 @@
     "mode_done": "{name} 現為 {mode}。",
     "mode_for": "{name} 的模式",
     "no_sessions": "沒有人在監聽。",
-    "nobody_waiting": "沒有人在等待。",
     "queue": "佇列",
     "sessions_title": "目前監聽中",
     "since": "已 {duration}",

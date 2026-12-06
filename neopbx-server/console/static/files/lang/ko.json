@@ -3211,7 +3211,6 @@
     "mode_done": "이제 {name}에 대해 {mode}.",
     "mode_for": "{name} 모드",
     "no_sessions": "청취 중인 사람이 없습니다.",
-    "nobody_waiting": "기다리는 사람이 없습니다.",
     "queue": "대기열",
     "sessions_title": "지금 청취 중",
     "since": "{duration} 동안",

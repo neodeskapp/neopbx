@@ -3211,7 +3211,6 @@
     "mode_done": "Teraz {mode} dla {name}.",
     "mode_for": "Tryb dla {name}",
     "no_sessions": "Nikt nie słucha.",
-    "nobody_waiting": "Nikt nie czeka.",
     "queue": "Kolejka",
     "sessions_title": "Teraz słuchają",
     "since": "od {duration}",

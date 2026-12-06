@@ -3211,7 +3211,6 @@
     "mode_done": "Nyní {mode} pro {name}.",
     "mode_for": "Režim pro {name}",
     "no_sessions": "Nikdo neposlouchá.",
-    "nobody_waiting": "Nikdo nečeká.",
     "queue": "Fronta",
     "sessions_title": "Právě poslouchají",
     "since": "již {duration}",
