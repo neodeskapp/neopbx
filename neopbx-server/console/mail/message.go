@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"mime"
 	"mime/multipart"
 	"mime/quotedprintable"
@@ -32,6 +33,15 @@ type Message struct {
 	Text   string
 	HTML   string
 	Inline []Inline
+	// Attachments are files the mail carries (a voicemail recording).
+	Attachments []Attachment
+}
+
+// Attachment is a file a mail carries.
+type Attachment struct {
+	Name        string `json:"name"`
+	ContentType string `json:"content_type"`
+	Data        []byte `json:"data"`
 }
 
 // Inline is an image the HTML part refers to as cid:<ContentID>.
@@ -70,9 +80,22 @@ func Build(m Message, now time.Time) ([]byte, error) {
 	}
 	h("Auto-Submitted", "auto-generated")
 
-	alt := multipart.NewWriter(&buf)
-	h("Content-Type", `multipart/alternative; boundary="`+alt.Boundary()+`"`)
-	buf.WriteString("\r\n")
+	// A mail with attachments is multipart/mixed: the text and HTML
+	// parts first, then the files.
+	var mixed *multipart.Writer
+	var body bytes.Buffer
+	altOut := &buf
+	if len(m.Attachments) > 0 {
+		mixed = multipart.NewWriter(&buf)
+		h("Content-Type", `multipart/mixed; boundary="`+mixed.Boundary()+`"`)
+		buf.WriteString("\r\n")
+		altOut = &body
+	}
+	alt := multipart.NewWriter(altOut)
+	if mixed == nil {
+		h("Content-Type", `multipart/alternative; boundary="`+alt.Boundary()+`"`)
+		buf.WriteString("\r\n")
+	}
 
 	if err := writeText(alt, "text/plain", m.Text); err != nil {
 		return nil, err
@@ -110,7 +133,54 @@ func Build(m Message, now time.Time) ([]byte, error) {
 	if err := alt.Close(); err != nil {
 		return nil, err
 	}
+	if mixed != nil {
+		part, err := mixed.CreatePart(textproto.MIMEHeader{
+			"Content-Type": {`multipart/alternative; boundary="` + alt.Boundary() + `"`},
+		})
+		if err != nil {
+			return nil, err
+		}
+		if _, err := part.Write(body.Bytes()); err != nil {
+			return nil, err
+		}
+		for _, a := range m.Attachments {
+			if err := writeAttachment(mixed, a); err != nil {
+				return nil, err
+			}
+		}
+		if err := mixed.Close(); err != nil {
+			return nil, err
+		}
+	}
 	return buf.Bytes(), nil
+}
+
+// writeAttachment adds a file as a base64 part.
+func writeAttachment(w *multipart.Writer, a Attachment) error {
+	if a.Name == "" || strings.ContainsAny(a.Name, "\r\n\"\\/") || strings.ContainsAny(a.ContentType, "\r\n\";") || a.ContentType == "" {
+		return errors.New("mail: an attachment has a bad name or type")
+	}
+	part, err := w.CreatePart(textproto.MIMEHeader{
+		"Content-Type":              {a.ContentType + `; name="` + a.Name + `"`},
+		"Content-Transfer-Encoding": {"base64"},
+		"Content-Disposition":       {`attachment; filename="` + a.Name + `"`},
+	})
+	if err != nil {
+		return err
+	}
+	return writeBase64(part, a.Data)
+}
+
+func writeBase64(part io.Writer, data []byte) error {
+	enc := base64.StdEncoding.EncodeToString(data)
+	for len(enc) > 76 {
+		if _, err := part.Write([]byte(enc[:76] + "\r\n")); err != nil {
+			return err
+		}
+		enc = enc[76:]
+	}
+	_, err := part.Write([]byte(enc + "\r\n"))
+	return err
 }
 
 func writeText(w *multipart.Writer, kind, body string) error {
@@ -143,15 +213,7 @@ func writeInline(w *multipart.Writer, in Inline) error {
 	if err != nil {
 		return err
 	}
-	enc := base64.StdEncoding.EncodeToString(in.Data)
-	for len(enc) > 76 {
-		if _, err := part.Write([]byte(enc[:76] + "\r\n")); err != nil {
-			return err
-		}
-		enc = enc[76:]
-	}
-	_, err = part.Write([]byte(enc + "\r\n"))
-	return err
+	return writeBase64(part, in.Data)
 }
 
 // oneLine joins the lines of a header value.
