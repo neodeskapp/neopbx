@@ -269,6 +269,7 @@ func TestArchiveMovesRecordingsToABackupTarget(t *testing.T) {
 		folder := t.TempDir()
 		tgt := owner.do("POST", "/api/backup-targets", map[string]any{"name": "Archive", "kind": "folder", "path": folder}).
 			want(t, 201, "target").data()["id"].(string)
+		owner.stepUp(ownerPassword)
 		owner.do("PATCH", "/api/recordings/settings", map[string]any{"archive_target_id": tgt, "archive_after_days": 1, "archive_mode": "move"}).
 			want(t, 200, "settings")
 		local := addRecording(t, s, "00000000000000d1", main)
