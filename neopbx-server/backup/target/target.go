@@ -268,3 +268,51 @@ var backupName = regexp.MustCompile(`^neopbx-[0-9]{8}-[0-9]{6}-(manual|scheduled
 
 // IsBackupName reports whether name is a backup's file name.
 func IsBackupName(name string) bool { return backupName.MatchString(name) }
+
+// validName reports whether a target takes a file name: a backup's name,
+// or for a target of other files (OpenFiles) a name of its pattern.
+func validName(names *regexp.Regexp, name string) bool {
+	if names == nil {
+		return IsBackupName(name)
+	}
+	return !strings.ContainsAny(name, "/\\") && names.MatchString(name)
+}
+
+// OpenFiles opens a target for files other than backups, such as archived
+// call recordings: they go into the folder (or under the prefix) sub of
+// the target's own, and only names that match names are taken and
+// listed. The backups on the same target are not touched.
+func OpenFiles(ctx context.Context, s Settings, o Options, sub string, names *regexp.Regexp) (Target, error) {
+	if names == nil || sub == "" || strings.ContainsAny(sub, "\\") || strings.Contains(sub, "..") {
+		return nil, bad("folder", "a sub-folder and a name pattern are needed")
+	}
+	switch s.Kind {
+	case KindFolder:
+		s.Path = strings.TrimRight(s.Path, "/") + "/" + sub
+	case KindSFTP:
+		if s.Folder == "" {
+			s.Folder = sub
+		} else {
+			s.Folder = strings.TrimRight(s.Folder, "/") + "/" + sub
+		}
+	case KindS3:
+		if s.Prefix == "" {
+			s.Prefix = sub
+		} else {
+			s.Prefix = s.Prefix + "/" + sub
+		}
+	}
+	t, err := Open(ctx, s, o)
+	if err != nil {
+		return nil, err
+	}
+	switch t := t.(type) {
+	case *folder:
+		t.names = names
+	case *sftpTarget:
+		t.names = names
+	case *s3Target:
+		t.names = names
+	}
+	return t, nil
+}

@@ -22,6 +22,16 @@ func sampleConfig() Config {
 	cfg.System.ExternalAddress = "203.0.113.10"
 	cfg.System.LocalNetworks = []string{"192.168.0.0/16", "10.0.0.0/8"}
 	cfg.System.ARIPassword = "test-only-ari-password"
+	cfg.System.STUNServer = "stun.example.net:3478"
+	cfg.System.TURNServer = "turn.example.net"
+	cfg.System.TURNUsername = "neopbx"
+	cfg.System.TURNPassword = "test-only-turn-password"
+	cfg.System.ICEHostCandidates = []ICEHostCandidate{{Local: "192.168.1.10", Public: "203.0.113.10", KeepLocal: true}}
+	cfg.System.AMI = AMIServer{Port: 5038, Secret: "test-only-ami-secret"}
+	cfg.ACL = ACL{
+		Deny:   []string{"203.0.113.0/24", "2001:db8:bad::/64", "198.51.100.7/32", "198.51.100.7/32"},
+		Permit: []string{"203.0.113.50/32"},
+	}
 
 	cfg.Devices = []Device{
 		{
@@ -44,7 +54,9 @@ func sampleConfig() Config {
 			EmergencyRoute: []EmergencyHop{{TrunkID: "t1", CallerID: "+49305550101"}},
 			Mailbox:        "100@neopbx",
 			// A phone with a port for a fax machine: T.38 on its endpoint.
-			T38: true,
+			T38:    true,
+			DTMF:   "info",
+			NATOff: true,
 		},
 		{
 			ID:          "d2b3",
@@ -61,6 +73,18 @@ func sampleConfig() Config {
 			EmergencyRoute: []EmergencyHop{{TrunkID: "t4", CallerID: "+493023125001"}, {TrunkID: "t1", CallerID: "+493023125001"}},
 		},
 	}
+	cfg.Devices = append(cfg.Devices, Device{
+		// A softphone that offers ICE candidates and SRTP when the other
+		// side takes it.
+		ID:           "s4c5",
+		Extension:    "102",
+		DisplayName:  "Carla Example",
+		Password:     "test-only-device-password-4",
+		Transport:    TransportTLS,
+		Codecs:       []string{"opus", "g722", "alaw"},
+		SRTPOptional: true,
+		ICE:          true,
+	})
 	cfg.Trunks = []Trunk{
 		{
 			ID:        "t2",
@@ -120,6 +144,15 @@ func sampleConfig() Config {
 			DIDs:                  []string{"+493023125000"},
 		},
 	}
+	cfg.Trunks = append(cfg.Trunks,
+		// A bridge's two ends: another system registers at b5, and b6
+		// registers at another system.
+		Trunk{ID: "b5", Mode: TrunkPeer, Transport: TransportUDP, Password: "test-only-bridge-password-5", Codecs: []string{"g722", "alaw"}, SendPAI: true},
+		Trunk{
+			ID: "b6", Mode: TrunkRegister, Host: "pbx-b.example.net", Transport: TransportTLS, Username: "trk-b2",
+			Password: "test-only-bridge-password-6", FromUser: "trk-b2", Codecs: []string{"g722", "alaw"}, SendPAI: true,
+		},
+	)
 	cfg.Emergency = Emergency{
 		Countries: []string{"DE"},
 		Route:     []EmergencyHop{{TrunkID: "t1", CallerID: "+49305550100", Chosen: true}, {TrunkID: "t2"}},
@@ -142,7 +175,7 @@ func sampleConfig() Config {
 		}
 	}
 	cfg.MusicOnHold = []MusicOnHoldClass{
-		{Name: "jazz", Directory: "/var/lib/neopbx/moh/jazz", Sort: "alpha"},
+		{Name: "jazz", Directory: "/var/lib/neopbx/moh/jazz", Sort: "alpha", Revision: "0a1b2c3d4e5f"},
 		{Name: "default", Directory: "/var/lib/neopbx/moh/default"},
 	}
 	cfg.Fax = Fax{Enabled: true}

@@ -66,6 +66,10 @@ if [ "$(id -u)" = 0 ]; then
 		# with everything below it
 		# shellcheck disable=SC2016 # the inner shell expands its arguments
 		su-exec "$ASTERISK_ID:$ASTERISK_ID" sh -c 'mkdir -p "$1" && chmod 2770 "$1"' sh "$spool/fax"
+		# Asterisk records calls into recording/ of its spool and does not
+		# make that folder itself; root cannot enter the spool without
+		# DAC_OVERRIDE, so Asterisk's user makes it
+		su-exec "$ASTERISK_ID:$ASTERISK_ID" mkdir -p "$spool/recording"
 		fix /var/lib/asterisk "$ASTERISK_ID:$ASTERISK_ID" 0750
 		# The media folder lies inside the data folder, which root cannot
 		# enter without DAC_OVERRIDE; neopbx makes it and gives it Asterisk's

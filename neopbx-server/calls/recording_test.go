@@ -1,0 +1,359 @@
+//go:build calls
+
+package calls_test
+
+import (
+	"context"
+	"encoding/binary"
+	"io"
+	"log/slog"
+	"math"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calls"
+	"github.com/neodeskapp/neopbx/neopbx-server/calls/sandbox"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
+	"github.com/neodeskapp/neopbx/neopbx-server/recording"
+)
+
+// noticeTone is the recording notice of these tests: a tone that is no
+// tone of the phone farm, so a phone and the recording tell it apart.
+const noticeTone = 1250.0
+
+const noticeFile = "/var/lib/neopbx/notice/notice"
+
+// recordingPBX starts a phone system whose calls are recorded by the rules
+// given, with the recording service on a store of the test.
+func recordingPBX(t *testing.T, rules []recording.RuleRow, settings func(*recording.Settings)) (*calls.PBX, *recordingSvc) {
+	t.Helper()
+	ctx := context.Background()
+	db := storetest.Migrated(t)
+	set := recording.DefaultSettings()
+	set.MinFreeBytes = 0
+	if settings != nil {
+		settings(&set)
+	}
+	if err := recording.SaveSettings(ctx, db, set, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range rules {
+		r.Enabled = true
+		if err := recording.CheckRule(ctx, db, &r); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := recording.CreateRule(ctx, db, r, time.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	svc, err := recording.New(recording.Options{Store: db, MediaDir: t.TempDir(), Secret: "test-only-secret-0123456789",
+		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Notice: func(key, _ string) ([]string, error) {
+			if key == "recording.notice" || key == "recording.notice_key" {
+				return []string{"sound:" + noticeFile}, nil
+			}
+			return nil, nil // the other notices stay quiet in these tests
+		}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Reload(ctx); err != nil {
+		t.Fatal(err)
+	}
+	svc.CheckStorage(ctx)
+	runCtx, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() { svc.Run(runCtx); close(done) }()
+	t.Cleanup(func() { cancel(); <-done })
+	pbx := calls.Start(t, calls.Setup{
+		Extensions: []calls.Extension{
+			{ID: "1", Number: "201", Name: "Alice", Devices: []calls.Device{{ID: "a1"}}},
+			{ID: "2", Number: "202", Name: "Bob", Devices: []calls.Device{{ID: "b1"}}},
+		},
+		Companions: svc.Companions,
+		Observe:    svc.Observe,
+		Uploads: []sandbox.Upload{{Dir: "/var/lib", Files: map[string][]byte{
+			"neopbx/notice/notice.wav": sandbox.ToneWAV([]float64{noticeTone}, 3*time.Second)}}},
+	})
+	svc.SetPort(pbx.ARI())
+	return pbx, &recordingSvc{Service: svc, db: db}
+}
+
+// recordingSvc is the service with its store.
+type recordingSvc struct {
+	*recording.Service
+	db *store.DB
+}
+
+// waitReady waits until the call's recording has its file.
+func waitReady(t *testing.T, svc *recordingSvc, callID string) recording.Row {
+	t.Helper()
+	deadline := time.Now().Add(60 * time.Second)
+	for {
+		rows, _, err := recording.List(context.Background(), svc.db, recording.Filter{Scope: "1=1", CallID: callID, Limit: 10})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(rows) == 1 && rows[0].State == recording.StateReady {
+			return rows[0]
+		}
+		if len(rows) == 1 && rows[0].State == recording.StateFailed {
+			t.Fatalf("the recording failed: %+v", rows[0])
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("no ready recording of %s: %+v", callID, rows)
+		}
+		svc.Changed() // wakes the service's loop
+		time.Sleep(100 * time.Millisecond)
+	}
+}
+
+// talk lets the two phones talk for at least d, checking all along that
+// each hears the other: the recording gets that much of both.
+func talk(t *testing.T, pbx *calls.PBX, out, in *phonefarm.Call, aliceTone, bobTone float64, d time.Duration) {
+	t.Helper()
+	until := time.Now().Add(d)
+	for time.Now().Before(until) {
+		must(t, out.HearsOnly(pbx.Context(), bobTone))
+		must(t, in.HearsOnly(pbx.Context(), aliceTone))
+	}
+}
+
+// waitSegment waits until call c1's record has an open segment of kind.
+func waitSegment(t *testing.T, pbx *calls.PBX, kind string) {
+	t.Helper()
+	if _, err := pbx.WaitRecord(pbx.Context(), "c1", func(r engine.CallRecord) bool {
+		for _, s := range r.Segments {
+			if s.Kind == kind && s.EndedAt.IsZero() {
+				return true
+			}
+		}
+		return false
+	}); err != nil {
+		t.Fatalf("no open %s segment: %v", kind, err)
+	}
+}
+
+// waitPauseEnded waits until call c1's pause segment is closed.
+func waitPauseEnded(t *testing.T, pbx *calls.PBX) {
+	t.Helper()
+	if _, err := pbx.WaitRecord(pbx.Context(), "c1", func(r engine.CallRecord) bool {
+		for _, s := range r.Segments {
+			if s.Kind == "recording_paused" && !s.EndedAt.IsZero() {
+				return true
+			}
+		}
+		return false
+	}); err != nil {
+		t.Fatalf("the pause did not end: %v", err)
+	}
+}
+
+// channels reads a recording's file as one sample slice per channel.
+func channels(t *testing.T, svc *recordingSvc, r recording.Row) [][]int16 {
+	t.Helper()
+	rs, _, err := svc.Open(context.Background(), r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rs.Close()
+	data, err := io.ReadAll(rs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(data) < 44 || string(data[:4]) != "RIFF" {
+		t.Fatalf("no WAV file: %d bytes", len(data))
+	}
+	n := int(binary.LittleEndian.Uint16(data[22:]))
+	pcm := data[44:]
+	out := make([][]int16, n)
+	for i := 0; i+2*n <= len(pcm); i += 2 * n {
+		for c := 0; c < n; c++ {
+			out[c] = append(out[c], int16(binary.LittleEndian.Uint16(pcm[i+2*c:])))
+		}
+	}
+	return out
+}
+
+// share is the part of the energy of a stretch of samples at freq.
+func share(samples []int16, freq float64) float64 {
+	if len(samples) == 0 {
+		return 0
+	}
+	var energy float64
+	for _, s := range samples {
+		energy += float64(s) * float64(s)
+	}
+	if energy < float64(len(samples))*100*100 {
+		return 0 // silence
+	}
+	k := 2 * math.Cos(2*math.Pi*freq/8000)
+	var s1, s2 float64
+	for _, s := range samples {
+		s0 := float64(s) + k*s1 - s2
+		s2, s1 = s1, s0
+	}
+	power := s1*s1 + s2*s2 - k*s1*s2
+	return 2 * power / (float64(len(samples)) * energy)
+}
+
+// heard reports whether freq is a clear part of most 100 ms blocks of the
+// samples.
+func heard(samples []int16, freq float64) bool {
+	blocks, hits := 0, 0
+	for i := 0; i+800 <= len(samples); i += 800 {
+		blocks++
+		if share(samples[i:i+800], freq) > 0.25 {
+			hits++
+		}
+	}
+	return blocks > 0 && hits*2 >= blocks
+}
+
+// anyHeard reports whether freq is a clear part of any 100 ms block.
+func anyHeard(samples []int16, freq float64) bool {
+	for i := 0; i+800 <= len(samples); i += 800 {
+		if share(samples[i:i+800], freq) > 0.25 {
+			return true
+		}
+	}
+	return false
+}
+
+func TestRecordingHoldsEachPartyInItsOwnChannel(t *testing.T) {
+	t.Parallel()
+	pbx, svc := recordingPBX(t, []recording.RuleRow{{Name: "All", AppliesTo: recording.AppliesServer, Mode: recording.ModeAlways}}, nil)
+	ctx := pbx.Context()
+	alice, bob := pbx.Phone("a1"), pbx.Phone("b1")
+	out, err := alice.Dial(ctx, "202")
+	must(t, err)
+	in, err := bob.WaitCall(ctx)
+	must(t, err)
+	must(t, in.Answer(ctx))
+	must(t, out.HearsOnly(ctx, bob.Tone()))
+	must(t, in.HearsOnly(ctx, alice.Tone()))
+	talk(t, pbx, out, in, alice.Tone(), bob.Tone(), 3*time.Second)
+	must(t, out.Hangup(ctx))
+	if _, err := pbx.WaitEnded(ctx, "c1"); err != nil {
+		t.Fatal(err)
+	}
+	r := waitReady(t, svc, "c1")
+	if r.Channels != 2 || !r.Stereo {
+		t.Fatalf("recording %+v", r)
+	}
+	ch := channels(t, svc, r)
+	if len(ch[0]) < 8000 {
+		t.Fatalf("the recording holds %d samples", len(ch[0]))
+	}
+	// The caller's channel holds the caller, the callee's the callee.
+	if !heard(ch[0], alice.Tone()) || anyHeard(ch[0], bob.Tone()) {
+		t.Errorf("the first channel does not hold only Alice (%.0f Hz)", alice.Tone())
+	}
+	if !heard(ch[1], bob.Tone()) || anyHeard(ch[1], alice.Tone()) {
+		t.Errorf("the second channel does not hold only Bob (%.0f Hz)", bob.Tone())
+	}
+	pbx.AssertIdle(pbx.Context())
+}
+
+func TestPausedSpanOfARecordingHoldsNeitherParty(t *testing.T) {
+	t.Parallel()
+	pbx, svc := recordingPBX(t, []recording.RuleRow{{Name: "On demand", AppliesTo: recording.AppliesServer, Mode: recording.ModeOnDemand}}, nil)
+	ctx := pbx.Context()
+	alice, bob := pbx.Phone("a1"), pbx.Phone("b1")
+	out, err := alice.Dial(ctx, "202")
+	must(t, err)
+	in, err := bob.WaitCall(ctx)
+	must(t, err)
+	must(t, in.Answer(ctx))
+	must(t, out.HearsOnly(ctx, bob.Tone()))
+	if _, err := pbx.WaitRecord(ctx, "c1", func(r engine.CallRecord) bool { return !r.AnsweredAt.IsZero() }); err != nil {
+		t.Fatal(err)
+	}
+	must(t, out.SendDTMF(ctx, "*1")) // start
+	waitSegment(t, pbx, "recording")
+	talk(t, pbx, out, in, alice.Tone(), bob.Tone(), 3*time.Second)
+	must(t, out.SendDTMF(ctx, "*2")) // pause, as for a card number
+	waitSegment(t, pbx, "recording_paused")
+	talk(t, pbx, out, in, alice.Tone(), bob.Tone(), 3*time.Second)
+	must(t, out.SendDTMF(ctx, "*2")) // resume
+	waitPauseEnded(t, pbx)
+	talk(t, pbx, out, in, alice.Tone(), bob.Tone(), 3*time.Second)
+	must(t, out.Hangup(ctx))
+	if _, err := pbx.WaitEnded(ctx, "c1"); err != nil {
+		t.Fatal(err)
+	}
+	r := waitReady(t, svc, "c1")
+	if r.Reason != recording.ReasonOnDemand || r.StartedByExtensionID != "1" || len(r.Pauses) != 1 {
+		t.Fatalf("recording %+v", r)
+	}
+	ch := channels(t, svc, r)
+	p := r.Pauses[0]
+	cut := func(s []int16, fromMS, toMS int64) []int16 {
+		a, b := int(fromMS*8), int(toMS*8)
+		if a < 0 {
+			a = 0
+		}
+		if b > len(s) {
+			b = len(s)
+		}
+		if a > b {
+			return nil
+		}
+		return s[a:b]
+	}
+	if p.ToMS-p.FromMS < 1000 {
+		t.Fatalf("the pause lasted %d ms", p.ToMS-p.FromMS)
+	}
+	// Leave a little room at the edges for the commands' delay.
+	for c, tone := range []float64{alice.Tone(), bob.Tone()} {
+		if !heard(cut(ch[c], 0, p.FromMS-300), tone) {
+			t.Errorf("channel %d: no party before the pause", c)
+		}
+		mid := cut(ch[c], p.FromMS+300, p.ToMS-300)
+		if anyHeard(mid, alice.Tone()) || anyHeard(mid, bob.Tone()) {
+			t.Errorf("channel %d: the paused span holds a party", c)
+		}
+		if !heard(cut(ch[c], p.ToMS+300, int64(len(ch[c])/8)), tone) {
+			t.Errorf("channel %d: no party after the pause", c)
+		}
+	}
+	pbx.AssertIdle(pbx.Context())
+}
+
+func TestAnnouncementPlaysBeforeTheRecordingStarts(t *testing.T) {
+	t.Parallel()
+	pbx, svc := recordingPBX(t, []recording.RuleRow{{Name: "With notice", AppliesTo: recording.AppliesServer, Mode: recording.ModeAlways,
+		Announcement: recording.AnnounceNotice}}, func(s *recording.Settings) { s.Stereo = false })
+	ctx := pbx.Context()
+	alice, bob := pbx.Phone("a1"), pbx.Phone("b1")
+	out, err := alice.Dial(ctx, "202")
+	must(t, err)
+	in, err := bob.WaitCall(ctx)
+	must(t, err)
+	must(t, in.Answer(ctx))
+	// Both sides hear the notice.
+	must(t, out.Hears(ctx, noticeTone))
+	must(t, in.Hears(ctx, noticeTone))
+	must(t, out.StopsHearing(ctx, noticeTone))
+	waitSegment(t, pbx, "recording")
+	talk(t, pbx, out, in, alice.Tone(), bob.Tone(), 3*time.Second)
+	must(t, out.Hangup(ctx))
+	if _, err := pbx.WaitEnded(ctx, "c1"); err != nil {
+		t.Fatal(err)
+	}
+	r := waitReady(t, svc, "c1")
+	if r.Channels != 1 {
+		t.Fatalf("recording %+v", r)
+	}
+	ch := channels(t, svc, r)
+	if anyHeard(ch[0], noticeTone) {
+		t.Error("the recording holds the notice: it started before the notice ended")
+	}
+	if !anyHeard(ch[0], alice.Tone()) || !anyHeard(ch[0], bob.Tone()) {
+		t.Error("the mixed recording does not hold both parties")
+	}
+	pbx.AssertIdle(pbx.Context())
+}

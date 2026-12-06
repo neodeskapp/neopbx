@@ -49,6 +49,7 @@ var (
 	reAuthUser        = regexp.MustCompile(`^[A-Za-z0-9._~+@-]{1,128}$`)
 	reMailbox         = regexp.MustCompile(`^[0-9]{1,20}@` + MailboxContext + `$`)
 	reToken           = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
+	reRevision        = regexp.MustCompile(`^[0-9a-f]{8,64}$`)
 	reUserAgent       = regexp.MustCompile(`^[A-Za-z0-9._/()-]([A-Za-z0-9._/() -]{0,62}[A-Za-z0-9._/()-])?$`)
 )
 
@@ -87,6 +88,7 @@ func (c *checker) add(field, format string, args ...any) {
 func Validate(cfg Config) error {
 	c := &checker{}
 	c.system(cfg.System)
+	c.acl(cfg.ACL, cfg.System.HTTP)
 
 	moh := map[string]bool{}
 	for i, m := range cfg.MusicOnHold {
@@ -100,6 +102,9 @@ func Validate(cfg Config) error {
 		c.path(f+".directory", m.Directory, true)
 		if m.Sort != "" && m.Sort != "random" && m.Sort != "alpha" {
 			c.add(f+".sort", "must be random or alpha")
+		}
+		if m.Revision != "" && !reRevision.MatchString(m.Revision) {
+			c.add(f+".revision", "must be 8 to 64 lowercase hex digits")
 		}
 	}
 	if !moh["default"] {
@@ -129,6 +134,22 @@ func Validate(cfg Config) error {
 		} else if d.SRTP && d.Transport != TransportTLS {
 			c.add(f+".srtp", "needs the tls transport, because the keys travel in the SDP")
 		}
+		if d.SRTPOptional && d.WebRTC {
+			c.add(f+".srtp_optional", "WebRTC devices always encrypt with DTLS; SDES-SRTP does not apply")
+		} else if d.SRTPOptional && d.Transport != TransportTLS {
+			c.add(f+".srtp_optional", "needs the tls transport, because the keys travel in the SDP")
+		}
+		if d.SRTPOptional && d.SRTP {
+			c.add(f+".srtp_optional", "SRTP is either required or optional")
+		}
+		if d.DTMF != "" && !dtmfModes[d.DTMF] {
+			c.add(f+".dtmf", "must be rfc4733, inband, info, auto or auto_info")
+		} else if d.WebRTC && d.DTMF != "" && d.DTMF != "rfc4733" {
+			c.add(f+".dtmf", "WebRTC devices send DTMF as rfc4733")
+		}
+		if d.WebRTC && (d.NATOff || d.ICE) {
+			c.add(f+".nat_off", "WebRTC devices always use ICE and the NAT helpers do not apply")
+		}
 		c.codecs(f+".codecs", d.Codecs)
 		if d.MaxContacts < 0 || d.MaxContacts > 10 {
 			c.add(f+".max_contacts", "must be 0 to 10")
@@ -156,11 +177,24 @@ func Validate(cfg Config) error {
 				c.add(f, "a registration trunk needs a username and a password")
 			}
 		case TrunkAddress:
+		case TrunkPeer:
+			// The other system registers with the endpoint's name and this
+			// password, and is found by nothing else.
+			if t.Password == "" {
+				c.add(f+".password", "a peer trunk needs a password")
+			} else if len(t.Password) < minDevicePasswordLen {
+				c.add(f+".password", "a peer trunk's password needs at least %d characters", minDevicePasswordLen)
+			}
+			if t.Host != "" || len(t.Match) > 0 || t.OutboundProxy != "" || t.Username != "" || t.AuthUsername != "" || t.Realm != "" {
+				c.add(f+".host", "a peer trunk has no host, match, proxy, username or realm: the other system registers")
+			}
 		default:
-			c.add(f+".mode", "must be register or address")
+			c.add(f+".mode", "must be register, address or peer")
 		}
-		c.host(f+".host", t.Host, true)
-		c.trunkSource(f+".host", t.Host, cfg.System.HTTP)
+		if t.Mode != TrunkPeer {
+			c.host(f+".host", t.Host, true)
+			c.trunkSource(f+".host", t.Host, cfg.System.HTTP)
+		}
 		if t.Port < 0 || t.Port > 65535 {
 			c.add(f+".port", "must be 0 to 65535")
 		}
@@ -475,6 +509,45 @@ func (c *checker) system(s System) {
 			}
 		}
 	}
+	if s.TURNServer != "" {
+		host, port, err := net.SplitHostPort(s.TURNServer)
+		if err != nil {
+			host, port = s.TURNServer, ""
+		}
+		c.host("system.turn_server", host, true)
+		if port != "" {
+			if n, err := strconv.Atoi(port); err != nil || n < 1 || n > 65535 {
+				c.add("system.turn_server", "has no valid port")
+			}
+		}
+		if s.TURNUsername == "" || s.TURNPassword == "" {
+			c.add("system.turn_server", "needs a username and a password")
+		}
+		if s.TURNUsername != "" && !reAuthUser.MatchString(s.TURNUsername) {
+			c.add("system.turn_username", "must be 1 to 128 of A-Z a-z 0-9 . _ ~ + - @")
+		}
+		if s.TURNPassword != "" {
+			c.password("system.turn_password", s.TURNPassword, 1)
+		}
+	} else if s.TURNUsername != "" || s.TURNPassword != "" {
+		c.add("system.turn_server", "a username and a password need a TURN server")
+	}
+	locals := map[string]bool{}
+	for i, h := range s.ICEHostCandidates {
+		f := fmt.Sprintf("system.ice_host_candidates[%d]", i)
+		// The local address is the option's name, which takes no colon.
+		local, err := netip.ParseAddr(h.Local)
+		if err != nil || !local.Is4() {
+			c.add(f+".local", "must be an IPv4 address")
+		} else if locals[local.String()] {
+			c.add(f+".local", "%s is listed twice", h.Local)
+		} else {
+			locals[local.String()] = true
+		}
+		if public, err := netip.ParseAddr(h.Public); err != nil || !public.Is4() {
+			c.add(f+".public", "must be an IPv4 address")
+		}
+	}
 	if s.ExternalAddress != "" {
 		c.host("system.external_address", s.ExternalAddress, true)
 	}
@@ -498,6 +571,12 @@ func (c *checker) system(s System) {
 	if s.HTTP.Port < 1 || s.HTTP.Port > 65535 {
 		c.add("system.http.port", "must be 1 to 65535")
 	}
+	if s.AMI.Port != 0 {
+		if s.AMI.Port < 1 || s.AMI.Port > 65535 || s.AMI.Port == s.HTTP.Port {
+			c.add("system.ami.port", "must be 1 to 65535 and not the HTTP server's port")
+		}
+		c.password("system.ami.secret", s.AMI.Secret, minARIPasswordLen)
+	}
 	if s.UserAgent != "" && !reUserAgent.MatchString(s.UserAgent) {
 		c.add("system.user_agent", "must be 1 to 64 of A-Z a-z 0-9 space . _ / ( ) -, without space at either end")
 	}
@@ -506,6 +585,43 @@ func (c *checker) system(s System) {
 	}
 	if s.Realm != "" && !reToken.MatchString(s.Realm) {
 		c.add("system.realm", "must be 1 to 64 of A-Z a-z 0-9 . _ -")
+	}
+}
+
+// acl checks the address list: networks in CIDR form, at most
+// MaxACLEntries, and no network to deny that holds a loopback address or
+// the address of Asterisk's HTTP server: the server's own requests and
+// the web callers' come from there.
+func (c *checker) acl(a ACL, http HTTPServer) {
+	if len(a.Deny)+len(a.Permit) > MaxACLEntries {
+		c.add("acl", "holds more than %d networks", MaxACLEntries)
+		return
+	}
+	own := []netip.Addr{netip.MustParseAddr("127.0.0.1"), netip.IPv6Loopback()}
+	if ip, err := netip.ParseAddr(http.Address); err == nil {
+		own = append(own, ip.Unmap())
+	}
+	for _, l := range []struct {
+		name string
+		list []string
+	}{{"deny", a.Deny}, {"permit", a.Permit}} {
+		for i, n := range l.list {
+			f := fmt.Sprintf("acl.%s[%d]", l.name, i)
+			p, err := netip.ParsePrefix(n)
+			if err != nil || p.Addr().Zone() != "" {
+				c.add(f, "is not a network in CIDR form")
+				continue
+			}
+			if l.name != "deny" {
+				continue
+			}
+			for _, ip := range own {
+				if p.Masked().Contains(ip) {
+					c.add(f, "holds %s, which the server's own requests come from", ip)
+					break
+				}
+			}
+		}
 	}
 }
 

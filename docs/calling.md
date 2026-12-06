@@ -384,19 +384,27 @@ control API is phase 9.
   from `call_segments`.
 - **Office hours**: a feature with office hours keeps `calling.OfficeHours` and asks
   `Call.Hours(hours.Engine())` ([office-hours.md](office-hours.md)).
+- **A journal segment**: open one with the kind's name while the application runs (`ring`, `talk`
+  exist; a queue adds `queue`, voicemail `voicemail`). The journal stores any kind; reports read
+  them from `call_segments`.
+- **A limit on outside calls**: the engine asks `Routing.Guard` (an `engine.CallGuard`) before every
+  outside call and when one is answered; `calling.Store.SetGuard` sets it for every reading, so the
+  dry runs see it too ([security.md](security.md)).
 - **Data Asterisk needs**: a `pbx.Part` added after `calling.Part`, and `Store.Changed` (or the
   link's `Changed`) after each write.
 
 ## Left for the parts after this one
 
-Console pages for the above except the call log and the live calls (calls.md), the pages for
+Parking, conference rooms and hot desking are in [parking.md](parking.md),
+[conferences.md](conferences.md) and [hot-desking.md](hot-desking.md). Console pages for the above except the call log and the live calls (calls.md), the pages for
 extensions, devices and the number plan (extensions.md), and the pages for trunks, numbers, call
 rules and the calling settings ([trunks-and-call-rules.md](trunks-and-call-rules.md)); BLF and
-presence are in [presence.md](presence.md); music on hold management; codec and SRTP settings
-pages; bridges between servers; the real-network test is in
-[real-network-test.md](real-network-test.md); provisioning; the web caller's routes on the
-short-lived credentials (#257); a second registrar and an alternative proxy for a trunk (#213);
-RFC 6140 bulk registration (Telekom's `bulk-registration` variant, which Asterisk cannot send).
+presence are in [presence.md](presence.md); music on hold, the codec, SRTP, TLS, DTMF and NAT
+settings are in [media.md](media.md), bridges between servers in [bridges.md](bridges.md); the
+real-network test is in [real-network-test.md](real-network-test.md); provisioning; the web
+caller's routes on the short-lived credentials (#257); a second registrar and an alternative proxy
+for a trunk (#213); RFC 6140 bulk registration (Telekom's `bulk-registration` variant, which
+Asterisk cannot send).
 
 ## Tests
 

@@ -46,8 +46,10 @@ func (w logWriter) Write(p []byte) (int, error) {
 // trace on the way to the engine.
 type tracingPort struct {
 	asterisk.Port
-	t      *trace
-	events chan asterisk.Event
+	// observe sees each event first (Setup.Observe).
+	observe func(asterisk.Event)
+	t       *trace
+	events  chan asterisk.Event
 
 	mu      sync.Mutex
 	recent  []asterisk.Event
@@ -72,6 +74,9 @@ func (p *tracingPort) pump(ctx context.Context) {
 		case ev := <-in:
 			p.t.add("event: %s", describeEvent(ev))
 			p.checkTwice(ev)
+			if p.observe != nil {
+				p.observe(ev)
+			}
 			select {
 			case p.events <- ev:
 			case <-ctx.Done():

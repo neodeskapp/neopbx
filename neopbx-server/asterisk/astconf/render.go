@@ -26,6 +26,8 @@ const (
 	FileCDR            = "cdr.conf"
 	FileCEL            = "cel.conf"
 	FileIndications    = "indications.conf"
+	FilePJSIPACL       = "pjsip_acl.conf"
+	FileManager        = "manager.conf"
 )
 
 // staticFiles are written so that every module NeoPBX's Asterisk build
@@ -39,7 +41,6 @@ var staticFiles = map[string]struct {
 	"ccss.conf":           {comment: "Call completion keeps Asterisk's defaults.", sections: []staticSection{{name: "general"}}},
 	"chan_websocket.conf": {comment: "No WebSocket media channels are configured."},
 	"features.conf":       {comment: "The call engine does transfers, parking and pickup; Asterisk's feature codes keep their defaults.", sections: []staticSection{{name: "general"}}},
-	"manager.conf":        {comment: "The manager interface (AMI) is off. NeoPBX uses ARI.", sections: []staticSection{{name: "general", options: [][2]string{{"enabled", "no"}, {"webenabled", "no"}}}}},
 	"pjproject.conf": {comment: "pjproject's errors (level 1) go to the log as warnings: any packet from the internet can make its SIP parser fail.", sections: []staticSection{{name: "log_mappings", options: [][2]string{
 		{"type", "log_mappings"}, {"asterisk_error", "0"}, {"asterisk_warning", "1,2"}}}}},
 	"pjsip_notify.conf": {comment: "NOTIFY types for desk phones (docs/provisioning.md).", sections: []staticSection{
@@ -100,6 +101,8 @@ func Render(cfg Config) (Files, error) {
 		FileCDR:            renderCDR,
 		FileCEL:            renderCEL,
 		FileIndications:    renderIndications,
+		FilePJSIPACL:       renderACL,
+		FileManager:        renderManager,
 	} {
 		b, err := fn(cfg).bytes()
 		if err != nil {
@@ -255,6 +258,7 @@ func renderPJSIP(cfg Config) *confWriter {
 	}
 	w.blank()
 	w.directive("include", FilePJSIPTransport)
+	w.directive("include", FilePJSIPACL)
 	w.directive("include", FilePJSIPDevices)
 	w.directive("include", FilePJSIPTrunks)
 	w.blank()
@@ -353,7 +357,13 @@ func renderDevices(cfg Config) *confWriter {
 
 		w.section(name)
 		w.set("type", "endpoint")
-		w.set("context", DeviceContext)
+		if d.EmergencyOnly {
+			// Calls from it never reach the engine: the failsafe passes
+			// emergency numbers and refuses the rest.
+			w.set("context", FailsafeDeviceContext)
+		} else {
+			w.set("context", DeviceContext)
+		}
 		// SIP MESSAGE would otherwise run the call dialplan of "context".
 		w.set("message_context", MessageContext)
 		if d.SubscribeScope != "" {
@@ -384,7 +394,7 @@ func renderDevices(cfg Config) *confWriter {
 		}
 		w.set("disallow", "all")
 		w.set("allow", strings.Join(d.Codecs, ","))
-		w.set("dtmf_mode", "rfc4733")
+		w.set("dtmf_mode", orDefault(d.DTMF, "rfc4733"))
 		// Media always runs through Asterisk, so the engine can record,
 		// listen in and move calls.
 		w.setBool("direct_media", false)
@@ -401,13 +411,16 @@ func renderDevices(cfg Config) *confWriter {
 			// no valid SIP host, and JsSIP drops the request unanswered.
 			w.set("from_domain", WebRTCFromDomain)
 		} else {
-			w.setBool("rtp_symmetric", true)
-			w.setBool("force_rport", true)
-			w.setBool("rewrite_contact", true)
+			w.setBool("rtp_symmetric", !d.NATOff)
+			w.setBool("force_rport", !d.NATOff)
+			w.setBool("rewrite_contact", !d.NATOff)
+			if d.ICE {
+				w.setBool("ice_support", true)
+			}
 		}
-		if d.SRTP {
+		if d.SRTP || d.SRTPOptional {
 			w.set("media_encryption", "sdes")
-			w.setBool("media_encryption_optimistic", false)
+			w.setBool("media_encryption_optimistic", d.SRTPOptional)
 		}
 		if d.T38 {
 			w.setBool("t38_udptl", true)
@@ -460,18 +473,28 @@ func renderTrunks(cfg Config) *confWriter {
 		name := TrunkEndpoint(t.ID)
 		hasAuth := t.Password != ""
 
+		peer := t.Mode == TrunkPeer
+
 		w.section(name)
 		w.set("type", "endpoint")
 		w.set("context", TrunkContext)
 		w.set("message_context", MessageContext)
 		w.set("transport", TransportName(t.Transport))
 		w.set("aors", name)
-		if hasAuth {
-			w.set("outbound_auth", name)
+		if peer {
+			// The other system registers and calls with the endpoint's
+			// name and the password, like a device: the From user finds
+			// the endpoint, and every request is challenged.
+			w.set("auth", name)
+			w.set("identify_by", "username")
+		} else {
+			if hasAuth {
+				w.set("outbound_auth", name)
+			}
+			// Only the address (or the registration's line) identifies a
+			// trunk. A From user that names the trunk is not enough.
+			w.set("identify_by", "ip")
 		}
-		// Only the address (or the registration's line) identifies a trunk.
-		// A From user that names the trunk is not enough.
-		w.set("identify_by", "ip")
 		w.set("disallow", "all")
 		w.set("allow", strings.Join(t.Codecs, ","))
 		w.set("dtmf_mode", orDefault(t.DTMF, "rfc4733"))
@@ -515,7 +538,14 @@ func renderTrunks(cfg Config) *confWriter {
 
 		w.section(name)
 		w.set("type", "aor")
-		w.set("contact", sipURI("", t.Host, t.Port, t.Transport))
+		if peer {
+			// Calls go to where the other system registered from.
+			w.setInt("max_contacts", 1)
+			w.setBool("remove_existing", true)
+			w.setBool("remove_unavailable", true)
+		} else {
+			w.set("contact", sipURI("", t.Host, t.Port, t.Transport))
+		}
 		switch {
 		case t.QualifySeconds < 0:
 			w.setInt("qualify_frequency", 0)
@@ -528,6 +558,15 @@ func renderTrunks(cfg Config) *confWriter {
 			w.set("outbound_proxy", proxyURI(t))
 		}
 
+		if peer {
+			w.section(name)
+			w.set("type", "auth")
+			w.set("auth_type", "digest")
+			w.set("username", name)
+			w.set("password", t.Password)
+			// A peer has no address to identify it by.
+			continue
+		}
 		if hasAuth {
 			w.section(name)
 			w.set("type", "auth")
@@ -627,6 +666,107 @@ func renderRTP(cfg Config) *confWriter {
 	if s.STUNServer != "" {
 		w.set("stunaddr", s.STUNServer)
 	}
+	if s.TURNServer != "" {
+		w.set("turnaddr", s.TURNServer)
+		w.set("turnusername", s.TURNUsername)
+		w.set("turnpassword", s.TURNPassword)
+	}
+	if len(s.ICEHostCandidates) > 0 {
+		// Asterisk offers the public address in place of the local one in
+		// its ICE candidates.
+		w.section("ice_host_candidates")
+		for _, h := range s.ICEHostCandidates {
+			v := h.Public
+			if h.KeepLocal {
+				v += ",include_local_address"
+			}
+			w.obj(h.Local, v)
+		}
+	}
+	return w
+}
+
+// renderACL writes the address list of every SIP request. Asterisk reads
+// the rules in order and the last that holds the address decides, so the
+// networks to permit come after those to deny.
+func renderACL(cfg Config) *confWriter {
+	w := newConfWriter(FilePJSIPACL)
+	w.comment("", "Addresses whose SIP requests Asterisk refuses with 403 before anything else,",
+		"from NeoPBX's address list (docs/security.md). The last rule that holds an",
+		"address decides, so the permitted networks come last.")
+	if len(cfg.ACL.Deny) == 0 {
+		return w
+	}
+	w.section(ACLName)
+	w.set("type", "acl")
+	for _, n := range sortedNetworks(cfg.ACL.Deny) {
+		w.set("deny", n)
+	}
+	for _, n := range sortedNetworks(cfg.ACL.Permit) {
+		w.set("permit", n)
+	}
+	return w
+}
+
+// sortedNetworks returns the networks in canonical form, sorted, without
+// duplicates.
+func sortedNetworks(list []string) []string {
+	seen := map[netip.Prefix]bool{}
+	var ps []netip.Prefix
+	for _, s := range list {
+		p, err := netip.ParsePrefix(s)
+		if err != nil {
+			continue
+		}
+		p = p.Masked()
+		if !seen[p] {
+			seen[p] = true
+			ps = append(ps, p)
+		}
+	}
+	sort.Slice(ps, func(i, j int) bool {
+		if c := ps[i].Addr().Compare(ps[j].Addr()); c != 0 {
+			return c < 0
+		}
+		return ps[i].Bits() < ps[j].Bits()
+	})
+	out := make([]string, len(ps))
+	for i, p := range ps {
+		out[i] = p.String()
+	}
+	return out
+}
+
+// renderManager writes the manager interface: off, or on the HTTP
+// server's address with one user that reads the security events and may
+// send no command.
+func renderManager(cfg Config) *confWriter {
+	w := newConfWriter(FileManager)
+	s := cfg.System
+	w.section("general")
+	if s.AMI.Port == 0 {
+		w.comment("The manager interface (AMI) is off. NeoPBX uses ARI.")
+		w.setBool("enabled", false)
+		w.setBool("webenabled", false)
+		return w
+	}
+	w.comment("Only NeoPBX's server reads Asterisk's security events here. Calls go through ARI.")
+	w.setBool("enabled", true)
+	w.setBool("webenabled", false)
+	w.set("bindaddr", s.HTTP.Address)
+	w.setInt("port", s.AMI.Port)
+	w.setBool("displayconnects", false)
+	// A server that starts again logs in while Asterisk may still hold
+	// the old connection.
+	w.setBool("allowmultiplelogin", true)
+	w.setInt("authtimeout", 5)
+	w.setInt("authlimit", 5)
+	w.section(AMIUser)
+	w.set("secret", s.AMI.Secret)
+	w.set("read", "security")
+	// The user may send no action but Login, Logoff and Ping, which need
+	// no class.
+	w.set("write", "none")
 	return w
 }
 
@@ -663,6 +803,9 @@ func renderMusicOnHold(cfg Config) *confWriter {
 	sort.Slice(classes, func(i, j int) bool { return classes[i].Name < classes[j].Name })
 	for _, m := range classes {
 		w.section(m.Name)
+		if m.Revision != "" {
+			w.comment("files " + m.Revision)
+		}
 		w.set("mode", "files")
 		w.set("directory", m.Directory)
 		w.set("sort", orDefault(m.Sort, "random"))

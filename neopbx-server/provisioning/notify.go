@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
+	"time"
 )
 
 // Notifier sends a SIP NOTIFY to a device's endpoint through Asterisk.
@@ -34,9 +36,79 @@ var notifyTypes = map[string]string{
 // without Asterisk.
 var ErrNoNotifier = errors.New("provisioning: the server runs without Asterisk")
 
-// Resync makes a phone fetch its files again, or reboot when reboot is
-// set. The route opens the phone's window first, so a phone that moved to
-// another address gets its files.
+// ContactLocator finds the hosts a device's endpoint is registered from,
+// as Asterisk sees them (pbx.Service.ContactHosts).
+type ContactLocator interface {
+	ContactHosts(ctx context.Context, endpoint string) ([]string, error)
+}
+
+// ResyncResult is what a resync or reboot did to the phone's window.
+type ResyncResult struct {
+	// WindowUntil and WindowAddress are the window the phone has now.
+	WindowUntil   time.Time
+	WindowAddress string
+	// WindowOpened says the resync opened a short window; false when a
+	// full window was open already or no address of the phone is known.
+	WindowOpened bool
+}
+
+// ResyncPhone makes a phone fetch its files again, or reboot. Before the
+// NOTIFY it opens a short window (ShortWindow) bound to the address the
+// phone is registered from, or else the address of its last fetch, so the
+// fetch the NOTIFY starts is answered even when the phone moved within
+// its network; nobody else gets in through it. A full window that is
+// open already stays. When the NOTIFY fails, the window goes back to what
+// it was (#246).
+func (s *Service) ResyncPhone(ctx context.Context, ph Phone, reboot bool) (ResyncResult, error) {
+	res := ResyncResult{WindowUntil: ph.WindowUntil, WindowAddress: ph.WindowAddress}
+	if s.Notifier == nil {
+		return res, ErrNoNotifier
+	}
+	fullOpen := ph.WindowAddress == "" && s.now().Before(ph.WindowUntil)
+	if !fullOpen {
+		if addr := s.phoneAddress(ctx, ph); addr != "" {
+			until := s.now().Add(ShortWindow)
+			if err := s.Store.SetWindow(ctx, ph.ID, until, addr); err != nil {
+				return res, err
+			}
+			res = ResyncResult{WindowUntil: until, WindowAddress: addr, WindowOpened: true}
+		}
+	}
+	if err := s.Resync(ctx, ph, reboot); err != nil {
+		if res.WindowOpened {
+			if rerr := s.Store.SetWindow(ctx, ph.ID, ph.WindowUntil, ph.WindowAddress); rerr != nil {
+				return res, errors.Join(err, rerr)
+			}
+		}
+		return ResyncResult{WindowUntil: ph.WindowUntil, WindowAddress: ph.WindowAddress}, err
+	}
+	return res, nil
+}
+
+// phoneAddress is the address key a short window is bound to: the first
+// host the device is registered from, else the address of the phone's
+// last fetch, else "".
+func (s *Service) phoneAddress(ctx context.Context, ph Phone) string {
+	if s.Contacts != nil && ph.DeviceID != "" {
+		if dev, err := s.Store.Device(ctx, ph.DeviceID); err == nil {
+			if hosts, err := s.Contacts.ContactHosts(ctx, dev.Username); err == nil {
+				for _, h := range hosts {
+					if net.ParseIP(h) != nil {
+						return addressKey(h)
+					}
+				}
+			}
+		}
+	}
+	if ph.LastFetch != nil && net.ParseIP(ph.LastFetch.Address) != nil {
+		return addressKey(ph.LastFetch.Address)
+	}
+	return ""
+}
+
+// Resync sends the NOTIFY that makes a phone fetch its files again, or
+// reboot when reboot is set, and does nothing to its window: ResyncPhone
+// is the call for the API.
 func (s *Service) Resync(ctx context.Context, ph Phone, reboot bool) error {
 	if s.Notifier == nil {
 		return ErrNoNotifier

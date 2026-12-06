@@ -11,7 +11,7 @@
     }
    ],
    "name": "Contract queue",
-   "number": "850",
+   "number": "870",
    "strategy": "hunt",
    "wrap_up_seconds": 10
   }
@@ -168,7 +168,7 @@
       "music_class": "",
       "name": "Contract queue",
       "no_agents_destination": null,
-      "number": "850",
+      "number": "870",
       "position_interval_seconds": 0,
       "priority": 0,
       "priority_callers": [],

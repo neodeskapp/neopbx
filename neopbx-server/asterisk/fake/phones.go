@@ -333,6 +333,43 @@ func (p *Phone) Resume() bool {
 	return true
 }
 
+// Talk makes the phone start or stop talking on its newest call. When the
+// engine turned talk detection on for the channel (asterisk.TalkDetectVar),
+// the fake sends ChannelTalkingStarted or ChannelTalkingFinished, as
+// Asterisk's TALK_DETECT does. It reports false when the phone has no call
+// or talk detection is off.
+func (p *Phone) Talk(on bool) bool {
+	f := p.f
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c := p.currentLocked()
+	if c == nil {
+		return false
+	}
+	if _, ok := c.vars[asterisk.TalkDetectVar]; !ok {
+		return false
+	}
+	if on {
+		f.emitLocked(asterisk.ChannelTalkingStarted{At: f.at(), Channel: c.Channel})
+	} else {
+		f.emitLocked(asterisk.ChannelTalkingFinished{At: f.at(), Channel: c.Channel, Duration: time.Second})
+	}
+	return true
+}
+
+// Muted says in which direction the phone's newest call is muted: "" when
+// it is not.
+func (p *Phone) Muted() asterisk.Direction {
+	f := p.f
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c := p.currentLocked()
+	if c == nil {
+		return ""
+	}
+	return c.muted
+}
+
 // Ringing reports whether the phone rings.
 func (p *Phone) Ringing() bool {
 	f := p.f

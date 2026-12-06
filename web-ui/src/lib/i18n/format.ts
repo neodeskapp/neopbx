@@ -874,6 +874,25 @@ export function formatList(items: readonly string[], options: { type?: 'and' | '
 	return fmt.format(items);
 }
 
+/**
+ * Words of the console as "A, B and C". The "and" is of the console
+ * language; the Formats locale picks the variant (en-GB or en-US) only when
+ * it speaks that language, so an English console with German formats does
+ * not say "A, B und C".
+ */
+export function formatWords(items: readonly string[]): string {
+	const formats = formatLocale();
+	const lang = i18n.lang || 'en';
+	const locale = formats.split('-')[0] === lang.split('-')[0] ? formats : lang;
+	const key = `${locale}|words`;
+	let fmt = listFormats.get(key);
+	if (!fmt) {
+		fmt = new Intl.ListFormat(locale, { type: 'conjunction', style: 'long' });
+		listFormats.set(key, fmt);
+	}
+	return fmt.format(items);
+}
+
 const nameFormats = new Map<string, Intl.DisplayNames | null>();
 
 /** Intl's names of languages, regions or currencies in the console language; null where the browser has none */

@@ -45,7 +45,11 @@ type Message struct {
 	Trunk     *Trunk     `json:"trunk,omitempty"`
 	Extension *Presence  `json:"extension,omitempty"`
 	Link      *LinkState `json:"link,omitempty"`
-	Audience  Audience   `json:"-"`
+	// Parking, Conference and HotDesk are the messages of features.go.
+	Parking    *ParkSlot       `json:"slot,omitempty"`
+	Conference *ConferenceRoom `json:"room,omitempty"`
+	HotDesk    *HotDesk        `json:"desk,omitempty"`
+	Audience   Audience        `json:"-"`
 }
 
 // Key names what the message is about. A later message with the same key
@@ -60,6 +64,12 @@ func (m *Message) Key() string {
 		return "trunk:" + m.Trunk.ID
 	case m.Extension != nil:
 		return "extension:" + m.Extension.ID
+	case m.Parking != nil:
+		return "slot:" + m.Parking.ID
+	case m.Conference != nil:
+		return "room:" + m.Conference.ID
+	case m.HotDesk != nil:
+		return "desk:" + m.HotDesk.DeviceID
 	}
 	return m.Type
 }

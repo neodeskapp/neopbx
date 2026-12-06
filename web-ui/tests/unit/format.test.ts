@@ -28,6 +28,7 @@ import {
 	formatDateTime,
 	formatDuration,
 	formatList,
+	formatWords,
 	formatLocale,
 	formatMoney,
 	formatMonth,
@@ -420,6 +421,22 @@ describe('lists', () => {
 		expect(formatList(['A', 'B', 'C'])).toBe(and);
 		expect(formatList(['A', 'B', 'C'], { type: 'or' })).toBe(or);
 		expect(formatList([])).toBe('');
+	});
+});
+
+describe('words of the console', () => {
+	test("take the 'and' from the console language and the variant from the Formats locale", () => {
+		as('de-DE');
+		expect(formatWords(['Netherlands', 'Switzerland', 'Austria'])).toBe(
+			'Netherlands, Switzerland, and Austria'
+		);
+		as('en-GB');
+		expect(formatWords(['Netherlands', 'Switzerland', 'Austria'])).toBe(
+			'Netherlands, Switzerland and Austria'
+		);
+		setStrings('de', 'ltr', STRINGS);
+		as('en-US');
+		expect(formatWords(['Niederlande', 'Schweiz'])).toBe('Niederlande und Schweiz');
 	});
 });
 

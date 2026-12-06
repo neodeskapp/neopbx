@@ -2,6 +2,7 @@ package asterisk
 
 import (
 	"context"
+	"io"
 	"strconv"
 	"strings"
 	"time"
@@ -372,6 +373,22 @@ type Presence struct {
 type PresenceSetter interface {
 	// SetPresence sets CustomPresence:<name>.
 	SetPresence(ctx context.Context, name string, p Presence) error
+}
+
+// Recordings is implemented by ports that can mute a live recording and
+// hand over and delete the files of finished ones. It is not part of
+// Port, so ports that do not record (and wrappers of them) keep working;
+// call recording (package recording) needs it.
+type Recordings interface {
+	// MuteRecording makes a live recording write silence until
+	// UnmuteRecording: the file keeps its length and its time line, the
+	// audio of that span is not in it.
+	MuteRecording(ctx context.Context, name string) error
+	UnmuteRecording(ctx context.Context, name string) error
+	// StoredRecording writes the file of a finished recording to w.
+	StoredRecording(ctx context.Context, name string, w io.Writer) error
+	// DeleteStoredRecording removes the file of a finished recording.
+	DeleteStoredRecording(ctx context.Context, name string) error
 }
 
 // MailboxState is the message count of a mailbox.

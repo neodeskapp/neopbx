@@ -17,10 +17,6 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/fax/document"
 )
 
-// mediaDir is the server's media folder, where the seeded faxes' PDFs go;
-// run sets it from the settings before the steps.
-var mediaDir string
-
 // faxPDF draws the pages of a seeded fax: a cover page with the text, and
 // a page that looks like a letter. With tiff it also gives the pages as the
 // TIFF a fax waiting to be sent keeps, nil otherwise.
@@ -222,11 +218,4 @@ func seedFax(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 		return "", err
 	}
 	return fmt.Sprintf("%d fax boxes with %d faxes, the office fax number and fax detection on the main number", len(boxes), len(faxes)), nil
-}
-
-func boolInt(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
 }

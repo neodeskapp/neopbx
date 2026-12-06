@@ -424,12 +424,13 @@ func TestNavShowsWhatTheAccountMaySee(t *testing.T) {
 		}
 		user := w.grants(w.account("ulf", "", map[int64]string{w.d1: auth.RoleUser}))
 		got := pages(user)
-		for _, p := range []string{"home", "call-log", "voicemail", "docs"} {
+		// Recordings lists a person's own recorded calls without a permission
+		for _, p := range []string{"home", "call-log", "voicemail", "docs", "recordings"} {
 			if !slices.Contains(got, p) {
 				t.Errorf("a user lacks %s", p)
 			}
 		}
-		for _, p := range []string{"users", "settings", "extensions", "recordings", "audit"} {
+		for _, p := range []string{"users", "settings", "extensions", "recording-rules", "audit"} {
 			if slices.Contains(got, p) {
 				t.Errorf("a user sees %s", p)
 			}

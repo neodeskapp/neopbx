@@ -162,11 +162,22 @@ type Setup struct {
 	// Features are the engine's settings for hold and transfer; nil means
 	// engine.DefaultFeatures.
 	Features *engine.Features
+	// Companions picks what runs next to an answered call, such as the
+	// recorder of package recording; nil means nothing.
+	Companions engine.Companions
+	// Observe sees every event from Asterisk before the engine does, as
+	// pbx.Options.Observe does in the server.
+	Observe func(asterisk.Event)
 	// Configure changes the configuration after the harness built it and
-	// before Asterisk starts, once the carrier simulator runs: a test
+	// before Asterisk starts, once the carrier simulator runs (when Carrier
+	// asks for it): a test
 	// that takes the configuration from the store's calling.Part puts it
 	// in here. The trunks it leaves must still point at the simulator.
 	Configure func(p *PBX, cfg *astconf.Config) error
+	// Peers are the addresses of other phone systems of the test, NeoPBX
+	// Asterisks started in the same sandbox, that trunks may point at: the
+	// other end of a bridge.
+	Peers []string
 
 	// Engine may change the engine's configuration before each start:
 	// destination kinds of later features, a directory that knows their
@@ -316,6 +327,9 @@ func Start(t *testing.T, s Setup) *PBX {
 	uploads := []sandbox.Upload{
 		{Dir: sandbox.ConfigDir, Files: conf},
 		{Dir: "/var/lib", Files: map[string][]byte{"neopbx/moh/default/music.wav": music}},
+		// Asterisk records into recording/ of its spool and does not make
+		// the folder; the installs make it (docker/entrypoint.sh).
+		{Dir: "/var/spool/asterisk", Files: map[string][]byte{"recording/.keep": nil}, UID: sandbox.AsteriskUser, GID: sandbox.AsteriskUser},
 	}
 	if cfg.System.TLS.Enabled {
 		p.tls, err = newTestCert(p.ip, p.Sandbox.IP)
@@ -396,7 +410,13 @@ func Start(t *testing.T, s Setup) *PBX {
 // Asterisk answers the REGISTER before it updates the endpoint's state,
 // and the engine rings only devices that are online.
 func (p *PBX) waitOnline(ctx context.Context, deviceID string) error {
-	u := "http://" + p.Asterisk.IP + ":8088/ari/endpoints/PJSIP/" + astconf.DeviceEndpoint(deviceID)
+	return p.WaitEndpoint(ctx, astconf.DeviceEndpoint(deviceID))
+}
+
+// WaitEndpoint waits until Asterisk reports a PJSIP endpoint online: a
+// device's, or a bridge's trunk that another system registers at.
+func (p *PBX) WaitEndpoint(ctx context.Context, resource string) error {
+	u := "http://" + p.Asterisk.IP + ":8088/ari/endpoints/PJSIP/" + resource
 	var last string
 	for {
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
@@ -421,7 +441,7 @@ func (p *PBX) waitOnline(ctx context.Context, deviceID string) error {
 		}
 		select {
 		case <-ctx.Done():
-			return fmt.Errorf("calls: device %s did not come online: %v (last %s)", deviceID, ctx.Err(), last)
+			return fmt.Errorf("calls: endpoint %s did not come online: %v (last %s)", resource, ctx.Err(), last)
 		case <-time.After(20 * time.Millisecond):
 		}
 	}
@@ -580,6 +600,14 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 		if s.EmergencyCallerID != "" || len(s.Fallback) > 0 {
 			return cfg, errors.New("calls: an emergency caller ID and a fallback need the carrier simulator")
 		}
+		if s.Configure != nil {
+			if err := s.Configure(p, &cfg); err != nil {
+				return cfg, err
+			}
+		}
+		if err := CheckTrunkHosts(cfg, s.Peers); err != nil {
+			return cfg, err
+		}
 		return cfg, nil
 	}
 	host := p.Carrier.IP()
@@ -607,7 +635,7 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 			return cfg, err
 		}
 	}
-	if err := CheckTrunkHosts(cfg, []string{host}); err != nil {
+	if err := CheckTrunkHosts(cfg, append([]string{host}, s.Peers...)); err != nil {
 		return cfg, err
 	}
 	return cfg, nil
@@ -639,6 +667,11 @@ func CheckTrunkHosts(cfg astconf.Config, allowed []string) error {
 		ok[ip.String()] = true
 	}
 	for _, tr := range cfg.Trunks {
+		if tr.Mode == astconf.TrunkPeer && tr.Host == "" && len(tr.Match) == 0 {
+			// The other system registers here: Asterisk sends only to the
+			// address it registered from, inside the sandbox.
+			continue
+		}
 		hosts := append([]string{tr.Host}, tr.Match...)
 		if tr.OutboundProxy != "" {
 			hosts = append([]string{tr.OutboundProxy}, tr.Match...)
@@ -695,6 +728,7 @@ func (p *PBX) StartEngine() {
 		p.t.Fatal(err)
 	}
 	port := newTracingPort(client, p.trace)
+	port.observe = p.setup.Observe
 	p.port = port
 	var directory engine.Directory = p.Directory
 	if p.setup.Resolve != nil {
@@ -728,6 +762,8 @@ func (p *PBX) StartEngine() {
 		Pickup:       p.setup.Pickup,
 		Destinations: dests,
 		DialCodes:    p.dialCodes,
+		Companions:   p.setup.Companions,
+		BridgeDTMF:   p.setup.Companions != nil,
 		NewID:        func() string { return fmt.Sprintf("c%d", p.ids.Add(1)) },
 	}
 	if p.setup.Engine != nil {

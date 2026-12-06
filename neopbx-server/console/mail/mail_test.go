@@ -2,6 +2,7 @@ package mail_test
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
@@ -341,5 +342,49 @@ func TestMailSinkWritesEveryMailAsAFile(t *testing.T) {
 	var got mail.SinkMail
 	if err := json.Unmarshal(raw, &got); err != nil || got.Kind != "password_reset" || got.To != "ben@fernhill-it.example" || got.Text != "link" {
 		t.Fatalf("sink file %s %v", raw, err)
+	}
+}
+
+func TestMailBuildCarriesAnAttachmentAfterTheText(t *testing.T) {
+	wav := []byte("RIFF....WAVEfmt fake recording bytes")
+	raw, err := mail.Build(mail.Message{
+		From: stdmail.Address{Address: "pbx@fernhill-it.example"}, To: "clara@fernhill-it.example",
+		Subject: "New voicemail", Text: "A message from 030 23125017.", HTML: "<p>A message</p>",
+		Attachments: []mail.Attachment{{Name: "voicemail-17.wav", ContentType: "audio/wav", Data: wav}},
+	}, time.Date(2026, 12, 5, 10, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	msg, err := stdmail.ReadMessage(strings.NewReader(string(raw)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ct, params, err := mime.ParseMediaType(msg.Header.Get("Content-Type"))
+	if err != nil || ct != "multipart/mixed" {
+		t.Fatalf("content type %q, %v", ct, err)
+	}
+	r := multipart.NewReader(msg.Body, params["boundary"])
+	first, err := r.NextPart()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ct, _, _ := mime.ParseMediaType(first.Header.Get("Content-Type")); ct != "multipart/alternative" {
+		t.Fatalf("first part %q", ct)
+	}
+	file, err := r.NextPart()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if file.FileName() != "voicemail-17.wav" {
+		t.Fatalf("attachment name %q", file.FileName())
+	}
+	enc, _ := io.ReadAll(file)
+	got, err := base64.StdEncoding.DecodeString(strings.ReplaceAll(string(enc), "\r\n", ""))
+	if err != nil || string(got) != string(wav) || file.Header.Get("Content-Transfer-Encoding") != "base64" {
+		t.Fatalf("attachment bytes %q", got)
+	}
+	if _, err := mail.Build(mail.Message{From: stdmail.Address{Address: "pbx@fernhill-it.example"}, To: "clara@fernhill-it.example",
+		Attachments: []mail.Attachment{{Name: "a\r\nb.wav", ContentType: "audio/wav"}}}, time.Now()); err == nil {
+		t.Fatal("an attachment name with a line break was taken")
 	}
 }

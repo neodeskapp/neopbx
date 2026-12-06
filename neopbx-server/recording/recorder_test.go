@@ -1,0 +1,338 @@
+package recording
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+)
+
+func TestAlwaysRuleRecordsTheCallInStereo(t *testing.T) {
+	h := newHarness(t, []Rule{serverRule(ModeAlways)})
+	a := h.ext("1", "201", "10")
+	b := h.ext("2", "202", "10")
+	a1 := h.phone(a, "a1", fake.Behaviour{})
+	h.phone(b, "b1", fake.Behaviour{AnswerAfter: time.Second, HangUpAfter: 10 * time.Second})
+	a1.Dial("202")
+	h.advance(2 * time.Second)
+	if !h.ast.Did("snoop npr-") {
+		t.Fatalf("no snoop channels for a stereo recording: %v", h.ast.Actions())
+	}
+	if n := h.ast.Count("record npr-"); n != 2 {
+		t.Fatalf("%d recordings started, want one per party: %v", n, h.ast.Actions())
+	}
+	h.advance(10 * time.Second)
+	rows := h.recordings()
+	if len(rows) != 1 {
+		t.Fatalf("%d recordings", len(rows))
+	}
+	r := rows[0]
+	if r.State != StateReady || r.Channels != 2 || !r.Stereo || r.Reason != ReasonRule {
+		t.Fatalf("recording: %+v", r)
+	}
+	if len(r.ExtensionIDs) != 2 {
+		t.Errorf("parties %v", r.ExtensionIDs)
+	}
+	info, pcm := h.file(r)
+	if info.Channels != 2 || info.Rate != 8000 {
+		t.Fatalf("file: %+v", info)
+	}
+	if d := len(pcm) / 2; d < 8*8000 || d > 10*8000 {
+		t.Errorf("the file is %d samples long, the call talked about 9 seconds", d)
+	}
+	segs := h.segments("c1", "recording")
+	if len(segs) != 1 || segs[0].RecordingID != r.ID || segs[0].EndedAt.IsZero() {
+		t.Errorf("journal segments: %+v", segs)
+	}
+	if len(h.ast.Stored()) != 0 {
+		t.Errorf("Asterisk keeps the tracks: %v", h.ast.Stored())
+	}
+	h.assertClean()
+}
+
+func TestStereoOffRecordsTheBridgeMixed(t *testing.T) {
+	h := newHarness(t, []Rule{serverRule(ModeAlways)}, func(s *Settings) { s.Stereo = false })
+	a := h.ext("1", "201", "10")
+	b := h.ext("2", "202", "10")
+	a1 := h.phone(a, "a1", fake.Behaviour{})
+	h.phone(b, "b1", fake.Behaviour{AnswerAfter: time.Second, HangUpAfter: 5 * time.Second})
+	a1.Dial("202")
+	h.advance(10 * time.Second)
+	if h.ast.Did("snoop") {
+		t.Error("snooped although stereo is off")
+	}
+	if !h.ast.Did("record npr-") || !h.ast.Did("record npr-") {
+		t.Fatalf("no recording: %v", h.ast.Actions())
+	}
+	rows := h.recordings()
+	if len(rows) != 1 || rows[0].Channels != 1 || rows[0].Stereo {
+		t.Fatalf("recordings: %+v", rows)
+	}
+	h.assertClean()
+}
+
+func TestNeverAndNoRuleRecordNothing(t *testing.T) {
+	for _, rules := range [][]Rule{nil, {serverRule(ModeNever)}, {serverRule(ModeAlways, func(r *Rule) { r.Direction = DirectionExternal })}} {
+		h := newHarness(t, rules)
+		a := h.ext("1", "201", "10")
+		b := h.ext("2", "202", "10")
+		a1 := h.phone(a, "a1", fake.Behaviour{})
+		h.phone(b, "b1", fake.Behaviour{AnswerAfter: time.Second, HangUpAfter: 5 * time.Second})
+		a1.Dial("202")
+		h.advance(10 * time.Second)
+		if h.ast.Did("record") || len(h.recordings()) != 0 {
+			t.Errorf("rules %+v recorded an internal call", rules)
+		}
+		h.assertClean()
+	}
+}
+
+func TestAnnouncementPlaysBeforeTheRecordingStarts(t *testing.T) {
+	h := newHarness(t, []Rule{serverRule(ModeAlways, func(r *Rule) { r.Announcement = AnnounceNotice })})
+	a := h.ext("1", "201", "10")
+	b := h.ext("2", "202", "10")
+	a1 := h.phone(a, "a1", fake.Behaviour{})
+	h.phone(b, "b1", fake.Behaviour{AnswerAfter: time.Second, HangUpAfter: 20 * time.Second})
+	a1.Dial("202")
+	h.advance(2 * time.Second)
+	if !h.ast.Did("play c1-p") {
+		t.Fatalf("no announcement: %v", h.ast.Actions())
+	}
+	if h.ast.Did("record") || h.ast.Did("snoop") {
+		t.Fatal("the recording started before the announcement ended")
+	}
+	h.advance(4 * time.Second) // the fake's playback lasts 4 seconds
+	if !h.ast.Did("snoop") {
+		t.Fatalf("no recording after the announcement: %v", h.ast.Actions())
+	}
+	acts := h.ast.Actions()
+	playAt, snoopAt := -1, -1
+	for i, a := range acts {
+		if playAt < 0 && len(a) > 4 && a[:4] == "play" {
+			playAt = i
+		}
+		if snoopAt < 0 && len(a) > 5 && a[:5] == "snoop" {
+			snoopAt = i
+		}
+	}
+	if playAt > snoopAt {
+		t.Errorf("order: %v", acts)
+	}
+	h.advance(20 * time.Second)
+	h.assertClean()
+}
+
+func TestObjectionKeyKeepsTheCallUnrecorded(t *testing.T) {
+	h := newHarness(t, []Rule{serverRule(ModeAlways, func(r *Rule) { r.Announcement = AnnounceNoticeKey; r.ObjectionKey = "5" })})
+	a := h.ext("1", "201", "10")
+	b := h.ext("2", "202", "10")
+	a1 := h.phone(a, "a1", fake.Behaviour{})
+	h.phone(b, "b1", fake.Behaviour{AnswerAfter: time.Second, HangUpAfter: 20 * time.Second})
+	a1.Dial("202")
+	h.advance(2 * time.Second)
+	a1.SendDTMF("5")
+	h.advance(25 * time.Second)
+	if h.ast.Did("record") || h.ast.Did("snoop") {
+		t.Fatalf("recorded after the objection: %v", h.ast.Actions())
+	}
+	if !h.ast.Did("stop-playback") {
+		t.Error("the notice went on after the objection")
+	}
+	segs := h.segments("c1", "recording")
+	if len(segs) != 1 || segs[0].Result != "objected" || segs[0].ExtensionID != "1" {
+		t.Errorf("segments: %+v", segs)
+	}
+	h.assertClean()
+}
+
+func TestPausedSpanHoldsNoAudio(t *testing.T) {
+	h := newHarness(t, []Rule{serverRule(ModeOnDemand)}, func(s *Settings) { s.Stereo = false })
+	a := h.ext("1", "201", "10")
+	b := h.ext("2", "202", "10")
+	a1 := h.phone(a, "a1", fake.Behaviour{})
+	h.phone(b, "b1", fake.Behaviour{AnswerAfter: time.Second, HangUpAfter: 30 * time.Second})
+	a1.Dial("202")
+	h.advance(2 * time.Second)
+	if h.ast.Did("record") {
+		t.Fatal("an on-demand rule recorded on its own")
+	}
+	a1.SendDTMF("*1") // start: plays "recording.started" first
+	h.advance(5 * time.Second)
+	if !h.ast.Did("record npr-") {
+		t.Fatalf("*1 did not start the recording: %v", h.ast.Actions())
+	}
+	h.advance(3 * time.Second)
+	a1.SendDTMF("*2") // pause for the card number
+	h.advance(5 * time.Second)
+	a1.SendDTMF("*2") // resume
+	h.advance(3 * time.Second)
+	a1.SendDTMF("*1") // stop
+	h.advance(25 * time.Second)
+	rows := h.recordings()
+	if len(rows) != 1 || rows[0].State != StateReady || rows[0].Reason != ReasonOnDemand || rows[0].StartedByExtensionID != "1" {
+		t.Fatalf("recordings: %+v", rows)
+	}
+	r := rows[0]
+	if len(r.Pauses) != 1 || r.PausedMS != 5000 {
+		t.Fatalf("pauses %+v, paused %d ms", r.Pauses, r.PausedMS)
+	}
+	_, pcm := h.file(r)
+	at := func(ms int64) int { return int(ms * 8) }
+	p := r.Pauses[0]
+	if !loud(pcm[:at(p.FromMS)]) {
+		t.Error("no audio before the pause")
+	}
+	if loud(pcm[at(p.FromMS)+80 : at(p.ToMS)-80]) {
+		t.Error("the paused span holds audio")
+	}
+	if !loud(pcm[at(p.ToMS):]) {
+		t.Error("no audio after the pause")
+	}
+	paused := h.segments("c1", "recording_paused")
+	if len(paused) != 1 || paused[0].RecordingID != r.ID || paused[0].Result != "resumed" {
+		t.Errorf("paused segments: %+v", paused)
+	}
+	h.assertClean()
+}
+
+func TestStorageFullSkipsTheRecordingAndNotTheCall(t *testing.T) {
+	h := newHarness(t, []Rule{serverRule(ModeAlways)}, func(s *Settings) { s.QuotaBytes = 1 })
+	if _, err := h.db.Exec(context.Background(), `INSERT INTO recordings (id, call_id, reason, started_at, state, size_bytes, created_at)
+		VALUES ('00000000000000aa', 'old', 'rule', '2026-12-01T00:00:00.000Z', 'ready', 10, '2026-12-01T00:00:00.000Z')`); err != nil {
+		t.Fatal(err)
+	}
+	st := h.svc.CheckStorage(context.Background())
+	if !st.Full || st.Reason != "quota" || h.svc.MayRecord() {
+		t.Fatalf("storage %+v", st)
+	}
+	if len(h.alerts) != 1 || !h.alerts[0] {
+		t.Errorf("alerts %v", h.alerts)
+	}
+	a := h.ext("1", "201", "10")
+	b := h.ext("2", "202", "10")
+	a1 := h.phone(a, "a1", fake.Behaviour{})
+	b1 := h.phone(b, "b1", fake.Behaviour{AnswerAfter: time.Second})
+	a1.Dial("202")
+	h.advance(3 * time.Second)
+	if !a1.TalksTo(b1) {
+		t.Fatal("the full storage held up the call")
+	}
+	if h.ast.Did("record") {
+		t.Fatal("recorded while the storage is full")
+	}
+	a1.HangUp()
+	h.advance(time.Second)
+	if segs := h.segments("c1", "recording"); len(segs) != 1 || segs[0].Result != "storage_full" {
+		t.Errorf("segments %+v", segs)
+	}
+	h.assertClean()
+}
+
+func TestProtectedExtensionIsNotRecordedByOthers(t *testing.T) {
+	rules := []Rule{
+		serverRule(ModeAlways),
+		{ID: "2", Name: "Works council", Enabled: true, AppliesTo: AppliesExtension, TargetID: "2", Direction: DirectionAll,
+			Mode: ModeOnDemand, Protect: true},
+	}
+	h := newHarness(t, rules)
+	a := h.ext("1", "201", "10")
+	b := h.ext("2", "202", "10")
+	a1 := h.phone(a, "a1", fake.Behaviour{})
+	b1 := h.phone(b, "b1", fake.Behaviour{AnswerAfter: time.Second})
+	a1.Dial("202")
+	h.advance(3 * time.Second)
+	if h.ast.Did("record") {
+		t.Fatal("recorded a protected extension's call")
+	}
+	a1.SendDTMF("*1")
+	h.advance(5 * time.Second)
+	if h.ast.Did("record") {
+		t.Fatal("the other party started a recording of a protected extension")
+	}
+	b1.SendDTMF("*1")
+	h.advance(5 * time.Second)
+	if !h.ast.Did("record") {
+		t.Fatal("the protected extension could not record its own call")
+	}
+	a1.HangUp()
+	h.advance(10 * time.Second)
+	h.assertClean()
+}
+
+func TestControlThroughTheEngineLoop(t *testing.T) {
+	h := newHarness(t, []Rule{serverRule(ModeOnDemand, func(r *Rule) { r.AllowControl = false })})
+	a := h.ext("1", "201", "10")
+	b := h.ext("2", "202", "10")
+	a1 := h.phone(a, "a1", fake.Behaviour{})
+	h.phone(b, "b1", fake.Behaviour{AnswerAfter: time.Second})
+	a1.Dial("202")
+	h.advance(3 * time.Second)
+	ctx := context.Background()
+	if _, err := h.svc.Control(ctx, h.eng.WithCall, "c1", ActionPause, "1", 0); err != ErrNotRecording {
+		t.Fatalf("pause without a recording: %v", err)
+	}
+	st, err := h.svc.Control(ctx, h.eng.WithCall, "c1", ActionStart, "", 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !st.Announcing {
+		t.Errorf("state %+v", st)
+	}
+	h.advance(5 * time.Second)
+	st, err = h.svc.CallState(ctx, h.eng.WithCall, "c1", "1")
+	if err != nil || !st.Recording || st.RecordingID == "" {
+		t.Fatalf("state %+v, %v", st, err)
+	}
+	if _, err := h.svc.Control(ctx, h.eng.WithCall, "c1", ActionStart, "", 7); err != ErrAlreadyRunning {
+		t.Errorf("second start: %v", err)
+	}
+	if _, err := h.svc.Control(ctx, h.eng.WithCall, "nope", ActionStop, "", 7); err != engine.ErrCallNotFound {
+		t.Errorf("unknown call: %v", err)
+	}
+	if _, err := h.svc.Control(ctx, h.eng.WithCall, "c1", ActionStop, "", 7); err != nil {
+		t.Fatal(err)
+	}
+	h.advance(time.Second)
+	a1.HangUp()
+	h.advance(35 * time.Second)
+	rows := h.recordings()
+	if len(rows) != 1 || rows[0].State != StateReady {
+		t.Fatalf("recordings %+v", rows)
+	}
+	h.assertClean()
+}
+
+func TestEncryptedRecordingOpensWithTheKey(t *testing.T) {
+	h := newHarness(t, []Rule{serverRule(ModeAlways)}, func(s *Settings) { s.Encrypt = true; s.Stereo = false })
+	a := h.ext("1", "201", "10")
+	b := h.ext("2", "202", "10")
+	a1 := h.phone(a, "a1", fake.Behaviour{})
+	h.phone(b, "b1", fake.Behaviour{AnswerAfter: time.Second, HangUpAfter: 5 * time.Second})
+	a1.Dial("202")
+	h.advance(10 * time.Second)
+	rows := h.recordings()
+	if len(rows) != 1 || !rows[0].Encrypted {
+		t.Fatalf("recordings %+v", rows)
+	}
+	info, pcm := h.file(rows[0])
+	if info.Channels != 1 || !loud(pcm) {
+		t.Fatalf("the decrypted file: %+v", info)
+	}
+	other, err := NewKey("another-secret-0123456789abcdef")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.svc.key = other
+	rs, _, err := h.svc.Open(context.Background(), rows[0])
+	if err == nil {
+		buf := make([]byte, 10)
+		_, err = rs.Read(buf)
+		rs.Close()
+	}
+	if err == nil {
+		t.Fatal("another server secret opened the recording")
+	}
+	h.assertClean()
+}

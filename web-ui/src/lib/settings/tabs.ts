@@ -17,6 +17,7 @@ export const TABS = [
 	'general',
 	'appearance',
 	'network',
+	'media',
 	'certificates',
 	'calling',
 	'signin',
@@ -24,7 +25,8 @@ export const TABS = [
 	'directory',
 	'mail',
 	'fax',
-	'backups'
+	'backups',
+	'recordings'
 ] as const;
 export type TabId = (typeof TABS)[number];
 
@@ -33,6 +35,7 @@ export const TAB_NEED: Readonly<Record<TabId, string>> = {
 	general: 'server.config',
 	appearance: 'server.config',
 	network: 'server.config',
+	media: 'server.config',
 	certificates: 'server.config',
 	calling: 'server.config',
 	signin: 'server.config',
@@ -40,7 +43,8 @@ export const TAB_NEED: Readonly<Record<TabId, string>> = {
 	directory: 'integration.view',
 	mail: 'server.config',
 	fax: 'server.config',
-	backups: 'backup.view'
+	backups: 'backup.view',
+	recordings: 'server.config'
 };
 
 /** The permissions that open the Settings page at all */
@@ -51,6 +55,7 @@ export const TAB_TITLE: Readonly<Record<TabId, string>> = {
 	general: 'settings.tab_general',
 	appearance: 'settings.tab_appearance',
 	network: 'settings.tab_network',
+	media: 'settings.tab_media',
 	certificates: 'settings.tab_certificates',
 	calling: 'settings.tab_calling',
 	signin: 'settings.tab_signin',
@@ -58,13 +63,15 @@ export const TAB_TITLE: Readonly<Record<TabId, string>> = {
 	directory: 'settings.tab_directory',
 	mail: 'settings.tab_mail',
 	fax: 'settings.tab_fax',
-	backups: 'settings.tab_backups'
+	backups: 'settings.tab_backups',
+	recordings: 'settings.tab_recordings'
 };
 
 const TAB_DESC: Readonly<Record<TabId, string>> = {
 	general: 'settings.page.general_desc',
 	appearance: 'settings.page.appearance_desc',
 	network: 'settings.page.network_desc',
+	media: 'settings.page.media_desc',
 	certificates: 'settings.page.certificates_desc',
 	calling: 'settings.page.calling_desc',
 	signin: 'settings.page.signin_desc',
@@ -72,7 +79,8 @@ const TAB_DESC: Readonly<Record<TabId, string>> = {
 	directory: 'settings.page.directory_desc',
 	mail: 'settings.page.mail_desc',
 	fax: 'settings.page.fax_desc',
-	backups: 'settings.page.backups_desc'
+	backups: 'settings.page.backups_desc',
+	recordings: 'settings.page.recordings_desc'
 };
 
 /**
@@ -82,7 +90,8 @@ const TAB_DESC: Readonly<Record<TabId, string>> = {
  * permission, or 'owner'
  */
 export const PAGES = {
-	account: { href: '/account', title: 'account.title', section: '', need: '' }
+	account: { href: '/account', title: 'account.title', section: '', need: '' },
+	security: { href: '/security', title: 'server.nav.security', section: 'system', need: 'server.config' }
 } as const satisfies Record<string, { href: string; title: string; section: string; need: string }>;
 export type PageId = keyof typeof PAGES;
 

@@ -123,11 +123,17 @@ add new ones to the list, a role's defaults and this table in the same change.
 | `number.edit` | numbers | department | Assign and change numbers. |
 | `route.view` | call_rules | department | See inbound and outbound rules. |
 | `route.edit` | call_rules | department | Change inbound and outbound rules. |
+| `parking.view` | parking | department | See parking slots and the calls parked on them. |
+| `parking.edit` | parking | department | Add and change parking slots. |
+| `conference.view` | conferences | department | See conference rooms and who is in them. |
+| `conference.edit` | conferences | department | Add and change conference rooms and their PINs. |
+| `conference.moderate` | conferences | department | Mute, remove and call in people, lock and end conferences. |
 | `call.view` | live_calls | department | See the calls of others, live and in the log. |
 | `call.control` | live_calls | department | Pick up, transfer, divert, park and end the calls of others. |
 | `call.listen` | live_calls | department | Listen, whisper and barge in. |
 | `recording.view` | recordings | department | Play and download the recordings of others. |
 | `recording.delete` | recordings | department | Delete recordings. |
+| `recording.edit` | recordings | department | Change recording rules: which calls are recorded and how ([recording.md](recording.md)). |
 | `voicemail.view` | voicemail | department | Listen to the voicemail of others and shared boxes. |
 | `voicemail.edit` | voicemail | department | Change voicemail boxes and greetings of others. |
 | `fax.view` | fax | department | See received and sent faxes of others. |

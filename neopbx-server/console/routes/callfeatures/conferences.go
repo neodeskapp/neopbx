@@ -1,0 +1,484 @@
+package callfeatures
+
+import (
+	"net/http"
+	"slices"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/conferences"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+)
+
+func (h *handlers) registerConferences() {
+	d := h.d
+	d.Router.Get("/api/conference-rooms", h.listRooms, d.RequirePermission("conference.view"))
+	d.Router.Post("/api/conference-rooms", h.createRoom, d.RequirePermission("conference.edit"))
+	d.Router.Get("/api/conference-rooms/{id}", h.getRoom, d.RequirePermission("conference.view"))
+	d.Router.Patch("/api/conference-rooms/{id}", h.updateRoom, d.RequirePermission("conference.edit"))
+	d.Router.Delete("/api/conference-rooms/{id}", h.deleteRoom, d.RequirePermission("conference.edit"))
+	// A room's moderators (its moderator extensions) control it without the
+	// permission, so these routes check it themselves.
+	d.Router.Get("/api/conference-rooms/{id}/participants", h.participants, d.RequireAuth)
+	d.Router.Post("/api/conference-rooms/{id}/participants", h.invite, d.RequireAuth)
+	d.Router.Patch("/api/conference-rooms/{id}/participants/{call_id}", h.muteOne, d.RequireAuth)
+	d.Router.Delete("/api/conference-rooms/{id}/participants/{call_id}", h.kick, d.RequireAuth)
+	d.Router.Post("/api/conference-rooms/{id}/lock", h.lockRoom, d.RequireAuth)
+	d.Router.Post("/api/conference-rooms/{id}/mute", h.muteAll, d.RequireAuth)
+	d.Router.Post("/api/conference-rooms/{id}/end", h.endRoom, d.RequireAuth)
+}
+
+// Participant is a person in a room as the API answers it.
+type Participant struct {
+	CallID      string     `json:"call_id"`
+	Name        string     `json:"name"`
+	Number      string     `json:"number"`
+	ExtensionID string     `json:"extension_id"`
+	Extension   string     `json:"extension"`
+	Role        string     `json:"role"`
+	Muted       bool       `json:"muted"`
+	Talking     bool       `json:"talking"`
+	JoinedAt    httpx.Time `json:"joined_at"`
+}
+
+// Live is a room's people now.
+type Live struct {
+	RoomID       string        `json:"room_id"`
+	Locked       bool          `json:"locked"`
+	StartedAt    *httpx.Time   `json:"started_at"`
+	Participants []Participant `json:"participants"`
+	// CanModerate says whether the person asking may control the room.
+	CanModerate bool `json:"can_moderate"`
+}
+
+func liveView(s engine.ConferenceState) Live {
+	out := Live{RoomID: s.RoomID, Locked: s.Locked, Participants: []Participant{}}
+	if !s.StartedAt.IsZero() {
+		t := httpx.TimeOf(s.StartedAt)
+		out.StartedAt = &t
+	}
+	for _, m := range s.Members {
+		number := m.Party.Number
+		if m.Party.Extension != "" {
+			number = m.Party.Extension
+		}
+		out.Participants = append(out.Participants, Participant{CallID: m.CallID, Name: m.Party.Name, Number: number,
+			ExtensionID: m.Party.ExtensionID, Extension: m.Party.Extension, Role: string(m.Role), Muted: m.Muted,
+			Talking: m.Talking, JoinedAt: httpx.TimeOf(m.JoinedAt)})
+	}
+	return out
+}
+
+// withLive fills in how many people are in each room and whether it is
+// locked.
+func (h *handlers) withLive(r *http.Request, rooms []conferences.Room) {
+	eng := h.engineOf()
+	if eng == nil {
+		return
+	}
+	live, err := eng.Conferences(r.Context())
+	if err != nil {
+		return
+	}
+	for i := range rooms {
+		for _, s := range live {
+			if s.RoomID == rooms[i].ID {
+				rooms[i].Participants, rooms[i].Locked = len(s.Members), s.Locked
+			}
+		}
+	}
+}
+
+func (h *handlers) listRooms(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 500)
+	if !ok {
+		return
+	}
+	items, total, err := conferences.List(r.Context(), h.d.Store, authn.Grants(r).Scope("conference.view"), limit, offset)
+	if err != nil {
+		routeutil.Internal(w, r, "list", err)
+		return
+	}
+	h.withLive(r, items)
+	kit.OK(w, r, page(items, total, limit, offset))
+}
+
+// room reads a room the person may see: with conference.view or
+// conference.edit in its department, or as one of its moderators.
+func (h *handlers) room(w http.ResponseWriter, r *http.Request) (conferences.Room, bool) {
+	id, ok := pathID(w, r, "id", conferences.ErrRoomNotFound)
+	if !ok {
+		return conferences.Room{}, false
+	}
+	x, err := conferences.Get(r.Context(), h.d.Store, id)
+	if err != nil {
+		fail(w, r, "read", err)
+		return x, false
+	}
+	g := authn.Grants(r)
+	dept := parseID(x.DepartmentID)
+	if !g.HasIn("conference.view", dept) && !g.HasIn("conference.edit", dept) && !h.isModerator(r, x) {
+		fail(w, r, "", conferences.ErrRoomNotFound)
+		return x, false
+	}
+	return x, true
+}
+
+// isModerator reports whether the person's own extension moderates the
+// room.
+func (h *handlers) isModerator(r *http.Request, x conferences.Room) bool {
+	own, ok := h.ownExtension(r)
+	return ok && slices.Contains(x.ModeratorExtensionIDs, idText(own.ID))
+}
+
+func (h *handlers) mayModerate(r *http.Request, x conferences.Room) bool {
+	return authn.Grants(r).HasIn("conference.moderate", parseID(x.DepartmentID)) || h.isModerator(r, x)
+}
+
+func (h *handlers) getRoom(w http.ResponseWriter, r *http.Request) {
+	x, ok := h.room(w, r)
+	if !ok {
+		return
+	}
+	list := []conferences.Room{x}
+	h.withLive(r, list)
+	kit.OK(w, r, list[0])
+}
+
+func (h *handlers) createRoom(w http.ResponseWriter, r *http.Request) {
+	var in conferences.Input
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	x := conferences.NewRoom()
+	if in.DepartmentID == nil || *in.DepartmentID == "" {
+		dept, err := access.DefaultDepartment(r.Context(), h.d.Store)
+		if err != nil {
+			routeutil.Internal(w, r, "department", err)
+			return
+		}
+		x.DepartmentID = idText(dept)
+		in.DepartmentID = nil
+	}
+	pc, err := conferences.Apply(&x, in)
+	if err != nil {
+		fail(w, r, "", err)
+		return
+	}
+	if !authn.Grants(r).HasIn("conference.edit", parseID(x.DepartmentID)) {
+		routeutil.Forbidden(w, r)
+		return
+	}
+	var id int64
+	if !h.write(w, r, "create", func(tx *store.Tx) error {
+		var err error
+		if id, err = h.rooms.Create(r.Context(), tx, x, pc); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "conference_room.created", TargetType: "conference_room", TargetID: idText(id),
+			DepartmentID: parseID(x.DepartmentID), Details: map[string]any{"number": x.Number, "name": x.Name,
+				"participant_pin_set": in.ParticipantPIN != nil && *in.ParticipantPIN != "",
+				"moderator_pin_set":   in.ModeratorPIN != nil && *in.ModeratorPIN != ""}})
+	}) {
+		return
+	}
+	x, err = conferences.Get(r.Context(), h.d.Store, id)
+	if err != nil {
+		fail(w, r, "read", err)
+		return
+	}
+	kit.Created(w, r, x)
+}
+
+func (h *handlers) updateRoom(w http.ResponseWriter, r *http.Request) {
+	x, ok := h.room(w, r)
+	if !ok {
+		return
+	}
+	if !reach(w, r, "conference.view", "conference.edit", parseID(x.DepartmentID), conferences.ErrRoomNotFound) {
+		return
+	}
+	var in conferences.Input
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	before := x
+	pc, err := conferences.Apply(&x, in)
+	if err != nil {
+		fail(w, r, "", err)
+		return
+	}
+	if !authn.Grants(r).HasIn("conference.edit", parseID(x.DepartmentID)) {
+		routeutil.Forbidden(w, r)
+		return
+	}
+	if !h.write(w, r, "update", func(tx *store.Tx) error {
+		if err := h.rooms.Update(r.Context(), tx, x, pc); err != nil {
+			return err
+		}
+		details := map[string]any{"number": x.Number, "number_before": before.Number, "name": x.Name}
+		if in.ParticipantPIN != nil {
+			details["participant_pin_changed"] = true
+		}
+		if in.ModeratorPIN != nil {
+			details["moderator_pin_changed"] = true
+		}
+		return audit(r, tx, auditlog.Entry{Action: "conference_room.updated", TargetType: "conference_room", TargetID: x.ID,
+			DepartmentID: parseID(x.DepartmentID), Details: details})
+	}) {
+		return
+	}
+	x, err = conferences.Get(r.Context(), h.d.Store, parseID(x.ID))
+	if err != nil {
+		fail(w, r, "read", err)
+		return
+	}
+	list := []conferences.Room{x}
+	h.withLive(r, list)
+	kit.OK(w, r, list[0])
+}
+
+func (h *handlers) deleteRoom(w http.ResponseWriter, r *http.Request) {
+	x, ok := h.room(w, r)
+	if !ok {
+		return
+	}
+	if !reach(w, r, "conference.view", "conference.edit", parseID(x.DepartmentID), conferences.ErrRoomNotFound) {
+		return
+	}
+	var released calling.Released
+	if !h.write(w, r, "delete", func(tx *store.Tx) error {
+		var err error
+		if released, err = h.rooms.Delete(r.Context(), tx, parseID(x.ID)); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "conference_room.deleted", TargetType: "conference_room", TargetID: x.ID,
+			DepartmentID: parseID(x.DepartmentID), Details: map[string]any{"number": x.Number, "name": x.Name,
+				"references_cleared": released.Cleared, "references_deleted": released.Deleted}})
+	}) {
+		return
+	}
+	if eng := h.engineOf(); eng != nil {
+		_ = eng.ConferenceEnd(r.Context(), x.ID)
+	}
+	kit.OK(w, r, nil)
+}
+
+func (h *handlers) participants(w http.ResponseWriter, r *http.Request) {
+	x, ok := h.room(w, r)
+	if !ok {
+		return
+	}
+	out := Live{RoomID: x.ID, Participants: []Participant{}}
+	if eng := h.engineOf(); eng != nil {
+		s, err := eng.Conference(r.Context(), x.ID)
+		if err != nil {
+			engineFailed(w, r, err)
+			return
+		}
+		out = liveView(s)
+		out.RoomID = x.ID
+	}
+	out.CanModerate = h.mayModerate(r, x)
+	kit.OK(w, r, out)
+}
+
+// moderated reads the room for a moderator's request and the engine; it
+// answers and reports false when either is missing.
+func (h *handlers) moderated(w http.ResponseWriter, r *http.Request) (conferences.Room, *engine.Engine, bool) {
+	x, ok := h.room(w, r)
+	if !ok {
+		return x, nil, false
+	}
+	if !h.mayModerate(r, x) {
+		routeutil.Forbidden(w, r)
+		return x, nil, false
+	}
+	eng := h.engineOf()
+	if eng == nil {
+		off(w, r)
+		return x, nil, false
+	}
+	return x, eng, true
+}
+
+func (h *handlers) moderatorAudit(r *http.Request, x conferences.Room, action string, details map[string]any) {
+	_ = h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
+		e := auditlog.Entry{TargetType: "conference_room", TargetID: x.ID, DepartmentID: parseID(x.DepartmentID), Details: details}
+		switch action {
+		case "invited":
+			e.Action = "conference.invited"
+		case "muted":
+			e.Action = "conference.participant_muted"
+		case "removed":
+			e.Action = "conference.participant_removed"
+		case "locked":
+			e.Action = "conference.locked"
+		case "muted_all":
+			e.Action = "conference.muted_all"
+		case "ended":
+			e.Action = "conference.ended"
+		default:
+			return nil
+		}
+		return audit(r, tx, e)
+	})
+}
+
+func (h *handlers) invite(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		ExtensionID string `json:"extension_id"`
+		Role        string `json:"role"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	x, eng, ok := h.moderated(w, r)
+	if !ok {
+		return
+	}
+	role := engine.ConferenceRole(in.Role)
+	if role == "" {
+		role = engine.ConferenceParticipant
+	}
+	if role != engine.ConferenceParticipant && role != engine.ConferenceModerator {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.conference_role_invalid", "conference_role_invalid")
+		return
+	}
+	ext, err := calling.GetExtension(r.Context(), h.d.Store, parseID(in.ExtensionID))
+	if err != nil {
+		fail(w, r, "read", err)
+		return
+	}
+	multi, err := access.MultiCompany(r.Context(), h.d.Store)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	if multi && idText(ext.DepartmentID) != x.DepartmentID {
+		fail(w, r, "", calling.ErrExtensionNotFound)
+		return
+	}
+	id, err := eng.ConferenceInvite(r.Context(), x.ID, idText(ext.ID), role)
+	if err != nil {
+		engineFailed(w, r, err)
+		return
+	}
+	h.moderatorAudit(r, x, "invited", map[string]any{"extension": ext.Number, "role": string(role), "call_id": id})
+	kit.OK(w, r, map[string]string{"call_id": id})
+}
+
+func (h *handlers) muteOne(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Muted *bool `json:"muted"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	if in.Muted == nil {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.field_required", "field_required")
+		return
+	}
+	x, eng, ok := h.moderated(w, r)
+	if !ok {
+		return
+	}
+	callID := r.PathValue("call_id")
+	if err := eng.ConferenceMute(r.Context(), x.ID, callID, *in.Muted); err != nil {
+		engineFailed(w, r, err)
+		return
+	}
+	h.moderatorAudit(r, x, "muted", map[string]any{"call_id": callID, "muted": *in.Muted})
+	h.answerLive(w, r, x)
+}
+
+func (h *handlers) kick(w http.ResponseWriter, r *http.Request) {
+	x, eng, ok := h.moderated(w, r)
+	if !ok {
+		return
+	}
+	callID := r.PathValue("call_id")
+	if err := eng.ConferenceKick(r.Context(), x.ID, callID); err != nil {
+		engineFailed(w, r, err)
+		return
+	}
+	h.moderatorAudit(r, x, "removed", map[string]any{"call_id": callID})
+	h.answerLive(w, r, x)
+}
+
+func (h *handlers) lockRoom(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Locked *bool `json:"locked"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	if in.Locked == nil {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.field_required", "field_required")
+		return
+	}
+	x, eng, ok := h.moderated(w, r)
+	if !ok {
+		return
+	}
+	if err := eng.ConferenceLock(r.Context(), x.ID, *in.Locked); err != nil {
+		engineFailed(w, r, err)
+		return
+	}
+	h.moderatorAudit(r, x, "locked", map[string]any{"locked": *in.Locked})
+	h.answerLive(w, r, x)
+}
+
+func (h *handlers) muteAll(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Muted *bool `json:"muted"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	if in.Muted == nil {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.field_required", "field_required")
+		return
+	}
+	x, eng, ok := h.moderated(w, r)
+	if !ok {
+		return
+	}
+	if err := eng.ConferenceMuteAll(r.Context(), x.ID, *in.Muted); err != nil {
+		engineFailed(w, r, err)
+		return
+	}
+	h.moderatorAudit(r, x, "muted_all", map[string]any{"muted": *in.Muted})
+	h.answerLive(w, r, x)
+}
+
+func (h *handlers) endRoom(w http.ResponseWriter, r *http.Request) {
+	x, eng, ok := h.moderated(w, r)
+	if !ok {
+		return
+	}
+	if err := eng.ConferenceEnd(r.Context(), x.ID); err != nil {
+		engineFailed(w, r, err)
+		return
+	}
+	h.moderatorAudit(r, x, "ended", nil)
+	kit.OK(w, r, nil)
+}
+
+// answerLive answers the room's people after a moderator's change.
+func (h *handlers) answerLive(w http.ResponseWriter, r *http.Request, x conferences.Room) {
+	out := Live{RoomID: x.ID, Participants: []Participant{}, CanModerate: true}
+	if eng := h.engineOf(); eng != nil {
+		if s, err := eng.Conference(r.Context(), x.ID); err == nil {
+			out = liveView(s)
+			out.RoomID, out.CanModerate = x.ID, true
+		}
+	}
+	kit.OK(w, r, out)
+}

@@ -8,13 +8,16 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/ari"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/simulated"
+	"github.com/neodeskapp/neopbx/neopbx-server/bridges"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/media"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/ivrmenus"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
@@ -23,13 +26,18 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/ivr"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
+	"github.com/neodeskapp/neopbx/neopbx-server/mediaconf"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
+	"github.com/neodeskapp/neopbx/neopbx-server/music"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
+	"github.com/neodeskapp/neopbx/neopbx-server/recording"
 	"github.com/neodeskapp/neopbx/neopbx-server/ringgroups"
 	"github.com/neodeskapp/neopbx/neopbx-server/schedules"
+	"github.com/neodeskapp/neopbx/neopbx-server/security"
+	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 )
 
@@ -39,8 +47,9 @@ import (
 // file that cannot be read or made stops the start; everything else is
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
-	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, pres *presence.Service, registry *jobs.Registry,
-	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub, push *webpush.Notifier, faxes *fax.Service) (*pbx.Service, error) {
+	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, pres *presence.Service, sec *security.Service, registry *jobs.Registry,
+	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub, vm *voicemail.Service, push *webpush.Notifier, rec *recording.Service,
+	feats *callFeatures, folder *media.Service, faxes *fax.Service) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -79,14 +88,31 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// Core calling writes its devices, trunks and failsafe into the
 	// configuration and gives the engine its directory and journal.
 	source.Add(calls.Part())
+	// Bridges to other phone systems are trunks of their own.
+	source.Add(bridges.Part{DB: db, Sealer: calls})
 	// Presence puts the hints into departments, adds the server's own
 	// extension state and gives each device its subscribe scope.
 	source.Add(pres.Part())
-	// Devices suggest the music on hold class of the call handling
-	// settings.
+	// The media settings: codecs, SRTP, TLS, DTMF and NAT of each device
+	// and trunk, STUN, TURN and the tone zone.
+	source.Add(mediaconf.Part{DB: db, Sealer: calls})
+	// The music on hold classes, and the class of each department's
+	// devices.
+	if folder != nil {
+		source.Add(music.Part{S: music.New(db, folder)})
+	}
+	// The other devices suggest the music on hold class of the call
+	// handling settings.
 	source.Add(calls.MusicPart())
 	// Fax writes its dialplan helpers and T.38 on analogue adapters.
 	source.Add(faxes.Part())
+	// Parking slots get their BLF hints, shared phones follow who is
+	// logged in at them.
+	feats.addParts(source)
+	// The address list becomes Asterisk's SIP ACL, after the trunks,
+	// whose addresses it always permits; the manager interface reports
+	// failed SIP requests (docs/security.md).
+	source.Add(securityPart(cfg, sec, password, registry))
 	journal := calling.NewJournal(db)
 	registry.Add("call journal", journal.Run)
 	// The directory reads the store again after each change in the
@@ -123,14 +149,27 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// Queues add their destination kinds and numbers, and run inside the
 	// engine.
 	qs.Manager.Register(dests)
+	// Voicemail adds its destinations (a box, the dial-in menu) and dial
+	// codes (the menu, leaving a message directly), and takes the calls
+	// nobody answered and no forwarding rule took.
+	vm.Register(dests)
+	vm.RegisterDialCodes(dialCodes)
 	// A fax box answers and receives a fax.
 	dests.Register(engine.DestinationFax, faxes.Resolver())
+	// Devices and trunks that cannot meet a required media setting take
+	// emergency calls only. The engine routes with the directory's data,
+	// those restrictions and the bridges.
+	held := mediaconf.NewRestrictions(ctx, db, calls)
+	calls.OnChange(held.Reload)
+	routing := bridges.NewRouting(ctx, held.Routing(calls.Directory()), db)
+	calls.OnChange(routing.Reload)
 	svc, err := pbx.New(pbx.Options{
 		Destinations: dests,
 		DialCodes:    dialCodes,
-		Directory:    qs.Manager.Directory(groups.Directory(calls.Directory())),
+		Next:         vm.Next,
+		Directory:    vm.Directory(qs.Manager.Directory(groups.Directory(held.Directory(calls.Directory())))),
 		// Fax detection marks the DIDs that listen for fax machines.
-		Routing:   faxes.Routing(calls.Directory()),
+		Routing:   faxes.Routing(routing),
 		Features:  calls.Features(),
 		Journal:   journal,
 		ConfigDir: configDir,
@@ -141,18 +180,41 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		Metrics:   mc.Asterisk(),
 		// The console's live events, presence and the web caller's push
 		// all follow the engine's live state.
-		Sink:    sinks{hub, pres, push},
-		Live:    hub,
-		Observe: pres.Observe,
-		Pickup:  engine.Pickup{Code: presence.PickupCode, Allowed: pres.MayPickUp},
+		Sink: sinks{hub, pres, push},
+		Live: hub,
+		Observe: func(ev asterisk.Event) {
+			pres.Observe(ev)
+			vm.Observe(ev)
+			rec.Observe(ev)
+		},
+		Pickup:     engine.Pickup{Code: presence.PickupCode, Allowed: pres.MayPickUp},
+		Companions: rec.Companions,
+		// The recording's dial codes during a call need the digits.
+		BridgeDTMF: true,
+		// Parking, conference rooms and hot desking.
+		Tune: feats.tune,
 	})
 	if err != nil {
 		return nil, err
 	}
 	calls.OnChange(svc.Changed)
+	if sec != nil {
+		sec.OnChange(svc.Changed)
+	}
+	// The recorders mute recordings and the service fetches their files
+	// over the same ARI connection; the simulated Asterisk keeps none.
+	if r, ok := link.(asterisk.Recordings); ok {
+		rec.SetPort(r)
+	}
 	pres.Attach(svc)
 	faxes.Attach(svc)
 	faxes.OnChange(calls.Changed)
+	// Voicemail reads its recordings over ARI and lights the lamps
+	// through presence. The simulated Asterisk keeps no recordings, so
+	// there a message is not saved.
+	recordings, _ := link.(voicemail.Recordings)
+	vm.Attach(recordings, pres, svc.Changed)
+	vm.SetCalls(svc)
 	// New web caller credentials work once Asterisk has them.
 	calls.SetApply(func(ctx context.Context) error {
 		_, err := svc.Apply(ctx)

@@ -114,6 +114,19 @@ type Config struct {
 	// Features gives the settings for hold and transfer. Nil means
 	// DefaultFeatures.
 	Features FeatureSource
+	// Parking sets up shared parking slots (park.go); nil turns it off.
+	Parking *Parking
+	// Conferences sets up conference rooms (conference.go); nil turns
+	// them off.
+	Conferences *Conferences
+	// Companions picks what runs next to an answered call, such as call
+	// recording (Companion). Nil means nothing.
+	Companions Companions
+	// BridgeDTMF makes the calls' bridges pass the parties' DTMF to the
+	// engine, for dial codes during a call (recording's). It keeps media
+	// out of native RTP bridging, which would carry the digits past
+	// Asterisk's core unseen.
+	BridgeDTMF bool
 }
 
 // Engine is the call engine. Make one with New and start it with Run.
@@ -135,6 +148,7 @@ type Engine struct {
 	legs      map[asterisk.ChannelID]*Leg
 	bridges   map[asterisk.BridgeID]*Call
 	media     map[string]*mediaRef
+	snoops    map[asterisk.ChannelID]*snoopRef
 	timers    map[*timer]struct{}
 	connected bool
 	// replaced is set when another client took the application over
@@ -146,12 +160,22 @@ type Engine struct {
 	trunkFailures map[string]trunkFailure
 	// endWatchers run when any call ends (OnCallEnd).
 	endWatchers []func(*Call)
+
+	// park holds the parked calls (park.go), conf the conference rooms
+	// that have people in them (conference.go). seq numbers playbacks
+	// that belong to no call.
+	park *parkState
+	conf *confState
+	seq  int
 }
 
 // mediaRef ties a playback or recording to its call and target leg.
 type mediaRef struct {
 	call *Call
 	leg  *Leg
+	// comp is the companion that started it; its events go there instead
+	// of to the application.
+	comp Companion
 }
 
 // ErrStopped is returned by Sync and Calls when the engine does not run.
@@ -204,7 +228,7 @@ func New(cfg Config) (*Engine, error) {
 			return app
 		}
 	}
-	return &Engine{
+	e := &Engine{
 		dests:         cfg.Destinations,
 		trunkFailures: map[string]trunkFailure{},
 		cfg:           cfg,
@@ -218,10 +242,14 @@ func New(cfg Config) (*Engine, error) {
 		legs:          map[asterisk.ChannelID]*Leg{},
 		bridges:       map[asterisk.BridgeID]*Call{},
 		media:         map[string]*mediaRef{},
+		snoops:        map[asterisk.ChannelID]*snoopRef{},
 		timers:        map[*timer]struct{}{},
 		connected:     true,
 		runCtx:        context.Background(),
-	}, nil
+	}
+	e.registerParking()
+	e.registerConferences()
+	return e, nil
 }
 
 func randomID() string {
@@ -252,8 +280,10 @@ func (e *Engine) Run(ctx context.Context) error {
 				return errors.New("engine: the Asterisk event stream closed")
 			}
 			e.handle(ev)
+			e.stepDone()
 		case fn := <-e.inbox:
 			fn()
+			e.stepDone()
 		}
 	}
 }
@@ -301,8 +331,10 @@ func (e *Engine) drain() {
 				return
 			}
 			e.handle(ev)
+			e.stepDone()
 		case fn := <-e.inbox:
 			fn()
+			e.stepDone()
 		default:
 			return
 		}
@@ -340,13 +372,14 @@ type Stats struct {
 	Bridges int
 	Media   int // playbacks and recordings that run
 	Timers  int
+	Snoops  int // snoop channels of companions
 }
 
 // Stats returns what the engine holds now.
 func (e *Engine) Stats(ctx context.Context) (Stats, error) {
 	out := make(chan Stats, 1)
 	if !e.post(func() {
-		out <- Stats{Calls: len(e.calls), Legs: len(e.legs), Bridges: len(e.bridges), Media: len(e.media), Timers: len(e.timers)}
+		out <- Stats{Calls: len(e.calls), Legs: len(e.legs), Bridges: len(e.bridges), Media: len(e.media), Timers: len(e.timers), Snoops: len(e.snoops)}
 	}) {
 		return Stats{}, ErrStopped
 	}
@@ -423,11 +456,15 @@ func (e *Engine) handle(ev asterisk.Event) {
 		e.sink.Publish(LiveEvent{Type: LiveAsteriskRestored, At: e.now()})
 		e.reconcile(!e.replaced)
 		e.replaced = false
+		e.syncParkLamps()
 		return
 	case asterisk.ChannelTransfer:
 		e.phoneTransfer(ev)
 		return
 	case asterisk.StasisStart:
+		if e.snoopEvent(ev.Channel.ID, ev) {
+			return
+		}
 		if leg, ok := e.legs[ev.Channel.ID]; ok {
 			e.dispatch(leg, ev)
 			return
@@ -464,7 +501,9 @@ func (e *Engine) handle(ev asterisk.Event) {
 	if ch, ok := asterisk.ChannelOf(ev); ok {
 		if leg, ok := e.legs[ch.ID]; ok {
 			e.dispatch(leg, ev)
+			return
 		}
+		e.snoopEvent(ch.ID, ev)
 	}
 }
 
@@ -487,6 +526,9 @@ func (e *Engine) dispatch(leg *Leg, ev asterisk.Event) {
 	}
 	if c.app != nil {
 		c.app.Event(c, leg, ev)
+	}
+	if !c.ended {
+		c.companionEvent(leg, ev)
 	}
 	if !c.ended && !c.precall && !c.keepOpen && c.caller.Gone {
 		// The application did not end the call although the caller is
@@ -516,6 +558,17 @@ func (e *Engine) mediaEvent(key string, final bool, ev asterisk.Event) {
 		delete(e.media, key)
 	}
 	c := ref.call
+	if ref.comp != nil {
+		// A companion hears about its media also after the call ended,
+		// while the engine still knows the call.
+		if _, known := e.calls[c.ID]; known {
+			ref.comp.Event(c, nil, ev)
+			if c.dirty {
+				c.save()
+			}
+		}
+		return
+	}
 	if c.ended || c.app == nil {
 		return
 	}
@@ -603,6 +656,7 @@ func (e *Engine) forgetCall(c *Call) {
 			delete(e.media, key)
 		}
 	}
+	e.forgetSnoops(c)
 }
 
 // reconcile compares what the engine knows with Asterisk after a
@@ -659,12 +713,13 @@ func (e *Engine) findOrphans() {
 	var chans []asterisk.ChannelID
 	var bridges []asterisk.BridgeID
 	for _, id := range app.Channels {
-		if _, ok := e.legs[id]; !ok {
+		_, snoop := e.snoops[id]
+		if _, ok := e.legs[id]; !ok && !snoop {
 			chans = append(chans, id)
 		}
 	}
 	for _, id := range app.Bridges {
-		if _, ok := e.bridges[id]; !ok {
+		if _, ok := e.bridges[id]; !ok && !e.confBridge(id) {
 			bridges = append(bridges, id)
 		}
 	}
@@ -676,6 +731,9 @@ func (e *Engine) findOrphans() {
 			if _, ok := e.legs[id]; ok {
 				continue
 			}
+			if _, ok := e.snoops[id]; ok {
+				continue
+			}
 			ctx, cancel := e.command()
 			err := e.port.Hangup(ctx, id, asterisk.CauseNormal)
 			cancel()
@@ -684,7 +742,7 @@ func (e *Engine) findOrphans() {
 			}
 		}
 		for _, id := range bridges {
-			if _, ok := e.bridges[id]; ok {
+			if _, ok := e.bridges[id]; ok || e.confBridge(id) {
 				continue
 			}
 			ctx, cancel := e.command()

@@ -8,6 +8,8 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/branding"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/backups"
+	bridgeroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/bridges"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/callfeatures"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/certificates"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/departments"
@@ -18,6 +20,8 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/languages"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/mailsettings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/me"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/mediasettings"
+	musicroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/music"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/officehours"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/overview"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/pbx"
@@ -26,6 +30,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/prompts"
 	provroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/provisioning"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/queues"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/recordings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/ringgroups"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/roles"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/settings"
@@ -34,6 +39,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/system"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/tokens"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/users"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/voicemail"
 	webcallerroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/webcaller"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/static"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
@@ -60,9 +66,13 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	users.Register(d, a)
 	departments.Register(d, a)
 	calling.Register(d, a)
+	bridgeroutes.Register(d, a)
+	mediasettings.Register(d, a)
+	musicroutes.Register(d, a)
 	forwarding.Register(d)
 	officehours.Register(d, a)
 	ivrmenus.Register(d, a)
+	callfeatures.Register(d, a)
 	presence.Register(d, a)
 	faxroutes.Register(d, a)
 	ringgroups.Register(d, a)
@@ -77,7 +87,9 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	mailsettings.Register(d, a)
 	backups.Register(d, a)
 	prompts.Register(d, d.Media)
+	recordings.Register(d, a)
 	provroutes.Register(d, a, phones)
+	voicemail.Register(d, a)
 }
 
 // newBranding is the console's appearance over the store, with the

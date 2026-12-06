@@ -155,6 +155,9 @@ type wireEvent struct {
 
 	Digit      string `json:"digit"`
 	DurationMS int    `json:"duration_ms"`
+	// Duration is the talk time of ChannelTalkingFinished, in
+	// milliseconds.
+	Duration   int    `json:"duration"`
 	MusicClass string `json:"musicclass"`
 	Variable   string `json:"variable"`
 	Value      string `json:"value"`
@@ -241,6 +244,10 @@ func decodeEvent(data []byte) (asterisk.Event, error) {
 		return asterisk.ChannelHold{At: at, Channel: w.Channel.model(), MusicClass: w.MusicClass}, nil
 	case "ChannelUnhold":
 		return asterisk.ChannelUnhold{At: at, Channel: w.Channel.model()}, nil
+	case "ChannelTalkingStarted":
+		return asterisk.ChannelTalkingStarted{At: at, Channel: w.Channel.model()}, nil
+	case "ChannelTalkingFinished":
+		return asterisk.ChannelTalkingFinished{At: at, Channel: w.Channel.model(), Duration: time.Duration(w.Duration) * time.Millisecond}, nil
 	case "ChannelVarset":
 		ev := asterisk.ChannelVarset{At: at, Variable: w.Variable, Value: w.Value}
 		if w.Channel != nil {

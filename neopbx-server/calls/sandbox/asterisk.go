@@ -32,7 +32,13 @@ type Upload struct {
 	Dir string
 	// Files maps a path relative to Dir to the content.
 	Files map[string][]byte
+	// UID and GID own the files and the folders the upload makes; zero
+	// is root.
+	UID, GID int
 }
+
+// AsteriskUser is the uid and gid Asterisk runs as in the image.
+const AsteriskUser = 5060
 
 // AsteriskSpec says how to start an Asterisk container.
 type AsteriskSpec struct {
@@ -175,7 +181,7 @@ func (a *Asterisk) Put(ctx context.Context, u Upload) error {
 	sort.Strings(names)
 	files := make([]docker.File, 0, len(names))
 	for _, n := range names {
-		files = append(files, docker.File{Path: n, Data: u.Files[n]})
+		files = append(files, docker.File{Path: n, Data: u.Files[n], UID: u.UID, GID: u.GID})
 	}
 	tarball, err := docker.Tar(files)
 	if err != nil {

@@ -121,6 +121,9 @@ type Config struct {
 	MusicOnHold     []MusicOnHoldClass
 	// Fax writes the dialplan helpers for fax (fax.go).
 	Fax Fax
+	// ACL is the address list every SIP request passes before anything
+	// else (pjsip_acl.conf, docs/security.md).
+	ACL ACL
 	// Modules lists the Asterisk modules to load, with or without ".so".
 	// modules.conf turns autoload off and loads exactly these. The modules
 	// the generated files need are written as "require", so Asterisk stops
@@ -164,6 +167,17 @@ type System struct {
 	// STUNServer is an optional "host" or "host:port" that Asterisk asks
 	// for its public address for ICE.
 	STUNServer string
+	// TURNServer is an optional "host" or "host:port" of a TURN server
+	// Asterisk relays its ICE candidates through, with TURNUsername and
+	// TURNPassword. Asterisk needs it only when it sits behind a NAT
+	// that a STUN answer cannot open.
+	TURNServer   string
+	TURNUsername string
+	TURNPassword string
+	// ICEHostCandidates replace a local address in the ICE candidates
+	// Asterisk offers with a public one, for an Asterisk behind a NAT
+	// with a fixed public address (rtp.conf's ice_host_candidates).
+	ICEHostCandidates []ICEHostCandidate
 
 	// NAT. ExternalAddress is the public IP address or host name phones
 	// outside LocalNetworks reach the server on. LocalNetworks are CIDR
@@ -187,6 +201,10 @@ type System struct {
 
 	// ARIPassword is the password of the ARI user "neopbx".
 	ARIPassword string
+	// AMI is Asterisk's manager interface on HTTP.Address. NeoPBX only
+	// reads Asterisk's security events there (docs/security.md); it is
+	// off while AMI.Port is 0.
+	AMI AMIServer
 	// HTTP is Asterisk's own HTTP server that carries ARI and the
 	// WebSocket transport. It stays on the loopback address.
 	HTTP HTTPServer
@@ -200,6 +218,15 @@ type System struct {
 	// ToneZone is the country whose call progress tones (dial tone, busy,
 	// ringing) Asterisk plays, from tone_zones.json: "de".
 	ToneZone string
+}
+
+// ICEHostCandidate maps a local address of the server to the public
+// address its ICE candidates name instead. KeepLocal offers the local
+// address too, for browsers on the same network.
+type ICEHostCandidate struct {
+	Local     string
+	Public    string
+	KeepLocal bool
 }
 
 // Directories are the paths of asterisk.conf's [directories] section.
@@ -226,6 +253,34 @@ type Listener struct {
 	Address string
 	Port    int
 }
+
+// AMIServer is the manager interface: one user, AMIUser, that may read
+// the security events and do nothing else.
+type AMIServer struct {
+	// Port is the TCP port; 0 turns the manager interface off.
+	Port int
+	// Secret is AMIUser's password.
+	Secret string
+}
+
+// AMIUser is the manager user of the server.
+const AMIUser = "neopbx-security"
+
+// ACL is the address list of every SIP request: Asterisk answers a
+// request from a network of Deny with 403 and goes no further, unless a
+// network of Permit holds the address too. Entries are networks in CIDR
+// form, IPv4 and IPv6.
+type ACL struct {
+	Deny   []string
+	Permit []string
+}
+
+// ACLName is the section of the address list in pjsip_acl.conf.
+const ACLName = "neopbx-addresses"
+
+// MaxACLEntries is the most networks Deny and Permit hold together.
+// Asterisk checks them one by one for every request.
+const MaxACLEntries = 20000
 
 // HTTPServer is Asterisk's HTTP server. It has no TLS and carries ARI,
 // which controls every call, so it listens on a loopback address.
@@ -260,6 +315,25 @@ type Device struct {
 	// SRTP turns on SDES-SRTP. It needs the TLS transport, because the
 	// keys travel in the SDP.
 	SRTP bool
+	// SRTPOptional offers SDES-SRTP and takes plain RTP when the phone
+	// answers without it. It needs the TLS transport, like SRTP.
+	SRTPOptional bool
+	// DTMF is the device's DTMF mode: rfc4733 (the default), inband, info,
+	// auto or auto_info. WebRTC devices use rfc4733.
+	DTMF string
+	// NATOff turns off the NAT helpers (symmetric RTP, forced rport,
+	// contact rewriting) for a phone that reaches the server without NAT,
+	// on the local network or through a VPN.
+	NATOff bool
+	// ICE turns on ICE for a SIP device that is no web caller, such as a
+	// softphone that offers ICE candidates. WebRTC devices always use it.
+	ICE bool
+	// EmergencyOnly puts the device into the failsafe's context: it can
+	// call emergency numbers and nothing else, and the call engine does not
+	// ring it. A device that cannot meet the security its settings require
+	// (TLS required, but it registers over UDP) gets this instead of being
+	// left out, so it can always reach the emergency services.
+	EmergencyOnly bool
 	// WebRTC turns on everything a browser needs: ICE, DTLS-SRTP, AVPF
 	// and RTCP multiplexing.
 	WebRTC bool
@@ -294,6 +368,11 @@ const (
 	// TrunkAddress is an address-based trunk: the provider is known by its
 	// address, nothing registers.
 	TrunkAddress TrunkMode = "address"
+	// TrunkPeer is the other end of a registration trunk: another phone
+	// system (a bridge's other server) registers here with the trunk's
+	// endpoint name and password, like a device, and calls go to the
+	// address it registered from. It has no host.
+	TrunkPeer TrunkMode = "peer"
 )
 
 // Trunk is a connection to a phone provider or another PBX.
@@ -500,6 +579,11 @@ type MusicOnHoldClass struct {
 	Directory string
 	// Sort is "random" or "alpha". Empty means "random".
 	Sort string
+	// Revision names the files in the folder (a hash of their names, 8
+	// to 64 lowercase hex digits), empty for none. It goes into
+	// musiconhold.conf as a comment, so new files in the folder change
+	// that file and Asterisk reads the folder again on the reload.
+	Revision string
 }
 
 // Defaults returns a Config with NeoPBX's default ports and settings and no

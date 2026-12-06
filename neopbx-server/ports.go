@@ -22,6 +22,12 @@ func startListeners(cfg *config.Config) []listener {
 	if cfg.HTTPS {
 		out = append(out, listener{cfg.HTTPSPort, "NEOPBX_HTTPS_PORT (HTTPS)"}, listener{cfg.HTTPPort, "NEOPBX_HTTP_PORT (ACME and the redirect to HTTPS)"})
 	}
+	if cfg.ProvisioningPort > 0 {
+		out = append(out, listener{cfg.ProvisioningPort, "NEOPBX_PROVISIONING_PORT (HTTPS for desk phones)"})
+	}
+	if cfg.ProvisioningHTTPPort > 0 {
+		out = append(out, listener{cfg.ProvisioningHTTPPort, "NEOPBX_PROVISIONING_HTTP_PORT (plain HTTP for desk phones)"})
+	}
 	if !cfg.Asterisk {
 		return out
 	}
@@ -29,6 +35,7 @@ func startListeners(cfg *config.Config) []listener {
 		listener{cfg.SIPPort, fmt.Sprintf("NEOPBX_SIP_PORT (Asterisk's SIP over TCP, %d)", cfg.SIPPort)},
 		listener{cfg.SIPTLSPort, fmt.Sprintf("NEOPBX_SIP_TLS_PORT (Asterisk's SIP over TLS, %d)", cfg.SIPTLSPort)},
 		listener{cfg.ARIPort, fmt.Sprintf("NEOPBX_ASTERISK_ARI_URL (Asterisk's HTTP server for ARI, %d)", cfg.ARIPort)},
+		listener{cfg.AsteriskAMIPort, fmt.Sprintf("NEOPBX_ASTERISK_AMI_PORT (Asterisk's manager interface, %d)", cfg.AsteriskAMIPort)},
 	)
 }
 

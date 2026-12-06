@@ -144,7 +144,10 @@ func TestFirstDeviceToAnswerWins(t *testing.T) {
    listener on 5061 with a throwaway certificate that names Asterisk's and the test process's
    addresses and is its own authority.
 
-`Setup.Configure` changes the configuration before Asterisk starts, once the simulator runs. A
+`Setup.Configure` changes the configuration before Asterisk starts, once the simulator runs.
+`Setup.Peers` names the addresses of other phone systems of the same test that trunks may point
+at, such as the other server of a bridge; `WaitEndpoint` waits until a PJSIP endpoint is online,
+such as a bridge's trunk the other server registers at. A
 test that takes the configuration from the store puts calling.Part's output in there; its devices
 carry the store's passwords in `Device.Password`, and its trunks must still point at the simulator.
 
@@ -267,9 +270,13 @@ result. The dialplan writes them as `SIMREC` lines to `carrier.log`, and `Record
 | `calls/ringgroups_test.go` | with `Setup.Extend`: a hunt that moves to the next member, ring all, a page whose devices hear only the caller while the caller hears nothing, intercom with its auto-answer headers and audio both ways ([ring-groups.md](ring-groups.md)) |
 | `calls/ivr_test.go` | with `Setup.Engine`: an IVR menu called from the simulator's phone takes a key as RFC 4733 and as a tone on a trunk with in-band DTMF, a phone dials an extension during the menu, closed office hours send a caller past the menu ([ivr.md](ivr.md)) |
 | `calls/fax_test.go` | with `Setup.Extend` and the fax service: a fax from the simulator into a fax box and one from the console out to the simulator, each over T.38 and as audio, compared page by page, and a fax machine detected on a voice number ([fax.md](fax.md)) |
+| `calls/parkconf_test.go` | a phone parks a call by transfer and another takes it by dialling the slot, a parked call comes back to the parker's phone, three phones in a conference room hear each other and a muted person goes quiet, a room's PIN, a shared desk phone that logs in by code and PIN and then rings for the extension ([parking.md](parking.md), [conferences.md](conferences.md), [hot-desking.md](hot-desking.md)) |
 | `calls/failsafe_test.go` | with the engine stopped: an emergency call reaches the emergency trunk with the device's or the server's caller ID and audio both ways, other numbers are refused, inbound calls through either trunk ring the fallback with audio |
 | `calls/store_failsafe_test.go` | with the engine stopped and the configuration calling.Part writes from a store: an emergency call through a department's own trunk on a server without one (in the 0112 form), the next trunk after a 503, and the server's trunk once it has one |
+| `calls/bridge_test.go` | two NeoPBX servers, each with its own Asterisk and engine, joined by a bridge (one accepts, the other registers with what the pairing code carries): calls both ways by prefix with audio both ways and the caller's number with the prefix, a number the other side does not have ([bridges.md](bridges.md)) |
+| `calls/music_test.go` | hold plays the uploaded music on hold class of the holding phone, converted the way the music routes convert it; a device held to emergency calls reaches the emergency sink and nothing else ([media.md](media.md)) |
 | `calls/sandbox_test.go` | the guard |
+| `calls/attack` | a SIP scanner in a container of its own blocked through Asterisk's security events and ACL while a real phone keeps calling, the block through a server stop and restart, an allow entry ([security.md](security.md)) |
 | `calls/realnet_test.go` | the real-network smoke test against the simulator's provider trunk: the trunk made with its settings and password on standard input, the probe, the smoke run, the cap and a number off the list refused, the password in no log or file ([real-network-test.md](real-network-test.md)) |
 | `calls/browsercalls` | the web caller in Chromium: calls both ways, hold, keys, mute, two tabs, a dropped socket, sign-out ([web-caller.md](web-caller.md)) |
 | `carriersim/sim_test.go` | the simulator: tone, ringing, busy and failing numbers, number formats, the emergency sink with and without operator, phones calling each other, both trunks and every caller ID format |

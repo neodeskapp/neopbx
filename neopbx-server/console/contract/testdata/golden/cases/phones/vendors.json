@@ -225,6 +225,13 @@
           "url": "https://www.fanvil.com/upload/files/20261113/1110dvzjpr.pdf",
           "version": "2.12.56"
          }
+        ],
+        "unconfirmed": [
+         "user_agent_form",
+         "common_files",
+         "notify_events",
+         "device_ca_missing",
+         "redirect_partner"
         ]
        },
        {
@@ -335,6 +342,13 @@
           "url": "https://firmware.grandstream.com/Release_Note_GDS372x_1.0.3.9.pdf",
           "version": "1.0.3.9"
          }
+        ],
+        "unconfirmed": [
+         "user_agent_form",
+         "first_contact_switch",
+         "notify_auth",
+         "device_ca_missing",
+         "redirect_partner"
         ]
        },
        {
@@ -390,6 +404,14 @@
           "url": "https://service.snom.com/display/wiki/How+to+trigger+the+phone+to+reset+or+synchronize+its+settings+via+provisioning+-+mass+deployment",
           "version": "firmware 10.1"
          }
+        ],
+        "unconfirmed": [
+         "user_agent_firmware",
+         "device_certificate_mac",
+         "phonebook_paging",
+         "sha1_certificates",
+         "redirect_not_built",
+         "pnp_next_to_asterisk"
         ]
        },
        {
@@ -415,6 +437,14 @@
           "url": "https://support-cdn.yealink.com/attachment/document/20230424/e25e1e2a-1d55-48ee-ad4e-99ab1bef51ea.pdf",
           "version": "38.10.0.2"
          }
+        ],
+        "unconfirmed": [
+         "user_agent_mac",
+         "bootstrap_reboot",
+         "device_ca_missing",
+         "self_signed_trust",
+         "redirect_answers",
+         "pnp_next_to_asterisk"
         ]
        }
       ],

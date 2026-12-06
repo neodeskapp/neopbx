@@ -244,11 +244,13 @@ describe('the tabs of Settings', () => {
 			'general',
 			'appearance',
 			'network',
+			'media',
 			'certificates',
 			'calling',
 			'signin',
 			'mail',
-			'fax'
+			'fax',
+			'recordings'
 		]);
 	});
 });

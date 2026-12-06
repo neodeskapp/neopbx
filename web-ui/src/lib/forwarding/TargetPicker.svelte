@@ -1,7 +1,8 @@
 <!--
-  Where a forward sends a call: nowhere, an extension, my mobile, an
-  outside number or busy. The extension and the number get their own
-  control next to the kind. Used for status rules and exceptions.
+  Where a forward sends a call: nowhere, an extension, a mailbox, my
+  mobile, an outside number or busy. The extension, the mailbox and the
+  number get their own control next to the kind. Used for status rules
+  and exceptions.
 -->
 <script lang="ts">
 	import { t } from '#lib/i18n/i18n.svelte.ts';
@@ -15,11 +16,20 @@
 		name: string;
 	}
 
+	/** A voicemail box a rule may send calls to */
+	export interface BoxChoice {
+		id: string;
+		number: string;
+		name: string;
+	}
+
 	interface Props {
 		/** What the picker is for, such as "No answer, callers from outside" */
 		label: string;
 		value: TargetForm;
 		extensions: readonly ExtensionChoice[];
+		/** The mailboxes the account may name; a box the list lacks stays selectable as it is */
+		boxes?: readonly BoxChoice[];
 		/** The extension being edited: it is no target of its own rules */
 		selfId: string;
 		/** Offer "nowhere" and "busy" (status rules); exceptions always send the call somewhere */
@@ -32,6 +42,7 @@
 		label,
 		value = $bindable(),
 		extensions,
+		boxes = [],
 		selfId,
 		ruleKinds = true,
 		error,
@@ -48,6 +59,16 @@
 				value: x.id,
 				label: t('forwarding.extension_option', { number: x.number, name: x.name })
 			}))
+	]);
+	const boxOptions = $derived([
+		{ value: '', label: t('forwarding.choose_box') },
+		...boxes.map((b) => ({
+			value: b.id,
+			label: t('forwarding.extension_option', { number: b.number, name: b.name })
+		})),
+		...(value.box && !boxes.some((b) => b.id === value.box)
+			? [{ value: value.box, label: t('forwarding.box_unknown') }]
+			: [])
 	]);
 	const uid = $props.id();
 </script>
@@ -68,6 +89,14 @@
 				options={extensionOptions}
 				invalid={!!error}
 				bind:value={value.extension}
+			/>
+		{:else if value.kind === 'voicemail'}
+			<Select
+				class="target-box"
+				aria-label={t('forwarding.target_box_label', { what: label })}
+				options={boxOptions}
+				invalid={!!error}
+				bind:value={() => value.box ?? '', (v) => (value.box = v)}
 			/>
 		{:else if value.kind === 'external_number'}
 			<Input
@@ -106,6 +135,7 @@
 		flex: 0 1 14rem;
 	}
 	.target-controls :global(.target-extension),
+	.target-controls :global(.target-box),
 	.target-controls :global(.target-number) {
 		flex: 1 1 12rem;
 		min-width: 0;

@@ -68,7 +68,7 @@ write_env >/dev/null
 after=$(cat "$env_file")
 check "an existing file keeps every line it had" "$before" "$(head -n "$(wc -l <<<"$before")" <<<"$after")"
 check "the keys it lacks are added once" \
-	"NEOPBX_HOST NEOPBX_DATA_DIR NEOPBX_MEDIA_DIR NEOPBX_SOUND_PACKS_DIR NEOPBX_RTP_PORT_START NEOPBX_RTP_PORT_END NEOPBX_LOCAL_NETWORKS NEOPBX_TRUST_PROXY NEOPBX_TIMEZONE NEOPBX_LOG_LEVEL" \
+	"NEOPBX_HOST NEOPBX_PROVISIONING_PORT NEOPBX_PROVISIONING_HTTP_PORT NEOPBX_DATA_DIR NEOPBX_MEDIA_DIR NEOPBX_SOUND_PACKS_DIR NEOPBX_RTP_PORT_START NEOPBX_RTP_PORT_END NEOPBX_LOCAL_NETWORKS NEOPBX_TRUST_PROXY NEOPBX_TIMEZONE NEOPBX_LOG_LEVEL" \
 	"$(tail -n +"$(($(wc -l <<<"$before") + 1))" <<<"$after" | sed -n 's/^#\{0,1\} \{0,1\}\([A-Z][A-Z0-9_]*\)=.*/\1/p' | xargs)"
 write_env >/dev/null
 check "a second run adds nothing" "$after" "$(cat "$env_file")"
@@ -346,7 +346,7 @@ echo 'NEOPBX_HTTPS=on' >>"$env_file"
 check "the server with HTTPS on 443 holds only the capability to bind it" \
 	"AmbientCapabilities=CAP_NET_BIND_SERVICE CapabilityBoundingSet=CAP_NET_BIND_SERVICE" \
 	"$(server_unit | grep -E '^(Ambient|CapabilityBounding)' | xargs)"
-check "the ports of the server with HTTPS on" "3376 443 80" "$(server_ports | xargs)"
+check "the ports of the server with HTTPS on" "3376 3377 443 80" "$(server_ports | xargs)"
 printf '%s\n' 'NEOPBX_HTTPS_PORT=8443' 'NEOPBX_HTTP_PORT=0' >>"$env_file"
 check "the server with HTTPS on high ports holds no capability" "CapabilityBoundingSet=" \
 	"$(server_unit | grep -E '^(Ambient|CapabilityBounding)' | xargs)"

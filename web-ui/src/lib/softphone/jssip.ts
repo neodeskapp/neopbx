@@ -9,8 +9,26 @@ import type { RTCSession } from 'jssip/lib/RTCSession';
 import type { CreateUA, SessionEnd, SessionEvents, SipConfig, SipSession, SipUA, UAEvents } from './sip.ts';
 import type { Party } from './types.ts';
 
-/** RTCConfiguration of every call: no STUN or TURN server; Asterisk is reachable and does full ICE. */
-const PC_CONFIG: RTCConfiguration = { iceServers: [], rtcpMuxPolicy: 'require', bundlePolicy: 'max-bundle' };
+/**
+ * The STUN and TURN servers of every call, from GET /api/media/ice-servers.
+ * None by default: Asterisk is reachable and does full ICE. A browser
+ * behind a strict NAT needs the server's TURN relay.
+ */
+let iceServers: RTCIceServer[] = [];
+
+/** Sets the ICE servers the next calls use. */
+export function setICEServers(servers: RTCIceServer[]) {
+	iceServers = servers.map((s) => ({ ...s }));
+}
+
+/** RTCConfiguration of a call. */
+export function pcConfig(): RTCConfiguration {
+	return {
+		iceServers: iceServers.map((s) => ({ ...s })),
+		rtcpMuxPolicy: 'require',
+		bundlePolicy: 'max-bundle'
+	};
+}
 
 /** A JsSIP request or response, as far as the adapter reads one. */
 interface Message {
@@ -92,7 +110,7 @@ class JsSIPSession implements SipSession {
 	}
 
 	answer(stream: MediaStream) {
-		this.rtc.answer({ mediaStream: stream, pcConfig: PC_CONFIG });
+		this.rtc.answer({ mediaStream: stream, pcConfig: pcConfig() });
 	}
 
 	hangup() {
@@ -204,7 +222,7 @@ class JsSIPUA implements SipUA {
 	}
 
 	call(target: string, stream: MediaStream): SipSession {
-		const rtc = this.ua.call(target, { mediaStream: stream, pcConfig: PC_CONFIG });
+		const rtc = this.ua.call(target, { mediaStream: stream, pcConfig: pcConfig() });
 		return new JsSIPSession(rtc);
 	}
 

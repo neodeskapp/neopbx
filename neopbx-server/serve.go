@@ -35,11 +35,14 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
+	"github.com/neodeskapp/neopbx/neopbx-server/provisioning/dbstore"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
+	"github.com/neodeskapp/neopbx/neopbx-server/recording"
 	"github.com/neodeskapp/neopbx/neopbx-server/reload"
 	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
 	"github.com/neodeskapp/neopbx/neopbx-server/timesync"
+	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 )
 
@@ -272,7 +275,21 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	calls.OnChange(statuses.Changed)
 	// BLF and presence follow the engine's live state and write their
 	// hints into Asterisk's configuration after core calling's.
-	pres := presence.New(presence.Options{DB: db, Bus: bus, Statuses: forwarding.PresenceStatuses{S: statuses}})
+	// Voicemail gives every extension a box, takes the messages and runs
+	// the dial-in menu; presence shows its message lamps.
+	vm, err := voicemail.New(voicemail.Options{DB: db, Secret: secret, MediaDir: cfg.MediaDir, Library: mediaFolder.Library,
+		DefaultLanguage: func() string { return cfg.DefaultLanguage }})
+	if err != nil {
+		log.Printf("FATAL: voicemail: %v", err)
+		return exitFailed
+	}
+	calls.OnChange(vm.Changed)
+	registry.Add("voicemail", func(ctx context.Context) {
+		if err := vm.Run(ctx); err != nil {
+			log.Printf("WARN: voicemail: %v", err)
+		}
+	})
+	pres := presence.New(presence.Options{DB: db, Bus: bus, Statuses: forwarding.PresenceStatuses{S: statuses}, Mailboxes: vm})
 	calls.OnChange(pres.Invalidate)
 	statuses.OnChange(pres.StatusChanged)
 	registry.Add("presence", func(ctx context.Context) {
@@ -293,10 +310,23 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	if err := faxes.Reload(ctx); err != nil {
 		log.Printf("WARN: fax: %v", err)
 	}
+	// Parking, conference rooms and hot desking share the calling store
+	// with their routes.
+	feats, err := newCallFeatures(cfg, calls, secret, bus, mediaFolder.Library(), registry)
+	if err != nil {
+		log.Printf("FATAL: parking, conferences and hot desking: %v", err)
+		return exitFailed
+	}
+	// Their dial codes are rows of the feature code table, which the
+	// forwarding store keeps.
+	statuses.OnChange(feats.codesChanged)
+	// The attack protection and the limits of outside calls: core calling
+	// asks the limits, Asterisk gets the address list as its SIP ACL.
+	sec, callLimits := newSecurity(ctx, cfg, db, bus, calls)
 	queueService := queuestore.NewService(db, bus, serverzone.Location(),
 		queues.PromptPlayer{Library: mediaFolder.Library(), Language: cfg.DefaultLanguage})
 	registry.Add("queues", queueService.Run)
-	hub := live.NewHub(live.Options{Bus: bus, Lookup: calls.Directory()})
+	hub := live.NewHub(live.Options{Bus: bus, Lookup: feats.liveLookup(calls.Directory())})
 	registry.Add("live state", hub.Run)
 	// The web caller's push tells a browser without an open tab that a
 	// call rings for its person (docs/web-push.md).
@@ -307,7 +337,16 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	}
 	notifier := webpush.NewNotifier(push)
 	registry.Add("web push", notifier.Run)
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, registry, mediaFolder.Library(), queueService, hub, notifier, faxes)
+	// Call recording gives every answered call a recorder and turns
+	// Asterisk's recordings into files of the media folder.
+	rec, err := recording.New(recording.Options{Store: db, MediaDir: cfg.MediaDir, Secret: secret,
+		Library: mediaFolder.Library(), Language: func() string { return cfg.DefaultLanguage }, Bus: bus})
+	if err != nil {
+		log.Printf("FATAL: recording: %v", err)
+		return exitFailed
+	}
+	registry.Add("recording", rec.Run)
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, sec, registry, mediaFolder.Library(), queueService, hub, vm, notifier, rec, feats, mediaFolder, faxes)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
@@ -319,12 +358,20 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		reloadAfterRestore(ctx, cfg, link)
 	}
 
+	// Desk phones and their fetch log are kept in the database
+	phones, err := dbstore.New(db, calls, secret)
+	if err != nil {
+		log.Printf("FATAL: provisioning: %v", err)
+		return exitFailed
+	}
+
 	restart := make(chan struct{})
 	var restartOnce sync.Once
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
-		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Fax: faxes, Certs: certManager, Media: mediaFolder, Push: push,
-		Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
+		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Voicemail: vm, Fax: faxes, Certs: certManager, Media: mediaFolder, Push: push, Recording: rec,
+		Security: sec, CallLimits: callLimits,
+		PhoneStore: phones, Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})
 	if err != nil {
 		log.Printf("FATAL: %v", err)
@@ -351,10 +398,19 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		link.Stop()
 		return exitFailed
 	}
+	phoneSrv, err := startPhones(cfg, certManager, srv)
+	if err != nil {
+		log.Printf("FATAL: %v", err)
+		web.shutdown(context.Background())
+		httpSrv.Close()
+		link.Stop()
+		return exitFailed
+	}
 	// The manager's background work, and with it the first ACME order,
 	// starts once the listeners that answer the challenges are open.
 	if err := certManager.Start(ctx); err != nil {
 		log.Printf("FATAL: the certificate: %v", err)
+		phoneSrv.shutdown(context.Background())
 		web.shutdown(context.Background())
 		httpSrv.Close()
 		link.Stop()
@@ -414,6 +470,9 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	case err := <-web.served:
 		log.Printf("ERROR: the HTTPS or HTTP listener stopped: %v", err)
 		code = exitFailed
+	case err := <-phoneSrv.served:
+		log.Printf("ERROR: a listener for desk phones stopped: %v", err)
+		code = exitFailed
 	}
 	shutdown, done := context.WithTimeout(context.Background(), console.ShutdownTimeout)
 	defer done()
@@ -421,6 +480,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		log.Printf("WARN: requests still running at the stop: %v", err)
 	}
 	web.shutdown(shutdown)
+	phoneSrv.shutdown(shutdown)
 	srv.Sockets().Close(console.ShutdownTimeout)
 	registry.Stop()
 	certManager.Stop()

@@ -113,6 +113,10 @@
       "summary": "Call queues: callers wait with music while agents are offered their calls."
     },
     {
+      "name": "security",
+      "summary": "Attack protection: blocked and allowed addresses, the thresholds of automatic blocks, address feeds, the security events, the password rules and the limits of outside calls."
+    },
+    {
       "name": "ring-groups",
       "summary": "Ring groups: a number that rings its members by a strategy."
     },
@@ -149,6 +153,30 @@
       "summary": "Digital receptionists: IVR menus with greetings, keys and office hours."
     },
     {
+      "name": "bridges",
+      "summary": "Bridges to other phone systems: pairing codes, the prefix to dial, what calls from there reach, their state."
+    },
+    {
+      "name": "media",
+      "summary": "Media settings: codecs, SRTP, TLS, DTMF and NAT per device kind, for trunks and per device or trunk; STUN, TURN and the tone zone."
+    },
+    {
+      "name": "music",
+      "summary": "Music on hold: classes, their files, how they play, and the class of each department."
+    },
+    {
+      "name": "parking",
+      "summary": "Shared parking slots, the calls parked on them, and parking and retrieving calls."
+    },
+    {
+      "name": "conferences",
+      "summary": "Audio conference rooms, who is in them, and the moderator's actions."
+    },
+    {
+      "name": "hot-desking",
+      "summary": "Shared desk phones people log in at with a dial code and their PIN."
+    },
+    {
       "name": "phonebook",
       "summary": "The personal and the company phonebooks: people and companies outside the phone system."
     },
@@ -159,6 +187,18 @@
     {
       "name": "fax",
       "summary": "Fax: boxes, faxes received and sent, fax detection and the settings."
+    },
+    {
+      "name": "recordings",
+      "summary": "Call recordings: list, play, download and delete them, and the recording settings."
+    },
+    {
+      "name": "recording-rules",
+      "summary": "Recording rules: which calls are recorded, with announcement, control and retention."
+    },
+    {
+      "name": "voicemail",
+      "summary": "Voicemail: boxes, messages, greetings and the settings."
     }
   ],
   "commands": [
@@ -3530,12 +3570,22 @@
     {
       "name": "phones delete",
       "summary": "Remove a desk phone; its URL stops working at once.",
+      "description": "A phone on a redirect service is taken off it first; when the service cannot be told, the delete is refused unless --keep-redirect is given.",
       "route": "DELETE /api/phones/{id}",
       "permission": "device.edit",
       "args": [
         {
           "name": "id",
           "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "keep-redirect",
+          "in": "query",
+          "type": "bool",
+          "help": "delete even when the redirect service cannot be told",
+          "field": "keep_redirect"
         }
       ],
       "destructive": true
@@ -9150,6 +9200,2572 @@
       ]
     },
     {
+      "name": "bridges list",
+      "summary": "List the bridges.",
+      "route": "GET /api/bridges",
+      "permission": "trunk.view",
+      "list": true,
+      "columns": [
+        "id",
+        "name",
+        "mode",
+        "prefix",
+        "host",
+        "enabled"
+      ],
+      "examples": [
+        "neopbx bridges list"
+      ]
+    },
+    {
+      "name": "bridges show",
+      "summary": "Show a bridge.",
+      "route": "GET /api/bridges/{id}",
+      "permission": "trunk.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the bridge's id, from neopbx bridges list"
+        }
+      ],
+      "examples": [
+        "neopbx bridges show 2"
+      ]
+    },
+    {
+      "name": "bridges create",
+      "summary": "Make a bridge another server pairs with, and show its pairing code.",
+      "description": "accept (the default): the other server registers here. address: both servers know each other by address; give the other server's --host. Paste the pairing code on the other server with neopbx bridges pair.",
+      "route": "POST /api/bridges",
+      "permission": "trunk.edit",
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the bridge's name",
+          "required": true
+        },
+        {
+          "name": "mode",
+          "in": "body",
+          "type": "string",
+          "help": "accept or address",
+          "enum": [
+            "accept",
+            "address"
+          ]
+        },
+        {
+          "name": "prefix",
+          "in": "body",
+          "type": "string",
+          "help": "what people here dial before a number of the other side (1 to 4 digits)"
+        },
+        {
+          "name": "send-prepend",
+          "in": "body",
+          "type": "string",
+          "help": "digits put before the number that goes across",
+          "field": "send_prepend"
+        },
+        {
+          "name": "exposed",
+          "in": "body",
+          "type": "string",
+          "help": "the internal numbers calls from the other side may reach (200-299,301); empty for all"
+        },
+        {
+          "name": "codecs",
+          "in": "body",
+          "type": "list",
+          "help": "codecs in order: opus, g722, alaw, ulaw, gsm"
+        },
+        {
+          "name": "srtp",
+          "in": "body",
+          "type": "string",
+          "help": "off, optional or required (needs tls)",
+          "enum": [
+            "off",
+            "optional",
+            "required"
+          ]
+        },
+        {
+          "name": "call-limit",
+          "in": "body",
+          "type": "int",
+          "help": "calls at once, both ways; 0 for no limit",
+          "field": "call_limit"
+        },
+        {
+          "name": "max-hops",
+          "in": "body",
+          "type": "int",
+          "help": "servers a call may have passed before it is refused; 0 for 4",
+          "field": "max_hops"
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department whose people and extensions may use it; empty for all",
+          "field": "department_id"
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "false takes the bridge out of Asterisk"
+        },
+        {
+          "name": "inbound",
+          "in": "body",
+          "type": "bool",
+          "help": "false refuses calls from the other side"
+        },
+        {
+          "name": "outbound",
+          "in": "body",
+          "type": "bool",
+          "help": "false sends no calls to the other side"
+        },
+        {
+          "name": "host",
+          "in": "body",
+          "type": "string",
+          "help": "the other server's host name or address (address mode)"
+        },
+        {
+          "name": "port",
+          "in": "body",
+          "type": "int",
+          "help": "the other server's SIP port; 0 for the default"
+        },
+        {
+          "name": "transport",
+          "in": "body",
+          "type": "string",
+          "help": "udp, tcp or tls",
+          "enum": [
+            "udp",
+            "tcp",
+            "tls"
+          ]
+        }
+      ],
+      "secrets": true,
+      "examples": [
+        "neopbx bridges create --name 'Hamburg office' --prefix 8 --exposed 200-299 --value pairing_code"
+      ]
+    },
+    {
+      "name": "bridges pair",
+      "summary": "Make the bridge that matches another server's pairing code.",
+      "description": "The code carries the other server's address and the login; the name defaults to the bridge's name there.",
+      "route": "POST /api/bridges/pair",
+      "permission": "trunk.edit",
+      "flags": [
+        {
+          "name": "code",
+          "in": "body",
+          "type": "string",
+          "help": "the other server's pairing code",
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the bridge's name"
+        },
+        {
+          "name": "prefix",
+          "in": "body",
+          "type": "string",
+          "help": "what people here dial before a number of the other side (1 to 4 digits)"
+        },
+        {
+          "name": "send-prepend",
+          "in": "body",
+          "type": "string",
+          "help": "digits put before the number that goes across",
+          "field": "send_prepend"
+        },
+        {
+          "name": "exposed",
+          "in": "body",
+          "type": "string",
+          "help": "the internal numbers calls from the other side may reach (200-299,301); empty for all"
+        },
+        {
+          "name": "codecs",
+          "in": "body",
+          "type": "list",
+          "help": "codecs in order: opus, g722, alaw, ulaw, gsm"
+        },
+        {
+          "name": "srtp",
+          "in": "body",
+          "type": "string",
+          "help": "off, optional or required (needs tls)",
+          "enum": [
+            "off",
+            "optional",
+            "required"
+          ]
+        },
+        {
+          "name": "call-limit",
+          "in": "body",
+          "type": "int",
+          "help": "calls at once, both ways; 0 for no limit",
+          "field": "call_limit"
+        },
+        {
+          "name": "max-hops",
+          "in": "body",
+          "type": "int",
+          "help": "servers a call may have passed before it is refused; 0 for 4",
+          "field": "max_hops"
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department whose people and extensions may use it; empty for all",
+          "field": "department_id"
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "false takes the bridge out of Asterisk"
+        },
+        {
+          "name": "inbound",
+          "in": "body",
+          "type": "bool",
+          "help": "false refuses calls from the other side"
+        },
+        {
+          "name": "outbound",
+          "in": "body",
+          "type": "bool",
+          "help": "false sends no calls to the other side"
+        }
+      ],
+      "examples": [
+        "neopbx bridges pair --code-stdin --prefix 9 --exposed 100-199"
+      ]
+    },
+    {
+      "name": "bridges update",
+      "summary": "Change a bridge. Give only what changes.",
+      "route": "PATCH /api/bridges/{id}",
+      "permission": "trunk.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the bridge's id, from neopbx bridges list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the bridge's name"
+        },
+        {
+          "name": "prefix",
+          "in": "body",
+          "type": "string",
+          "help": "what people here dial before a number of the other side (1 to 4 digits)"
+        },
+        {
+          "name": "send-prepend",
+          "in": "body",
+          "type": "string",
+          "help": "digits put before the number that goes across",
+          "field": "send_prepend"
+        },
+        {
+          "name": "exposed",
+          "in": "body",
+          "type": "string",
+          "help": "the internal numbers calls from the other side may reach (200-299,301); empty for all"
+        },
+        {
+          "name": "codecs",
+          "in": "body",
+          "type": "list",
+          "help": "codecs in order: opus, g722, alaw, ulaw, gsm"
+        },
+        {
+          "name": "srtp",
+          "in": "body",
+          "type": "string",
+          "help": "off, optional or required (needs tls)",
+          "enum": [
+            "off",
+            "optional",
+            "required"
+          ]
+        },
+        {
+          "name": "call-limit",
+          "in": "body",
+          "type": "int",
+          "help": "calls at once, both ways; 0 for no limit",
+          "field": "call_limit"
+        },
+        {
+          "name": "max-hops",
+          "in": "body",
+          "type": "int",
+          "help": "servers a call may have passed before it is refused; 0 for 4",
+          "field": "max_hops"
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department whose people and extensions may use it; empty for all",
+          "field": "department_id"
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "false takes the bridge out of Asterisk"
+        },
+        {
+          "name": "inbound",
+          "in": "body",
+          "type": "bool",
+          "help": "false refuses calls from the other side"
+        },
+        {
+          "name": "outbound",
+          "in": "body",
+          "type": "bool",
+          "help": "false sends no calls to the other side"
+        },
+        {
+          "name": "host",
+          "in": "body",
+          "type": "string",
+          "help": "the other server's host name or address (address mode)"
+        },
+        {
+          "name": "port",
+          "in": "body",
+          "type": "int",
+          "help": "the other server's SIP port; 0 for the default"
+        },
+        {
+          "name": "transport",
+          "in": "body",
+          "type": "string",
+          "help": "udp, tcp or tls",
+          "enum": [
+            "udp",
+            "tcp",
+            "tls"
+          ]
+        }
+      ],
+      "examples": [
+        "neopbx bridges update 2 --call-limit 8"
+      ]
+    },
+    {
+      "name": "bridges delete",
+      "summary": "Delete a bridge.",
+      "route": "DELETE /api/bridges/{id}",
+      "permission": "trunk.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the bridge's id, from neopbx bridges list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx bridges delete 2 --yes"
+      ]
+    },
+    {
+      "name": "bridges code",
+      "summary": "Show a bridge's pairing code again.",
+      "route": "POST /api/bridges/{id}/code",
+      "permission": "trunk.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the bridge's id, from neopbx bridges list"
+        }
+      ],
+      "secrets": true,
+      "examples": [
+        "neopbx bridges code 2 --value pairing_code"
+      ]
+    },
+    {
+      "name": "bridges new-password",
+      "summary": "Give an accept bridge a new password; the other server must pair again.",
+      "route": "POST /api/bridges/{id}/password",
+      "permission": "trunk.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the bridge's id, from neopbx bridges list"
+        }
+      ],
+      "secrets": true,
+      "examples": [
+        "neopbx bridges new-password 2 --value pairing_code"
+      ]
+    },
+    {
+      "name": "bridges status",
+      "summary": "Show whether a bridge's link holds and how many calls it carries.",
+      "route": "GET /api/bridges/{id}/status",
+      "permission": "trunk.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the bridge's id, from neopbx bridges list"
+        }
+      ],
+      "examples": [
+        "neopbx bridges status 2"
+      ]
+    },
+    {
+      "name": "media settings",
+      "summary": "Show the media settings: profiles per device kind and for trunks, STUN, TURN, tone zone, warnings.",
+      "route": "GET /api/media/settings",
+      "permission": "server.config",
+      "examples": [
+        "neopbx media settings"
+      ]
+    },
+    {
+      "name": "media set",
+      "summary": "Change the media settings. Give only what changes.",
+      "description": "--kinds takes profiles by target as JSON: desk_phone, web, app, adapter, sip, trunk, each with codecs, srtp, tls, dtmf and nat.",
+      "route": "PATCH /api/media/settings",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "kinds",
+          "in": "body",
+          "type": "json",
+          "help": "profiles by target as JSON: {\"desk_phone\":{\"codecs\":[\"g722\",\"alaw\"],\"srtp\":\"off\",\"tls\":\"optional\",\"dtmf\":\"rfc4733\",\"nat\":\"auto\"}}"
+        },
+        {
+          "name": "stun-server",
+          "in": "body",
+          "type": "string",
+          "help": "host or host:port; empty for none",
+          "field": "stun_server"
+        },
+        {
+          "name": "turn-server",
+          "in": "body",
+          "type": "string",
+          "help": "host or host:port; empty for none",
+          "field": "turn_server"
+        },
+        {
+          "name": "turn-username",
+          "in": "body",
+          "type": "string",
+          "help": "Asterisk's own TURN account",
+          "field": "turn_username"
+        },
+        {
+          "name": "turn-password",
+          "in": "body",
+          "type": "string",
+          "help": "its password; empty removes it",
+          "field": "turn_password",
+          "secret": true
+        },
+        {
+          "name": "turn-secret",
+          "in": "body",
+          "type": "string",
+          "help": "the TURN server's shared secret for web callers; empty removes it",
+          "field": "turn_secret",
+          "secret": true
+        },
+        {
+          "name": "ice-host-candidates",
+          "in": "body",
+          "type": "json",
+          "help": "local and public addresses as JSON: [{\"local\":\"192.168.1.10\",\"public\":\"203.0.113.10\",\"keep_local\":true}]",
+          "field": "ice_host_candidates"
+        },
+        {
+          "name": "tone-zone",
+          "in": "body",
+          "type": "string",
+          "help": "a tone zone (de, at, uk); empty follows the server's country",
+          "field": "tone_zone"
+        }
+      ],
+      "examples": [
+        "neopbx media set --tone-zone at",
+        "neopbx media set --kinds '{\"desk_phone\":{\"codecs\":[\"g722\",\"alaw\",\"ulaw\"],\"srtp\":\"optional\",\"tls\":\"optional\",\"dtmf\":\"rfc4733\",\"nat\":\"auto\"}}'"
+      ]
+    },
+    {
+      "name": "media overrides",
+      "summary": "List the devices and trunks with media settings of their own.",
+      "route": "GET /api/media/overrides",
+      "permission": "server.config",
+      "list": true,
+      "columns": [
+        "target",
+        "id",
+        "name",
+        "kind",
+        "codecs",
+        "srtp"
+      ],
+      "examples": [
+        "neopbx media overrides"
+      ]
+    },
+    {
+      "name": "media device-set",
+      "summary": "Give a device media settings of its own.",
+      "route": "PUT /api/media/devices/{id}",
+      "permission": "server.config",
+      "args": [
+        {
+          "name": "id",
+          "help": "the device's id, from neopbx devices list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "codecs",
+          "in": "body",
+          "type": "list",
+          "help": "codecs in order: opus, g722, alaw, ulaw, gsm, g729"
+        },
+        {
+          "name": "srtp",
+          "in": "body",
+          "type": "string",
+          "help": "off, optional or required; empty takes the default",
+          "enum": [
+            "",
+            "off",
+            "optional",
+            "required"
+          ]
+        },
+        {
+          "name": "tls",
+          "in": "body",
+          "type": "string",
+          "help": "off, optional or required; empty takes the default",
+          "enum": [
+            "",
+            "off",
+            "optional",
+            "required"
+          ]
+        },
+        {
+          "name": "dtmf",
+          "in": "body",
+          "type": "string",
+          "help": "rfc4733, inband, info, auto or auto_info; empty takes the default"
+        },
+        {
+          "name": "nat",
+          "in": "body",
+          "type": "string",
+          "help": "auto, off or ice; empty takes the default",
+          "enum": [
+            "",
+            "auto",
+            "off",
+            "ice"
+          ]
+        }
+      ],
+      "examples": [
+        "neopbx media device-set 9 --codecs alaw,ulaw --dtmf info"
+      ]
+    },
+    {
+      "name": "media device-reset",
+      "summary": "Give a device the default media settings again.",
+      "route": "DELETE /api/media/devices/{id}",
+      "permission": "server.config",
+      "args": [
+        {
+          "name": "id",
+          "help": "the device's id, from neopbx devices list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx media device-reset 9 --yes"
+      ]
+    },
+    {
+      "name": "media trunk-set",
+      "summary": "Give a trunk media settings of its own.",
+      "route": "PUT /api/media/trunks/{id}",
+      "permission": "server.config",
+      "args": [
+        {
+          "name": "id",
+          "help": "the trunk's id, from neopbx trunks list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "codecs",
+          "in": "body",
+          "type": "list",
+          "help": "codecs in order: opus, g722, alaw, ulaw, gsm, g729"
+        },
+        {
+          "name": "srtp",
+          "in": "body",
+          "type": "string",
+          "help": "off, optional or required; empty takes the default",
+          "enum": [
+            "",
+            "off",
+            "optional",
+            "required"
+          ]
+        },
+        {
+          "name": "tls",
+          "in": "body",
+          "type": "string",
+          "help": "off, optional or required; empty takes the default",
+          "enum": [
+            "",
+            "off",
+            "optional",
+            "required"
+          ]
+        },
+        {
+          "name": "dtmf",
+          "in": "body",
+          "type": "string",
+          "help": "rfc4733, inband, info, auto or auto_info; empty takes the default"
+        },
+        {
+          "name": "nat",
+          "in": "body",
+          "type": "string",
+          "help": "auto, off or ice; empty takes the default",
+          "enum": [
+            "",
+            "auto",
+            "off",
+            "ice"
+          ]
+        }
+      ],
+      "examples": [
+        "neopbx media trunk-set 9 --codecs alaw,ulaw --dtmf info"
+      ]
+    },
+    {
+      "name": "media trunk-reset",
+      "summary": "Give a trunk the default media settings again.",
+      "route": "DELETE /api/media/trunks/{id}",
+      "permission": "server.config",
+      "args": [
+        {
+          "name": "id",
+          "help": "the trunk's id, from neopbx trunks list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx media trunk-reset 9 --yes"
+      ]
+    },
+    {
+      "name": "media ice-servers",
+      "summary": "Show the STUN and TURN servers a web caller of your account gets.",
+      "route": "GET /api/media/ice-servers",
+      "permission": "",
+      "secrets": true,
+      "examples": [
+        "neopbx media ice-servers"
+      ]
+    },
+    {
+      "name": "music list",
+      "summary": "List the music on hold classes.",
+      "route": "GET /api/music/classes",
+      "permission": "prompt.view",
+      "list": true,
+      "columns": [
+        "name",
+        "source",
+        "sort",
+        "files",
+        "duration_ms",
+        "in_use"
+      ],
+      "examples": [
+        "neopbx music list"
+      ]
+    },
+    {
+      "name": "music show",
+      "summary": "Show a class with its files.",
+      "route": "GET /api/music/classes/{name}",
+      "permission": "prompt.view",
+      "args": [
+        {
+          "name": "name",
+          "help": "the class's name, from neopbx music list"
+        }
+      ],
+      "rows": "data.file_list",
+      "columns": [
+        "id",
+        "position",
+        "title",
+        "duration_ms"
+      ],
+      "examples": [
+        "neopbx music show lobby"
+      ]
+    },
+    {
+      "name": "music create",
+      "summary": "Make a class; it plays once it has a file.",
+      "route": "POST /api/music/classes",
+      "permission": "prompt.edit",
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "lowercase letters, digits, - and _",
+          "required": true
+        },
+        {
+          "name": "sort",
+          "in": "body",
+          "type": "string",
+          "help": "random or alpha (in order)",
+          "enum": [
+            "random",
+            "alpha"
+          ]
+        }
+      ],
+      "examples": [
+        "neopbx music create --name lobby --sort alpha"
+      ]
+    },
+    {
+      "name": "music sort",
+      "summary": "Set whether a class plays shuffled or in order.",
+      "route": "PATCH /api/music/classes/{name}",
+      "permission": "prompt.edit",
+      "args": [
+        {
+          "name": "name",
+          "help": "the class's name, from neopbx music list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "sort",
+          "in": "body",
+          "type": "string",
+          "help": "random or alpha",
+          "enum": [
+            "random",
+            "alpha"
+          ],
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx music sort lobby --sort random"
+      ]
+    },
+    {
+      "name": "music delete",
+      "summary": "Delete a class nothing plays.",
+      "route": "DELETE /api/music/classes/{name}",
+      "permission": "prompt.edit",
+      "args": [
+        {
+          "name": "name",
+          "help": "the class's name, from neopbx music list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx music delete lobby --yes"
+      ]
+    },
+    {
+      "name": "music upload",
+      "summary": "Add a WAV or MP3 file to a class.",
+      "description": "The server trims the silence at both ends and sets it to the music packs' loudness. The file's name is its name in the list.",
+      "route": "POST /api/music/classes/{name}/files",
+      "permission": "prompt.edit",
+      "args": [
+        {
+          "name": "name",
+          "help": "the class's name, from neopbx music list"
+        }
+      ],
+      "upload": "file",
+      "examples": [
+        "neopbx music upload lobby --file theme.mp3"
+      ]
+    },
+    {
+      "name": "music order",
+      "summary": "Put a class's files in order.",
+      "route": "PUT /api/music/classes/{name}/order",
+      "permission": "prompt.edit",
+      "args": [
+        {
+          "name": "name",
+          "help": "the class's name, from neopbx music list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "files",
+          "in": "body",
+          "type": "list",
+          "help": "every file's id in the new order",
+          "field": "file_ids",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx music order lobby --files 4,2,3"
+      ]
+    },
+    {
+      "name": "music remove",
+      "summary": "Remove a file from a class.",
+      "route": "DELETE /api/music/classes/{name}/files/{id}",
+      "permission": "prompt.edit",
+      "args": [
+        {
+          "name": "name",
+          "help": "the class's name, from neopbx music list"
+        },
+        {
+          "name": "id",
+          "help": "the file's id, from neopbx music show"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx music remove lobby 4 --yes"
+      ]
+    },
+    {
+      "name": "music listen",
+      "summary": "Save a file as a WAV file to listen to.",
+      "route": "GET /api/music/classes/{name}/files/{id}/audio",
+      "permission": "prompt.view",
+      "args": [
+        {
+          "name": "name",
+          "help": "the class's name, from neopbx music list"
+        },
+        {
+          "name": "id",
+          "help": "the file's id, from neopbx music show"
+        }
+      ],
+      "examples": [
+        "neopbx music listen lobby 4 -o theme.wav"
+      ]
+    },
+    {
+      "name": "music departments",
+      "summary": "List the departments with the class their extensions play.",
+      "route": "GET /api/music/departments",
+      "permission": "prompt.view",
+      "list": true,
+      "columns": [
+        "department_id",
+        "name",
+        "class"
+      ],
+      "examples": [
+        "neopbx music departments"
+      ]
+    },
+    {
+      "name": "music department-set",
+      "summary": "Set the class a department's extensions play; empty for the default.",
+      "route": "PUT /api/music/departments/{id}",
+      "permission": "prompt.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the department's id, from neopbx departments list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "class",
+          "in": "body",
+          "type": "string",
+          "help": "a class's name; empty for the server's default",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx music department-set 2 --class lobby"
+      ]
+    },
+    {
+      "name": "parking list",
+      "summary": "List the parking slots with the calls parked on them.",
+      "route": "GET /api/park-slots",
+      "permission": "parking.view",
+      "list": true,
+      "columns": [
+        "id",
+        "number",
+        "name",
+        "timeout_seconds",
+        "capacity"
+      ],
+      "examples": [
+        "neopbx parking list"
+      ]
+    },
+    {
+      "name": "parking show",
+      "summary": "Show a parking slot and the calls parked on it.",
+      "route": "GET /api/park-slots/{id}",
+      "permission": "parking.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the slot's id, from neopbx parking list"
+        }
+      ],
+      "examples": [
+        "neopbx parking show 2"
+      ]
+    },
+    {
+      "name": "parking add",
+      "summary": "Add a parking slot.",
+      "route": "POST /api/park-slots",
+      "permission": "parking.edit",
+      "flags": [
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department's id; the default department when left out",
+          "field": "department_id"
+        },
+        {
+          "name": "number",
+          "in": "body",
+          "type": "string",
+          "help": "the slot's internal number",
+          "required": true
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "what people call the slot",
+          "required": true
+        },
+        {
+          "name": "timeout-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "how long a call stays parked before it comes back, 10 to 3600",
+          "field": "timeout_seconds"
+        },
+        {
+          "name": "capacity",
+          "in": "body",
+          "type": "int",
+          "help": "how many calls the slot holds at once, 1 to 20"
+        },
+        {
+          "name": "music-class",
+          "in": "body",
+          "type": "string",
+          "help": "the music on hold class parked callers hear; empty for the call handling settings' class",
+          "field": "music_class"
+        },
+        {
+          "name": "return-to",
+          "in": "body",
+          "type": "json",
+          "help": "where a call goes when its time is up, as {\"kind\":\"extension\",\"id\":\"5\"}; null rings the parker",
+          "field": "return_destination"
+        }
+      ],
+      "examples": [
+        "neopbx parking add --number 701 --name \"Front desk\" --timeout-seconds 120"
+      ]
+    },
+    {
+      "name": "parking update",
+      "summary": "Change a parking slot. Give only what changes.",
+      "route": "PATCH /api/park-slots/{id}",
+      "permission": "parking.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the slot's id, from neopbx parking list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department's id; the default department when left out",
+          "field": "department_id"
+        },
+        {
+          "name": "number",
+          "in": "body",
+          "type": "string",
+          "help": "the slot's internal number"
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "what people call the slot"
+        },
+        {
+          "name": "timeout-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "how long a call stays parked before it comes back, 10 to 3600",
+          "field": "timeout_seconds"
+        },
+        {
+          "name": "capacity",
+          "in": "body",
+          "type": "int",
+          "help": "how many calls the slot holds at once, 1 to 20"
+        },
+        {
+          "name": "music-class",
+          "in": "body",
+          "type": "string",
+          "help": "the music on hold class parked callers hear; empty for the call handling settings' class",
+          "field": "music_class"
+        },
+        {
+          "name": "return-to",
+          "in": "body",
+          "type": "json",
+          "help": "where a call goes when its time is up, as {\"kind\":\"extension\",\"id\":\"5\"}; null rings the parker",
+          "field": "return_destination"
+        }
+      ],
+      "examples": [
+        "neopbx parking update 2 --capacity 3",
+        "neopbx parking update 2 --return-to null"
+      ]
+    },
+    {
+      "name": "parking delete",
+      "summary": "Delete a parking slot and free its number.",
+      "route": "DELETE /api/park-slots/{id}",
+      "permission": "parking.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the slot's id, from neopbx parking list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx parking delete 2 --yes"
+      ]
+    },
+    {
+      "name": "parking park",
+      "summary": "Park a call on a slot, or on the first free one.",
+      "description": "Parks the other party of the extension's answered call. Acting for another extension needs call.control in its department.",
+      "route": "POST /api/calls/{id}/park",
+      "args": [
+        {
+          "name": "id",
+          "help": "the call's id, from neopbx calls live"
+        }
+      ],
+      "flags": [
+        {
+          "name": "extension",
+          "in": "body",
+          "type": "string",
+          "help": "the extension that acts; your own when left out",
+          "field": "extension_id"
+        },
+        {
+          "name": "slot",
+          "in": "body",
+          "type": "string",
+          "help": "the slot's id; the first free slot when left out",
+          "field": "slot_id"
+        }
+      ],
+      "exec": true,
+      "examples": [
+        "neopbx parking park 3f2a9c1e0b7d4a55",
+        "neopbx parking park 3f2a9c1e0b7d4a55 --slot 2"
+      ]
+    },
+    {
+      "name": "parking retrieve",
+      "summary": "Ring an extension with a call parked on a slot.",
+      "description": "The extension's devices ring with the parked party; the first to answer talks with it.",
+      "route": "POST /api/park-slots/{id}/retrieve",
+      "args": [
+        {
+          "name": "id",
+          "help": "the slot's id, from neopbx parking list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "extension",
+          "in": "body",
+          "type": "string",
+          "help": "the extension that acts; your own when left out",
+          "field": "extension_id"
+        },
+        {
+          "name": "call",
+          "in": "body",
+          "type": "string",
+          "help": "the parked call's id; the one that waited longest when left out",
+          "field": "call_id"
+        }
+      ],
+      "exec": true,
+      "examples": [
+        "neopbx parking retrieve 2",
+        "neopbx parking retrieve 2 --extension 7"
+      ]
+    },
+    {
+      "name": "parking settings",
+      "summary": "Show the parking settings: the dial codes and the server's limit.",
+      "route": "GET /api/parking/settings",
+      "permission": "parking.view",
+      "examples": [
+        "neopbx parking settings"
+      ]
+    },
+    {
+      "name": "parking update-settings",
+      "summary": "Change the parking settings. Give only what changes.",
+      "route": "PATCH /api/parking/settings",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "park-code",
+          "in": "body",
+          "type": "string",
+          "help": "the code that parks; followed by a slot's number it parks there",
+          "field": "park_code"
+        },
+        {
+          "name": "retrieve-code",
+          "in": "body",
+          "type": "string",
+          "help": "the code that retrieves; followed by a slot's number it takes the call from there",
+          "field": "retrieve_code"
+        },
+        {
+          "name": "max-parked-calls",
+          "in": "body",
+          "type": "int",
+          "help": "how many calls may be parked on the server at once; 0 for no limit",
+          "field": "max_parked_calls"
+        }
+      ],
+      "examples": [
+        "neopbx parking update-settings --max-parked-calls 20"
+      ]
+    },
+    {
+      "name": "conferences list",
+      "summary": "List the conference rooms with how many people are in each.",
+      "route": "GET /api/conference-rooms",
+      "permission": "conference.view",
+      "list": true,
+      "columns": [
+        "id",
+        "number",
+        "name",
+        "participants",
+        "locked"
+      ],
+      "examples": [
+        "neopbx conferences list"
+      ]
+    },
+    {
+      "name": "conferences show",
+      "summary": "Show a conference room.",
+      "route": "GET /api/conference-rooms/{id}",
+      "permission": "conference.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the room's id, from neopbx conferences list"
+        }
+      ],
+      "examples": [
+        "neopbx conferences show 1"
+      ]
+    },
+    {
+      "name": "conferences add",
+      "summary": "Add a conference room.",
+      "route": "POST /api/conference-rooms",
+      "permission": "conference.edit",
+      "flags": [
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department's id; the default department when left out",
+          "field": "department_id"
+        },
+        {
+          "name": "number",
+          "in": "body",
+          "type": "string",
+          "help": "the room's internal number",
+          "required": true
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "what people call the room",
+          "required": true
+        },
+        {
+          "name": "participant-pin",
+          "in": "body",
+          "type": "string",
+          "help": "the PIN callers dial, 4 to 12 digits; empty removes it",
+          "field": "participant_pin",
+          "secret": true
+        },
+        {
+          "name": "moderator-pin",
+          "in": "body",
+          "type": "string",
+          "help": "the PIN that makes a caller a moderator; empty removes it",
+          "field": "moderator_pin",
+          "secret": true
+        },
+        {
+          "name": "max-participants",
+          "in": "body",
+          "type": "int",
+          "help": "how many people the room holds, 2 to 200",
+          "field": "max_participants"
+        },
+        {
+          "name": "wait-for-moderator",
+          "in": "body",
+          "type": "bool",
+          "help": "participants hear music until a moderator is in the room",
+          "field": "wait_for_moderator"
+        },
+        {
+          "name": "end-with-moderator",
+          "in": "body",
+          "type": "bool",
+          "help": "the conference ends when the last moderator leaves",
+          "field": "end_with_moderator"
+        },
+        {
+          "name": "mute-on-join",
+          "in": "body",
+          "type": "bool",
+          "help": "participants join muted",
+          "field": "mute_on_join"
+        },
+        {
+          "name": "announce",
+          "in": "body",
+          "type": "string",
+          "help": "what the room plays when someone joins or leaves",
+          "enum": [
+            "tones",
+            "names",
+            "none"
+          ]
+        },
+        {
+          "name": "music-when-alone",
+          "in": "body",
+          "type": "bool",
+          "help": "a person alone in the room hears music on hold",
+          "field": "music_when_alone"
+        },
+        {
+          "name": "dtmf-passthrough",
+          "in": "body",
+          "type": "bool",
+          "help": "keys pass on to the others instead of controlling the conference",
+          "field": "dtmf_passthrough"
+        },
+        {
+          "name": "opens-at",
+          "in": "body",
+          "type": "string",
+          "help": "when the room starts to take callers, RFC 3339; empty for always",
+          "field": "opens_at"
+        },
+        {
+          "name": "closes-at",
+          "in": "body",
+          "type": "string",
+          "help": "when the room stops taking callers, RFC 3339; empty for never",
+          "field": "closes_at"
+        },
+        {
+          "name": "moderators",
+          "in": "body",
+          "type": "list",
+          "help": "extension ids that are moderators without a PIN",
+          "field": "moderator_extension_ids"
+        }
+      ],
+      "examples": [
+        "neopbx conferences add --number 800 --name \"Weekly call\" --participant-pin-stdin < pin.txt"
+      ]
+    },
+    {
+      "name": "conferences update",
+      "summary": "Change a conference room. Give only what changes.",
+      "route": "PATCH /api/conference-rooms/{id}",
+      "permission": "conference.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the room's id, from neopbx conferences list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department's id; the default department when left out",
+          "field": "department_id"
+        },
+        {
+          "name": "number",
+          "in": "body",
+          "type": "string",
+          "help": "the room's internal number"
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "what people call the room"
+        },
+        {
+          "name": "participant-pin",
+          "in": "body",
+          "type": "string",
+          "help": "the PIN callers dial, 4 to 12 digits; empty removes it",
+          "field": "participant_pin",
+          "secret": true
+        },
+        {
+          "name": "moderator-pin",
+          "in": "body",
+          "type": "string",
+          "help": "the PIN that makes a caller a moderator; empty removes it",
+          "field": "moderator_pin",
+          "secret": true
+        },
+        {
+          "name": "max-participants",
+          "in": "body",
+          "type": "int",
+          "help": "how many people the room holds, 2 to 200",
+          "field": "max_participants"
+        },
+        {
+          "name": "wait-for-moderator",
+          "in": "body",
+          "type": "bool",
+          "help": "participants hear music until a moderator is in the room",
+          "field": "wait_for_moderator"
+        },
+        {
+          "name": "end-with-moderator",
+          "in": "body",
+          "type": "bool",
+          "help": "the conference ends when the last moderator leaves",
+          "field": "end_with_moderator"
+        },
+        {
+          "name": "mute-on-join",
+          "in": "body",
+          "type": "bool",
+          "help": "participants join muted",
+          "field": "mute_on_join"
+        },
+        {
+          "name": "announce",
+          "in": "body",
+          "type": "string",
+          "help": "what the room plays when someone joins or leaves",
+          "enum": [
+            "tones",
+            "names",
+            "none"
+          ]
+        },
+        {
+          "name": "music-when-alone",
+          "in": "body",
+          "type": "bool",
+          "help": "a person alone in the room hears music on hold",
+          "field": "music_when_alone"
+        },
+        {
+          "name": "dtmf-passthrough",
+          "in": "body",
+          "type": "bool",
+          "help": "keys pass on to the others instead of controlling the conference",
+          "field": "dtmf_passthrough"
+        },
+        {
+          "name": "opens-at",
+          "in": "body",
+          "type": "string",
+          "help": "when the room starts to take callers, RFC 3339; empty for always",
+          "field": "opens_at"
+        },
+        {
+          "name": "closes-at",
+          "in": "body",
+          "type": "string",
+          "help": "when the room stops taking callers, RFC 3339; empty for never",
+          "field": "closes_at"
+        },
+        {
+          "name": "moderators",
+          "in": "body",
+          "type": "list",
+          "help": "extension ids that are moderators without a PIN",
+          "field": "moderator_extension_ids"
+        }
+      ],
+      "examples": [
+        "neopbx conferences update 1 --mute-on-join",
+        "neopbx conferences update 1 --participant-pin \"\""
+      ]
+    },
+    {
+      "name": "conferences delete",
+      "summary": "Delete a conference room and free its number.",
+      "route": "DELETE /api/conference-rooms/{id}",
+      "permission": "conference.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the room's id, from neopbx conferences list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx conferences delete 1 --yes"
+      ]
+    },
+    {
+      "name": "conferences participants",
+      "summary": "Show who is in a room now and who speaks.",
+      "route": "GET /api/conference-rooms/{id}/participants",
+      "args": [
+        {
+          "name": "id",
+          "help": "the room's id, from neopbx conferences list"
+        }
+      ],
+      "rows": "participants",
+      "columns": [
+        "call_id",
+        "name",
+        "number",
+        "role",
+        "muted",
+        "talking"
+      ],
+      "examples": [
+        "neopbx conferences participants 1"
+      ]
+    },
+    {
+      "name": "conferences invite",
+      "summary": "Call an extension into a room.",
+      "route": "POST /api/conference-rooms/{id}/participants",
+      "args": [
+        {
+          "name": "id",
+          "help": "the room's id, from neopbx conferences list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "extension",
+          "in": "body",
+          "type": "string",
+          "help": "the extension to call",
+          "field": "extension_id",
+          "required": true
+        },
+        {
+          "name": "role",
+          "in": "body",
+          "type": "string",
+          "help": "participant or moderator",
+          "enum": [
+            "participant",
+            "moderator"
+          ]
+        }
+      ],
+      "exec": true,
+      "examples": [
+        "neopbx conferences invite 1 --extension 7"
+      ]
+    },
+    {
+      "name": "conferences mute",
+      "summary": "Mute or unmute one person in a room.",
+      "route": "PATCH /api/conference-rooms/{id}/participants/{call_id}",
+      "args": [
+        {
+          "name": "id",
+          "help": "the room's id, from neopbx conferences list"
+        },
+        {
+          "name": "call_id",
+          "help": "the person's call id, from neopbx conferences participants"
+        }
+      ],
+      "flags": [
+        {
+          "name": "muted",
+          "in": "body",
+          "type": "bool",
+          "help": "true mutes, false unmutes",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx conferences mute 1 3f2a9c1e0b7d4a55 --muted"
+      ]
+    },
+    {
+      "name": "conferences remove",
+      "summary": "Remove a person from a room.",
+      "route": "DELETE /api/conference-rooms/{id}/participants/{call_id}",
+      "args": [
+        {
+          "name": "id",
+          "help": "the room's id, from neopbx conferences list"
+        },
+        {
+          "name": "call_id",
+          "help": "the person's call id, from neopbx conferences participants"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx conferences remove 1 3f2a9c1e0b7d4a55 --yes"
+      ]
+    },
+    {
+      "name": "conferences lock",
+      "summary": "Lock a room so nobody new gets in, or unlock it.",
+      "route": "POST /api/conference-rooms/{id}/lock",
+      "args": [
+        {
+          "name": "id",
+          "help": "the room's id, from neopbx conferences list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "locked",
+          "in": "body",
+          "type": "bool",
+          "help": "true locks, false unlocks",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx conferences lock 1 --locked",
+        "neopbx conferences lock 1 --locked=false"
+      ]
+    },
+    {
+      "name": "conferences mute-all",
+      "summary": "Mute or unmute every participant of a room.",
+      "route": "POST /api/conference-rooms/{id}/mute",
+      "args": [
+        {
+          "name": "id",
+          "help": "the room's id, from neopbx conferences list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "muted",
+          "in": "body",
+          "type": "bool",
+          "help": "true mutes, false unmutes",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx conferences mute-all 1 --muted"
+      ]
+    },
+    {
+      "name": "conferences end",
+      "summary": "End a conference for everyone in the room.",
+      "route": "POST /api/conference-rooms/{id}/end",
+      "args": [
+        {
+          "name": "id",
+          "help": "the room's id, from neopbx conferences list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx conferences end 1 --yes"
+      ]
+    },
+    {
+      "name": "hot-desking list",
+      "summary": "List the shared desk phones and who is logged in.",
+      "route": "GET /api/hotdesk/devices",
+      "permission": "device.view",
+      "list": true,
+      "columns": [
+        "device_id",
+        "name",
+        "home_extension",
+        "extension",
+        "logout_time"
+      ],
+      "examples": [
+        "neopbx hot-desking list"
+      ]
+    },
+    {
+      "name": "hot-desking show",
+      "summary": "Show a shared desk phone.",
+      "route": "GET /api/hotdesk/devices/{device_id}",
+      "permission": "device.view",
+      "args": [
+        {
+          "name": "device_id",
+          "help": "the device's id, from neopbx devices list"
+        }
+      ],
+      "examples": [
+        "neopbx hot-desking show 12"
+      ]
+    },
+    {
+      "name": "hot-desking share",
+      "summary": "Make a desk phone a shared desk phone, or change its logout time.",
+      "route": "PUT /api/hotdesk/devices/{device_id}",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "device_id",
+          "help": "the device's id, from neopbx devices list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "logout-time",
+          "in": "body",
+          "type": "string",
+          "help": "HH:MM: the phone logs out every day then; empty for none",
+          "field": "logout_time"
+        }
+      ],
+      "examples": [
+        "neopbx hot-desking share 12 --logout-time 18:00"
+      ]
+    },
+    {
+      "name": "hot-desking unshare",
+      "summary": "Stop sharing a desk phone; whoever is logged in is logged out.",
+      "route": "DELETE /api/hotdesk/devices/{device_id}",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "device_id",
+          "help": "the device's id, from neopbx devices list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx hot-desking unshare 12 --yes"
+      ]
+    },
+    {
+      "name": "hot-desking login",
+      "summary": "Log an extension in at a shared desk phone.",
+      "route": "POST /api/hotdesk/devices/{device_id}/login",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "device_id",
+          "help": "the device's id, from neopbx devices list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "extension",
+          "in": "body",
+          "type": "string",
+          "help": "the extension's id",
+          "field": "extension_id",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx hot-desking login 12 --extension 7"
+      ]
+    },
+    {
+      "name": "hot-desking logout",
+      "summary": "Log a shared desk phone out.",
+      "route": "POST /api/hotdesk/devices/{device_id}/logout",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "device_id",
+          "help": "the device's id, from neopbx devices list"
+        }
+      ],
+      "examples": [
+        "neopbx hot-desking logout 12"
+      ]
+    },
+    {
+      "name": "hot-desking settings",
+      "summary": "Show the hot desking dial code.",
+      "route": "GET /api/hotdesk/settings",
+      "permission": "device.view",
+      "examples": [
+        "neopbx hot-desking settings"
+      ]
+    },
+    {
+      "name": "hot-desking update-settings",
+      "summary": "Change the hot desking dial code.",
+      "route": "PATCH /api/hotdesk/settings",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "dial-code",
+          "in": "body",
+          "type": "string",
+          "help": "followed by an extension's number it logs in, alone it logs out; empty turns it off",
+          "field": "dial_code",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx hot-desking update-settings --dial-code \"*77*\""
+      ]
+    },
+    {
+      "name": "hot-desking user",
+      "summary": "Show whether an extension may log in at shared phones and has a PIN.",
+      "route": "GET /api/extensions/{id}/hotdesk",
+      "args": [
+        {
+          "name": "id",
+          "help": "the extension's id, from neopbx extensions list"
+        }
+      ],
+      "examples": [
+        "neopbx hot-desking user 7"
+      ]
+    },
+    {
+      "name": "hot-desking set-user",
+      "summary": "Allow an extension to log in at shared phones, or set its PIN.",
+      "route": "PATCH /api/extensions/{id}/hotdesk",
+      "args": [
+        {
+          "name": "id",
+          "help": "the extension's id, from neopbx extensions list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "allowed",
+          "in": "body",
+          "type": "bool",
+          "help": "the extension may log in at shared desk phones"
+        },
+        {
+          "name": "pin",
+          "in": "body",
+          "type": "string",
+          "help": "the PIN, 4 to 12 digits; empty removes it",
+          "secret": true
+        }
+      ],
+      "examples": [
+        "neopbx hot-desking set-user 7 --allowed",
+        "neopbx hot-desking set-user 7 --pin-stdin < pin.txt"
+      ]
+    },
+    {
+      "name": "security status",
+      "summary": "Show the state of the attack protection: entries, feed networks, Asterisk's SIP ACL and whether Asterisk's security events arrive.",
+      "route": "GET /api/security/status",
+      "permission": "server.config",
+      "examples": [
+        "neopbx security status"
+      ]
+    },
+    {
+      "name": "security list",
+      "summary": "List the allowed and blocked addresses that have not expired.",
+      "route": "GET /api/security/addresses",
+      "permission": "server.config",
+      "list": true,
+      "flags": [
+        {
+          "name": "action",
+          "in": "query",
+          "type": "string",
+          "help": "only allow or block entries",
+          "enum": [
+            "allow",
+            "block"
+          ]
+        },
+        {
+          "name": "source",
+          "in": "query",
+          "type": "string",
+          "help": "only entries of one source",
+          "enum": [
+            "manual",
+            "local",
+            "sip_password",
+            "sip_unknown_user",
+            "sip_bad_request",
+            "web_sign_in"
+          ]
+        },
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "part of the address or the reason",
+          "field": "q"
+        },
+        {
+          "name": "contains",
+          "in": "query",
+          "type": "string",
+          "help": "only entries whose networks hold this address"
+        }
+      ],
+      "columns": [
+        "id",
+        "action",
+        "address",
+        "source",
+        "reason",
+        "expires_at"
+      ],
+      "examples": [
+        "neopbx security list --action block",
+        "neopbx security list --contains 203.0.113.7"
+      ]
+    },
+    {
+      "name": "security add",
+      "summary": "Block or allow an address, a network or a range.",
+      "description": "A block that would hold the address this command connects from is refused. Give --expires-at for a block that ends by itself.",
+      "route": "POST /api/security/addresses",
+      "permission": "server.config",
+      "changes_access": true,
+      "flags": [
+        {
+          "name": "action",
+          "in": "body",
+          "type": "string",
+          "help": "block, or allow to let an address through every block",
+          "enum": [
+            "block",
+            "allow"
+          ],
+          "required": true
+        },
+        {
+          "name": "address",
+          "in": "body",
+          "type": "string",
+          "help": "203.0.113.7, 203.0.113.0/24, 2001:db8::/48 or 203.0.113.10-203.0.113.20",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "in": "body",
+          "type": "string",
+          "help": "why, for the list"
+        },
+        {
+          "name": "expires-at",
+          "in": "body",
+          "type": "string",
+          "help": "when it ends, RFC 3339; leave out for never",
+          "field": "expires_at"
+        }
+      ],
+      "examples": [
+        "neopbx security add --action block --address 203.0.113.0/24 --reason 'Scanner network'",
+        "neopbx security add --action allow --address 198.51.100.20 --reason 'Office'"
+      ]
+    },
+    {
+      "name": "security check",
+      "summary": "Check whether an address is allowed or blocked, and by which entry or feed.",
+      "route": "POST /api/security/addresses/check",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "address",
+          "in": "body",
+          "type": "string",
+          "help": "the address",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx security check --address 203.0.113.7"
+      ]
+    },
+    {
+      "name": "security show",
+      "summary": "Show one entry of the address list.",
+      "route": "GET /api/security/addresses/{id}",
+      "permission": "server.config",
+      "args": [
+        {
+          "name": "id",
+          "help": "the entry's id, from neopbx security list"
+        }
+      ],
+      "examples": [
+        "neopbx security show 12"
+      ]
+    },
+    {
+      "name": "security change",
+      "summary": "Change an entry's reason or when it ends.",
+      "route": "PATCH /api/security/addresses/{id}",
+      "permission": "server.config",
+      "changes_access": true,
+      "args": [
+        {
+          "name": "id",
+          "help": "the entry's id"
+        }
+      ],
+      "flags": [
+        {
+          "name": "reason",
+          "in": "body",
+          "type": "string",
+          "help": "why"
+        },
+        {
+          "name": "expires-at",
+          "in": "body",
+          "type": "string",
+          "help": "when it ends, RFC 3339",
+          "field": "expires_at"
+        }
+      ],
+      "examples": [
+        "neopbx security change 12 --expires-at 2026-12-31T00:00:00Z"
+      ]
+    },
+    {
+      "name": "security remove",
+      "summary": "Remove an entry: unblock a blocked address, or end an allow entry.",
+      "description": "Removing an allow entry that keeps the address this command connects from open is refused.",
+      "route": "DELETE /api/security/addresses/{id}",
+      "permission": "server.config",
+      "args": [
+        {
+          "name": "id",
+          "help": "the entry's id"
+        }
+      ],
+      "destructive": true,
+      "changes_access": true,
+      "examples": [
+        "neopbx security remove 12 --yes"
+      ]
+    },
+    {
+      "name": "security settings",
+      "summary": "Show the thresholds of the automatic blocks and the notices.",
+      "route": "GET /api/security/settings",
+      "permission": "server.config",
+      "examples": [
+        "neopbx security settings"
+      ]
+    },
+    {
+      "name": "security settings-set",
+      "summary": "Change the thresholds of the automatic blocks and the notices. Give only what changes.",
+      "route": "PATCH /api/security/settings",
+      "permission": "server.config",
+      "changes_access": true,
+      "flags": [
+        {
+          "name": "sip-password-failures",
+          "in": "body",
+          "type": "int",
+          "help": "wrong SIP passwords within the window that block an address; 0 is off",
+          "field": "sip_password_failures"
+        },
+        {
+          "name": "sip-unknown-users",
+          "in": "body",
+          "type": "int",
+          "help": "requests for SIP users that do not exist within the window; 0 is off",
+          "field": "sip_unknown_users"
+        },
+        {
+          "name": "sip-bad-requests",
+          "in": "body",
+          "type": "int",
+          "help": "malformed or refused SIP requests within the window; 0 is off",
+          "field": "sip_bad_requests"
+        },
+        {
+          "name": "sip-window-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "the window the SIP failures count in",
+          "field": "sip_window_seconds"
+        },
+        {
+          "name": "sip-block-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "how long a SIP block lasts; 0 until deleted",
+          "field": "sip_block_seconds"
+        },
+        {
+          "name": "web-failures",
+          "in": "body",
+          "type": "int",
+          "help": "failed sign-ins within the window that block an address; 0 is off",
+          "field": "web_failures"
+        },
+        {
+          "name": "web-window-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "the window failed sign-ins count in",
+          "field": "web_window_seconds"
+        },
+        {
+          "name": "web-block-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "how long a web block lasts; 0 until deleted",
+          "field": "web_block_seconds"
+        },
+        {
+          "name": "trust-known-addresses",
+          "in": "body",
+          "type": "bool",
+          "help": "spare addresses a device registered or an account signed in from in the last day",
+          "field": "trust_known_addresses"
+        },
+        {
+          "name": "notify-mail",
+          "in": "body",
+          "type": "bool",
+          "help": "mail the admins about blocks",
+          "field": "notify_mail"
+        },
+        {
+          "name": "notify-interval-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "at most one mail per interval",
+          "field": "notify_interval_seconds"
+        },
+        {
+          "name": "notify-to",
+          "in": "body",
+          "type": "list",
+          "help": "mail addresses; empty for every owner and system admin",
+          "field": "notify_to"
+        }
+      ],
+      "examples": [
+        "neopbx security settings-set --sip-password-failures 5 --sip-block-seconds 86400"
+      ]
+    },
+    {
+      "name": "security events",
+      "summary": "List the security events: blocks, spared known addresses, expired entries and feed fetches.",
+      "route": "GET /api/security/events",
+      "permission": "server.config",
+      "list": true,
+      "flags": [
+        {
+          "name": "kind",
+          "in": "query",
+          "type": "string",
+          "help": "only one kind",
+          "enum": [
+            "blocked",
+            "spared",
+            "expired",
+            "feed_fetched",
+            "feed_failed"
+          ]
+        },
+        {
+          "name": "address",
+          "in": "query",
+          "type": "string",
+          "help": "only one address or network"
+        }
+      ],
+      "columns": [
+        "at",
+        "kind",
+        "service",
+        "address",
+        "username",
+        "attempts"
+      ],
+      "examples": [
+        "neopbx security events --kind blocked"
+      ]
+    },
+    {
+      "name": "security feeds",
+      "summary": "List the address feeds.",
+      "route": "GET /api/security/feeds",
+      "permission": "server.config",
+      "list": true,
+      "columns": [
+        "id",
+        "name",
+        "enabled",
+        "entry_count",
+        "fetched_at",
+        "last_error"
+      ],
+      "examples": [
+        "neopbx security feeds"
+      ]
+    },
+    {
+      "name": "security feed-add",
+      "summary": "Add a feed: a list of addresses to block that the server fetches from an https address.",
+      "route": "POST /api/security/feeds",
+      "permission": "server.config",
+      "changes_access": true,
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "a name for the list",
+          "required": true
+        },
+        {
+          "name": "feed-url",
+          "in": "body",
+          "type": "string",
+          "help": "the https address of the list; one address or network per line",
+          "required": true,
+          "field": "url"
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "fetch and use it (the default)"
+        },
+        {
+          "name": "refresh-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "how often to fetch it again, 900 or more",
+          "field": "refresh_seconds"
+        }
+      ],
+      "examples": [
+        "neopbx security feed-add --name 'SIP scanners' --feed-url https://lists.example.com/sip.txt"
+      ]
+    },
+    {
+      "name": "security feed-set",
+      "summary": "Change a feed. Give only what changes.",
+      "route": "PATCH /api/security/feeds/{id}",
+      "permission": "server.config",
+      "args": [
+        {
+          "name": "id",
+          "help": "the feed's id, from neopbx security feeds"
+        }
+      ],
+      "changes_access": true,
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "a name"
+        },
+        {
+          "name": "feed-url",
+          "in": "body",
+          "type": "string",
+          "help": "the https address",
+          "field": "url"
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "fetch and use it"
+        },
+        {
+          "name": "refresh-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "how often to fetch it again",
+          "field": "refresh_seconds"
+        }
+      ],
+      "examples": [
+        "neopbx security feed-set 2 --enabled=false"
+      ]
+    },
+    {
+      "name": "security feed-remove",
+      "summary": "Remove a feed and the blocks of its addresses.",
+      "route": "DELETE /api/security/feeds/{id}",
+      "permission": "server.config",
+      "args": [
+        {
+          "name": "id",
+          "help": "the feed's id"
+        }
+      ],
+      "destructive": true,
+      "changes_access": true,
+      "examples": [
+        "neopbx security feed-remove 2 --yes"
+      ]
+    },
+    {
+      "name": "security feed-fetch",
+      "summary": "Fetch a feed now.",
+      "route": "POST /api/security/feeds/{id}/fetch",
+      "permission": "server.config",
+      "args": [
+        {
+          "name": "id",
+          "help": "the feed's id"
+        }
+      ],
+      "examples": [
+        "neopbx security feed-fetch 2"
+      ]
+    },
+    {
+      "name": "security password-policy",
+      "summary": "Show the password rules for local accounts.",
+      "route": "GET /api/security/password-policy",
+      "permission": "server.config",
+      "examples": [
+        "neopbx security password-policy"
+      ]
+    },
+    {
+      "name": "security password-policy-set",
+      "summary": "Change the password rules for local accounts.",
+      "description": "Reads the current rules and changes only the ones given.",
+      "route": "PUT /api/security/password-policy",
+      "permission": "server.config",
+      "merge": "data",
+      "changes_access": true,
+      "flags": [
+        {
+          "name": "min-length",
+          "in": "body",
+          "type": "int",
+          "help": "the fewest characters, 8 to 128",
+          "field": "min_length"
+        },
+        {
+          "name": "require-mixed-case",
+          "in": "body",
+          "type": "bool",
+          "help": "upper and lower case letters",
+          "field": "require_mixed_case"
+        },
+        {
+          "name": "require-digit",
+          "in": "body",
+          "type": "bool",
+          "help": "a digit",
+          "field": "require_digit"
+        },
+        {
+          "name": "require-symbol",
+          "in": "body",
+          "type": "bool",
+          "help": "a character that is no letter or digit",
+          "field": "require_symbol"
+        },
+        {
+          "name": "refuse-common",
+          "in": "body",
+          "type": "bool",
+          "help": "refuse the most common passwords",
+          "field": "refuse_common"
+        },
+        {
+          "name": "refuse-username",
+          "in": "body",
+          "type": "bool",
+          "help": "refuse a password that holds the username",
+          "field": "refuse_username"
+        }
+      ],
+      "examples": [
+        "neopbx security password-policy-set --min-length 10 --require-mixed-case"
+      ]
+    },
+    {
+      "name": "security weak-passwords",
+      "summary": "List the accounts whose password broke the rules at their last sign-in.",
+      "route": "GET /api/security/weak-passwords",
+      "permission": "server.config",
+      "list": true,
+      "columns": [
+        "username",
+        "name",
+        "reasons",
+        "flagged_at"
+      ],
+      "examples": [
+        "neopbx security weak-passwords"
+      ]
+    },
+    {
+      "name": "security call-limits",
+      "summary": "Show the limits of outside calls: the server's and each department's.",
+      "route": "GET /api/security/call-limits",
+      "permission": "server.config",
+      "rows": "data.departments",
+      "columns": [
+        "department_id",
+        "department_name"
+      ],
+      "examples": [
+        "neopbx security call-limits --json"
+      ]
+    },
+    {
+      "name": "security call-limits-set",
+      "summary": "Change the server's limits of outside calls.",
+      "description": "Reads the current limits and changes only the ones given.",
+      "route": "PUT /api/security/call-limits",
+      "permission": "server.config",
+      "merge": "data.server",
+      "flags": [
+        {
+          "name": "allowed-countries",
+          "in": "body",
+          "type": "list",
+          "help": "country calling codes like 49,43,41; empty allows every country",
+          "field": "allowed_countries"
+        },
+        {
+          "name": "max-outbound-calls",
+          "in": "body",
+          "type": "int",
+          "help": "outside calls one extension may have at once; 0 is no limit",
+          "field": "max_outbound_calls"
+        },
+        {
+          "name": "max-call-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "how long an answered outside call may last; 0 is no limit",
+          "field": "max_call_seconds"
+        },
+        {
+          "name": "daily-national-minutes",
+          "in": "body",
+          "type": "int",
+          "help": "minutes per day and extension to national numbers; 0 is no limit",
+          "field": "daily_national_minutes"
+        },
+        {
+          "name": "daily-mobile-minutes",
+          "in": "body",
+          "type": "int",
+          "help": "minutes per day and extension to mobile numbers",
+          "field": "daily_mobile_minutes"
+        },
+        {
+          "name": "daily-international-minutes",
+          "in": "body",
+          "type": "int",
+          "help": "minutes per day and extension abroad",
+          "field": "daily_international_minutes"
+        }
+      ],
+      "examples": [
+        "neopbx security call-limits-set --allowed-countries 49,43,41 --daily-international-minutes 60"
+      ]
+    },
+    {
+      "name": "security department-limits-set",
+      "summary": "Set a department's own limits of outside calls; values left out take the server's.",
+      "route": "PUT /api/security/call-limits/departments/{id}",
+      "permission": "server.config",
+      "args": [
+        {
+          "name": "id",
+          "help": "the department's id"
+        }
+      ],
+      "flags": [
+        {
+          "name": "allowed-countries",
+          "in": "body",
+          "type": "list",
+          "help": "country calling codes; leave out for the server's list",
+          "field": "allowed_countries"
+        },
+        {
+          "name": "max-outbound-calls",
+          "in": "body",
+          "type": "int",
+          "help": "outside calls at once per extension",
+          "field": "max_outbound_calls"
+        },
+        {
+          "name": "max-call-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "how long an answered outside call may last",
+          "field": "max_call_seconds"
+        },
+        {
+          "name": "daily-national-minutes",
+          "in": "body",
+          "type": "int",
+          "help": "minutes per day to national numbers",
+          "field": "daily_national_minutes"
+        },
+        {
+          "name": "daily-mobile-minutes",
+          "in": "body",
+          "type": "int",
+          "help": "minutes per day to mobile numbers",
+          "field": "daily_mobile_minutes"
+        },
+        {
+          "name": "daily-international-minutes",
+          "in": "body",
+          "type": "int",
+          "help": "minutes per day abroad",
+          "field": "daily_international_minutes"
+        }
+      ],
+      "examples": [
+        "neopbx security department-limits-set 3 --allowed-countries 49 --max-outbound-calls 1"
+      ]
+    },
+    {
+      "name": "security countries",
+      "summary": "List the country calling codes with the regions that use them.",
+      "route": "GET /api/security/countries",
+      "permission": "server.config",
+      "columns": [
+        "code",
+        "regions"
+      ],
+      "examples": [
+        "neopbx security countries"
+      ]
+    },
+    {
       "name": "phonebook list",
       "summary": "List the phonebook entries you see, by name.",
       "description": "Your own entries and the company entries of the departments you see.",
@@ -10180,6 +12796,1248 @@
         "neopbx fax settings-set --attempts 5 --retry-minutes 10",
         "neopbx fax settings-set --t38=false"
       ]
+    },
+    {
+      "name": "recording-rules list",
+      "summary": "List the recording rules in the order they are tried.",
+      "route": "GET /api/recording-rules",
+      "permission": "recording.edit",
+      "list": true,
+      "columns": [
+        "id",
+        "name",
+        "applies_to",
+        "target_id",
+        "direction",
+        "mode"
+      ],
+      "flags": [
+        {
+          "name": "applies-to",
+          "in": "query",
+          "type": "string",
+          "help": "only rules of this kind",
+          "field": "applies_to"
+        }
+      ],
+      "examples": [
+        "neopbx recording-rules list --applies-to extension"
+      ]
+    },
+    {
+      "name": "recording-rules get",
+      "summary": "Show one recording rule.",
+      "route": "GET /api/recording-rules/{id}",
+      "permission": "recording.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the rule's id, from neopbx recording-rules list"
+        }
+      ],
+      "examples": [
+        "neopbx recording-rules get 3"
+      ]
+    },
+    {
+      "name": "recording-rules create",
+      "summary": "Add a recording rule.",
+      "description": "A rule of the whole server or a trunk needs recording.edit from a system role. External calls only: --direction external.",
+      "route": "POST /api/recording-rules",
+      "permission": "recording.edit",
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the rule's name",
+          "required": true
+        },
+        {
+          "name": "applies-to",
+          "in": "body",
+          "type": "string",
+          "help": "what the rule covers",
+          "field": "applies_to",
+          "enum": [
+            "server",
+            "department",
+            "trunk",
+            "queue",
+            "extension"
+          ],
+          "required": true
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department of a department or queue rule",
+          "field": "department_id"
+        },
+        {
+          "name": "target",
+          "in": "body",
+          "type": "string",
+          "help": "the extension, trunk or queue id",
+          "field": "target_id"
+        },
+        {
+          "name": "direction",
+          "in": "body",
+          "type": "string",
+          "help": "which calls",
+          "enum": [
+            "all",
+            "external",
+            "inbound",
+            "outbound",
+            "internal",
+            "emergency"
+          ]
+        },
+        {
+          "name": "mode",
+          "in": "body",
+          "type": "string",
+          "help": "record always, on demand or never",
+          "enum": [
+            "always",
+            "on_demand",
+            "never"
+          ],
+          "required": true
+        },
+        {
+          "name": "announcement",
+          "in": "body",
+          "type": "string",
+          "help": "what the parties hear before the recording starts",
+          "enum": [
+            "none",
+            "notice",
+            "notice_key"
+          ]
+        },
+        {
+          "name": "objection-key",
+          "in": "body",
+          "type": "string",
+          "help": "the key that objects with notice_key; default 5",
+          "field": "objection_key"
+        },
+        {
+          "name": "allow-control",
+          "in": "body",
+          "type": "bool",
+          "help": "the parties may pause, stop and start it",
+          "field": "allow_control"
+        },
+        {
+          "name": "protect",
+          "in": "body",
+          "type": "bool",
+          "help": "extension rules: others may not record this extension's calls"
+        },
+        {
+          "name": "retention-days",
+          "in": "body",
+          "type": "int",
+          "help": "days its recordings are kept; 0 for the server's setting",
+          "field": "retention_days"
+        },
+        {
+          "name": "position",
+          "in": "body",
+          "type": "int",
+          "help": "order among rules of the same kind"
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "whether the rule applies"
+        }
+      ],
+      "examples": [
+        "neopbx recording-rules create --name 'Support hotline' --applies-to department --department 2 --mode always --direction external --announcement notice"
+      ]
+    },
+    {
+      "name": "recording-rules update",
+      "summary": "Change a recording rule. Give only what changes.",
+      "route": "PATCH /api/recording-rules/{id}",
+      "permission": "recording.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the rule's id, from neopbx recording-rules list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the rule's name"
+        },
+        {
+          "name": "applies-to",
+          "in": "body",
+          "type": "string",
+          "help": "what the rule covers",
+          "field": "applies_to",
+          "enum": [
+            "server",
+            "department",
+            "trunk",
+            "queue",
+            "extension"
+          ]
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department of a department or queue rule",
+          "field": "department_id"
+        },
+        {
+          "name": "target",
+          "in": "body",
+          "type": "string",
+          "help": "the extension, trunk or queue id",
+          "field": "target_id"
+        },
+        {
+          "name": "direction",
+          "in": "body",
+          "type": "string",
+          "help": "which calls",
+          "enum": [
+            "all",
+            "external",
+            "inbound",
+            "outbound",
+            "internal",
+            "emergency"
+          ]
+        },
+        {
+          "name": "mode",
+          "in": "body",
+          "type": "string",
+          "help": "record always, on demand or never",
+          "enum": [
+            "always",
+            "on_demand",
+            "never"
+          ]
+        },
+        {
+          "name": "announcement",
+          "in": "body",
+          "type": "string",
+          "help": "what the parties hear before the recording starts",
+          "enum": [
+            "none",
+            "notice",
+            "notice_key"
+          ]
+        },
+        {
+          "name": "objection-key",
+          "in": "body",
+          "type": "string",
+          "help": "the key that objects with notice_key; default 5",
+          "field": "objection_key"
+        },
+        {
+          "name": "allow-control",
+          "in": "body",
+          "type": "bool",
+          "help": "the parties may pause, stop and start it",
+          "field": "allow_control"
+        },
+        {
+          "name": "protect",
+          "in": "body",
+          "type": "bool",
+          "help": "extension rules: others may not record this extension's calls"
+        },
+        {
+          "name": "retention-days",
+          "in": "body",
+          "type": "int",
+          "help": "days its recordings are kept; 0 for the server's setting",
+          "field": "retention_days"
+        },
+        {
+          "name": "position",
+          "in": "body",
+          "type": "int",
+          "help": "order among rules of the same kind"
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "whether the rule applies"
+        }
+      ],
+      "examples": [
+        "neopbx recording-rules update 3 --enabled=false"
+      ]
+    },
+    {
+      "name": "recording-rules delete",
+      "summary": "Delete a recording rule; its recordings stay.",
+      "route": "DELETE /api/recording-rules/{id}",
+      "permission": "recording.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the rule's id, from neopbx recording-rules list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx recording-rules delete 3 --yes"
+      ]
+    },
+    {
+      "name": "recordings list",
+      "summary": "List the recordings, newest first.",
+      "route": "GET /api/recordings",
+      "list": true,
+      "columns": [
+        "id",
+        "started_at",
+        "direction",
+        "duration_ms",
+        "state",
+        "size_bytes"
+      ],
+      "flags": [
+        {
+          "name": "extension",
+          "in": "query",
+          "type": "string",
+          "help": "recordings this extension took part in",
+          "field": "extension_id"
+        },
+        {
+          "name": "direction",
+          "in": "query",
+          "type": "string",
+          "help": "internal, inbound, outbound or emergency"
+        },
+        {
+          "name": "state",
+          "in": "query",
+          "type": "string",
+          "help": "recording, processing, ready or failed"
+        },
+        {
+          "name": "number",
+          "in": "query",
+          "type": "string",
+          "help": "part of a number or name"
+        },
+        {
+          "name": "call",
+          "in": "query",
+          "type": "string",
+          "help": "the recordings of one call",
+          "field": "call_id"
+        },
+        {
+          "name": "from",
+          "in": "query",
+          "type": "string",
+          "help": "started at or after, RFC 3339"
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "type": "string",
+          "help": "started before, RFC 3339"
+        }
+      ],
+      "examples": [
+        "neopbx recordings list --direction inbound --from 2026-12-01T00:00:00.000Z"
+      ]
+    },
+    {
+      "name": "recordings get",
+      "summary": "Show one recording.",
+      "route": "GET /api/recordings/{id}",
+      "args": [
+        {
+          "name": "id",
+          "help": "the recording's id, from neopbx recordings list"
+        }
+      ],
+      "examples": [
+        "neopbx recordings get 3f2a9c1e0b7d4a55"
+      ]
+    },
+    {
+      "name": "recordings play",
+      "summary": "Save a recording's audio to listen to.",
+      "description": "WAV with a party per channel in stereo. Write it to a file with -o.",
+      "route": "GET /api/recordings/{id}/audio",
+      "args": [
+        {
+          "name": "id",
+          "help": "the recording's id, from neopbx recordings list"
+        }
+      ],
+      "examples": [
+        "neopbx recordings play 3f2a9c1e0b7d4a55 -o call.wav"
+      ]
+    },
+    {
+      "name": "recordings download",
+      "summary": "Download a recording as a file.",
+      "route": "GET /api/recordings/{id}/download",
+      "args": [
+        {
+          "name": "id",
+          "help": "the recording's id, from neopbx recordings list"
+        }
+      ],
+      "examples": [
+        "neopbx recordings download 3f2a9c1e0b7d4a55 -o call.wav"
+      ]
+    },
+    {
+      "name": "recordings delete",
+      "summary": "Delete a recording, on the server and in the archive.",
+      "route": "DELETE /api/recordings/{id}",
+      "permission": "recording.delete",
+      "args": [
+        {
+          "name": "id",
+          "help": "the recording's id, from neopbx recordings list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx recordings delete 3f2a9c1e0b7d4a55 --yes"
+      ]
+    },
+    {
+      "name": "recordings settings",
+      "summary": "Show the recording settings and the storage.",
+      "route": "GET /api/recordings/settings",
+      "permission": "server.config",
+      "examples": [
+        "neopbx recordings settings"
+      ]
+    },
+    {
+      "name": "recordings update-settings",
+      "summary": "Change the recording settings. Give only what changes.",
+      "route": "PATCH /api/recordings/settings",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "stereo",
+          "in": "body",
+          "type": "bool",
+          "help": "a party per channel in calls of two"
+        },
+        {
+          "name": "retention-days",
+          "in": "body",
+          "type": "int",
+          "help": "days a recording is kept when its rule says nothing; 0 keeps it",
+          "field": "retention_days"
+        },
+        {
+          "name": "quota-bytes",
+          "in": "body",
+          "type": "int",
+          "help": "what recordings may take; 0 for no cap",
+          "field": "quota_bytes"
+        },
+        {
+          "name": "min-free-bytes",
+          "in": "body",
+          "type": "int",
+          "help": "free disk to keep; below it no new call is recorded",
+          "field": "min_free_bytes"
+        },
+        {
+          "name": "encrypt",
+          "in": "body",
+          "type": "bool",
+          "help": "encrypt new recordings with the server secret"
+        },
+        {
+          "name": "archive-target",
+          "in": "body",
+          "type": "string",
+          "help": "the backup target to archive to; empty for none",
+          "field": "archive_target_id"
+        },
+        {
+          "name": "archive-after-days",
+          "in": "body",
+          "type": "int",
+          "help": "archive recordings older than this; 0 turns it off",
+          "field": "archive_after_days"
+        },
+        {
+          "name": "archive-mode",
+          "in": "body",
+          "type": "string",
+          "help": "copy keeps the file on the server, move does not",
+          "field": "archive_mode",
+          "enum": [
+            "copy",
+            "move"
+          ]
+        },
+        {
+          "name": "toggle-code",
+          "in": "body",
+          "type": "string",
+          "help": "the code that starts and stops a recording during a call",
+          "field": "toggle_code"
+        },
+        {
+          "name": "pause-code",
+          "in": "body",
+          "type": "string",
+          "help": "the code that pauses and resumes it",
+          "field": "pause_code"
+        }
+      ],
+      "merge": "data",
+      "examples": [
+        "neopbx recordings update-settings --retention-days 30 --encrypt"
+      ]
+    },
+    {
+      "name": "calls recording",
+      "summary": "Show how a live call is recorded.",
+      "route": "GET /api/calls/{id}/recording",
+      "args": [
+        {
+          "name": "id",
+          "help": "the call's id, from neopbx calls live"
+        }
+      ],
+      "examples": [
+        "neopbx calls recording 3f2a9c1e0b7d4a55"
+      ]
+    },
+    {
+      "name": "calls record",
+      "summary": "Start, pause, resume or stop the recording of a live call.",
+      "description": "A party may do it as its rules allow; anyone else needs call.control in the call's department.",
+      "route": "POST /api/calls/{id}/recording",
+      "args": [
+        {
+          "name": "id",
+          "help": "the call's id, from neopbx calls live"
+        }
+      ],
+      "flags": [
+        {
+          "name": "action",
+          "in": "body",
+          "type": "string",
+          "help": "what to do",
+          "required": true,
+          "enum": [
+            "start",
+            "pause",
+            "resume",
+            "stop"
+          ]
+        }
+      ],
+      "exec": true,
+      "examples": [
+        "neopbx calls record 3f2a9c1e0b7d4a55 --action pause"
+      ]
+    },
+    {
+      "name": "voicemail mine",
+      "summary": "List your own box and the shared boxes you listen to.",
+      "route": "GET /api/voicemail/my-boxes",
+      "permission": "",
+      "list": true,
+      "columns": [
+        "id",
+        "number",
+        "name",
+        "own",
+        "new_messages",
+        "total_messages"
+      ],
+      "examples": [
+        "neopbx voicemail mine"
+      ]
+    },
+    {
+      "name": "voicemail boxes",
+      "summary": "List the voicemail boxes.",
+      "route": "GET /api/voicemail/boxes",
+      "permission": "voicemail.view",
+      "list": true,
+      "columns": [
+        "id",
+        "kind",
+        "number",
+        "name",
+        "new_messages",
+        "total_messages"
+      ],
+      "flags": [
+        {
+          "name": "kind",
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "extension",
+            "shared"
+          ],
+          "help": "only boxes of extensions or only shared boxes"
+        },
+        {
+          "name": "department",
+          "in": "query",
+          "type": "string",
+          "field": "department_id",
+          "help": "only this department's"
+        },
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "part of the number or the name"
+        }
+      ],
+      "examples": [
+        "neopbx voicemail boxes --kind shared",
+        "neopbx voicemail boxes --search 20"
+      ]
+    },
+    {
+      "name": "voicemail create-box",
+      "summary": "Make a shared box with a number of its own.",
+      "route": "POST /api/voicemail/boxes",
+      "permission": "voicemail.edit",
+      "flags": [
+        {
+          "name": "number",
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "help": "a free internal number"
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "help": "the box's name"
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "field": "department_id",
+          "help": "the department; default the default department"
+        },
+        {
+          "name": "delivery",
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "none",
+            "notify",
+            "attach",
+            "attach_delete"
+          ],
+          "help": "mail about new messages"
+        },
+        {
+          "name": "members",
+          "in": "body",
+          "type": "list",
+          "help": "extension ids that listen to the box"
+        }
+      ],
+      "examples": [
+        "neopbx voicemail create-box --number 690 --name Support --members 4,7"
+      ]
+    },
+    {
+      "name": "voicemail box",
+      "summary": "Show one voicemail box.",
+      "route": "GET /api/voicemail/boxes/{id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the box's id, from neopbx voicemail boxes or neopbx voicemail mine"
+        }
+      ]
+    },
+    {
+      "name": "voicemail set-box",
+      "summary": "Change a voicemail box.",
+      "description": "The owner changes the own settings; name, number, operator, max messages and members need voicemail.edit.",
+      "route": "PATCH /api/voicemail/boxes/{id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the box's id, from neopbx voicemail boxes or neopbx voicemail mine"
+        }
+      ],
+      "flags": [
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "callers can leave messages"
+        },
+        {
+          "name": "take-unanswered",
+          "in": "body",
+          "type": "bool",
+          "field": "take_unanswered",
+          "help": "unanswered calls of the extension end in the box"
+        },
+        {
+          "name": "skip-pin-own-device",
+          "in": "body",
+          "type": "bool",
+          "field": "skip_pin_own_device",
+          "help": "own phones open the menu without the PIN"
+        },
+        {
+          "name": "play-caller-id",
+          "in": "body",
+          "type": "bool",
+          "field": "play_caller_id",
+          "help": "the menu says who called"
+        },
+        {
+          "name": "play-received-at",
+          "in": "body",
+          "type": "bool",
+          "field": "play_received_at",
+          "help": "the menu says when a message came"
+        },
+        {
+          "name": "language",
+          "in": "body",
+          "type": "string",
+          "help": "the prompts' language (en, de); empty follows the department"
+        },
+        {
+          "name": "temporary-greeting",
+          "in": "body",
+          "type": "bool",
+          "field": "temporary_greeting",
+          "help": "play the temporary greeting"
+        },
+        {
+          "name": "temporary-until",
+          "in": "body",
+          "type": "string",
+          "field": "temporary_until",
+          "help": "when the temporary greeting stops, RFC 3339"
+        },
+        {
+          "name": "clear-temporary-until",
+          "in": "body",
+          "type": "bool",
+          "field": "clear_temporary_until",
+          "help": "take the end of the temporary greeting away"
+        },
+        {
+          "name": "delivery",
+          "in": "body",
+          "type": "string",
+          "enum": [
+            "none",
+            "notify",
+            "attach",
+            "attach_delete"
+          ],
+          "help": "mail about new messages"
+        },
+        {
+          "name": "mail-address",
+          "in": "body",
+          "type": "string",
+          "field": "mail_address",
+          "help": "where the mails go; empty for the account's address"
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "a shared box's name"
+        },
+        {
+          "name": "number",
+          "in": "body",
+          "type": "string",
+          "help": "a shared box's number"
+        },
+        {
+          "name": "operator",
+          "in": "body",
+          "type": "json",
+          "help": "where * during the greeting goes, as {\"kind\":\"extension\",\"id\":\"4\"}"
+        },
+        {
+          "name": "max-messages",
+          "in": "body",
+          "type": "int",
+          "field": "max_messages",
+          "help": "messages the box keeps; 0 for the server's setting"
+        },
+        {
+          "name": "members",
+          "in": "body",
+          "type": "list",
+          "help": "extension ids of a shared box's members"
+        }
+      ],
+      "examples": [
+        "neopbx voicemail set-box 3 --delivery attach --mail-address clara@fernhill-it.example"
+      ]
+    },
+    {
+      "name": "voicemail delete-box",
+      "summary": "Delete a shared box with its messages and greetings.",
+      "route": "DELETE /api/voicemail/boxes/{id}",
+      "permission": "voicemail.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the box's id, from neopbx voicemail boxes or neopbx voicemail mine"
+        }
+      ],
+      "destructive": true
+    },
+    {
+      "name": "voicemail set-pin",
+      "summary": "Set the PIN of a box for the dial-in menu.",
+      "route": "PUT /api/voicemail/boxes/{id}/pin",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the box's id, from neopbx voicemail boxes or neopbx voicemail mine"
+        }
+      ],
+      "flags": [
+        {
+          "name": "pin",
+          "in": "body",
+          "type": "string",
+          "required": true,
+          "secret": true,
+          "help": "digits; nothing trivial"
+        }
+      ],
+      "examples": [
+        "neopbx voicemail set-pin 3 --pin-stdin"
+      ]
+    },
+    {
+      "name": "voicemail unlock",
+      "summary": "End the lockout of a box after wrong PINs.",
+      "route": "POST /api/voicemail/boxes/{id}/unlock",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the box's id, from neopbx voicemail boxes or neopbx voicemail mine"
+        }
+      ]
+    },
+    {
+      "name": "voicemail messages",
+      "summary": "List the messages of a box, newest first.",
+      "route": "GET /api/voicemail/boxes/{id}/messages",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the box's id, from neopbx voicemail boxes or neopbx voicemail mine"
+        }
+      ],
+      "list": true,
+      "columns": [
+        "id",
+        "caller_number",
+        "caller_name",
+        "received_at",
+        "duration_ms",
+        "heard"
+      ],
+      "flags": [
+        {
+          "name": "heard",
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "new",
+            "heard"
+          ],
+          "help": "only new or only heard messages"
+        }
+      ],
+      "examples": [
+        "neopbx voicemail messages 3 --heard new"
+      ]
+    },
+    {
+      "name": "voicemail message",
+      "summary": "Show one message.",
+      "route": "GET /api/voicemail/messages/{id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the message's id, from neopbx voicemail messages"
+        }
+      ]
+    },
+    {
+      "name": "voicemail listen",
+      "summary": "Save a message's recording as a WAV file.",
+      "description": "Write it to a file with -o.",
+      "route": "GET /api/voicemail/messages/{id}/audio",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the message's id, from neopbx voicemail messages"
+        }
+      ],
+      "examples": [
+        "neopbx voicemail listen 41 -o message.wav"
+      ]
+    },
+    {
+      "name": "voicemail mark",
+      "summary": "Mark a message heard or new.",
+      "route": "PATCH /api/voicemail/messages/{id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the message's id, from neopbx voicemail messages"
+        }
+      ],
+      "flags": [
+        {
+          "name": "heard",
+          "in": "body",
+          "type": "bool",
+          "required": true,
+          "help": "true for heard, false for new"
+        }
+      ],
+      "examples": [
+        "neopbx voicemail mark 41 --heard true"
+      ]
+    },
+    {
+      "name": "voicemail move",
+      "summary": "Move a message to another box you reach.",
+      "route": "POST /api/voicemail/messages/{id}/move",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the message's id, from neopbx voicemail messages"
+        }
+      ],
+      "flags": [
+        {
+          "name": "box",
+          "in": "body",
+          "type": "string",
+          "field": "box_id",
+          "required": true,
+          "help": "the target box's id"
+        }
+      ]
+    },
+    {
+      "name": "voicemail forward",
+      "summary": "Put a copy of a message into another box.",
+      "route": "POST /api/voicemail/messages/{id}/forward",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the message's id, from neopbx voicemail messages"
+        }
+      ],
+      "flags": [
+        {
+          "name": "box",
+          "in": "body",
+          "type": "string",
+          "field": "box_id",
+          "required": true,
+          "help": "the target box's id"
+        }
+      ]
+    },
+    {
+      "name": "voicemail delete",
+      "summary": "Delete a message.",
+      "route": "DELETE /api/voicemail/messages/{id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the message's id, from neopbx voicemail messages"
+        }
+      ],
+      "destructive": true
+    },
+    {
+      "name": "voicemail greetings",
+      "summary": "List the recorded greetings of a box.",
+      "route": "GET /api/voicemail/boxes/{id}/greetings",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the box's id, from neopbx voicemail boxes or neopbx voicemail mine"
+        }
+      ],
+      "rows": "data.items",
+      "columns": [
+        "kind",
+        "source",
+        "duration_ms",
+        "created_at"
+      ]
+    },
+    {
+      "name": "voicemail upload-greeting",
+      "summary": "Upload a WAV or MP3 file as a greeting of a box.",
+      "route": "PUT /api/voicemail/boxes/{id}/greetings/{kind}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the box's id, from neopbx voicemail boxes or neopbx voicemail mine"
+        },
+        {
+          "name": "kind",
+          "help": "unavailable, busy, temporary or name"
+        }
+      ],
+      "upload": "file",
+      "examples": [
+        "neopbx voicemail upload-greeting 3 unavailable --file greeting.wav"
+      ]
+    },
+    {
+      "name": "voicemail delete-greeting",
+      "summary": "Delete a greeting; the box plays its default again.",
+      "route": "DELETE /api/voicemail/boxes/{id}/greetings/{kind}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the box's id, from neopbx voicemail boxes or neopbx voicemail mine"
+        },
+        {
+          "name": "kind",
+          "help": "unavailable, busy, temporary or name"
+        }
+      ],
+      "destructive": true
+    },
+    {
+      "name": "voicemail greeting-audio",
+      "summary": "Save a greeting as a WAV file.",
+      "route": "GET /api/voicemail/boxes/{id}/greetings/{kind}/audio",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the box's id, from neopbx voicemail boxes or neopbx voicemail mine"
+        },
+        {
+          "name": "kind",
+          "help": "unavailable, busy, temporary or name"
+        }
+      ],
+      "flags": [
+        {
+          "name": "original",
+          "in": "query",
+          "type": "bool",
+          "help": "the file as it was uploaded"
+        }
+      ],
+      "examples": [
+        "neopbx voicemail greeting-audio 3 busy -o busy.wav"
+      ]
+    },
+    {
+      "name": "voicemail record-greeting",
+      "summary": "Ring your phone to record a greeting after the tone.",
+      "route": "POST /api/voicemail/boxes/{id}/greetings/{kind}/record",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the box's id, from neopbx voicemail boxes or neopbx voicemail mine"
+        },
+        {
+          "name": "kind",
+          "help": "unavailable, busy, temporary or name"
+        }
+      ],
+      "exec": true
+    },
+    {
+      "name": "voicemail settings",
+      "summary": "Show the voicemail settings.",
+      "route": "GET /api/voicemail/settings",
+      "permission": "server.config"
+    },
+    {
+      "name": "voicemail set-settings",
+      "summary": "Change the voicemail settings.",
+      "route": "PATCH /api/voicemail/settings",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "max-message-seconds",
+          "in": "body",
+          "type": "int",
+          "field": "max_message_seconds",
+          "help": "the longest message"
+        },
+        {
+          "name": "min-message-seconds",
+          "in": "body",
+          "type": "int",
+          "field": "min_message_seconds",
+          "help": "shorter messages are discarded"
+        },
+        {
+          "name": "silence-seconds",
+          "in": "body",
+          "type": "int",
+          "field": "silence_seconds",
+          "help": "silence that ends a recording; 0 never"
+        },
+        {
+          "name": "max-messages",
+          "in": "body",
+          "type": "int",
+          "field": "max_messages",
+          "help": "messages a box keeps"
+        },
+        {
+          "name": "pin-min-length",
+          "in": "body",
+          "type": "int",
+          "field": "pin_min_length",
+          "help": "the shortest PIN"
+        },
+        {
+          "name": "pin-max-failures",
+          "in": "body",
+          "type": "int",
+          "field": "pin_max_failures",
+          "help": "wrong PINs before the lockout"
+        },
+        {
+          "name": "pin-lockout-seconds",
+          "in": "body",
+          "type": "int",
+          "field": "pin_lockout_seconds",
+          "help": "how long the lockout lasts"
+        },
+        {
+          "name": "retention-days",
+          "in": "body",
+          "type": "int",
+          "field": "retention_days",
+          "help": "delete older messages; 0 keeps them"
+        },
+        {
+          "name": "quota-bytes",
+          "in": "body",
+          "type": "int",
+          "field": "quota_bytes",
+          "help": "all voicemail together; 0 is no limit"
+        },
+        {
+          "name": "warn-percent",
+          "in": "body",
+          "type": "int",
+          "field": "warn_percent",
+          "help": "mail the admins at this share of the quota"
+        },
+        {
+          "name": "callback",
+          "in": "body",
+          "type": "bool",
+          "help": "the menu may call a caller back from the box's own extension's phones"
+        },
+        {
+          "name": "callback-outside",
+          "in": "body",
+          "type": "bool",
+          "help": "the menu may call back also when reached from outside or another extension",
+          "field": "callback_outside"
+        },
+        {
+          "name": "attach-max-bytes",
+          "in": "body",
+          "type": "int",
+          "field": "attach_max_bytes",
+          "help": "larger recordings go by link"
+        },
+        {
+          "name": "default-delivery",
+          "in": "body",
+          "type": "string",
+          "field": "default_delivery",
+          "enum": [
+            "none",
+            "notify",
+            "attach",
+            "attach_delete"
+          ],
+          "help": "the delivery of new boxes"
+        }
+      ],
+      "examples": [
+        "neopbx voicemail set-settings --retention-days 90 --callback true"
+      ]
+    },
+    {
+      "name": "voicemail usage",
+      "summary": "Show how much voicemail the server holds.",
+      "route": "GET /api/voicemail/usage",
+      "permission": "server.config"
     }
   ],
   "excluded": [

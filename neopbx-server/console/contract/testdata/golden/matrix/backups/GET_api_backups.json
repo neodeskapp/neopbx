@@ -116,8 +116,8 @@
        {
         "contents": [
          "database",
-         "fax",
-         "keys"
+         "keys",
+         "voicemail"
         ],
         "created_at": "<time>",
         "database": "<volatile>",
@@ -134,14 +134,14 @@
         ],
         "name": "Before the phone rollout",
         "product_version": "<version>",
-        "schema_version": 16,
+        "schema_version": 22,
         "secret_matches": true,
         "size_bytes": 0
        },
        {
         "contents": [
          "database",
-         "fax"
+         "voicemail"
         ],
         "created_at": "<time>",
         "database": "<volatile>",
@@ -162,7 +162,7 @@
         ],
         "name": "",
         "product_version": "<version>",
-        "schema_version": 16,
+        "schema_version": 22,
         "secret_matches": true,
         "size_bytes": 0
        }
