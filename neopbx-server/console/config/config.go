@@ -125,6 +125,7 @@ var Settings = []Setting{
 	{Env: "NEOPBX_UPDATE_SOURCE", Default: "https://api.github.com/repos/neodeskapp/neopbx", About: "GitHub API address of the repository releases come from."},
 	{Env: "NEOPBX_UPDATE_CHANNEL", Default: "stable", About: "Releases to offer: stable, or prerelease for release candidates too.", Saved: "updates.channel"},
 	{Env: "NEOPBX_UPDATE_CHECK", Default: "on", About: "Off stops the daily look for a new release.", Saved: "updates.check"},
+	{Env: "NEOPBX_DISK_EVENTS", Default: "on", About: "Off keeps the disk watcher from writing storage.low, storage.full and storage.ok, for test servers on a shared disk."},
 	{Env: "NEOPBX_INSTALL_KIND", Default: "auto", About: "How this server is installed and updated: auto, binary, native or docker."},
 	{Env: "NEOPBX_MEETINGS", Default: "off", About: "On runs video meetings through the SFU next to the server (docs/meetings.md)."},
 	{Env: "NEOPBX_MEETINGS_SFU_URL", Default: "http://127.0.0.1:7880", About: "The SFU's HTTP address, on a loopback address; browsers reach it through the server."},
@@ -297,6 +298,9 @@ type Config struct {
 	UpdateChannel string
 	UpdateCheck   bool
 	InstallKind   string
+	// DiskEvents lets the disk watcher write its event log entries
+	// (package storage).
+	DiskEvents bool
 
 	// getenv is the environment Load read, for Reload.
 	getenv func(string) string
@@ -605,6 +609,7 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		UpdateChannel:        r.oneOf("NEOPBX_UPDATE_CHANNEL", "stable", "prerelease"),
 		UpdateCheck:          r.on("NEOPBX_UPDATE_CHECK"),
 		InstallKind:          r.oneOf("NEOPBX_INSTALL_KIND", "auto", "binary", "native", "docker"),
+		DiskEvents:           r.on("NEOPBX_DISK_EVENTS"),
 	}
 	c.AsteriskARIURL, c.ARIHost, c.ARIPort = r.ariURL("NEOPBX_ASTERISK_ARI_URL")
 	r.certSettings(c)

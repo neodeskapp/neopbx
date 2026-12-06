@@ -20,7 +20,10 @@ backup folder's when they are on other disks) with its size, its free space and 
 `PUT /api/settings/storage` changes the two thresholds. A watcher looks at the disks every minute
 and writes each change of state to the event log (`storage.low`, `storage.full`, `storage.ok`);
 the system notifications mail the first two. The public test instance's disk once filled up in
-17 hours (#576); this is the warning that comes first.
+17 hours (#576); this is the warning that comes first. `NEOPBX_DISK_EVENTS=off` keeps the
+watcher from writing these entries (and so from mailing them) while the page still shows each
+disk's state; the test stack sets it because its servers share a disk whose fill level is not
+theirs.
 
 **The areas.** Each kind of data with what it takes, its rows and its retention:
 

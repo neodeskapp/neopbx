@@ -155,3 +155,26 @@ func TestTheWatcherWritesEachChangeOfTheDiskOnce(t *testing.T) {
 		}
 	})
 }
+
+func TestTheWatcherWritesNothingWithDiskEventsOff(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		cfg := testConfig(t)
+		cfg.DiskEvents = false
+		ctx := context.Background()
+		free := int64(500)
+		fakeDisk(t, &free)
+		w := &Watcher{Config: cfg, DB: db}
+		w.CheckDisks(ctx)
+		free = 30 // 3 %: full
+		if d := w.CheckDisks(ctx); len(d) != 1 || d[0].State != StateFull {
+			t.Fatalf("the state is still measured: %+v", d)
+		}
+		list, total, err := eventlog.List(ctx, db, eventlog.Filter{Source: eventlog.SourceStorage}, 50, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if total != 0 {
+			t.Fatalf("events with NEOPBX_DISK_EVENTS off: %+v", list)
+		}
+	})
+}

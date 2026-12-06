@@ -1070,6 +1070,17 @@
         "value": "<volatile>"
        },
        {
+        "about": "Off keeps the disk watcher from writing storage.low, storage.full and storage.ok, for test servers on a shared disk.",
+        "default": "on",
+        "name": "NEOPBX_DISK_EVENTS",
+        "restart": true,
+        "saved_key": "",
+        "secret": false,
+        "set": false,
+        "source": "<volatile>",
+        "value": "<volatile>"
+       },
+       {
         "about": "How this server is installed and updated: auto, binary, native or docker.",
         "default": "auto",
         "name": "NEOPBX_INSTALL_KIND",
@@ -1226,7 +1237,7 @@
       ],
       "limit": 200,
       "offset": 0,
-      "total": 101
+      "total": 102
      },
      "success": true
     }

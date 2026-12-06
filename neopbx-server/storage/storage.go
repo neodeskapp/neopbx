@@ -340,7 +340,8 @@ func (w *Watcher) MeasureNow(ctx context.Context) (Report, error) {
 }
 
 // CheckDisks looks at the disks and writes a change of state to the event
-// log. The first look writes only a disk that is not ok.
+// log, unless NEOPBX_DISK_EVENTS is off. The first look writes only a disk
+// that is not ok.
 func (w *Watcher) CheckDisks(ctx context.Context) []Disk {
 	disks := Disks(w.Config, ReadThresholds(ctx, w.DB))
 	w.mu.Lock()
@@ -360,6 +361,9 @@ func (w *Watcher) CheckDisks(ctx context.Context) []Disk {
 		w.last.Disks = disks
 	}
 	w.mu.Unlock()
+	if w.Config != nil && !w.Config.DiskEvents {
+		return disks
+	}
 	for _, d := range changed {
 		code := eventlog.CodeStorageOK
 		switch d.State {

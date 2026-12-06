@@ -191,6 +191,10 @@
 //	                                                 release candidates.
 //	NEOPBX_UPDATE_CHECK          on                  Saved updates.check. Off stops the daily look for a release; the
 //	                                                 Updates page still looks when asked.
+//	NEOPBX_DISK_EVENTS           on                  Off keeps the disk watcher from writing storage.low, storage.full
+//	                                                 and storage.ok, so no disk notification goes out either. The
+//	                                                 System page still shows each disk's state. For test servers on
+//	                                                 a shared disk whose fill level is not theirs.
 //	NEOPBX_INSTALL_KIND          auto                How the server is updated: binary (it replaces its own binary),
 //	                                                 native (neopbx.sh's root unit replaces it), docker (its manager
 //	                                                 pulls the image). auto is docker in a container, else binary.

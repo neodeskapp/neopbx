@@ -141,6 +141,11 @@ case "$cmd" in
                 echo "NEOPBX_UPDATE_CHECK=off"
                 echo "NEOPBX_INSTALL_KIND=native"
             fi
+            # The disk is shared, so its fill level would decide which
+            # events the event log holds
+            if grep -q '^#\? *NEOPBX_DISK_EVENTS=' <<<"$template"; then
+                echo "NEOPBX_DISK_EVENTS=off"
+            fi
             # No sound packs: every stack hears the same, whatever the
             # machine has installed
             if grep -q '^#\? *NEOPBX_SOUND_PACKS_DIR=' <<<"$template"; then
