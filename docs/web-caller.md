@@ -254,6 +254,11 @@ call on hold.
 One owner across tabs stays the core's: a second tab says that the phone is open in another tab
 and offers "Use the phone here" (`takeOver()`).
 
+`/phone?dial=<number>` puts a number into the dial field, ready to call with Enter. In the desktop
+app the web caller connects to the app's bridge (`lib/desktop/bridge.ts`): phone links and the
+shortcut dial through it, the incoming call window answers through it, and the web caller reports
+its state to the tray ([apps.md](apps.md)).
+
 Accessibility: every control is a button with a name, toggles carry `aria-pressed`, the call timer
 is a `timer`, touch targets are at least 44 px (the pad's keys 64 px), lamps say their state in a
 word next to the mark, and the layout uses logical properties for right-to-left.

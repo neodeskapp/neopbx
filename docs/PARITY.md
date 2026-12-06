@@ -362,13 +362,13 @@ it names exist and pass.
 | CLI-14 | Notifications | planned | 2 | `go:TestARingingCallIsPushedOnceWithoutTheCallerUnlessTheSettingSaysSo`<br>`web:a call push names no caller unless the server sent one, and opens the call` | Incoming calls as browser notifications in a hidden tab, and Web Push when no tab is open (docs/web-push.md). |
 | CLI-15 | Banner and branding | planned | 2 |  |  |
 | CLI-16 | Interaction history | planned | 8 |  |  |
-| CLI-17 | Click to call browser extension | planned | 12 |  |  |
-| CLI-18 | Desktop app | planned | 12 |  |  |
-| CLI-19 | Desktop app hot keys and themes | planned | 12 |  |  |
-| CLI-20 | Desktop app opens a page with the caller's number | planned | 12 |  |  |
-| CLI-21 | Desktop app deployment | planned | 12 |  |  |
-| CLI-22 | Desktop app setup through single sign-on | planned | 12 |  |  |
-| CLI-23 | Set up the phone apps from the desktop app | planned | 12 |  |  |
+| CLI-17 | Click to call browser extension | planned | 12 | `e2e:pairs with the server through the code the person approves`<br>`e2e:turns numbers on a page into links, and a click calls from the extension`<br>`e2e:the popup shows the account and the last calls, and calls a typed number`<br>`e2e:unpairing ends the token on the server`<br>`go:TestClickToCallPairingGivesATokenThatOnlyCalls`<br>`go:TestClickToCallTokenPlacesACallFromItsOwnExtension`<br>`web:international numbers with a plus`<br>`e2e:pairs a browser with the code it shows, and the extension gets a token that places calls` | Browser extension for Chromium and Firefox (apps/browser-extension, docs/apps.md): links on pages, Call the selected number, popup with last calls, pairing with a calling-only token; store publishing open. |
+| CLI-18 | Desktop app | planned | 12 | `e2e:the first start checks the address and opens the server’s web caller`<br>`e2e:the incoming call window answers through the bridge`<br>`e2e:the server gets the microphone and not the camera`<br>`e2e:other sites open in the browser, never in the app`<br>`web:dials at once for the shortcut and fills the field for a phone link` | Electron app around the web caller (apps/desktop, docs/apps.md): tray, one instance, tel: and callto:, incoming call window; signed installers and updates open. |
+| CLI-19 | Desktop app hot keys and themes | planned | 12 | `web:needs a modifier and one key` | Desktop app: a configurable shortcut calls the selected number; the theme follows the system and the web caller. |
+| CLI-20 | Desktop app opens a page with the caller's number | planned | 12 | `web:is a web address that holds {number} once` | Desktop app: a web address with {number} opens in the browser when a call rings; on answer only is not built. |
+| CLI-21 | Desktop app deployment | planned | 12 | `e2e:a tel: link puts its number into the dial field` | Desktop app: --server, --hidden and --profile on the command line; an MSI for group policies is not built. |
+| CLI-22 | Desktop app setup through single sign-on | planned | 12 | `web:lets a sign-in through an identity provider leave the server for a while` | Desktop app: the person signs in in the window, also through an identity provider; the server's address is typed once. |
+| CLI-23 | Set up the phone apps from the desktop app | planned | 12 |  | Desktop app: waits for the web caller's QR sign-in for the phone apps (#397). |
 | CLI-24 | iOS app | planned | 12 |  |  |
 | CLI-25 | Android app | planned | 12 |  |  |
 | CLI-26 | QR and file provisioning | planned | 2 |  | QR and file setup of the phone apps is open (#397). |
