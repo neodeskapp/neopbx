@@ -68,6 +68,8 @@ func settingError(w http.ResponseWriter, r *http.Request, err error) bool {
 		identity.ErrCACertificate:   "api_errors.ca_certificate_invalid",
 		identity.ErrProviderInUse:   "api_errors.provider_in_use",
 		identity.ErrProviderMissing: "api_errors.provider_not_found",
+		identity.ErrIconInvalid:     "api_errors.icon_invalid",
+		identity.ErrIconTooLarge:    "api_errors.icon_too_large",
 	}
 	for e, key := range keys {
 		if errors.Is(err, e) {
@@ -79,6 +81,8 @@ func settingError(w http.ResponseWriter, r *http.Request, err error) bool {
 				status = http.StatusForbidden
 			case identity.ErrProviderMissing:
 				status = http.StatusNotFound
+			case identity.ErrIconTooLarge:
+				status = http.StatusRequestEntityTooLarge
 			}
 			routeutil.Fail(w, r, status, key, e.Error())
 			return true
@@ -96,6 +100,7 @@ func checker(r *http.Request) identity.Checker {
 // providerView is a provider as the API answers it. The client secret is
 // never in it, only whether one is set.
 type providerView struct {
+	providerIconView
 	ID                  string      `json:"id"`
 	Name                string      `json:"name"`
 	Enabled             bool        `json:"enabled"`
@@ -133,7 +138,8 @@ func (h *handlers) view(ctx context.Context, r *http.Request, p identity.Provide
 		return providerView{}, err
 	}
 	return providerView{
-		ID: routeutil.IDText(p.ID), Name: p.Name, Enabled: p.Enabled, Position: p.Position, IssuerURL: p.IssuerURL,
+		providerIconView: iconView(p.ID, p.IconSHA256),
+		ID:               routeutil.IDText(p.ID), Name: p.Name, Enabled: p.Enabled, Position: p.Position, IssuerURL: p.IssuerURL,
 		ClientID: p.ClientID, ClientSecretSet: p.SealedSecret != "", Scopes: p.Scopes, UsePKCE: p.UsePKCE,
 		AuthorizationURL: p.AuthorizationURL, TokenURL: p.TokenURL, UserinfoURL: p.UserinfoURL, JWKSURL: p.JWKSURL,
 		EndSessionURL: p.EndSessionURL, AllowedNetworks: p.AllowedNetworks, ClaimUsername: p.ClaimUsername,

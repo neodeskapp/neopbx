@@ -102,6 +102,10 @@ The language picker of the sign-in page; it sets a cookie for the browser. neopb
 
 - `PUT /api/console/language`
 
+The public image on the sign-in page. neopbx oidc icon downloads the image from settings.
+
+- `GET /api/auth/oidc/{id}/icon`
+
 The search box of the web console, whose answers link to console pages; the list commands take --search.
 
 - `GET /api/search`

@@ -365,8 +365,8 @@ describe('the providers and the directory', () => {
 			'GET /api/auth/sign-in-options',
 			ok({
 				providers: [
-					{ id: '1', name: 'Fernhill Login' },
-					{ id: '2', name: 'Partner Login' }
+					{ id: '1', name: 'Fernhill Login', icon_url: '/api/auth/oidc/1/icon?v=version' },
+					{ id: '2', name: 'Partner Login', icon_url: '' }
 				],
 				directory: true
 			})
@@ -376,6 +376,10 @@ describe('the providers and the directory', () => {
 		expect(buttons).toHaveLength(2);
 		const button = buttons[0]!;
 		expect(button).toHaveAttribute('href', '/api/auth/oidc/1/start?return_to=%2Fusers');
+		const icon = button.querySelector('img');
+		expect(icon).toHaveAttribute('src', '/api/auth/oidc/1/icon?v=version');
+		expect(icon).toHaveAttribute('alt', '');
+		expect(buttons[1]!.querySelector('img')).toBeNull();
 		await userEvent.click(screen.getByRole('checkbox', { name: 'auth.remember_me' }));
 		expect(button).toHaveAttribute('href', '/api/auth/oidc/1/start?return_to=%2Fusers&remember=1');
 		expect(screen.getByText('identity.login_directory_note')).toBeInTheDocument();

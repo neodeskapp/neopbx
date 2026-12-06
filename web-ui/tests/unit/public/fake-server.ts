@@ -9,6 +9,7 @@ export interface Sent {
 	method: string;
 	url: string;
 	body: Record<string, unknown> | null;
+	file?: File;
 	csrf: string | undefined;
 }
 
@@ -29,7 +30,11 @@ export function fakeServer() {
 			sent.push({
 				method,
 				url: url.pathname + url.search,
-				body: init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null,
+				body:
+					init?.body && !(init.body instanceof File)
+						? (JSON.parse(String(init.body)) as Record<string, unknown>)
+						: null,
+				...(init?.body instanceof File ? { file: init.body } : {}),
 				csrf: headers['X-CSRF-Token']
 			});
 			const next = replies[`${method} ${url.pathname}`]?.shift() ?? {
