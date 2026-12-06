@@ -36,7 +36,9 @@ func TestAPhoneFromTheAPIToItsFiles(t *testing.T) {
 		phones.AddDevice(provisioning.Device{ID: "17", DepartmentID: deptID(t, head), Username: "dev-17", Password: "sip-pass-17",
 			Name: "Anna Fischer", Extension: "201", Enabled: true})
 
-		// No URL before the server's address for phones is set
+		// No URL before the server's address for phones is set. A phone with
+		// a device needs a step-up from a browser session (#579).
+		owner.stepUp(ownerPassword)
 		created := owner.do("POST", "/api/phones", map[string]any{"mac": "00:15:65:AA:BB:01", "model": "yealink-t54w", "device_id": "17",
 			"keys": []map[string]any{{"index": 3, "kind": "blf", "value": "202", "label": "Ben"}}}).want(t, 201, "create")
 		id := created.data()["id"].(string)
@@ -46,11 +48,11 @@ func TestAPhoneFromTheAPIToItsFiles(t *testing.T) {
 		if strings.Contains(string(created.raw), "admin_password") {
 			t.Error("the phone's answer holds its admin password")
 		}
-		owner.do("GET", "/api/phones/"+id+"/provisioning", nil).want(t, 403, "the URL without a step-up")
-		owner.do("GET", "/api/phones/"+id+"/provisioning/qr", nil).want(t, 403, "the QR code without a step-up")
-		owner.do("POST", "/api/phones/"+id+"/provisioning/rotate", nil).want(t, 403, "a new URL without a step-up")
-		owner.do("PATCH", "/api/provisioning/settings", map[string]any{"base_url": "https://pbx.example"}).want(t, 403, "settings without a step-up")
-		owner.stepUp(ownerPassword)
+		fresh := s.login("olivia", ownerPassword, "192.0.2.189")
+		fresh.do("GET", "/api/phones/"+id+"/provisioning", nil).want(t, 403, "the URL without a step-up")
+		fresh.do("GET", "/api/phones/"+id+"/provisioning/qr", nil).want(t, 403, "the QR code without a step-up")
+		fresh.do("POST", "/api/phones/"+id+"/provisioning/rotate", nil).want(t, 403, "a new URL without a step-up")
+		fresh.do("PATCH", "/api/provisioning/settings", map[string]any{"base_url": "https://pbx.example"}).want(t, 403, "settings without a step-up")
 		owner.do("GET", "/api/phones/"+id+"/provisioning", nil).want(t, 409, "provisioning without an address")
 		owner.do("POST", "/api/phones/"+id+"/provisioning/rotate", nil).want(t, 409, "a new URL without an address")
 		if ph, err := phones.Phone(context.Background(), id); err != nil || ph.TokenGeneration != 0 {
@@ -163,10 +165,12 @@ func TestPhonesStayInTheirDepartment(t *testing.T) {
 		s.addUser(owner, "mia", sales, "manager")
 		phones.AddDevice(provisioning.Device{ID: "1", DepartmentID: deptID(t, sales), Username: "dev-1", Password: "p1", Extension: "201", Enabled: true})
 		phones.AddDevice(provisioning.Device{ID: "2", DepartmentID: deptID(t, support), Username: "dev-2", Password: "p2", Extension: "301", Enabled: true})
+		owner.stepUp(ownerPassword) // a phone with a device needs one (#579)
 		inSupport := owner.do("POST", "/api/phones", map[string]any{"mac": "001565aabb02", "model": "yealink-t54w", "device_id": "2"}).want(t, 201, "support phone").data()["id"].(string)
 		owner.do("POST", "/api/phones", map[string]any{"mac": "001565aabb03", "model": "yealink-t54w"}).want(t, 201, "a phone without a device")
 
 		mia := s.login("mia", "mia-password", "192.0.2.60")
+		mia.stepUp("mia-password")
 		if mia.do("GET", "/api/phones", nil).want(t, 200, "list").data()["total"] != float64(0) {
 			t.Error("a manager of Sales sees phones of Support or without a device")
 		}

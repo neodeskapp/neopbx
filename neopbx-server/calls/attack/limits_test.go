@@ -12,6 +12,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
 	"github.com/neodeskapp/neopbx/neopbx-server/security"
 )
@@ -162,4 +163,99 @@ func TestCallLimitsHoldOnRealCalls(t *testing.T) {
 		t.Error("the call abroad reached the carrier")
 	}
 	p.AssertIdle(pctx)
+}
+
+// TestCallLimitsHoldOnForwardedCalls: a forward to an outside number is an
+// outside call of the extension that forwards (#461). Bob, who may have
+// one outside call at a time, forwards every call to an outside number:
+// the first caller from outside is forwarded and hears the far end, the
+// second one at the same time is refused before any trunk, and the
+// forwarded call ends by itself at its maximum duration.
+func TestCallLimitsHoldOnForwardedCalls(t *testing.T) {
+	ctx := context.Background()
+	db := storetest.Migrated(t)
+	l := security.DefaultLimits()
+	l.MaxOutboundCalls, l.MaxCallSeconds = 1, maxCallSeconds
+	if err := db.InTx(ctx, func(tx *store.Tx) error { return security.SaveServerLimits(ctx, tx, time.Now(), l) }); err != nil {
+		t.Fatal(err)
+	}
+	guard := security.NewCallLimits(db, nil, nil)
+	if err := guard.Refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	tone := phonefarm.Tones[5]
+	src := forwarding.NewMemorySource()
+	state := forwarding.DefaultState("bob")
+	state.Status = forwarding.DND
+	p := forwarding.DefaultProfile(forwarding.DND)
+	p.Forward.NoAnswer.External = &forwarding.Target{Kind: forwarding.KindExternal, ID: carriersim.ToneNumber(tone)}
+	state.Profiles = map[forwarding.Status]forwarding.Profile{forwarding.DND: p}
+	src.Set(state)
+
+	pbx := calls.Start(t, calls.Setup{
+		Extensions: []calls.Extension{{ID: "bob", Number: "202", Name: "Bob Example", DepartmentID: "d1",
+			OutboundCallerID: carriersim.AddressDID(2), Devices: []calls.Device{{ID: "b1"}}}},
+		Carrier: &carriersim.Options{Phones: []carriersim.Phone{{User: "outside1"}, {User: "outside2"}}},
+		Routing: func(p *calls.PBX) *engine.Routing {
+			r := calls.SimRouting(p, map[string]string{carriersim.AddressDID(2): "bob"})
+			r.Guard = guard
+			return r
+		},
+		Destinations: func(p *calls.PBX) *engine.Destinations {
+			d := engine.NewDestinations(0)
+			forwarding.Register(d, forwarding.Options{Source: src})
+			return d
+		},
+	})
+	pctx := pbx.Context()
+	first, err := pbx.Carrier.RegisterPhone(pctx, pbx.Farm, "outside1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := pbx.Carrier.RegisterPhone(pctx, pbx.Farm, "outside2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	in1, err := first.Dial(pctx, carriersim.AddressDID(2))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := in1.WaitAnswered(pctx); err != nil {
+		t.Fatal(err)
+	}
+	answered := time.Now()
+	if err := in1.HearsOnly(pctx, tone); err != nil {
+		t.Fatal(err)
+	}
+	in2, err := second.Dial(pctx, carriersim.AddressDID(2))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := in2.WaitFailed(pctx); err != nil {
+		t.Fatalf("the second forward at once was not refused: %v", err)
+	}
+	rec, err := pbx.WaitEnded(pctx, "c2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec.Outcome != engine.OutcomeLimited || !rec.AnsweredAt.IsZero() {
+		t.Errorf("second call: outcome %q, answered %v; want limited", rec.Outcome, rec.AnsweredAt)
+	}
+	wctx, cancel := context.WithTimeout(ctx, maxCallSeconds*time.Second+time.Minute)
+	defer cancel()
+	if err := in1.WaitEnded(wctx); err != nil {
+		t.Fatalf("the forwarded call outlived its maximum duration: %v", err)
+	}
+	if took := time.Since(answered); took < (maxCallSeconds-1)*time.Second {
+		t.Errorf("the forwarded call ended after %s, before its maximum duration", took)
+	}
+	pctx = pbx.Context()
+	rec, err = pbx.WaitEnded(pctx, "c1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec.OutsideFor != "bob" || rec.Segments[len(rec.Segments)-1].Result != engine.SegmentMaxDuration {
+		t.Errorf("first call: counts for %q, segments %+v", rec.OutsideFor, rec.Segments)
+	}
+	pbx.AssertIdle(pctx)
 }

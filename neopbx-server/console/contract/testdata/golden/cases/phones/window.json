@@ -2,7 +2,11 @@
  "id": "phones/window",
  "request": {
   "method": "POST",
-  "path": "/api/phones/{phone}/provisioning/window"
+  "path": "/api/phones/{phone}/provisioning/window",
+  "notes": [
+   "header Authorization: Bearer {secret:phones_token}",
+   "no cookies"
+  ]
  },
  "answers": [
   {

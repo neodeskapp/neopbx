@@ -10,6 +10,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
+	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
 	"net/http"
 	"time"
 
@@ -40,6 +41,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 	"github.com/neodeskapp/neopbx/neopbx-server/provisioning"
 	"github.com/neodeskapp/neopbx/neopbx-server/provisioning/dbstore"
+	"github.com/neodeskapp/neopbx/neopbx-server/routepoints"
 	"github.com/neodeskapp/neopbx/neopbx-server/security"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
@@ -47,6 +49,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/recording"
 	"github.com/neodeskapp/neopbx/neopbx-server/sites"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
+	"github.com/neodeskapp/neopbx/neopbx-server/webhooks"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 )
 
@@ -75,6 +78,9 @@ type Options struct {
 	Forwarding *forwarding.Store
 	// Presence follows BLF and presence; nil makes one on Store.
 	Presence *presence.Service
+	// Supervisor holds the call centre's live tools; nil makes one on
+	// Store, without an engine.
+	Supervisor *supervisor.Service
 	// Fax is the fax server; nil makes one on Store without a link to
 	// the call engine.
 	Fax *fax.Service
@@ -129,6 +135,13 @@ type Options struct {
 	// Push sends the web caller's Web Push messages; nil makes one on
 	// Store (webpush).
 	Push *webpush.Service
+
+	// Webhooks sends events to other systems; nil makes one on Store
+	// (NewWebhooks). The console runs its jobs either way.
+	Webhooks *webhooks.Service
+	// RoutePoints runs the route points in the call engine; nil makes one
+	// without an engine, which keeps them in the store only.
+	RoutePoints *routepoints.Runtime
 
 	// The seams where the sign-in part plugs in. When all are nil and the
 	// server has a store, console/authn fills them; a test may set its own.
@@ -257,6 +270,9 @@ func New(o Options) (*Server, error) {
 			o.Presence = presence.New(presence.Options{DB: o.Store, Bus: o.Bus})
 			o.Calling.OnChange(o.Presence.Invalidate)
 		}
+		if o.Supervisor == nil {
+			o.Supervisor = supervisor.New(o.Store, nil, "")
+		}
 		if o.Voicemail == nil {
 			if o.Voicemail, err = voicemail.New(voicemail.Options{DB: o.Store, Secret: o.Secret, MediaDir: cfg.MediaDir, Now: o.Now,
 				DefaultLanguage: func() string { return cfg.DefaultLanguage }}); err != nil {
@@ -360,6 +376,7 @@ func New(o Options) (*Server, error) {
 		Queues:       o.Queues,
 		Forwarding:   o.Forwarding,
 		Presence:     o.Presence,
+		Supervisor:   o.Supervisor,
 		Fax:          o.Fax,
 		Voicemail:    o.Voicemail,
 		Certs:        o.Certs,
@@ -399,6 +416,10 @@ func New(o Options) (*Server, error) {
 		}
 	}
 	registerRoutes(d, auth, phones, o.Push)
+	bindMCP, err := startWebhooks(d, auth, &o)
+	if err != nil {
+		return nil, err
+	}
 	if auth != nil {
 		startLivePush(d, auth)
 	}
@@ -414,6 +435,7 @@ func New(o Options) (*Server, error) {
 		s.webCaller = sipws.Register(d, auth, o.WebCaller)
 	}
 	s.pipeline = s.buildPipeline(o, protector)
+	bindMCP(s)
 	s.handler = s.measured(o.Metrics)
 	return s, nil
 }

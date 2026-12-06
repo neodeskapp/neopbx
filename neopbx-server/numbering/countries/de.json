@@ -21,6 +21,12 @@
     {"prefix": "+881", "note": "Global mobile satellite systems"},
     {"prefix": "+882", "note": "International networks"}
   ],
+  "classes": [
+    {"prefix": "+49180", "class": "shared_cost", "note": "Shared-cost services (0180)"},
+    {"prefix": "+49700", "class": "personal", "note": "Personal numbers (0700)"},
+    {"prefix": "+49800", "class": "freephone", "note": "Freephone services (0800)"},
+    {"prefix": "+4932", "class": "national", "note": "National subscriber numbers (032)"}
+  ],
   "sources": [
     {"url": "https://www.bundesnetzagentur.de/DE/Fachthemen/Telekommunikation/Nummerierung/start.html", "read_date": "2026-12-05"},
     {"url": "https://www.bundesnetzagentur.de/DE/Fachthemen/Telekommunikation/Nummerierung/DramaNumbers/artikel.html", "read_date": "2026-12-05"}

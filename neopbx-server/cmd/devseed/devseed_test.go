@@ -18,6 +18,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
 	"github.com/neodeskapp/neopbx/neopbx-server/mediaconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
 )
 
 // testSecret is a server secret for the tests: 32 characters, the least the server takes
@@ -193,6 +194,18 @@ func TestSeedFillsFernhillIT(t *testing.T) {
 		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM dids d JOIN queues q ON d.destination_kind = 'queue'
 			AND d.destination_id = CAST(q.id AS TEXT) WHERE d.number = '+493023125006' AND q.number = '700'`).Scan(&queueDID); err != nil || queueDID != 1 {
 			t.Errorf("the DID to the support queue: %d (%v)", queueDID, err)
+		}
+		var supervisors, boards int
+		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM queue_supervisors`).Scan(&supervisors); err != nil || supervisors != 3 {
+			t.Errorf("%d queue supervisors, want 3 (%v)", supervisors, err)
+		}
+		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM wallboards`).Scan(&boards); err != nil || boards != 2 {
+			t.Errorf("%d wallboards, want 2 (%v)", boards, err)
+		}
+		if raw, err := os.ReadFile(filepath.Join(dir, KioskFile)); err != nil {
+			t.Errorf("no kiosk token: %v", err)
+		} else if _, err := supervisor.WallboardByKiosk(ctx, db, strings.TrimSpace(string(raw))); err != nil {
+			t.Errorf("the seeded kiosk token does not open its board: %v", err)
 		}
 		var audit int
 		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM audit_log WHERE action LIKE 'devseed.%'`).Scan(&audit); err != nil || audit != len(steps) {

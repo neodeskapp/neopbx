@@ -110,7 +110,8 @@ ring together.
 - **Show password** shows it again. A browser session proves the person's password first (the
   step-up of accounts.md); the reveal is written to the audit log.
 - **New password** makes a new one after a question; the old one stops working at the next apply
-  of Asterisk's configuration, within seconds.
+  of Asterisk's configuration, within seconds. Adding a device and New password ask for the same
+  step-up as Show password, because each hands out a working SIP login (#372).
 - **Edit** changes the name, the transport, the device's emergency caller ID and whether it is on.
   The kind stays; a device of another kind is a new device.
 - **Registration** comes from Asterisk's endpoint events, which the link to Asterisk follows

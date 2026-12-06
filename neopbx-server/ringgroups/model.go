@@ -29,7 +29,7 @@ const (
 
 func init() {
 	for kind, table := range map[string]string{KindRingGroup: "ring_groups", KindPagingGroup: "paging_groups"} {
-		calling.RegisterDestinationKind(calling.DestinationKind{Name: kind, Department: departmentOf(table)})
+		calling.RegisterDestinationKind(calling.DestinationKind{Name: kind, Department: departmentOf(table), Departments: calling.DepartmentsIn(table)})
 		calling.RegisterNumberNames(kind, table)
 	}
 }

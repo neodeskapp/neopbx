@@ -116,6 +116,7 @@ var Refusals = []error{
 	ErrDIDRangeInvalid,
 	ErrOrderStale,
 	ErrScheduleInvalid,
+	ErrUsedByAnotherCompany,
 }
 
 // Extension is a row of extensions.

@@ -71,6 +71,14 @@ Takes a backup file as the raw body. On the server, neopbx-server restore FILE t
 
 - `POST /api/backups/upload`
 
+The MCP endpoint for AI agents: an MCP client talks to it, and neopbx mcp offers the same tools on standard input and output.
+
+- `POST /api/mcp`
+
+The board of a kiosk link, for the kiosk screen in a browser; neopbx wallboards live shows the same numbers with an API token.
+
+- `GET /api/kiosk/wallboard`
+
 The console's colours and icon, which every page of the web console loads in the browser.
 
 - `GET /branding/favicon.svg`

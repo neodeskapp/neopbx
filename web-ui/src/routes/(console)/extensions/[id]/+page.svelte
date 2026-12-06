@@ -196,7 +196,7 @@
 		});
 		if (!ok) return;
 		try {
-			const secret = await newDevicePassword(d.id);
+			const secret = await withStepUp(() => newDevicePassword(d.id));
 			credentials = { secret, reason: 'new' };
 			toast.success(t('extensions.new_password_done', { name: d.name }));
 		} catch (err) {

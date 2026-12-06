@@ -39,6 +39,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/shell"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/signin"
 	siteroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/sites"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/supervision"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/system"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/tokens"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/users"
@@ -73,7 +74,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	siteroutes.Register(d, a)
 	mediasettings.Register(d, a)
 	musicroutes.Register(d, a)
-	forwarding.Register(d)
+	forwarding.Register(d, a)
 	officehours.Register(d, a)
 	ivrmenus.Register(d, a)
 	callfeatures.Register(d, a)
@@ -81,6 +82,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	faxroutes.Register(d, a)
 	ringgroups.Register(d, a)
 	queues.Register(d, a)
+	supervision.Register(d, a)
 	overview.Register(d)
 	phonebookroutes.Register(d)
 	webcallerroutes.Register(d, a, push)

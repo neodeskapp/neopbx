@@ -14,6 +14,7 @@ import (
 // and returns the device's id and SIP password.
 func storeDevice(t *testing.T, owner *client, dept, number string) (string, string) {
 	t.Helper()
+	owner.stepUp(ownerPassword) // adding a device hands out a SIP login (#372)
 	ext := owner.do("POST", "/api/extensions", map[string]any{"number": number, "name": "Lena Hartmann", "department_id": dept}).want(t, 201, "extension").data()
 	dev := owner.do("POST", "/api/devices", map[string]any{"extension_id": ext["id"], "name": "Desk phone", "kind": "desk_phone"}).want(t, 201, "device").data()
 	return dev["id"].(string), dev["sip_password"].(string)
