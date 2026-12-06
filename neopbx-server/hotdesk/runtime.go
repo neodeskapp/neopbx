@@ -36,12 +36,41 @@ var (
 )
 
 // writes counts the writes from the engine that are not committed yet,
-// so a test can wait for them (Wait).
-var writes sync.WaitGroup
+// so a test can wait for them (Wait). It is a counter under a lock, not a
+// sync.WaitGroup: the engine starts writes while a test may be waiting,
+// which a WaitGroup does not allow.
+var writes = struct {
+	mu   sync.Mutex
+	cond *sync.Cond
+	n    int
+}{}
+
+func init() { writes.cond = sync.NewCond(&writes.mu) }
+
+func writeStarted() {
+	writes.mu.Lock()
+	writes.n++
+	writes.mu.Unlock()
+}
+
+func writeDone() {
+	writes.mu.Lock()
+	writes.n--
+	if writes.n == 0 {
+		writes.cond.Broadcast()
+	}
+	writes.mu.Unlock()
+}
 
 // Wait returns once every login, logout and lockout a phone started is in
 // the store.
-func Wait() { writes.Wait() }
+func Wait() {
+	writes.mu.Lock()
+	for writes.n > 0 {
+		writes.cond.Wait()
+	}
+	writes.mu.Unlock()
+}
 
 type directory struct {
 	engine.Directory
@@ -384,9 +413,9 @@ func mustID(v string) int64 {
 // background runs a write of the engine outside its loop, then tells the
 // directory and Asterisk.
 func (s *Store) background(deviceID string, fn func(ctx context.Context, tx *store.Tx) error, after func()) {
-	writes.Add(1)
+	writeStarted()
 	go func() {
-		defer writes.Done()
+		defer writeDone()
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		err := s.db.InTx(ctx, func(tx *store.Tx) error { return fn(ctx, tx) })
