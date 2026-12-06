@@ -258,6 +258,8 @@ func TestSeedFillsFernhillIT(t *testing.T) {
 			t.Errorf("%d presence shares, want 1 (%v)", shares, err)
 		}
 
+		checkSeededSites(t, db)
+
 		if err := seed(ctx, db, testSecret, dir, &bytes.Buffer{}); !errors.Is(err, ErrSeeded) {
 			t.Errorf("a second seed: %v", err)
 		}
