@@ -183,6 +183,15 @@
 //	                                                 server's. The Docker image has them; natively install the
 //	                                                 PostgreSQL client package.
 //	NEOPBX_BACKUP_UPLOAD_MAX_BYTES 21474836480       Largest backup file the console takes as an upload (20 GiB).
+//	NEOPBX_UPDATE_SOURCE         https://api.gi...   The GitHub API address of the repository releases come from,
+//	                                                 https://api.github.com/repos/neodeskapp/neopbx. https only.
+//	NEOPBX_UPDATE_CHANNEL        stable              Saved updates.channel. stable offers releases, prerelease also
+//	                                                 release candidates.
+//	NEOPBX_UPDATE_CHECK          on                  Saved updates.check. Off stops the daily look for a release; the
+//	                                                 Updates page still looks when asked.
+//	NEOPBX_INSTALL_KIND          auto                How the server is updated: binary (it replaces its own binary),
+//	                                                 native (neopbx.sh's root unit replaces it), docker (its manager
+//	                                                 pulls the image). auto is docker in a container, else binary.
 //
 // A setting marked "Saved" can be saved in the console: the saved value
 // (a row of server_config under that key) wins over the variable. The

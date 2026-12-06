@@ -78,6 +78,9 @@ migration, a setting or an environment variable.
 | `reports`, `console/routes/reports` | The report engine with every built-in report, CSV and PDF exports, scheduled reports by mail, the queue agents' states ([reports.md](reports.md)) |
 | `eventlog`, `console/routes/logs` | The server's event log, its watcher and the retention of the logs ([reports.md](reports.md)) |
 | `pdfdoc` | PDF documents with tables in every script of the console's languages ([reports.md](reports.md)) |
+| `updater`, `cmd/releasesign` | Signed releases: the manifest and its ed25519 signature, the download, the swap of the binary, the rollback after failed starts, the release key and signing ([updates.md](updates.md)) |
+| `storage`, `alerts`, `mailtemplates`, `console/routes/sysadmin` | The System page: storage and retention with the disk watcher, system notifications by mail, the texts of the mails, the advanced settings ([system.md](system.md)) |
+| `failover` | The standby server: it keeps itself current from the active server's backups, watches it and takes over ([failover.md](failover.md)) |
 
 Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit and what changed.
 
@@ -85,7 +88,9 @@ Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit 
 
 `serve.go` runs these steps in order; a failing step ends the start with exit status 1.
 
-1. The env file `NEOPBX_ENV_FILE` fills the environment (set variables keep their value). A file
+1. An update that swapped the binary counts this start; the fourth start without the server
+   becoming ready puts the previous binary back and ends with status 3 ([updates.md](updates.md)).
+   The env file `NEOPBX_ENV_FILE` fills the environment (set variables keep their value). A file
    that is named but cannot be read ends the start, and every command, with status 1.
 2. Flags set their variables (a flag wins). The log starts as text.
 3. The env file gets the settings of this release it lacks, as commented-out lines.
@@ -97,7 +102,8 @@ Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit 
    A restore that waits for this start is swapped in ([backup.md](backup.md)). The store is opened
    and migrated, and after a restore every session ends. A warning names the data folder or the
    SQLite file when other accounts can open it.
-7. The configuration is read again with the saved settings, which win over the environment.
+7. The configuration is read again with the saved settings, which win over the environment. A
+   standby server keeps the link to Asterisk off ([failover.md](failover.md)).
 8. The secret, the language files, the web app, the metrics, the event bus, the jobs, the clock check,
    the prompt catalogue and the media folder: sound packs installed, recordings loaded, music on
    hold set up ([prompts.md](prompts.md)). A media folder that cannot be made ends the start.
@@ -120,6 +126,7 @@ Commands: `neopbx-server version`, `help`, `migrate [--status]`, `config check`,
 `api-token create|revoke` ([accounts.md](accounts.md)),
 `realnet run|probe|status` ([real-network-test.md](real-network-test.md)),
 `backup`, `backup list`, `restore FILE`, `security list|show|unblock`,
+`update check|install|status` ([updates.md](updates.md)),
 and `cli ...`, the command line, which also runs when the binary is started as `neopbx`
 ([cli.md](cli.md)).
 

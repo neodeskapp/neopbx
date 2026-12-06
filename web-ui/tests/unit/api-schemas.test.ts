@@ -153,6 +153,27 @@ import {
 	ScheduleUse
 } from '../../src/lib/api/schedules.ts';
 import {
+	AlertSettings,
+	AlertTopic,
+	AvailableRelease,
+	MailPreview,
+	MailTemplate,
+	MailTemplateItem,
+	MailTemplateItemPage,
+	MailTemplateText,
+	Parameter,
+	ParameterPage,
+	Standby,
+	StandbyState,
+	StorageArea,
+	StorageDisk,
+	StorageReport,
+	StorageThresholds,
+	UpdateResult,
+	UpdateSettings,
+	UpdateStatus
+} from '../../src/lib/api/system.ts';
+import {
 	MyAgent,
 	MyQueue,
 	MyQueuePage,
@@ -570,7 +591,26 @@ const PAIRS: [string, unknown, string][] = [
 	['FaxLimits', FaxLimits, 'FaxLimits'],
 	['FaxDetection', FaxDetection, 'FaxDetection'],
 	['FaxDetectionPage', FaxDetectionPage, 'FaxDetectionPage'],
-	['FaxSettings', FaxSettings, 'FaxSettings']
+	['FaxSettings', FaxSettings, 'FaxSettings'],
+	['AlertSettings', AlertSettings, 'AlertSettings'],
+	['AlertTopic', AlertTopic, 'AlertTopic'],
+	['AvailableRelease', AvailableRelease, 'AvailableRelease'],
+	['MailPreview', MailPreview, 'MailPreview'],
+	['MailTemplate', MailTemplate, 'MailTemplate'],
+	['MailTemplateItem', MailTemplateItem, 'MailTemplateItem'],
+	['MailTemplateItemPage', MailTemplateItemPage, 'MailTemplateItemPage'],
+	['MailTemplateText', MailTemplateText, 'MailTemplateText'],
+	['Parameter', Parameter, 'Parameter'],
+	['ParameterPage', ParameterPage, 'ParameterPage'],
+	['Standby', Standby, 'Standby'],
+	['StandbyState', StandbyState, 'StandbyState'],
+	['StorageArea', StorageArea, 'StorageArea'],
+	['StorageDisk', StorageDisk, 'StorageDisk'],
+	['StorageReport', StorageReport, 'StorageReport'],
+	['StorageThresholds', StorageThresholds, 'StorageThresholds'],
+	['UpdateResult', UpdateResult, 'UpdateResult'],
+	['UpdateSettings', UpdateSettings, 'UpdateSettings'],
+	['UpdateStatus', UpdateStatus, 'UpdateStatus']
 ];
 
 describe('the console schemas against openapi.json', () => {

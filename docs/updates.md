@@ -1,0 +1,131 @@
+# Updates
+
+This page is for people who run or work on the server. It describes how NeoPBX finds a new
+release, checks it and installs it, and how a release is made and signed.
+
+The code: `neopbx-server/updater` (manifest, signatures, download, swap, rollback),
+`neopbx-server/console/routes/sysadmin/updates.go` (the routes), `subcommands_update.go`
+(`neopbx-server update`), `cmd/releasesign` (keys and signing), `.github/workflows/release.yml`.
+
+## A release
+
+A release is a GitHub release of neodeskapp/neopbx with the tag `vX.Y.Z` (or `vX.Y.Z-rc.N`), made
+by the workflow Release. It holds:
+
+| File | What it is |
+|---|---|
+| `neopbx-server-linux-amd64`, `neopbx-server-linux-arm64` | The server binary, with the console in it |
+| `manifest.json` | Product, version, commit, time, pre-release flag, and each binary's size and SHA-256 |
+| `manifest.json.sig` | The ed25519 signature of `manifest.json`, the 64 raw bytes |
+| `install.sh`, `neopbx-docker.sh`, `neopbx.sh`, `compose.yml` | The install files |
+| `SHA256SUMS`, `SHA256SUMS.sig` | The SHA-256 of every file and its ed25519 signature, for the installers |
+
+The public key is compiled into the server: `neopbx-server/updater/release-key.pub`, a PEM
+`PUBLIC KEY` block read with `go:embed`. `install/install.sh` carries the same key in `RELEASE_KEY`,
+and `install/test/release.sh` fails when the two differ.
+
+**There is no release key yet** (#605). Until the owner makes it, `release-key.pub` holds only comments:
+the server finds releases but refuses to install one (`update_no_key`), the installer refuses
+`--release`, and the Release workflow stops before it builds anything.
+
+## How the server checks a release
+
+1. It asks `NEOPBX_UPDATE_SOURCE` (GitHub's API for the repository) for the releases and picks
+   the newest one newer than itself: releases only on the channel `stable`, release candidates
+   too on `prerelease`. Drafts never count.
+2. It downloads `manifest.json` and its signature and checks the signature with the compiled-in
+   key. A release whose signature does not check is an error (`update_bad_signature`), never "no
+   update": someone changed its files.
+3. For an install it downloads the binary for its own processor into
+   `DATA_DIR/updates/<version>/`, checks its size and SHA-256 against the manifest, and runs
+   `<binary> version`, which must name the release's version and commit.
+
+Every step that fails leaves the running binary alone.
+
+## How it is installed
+
+How depends on the install (`NEOPBX_INSTALL_KIND`):
+
+| Kind | Who installs | What the Updates page does |
+|---|---|---|
+| `docker` | The manager pulls the new image: `sudo /opt/neopbx/neopbx-docker.sh update` | Shows what is available and the command |
+| `native` | The root unit `neopbx-update.service`, which `neopbx.sh` writes | Writes `DATA_DIR/updates/request.json`; the path unit `neopbx-update.path` starts the service |
+| `binary` | The server itself, when it may write its binary's folder | Installs and restarts |
+
+`auto` (the default) is `docker` inside a container and `binary` elsewhere. The Docker image sets
+`docker`, the native unit `native`.
+
+**Binary.** The server keeps the running binary as `<binary>.prev` (a hard link, else a copy),
+copies the new one next to it and renames it into place, so every failure before the rename
+leaves the old binary. It writes `<binary>.update-pending.json` and ends with exit status 3,
+which the supervisor (systemd's `SuccessExitStatus=3` with `Restart=always`, Docker's restart
+policy) answers with a start. The first thing a start does is count itself in the marker; once
+the server listens and its database is migrated, the marker goes. The fourth start without that
+puts `.prev` back and ends with status 3 again, so the old version runs.
+
+**Native.** The server cannot and must not write `/opt/neopbx/bin` (the unit has
+`ProtectSystem=strict`). The root unit runs the installed binary:
+`neopbx-server update install --request --systemd-unit neopbx-server.service`. It takes the
+request once, downloads and checks the release itself (it never trusts files the server wrote),
+swaps the binary the same way, restarts the unit and waits two minutes for `/api/health` to name
+the new version. When it does not, it puts the old binary back and restarts again. A request for
+a version that is not newer is refused.
+
+The outcome of the last install is `DATA_DIR/updates/result.json`. The Updates page shows it, and
+the server writes it to the event log (`update.installed`, `update.rolled_back`,
+`update.failed`) once.
+
+## The daily check
+
+With `NEOPBX_UPDATE_CHECK` on (saved `updates.check`), the server looks for a release five minutes
+after its start and then once a day. A new version goes to the event log once
+(`update.available`), and the system notifications mail it when the topic "Updates" is on
+([system.md](system.md)).
+
+## Routes and commands
+
+| Route | Permission | What it does |
+|---|---|---|
+| `GET /api/system/updates` | `server.config` | The status without asking the source |
+| `POST /api/system/updates/check` | `server.config` | Look for a release now |
+| `POST /api/system/updates/install` | `server.config`, step-up | Install (binary) or request (native) |
+| `DELETE /api/system/updates/request` | `server.config`, step-up | Take back a request the root unit has not taken |
+| `GET`, `PUT /api/settings/updates` | `server.config`, step-up to change | The channel and the daily check |
+
+The command line has `neopbx updates status|check|install|cancel|settings|set-settings`. On the
+server machine: `neopbx-server update check`, `neopbx-server update status` and
+`sudo neopbx-server update install [VERSION]`. Every install and request is in the audit log
+(`update.installed`, `update.requested`, `update.request_cancelled`, `settings.updates_changed`).
+
+## Making a release
+
+1. The owner makes the key once and keeps the private half secret:
+
+   ```sh
+   cd neopbx-server
+   go run ./cmd/releasesign keygen -out /secure/folder
+   ```
+
+   `release-signing-key.pem` goes into the vault and the GitHub secret `RELEASE_SIGNING_KEY`;
+   `release-key.pub` replaces `neopbx-server/updater/release-key.pub`, and its PEM text goes into
+   `RELEASE_KEY` in `install/install.sh`, in one pull request.
+2. A tag `vX.Y.Z` that names the version in `VERSION` starts the workflow Release. It refuses to
+   go on without the secret or without the public key, builds both binaries with the Docker
+   image's build, signs with `releasesign sign`, checks with `releasesign verify` and publishes.
+
+`releasesign verify -dir DIST -key release-key.pub` checks a release folder the way the server and
+the installer do.
+
+## Tests
+
+- `updater/updater_test.go`: signatures from another key and changed manifests are refused, the
+  channel picks the right release, a replaced binary and a binary naming another version are
+  refused, the swap keeps `.prev`, the fourth start rolls back, `Ready` ends the update, the
+  root install puts the old binary back when the new one does not answer. The release source is
+  `updater/updatertest`, a fake of GitHub's API with releases signed by a test key.
+- `cmd/releasesign`: the signed folder passes `verify`, a changed file fails it, and openssl
+  accepts the `SHA256SUMS` signature (what the installer runs).
+- `console/sysadmin_updates_routes_test.go`: the routes, the request of a native install, the
+  Docker command, a refused signature, the permissions.
+- `install/test/release.sh`: the installer's signature and checksum checks, and that it carries
+  the server's key.

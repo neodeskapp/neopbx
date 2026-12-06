@@ -226,13 +226,13 @@ check "Fedora is refused" 1 "$(os fedora 43 'Fedora Linux 43')"
 ANY_OS=true
 check "--any-os goes on" 0 "$(os fedora 43 'Fedora Linux 43')"
 
-# A release is refused, before anything else and without root
+# Without a release key a release is refused, before anything else and without root
 for run in "" "--release" "--release 1.0.0" "--yes"; do
 	# shellcheck disable=SC2086
 	out=$(bash "$install/install.sh" $run 2>&1)
 	code=$?
 	check "install.sh $run refuses to install a release" "1 yes" \
-		"$code $(grep -q 'NeoPBX has no release yet, and no signing key to check one with' <<<"$out" && echo yes || echo no)"
+		"$code $(grep -q 'has no release key yet to check a release with' <<<"$out" && echo yes || echo no)"
 done
 out=$(bash "$install/install.sh" --release 1.0.0 2>&1)
 check "the refusal names the release asked for" yes "$(grep -q 'cannot install 1.0.0' <<<"$out" && echo yes || echo no)"

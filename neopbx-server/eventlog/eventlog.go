@@ -44,10 +44,14 @@ const (
 	SourceBackup      = "backup"
 	SourceSecurity    = "security"
 	SourceReports     = "reports"
+	SourceUpdates     = "updates"
+	SourceStorage     = "storage"
+	SourceFailover    = "failover"
 )
 
 // Sources lists every source.
-var Sources = []string{SourceServer, SourceAsterisk, SourceTrunk, SourceCertificate, SourceBackup, SourceSecurity, SourceReports}
+var Sources = []string{SourceServer, SourceAsterisk, SourceTrunk, SourceCertificate, SourceBackup, SourceSecurity, SourceReports,
+	SourceUpdates, SourceStorage, SourceFailover}
 
 // The codes of the events this package and the server's parts write.
 // Each has the sentence server.eventlog.<code with "_" for ".">.
@@ -64,6 +68,19 @@ const (
 	CodeBackupFailed         = "backup.failed"
 	CodeAddressBlocked       = "security.address_blocked"
 	CodeScheduledReportFails = "reports.schedule_failed"
+	// The system parts (console/routes/sysadmin): updates, the disk and
+	// the standby server.
+	CodeUpdateAvailable    = "update.available"
+	CodeUpdateInstalled    = "update.installed"
+	CodeUpdateRolledBack   = "update.rolled_back"
+	CodeUpdateFailed       = "update.failed"
+	CodeStorageLow         = "storage.low"
+	CodeStorageFull        = "storage.full"
+	CodeStorageOK          = "storage.ok"
+	CodeFailoverSyncFailed = "failover.sync_failed"
+	CodeFailoverActiveDown = "failover.active_down"
+	CodeFailoverActiveBack = "failover.active_back"
+	CodeFailoverTookOver   = "failover.took_over"
 )
 
 // Codes lists every code with its level and source.
@@ -80,6 +97,17 @@ var Codes = map[string][2]string{
 	CodeBackupFailed:         {LevelError, SourceBackup},
 	CodeAddressBlocked:       {LevelWarning, SourceSecurity},
 	CodeScheduledReportFails: {LevelWarning, SourceReports},
+	CodeUpdateAvailable:      {LevelInfo, SourceUpdates},
+	CodeUpdateInstalled:      {LevelInfo, SourceUpdates},
+	CodeUpdateRolledBack:     {LevelError, SourceUpdates},
+	CodeUpdateFailed:         {LevelError, SourceUpdates},
+	CodeStorageLow:           {LevelWarning, SourceStorage},
+	CodeStorageFull:          {LevelError, SourceStorage},
+	CodeStorageOK:            {LevelInfo, SourceStorage},
+	CodeFailoverSyncFailed:   {LevelError, SourceFailover},
+	CodeFailoverActiveDown:   {LevelWarning, SourceFailover},
+	CodeFailoverActiveBack:   {LevelInfo, SourceFailover},
+	CodeFailoverTookOver:     {LevelWarning, SourceFailover},
 }
 
 // Event is one entry of the event log.

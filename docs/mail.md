@@ -64,6 +64,10 @@ A new browser is known by a random value in the cookie `neopbx_browser`; the sto
 SHA-256 per account in `known_browsers` for 400 days. The first sign-in of an account sends no
 notice. A new address alone sends nothing, because addresses of phones change all the time.
 
+Admins change these texts per mail and language on System, Mail texts; the changed texts win
+over the language file's in that language only ([system.md](system.md)). The system
+notifications (`system_alert`) are mails of this kind too.
+
 ## Forgot password
 
 `POST /api/auth/password-reset` takes a username or an email address. Every active local account

@@ -121,6 +121,10 @@ var Settings = []Setting{
 	{Env: "NEOPBX_BACKUP_DIR", About: "Folder of the server's backups (default DATA_DIR/backups)."},
 	{Env: "NEOPBX_POSTGRES_BIN_DIR", About: "Folder with pg_dump and psql for backups of a PostgreSQL database (default: PATH)."},
 	{Env: "NEOPBX_BACKUP_UPLOAD_MAX_BYTES", Default: "21474836480", About: "Largest backup file the console takes as an upload."},
+	{Env: "NEOPBX_UPDATE_SOURCE", Default: "https://api.github.com/repos/neodeskapp/neopbx", About: "GitHub API address of the repository releases come from."},
+	{Env: "NEOPBX_UPDATE_CHANNEL", Default: "stable", About: "Releases to offer: stable, or prerelease for release candidates too.", Saved: "updates.channel"},
+	{Env: "NEOPBX_UPDATE_CHECK", Default: "on", About: "Off stops the daily look for a new release.", Saved: "updates.check"},
+	{Env: "NEOPBX_INSTALL_KIND", Default: "auto", About: "How this server is installed and updated: auto, binary, native or docker."},
 }
 
 // Config is the server's configuration for one start.
@@ -267,6 +271,14 @@ type Config struct {
 	BackupDir            string
 	PostgresBinDir       string
 	BackupUploadMaxBytes int64
+
+	// UpdateSource is the releases' API address, UpdateChannel stable or
+	// prerelease, UpdateCheck the daily look for a release, InstallKind
+	// auto, binary, native or docker (package updater).
+	UpdateSource  string
+	UpdateChannel string
+	UpdateCheck   bool
+	InstallKind   string
 
 	// getenv is the environment Load read, for Reload.
 	getenv func(string) string
@@ -570,6 +582,10 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 
 		EnvFile:              r.text("NEOPBX_ENV_FILE"),
 		BackupUploadMaxBytes: r.number("NEOPBX_BACKUP_UPLOAD_MAX_BYTES", 1<<20, 1<<42),
+		UpdateSource:         r.text("NEOPBX_UPDATE_SOURCE"),
+		UpdateChannel:        r.oneOf("NEOPBX_UPDATE_CHANNEL", "stable", "prerelease"),
+		UpdateCheck:          r.on("NEOPBX_UPDATE_CHECK"),
+		InstallKind:          r.oneOf("NEOPBX_INSTALL_KIND", "auto", "binary", "native", "docker"),
 	}
 	c.AsteriskARIURL, c.ARIHost, c.ARIPort = r.ariURL("NEOPBX_ASTERISK_ARI_URL")
 	r.certSettings(c)

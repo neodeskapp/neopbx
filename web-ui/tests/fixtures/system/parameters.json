@@ -1,0 +1,65 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"name": "NEOPBX_ENV_FILE",
+				"default": "",
+				"value": "",
+				"source": "default",
+				"saved_key": "",
+				"secret": false,
+				"set": false,
+				"restart": true,
+				"about": "File of KEY=value lines read at the start; set variables win."
+			},
+			{
+				"name": "NEOPBX_HOST",
+				"default": "127.0.0.1",
+				"value": "127.0.0.1",
+				"source": "environment",
+				"saved_key": "",
+				"secret": false,
+				"set": true,
+				"restart": true,
+				"about": "Address the console, API and web caller listen on."
+			},
+			{
+				"name": "NEOPBX_PORT",
+				"default": "3376",
+				"value": "35521",
+				"source": "environment",
+				"saved_key": "",
+				"secret": false,
+				"set": true,
+				"restart": true,
+				"about": "Port of that listener."
+			},
+			{
+				"name": "NEOPBX_DATA_DIR",
+				"default": "/var/lib/neopbx",
+				"value": "/var/lib/neopbx/data",
+				"source": "environment",
+				"saved_key": "",
+				"secret": false,
+				"set": true,
+				"restart": true,
+				"about": "Folder the server writes to (as root; else ~/.local/share/neopbx)."
+			},
+			{
+				"name": "NEOPBX_DATABASE_URL",
+				"default": "",
+				"value": "",
+				"source": "default",
+				"saved_key": "",
+				"secret": true,
+				"set": false,
+				"restart": true,
+				"about": "postgres:// address for PostgreSQL, else a SQLite file (default DATA_DIR/neopbx.db)."
+			}
+		],
+		"total": 87,
+		"limit": 5,
+		"offset": 0
+	}
+}

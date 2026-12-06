@@ -1,0 +1,54 @@
+{
+ "id": "sysadmin/mail-template-preview",
+ "request": {
+  "method": "POST",
+  "path": "/api/mail-templates/welcome/preview",
+  "body": {
+   "lang": "de",
+   "texts": {
+    "server.mail.welcome.subject": "Willkommen bei Fernhill"
+   }
+  },
+  "notes": [
+   "header Authorization: Bearer {secret:sysadmin_token}",
+   "no cookies"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "html": "<!DOCTYPE html>\n<html lang=\"de\" dir=\"ltr\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"supported-color-schemes\" content=\"light dark\">\n<title>Willkommen bei Fernhill</title>\n<style>\n@media (prefers-color-scheme: dark) {\n  .np-page { background-color: #141616 !important; }\n  .np-ink { color: #e8ebeb !important; }\n  .np-muted { color: #aab3b6 !important; }\n  .np-rule { border-color: #3a4144 !important; }\n  .np-link { color: #58a6ff !important; }\n  .np-btn { background-color: #58a6ff !important; border-color: #58a6ff !important; }\n  .np-btn-a { color: #0b1a2e !important; }\n}\n</style>\n</head>\n<body class=\"np-page\" style=\"margin: 0; padding: 0; width: 100%; background-color: #ffffff;\">\n<div style=\"display: none; font-size: 1px; line-height: 1px; max-height: 0; max-width: 0; opacity: 0; overflow: hidden;\">Willkommen bei Fernhill</div>\n<table role=\"presentation\" class=\"np-page\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" style=\"width: 100%; background-color: #ffffff;\"><tr><td align=\"center\" style=\"padding: 0 16px;\">\n<table role=\"presentation\" dir=\"ltr\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" style=\"width: 100%; max-width: 600px; margin: 0 auto;\">\n<tr><td class=\"np-rule\" style=\"padding: 28px 0 20px 0; border-bottom: 1px solid #dde1e2; text-align: left;\">\n<table role=\"presentation\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" style=\"display: inline-table;\"><tr><td bgcolor=\"#ffffff\" style=\"background-color: #ffffff; padding: 6px; border-radius: 4px;\">\n<img src=\"cid:logo@neopbx\" alt=\"NeoPBX\" width=\"124\" height=\"32\" style=\"display: block; width: 124px; height: 32px; border: 0;\">\n</td></tr></table>\n</td></tr>\n<tr><td style=\"padding: 28px 0 0 0; text-align: left;\"><h1 class=\"np-ink\" style=\"margin: 0; font-family: &#39;IBM Plex Sans&#39;, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif; font-size: 24px; line-height: 1.3; font-weight: 700; color: #1b1e1f;\">Willkommen bei Fernhill</h1></td></tr>\n<tr><td style=\"padding: 16px 0 0 0; text-align: left;\"><p class=\"np-ink\" style=\"margin: 0; font-family: &#39;IBM Plex Sans&#39;, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.5; color: #1b1e1f;\">Hallo Mia,</p></td></tr>\n<tr><td style=\"padding: 16px 0 0 0; text-align: left;\"><p class=\"np-ink\" style=\"margin: 0; font-family: &#39;IBM Plex Sans&#39;, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.5; color: #1b1e1f;\">Hallo 999999999</p></td></tr>\n\n<tr><td style=\"padding: 28px 0 0 0; text-align: left;\">\n<table role=\"presentation\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" style=\"display: inline-table;\"><tr><td class=\"np-btn\" bgcolor=\"#1b62cf\" style=\"border-radius: 4px; background-color: #1b62cf; border: 1px solid #1b62cf;\">\n<a class=\"np-btn-a\" href=\"https://pbx.fernhill-it.example\" target=\"_blank\" style=\"display: inline-block; padding: 13px 24px; font-family: &#39;IBM Plex Sans&#39;, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 20px; font-weight: 600; color: #ffffff; text-decoration: none; border-radius: 4px;\">Passwort wählen</a>\n</td></tr></table></td></tr>\n<tr><td style=\"padding: 16px 0 0 0; text-align: left;\"><p class=\"np-muted\" style=\"margin: 0; font-family: &#39;IBM Plex Sans&#39;, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #566064;\"><br><a class=\"np-link\" href=\"https://pbx.fernhill-it.example\" target=\"_blank\" dir=\"ltr\" style=\"color: #1b62cf; text-decoration: underline; word-break: break-all;\">https://pbx.fernhill-it.example</a></p></td></tr>\n<tr><td style=\"padding: 32px 0 0 0;\"><table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\"><tr><td class=\"np-rule\" style=\"padding: 16px 0 32px 0; border-top: 1px solid #dde1e2; text-align: left;\">\n<p class=\"np-muted\" style=\"margin: 0 0 6px 0; font-family: &#39;IBM Plex Sans&#39;, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; color: #566064;\">Diese Mail wurde automatisch gesendet. Antworten werden nicht gelesen.</p>\n</td></tr></table></td></tr>\n</table>\n</td></tr></table>\n</body>\n</html>\n",
+      "subject": "Willkommen bei Fernhill",
+      "text": "Willkommen bei Fernhill\n\nHallo Mia,\n\nHallo 999999999\n\nPasswort wählen:\nhttps://pbx.fernhill-it.example\n\n--\nDiese Mail wurde automatisch gesendet. Antworten werden nicht gelesen.\n"
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

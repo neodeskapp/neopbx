@@ -3412,6 +3412,47 @@
             "neopbx server openapi --output openapi.json",
             "neopbx server openapi --value info.version"
           ]
+        },
+        {
+          "name": "server parameters",
+          "action": "parameters",
+          "summary": "List the documented settings with their values, sources and whether a change needs a restart.",
+          "usage": "neopbx server parameters [flags]",
+          "method": "GET",
+          "path": "/api/system/parameters",
+          "args": [],
+          "flags": [
+            {
+              "name": "q",
+              "in": "query",
+              "type": "string",
+              "help": "part of the name, the saved key or the text"
+            },
+            {
+              "name": "source",
+              "in": "query",
+              "type": "string",
+              "help": "only values from here",
+              "enum": [
+                "saved",
+                "environment",
+                "default"
+              ]
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx server parameters --q sip",
+            "neopbx server parameters --source environment"
+          ]
         }
       ]
     },
@@ -21902,6 +21943,727 @@
           ]
         }
       ]
+    },
+    {
+      "name": "updates",
+      "summary": "Updates of the server: what is available, installing a signed release, the channel.",
+      "commands": [
+        {
+          "name": "updates cancel",
+          "action": "cancel",
+          "summary": "Take back an install a native server has not started yet.",
+          "usage": "neopbx updates cancel [flags]",
+          "method": "DELETE",
+          "path": "/api/system/updates/request",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx updates cancel --yes"
+          ]
+        },
+        {
+          "name": "updates check",
+          "action": "check",
+          "summary": "Look for a newer signed release now.",
+          "usage": "neopbx updates check [flags]",
+          "method": "POST",
+          "path": "/api/system/updates/check",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx updates check"
+          ]
+        },
+        {
+          "name": "updates install",
+          "action": "install",
+          "summary": "Install the newest release: the server checks its signature, swaps its binary and restarts.",
+          "description": "On a native install the root unit installs it; a Docker install is updated by its manager and answers update_by_manager. The old binary comes back when the new one does not start.",
+          "usage": "neopbx updates install [flags]",
+          "method": "POST",
+          "path": "/api/system/updates/install",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx updates install"
+          ]
+        },
+        {
+          "name": "updates set-settings",
+          "action": "set-settings",
+          "summary": "Change the channel or the daily check. Give only what changes.",
+          "usage": "neopbx updates set-settings [flags]",
+          "method": "PUT",
+          "path": "/api/settings/updates",
+          "args": [],
+          "flags": [
+            {
+              "name": "channel",
+              "in": "body",
+              "type": "string",
+              "help": "stable, or prerelease for release candidates too",
+              "enum": [
+                "stable",
+                "prerelease"
+              ],
+              "field": "channel"
+            },
+            {
+              "name": "check",
+              "in": "body",
+              "type": "bool",
+              "help": "look for a release once a day",
+              "field": "check_enabled"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx updates set-settings --channel prerelease"
+          ]
+        },
+        {
+          "name": "updates settings",
+          "action": "settings",
+          "summary": "Show the channel and whether the server looks for releases daily.",
+          "usage": "neopbx updates settings [flags]",
+          "method": "GET",
+          "path": "/api/settings/updates",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx updates settings"
+          ]
+        },
+        {
+          "name": "updates status",
+          "action": "status",
+          "summary": "Show the running version, the last check, what is available and how it is installed.",
+          "usage": "neopbx updates status [flags]",
+          "method": "GET",
+          "path": "/api/system/updates",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx updates status"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "storage",
+      "summary": "What the server keeps on disk, how long, and how full the disks are.",
+      "commands": [
+        {
+          "name": "storage measure",
+          "action": "measure",
+          "summary": "Measure every kind of data now.",
+          "usage": "neopbx storage measure [flags]",
+          "method": "POST",
+          "path": "/api/system/storage/measure",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx storage measure"
+          ]
+        },
+        {
+          "name": "storage set-thresholds",
+          "action": "set-thresholds",
+          "summary": "Change when a disk counts as low and as full. Give only what changes.",
+          "usage": "neopbx storage set-thresholds [flags]",
+          "method": "PUT",
+          "path": "/api/settings/storage",
+          "args": [],
+          "flags": [
+            {
+              "name": "low",
+              "in": "body",
+              "type": "int",
+              "help": "free percent below which a disk is low, at most 50",
+              "field": "low_free_percent"
+            },
+            {
+              "name": "full",
+              "in": "body",
+              "type": "int",
+              "help": "free percent below which a disk is full, below --low",
+              "field": "full_free_percent"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx storage set-thresholds --low 20 --full 5"
+          ]
+        },
+        {
+          "name": "storage show",
+          "action": "show",
+          "summary": "Show the disks and what each kind of data takes, with its retention.",
+          "usage": "neopbx storage show [flags]",
+          "method": "GET",
+          "path": "/api/system/storage",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx storage show",
+            "neopbx storage show --json"
+          ]
+        },
+        {
+          "name": "storage thresholds",
+          "action": "thresholds",
+          "summary": "Show when a disk counts as low and as full.",
+          "usage": "neopbx storage thresholds [flags]",
+          "method": "GET",
+          "path": "/api/settings/storage",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx storage thresholds"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "alerts",
+      "summary": "System notifications: which events of the event log are mailed to the admins.",
+      "commands": [
+        {
+          "name": "alerts show",
+          "action": "show",
+          "summary": "Show which events are mailed, to whom and how often at most.",
+          "usage": "neopbx alerts show [flags]",
+          "method": "GET",
+          "path": "/api/settings/alerts",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx alerts show"
+          ]
+        },
+        {
+          "name": "alerts test",
+          "action": "test",
+          "summary": "Send a test notification to every recipient.",
+          "usage": "neopbx alerts test [flags]",
+          "method": "POST",
+          "path": "/api/settings/alerts/test",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx alerts test"
+          ]
+        },
+        {
+          "name": "alerts update",
+          "action": "update",
+          "summary": "Change the system notifications. Give only what changes.",
+          "usage": "neopbx alerts update [flags]",
+          "method": "PUT",
+          "path": "/api/settings/alerts",
+          "args": [],
+          "flags": [
+            {
+              "name": "to-admins",
+              "in": "body",
+              "type": "bool",
+              "help": "mail the owners and system admins with an address",
+              "field": "to_admins"
+            },
+            {
+              "name": "addresses",
+              "in": "body",
+              "type": "list",
+              "help": "the extra recipients, comma separated, at most 10; replaces the list",
+              "field": "addresses"
+            },
+            {
+              "name": "topics",
+              "in": "body",
+              "type": "json",
+              "help": "topics to switch, as JSON: {\"disk\": true, \"attack\": false}",
+              "field": "topics"
+            },
+            {
+              "name": "interval",
+              "in": "body",
+              "type": "int",
+              "help": "least minutes between two mails about the same event, 5 to 1440",
+              "field": "interval_minutes"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx alerts update --addresses oncall@example.com --interval 30"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mail-templates",
+      "summary": "The texts of the mails the server sends, per mail and language.",
+      "commands": [
+        {
+          "name": "mail-templates list",
+          "action": "list",
+          "summary": "List the mails the server sends, with how many texts are changed.",
+          "usage": "neopbx mail-templates list [flags]",
+          "method": "GET",
+          "path": "/api/mail-templates",
+          "args": [],
+          "flags": [
+            {
+              "name": "lang",
+              "in": "query",
+              "type": "string",
+              "help": "the language, the server's default when left out"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx mail-templates list --lang de"
+          ]
+        },
+        {
+          "name": "mail-templates preview",
+          "action": "preview",
+          "summary": "Lay a mail out with sample values, with texts that are not saved yet.",
+          "usage": "neopbx mail-templates preview \u003cname\u003e --texts JSON [flags]",
+          "method": "POST",
+          "path": "/api/mail-templates/{name}/preview",
+          "args": [
+            {
+              "name": "name",
+              "help": "the mail"
+            }
+          ],
+          "flags": [
+            {
+              "name": "lang",
+              "in": "body",
+              "type": "string",
+              "help": "the language",
+              "field": "lang"
+            },
+            {
+              "name": "texts",
+              "in": "body",
+              "type": "json",
+              "help": "texts to try, as JSON; {} for the saved ones",
+              "required": true,
+              "field": "texts"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx mail-templates preview welcome --lang de --texts '{}' --value subject"
+          ]
+        },
+        {
+          "name": "mail-templates reset",
+          "action": "reset",
+          "summary": "Take back every changed text of a mail in one language.",
+          "usage": "neopbx mail-templates reset \u003cname\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/mail-templates/{name}",
+          "args": [
+            {
+              "name": "name",
+              "help": "the mail"
+            }
+          ],
+          "flags": [
+            {
+              "name": "lang",
+              "in": "query",
+              "type": "string",
+              "help": "the language"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx mail-templates reset welcome --lang de --yes"
+          ]
+        },
+        {
+          "name": "mail-templates show",
+          "action": "show",
+          "summary": "Show a mail's texts with their defaults and variables.",
+          "usage": "neopbx mail-templates show \u003cname\u003e [flags]",
+          "method": "GET",
+          "path": "/api/mail-templates/{name}",
+          "args": [
+            {
+              "name": "name",
+              "help": "the mail, from neopbx mail-templates list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "lang",
+              "in": "query",
+              "type": "string",
+              "help": "the language"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx mail-templates show welcome --lang de"
+          ]
+        },
+        {
+          "name": "mail-templates update",
+          "action": "update",
+          "summary": "Change a mail's texts in one language; an empty text goes back to the default.",
+          "usage": "neopbx mail-templates update \u003cname\u003e --texts JSON [flags]",
+          "method": "PUT",
+          "path": "/api/mail-templates/{name}",
+          "args": [
+            {
+              "name": "name",
+              "help": "the mail"
+            }
+          ],
+          "flags": [
+            {
+              "name": "lang",
+              "in": "body",
+              "type": "string",
+              "help": "the language",
+              "field": "lang"
+            },
+            {
+              "name": "texts",
+              "in": "body",
+              "type": "json",
+              "help": "the texts by key, as JSON",
+              "required": true,
+              "field": "texts"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx mail-templates update welcome --lang de --texts '{\"server.mail.welcome.subject\": \"Willkommen bei Fernhill\"}'"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "standby",
+      "summary": "The standby server: the role, the settings, a sync and a takeover.",
+      "commands": [
+        {
+          "name": "standby show",
+          "action": "show",
+          "summary": "Show the role, the standby's settings and what it knows.",
+          "usage": "neopbx standby show [flags]",
+          "method": "GET",
+          "path": "/api/system/standby",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx standby show"
+          ]
+        },
+        {
+          "name": "standby sync",
+          "action": "sync",
+          "summary": "Take and check the newest backup of the active server now.",
+          "usage": "neopbx standby sync [flags]",
+          "method": "POST",
+          "path": "/api/system/standby/sync",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx standby sync"
+          ]
+        },
+        {
+          "name": "standby take-over",
+          "action": "take-over",
+          "summary": "Take over from the active server: restore its newest backup and restart.",
+          "usage": "neopbx standby take-over [flags]",
+          "method": "POST",
+          "path": "/api/system/standby/take-over",
+          "args": [],
+          "flags": [],
+          "permission": "backup.restore",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx standby take-over --yes"
+          ]
+        },
+        {
+          "name": "standby update",
+          "action": "update",
+          "summary": "Change the role and the standby's settings. Give only what changes.",
+          "usage": "neopbx standby update [flags]",
+          "method": "PUT",
+          "path": "/api/system/standby",
+          "args": [],
+          "flags": [
+            {
+              "name": "role",
+              "in": "body",
+              "type": "string",
+              "help": "active or standby",
+              "enum": [
+                "active",
+                "standby"
+              ],
+              "field": "role"
+            },
+            {
+              "name": "active-url",
+              "in": "body",
+              "type": "string",
+              "help": "the active server's console address",
+              "field": "active_url"
+            },
+            {
+              "name": "target",
+              "in": "body",
+              "type": "string",
+              "help": "the backup target the active server copies to, from neopbx backups targets",
+              "field": "target_id"
+            },
+            {
+              "name": "sync-minutes",
+              "in": "body",
+              "type": "int",
+              "help": "how often to look for a backup, 5 to 1440",
+              "field": "sync_minutes"
+            },
+            {
+              "name": "probe-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how often to ask the active server, 10 to 600",
+              "field": "probe_seconds"
+            },
+            {
+              "name": "failures",
+              "in": "body",
+              "type": "int",
+              "help": "failed checks in a row that count as down, 2 to 100",
+              "field": "failures_to_take_over"
+            },
+            {
+              "name": "auto",
+              "in": "body",
+              "type": "bool",
+              "help": "take over by itself once the active server is down",
+              "field": "auto_take_over"
+            },
+            {
+              "name": "hook",
+              "in": "body",
+              "type": "string",
+              "help": "absolute path of a script run before a takeover",
+              "field": "hook"
+            },
+            {
+              "name": "passphrase",
+              "in": "body",
+              "type": "string",
+              "help": "the passphrase of the active server's backups; prefer --passphrase-stdin",
+              "field": "passphrase",
+              "secret": true
+            }
+          ],
+          "permission": "backup.restore",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": true,
+          "asks_first": true,
+          "examples": [
+            "neopbx standby update --role standby --active-url https://pbx.example.com --target 2 --passphrase-stdin \u003c pass.txt"
+          ]
+        }
+      ]
     }
   ],
   "excluded": [
@@ -22127,8 +22889,8 @@
     }
   ],
   "counts": {
-    "commands": 502,
+    "commands": 525,
     "excluded": 55,
-    "groups": 61
+    "groups": 66
   }
 }

@@ -1,0 +1,336 @@
+package sysadmin
+
+import (
+	"context"
+	"errors"
+	"log"
+	"net/http"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/eventlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/updater"
+)
+
+// The saved settings of updates (config: NEOPBX_UPDATE_CHANNEL,
+// NEOPBX_UPDATE_CHECK) and the notes of what the event log has heard.
+const (
+	keyUpdateChannel   = "updates.channel"
+	keyUpdateCheck     = "updates.check"
+	keyAnnounced       = "updates.announced_version"
+	keyResultLoggedAt  = "updates.result_logged_at"
+	updateCheckEvery   = 24 * time.Hour
+	firstUpdateCheckIn = 5 * time.Minute
+)
+
+// UpdateStatus is GET /api/system/updates.
+type UpdateStatus struct {
+	Version       string `json:"version"`
+	InstallKind   string `json:"install_kind"`
+	Channel       string `json:"channel"`
+	CheckEnabled  bool   `json:"check_enabled"`
+	KeyConfigured bool   `json:"key_configured"`
+	// State is idle, downloading, restarting or requested.
+	State     string            `json:"state"`
+	CheckedAt *httpx.Time       `json:"checked_at"`
+	Available *AvailableRelease `json:"available"`
+	// CheckError is the code of the last check's failure, "" for none.
+	CheckError string `json:"check_error"`
+	// CanInstall says whether Install would start: a key, a newer
+	// release, a kind the server installs itself, a writable folder.
+	CanInstall bool `json:"can_install"`
+	// Command is what to run on the machine instead, "" when the page
+	// installs by itself.
+	Command          string        `json:"command"`
+	RequestedVersion string        `json:"requested_version"`
+	LastResult       *UpdateResult `json:"last_result"`
+}
+
+// AvailableRelease is a newer release.
+type AvailableRelease struct {
+	Version    string     `json:"version"`
+	CreatedAt  httpx.Time `json:"created_at"`
+	Prerelease bool       `json:"prerelease"`
+	PageURL    string     `json:"page_url"`
+}
+
+// UpdateResult is the outcome of the last install.
+type UpdateResult struct {
+	From    string     `json:"from"`
+	To      string     `json:"to"`
+	Outcome string     `json:"outcome"`
+	At      httpx.Time `json:"at"`
+}
+
+// ReleaseKeys are the keys releases must be signed with; tests trust
+// their own key.
+var ReleaseKeys = updater.ReleaseKeys
+
+// newUpdater makes the server's updater from its settings.
+func newUpdater(d *kit.Deps) *updater.Service {
+	c := d.Config
+	return updater.New(updater.Options{
+		Source:  updater.Source{Base: c.UpdateSource, Keys: ReleaseKeys()},
+		Channel: c.UpdateChannel,
+		Kind:    updater.ResolveKind(c.InstallKind, updater.InContainer),
+		DataDir: c.DataDir,
+		Version: d.Version,
+		Restart: d.Restart,
+	})
+}
+
+func (h *handlers) updateStatus(ctx context.Context, st updater.Status) UpdateStatus {
+	out := UpdateStatus{Version: st.Version, InstallKind: st.Kind, Channel: st.Channel, KeyConfigured: st.KeyConfigured,
+		State: st.State, CheckEnabled: h.updateCheckOn(ctx), RequestedVersion: st.Requested}
+	if !st.CheckedAt.IsZero() {
+		at := httpx.TimeOf(st.CheckedAt)
+		out.CheckedAt = &at
+	}
+	if st.CheckErr != nil {
+		out.CheckError = updateErrorCode(st.CheckErr)
+	}
+	if rel := st.Available; rel != nil && rel.Manifest != nil {
+		out.Available = &AvailableRelease{Version: rel.Version, CreatedAt: httpx.TimeOf(rel.Manifest.CreatedAt),
+			Prerelease: rel.Manifest.Prerelease, PageURL: rel.PageURL}
+	}
+	if st.Last != nil {
+		out.LastResult = &UpdateResult{From: st.Last.From, To: st.Last.To, Outcome: st.Last.Outcome, At: httpx.TimeOf(st.Last.At)}
+	}
+	switch st.Kind {
+	case updater.KindDocker:
+		out.Command = "sudo /opt/neopbx/neopbx-docker.sh update"
+	case updater.KindBinary:
+		if !st.Writable {
+			out.Command = "sudo neopbx-server update install"
+		}
+	}
+	out.CanInstall = st.KeyConfigured && out.Available != nil && st.State == updater.StateIdle && out.Command == "" &&
+		st.Kind != updater.KindDocker
+	return out
+}
+
+// updateErrorCode is the API's code of an updater error.
+func updateErrorCode(err error) string {
+	switch {
+	case errors.Is(err, updater.ErrNoKey):
+		return "update_no_key"
+	case errors.Is(err, updater.ErrBadSignature):
+		return "update_bad_signature"
+	case errors.Is(err, updater.ErrBadManifest), errors.Is(err, updater.ErrBadBinary):
+		return "update_bad_release"
+	case errors.Is(err, updater.ErrNoPlatform):
+		return "update_no_platform"
+	case errors.Is(err, updater.ErrNothingNewer):
+		return "update_none"
+	case errors.Is(err, updater.ErrByManager):
+		return "update_by_manager"
+	case errors.Is(err, updater.ErrBusy):
+		return "update_busy"
+	case errors.Is(err, updater.ErrNotWritable):
+		return "update_not_writable"
+	case errors.Is(err, updater.ErrRequestExists):
+		return "update_requested"
+	case errors.Is(err, updater.ErrSource):
+		return "update_source_failed"
+	}
+	return "update_failed"
+}
+
+func (h *handlers) updateCheckOn(ctx context.Context) bool {
+	if v := getConfig(ctx, h.d.Store, keyUpdateCheck); v != "" {
+		return v == "true"
+	}
+	return h.d.Config.UpdateCheck
+}
+
+func (h *handlers) getUpdates(w http.ResponseWriter, r *http.Request) {
+	kit.OK(w, r, h.updateStatus(r.Context(), h.updates.Status()))
+}
+
+func (h *handlers) checkUpdates(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
+	defer cancel()
+	st := h.updates.Check(ctx)
+	h.announce(ctx, st)
+	kit.OK(w, r, h.updateStatus(r.Context(), st))
+}
+
+// installUpdate installs the newest release (binary), or asks the root
+// unit to (native).
+func (h *handlers) installUpdate(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Minute)
+	defer cancel()
+	actor := authn.Actor(r)
+	// The audit entry goes first: a binary install ends the process.
+	before := h.updates.Status()
+	rel, err := h.updates.Install(ctx, actor.Name)
+	if err != nil {
+		code := updateErrorCode(err)
+		status := http.StatusConflict
+		if code == "update_source_failed" || code == "update_bad_signature" || code == "update_bad_release" || code == "update_failed" {
+			status = http.StatusBadGateway
+			log.Printf("WARN: update: %v", err)
+		}
+		routeutil.Fail(w, r, status, "api_errors."+code, code)
+		return
+	}
+	action := "update.installed"
+	if before.Kind == updater.KindNative {
+		action = "update.requested"
+	}
+	if err := auditlog.Write(context.WithoutCancel(ctx), h.d.Store, actor, auditlog.Entry{Action: action, TargetType: "server",
+		Details: map[string]any{"from": h.d.Version, "to": rel.Version, "install_kind": before.Kind}}); err != nil {
+		log.Printf("WARN: update: audit entry: %v", err)
+	}
+	kit.JSON(w, r, http.StatusAccepted, struct {
+		Success bool         `json:"success"`
+		Data    UpdateStatus `json:"data"`
+	}{true, h.updateStatus(r.Context(), h.updates.Status())})
+}
+
+// cancelUpdate takes back a native install's request that the root unit
+// has not taken yet.
+func (h *handlers) cancelUpdate(w http.ResponseWriter, r *http.Request) {
+	req, err := updater.ReadRequest(h.d.Config.DataDir)
+	if err != nil {
+		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.update_no_request", "update_no_request")
+		return
+	}
+	if err := updater.CancelRequest(h.d.Config.DataDir); err != nil {
+		routeutil.Internal(w, r, "cancel update", err)
+		return
+	}
+	if err := auditlog.Write(r.Context(), h.d.Store, authn.Actor(r), auditlog.Entry{Action: "update.request_cancelled", TargetType: "server",
+		Details: map[string]any{"to": req.Version}}); err != nil {
+		routeutil.Internal(w, r, "audit", err)
+		return
+	}
+	kit.OK(w, r, h.updateStatus(r.Context(), h.updates.Status()))
+}
+
+// UpdateSettings is GET and PUT /api/settings/updates.
+type UpdateSettings struct {
+	Channel      string `json:"channel"`
+	CheckEnabled bool   `json:"check_enabled"`
+}
+
+func (h *handlers) getUpdateSettings(w http.ResponseWriter, r *http.Request) {
+	st := h.updates.Status()
+	kit.OK(w, r, UpdateSettings{Channel: st.Channel, CheckEnabled: h.updateCheckOn(r.Context())})
+}
+
+func (h *handlers) saveUpdateSettings(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Channel      *string `json:"channel"`
+		CheckEnabled *bool   `json:"check_enabled"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	ctx := r.Context()
+	cur := UpdateSettings{Channel: h.updates.Status().Channel, CheckEnabled: h.updateCheckOn(ctx)}
+	next := cur
+	if in.Channel != nil {
+		next.Channel = *in.Channel
+	}
+	if in.CheckEnabled != nil {
+		next.CheckEnabled = *in.CheckEnabled
+	}
+	if next.Channel != updater.ChannelStable && next.Channel != updater.ChannelPrerelease {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.update_channel_invalid", "update_channel_invalid")
+		return
+	}
+	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if err := setConfig(ctx, tx, keyUpdateChannel, next.Channel); err != nil {
+			return err
+		}
+		if err := setConfig(ctx, tx, keyUpdateCheck, boolText(next.CheckEnabled)); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "settings.updates_changed", TargetType: "settings",
+			Details: map[string]any{"channel": next.Channel, "check_enabled": next.CheckEnabled}})
+	})
+	if err != nil {
+		routeutil.Internal(w, r, "update settings", err)
+		return
+	}
+	h.updates.SetChannel(next.Channel)
+	kit.OK(w, r, next)
+}
+
+func boolText(b bool) string {
+	if b {
+		return "true"
+	}
+	return "false"
+}
+
+// announce writes update.available to the event log once per version.
+func (h *handlers) announce(ctx context.Context, st updater.Status) {
+	rel := st.Available
+	if rel == nil {
+		return
+	}
+	if getConfig(ctx, h.d.Store, keyAnnounced) == rel.Version {
+		return
+	}
+	if err := eventlog.Write(ctx, h.d.Store, eventlog.CodeUpdateAvailable, map[string]string{"version": rel.Version}, time.Now()); err != nil {
+		log.Printf("WARN: update: event log: %v", err)
+		return
+	}
+	_ = h.d.Store.SetConfig(ctx, keyAnnounced, rel.Version)
+}
+
+// logResult writes the outcome of the last install to the event log once.
+func (h *handlers) logResult(ctx context.Context) {
+	res := updater.LastResult(h.d.Config.DataDir)
+	if res == nil {
+		return
+	}
+	at := res.At.UTC().Format(time.RFC3339Nano)
+	if getConfig(ctx, h.d.Store, keyResultLoggedAt) == at {
+		return
+	}
+	code := eventlog.CodeUpdateInstalled
+	switch res.Outcome {
+	case updater.OutcomeRolledBack:
+		code = eventlog.CodeUpdateRolledBack
+	case updater.OutcomeFailed:
+		code = eventlog.CodeUpdateFailed
+	}
+	if err := eventlog.Write(ctx, h.d.Store, code, map[string]string{"from": res.From, "to": res.To}, res.At); err != nil {
+		log.Printf("WARN: update: event log: %v", err)
+		return
+	}
+	_ = h.d.Store.SetConfig(ctx, keyResultLoggedAt, at)
+}
+
+// runUpdateChecks logs the last install's outcome and looks for a release
+// once a day while the setting is on.
+func (h *handlers) runUpdateChecks(ctx context.Context) {
+	h.logResult(ctx)
+	wait := firstUpdateCheckIn
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+		wait = updateCheckEvery
+		if !h.updateCheckOn(ctx) {
+			continue
+		}
+		check, cancel := context.WithTimeout(ctx, 2*time.Minute)
+		st := h.updates.Check(check)
+		cancel()
+		if st.CheckErr != nil && ctx.Err() == nil {
+			log.Printf("WARN: update: the daily look for a release: %v", st.CheckErr)
+		}
+		h.announce(ctx, st)
+	}
+}

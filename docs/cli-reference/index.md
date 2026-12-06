@@ -26,7 +26,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [panel-access](panel-access.md) | Which console sections a role or an account may read or change. | 4 |
 | [pbx](pbx.md) | Asterisk under the server: the link's state, writing its configuration and restarting it. | 4 |
 | [roles](roles.md) | Built-in and custom roles with their permissions. | 7 |
-| [server](server.md) | The server itself: whether it runs, its version, its API description, its languages and its metrics. | 4 |
+| [server](server.md) | The server itself: whether it runs, its version, its API description, its languages and its metrics. | 5 |
 | [sessions](sessions.md) | Console sign-ins: the browsers an account is signed in on. | 3 |
 | [settings](settings.md) | Server settings: general, network for calls, appearance, sign-in. | 15 |
 | [users](users.md) | Accounts: create, change, disable, delete, and their system role. | 11 |
@@ -75,6 +75,11 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [reports](reports.md) | Reports over the calls, queues, agents, groups, trunks and the audit log, as tables, CSV and PDF. | 4 |
 | [report-schedules](report-schedules.md) | Reports mailed on a schedule as CSV or PDF, and their runs. | 7 |
 | [event-log](event-log.md) | The server's event log and how long the logs are kept. | 5 |
+| [updates](updates.md) | Updates of the server: what is available, installing a signed release, the channel. | 6 |
+| [storage](storage.md) | What the server keeps on disk, how long, and how full the disks are. | 4 |
+| [alerts](alerts.md) | System notifications: which events of the event log are mailed to the admins. | 3 |
+| [mail-templates](mail-templates.md) | The texts of the mails the server sends, per mail and language. | 5 |
+| [standby](standby.md) | The standby server: the role, the settings, a sync and a takeover. | 4 |
 
 ## Commands of the command line itself
 
