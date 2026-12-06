@@ -546,6 +546,7 @@
     "name_invalid": "Název má 1 až 80 znaků, bez uvozovek, lomených závorek, zpětných lomítek a středníků.",
     "name_too_long": "Jméno má nejvýše 100 znaků.",
     "network_external_invalid": "Vnější adresa musí být IP adresa nebo název hostitele.",
+    "network_external_ipv4": "Externí adresa musí být adresa IPv4 nebo název hostitele s adresou IPv4 a Asterisk musí naslouchat na IPv4.",
     "network_invalid": "Tato nastavení sítě nedávají platnou konfiguraci Asterisku. Nic nebylo uloženo.",
     "network_local_invalid": "{value} není síť jako 192.168.1.0/24.",
     "network_port_in_rtp": "Port {port} leží v rozsahu zvukových portů.",
@@ -6576,6 +6577,9 @@
       "voicemail_boxes": "Hlasové schránky",
       "wallboard": "Nástěnka"
     },
+    "pbx": {
+      "nat_media_warning": "Hovory mimo vaše místní sítě mohou stále oznamovat soukromou adresu pro zvuk."
+    },
     "reports": {
       "col": {
         "abandoned": "Opuštěné",
@@ -7134,6 +7138,7 @@
       "after_restart": "Platí po restartu Asterisku.",
       "apply_failed": "Uloženo, ale konfigurace Asterisku nebyla použita",
       "asterisk_off": "Tento server běží bez Asterisku. Hodnoty se uloží a začnou platit, jakmile tu Asterisk poběží.",
+      "automatic_local_networks": "Server přidal sítě {networks}, aby Asterisk mohl u hovorů mimo vaše místní sítě přepisovat své soukromé adresy pro zvuk.",
       "external": "Vnější adresa",
       "external_help": "Veřejná IP adresa nebo název hostitele serveru. Prázdné, pokud má server veřejnou adresu sám.",
       "local": "Místní sítě",

@@ -28,7 +28,8 @@ export const NetworkSettings = v.object({
 	rtp_port_start: v.number(),
 	rtp_port_end: v.number(),
 	external_address: v.string(),
-	local_networks: v.array(v.string())
+	local_networks: v.array(v.string()),
+	automatic_local_networks: v.array(v.string())
 });
 export type NetworkSettings = v.InferOutput<typeof NetworkSettings>;
 

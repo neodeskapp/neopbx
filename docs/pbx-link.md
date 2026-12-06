@@ -40,7 +40,7 @@ network and the server shares that network namespace, so ARI on `127.0.0.1:8088`
 | `NEOPBX_SIP_TLS` | `on` | The TLS transport with the server's certificate ([certificates.md](certificates.md)). Saved: `sip.tls`. |
 | `NEOPBX_SIP_IPV6` | `off` | `on` adds an IPv6 transport on `[::]` next to each SIP listener, at the same port, and lets devices send audio over IPv6; `off` keeps SIP on IPv4. `auto` is on when the machine has a public IPv6 address (not `fc00::/7`, not link-local). The NAT settings stay on the IPv4 transports, and trunks stay on IPv4. It stays off by default until IPv6 is checked on a real installation. A change needs a restart of Asterisk. |
 | `NEOPBX_RTP_PORT_START`, `NEOPBX_RTP_PORT_END` | `10000`, `10999` | The UDP ports for audio and video. Saved: `rtp.port_start`, `rtp.port_end`. |
-| `NEOPBX_EXTERNAL_ADDRESS` | | The public IP address or host name for phones outside the local networks. Saved: `nat.external_address`. |
+| `NEOPBX_EXTERNAL_ADDRESS` | | The public IPv4 address or host name with an IPv4 address for peers outside the local networks. Saved: `nat.external_address`. |
 | `NEOPBX_LOCAL_NETWORKS` | | Networks in CIDR form, comma separated, that reach the server without NAT. Saved: `nat.local_networks`. |
 | `NEOPBX_ASTERISK_AMI_PORT` | `5038` | The port of Asterisk's manager interface on the address of `NEOPBX_ASTERISK_ARI_URL`. Asterisk reports failed SIP requests there and the server blocks their addresses ([security.md](security.md)); 0 turns it off. The port check refuses a listener on it. |
 | `NEOPBX_ASTERISK_LOG_FILES` | `off` | `on` makes Asterisk write `messages.log` and `security.log` into its log folder besides its output. Off, Asterisk logs to its output only, which the installs keep within a limit ([asterisk-config.md](asterisk-config.md#logs)). In the Docker install the files lie in the container and nothing rotates them; the native install rotates them every 15 minutes. |
@@ -55,6 +55,19 @@ Asterisk needs a restart (`apply.restart_needed`, `apply.restart_files`). The SI
 NAT settings are in the transports, so they need one; the RTP range reloads. The ARI password is not a setting: the server makes it on the first start (64 hex
 characters) and keeps it in `DATA_DIR/ari-password` with mode 0600. It goes into `ari.conf` and
 nowhere else; no log, answer or error names it. Remove the file to get a new one.
+
+With an external address set, NeoPBX adds an IPv4 host route for each of its private, shared
+(100.64.0.0/10), loopback and link-local addresses. Asterisk needs these routes in `local_net`
+before it can replace its own private SDP address with the external address on calls outside
+the local networks. The server reads interfaces in the network namespace it shares with
+Asterisk. The Docker install uses the host network, so this includes any eligible address on a
+host bridge. A specific `NEOPBX_SIP_BIND` limits the automatic list to that address. Public
+interface addresses need no translation. The IPv6 transports use their own addresses directly.
+Use IPv4 for a SIP bind when you set an external address.
+
+List the peer networks that reach the server directly in `NEOPBX_LOCAL_NETWORKS` or Settings ›
+Network. NeoPBX keeps that list as entered. Settings › Network and `neopbx settings network`
+show eligible host routes that the list does not already cover in `automatic_local_networks`.
 
 The port check at the start refuses a `NEOPBX_PORT` that is also the SIP, SIP over TLS or ARI port.
 
@@ -119,8 +132,9 @@ ten seconds: Asterisk waits that long for the ARI application's task processor o
 `GET /api/pbx/status` answers the link's state: `link` (connected, since, reconnects, error),
 `asterisk` (version, start, uptime), `config` (folder, revision, applied at, `matches_disk`,
 `drift`, `last_error`, `reload_pending`), `restart` (needed, files, since, scheduled),
-`registered_devices` and `active_calls`. `POST /api/pbx/apply` applies at once and answers what
-changed. The OpenAPI file describes every member.
+`registered_devices` and `active_calls`. The Phone system page and `neopbx pbx status`
+show the `config.nat_media_warning` message when calls may still advertise a private audio address.
+`POST /api/pbx/apply` applies at once and answers what changed. The OpenAPI file describes every member.
 
 All three routes ask for the permission `server.config`, which the owner and system admins hold.
 The console shows the status on the page Asterisk (`/phone-system`), polled every few seconds, with

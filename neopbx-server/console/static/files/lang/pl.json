@@ -546,6 +546,7 @@
     "name_invalid": "Nazwa ma od 1 do 80 znaków, bez cudzysłowów, nawiasów ostrych, ukośników wstecznych i średników.",
     "name_too_long": "Imię lub nazwisko ma najwyżej 100 znaków.",
     "network_external_invalid": "Adres zewnętrzny musi być adresem IP lub nazwą hosta.",
+    "network_external_ipv4": "Adres zewnętrzny musi być adresem IPv4 lub nazwą hosta z adresem IPv4, a Asterisk musi nasłuchiwać na IPv4.",
     "network_invalid": "Te ustawienia sieci nie dają poprawnej konfiguracji Asteriska. Niczego nie zapisano.",
     "network_local_invalid": "{value} nie jest siecią taką jak 192.168.1.0/24.",
     "network_port_in_rtp": "Port {port} leży w zakresie portów audio.",
@@ -6577,6 +6578,9 @@
       "voicemail_boxes": "Skrzynki głosowe",
       "wallboard": "Tablica"
     },
+    "pbx": {
+      "nat_media_warning": "Połączenia poza Twoimi sieciami lokalnymi mogą nadal ogłaszać prywatny adres audio."
+    },
     "reports": {
       "col": {
         "abandoned": "Porzucone",
@@ -7135,6 +7139,7 @@
       "after_restart": "Działa po restarcie Asteriska.",
       "apply_failed": "Zapisano, ale konfiguracja Asteriska nie została zastosowana",
       "asterisk_off": "Ten serwer działa bez Asteriska. Wartości zostaną zapisane i zadziałają, gdy Asterisk będzie tu działał.",
+      "automatic_local_networks": "Serwer dodał sieci {networks}, aby Asterisk mógł zamieniać własne prywatne adresy audio w połączeniach poza Twoimi sieciami lokalnymi.",
       "external": "Adres zewnętrzny",
       "external_help": "Publiczny adres IP lub nazwa hosta serwera. Puste, gdy serwer sam ma adres publiczny.",
       "local": "Sieci lokalne",

@@ -546,6 +546,7 @@
     "name_invalid": "Nama terdiri dari 1 sampai 80 karakter, tanpa tanda kutip, kurung sudut, garis miring terbalik, atau titik koma.",
     "name_too_long": "Nama paling banyak 100 karakter.",
     "network_external_invalid": "Alamat eksternal harus alamat IP atau nama host.",
+    "network_external_ipv4": "Alamat eksternal harus berupa alamat IPv4 atau nama host yang memiliki alamat IPv4, dan Asterisk harus mendengarkan pada IPv4.",
     "network_invalid": "Pengaturan jaringan ini tidak menghasilkan konfigurasi Asterisk yang valid. Tidak ada yang disimpan.",
     "network_local_invalid": "{value} bukan jaringan seperti 192.168.1.0/24.",
     "network_port_in_rtp": "Port {port} berada dalam rentang port audio.",
@@ -6575,6 +6576,9 @@
       "voicemail_boxes": "Kotak pesan suara",
       "wallboard": "Papan dinding"
     },
+    "pbx": {
+      "nat_media_warning": "Panggilan di luar jaringan lokal Anda mungkin masih mengumumkan alamat audio pribadi."
+    },
     "reports": {
       "col": {
         "abandoned": "Ditinggalkan",
@@ -7133,6 +7137,7 @@
       "after_restart": "Berlaku setelah Asterisk dimulai ulang.",
       "apply_failed": "Tersimpan, tetapi konfigurasi Asterisk tidak diterapkan",
       "asterisk_off": "Server ini berjalan tanpa Asterisk. Nilainya disimpan dan berlaku saat Asterisk berjalan di sini.",
+      "automatic_local_networks": "Server menambahkan jaringan {networks} agar Asterisk dapat menulis ulang alamat audio pribadinya untuk panggilan di luar jaringan lokal Anda.",
       "external": "Alamat eksternal",
       "external_help": "Alamat IP publik atau nama host server. Kosongkan jika server sendiri punya alamat publik.",
       "local": "Jaringan lokal",

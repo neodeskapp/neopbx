@@ -546,6 +546,7 @@
     "name_invalid": "Bir ad tırnak, açılı ayraç, ters eğik çizgi veya noktalı virgül olmadan 1 ile 80 karakterdir.",
     "name_too_long": "Bir ad en fazla 100 karakterdir.",
     "network_external_invalid": "Dış adres bir IP adresi ya da ana bilgisayar adı olmalı.",
+    "network_external_ipv4": "Harici adres bir IPv4 adresi veya IPv4 adresi olan bir ana makine adı olmalı ve Asterisk IPv4 üzerinden dinlemelidir.",
     "network_invalid": "Bu ağ ayarları geçerli bir Asterisk yapılandırması oluşturmuyor. Hiçbir şey kaydedilmedi.",
     "network_local_invalid": "{value}, 192.168.1.0/24 gibi bir ağ değil.",
     "network_port_in_rtp": "{port} numaralı bağlantı noktası ses bağlantı noktalarının aralığında.",
@@ -6575,6 +6576,9 @@
       "voicemail_boxes": "Posta kutuları",
       "wallboard": "Duvar panosu"
     },
+    "pbx": {
+      "nat_media_warning": "Yerel ağlarınızın dışındaki aramalar hâlâ özel bir ses adresi bildirebilir."
+    },
     "reports": {
       "col": {
         "abandoned": "Vazgeçilen",
@@ -7133,6 +7137,7 @@
       "after_restart": "Asterisk yeniden başlatılınca geçerli olur.",
       "apply_failed": "Kaydedildi ama Asterisk yapılandırması uygulanmadı",
       "asterisk_off": "Bu sunucu Asterisk olmadan çalışıyor. Değerler kaydedilir ve Asterisk burada çalıştığında geçerli olur.",
+      "automatic_local_networks": "Sunucu, Asterisk’in yerel ağlarınızın dışındaki aramalar için kendi özel ses adreslerini yeniden yazabilmesi için {networks} ağlarını ekledi.",
       "external": "Dış adres",
       "external_help": "Sunucunun genel IP adresi ya da ana bilgisayar adı. Kendisinin genel adresi varsa boş bırak.",
       "local": "Yerel ağlar",

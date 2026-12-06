@@ -546,6 +546,7 @@
     "name_invalid": "名稱為 1 到 80 個字元，不含引號、角括號、反斜線或分號。",
     "name_too_long": "名字最多 100 個字元。",
     "network_external_invalid": "外部位址必須是 IP 位址或主機名稱。",
+    "network_external_ipv4": "外部位址必須是 IPv4 位址或具有 IPv4 位址的主機名稱，而且 Asterisk 必須在 IPv4 上接聽。",
     "network_invalid": "這些網路設定無法產生有效的 Asterisk 組態。未儲存任何內容。",
     "network_local_invalid": "{value} 不是像 192.168.1.0/24 這樣的網路。",
     "network_port_in_rtp": "連接埠 {port} 位於音訊連接埠範圍內。",
@@ -6575,6 +6576,9 @@
       "voicemail_boxes": "語音信箱",
       "wallboard": "看板"
     },
+    "pbx": {
+      "nat_media_warning": "與你的區域網路之外通話時，仍可能宣告私人音訊位址。"
+    },
     "reports": {
       "col": {
         "abandoned": "放棄",
@@ -7133,6 +7137,7 @@
       "after_restart": "重新啟動 Asterisk 後生效。",
       "apply_failed": "已儲存，但未套用 Asterisk 的組態",
       "asterisk_off": "此伺服器在沒有 Asterisk 的情況下執行。這些值會被儲存，在 Asterisk 執行後生效。",
+      "automatic_local_networks": "伺服器已加入網路 {networks}，讓 Asterisk 在與你的區域網路之外通話時能改寫自己的私人音訊位址。",
       "external": "外部位址",
       "external_help": "伺服器的公開 IP 位址或主機名稱。伺服器本身有公開位址時留空。",
       "local": "本機網路",
