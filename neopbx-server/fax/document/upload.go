@@ -124,6 +124,11 @@ func fromFaxTIFF(data []byte, o UploadOptions) ([]*Page, error) {
 	var pages []*Page
 	lim := Limits{MaxBytes: o.MaxBytes, MaxPages: o.MaxPages, MaxPagePixels: maxImagePixels}
 	_, err := ReadTIFF(data, lim, func(p *Page) error {
+		// Making the pixels square must not grow the page past the image
+		// limit: the resolutions come from the file.
+		if p.YRes > 0 && float64(p.Width)*float64(p.Height)*max(1, p.XRes/p.YRes) > maxImagePixels {
+			return tooLarge("a page of %d by %d pixels at %.0f by %.0f dpi", p.Width, p.Height, p.XRes, p.YRes)
+		}
 		g := &Gray{Width: p.Width, Height: p.Height, Pix: make([]uint8, p.Width*p.Height)}
 		for y := 0; y < p.Height; y++ {
 			for x := 0; x < p.Width; x++ {

@@ -312,6 +312,19 @@ func TestUploadsThatAreNoDocumentAreRefused(t *testing.T) {
 	}
 }
 
+// A small bilevel TIFF whose resolutions differ wildly (1200 by 25 dpi)
+// would grow 48 times taller when its pixels are made square: refused
+// instead of drawn into a page of 83 million pixels.
+func TestTIFFUploadsThatGrowTooLargeAreRefused(t *testing.T) {
+	data, err := WriteTIFF([]*Page{NewPage(FaxWidth, 1000, 1200, 25)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := FromUpload(context.Background(), data, UploadOptions{MaxPages: 5}); !errors.Is(err, ErrTooLarge) {
+		t.Fatalf("a TIFF that grows to 1728 by 48000 pixels: %v", err)
+	}
+}
+
 func TestCoverShowsItsText(t *testing.T) {
 	a, err := Cover("Fax\n\nTo: Fernhill IT\nFrom: Jana Becker", FineYRes)
 	if err != nil {
