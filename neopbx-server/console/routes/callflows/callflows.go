@@ -748,6 +748,9 @@ func (h *handlers) deleteSecret(w http.ResponseWriter, r *http.Request) {
 type checkBody struct {
 	Document     json.RawMessage `json:"document"`
 	DepartmentID string          `json:"department_id"`
+	// FlowID checks the document as that flow's draft: with its
+	// department and its secrets.
+	FlowID string `json:"flow_id"`
 }
 
 // CheckResult is the findings of a document.
@@ -760,8 +763,23 @@ func (h *handlers) check(w http.ResponseWriter, r *http.Request) {
 	if !kit.Bind(w, r, &in) {
 		return
 	}
-	dept := int64(0)
-	if in.DepartmentID != "" {
+	dept, flowID := int64(0), int64(0)
+	if in.FlowID != "" {
+		id, ok := routeutil.ParseID(in.FlowID)
+		if !ok {
+			fail(w, r, "", callflows.ErrNotFound)
+			return
+		}
+		f, err := callflows.Get(r.Context(), h.d.Store, id)
+		if err != nil {
+			fail(w, r, "read", err)
+			return
+		}
+		if !reach(w, r, "callflow.view", f.DepartmentID) {
+			return
+		}
+		dept, flowID = f.DepartmentID, f.ID
+	} else if in.DepartmentID != "" {
 		id, ok := routeutil.ParseID(in.DepartmentID)
 		if !ok || !authn.Grants(r).HasIn("callflow.view", id) {
 			fail(w, r, "", calling.ErrDepartmentInvalid)
@@ -785,7 +803,7 @@ func (h *handlers) check(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, "", err)
 		return
 	}
-	env, err := h.env(r.Context(), 0, dept)
+	env, err := h.env(r.Context(), flowID, dept)
 	if err != nil {
 		routeutil.Internal(w, r, "check", err)
 		return

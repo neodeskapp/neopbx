@@ -9564,6 +9564,13 @@
           "type": "string",
           "help": "the department whose destinations count",
           "field": "department_id"
+        },
+        {
+          "name": "flow",
+          "in": "body",
+          "type": "string",
+          "help": "check it as this flow's draft, with the flow's secrets",
+          "field": "flow_id"
         }
       ],
       "rows": "data.findings",

@@ -14,6 +14,7 @@ neopbx call-flows check --document JSON [flags]
 |---|---|
 | `--document JSON` | the document as JSON (required) |
 | `--department DEPARTMENT` | the department whose destinations count |
+| `--flow FLOW` | check it as this flow's draft, with the flow's secrets |
 
 Needs the permission callflow.view; changes something, so the token needs read and write access. Calls `POST /api/call-flows/check`.
 
