@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/park-slots/{id}",
+ "id": "GET /api/lookup/providers/{id}",
  "request": {
-  "method": "HEAD",
-  "path": "/api/park-slots/999999999"
+  "method": "GET",
+  "path": "/api/lookup/providers/999999999"
  },
  "answers": [
   {
@@ -27,12 +27,20 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "user"
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -52,14 +60,16 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission integration.view.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "receptionist",
-    "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],
@@ -81,7 +91,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "lookup_provider_not_found",
+     "error": "There is no such lookup provider.",
+     "success": false
+    }
    }
   }
  ]

@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/voicemail/settings",
+ "id": "lookup/delete",
  "request": {
-  "method": "HEAD",
-  "path": "/api/voicemail/settings"
+  "method": "DELETE",
+  "path": "/api/lookup/providers/{provider}"
  },
  "answers": [
   {
@@ -27,7 +27,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -55,7 +60,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission integration.edit.",
+     "success": false
+    }
    }
   },
   {
@@ -63,7 +73,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 403,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -81,7 +91,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "step_up_required",
+     "error": "Confirm your password first.",
+     "success": false
+    }
    }
   }
  ]
