@@ -50,6 +50,18 @@ import {
 } from '../../src/lib/api/ringgroups.ts';
 import { CatalogSection, PermissionCatalog, Role, RolePage } from '../../src/lib/api/roles.ts';
 import {
+	Box as VoicemailBox,
+	BoxPage as VoicemailBoxPage,
+	Greeting as VoicemailGreeting,
+	GreetingPage as VoicemailGreetingPage,
+	Message as VoicemailMessage,
+	MessagePage as VoicemailMessagePage,
+	MyBox as VoicemailMyBox,
+	MyBoxPage as VoicemailMyBoxPage,
+	Settings as VoicemailSettings,
+	Usage as VoicemailUsage
+} from '../../src/lib/api/voicemail.ts';
+import {
 	AuthState,
 	Languages,
 	LinkInfo,
@@ -399,7 +411,17 @@ const PAIRS: [string, unknown, string][] = [
 	['PasswordPolicy', PasswordPolicy, 'SecurityPasswordPolicy'],
 	['WeakPasswordPage', WeakPasswordPage, 'SecurityWeakPasswordPage'],
 	['CallLimitsAnswer', CallLimitsAnswer, 'SecurityCallLimitsAnswer'],
-	['Country', Country, 'SecurityCountry']
+	['Country', Country, 'SecurityCountry'],
+	['VoicemailBox', VoicemailBox, 'VoicemailBox'],
+	['VoicemailBoxPage', VoicemailBoxPage, 'VoicemailBoxPage'],
+	['VoicemailMyBox', VoicemailMyBox, 'VoicemailMyBox'],
+	['VoicemailMyBoxPage', VoicemailMyBoxPage, 'VoicemailMyBoxPage'],
+	['VoicemailMessage', VoicemailMessage, 'VoicemailMessage'],
+	['VoicemailMessagePage', VoicemailMessagePage, 'VoicemailMessagePage'],
+	['VoicemailGreeting', VoicemailGreeting, 'VoicemailGreeting'],
+	['VoicemailGreetingPage', VoicemailGreetingPage, 'VoicemailGreetingPage'],
+	['VoicemailSettings', VoicemailSettings, 'VoicemailSettings'],
+	['VoicemailUsage', VoicemailUsage, 'VoicemailUsage']
 ];
 
 describe('the console schemas against openapi.json', () => {

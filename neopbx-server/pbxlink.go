@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/ari"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/simulated"
@@ -30,6 +31,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/ringgroups"
 	"github.com/neodeskapp/neopbx/neopbx-server/schedules"
 	"github.com/neodeskapp/neopbx/neopbx-server/security"
+	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 )
 
@@ -40,7 +42,7 @@ import (
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
 	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, pres *presence.Service, sec *security.Service, registry *jobs.Registry,
-	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub, push *webpush.Notifier) (*pbx.Service, error) {
+	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub, vm *voicemail.Service, push *webpush.Notifier) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -125,10 +127,16 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// Queues add their destination kinds and numbers, and run inside the
 	// engine.
 	qs.Manager.Register(dests)
+	// Voicemail adds its destinations (a box, the dial-in menu) and dial
+	// codes (the menu, leaving a message directly), and takes the calls
+	// nobody answered and no forwarding rule took.
+	vm.Register(dests)
+	vm.RegisterDialCodes(dialCodes)
 	svc, err := pbx.New(pbx.Options{
 		Destinations: dests,
 		DialCodes:    dialCodes,
-		Directory:    qs.Manager.Directory(groups.Directory(calls.Directory())),
+		Next:         vm.Next,
+		Directory:    vm.Directory(qs.Manager.Directory(groups.Directory(calls.Directory()))),
 		Routing:      calls.Directory(),
 		Features:     calls.Features(),
 		Journal:      journal,
@@ -140,10 +148,13 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		Metrics:      mc.Asterisk(),
 		// The console's live events, presence and the web caller's push
 		// all follow the engine's live state.
-		Sink:    sinks{hub, pres, push},
-		Live:    hub,
-		Observe: pres.Observe,
-		Pickup:  engine.Pickup{Code: presence.PickupCode, Allowed: pres.MayPickUp},
+		Sink: sinks{hub, pres, push},
+		Live: hub,
+		Observe: func(ev asterisk.Event) {
+			pres.Observe(ev)
+			vm.Observe(ev)
+		},
+		Pickup: engine.Pickup{Code: presence.PickupCode, Allowed: pres.MayPickUp},
 	})
 	if err != nil {
 		return nil, err
@@ -153,6 +164,12 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		sec.OnChange(svc.Changed)
 	}
 	pres.Attach(svc)
+	// Voicemail reads its recordings over ARI and lights the lamps
+	// through presence. The simulated Asterisk keeps no recordings, so
+	// there a message is not saved.
+	recordings, _ := link.(voicemail.Recordings)
+	vm.Attach(recordings, pres, svc.Changed)
+	vm.SetCalls(svc)
 	// New web caller credentials work once Asterisk has them.
 	calls.SetApply(func(ctx context.Context) error {
 		_, err := svc.Apply(ctx)

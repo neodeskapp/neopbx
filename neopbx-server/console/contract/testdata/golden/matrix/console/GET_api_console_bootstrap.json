@@ -265,6 +265,10 @@
          "section": "call_rules"
         },
         {
+         "prefix": "/voicemail/boxes",
+         "section": "voicemail"
+        },
+        {
          "prefix": "/calls/live",
          "section": "live_calls"
         },
@@ -1048,6 +1052,10 @@
         {
          "prefix": "/call-rules",
          "section": "call_rules"
+        },
+        {
+         "prefix": "/voicemail/boxes",
+         "section": "voicemail"
         },
         {
          "prefix": "/calls/live",
@@ -1917,6 +1925,10 @@
         {
          "prefix": "/call-rules",
          "section": "call_rules"
+        },
+        {
+         "prefix": "/voicemail/boxes",
+         "section": "voicemail"
         },
         {
          "prefix": "/calls/live",
@@ -2965,6 +2977,10 @@
          "section": "call_rules"
         },
         {
+         "prefix": "/voicemail/boxes",
+         "section": "voicemail"
+        },
+        {
          "prefix": "/calls/live",
          "section": "live_calls"
         },
@@ -3525,6 +3541,17 @@
          },
          {
           "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/voicemail/boxes",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail-boxes",
+          "text": "Mailboxes"
+         },
+         {
+          "bottom": false,
           "core": true,
           "external": false,
           "group": "",
@@ -4041,6 +4068,10 @@
         {
          "prefix": "/call-rules",
          "section": "call_rules"
+        },
+        {
+         "prefix": "/voicemail/boxes",
+         "section": "voicemail"
         },
         {
          "prefix": "/calls/live",
@@ -4600,6 +4631,17 @@
           "keywords": "",
           "page": "voicemail",
           "text": "Voicemail"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/voicemail/boxes",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail-boxes",
+          "text": "Mailboxes"
          },
          {
           "bottom": false,
@@ -5446,6 +5488,17 @@
           "keywords": "",
           "page": "voicemail",
           "text": "Voicemail"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/voicemail/boxes",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail-boxes",
+          "text": "Mailboxes"
          },
          {
           "bottom": false,

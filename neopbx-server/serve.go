@@ -39,6 +39,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/reload"
 	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
 	"github.com/neodeskapp/neopbx/neopbx-server/timesync"
+	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 )
 
@@ -271,7 +272,21 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	calls.OnChange(statuses.Changed)
 	// BLF and presence follow the engine's live state and write their
 	// hints into Asterisk's configuration after core calling's.
-	pres := presence.New(presence.Options{DB: db, Bus: bus, Statuses: forwarding.PresenceStatuses{S: statuses}})
+	// Voicemail gives every extension a box, takes the messages and runs
+	// the dial-in menu; presence shows its message lamps.
+	vm, err := voicemail.New(voicemail.Options{DB: db, Secret: secret, MediaDir: cfg.MediaDir, Library: mediaFolder.Library,
+		DefaultLanguage: func() string { return cfg.DefaultLanguage }})
+	if err != nil {
+		log.Printf("FATAL: voicemail: %v", err)
+		return exitFailed
+	}
+	calls.OnChange(vm.Changed)
+	registry.Add("voicemail", func(ctx context.Context) {
+		if err := vm.Run(ctx); err != nil {
+			log.Printf("WARN: voicemail: %v", err)
+		}
+	})
+	pres := presence.New(presence.Options{DB: db, Bus: bus, Statuses: forwarding.PresenceStatuses{S: statuses}, Mailboxes: vm})
 	calls.OnChange(pres.Invalidate)
 	statuses.OnChange(pres.StatusChanged)
 	registry.Add("presence", func(ctx context.Context) {
@@ -296,7 +311,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	}
 	notifier := webpush.NewNotifier(push)
 	registry.Add("web push", notifier.Run)
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, sec, registry, mediaFolder.Library(), queueService, hub, notifier)
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, sec, registry, mediaFolder.Library(), queueService, hub, vm, notifier)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
@@ -319,7 +334,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	var restartOnce sync.Once
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
-		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Certs: certManager, Media: mediaFolder, Push: push,
+		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Voicemail: vm, Certs: certManager, Media: mediaFolder, Push: push,
 		Security: sec, CallLimits: callLimits,
 		PhoneStore: phones, Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})

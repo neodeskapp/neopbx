@@ -43,6 +43,7 @@ import (
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	secroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/security"
+	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 )
 
@@ -71,6 +72,8 @@ type Options struct {
 	Forwarding *forwarding.Store
 	// Presence follows BLF and presence; nil makes one on Store.
 	Presence *presence.Service
+	// Voicemail is the voicemail service; nil makes one on Store.
+	Voicemail *voicemail.Service
 	// Certs holds the server's certificate. Nil makes a manager without
 	// Asterisk and background work, for tests.
 	Certs *certs.Manager
@@ -241,6 +244,13 @@ func New(o Options) (*Server, error) {
 			o.Presence = presence.New(presence.Options{DB: o.Store, Bus: o.Bus})
 			o.Calling.OnChange(o.Presence.Invalidate)
 		}
+		if o.Voicemail == nil {
+			if o.Voicemail, err = voicemail.New(voicemail.Options{DB: o.Store, Secret: o.Secret, MediaDir: cfg.MediaDir, Now: o.Now,
+				DefaultLanguage: func() string { return cfg.DefaultLanguage }}); err != nil {
+				return nil, err
+			}
+			o.Calling.OnChange(o.Voicemail.Changed)
+		}
 		house = housekeeping.New(o.Store)
 		if auth != nil {
 			auth.Housekeeping(house)
@@ -320,6 +330,7 @@ func New(o Options) (*Server, error) {
 		Queues:       o.Queues,
 		Forwarding:   o.Forwarding,
 		Presence:     o.Presence,
+		Voicemail:    o.Voicemail,
 		Certs:        o.Certs,
 		HasPage:      o.WebUI.HasPage,
 		Media:        mediaFolder,

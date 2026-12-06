@@ -1,0 +1,598 @@
+package voicemail
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
+)
+
+// Recordings is how the server reads and removes what Asterisk recorded:
+// *ari.Client has both. The server reads a recording over ARI, so it needs
+// no rights on Asterisk's spool folder.
+type Recordings interface {
+	StoredRecording(ctx context.Context, name string) ([]byte, error)
+	DeleteStoredRecording(ctx context.Context, name string) error
+}
+
+// Lamps sets the message lamps of an extension's devices:
+// *presence.Service has it.
+type Lamps interface {
+	SetMessages(ctx context.Context, extensionID int64, newMessages, oldMessages int) error
+}
+
+// Transcriber turns a message into text. The speech part implements it
+// and sets it with Service.SetTranscriber; until then messages have no
+// transcript.
+type Transcriber interface {
+	Transcribe(ctx context.Context, wav []byte, language string) (string, error)
+}
+
+// Options are what a Service is made of. DB and Secret are required.
+type Options struct {
+	DB     *store.DB
+	Secret string
+	// MediaDir is the media folder; messages and greetings go under
+	// MediaDir/voicemail.
+	MediaDir string
+	// Library gives the prompts calls hear; nil plays nothing.
+	Library func() *prompts.Library
+	// DefaultLanguage is the server's language for prompts.
+	DefaultLanguage func() string
+	// Now is the clock; nil is time.Now.
+	Now func() time.Time
+	// Refresh is how often the service reads the boxes again without a
+	// change. Zero means 30 seconds.
+	Refresh time.Duration
+	// FetchTimeout is how long the service waits for a recording to be
+	// complete after the caller hung up. Zero means 15 seconds.
+	FetchTimeout time.Duration
+}
+
+// Folder is the media folder's subfolder of voicemail.
+const Folder = "voicemail"
+
+// Service is the voicemail of one server. Make one with New, give it the
+// link with Attach and run it with Run.
+type Service struct {
+	o    Options
+	pins *PINs
+
+	mu          sync.Mutex
+	snap        *snapshot
+	recordings  Recordings
+	lamps       Lamps
+	linkChanged func()
+	dests       *engine.Destinations
+	mailer      Mailer
+	transcriber Transcriber
+	audit       func(ctx context.Context, q store.Querier, action string, box Box, details map[string]any) error
+	pushed      map[int64][2]int
+	greetings   map[string]greetingRequest
+	calls       CallPlacer
+
+	kick    chan struct{}
+	jobs    sync.WaitGroup
+	pending atomic.Int64
+}
+
+// CallPlacer rings an extension's device and places a call from it, as
+// the call control API does: *pbx.Service has it.
+type CallPlacer interface {
+	MakeCall(ctx context.Context, req engine.CallRequest) (string, error)
+}
+
+// greetingRequest is a greeting someone asked to record by phone.
+type greetingRequest struct {
+	boxID     int64
+	kind      string
+	accountID int64
+	expires   time.Time
+}
+
+// New returns a service.
+func New(o Options) (*Service, error) {
+	if o.DB == nil {
+		return nil, errors.New("voicemail: a store is required")
+	}
+	pins, err := NewPINs(o.Secret)
+	if err != nil {
+		return nil, err
+	}
+	if o.Now == nil {
+		o.Now = time.Now
+	}
+	if o.Refresh <= 0 {
+		o.Refresh = 30 * time.Second
+	}
+	if o.FetchTimeout <= 0 {
+		o.FetchTimeout = 15 * time.Second
+	}
+	if o.DefaultLanguage == nil {
+		o.DefaultLanguage = func() string { return "en" }
+	}
+	return &Service{o: o, pins: pins, kick: make(chan struct{}, 1), pushed: map[int64][2]int{}, greetings: map[string]greetingRequest{}}, nil
+}
+
+// DB is the store.
+func (s *Service) DB() *store.DB { return s.o.DB }
+
+// PINs hashes and checks PINs.
+func (s *Service) PINs() *PINs { return s.pins }
+
+// Now is the service's clock.
+func (s *Service) Now() time.Time { return s.o.Now() }
+
+// Attach gives the service what it needs of the link to Asterisk: where
+// recordings are read, the message lamps, and the function that writes
+// Asterisk's configuration again (after a box was added or removed).
+func (s *Service) Attach(rec Recordings, lamps Lamps, changed func()) {
+	s.mu.Lock()
+	s.recordings, s.lamps, s.linkChanged = rec, lamps, changed
+	s.pushed = map[int64][2]int{}
+	s.mu.Unlock()
+	s.Changed()
+}
+
+// SetCalls gives the service the call control it rings a phone with to
+// record a greeting.
+func (s *Service) SetCalls(c CallPlacer) {
+	s.mu.Lock()
+	s.calls = c
+	s.mu.Unlock()
+}
+
+// SetTranscriber sets what makes transcripts of new messages.
+func (s *Service) SetTranscriber(t Transcriber) {
+	s.mu.Lock()
+	s.transcriber = t
+	s.mu.Unlock()
+}
+
+// SetAudit sets how the service writes the audit entries of changes made
+// by phone (a PIN, a greeting, a deleted message) and of new messages.
+func (s *Service) SetAudit(f func(ctx context.Context, q store.Querier, action string, box Box, details map[string]any) error) {
+	s.mu.Lock()
+	s.audit = f
+	s.mu.Unlock()
+}
+
+func (s *Service) writeAudit(ctx context.Context, q store.Querier, action string, box Box, details map[string]any) error {
+	s.mu.Lock()
+	f := s.audit
+	s.mu.Unlock()
+	if f == nil {
+		return nil
+	}
+	return f(ctx, q, action, box, details)
+}
+
+// Changed says that boxes, members or messages changed: the service reads
+// the boxes again and sets the lamps.
+func (s *Service) Changed() {
+	select {
+	case s.kick <- struct{}{}:
+	default:
+	}
+}
+
+// Observe takes the events of Asterisk: after a new connection the lamps
+// are set again. It never blocks.
+func (s *Service) Observe(ev asterisk.Event) {
+	if _, ok := ev.(asterisk.ConnectionRestored); ok {
+		s.mu.Lock()
+		s.pushed = map[int64][2]int{}
+		s.mu.Unlock()
+		s.Changed()
+	}
+}
+
+// Run keeps the boxes and the lamps up to date until ctx ends. Every
+// extension gets its box here.
+func (s *Service) Run(ctx context.Context) error {
+	tick := time.NewTicker(s.o.Refresh)
+	defer tick.Stop()
+	s.step(ctx)
+	for {
+		select {
+		case <-ctx.Done():
+			s.jobs.Wait()
+			return nil
+		case <-s.kick:
+		case <-tick.C:
+		}
+		s.step(ctx)
+	}
+}
+
+// Wait waits for the messages and greetings that are being saved.
+func (s *Service) Wait() { s.jobs.Wait() }
+
+func (s *Service) step(ctx context.Context) {
+	if err := s.Refresh(ctx); err != nil {
+		if ctx.Err() == nil {
+			logging.Logf("voicemail", "WARN: reading the boxes: %v", err)
+		}
+		return
+	}
+	s.pushLamps(ctx)
+}
+
+// Refresh makes the boxes of new extensions and reads every box again.
+func (s *Service) Refresh(ctx context.Context) error {
+	set, err := LoadSettings(ctx, s.o.DB)
+	if err != nil {
+		return err
+	}
+	made, err := EnsureBoxes(ctx, s.o.DB, set.DefaultDelivery, s.o.Now())
+	if err != nil {
+		return err
+	}
+	snap, err := loadSnapshot(ctx, s.o.DB, set)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	old := s.snap
+	s.snap = snap
+	changed := s.linkChanged
+	s.mu.Unlock()
+	if (made || old == nil || old.mailboxSig != snap.mailboxSig) && changed != nil {
+		changed()
+	}
+	return nil
+}
+
+func (s *Service) current() *snapshot {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.snap
+}
+
+// fresh returns the snapshot, reading it when there is none yet.
+func (s *Service) fresh(ctx context.Context) (*snapshot, error) {
+	if snap := s.current(); snap != nil {
+		return snap, nil
+	}
+	if err := s.Refresh(ctx); err != nil {
+		return nil, err
+	}
+	return s.current(), nil
+}
+
+// Mailboxes says which extensions have a message lamp: those with a box
+// that is on, and the members of shared boxes (presence.Mailboxes).
+func (s *Service) Mailboxes(ctx context.Context) (map[int64]bool, error) {
+	snap, err := s.fresh(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := map[int64]bool{}
+	for ext := range snap.lamps() {
+		out[ext] = true
+	}
+	return out, nil
+}
+
+// pushLamps sets the lamps whose counts changed since the last push.
+func (s *Service) pushLamps(ctx context.Context) {
+	s.mu.Lock()
+	lamps := s.lamps
+	snap := s.snap
+	s.mu.Unlock()
+	if lamps == nil || snap == nil {
+		return
+	}
+	for ext, n := range snap.lamps() {
+		s.mu.Lock()
+		last, ok := s.pushed[ext]
+		s.mu.Unlock()
+		if ok && last == n {
+			continue
+		}
+		if err := lamps.SetMessages(ctx, ext, n[0], n[1]); err != nil {
+			if ctx.Err() == nil {
+				logging.Logf("voicemail", "WARN: the message lamp of extension %d: %v", ext, err)
+			}
+			continue
+		}
+		s.mu.Lock()
+		s.pushed[ext] = n
+		s.mu.Unlock()
+	}
+}
+
+// mediaPath is the absolute path of a file named relative to the media
+// folder.
+func (s *Service) mediaPath(rel string) (string, error) {
+	if rel == "" || strings.Contains(rel, "..") || !strings.HasPrefix(rel, Folder+"/") {
+		return "", fmt.Errorf("voicemail: %q is no voicemail file", rel)
+	}
+	return filepath.Join(s.o.MediaDir, filepath.FromSlash(rel)), nil
+}
+
+// soundRef is the media reference Asterisk plays a file by: "sound:" and
+// the absolute path without the extension.
+func (s *Service) soundRef(rel string) string {
+	p, err := s.mediaPath(rel)
+	if err != nil {
+		return ""
+	}
+	return "sound:" + strings.TrimSuffix(p, filepath.Ext(p))
+}
+
+// mkdir makes a folder with mode 2750, as the media folder's own: Asterisk
+// reads through the group, which what is made inside keeps (#136).
+func mkdir(dir string) error {
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return err
+	}
+	st, err := os.Stat(dir)
+	if err != nil {
+		return err
+	}
+	if st.Mode()&os.ModeSetgid == 0 || st.Mode().Perm() != 0o750 {
+		_ = os.Chmod(dir, 0o750|os.ModeSetgid)
+	}
+	return nil
+}
+
+func randomToken(n int) string {
+	b := make([]byte, n)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+// writeFile writes a file into the media folder through a temporary name,
+// mode 0640.
+func (s *Service) writeFile(rel string, data []byte) error {
+	p, err := s.mediaPath(rel)
+	if err != nil {
+		return err
+	}
+	if err := mkdir(filepath.Dir(p)); err != nil {
+		return err
+	}
+	tmp := p + ".part"
+	if err := os.WriteFile(tmp, data, 0o640); err != nil {
+		return err
+	}
+	return os.Rename(tmp, p)
+}
+
+// removeFile removes a message's file or a greeting's folder.
+func (s *Service) removeFile(rel string) {
+	p, err := s.mediaPath(rel)
+	if err != nil {
+		return
+	}
+	if err := os.RemoveAll(p); err != nil && !errors.Is(err, os.ErrNotExist) {
+		logging.Logf("voicemail", "WARN: removing %s: %v", rel, err)
+	}
+}
+
+// ReadMessageFile opens a message's recording for the API.
+func (s *Service) ReadMessageFile(m Message) (*os.File, error) {
+	p, err := s.mediaPath(m.file)
+	if err != nil {
+		return nil, err
+	}
+	return os.Open(p)
+}
+
+// Register adds the destination kinds to the engine's registry and keeps
+// the registry for the operator key.
+func (s *Service) Register(dests *engine.Destinations) {
+	s.mu.Lock()
+	s.dests = dests
+	s.mu.Unlock()
+	dests.Register(KindVoicemail, engine.ResolverFunc(func(c *engine.Call, ref engine.Ref) (engine.Application, error) {
+		id, ok := parseID(ref.ID)
+		if !ok {
+			return nil, ErrBoxNotFound
+		}
+		return s.leave(id, reasonOf(c)), nil
+	}))
+	dests.Register(KindMenu, engine.ResolverFunc(func(c *engine.Call, ref engine.Ref) (engine.Application, error) {
+		dept, _ := strconv.ParseInt(ref.ID, 10, 64)
+		return s.menu(dept, ref.ID == ownBoxRef), nil
+	}))
+	dests.Register(kindGreeting, engine.ResolverFunc(func(c *engine.Call, ref engine.Ref) (engine.Application, error) {
+		req, ok := s.takeGreeting(ref.ID)
+		if !ok {
+			return nil, ErrBoxNotFound
+		}
+		return s.recordGreeting(req), nil
+	}))
+}
+
+// reasonOf picks the greeting for a call a destination sent to a box: a
+// forward because the extension was busy plays the busy greeting.
+func reasonOf(c *engine.Call) string {
+	segs := c.Record().Segments
+	for i := len(segs) - 1; i >= 0; i-- {
+		switch segs[i].Result {
+		case "busy":
+			return ReasonBusy
+		case "":
+			continue
+		default:
+			return ReasonUnavailable
+		}
+	}
+	if c.Record().To.ExtensionID == "" {
+		return ReasonDirect
+	}
+	return ReasonUnavailable
+}
+
+// kindGreeting is the engine's destination of a greeting recorded by
+// phone; it is no destination people choose.
+const kindGreeting engine.DestinationKind = "voicemail_greeting"
+
+// ownBoxRef is the menu reference of the dial-in code: the caller's own
+// box first.
+const ownBoxRef = "own"
+
+// Next sends a call the extension did not answer to its box, when the box
+// is on and takes such calls (engine.Config.Next). A blind transfer to an
+// extension that does not answer ends there too.
+func (s *Service) Next(c *engine.Call, outcome engine.Outcome) engine.Application {
+	dest := c.Destination()
+	if dest.Kind != engine.DestinationExtension {
+		return nil
+	}
+	reason := ReasonUnavailable
+	switch outcome {
+	case engine.OutcomeNoAnswer, engine.OutcomeUnavailable:
+	case engine.OutcomeBusy:
+		reason = ReasonBusy
+	default:
+		return nil
+	}
+	id := dest.ID
+	if id == "" {
+		id = dest.Extension.ID
+	}
+	ext, ok := parseID(id)
+	if !ok {
+		return nil
+	}
+	snap := s.current()
+	if snap == nil {
+		return nil
+	}
+	b, ok := snap.extensionBox(ext)
+	if !ok || !b.Enabled || !b.TakeUnanswered {
+		return nil
+	}
+	return s.leave(b.ID, reason)
+}
+
+// Directory answers the numbers of the greetings asked for by phone
+// before next does. The numbers of shared boxes are in the number space,
+// which core calling's directory answers.
+func (s *Service) Directory(next engine.Directory) engine.Directory {
+	return &directory{Directory: next, s: s}
+}
+
+type directory struct {
+	engine.Directory
+	s *Service
+}
+
+// greetingPrefix starts the number of a greeting recorded by phone.
+const greetingPrefix = "vm-greeting-"
+
+func (d *directory) ResolveNumber(ctx context.Context, number string) (engine.Destination, error) {
+	if token, ok := strings.CutPrefix(number, greetingPrefix); ok {
+		return engine.Destination{Kind: kindGreeting, ID: token, Number: number}, nil
+	}
+	return d.Directory.ResolveNumber(ctx, number)
+}
+
+// The dial code features of voicemail, as the feature code table names
+// them.
+const (
+	// FeatureMenu opens the dial-in menu, at the caller's own box first.
+	FeatureMenu = "voicemail.menu"
+	// FeatureLeave, followed by an extension's or a shared box's number,
+	// leaves a message there without ringing.
+	FeatureLeave = "voicemail.leave"
+)
+
+// RegisterDialCodes adds the dial codes of voicemail to the engine.
+func (s *Service) RegisterDialCodes(codes *engine.DialCodes) {
+	codes.Handle(FeatureMenu, false, func(c *engine.Call, fc engine.FeatureCall) engine.Application {
+		return s.menu(0, true)
+	})
+	codes.Handle(FeatureLeave, true, func(c *engine.Call, fc engine.FeatureCall) engine.Application {
+		snap := s.current()
+		if snap != nil {
+			if b, ok := snap.boxByNumber(fc.Arg); ok && b.Enabled {
+				return s.leave(b.ID, ReasonDirect)
+			}
+		}
+		c.End(engine.OutcomeUnknownNumber, engine.EndedBySystem, asterisk.CauseUnallocated)
+		return nil
+	})
+}
+
+// RequestGreeting rings the account's extension and records a greeting
+// of the box when the person answers. It returns the call's id.
+func (s *Service) RequestGreeting(ctx context.Context, boxID int64, kind string, accountID, extensionID int64) (string, error) {
+	if !validGreeting(kind) {
+		return "", ErrGreetingKind
+	}
+	s.mu.Lock()
+	calls := s.calls
+	now := s.o.Now()
+	for t, r := range s.greetings {
+		if now.After(r.expires) {
+			delete(s.greetings, t)
+		}
+	}
+	token := randomToken(8)
+	s.greetings[token] = greetingRequest{boxID: boxID, kind: kind, accountID: accountID, expires: now.Add(2 * time.Minute)}
+	s.mu.Unlock()
+	if calls == nil {
+		return "", ErrNoPhone
+	}
+	id, err := calls.MakeCall(ctx, engine.CallRequest{ExtensionID: idText(extensionID), Number: greetingPrefix + token})
+	if err != nil {
+		s.mu.Lock()
+		delete(s.greetings, token)
+		s.mu.Unlock()
+		return "", err
+	}
+	return id, nil
+}
+
+// ErrNoPhone refuses a greeting by phone while the server has no link to
+// Asterisk.
+var ErrNoPhone = &Problem{Status: 409, Code: "voicemail_no_phone"}
+
+func (s *Service) takeGreeting(token string) (greetingRequest, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r, ok := s.greetings[token]
+	delete(s.greetings, token)
+	if !ok || s.o.Now().After(r.expires) {
+		return greetingRequest{}, false
+	}
+	return r, true
+}
+
+// player is the prompt player of a box.
+func (s *Service) player(snap *snapshot, b Box) prompts.Player {
+	var lib *prompts.Library
+	if s.o.Library != nil {
+		lib = s.o.Library()
+	}
+	dept := ""
+	if snap != nil {
+		dept = snap.deptLang[b.DepartmentID]
+	}
+	return prompts.Player{Library: lib, Languages: prompts.Languages("", b.Language, dept, s.o.DefaultLanguage()), Now: s.o.Now}
+}
+
+// background runs work outside the engine's loop (engine.Call.Background)
+// and counts it, so tests know when nothing is left to wait for.
+func (s *Service) background(c *engine.Call, timeout time.Duration, work func(ctx context.Context) error, done func(c *engine.Call, err error)) {
+	s.pending.Add(1)
+	c.BackgroundSettled(timeout, work, done, func() { s.pending.Add(-1) })
+}

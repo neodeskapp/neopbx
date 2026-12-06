@@ -13682,6 +13682,932 @@
           ]
         }
       ]
+    },
+    {
+      "name": "voicemail",
+      "summary": "Voicemail: boxes, messages, greetings and the settings.",
+      "commands": [
+        {
+          "name": "voicemail box",
+          "action": "box",
+          "summary": "Show one voicemail box.",
+          "usage": "neopbx voicemail box \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/voicemail/boxes/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the box's id, from neopbx voicemail boxes or neopbx voicemail mine"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "voicemail boxes",
+          "action": "boxes",
+          "summary": "List the voicemail boxes.",
+          "usage": "neopbx voicemail boxes [flags]",
+          "method": "GET",
+          "path": "/api/voicemail/boxes",
+          "args": [],
+          "flags": [
+            {
+              "name": "kind",
+              "in": "query",
+              "type": "string",
+              "help": "only boxes of extensions or only shared boxes",
+              "enum": [
+                "extension",
+                "shared"
+              ]
+            },
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "only this department's",
+              "field": "department_id"
+            },
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "part of the number or the name"
+            }
+          ],
+          "permission": "voicemail.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx voicemail boxes --kind shared",
+            "neopbx voicemail boxes --search 20"
+          ]
+        },
+        {
+          "name": "voicemail create-box",
+          "action": "create-box",
+          "summary": "Make a shared box with a number of its own.",
+          "usage": "neopbx voicemail create-box --number NUMBER --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/voicemail/boxes",
+          "args": [],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "a free internal number",
+              "required": true
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the box's name",
+              "required": true
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department; default the default department",
+              "field": "department_id"
+            },
+            {
+              "name": "delivery",
+              "in": "body",
+              "type": "string",
+              "help": "mail about new messages",
+              "enum": [
+                "none",
+                "notify",
+                "attach",
+                "attach_delete"
+              ]
+            },
+            {
+              "name": "members",
+              "in": "body",
+              "type": "list",
+              "help": "extension ids that listen to the box"
+            }
+          ],
+          "permission": "voicemail.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx voicemail create-box --number 690 --name Support --members 4,7"
+          ]
+        },
+        {
+          "name": "voicemail delete",
+          "action": "delete",
+          "summary": "Delete a message.",
+          "usage": "neopbx voicemail delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/voicemail/messages/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the message's id, from neopbx voicemail messages"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "voicemail delete-box",
+          "action": "delete-box",
+          "summary": "Delete a shared box with its messages and greetings.",
+          "usage": "neopbx voicemail delete-box \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/voicemail/boxes/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the box's id, from neopbx voicemail boxes or neopbx voicemail mine"
+            }
+          ],
+          "flags": [],
+          "permission": "voicemail.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "voicemail delete-greeting",
+          "action": "delete-greeting",
+          "summary": "Delete a greeting; the box plays its default again.",
+          "usage": "neopbx voicemail delete-greeting \u003cid\u003e \u003ckind\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/voicemail/boxes/{id}/greetings/{kind}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the box's id, from neopbx voicemail boxes or neopbx voicemail mine"
+            },
+            {
+              "name": "kind",
+              "help": "unavailable, busy, temporary or name"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "voicemail forward",
+          "action": "forward",
+          "summary": "Put a copy of a message into another box.",
+          "usage": "neopbx voicemail forward \u003cid\u003e --box BOX [flags]",
+          "method": "POST",
+          "path": "/api/voicemail/messages/{id}/forward",
+          "args": [
+            {
+              "name": "id",
+              "help": "the message's id, from neopbx voicemail messages"
+            }
+          ],
+          "flags": [
+            {
+              "name": "box",
+              "in": "body",
+              "type": "string",
+              "help": "the target box's id",
+              "required": true,
+              "field": "box_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "voicemail greeting-audio",
+          "action": "greeting-audio",
+          "summary": "Save a greeting as a WAV file.",
+          "usage": "neopbx voicemail greeting-audio \u003cid\u003e \u003ckind\u003e [flags]",
+          "method": "GET",
+          "path": "/api/voicemail/boxes/{id}/greetings/{kind}/audio",
+          "args": [
+            {
+              "name": "id",
+              "help": "the box's id, from neopbx voicemail boxes or neopbx voicemail mine"
+            },
+            {
+              "name": "kind",
+              "help": "unavailable, busy, temporary or name"
+            }
+          ],
+          "flags": [
+            {
+              "name": "original",
+              "in": "query",
+              "type": "bool",
+              "help": "the file as it was uploaded"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx voicemail greeting-audio 3 busy -o busy.wav"
+          ]
+        },
+        {
+          "name": "voicemail greetings",
+          "action": "greetings",
+          "summary": "List the recorded greetings of a box.",
+          "usage": "neopbx voicemail greetings \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/voicemail/boxes/{id}/greetings",
+          "args": [
+            {
+              "name": "id",
+              "help": "the box's id, from neopbx voicemail boxes or neopbx voicemail mine"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "voicemail listen",
+          "action": "listen",
+          "summary": "Save a message's recording as a WAV file.",
+          "description": "Write it to a file with -o.",
+          "usage": "neopbx voicemail listen \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/voicemail/messages/{id}/audio",
+          "args": [
+            {
+              "name": "id",
+              "help": "the message's id, from neopbx voicemail messages"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx voicemail listen 41 -o message.wav"
+          ]
+        },
+        {
+          "name": "voicemail mark",
+          "action": "mark",
+          "summary": "Mark a message heard or new.",
+          "usage": "neopbx voicemail mark \u003cid\u003e --heard [flags]",
+          "method": "PATCH",
+          "path": "/api/voicemail/messages/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the message's id, from neopbx voicemail messages"
+            }
+          ],
+          "flags": [
+            {
+              "name": "heard",
+              "in": "body",
+              "type": "bool",
+              "help": "true for heard, false for new",
+              "required": true
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx voicemail mark 41 --heard true"
+          ]
+        },
+        {
+          "name": "voicemail message",
+          "action": "message",
+          "summary": "Show one message.",
+          "usage": "neopbx voicemail message \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/voicemail/messages/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the message's id, from neopbx voicemail messages"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "voicemail messages",
+          "action": "messages",
+          "summary": "List the messages of a box, newest first.",
+          "usage": "neopbx voicemail messages \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/voicemail/boxes/{id}/messages",
+          "args": [
+            {
+              "name": "id",
+              "help": "the box's id, from neopbx voicemail boxes or neopbx voicemail mine"
+            }
+          ],
+          "flags": [
+            {
+              "name": "heard",
+              "in": "query",
+              "type": "string",
+              "help": "only new or only heard messages",
+              "enum": [
+                "new",
+                "heard"
+              ]
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx voicemail messages 3 --heard new"
+          ]
+        },
+        {
+          "name": "voicemail mine",
+          "action": "mine",
+          "summary": "List your own box and the shared boxes you listen to.",
+          "usage": "neopbx voicemail mine [flags]",
+          "method": "GET",
+          "path": "/api/voicemail/my-boxes",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx voicemail mine"
+          ]
+        },
+        {
+          "name": "voicemail move",
+          "action": "move",
+          "summary": "Move a message to another box you reach.",
+          "usage": "neopbx voicemail move \u003cid\u003e --box BOX [flags]",
+          "method": "POST",
+          "path": "/api/voicemail/messages/{id}/move",
+          "args": [
+            {
+              "name": "id",
+              "help": "the message's id, from neopbx voicemail messages"
+            }
+          ],
+          "flags": [
+            {
+              "name": "box",
+              "in": "body",
+              "type": "string",
+              "help": "the target box's id",
+              "required": true,
+              "field": "box_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "voicemail record-greeting",
+          "action": "record-greeting",
+          "summary": "Ring your phone to record a greeting after the tone.",
+          "usage": "neopbx voicemail record-greeting \u003cid\u003e \u003ckind\u003e [flags]",
+          "method": "POST",
+          "path": "/api/voicemail/boxes/{id}/greetings/{kind}/record",
+          "args": [
+            {
+              "name": "id",
+              "help": "the box's id, from neopbx voicemail boxes or neopbx voicemail mine"
+            },
+            {
+              "name": "kind",
+              "help": "unavailable, busy, temporary or name"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "voicemail set-box",
+          "action": "set-box",
+          "summary": "Change a voicemail box.",
+          "description": "The owner changes the own settings; name, number, operator, max messages and members need voicemail.edit.",
+          "usage": "neopbx voicemail set-box \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/voicemail/boxes/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the box's id, from neopbx voicemail boxes or neopbx voicemail mine"
+            }
+          ],
+          "flags": [
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "callers can leave messages"
+            },
+            {
+              "name": "take-unanswered",
+              "in": "body",
+              "type": "bool",
+              "help": "unanswered calls of the extension end in the box",
+              "field": "take_unanswered"
+            },
+            {
+              "name": "skip-pin-own-device",
+              "in": "body",
+              "type": "bool",
+              "help": "own phones open the menu without the PIN",
+              "field": "skip_pin_own_device"
+            },
+            {
+              "name": "play-caller-id",
+              "in": "body",
+              "type": "bool",
+              "help": "the menu says who called",
+              "field": "play_caller_id"
+            },
+            {
+              "name": "play-received-at",
+              "in": "body",
+              "type": "bool",
+              "help": "the menu says when a message came",
+              "field": "play_received_at"
+            },
+            {
+              "name": "language",
+              "in": "body",
+              "type": "string",
+              "help": "the prompts' language (en, de); empty follows the department"
+            },
+            {
+              "name": "temporary-greeting",
+              "in": "body",
+              "type": "bool",
+              "help": "play the temporary greeting",
+              "field": "temporary_greeting"
+            },
+            {
+              "name": "temporary-until",
+              "in": "body",
+              "type": "string",
+              "help": "when the temporary greeting stops, RFC 3339",
+              "field": "temporary_until"
+            },
+            {
+              "name": "clear-temporary-until",
+              "in": "body",
+              "type": "bool",
+              "help": "take the end of the temporary greeting away",
+              "field": "clear_temporary_until"
+            },
+            {
+              "name": "delivery",
+              "in": "body",
+              "type": "string",
+              "help": "mail about new messages",
+              "enum": [
+                "none",
+                "notify",
+                "attach",
+                "attach_delete"
+              ]
+            },
+            {
+              "name": "mail-address",
+              "in": "body",
+              "type": "string",
+              "help": "where the mails go; empty for the account's address",
+              "field": "mail_address"
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a shared box's name"
+            },
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "a shared box's number"
+            },
+            {
+              "name": "operator",
+              "in": "body",
+              "type": "json",
+              "help": "where * during the greeting goes, as {\"kind\":\"extension\",\"id\":\"4\"}"
+            },
+            {
+              "name": "max-messages",
+              "in": "body",
+              "type": "int",
+              "help": "messages the box keeps; 0 for the server's setting",
+              "field": "max_messages"
+            },
+            {
+              "name": "members",
+              "in": "body",
+              "type": "list",
+              "help": "extension ids of a shared box's members"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx voicemail set-box 3 --delivery attach --mail-address clara@fernhill-it.example"
+          ]
+        },
+        {
+          "name": "voicemail set-pin",
+          "action": "set-pin",
+          "summary": "Set the PIN of a box for the dial-in menu.",
+          "usage": "neopbx voicemail set-pin \u003cid\u003e (--pin-stdin | --pin-fd N | --pin PIN) [flags]",
+          "method": "PUT",
+          "path": "/api/voicemail/boxes/{id}/pin",
+          "args": [
+            {
+              "name": "id",
+              "help": "the box's id, from neopbx voicemail boxes or neopbx voicemail mine"
+            }
+          ],
+          "flags": [
+            {
+              "name": "pin",
+              "in": "body",
+              "type": "string",
+              "help": "digits; nothing trivial",
+              "required": true,
+              "secret": true
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx voicemail set-pin 3 --pin-stdin"
+          ]
+        },
+        {
+          "name": "voicemail set-settings",
+          "action": "set-settings",
+          "summary": "Change the voicemail settings.",
+          "usage": "neopbx voicemail set-settings [flags]",
+          "method": "PATCH",
+          "path": "/api/voicemail/settings",
+          "args": [],
+          "flags": [
+            {
+              "name": "max-message-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "the longest message",
+              "field": "max_message_seconds"
+            },
+            {
+              "name": "min-message-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "shorter messages are discarded",
+              "field": "min_message_seconds"
+            },
+            {
+              "name": "silence-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "silence that ends a recording; 0 never",
+              "field": "silence_seconds"
+            },
+            {
+              "name": "max-messages",
+              "in": "body",
+              "type": "int",
+              "help": "messages a box keeps",
+              "field": "max_messages"
+            },
+            {
+              "name": "pin-min-length",
+              "in": "body",
+              "type": "int",
+              "help": "the shortest PIN",
+              "field": "pin_min_length"
+            },
+            {
+              "name": "pin-max-failures",
+              "in": "body",
+              "type": "int",
+              "help": "wrong PINs before the lockout",
+              "field": "pin_max_failures"
+            },
+            {
+              "name": "pin-lockout-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how long the lockout lasts",
+              "field": "pin_lockout_seconds"
+            },
+            {
+              "name": "retention-days",
+              "in": "body",
+              "type": "int",
+              "help": "delete older messages; 0 keeps them",
+              "field": "retention_days"
+            },
+            {
+              "name": "quota-bytes",
+              "in": "body",
+              "type": "int",
+              "help": "all voicemail together; 0 is no limit",
+              "field": "quota_bytes"
+            },
+            {
+              "name": "warn-percent",
+              "in": "body",
+              "type": "int",
+              "help": "mail the admins at this share of the quota",
+              "field": "warn_percent"
+            },
+            {
+              "name": "callback",
+              "in": "body",
+              "type": "bool",
+              "help": "the menu may call a caller back from the box's own extension's phones"
+            },
+            {
+              "name": "callback-outside",
+              "in": "body",
+              "type": "bool",
+              "help": "the menu may call back also when reached from outside or another extension",
+              "field": "callback_outside"
+            },
+            {
+              "name": "attach-max-bytes",
+              "in": "body",
+              "type": "int",
+              "help": "larger recordings go by link",
+              "field": "attach_max_bytes"
+            },
+            {
+              "name": "default-delivery",
+              "in": "body",
+              "type": "string",
+              "help": "the delivery of new boxes",
+              "enum": [
+                "none",
+                "notify",
+                "attach",
+                "attach_delete"
+              ],
+              "field": "default_delivery"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx voicemail set-settings --retention-days 90 --callback true"
+          ]
+        },
+        {
+          "name": "voicemail settings",
+          "action": "settings",
+          "summary": "Show the voicemail settings.",
+          "usage": "neopbx voicemail settings [flags]",
+          "method": "GET",
+          "path": "/api/voicemail/settings",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "voicemail unlock",
+          "action": "unlock",
+          "summary": "End the lockout of a box after wrong PINs.",
+          "usage": "neopbx voicemail unlock \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/voicemail/boxes/{id}/unlock",
+          "args": [
+            {
+              "name": "id",
+              "help": "the box's id, from neopbx voicemail boxes or neopbx voicemail mine"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "voicemail upload-greeting",
+          "action": "upload-greeting",
+          "summary": "Upload a WAV or MP3 file as a greeting of a box.",
+          "usage": "neopbx voicemail upload-greeting \u003cid\u003e \u003ckind\u003e --file PATH [flags]",
+          "method": "PUT",
+          "path": "/api/voicemail/boxes/{id}/greetings/{kind}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the box's id, from neopbx voicemail boxes or neopbx voicemail mine"
+            },
+            {
+              "name": "kind",
+              "help": "unavailable, busy, temporary or name"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "upload": "file",
+          "examples": [
+            "neopbx voicemail upload-greeting 3 unavailable --file greeting.wav"
+          ]
+        },
+        {
+          "name": "voicemail usage",
+          "action": "usage",
+          "summary": "Show how much voicemail the server holds.",
+          "usage": "neopbx voicemail usage [flags]",
+          "method": "GET",
+          "path": "/api/voicemail/usage",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        }
+      ]
     }
   ],
   "excluded": [
@@ -13899,8 +14825,8 @@
     }
   ],
   "counts": {
-    "commands": 307,
+    "commands": 330,
     "excluded": 53,
-    "groups": 40
+    "groups": 41
   }
 }
