@@ -52,6 +52,9 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [presence](presence.md) | BLF and presence: what extensions are doing right now. | 2 |
 | [office-hours](office-hours.md) | Office hours: weekly hours, breaks, holidays and public holiday sets, opened or closed by hand. | 10 |
 | [ivr-menus](ivr-menus.md) | Digital receptionists: IVR menus with greetings, keys and office hours. | 8 |
+| [bridges](bridges.md) | Bridges to other phone systems: pairing codes, the prefix to dial, what calls from there reach, their state. | 9 |
+| [media](media.md) | Media settings: codecs, SRTP, TLS, DTMF and NAT per device kind, for trunks and per device or trunk; STUN, TURN and the tone zone. | 8 |
+| [music](music.md) | Music on hold: classes, their files, how they play, and the class of each department. | 11 |
 | [parking](parking.md) | Shared parking slots, the calls parked on them, and parking and retrieving calls. | 9 |
 | [conferences](conferences.md) | Audio conference rooms, who is in them, and the moderator's actions. | 12 |
 | [hot-desking](hot-desking.md) | Shared desk phones people log in at with a dial code and their PIN. | 10 |
@@ -60,6 +63,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [recordings](recordings.md) | Call recordings: list, play, download and delete them, and the recording settings. | 7 |
 | [recording-rules](recording-rules.md) | Recording rules: which calls are recorded, with announcement, control and retention. | 5 |
 | [voicemail](voicemail.md) | Voicemail: boxes, messages, greetings and the settings. | 23 |
+| [chat](chat.md) | Team chat, conversations with people outside the company, SMS numbers, quick replies and the chat settings. | 40 |
 | [webhooks](webhooks.md) | Webhooks: signed HTTP deliveries of events to other systems, and their delivery log. | 10 |
 | [events](events.md) | The catalogue of events that webhooks and the API's events socket send. | 1 |
 | [route-points](route-points.md) | Route points: numbers whose calls an application decides through the call control API. | 8 |
@@ -67,9 +71,6 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [supervisor](supervisor.md) | The live queue monitor: queues, their agents and who waits. | 3 |
 | [wallboards](wallboards.md) | Wallboards of queues and their kiosk links. | 8 |
 | [switchboard](switchboard.md) | The receptionist's view: extensions, their calls and the calls that wait. | 1 |
-| [bridges](bridges.md) | Bridges to other phone systems: pairing codes, the prefix to dial, what calls from there reach, their state. | 9 |
-| [media](media.md) | Media settings: codecs, SRTP, TLS, DTMF and NAT per device kind, for trunks and per device or trunk; STUN, TURN and the tone zone. | 8 |
-| [music](music.md) | Music on hold: classes, their files, how they play, and the class of each department. | 11 |
 | [fax](fax.md) | Fax: boxes, faxes received and sent, fax detection and the settings. | 20 |
 | [reports](reports.md) | Reports over the calls, queues, agents, groups, trunks and the audit log, as tables, CSV and PDF. | 4 |
 | [report-schedules](report-schedules.md) | Reports mailed on a schedule as CSV or PDF, and their runs. | 7 |

@@ -22,6 +22,12 @@ func init() {
 	// (package routepoints).
 	RegisterDestinationColumns(DestinationColumns{Table: "route_points",
 		KindColumn: "fallback_destination_kind", IDColumn: "fallback_destination_id", OnRelease: ReleaseClear})
+	// The chat's SMS numbers and the external conversations that wait for
+	// a destination (package chat): a destination that goes clears them,
+	// and their messages reach the chat's supervisors only.
+	for _, table := range []string{"chat_sms_numbers", "chat_conversations"} {
+		RegisterDestinationColumns(DestinationColumns{Table: table, KindColumn: "destination_kind", IDColumn: "destination_id", OnRelease: ReleaseClear})
+	}
 }
 
 var numberNames = struct {

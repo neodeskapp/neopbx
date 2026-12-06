@@ -410,13 +410,15 @@ func New(o Options) (*Server, error) {
 			return nil, err
 		}
 	}
-	registerRoutes(d, auth, phones, o.Push)
+	chat := registerRoutes(d, auth, phones, o.Push)
 	bindMCP, err := startWebhooks(d, auth, &o)
 	if err != nil {
 		return nil, err
 	}
 	if auth != nil {
-		startLivePush(d, auth)
+		if lp := startLivePush(d, auth); lp != nil {
+			chat.SetOnline(lp.Connected)
+		}
 	}
 	if auth != nil && o.Security != nil {
 		secroutes.Register(d, auth, o.Security, o.CallLimits)

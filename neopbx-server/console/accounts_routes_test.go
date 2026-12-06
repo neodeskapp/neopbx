@@ -47,6 +47,9 @@ var publicRoutes = map[string]bool{
 	// certificate, not a sign-in (docs/provisioning.md)
 	"GET /provisioning/{id}/{token}/{file}": true,
 	"GET /provisioning/mac/{file}":          true,
+	// SMS providers prove themselves with the token in the address and
+	// their signature (docs/chat.md)
+	"POST /api/chat/sms/webhook/{token}": true,
 }
 
 // Every route that needs a sign-in answers 401 signed out, every route

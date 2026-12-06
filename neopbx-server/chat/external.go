@@ -1,0 +1,1207 @@
+package chat
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/chat/channel"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
+)
+
+// MaxSMSRunes is the longest text an SMS conversation takes: ten parts.
+const MaxSMSRunes = 1530
+
+// ChannelSMS is the name of the SMS channel.
+const ChannelSMS = "sms"
+
+// The words that end and restart the messages to a contact. They are
+// compared with the whole text, without case and space.
+var (
+	optOutWords = []string{"stop", "stopp", "abmelden", "abbestellen", "ende", "unsubscribe", "cancel", "end", "quit"}
+	optInWords  = []string{"start", "anmelden", "unstop", "subscribe"}
+)
+
+func keyword(text string) string {
+	return strings.ToLower(strings.Trim(strings.TrimSpace(text), ".!"))
+}
+
+// IsOptOut and IsOptIn report whether a text is a word that ends or
+// restarts the messages.
+func IsOptOut(text string) bool { return slices.Contains(optOutWords, keyword(text)) }
+func IsOptIn(text string) bool  { return slices.Contains(optInWords, keyword(text)) }
+
+// NormalizeAddress turns a sender as a provider writes it into E.164 when
+// it is a number ("4930..." or "004930..." become "+4930..."); an
+// alphanumeric sender stays as it is.
+func NormalizeAddress(s string) string {
+	s = strings.TrimSpace(s)
+	digits := strings.TrimPrefix(s, "+")
+	if digits == "" || strings.Trim(digits, "0123456789") != "" {
+		return s
+	}
+	digits = strings.TrimPrefix(digits, "00")
+	if strings.HasPrefix(digits, "0") {
+		return s
+	}
+	return "+" + digits
+}
+
+const contactColumns = `id, department_id, channel, address, name, opted_out_at, created_at, updated_at`
+
+func scanContact(sc interface{ Scan(...any) error }) (Contact, error) {
+	var c Contact
+	var id, dept int64
+	err := sc.Scan(&id, &dept, &c.Channel, &c.Address, &c.Name, &c.OptedOutAt, &c.CreatedAt, &c.UpdatedAt)
+	c.ID, c.DepartmentID, c.OptedOut = idText(id), idText(dept), c.OptedOutAt != nil
+	return c, err
+}
+
+func getContact(ctx context.Context, q store.Querier, id int64) (Contact, error) {
+	c, err := scanContact(q.QueryRow(ctx, `SELECT `+contactColumns+` FROM chat_contacts WHERE id = ?`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return c, ErrContactNotFound
+	}
+	return c, err
+}
+
+// contactFor finds or makes the contact of an address in a department.
+func contactFor(ctx context.Context, tx *store.Tx, dept int64, channelName, address, name string, now time.Time) (int64, error) {
+	var id int64
+	err := tx.QueryRow(ctx, `SELECT id FROM chat_contacts WHERE channel = ? AND address = ? AND department_id = ?`, channelName, address, dept).Scan(&id)
+	if err == nil {
+		return id, nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return 0, err
+	}
+	return tx.Insert(ctx, `INSERT INTO chat_contacts (department_id, channel, address, name, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
+		dept, channelName, address, cut(strings.TrimSpace(name), 120), store.TimeValue(now), store.TimeValue(now))
+}
+
+// checkOutbound refuses a message that cannot go out to the contact.
+func (s *Service) checkOutbound(ctx context.Context, q store.Querier, c conversationRow) error {
+	ch, ok := s.o.Channels.Get(c.Channel)
+	if !ok || !ch.Ready(ctx) {
+		return ErrChannelOff
+	}
+	if !c.ContactID.Valid {
+		return ErrNotReachable
+	}
+	ct, err := getContact(ctx, q, c.ContactID.Int64)
+	if err != nil {
+		return err
+	}
+	if ct.OptedOut {
+		return ErrOptedOut
+	}
+	if c.Channel == ChannelSMS {
+		if !numbering.ValidE164(ct.Address) {
+			return ErrNotReachable
+		}
+		// The number the conversation runs on must still take SMS: one an
+		// admin turned off or removed sends nothing more.
+		n, err := smsNumberOf(ctx, q, c.ChannelAddress)
+		if errors.Is(err, ErrSMSNumberNotFound) || (err == nil && !n.Enabled) {
+			return ErrChannelOff
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// assign gives an external conversation to the viewer and writes the
+// line that says so (code: taken or transferred_to).
+func (s *Service) assign(ctx context.Context, tx *store.Tx, c *conversationRow, v Viewer, act auditlog.Actor, evs *[]event, code string) error {
+	before, err := audience(ctx, tx, *c)
+	if err != nil {
+		return err
+	}
+	now := s.now()
+	if _, err := tx.Exec(ctx, `UPDATE chat_conversations SET assignee_id = ?, state = 'active', updated_at = ? WHERE id = ?`,
+		v.AccountID, store.TimeValue(now), c.ID); err != nil {
+		return err
+	}
+	c.AssigneeID, c.State = sql.NullInt64{Int64: v.AccountID, Valid: true}, StateActive
+	m, err := s.systemLine(ctx, tx, *c, code, map[string]string{"name": v.Name})
+	if err != nil {
+		return err
+	}
+	c.LastMessageID = mustID(m.ID)
+	// The other agents it was offered to lose it.
+	var lost []int64
+	for _, a := range before {
+		if a != v.AccountID {
+			lost = append(lost, a)
+		}
+	}
+	*evs = append(*evs, conversationEvent(*c), messageEvent(*c, m), conversationEventTo(*c, lost))
+	return auditlog.Write(ctx, tx, act, auditlog.Entry{Action: "chat.conversation_taken", TargetType: "chat_conversation",
+		TargetID: idText(c.ID), DepartmentID: c.DepartmentID.Int64})
+}
+
+func mustID(s string) int64 {
+	id, _ := parseID(s)
+	return id
+}
+
+// Take gives a waiting or active external conversation to the viewer: an
+// agent it is offered to, or a supervisor.
+func (s *Service) Take(ctx context.Context, v Viewer, act auditlog.Actor, id int64) (Conversation, error) {
+	var evs []event
+	err := s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+		c, a, err := readable(ctx, tx, v, id)
+		if err != nil {
+			return err
+		}
+		if c.Kind != KindExternal {
+			return ErrNotExternal
+		}
+		if c.State == StateClosed {
+			return ErrClosed
+		}
+		if a.Assignee {
+			return nil
+		}
+		if !abilities(c, a).Take {
+			return ErrForbidden
+		}
+		return s.assign(ctx, tx, &c, v, act, &evs, "taken")
+	})
+	if err != nil {
+		return Conversation{}, err
+	}
+	s.publish(ctx, evs)
+	return s.Get(ctx, v, id)
+}
+
+// TransferInput hands an external conversation on: to an account that
+// may take conversations of its department, or to a destination where
+// it waits again.
+type TransferInput struct {
+	AccountID   string               `json:"account_id"`
+	Destination *calling.Destination `json:"destination"`
+}
+
+// Transfer hands an external conversation on (its assignee or a
+// supervisor).
+func (s *Service) Transfer(ctx context.Context, v Viewer, act auditlog.Actor, id int64, in TransferInput) (Conversation, error) {
+	if (in.AccountID == "") == (in.Destination == nil) {
+		return Conversation{}, ErrTransferTarget
+	}
+	var evs []event
+	stillSees := true
+	err := s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+		c, a, err := readable(ctx, tx, v, id)
+		if err != nil {
+			return err
+		}
+		if c.Kind != KindExternal {
+			return ErrNotExternal
+		}
+		if c.State == StateClosed {
+			return ErrClosed
+		}
+		if !abilities(c, a).Transfer {
+			return ErrForbidden
+		}
+		before, err := audience(ctx, tx, c)
+		if err != nil {
+			return err
+		}
+		now := s.now()
+		dept := c.DepartmentID.Int64
+		var code string
+		vars := map[string]string{"name": v.Name}
+		details := map[string]any{}
+		if in.AccountID != "" {
+			to, ok := parseID(in.AccountID)
+			if !ok {
+				return ErrTransferTarget
+			}
+			var status string
+			if err := tx.QueryRow(ctx, `SELECT status FROM accounts WHERE id = ?`, to).Scan(&status); err != nil || status != "active" {
+				return ErrTransferTarget
+			}
+			g, err := grantsOf(ctx, tx, to)
+			if err != nil {
+				return err
+			}
+			if !g.HasIn(PermAgent, dept) {
+				return ErrTransferTarget
+			}
+			p, err := personOf(ctx, tx, to)
+			if err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE chat_conversations SET assignee_id = ?, state = 'active', updated_at = ? WHERE id = ?`,
+				to, store.TimeValue(now), c.ID); err != nil {
+				return err
+			}
+			c.AssigneeID, c.State = sql.NullInt64{Int64: to, Valid: true}, StateActive
+			code, vars["to"] = "transferred_to_person", p.Name
+			details["account_id"] = idText(to)
+		} else {
+			d := *in.Destination
+			if !slices.Contains(destinationKinds, d.Kind) {
+				return ErrDestinationInvalid
+			}
+			if err := calling.CheckDestination(ctx, tx, &d, dept); err != nil {
+				return ErrDestinationInvalid
+			}
+			// The conversation moves to the department that answers it.
+			dd, err := calling.DestinationDepartment(ctx, tx, d)
+			if err != nil {
+				return ErrDestinationInvalid
+			}
+			if _, err := tx.Exec(ctx, `UPDATE chat_conversations SET assignee_id = NULL, state = 'waiting', destination_kind = ?,
+				destination_id = ?, department_id = ?, updated_at = ? WHERE id = ?`, d.Kind, d.ID, dd, store.TimeValue(now), c.ID); err != nil {
+				return err
+			}
+			c.AssigneeID, c.State, c.DestinationKind, c.DestinationID = sql.NullInt64{}, StateWaiting, d.Kind, d.ID
+			c.DepartmentID = sql.NullInt64{Int64: dd, Valid: true}
+			code, vars["to"] = "transferred_to_destination", destinationName(ctx, tx, d.Kind, d.ID)
+			details["destination_kind"], details["destination_id"] = d.Kind, d.ID
+		}
+		m, err := s.systemLine(ctx, tx, c, code, vars)
+		if err != nil {
+			return err
+		}
+		c.LastMessageID = mustID(m.ID)
+		evs = append(evs, conversationEvent(c), messageEvent(c, m), conversationEventTo(c, before))
+		after, err := accessOf(ctx, tx, v, c)
+		if err != nil {
+			return err
+		}
+		stillSees = after.Read
+		return auditlog.Write(ctx, tx, act, auditlog.Entry{Action: "chat.conversation_transferred", TargetType: "chat_conversation",
+			TargetID: idText(c.ID), DepartmentID: dept, Details: details})
+	})
+	if err != nil {
+		return Conversation{}, err
+	}
+	s.publish(ctx, evs)
+	if !stillSees {
+		return Conversation{ID: idText(id), Kind: KindExternal, State: StateActive}, nil
+	}
+	return s.Get(ctx, v, id)
+}
+
+// Close marks an external conversation dealt with: it leaves the open
+// lists and stays readable for its assignee and the supervisors.
+func (s *Service) Close(ctx context.Context, v Viewer, act auditlog.Actor, id int64) (Conversation, error) {
+	var evs []event
+	err := s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+		c, a, err := readable(ctx, tx, v, id)
+		if err != nil {
+			return err
+		}
+		if c.Kind != KindExternal {
+			return ErrNotExternal
+		}
+		if c.State == StateClosed {
+			return nil
+		}
+		if !abilities(c, a).Close {
+			return ErrForbidden
+		}
+		before, err := audience(ctx, tx, c)
+		if err != nil {
+			return err
+		}
+		if err := s.closeRow(ctx, tx, &c, v.AccountID, "closed", map[string]string{"name": v.Name}, &evs); err != nil {
+			return err
+		}
+		evs = append(evs, conversationEventTo(c, before))
+		return auditlog.Write(ctx, tx, act, auditlog.Entry{Action: "chat.conversation_closed", TargetType: "chat_conversation",
+			TargetID: idText(c.ID), DepartmentID: c.DepartmentID.Int64})
+	})
+	if err != nil {
+		return Conversation{}, err
+	}
+	s.publish(ctx, evs)
+	return s.Get(ctx, v, id)
+}
+
+func (s *Service) closeRow(ctx context.Context, tx *store.Tx, c *conversationRow, by int64, code string, vars map[string]string, evs *[]event) error {
+	now := s.now()
+	var closer any
+	if by != 0 {
+		closer = by
+	}
+	if _, err := tx.Exec(ctx, `UPDATE chat_conversations SET state = 'closed', closed_at = ?, closed_by = ?, updated_at = ? WHERE id = ?`,
+		store.TimeValue(now), closer, store.TimeValue(now), c.ID); err != nil {
+		return err
+	}
+	c.State = StateClosed
+	m, err := s.systemLine(ctx, tx, *c, code, vars)
+	if err != nil {
+		return err
+	}
+	c.LastMessageID = mustID(m.ID)
+	*evs = append(*evs, conversationEvent(*c), messageEvent(*c, m))
+	return nil
+}
+
+// Reopen opens a closed external conversation again: with its assignee
+// when it had one, else waiting for its destination.
+func (s *Service) Reopen(ctx context.Context, v Viewer, act auditlog.Actor, id int64) (Conversation, error) {
+	var evs []event
+	err := s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+		c, a, err := readable(ctx, tx, v, id)
+		if err != nil {
+			return err
+		}
+		if c.Kind != KindExternal {
+			return ErrNotExternal
+		}
+		if c.State != StateClosed {
+			return ErrNotClosed
+		}
+		if !abilities(c, a).Reopen {
+			return ErrForbidden
+		}
+		state := StateWaiting
+		if c.AssigneeID.Valid {
+			state = StateActive
+		}
+		if err := s.reopenRow(ctx, tx, &c, state, "reopened", map[string]string{"name": v.Name}, &evs); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, act, auditlog.Entry{Action: "chat.conversation_reopened", TargetType: "chat_conversation",
+			TargetID: idText(c.ID), DepartmentID: c.DepartmentID.Int64})
+	})
+	if err != nil {
+		return Conversation{}, err
+	}
+	s.publish(ctx, evs)
+	return s.Get(ctx, v, id)
+}
+
+func (s *Service) reopenRow(ctx context.Context, tx *store.Tx, c *conversationRow, state, code string, vars map[string]string, evs *[]event) error {
+	if _, err := tx.Exec(ctx, `UPDATE chat_conversations SET state = ?, closed_at = NULL, closed_by = NULL, updated_at = ? WHERE id = ?`,
+		state, store.TimeValue(s.now()), c.ID); err != nil {
+		return err
+	}
+	c.State = state
+	m, err := s.systemLine(ctx, tx, *c, code, vars)
+	if err != nil {
+		return err
+	}
+	c.LastMessageID = mustID(m.ID)
+	*evs = append(*evs, conversationEvent(*c), messageEvent(*c, m))
+	return nil
+}
+
+// smsNumber is an SMS number with its DID.
+type smsNumber struct {
+	ID              int64
+	DIDID           int64
+	Number          string
+	DepartmentID    int64
+	DestinationKind string
+	DestinationID   string
+	Enabled         bool
+}
+
+func (s *Service) createExternal(ctx context.Context, v Viewer, act auditlog.Actor, in CreateInput) (Conversation, error) {
+	if in.Channel != "" && in.Channel != ChannelSMS {
+		return Conversation{}, ErrKindInvalid
+	}
+	nid, ok := parseID(in.NumberID)
+	if !ok {
+		return Conversation{}, ErrSMSNumberNotFound
+	}
+	plan, err := calling.Plan(ctx, s.o.DB)
+	if err != nil {
+		return Conversation{}, err
+	}
+	e, err := calling.GetEmergency(ctx, s.o.DB)
+	if err != nil {
+		return Conversation{}, err
+	}
+	to, err := plan.Dialled(in.To, e.AreaCode)
+	if err != nil {
+		return Conversation{}, ErrNumberInvalid
+	}
+	var id int64
+	var evs []event
+	err = s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+		n, err := getSMSNumber(ctx, tx, nid)
+		if err != nil {
+			return err
+		}
+		dept := handlingDepartment(ctx, tx, n)
+		if !v.Grants.HasIn(PermAgent, n.DepartmentID) && !v.Grants.HasIn(PermAgent, dept) {
+			return ErrSMSNumberNotFound
+		}
+		if !n.Enabled {
+			return ErrChannelOff
+		}
+		if !v.Grants.HasIn(PermAgent, dept) {
+			dept = n.DepartmentID
+		}
+		now := s.now()
+		contact, err := contactFor(ctx, tx, dept, ChannelSMS, to, "", now)
+		if err != nil {
+			return err
+		}
+		err = tx.QueryRow(ctx, `SELECT id FROM chat_conversations WHERE kind = 'external' AND contact_id = ? AND channel_address = ?
+			AND state <> 'closed' ORDER BY id DESC LIMIT 1`, contact, n.Number).Scan(&id)
+		if err == nil {
+			return nil
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		if id, err = tx.Insert(ctx, `INSERT INTO chat_conversations (kind, department_id, created_by, channel, channel_address, contact_id,
+			state, assignee_id, destination_kind, destination_id, created_at, updated_at)
+			VALUES ('external', ?, ?, 'sms', ?, ?, 'active', ?, ?, ?, ?, ?)`, dept, v.AccountID, n.Number, contact, v.AccountID,
+			n.DestinationKind, n.DestinationID, store.TimeValue(now), store.TimeValue(now)); err != nil {
+			return err
+		}
+		c, err := getConversationRow(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		evs = append(evs, conversationEvent(c))
+		return auditlog.Write(ctx, tx, act, auditlog.Entry{Action: "chat.conversation_created", TargetType: "chat_conversation",
+			TargetID: idText(id), DepartmentID: dept, Details: map[string]any{"kind": KindExternal, "channel": ChannelSMS}})
+	})
+	if err != nil {
+		return Conversation{}, err
+	}
+	s.publish(ctx, evs)
+	if strings.TrimSpace(in.Body) != "" {
+		if _, err := s.Send(ctx, v, act, id, SendInput{Body: in.Body}); err != nil {
+			return Conversation{}, err
+		}
+	}
+	return s.Get(ctx, v, id)
+}
+
+// Receive takes a message that came in through a channel: it finds the
+// number it was sent to and its destination, the contact, and the open
+// conversation with that contact, or opens one. A message to a number
+// without SMS routing is dropped with a log line, and one whose provider
+// id the number already received (a webhook the provider sent again) is
+// skipped.
+func (s *Service) Receive(ctx context.Context, in channel.Inbound) error {
+	to := NormalizeAddress(in.To)
+	from := NormalizeAddress(in.From.Address)
+	if from == "" {
+		return nil
+	}
+	n, err := smsNumberOf(ctx, s.o.DB, to)
+	if errors.Is(err, ErrSMSNumberNotFound) || (err == nil && !n.Enabled) {
+		logging.Logf("chat", "an SMS to %s, a number without SMS, was dropped", to)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	text := strings.TrimSpace(in.Text)
+	if runes(text) > MaxSMSRunes*2 {
+		text = cut(text, MaxSMSRunes*2)
+	}
+	var evs []event
+	var notify []int64
+	var conv conversationRow
+	providerID := cut(in.ProviderID, 120)
+	err = s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+		if providerID != "" {
+			var one int
+			err := tx.QueryRow(ctx, `SELECT 1 FROM chat_messages m JOIN chat_conversations c ON c.id = m.conversation_id
+				WHERE m.provider_id = ? AND m.direction = 'in' AND c.channel = 'sms' AND c.channel_address = ? LIMIT 1`,
+				providerID, n.Number).Scan(&one)
+			if err == nil {
+				return errAlreadyReceived
+			}
+			if !errors.Is(err, sql.ErrNoRows) {
+				return err
+			}
+		}
+		now := s.now()
+		dept := handlingDepartment(ctx, tx, n)
+		contact, err := contactFor(ctx, tx, dept, ChannelSMS, from, in.From.Name, now)
+		if err != nil {
+			return err
+		}
+		var id int64
+		err = tx.QueryRow(ctx, `SELECT id FROM chat_conversations WHERE kind = 'external' AND contact_id = ? AND channel_address = ?
+			AND state <> 'closed' ORDER BY id DESC LIMIT 1`, contact, n.Number).Scan(&id)
+		if errors.Is(err, sql.ErrNoRows) {
+			state, assignee := StateWaiting, any(nil)
+			// A number that goes to one person's extension gives them the
+			// conversation at once.
+			if n.DestinationKind == calling.KindExtension {
+				if acc, ok := s.extensionAgent(ctx, tx, n.DestinationID, dept); ok {
+					state, assignee = StateActive, acc
+				}
+			}
+			id, err = tx.Insert(ctx, `INSERT INTO chat_conversations (kind, department_id, channel, channel_address, contact_id, state,
+				assignee_id, destination_kind, destination_id, created_at, updated_at) VALUES ('external', ?, 'sms', ?, ?, ?, ?, ?, ?, ?, ?)`,
+				dept, n.Number, contact, state, assignee, n.DestinationKind, n.DestinationID, store.TimeValue(now), store.TimeValue(now))
+		}
+		if err != nil {
+			return err
+		}
+		c, err := getConversationRow(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		ct, err := getContact(ctx, tx, contact)
+		if err != nil {
+			return err
+		}
+		name := ct.Name
+		if name == "" {
+			name = ct.Address
+		}
+		mid, err := tx.Insert(ctx, `INSERT INTO chat_messages (conversation_id, author_kind, author_name, body, direction, provider_id, created_at)
+			VALUES (?, 'contact', ?, ?, 'in', ?, ?)`, c.ID, name, text, providerID, store.TimeValue(now))
+		if err != nil {
+			return err
+		}
+		if err := touch(ctx, tx, &c, mid, now); err != nil {
+			return err
+		}
+		m, err := s.loadMessage(ctx, tx, mid)
+		if err != nil {
+			return err
+		}
+		evs = append(evs, conversationEvent(c), messageEvent(c, m))
+		switch {
+		case IsOptOut(text) && !ct.OptedOut:
+			if _, err := tx.Exec(ctx, `UPDATE chat_contacts SET opted_out_at = ?, updated_at = ? WHERE id = ?`, store.TimeValue(now), store.TimeValue(now), contact); err != nil {
+				return err
+			}
+			l, err := s.systemLine(ctx, tx, c, "contact_opted_out", map[string]string{"name": name})
+			if err != nil {
+				return err
+			}
+			evs = append(evs, messageEvent(c, l))
+			if err := auditlog.Write(ctx, tx, auditlog.Actor{Via: "system"}, auditlog.Entry{Action: "chat.contact_opted_out", TargetType: "chat_contact",
+				TargetID: idText(contact), DepartmentID: dept, Details: map[string]any{"channel": ChannelSMS}}); err != nil {
+				return err
+			}
+		case IsOptIn(text) && ct.OptedOut:
+			if _, err := tx.Exec(ctx, `UPDATE chat_contacts SET opted_out_at = NULL, updated_at = ? WHERE id = ?`, store.TimeValue(now), contact); err != nil {
+				return err
+			}
+			l, err := s.systemLine(ctx, tx, c, "contact_opted_in", map[string]string{"name": name})
+			if err != nil {
+				return err
+			}
+			evs = append(evs, messageEvent(c, l))
+			if err := auditlog.Write(ctx, tx, auditlog.Actor{Via: "system"}, auditlog.Entry{Action: "chat.contact_opted_in", TargetType: "chat_contact",
+				TargetID: idText(contact), DepartmentID: dept, Details: map[string]any{"channel": ChannelSMS}}); err != nil {
+				return err
+			}
+		}
+		if notify, err = audience(ctx, tx, c); err != nil {
+			return err
+		}
+		conv = c
+		return nil
+	})
+	if errors.Is(err, errAlreadyReceived) {
+		logging.Logf("chat", "an SMS to %s that was already received came again and was skipped", to)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	s.publish(ctx, evs)
+	s.notify(ctx, conv, notify, nil)
+	return nil
+}
+
+// errAlreadyReceived ends Receive's transaction for a message whose
+// provider id is stored already.
+var errAlreadyReceived = errors.New("chat: the message was received already")
+
+// extensionAgent is the account of an extension when it may take
+// conversations of the department.
+func (s *Service) extensionAgent(ctx context.Context, q store.Querier, extensionID string, dept int64) (int64, bool) {
+	xid, ok := parseID(extensionID)
+	if !ok {
+		return 0, false
+	}
+	var account sql.NullInt64
+	if err := q.QueryRow(ctx, `SELECT x.account_id FROM extensions x JOIN accounts a ON a.id = x.account_id
+		WHERE x.id = ? AND x.enabled = 1 AND a.status = 'active'`, xid).Scan(&account); err != nil || !account.Valid {
+		return 0, false
+	}
+	g, err := grantsOf(ctx, q, account.Int64)
+	if err != nil || !g.HasIn(PermAgent, dept) {
+		return 0, false
+	}
+	return account.Int64, true
+}
+
+// Status takes a change of a sent message's delivery.
+func (s *Service) Status(ctx context.Context, st channel.Status) error {
+	if st.ProviderID == "" {
+		return nil
+	}
+	state := string(st.State)
+	switch st.State {
+	case channel.Sent, channel.Delivered, channel.Failed:
+	default:
+		return nil
+	}
+	var evs []event
+	err := s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT m.id, m.conversation_id FROM chat_messages m JOIN chat_conversations c ON c.id = m.conversation_id
+			WHERE m.provider_id = ? AND m.direction = 'out' AND c.channel = ?`, st.ProviderID, st.Channel)
+		if err != nil {
+			return err
+		}
+		type hit struct{ id, conv int64 }
+		var hits []hit
+		for rows.Next() {
+			var h hit
+			if err := rows.Scan(&h.id, &h.conv); err != nil {
+				rows.Close()
+				return err
+			}
+			hits = append(hits, h)
+		}
+		rows.Close()
+		for _, h := range hits {
+			// A delivered message stays delivered when a late "sent" comes.
+			if _, err := tx.Exec(ctx, `UPDATE chat_messages SET delivery = ?, delivery_error = ? WHERE id = ? AND delivery <> 'delivered'`,
+				state, cut(st.Reason, 200), h.id); err != nil {
+				return err
+			}
+			c, err := getConversationRow(ctx, tx, h.conv)
+			if err != nil {
+				return err
+			}
+			m, err := s.loadMessage(ctx, tx, h.id)
+			if err != nil {
+				return err
+			}
+			evs = append(evs, messageEvent(c, m))
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	s.publish(ctx, evs)
+	return nil
+}
+
+// MaxAttempts is how often the outbox tries to hand a message to its
+// channel before it marks it failed.
+const MaxAttempts = 5
+
+// RunOutbox sends the queued messages of external conversations through
+// their channels until ctx ends: at once after Wake, and every interval.
+func (s *Service) RunOutbox(ctx context.Context, interval time.Duration) {
+	t := time.NewTicker(interval)
+	defer t.Stop()
+	for {
+		if _, err := s.SendQueued(ctx); err != nil && ctx.Err() == nil {
+			logging.Logf("chat", "ERROR: the outbox: %v", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-s.wake:
+		case <-t.C:
+		}
+	}
+}
+
+// SendQueued hands every queued message to its channel once and answers
+// how many went out.
+func (s *Service) SendQueued(ctx context.Context) (int, error) {
+	rows, err := s.o.DB.Query(ctx, `SELECT m.id, m.body, m.attempts, c.id, c.channel, c.channel_address, COALESCE(ct.address, ''), COALESCE(ct.name, '')
+		FROM chat_messages m JOIN chat_conversations c ON c.id = m.conversation_id LEFT JOIN chat_contacts ct ON ct.id = c.contact_id
+		WHERE m.delivery = 'queued' AND m.direction = 'out' AND m.deleted_at IS NULL ORDER BY m.id LIMIT 50`)
+	if err != nil {
+		return 0, err
+	}
+	type job struct {
+		id, conv                 int64
+		body, ch, from, to, name string
+		attempts                 int
+	}
+	var jobs []job
+	for rows.Next() {
+		var j job
+		if err := rows.Scan(&j.id, &j.body, &j.attempts, &j.conv, &j.ch, &j.from, &j.to, &j.name); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		jobs = append(jobs, j)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	sent := 0
+	for _, j := range jobs {
+		ch, ok := s.o.Channels.Get(j.ch)
+		var pid string
+		var serr error
+		switch {
+		case !ok || !ch.Ready(ctx):
+			serr = channel.Permanent(errors.New("channel_off"))
+		default:
+			pid, serr = ch.Send(ctx, channel.Outbound{MessageID: j.id, Channel: j.ch, From: j.from,
+				To: channel.Identity{Channel: j.ch, Address: j.to, Name: j.name}, Text: j.body})
+		}
+		var state, reason string
+		attempts := j.attempts + 1
+		switch {
+		case serr == nil:
+			state = DeliverySent
+			sent++
+		case channel.IsPermanent(serr) || attempts >= MaxAttempts:
+			state, reason = DeliveryFailed, serr.Error()
+		default:
+			state, reason = DeliveryQueued, serr.Error()
+			logging.Logf("chat", "WARN: message %d did not go out (try %d of %d): %v", j.id, attempts, MaxAttempts, serr)
+		}
+		var evs []event
+		err := s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+			if _, err := tx.Exec(ctx, `UPDATE chat_messages SET delivery = ?, delivery_error = ?, provider_id = ?, attempts = ? WHERE id = ? AND delivery = 'queued'`,
+				state, cut(reason, 200), pid, attempts, j.id); err != nil {
+				return err
+			}
+			c, err := getConversationRow(ctx, tx, j.conv)
+			if err != nil {
+				return err
+			}
+			m, err := s.loadMessage(ctx, tx, j.id)
+			if err != nil {
+				return err
+			}
+			evs = append(evs, messageEvent(c, m))
+			return nil
+		})
+		if err != nil {
+			return sent, err
+		}
+		s.publish(ctx, evs)
+	}
+	return sent, nil
+}
+
+// CloseIdle closes external conversations without a message for the
+// settings' CloseAfterDays and answers how many.
+func (s *Service) CloseIdle(ctx context.Context) (int, error) {
+	st, err := ReadSettings(ctx, s.o.DB)
+	if err != nil || st.CloseAfterDays <= 0 {
+		return 0, err
+	}
+	before := s.now().Add(-time.Duration(st.CloseAfterDays) * 24 * time.Hour)
+	rows, err := s.o.DB.Query(ctx, `SELECT id FROM chat_conversations WHERE kind = 'external' AND state <> 'closed'
+		AND COALESCE(last_message_at, created_at) < ? ORDER BY id LIMIT 500`, store.TimeValue(before))
+	if err != nil {
+		return 0, err
+	}
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		ids = append(ids, id)
+	}
+	rows.Close()
+	n := 0
+	for _, id := range ids {
+		var evs []event
+		err := s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+			c, err := getConversationRow(ctx, tx, id)
+			if err != nil {
+				return err
+			}
+			before, err := audience(ctx, tx, c)
+			if err != nil {
+				return err
+			}
+			if err := s.closeRow(ctx, tx, &c, 0, "closed_idle", map[string]string{"days": idText(int64(st.CloseAfterDays))}, &evs); err != nil {
+				return err
+			}
+			evs = append(evs, conversationEventTo(c, before))
+			return auditlog.Write(ctx, tx, auditlog.Actor{Via: "system"}, auditlog.Entry{Action: "chat.conversation_closed", TargetType: "chat_conversation",
+				TargetID: idText(c.ID), DepartmentID: c.DepartmentID.Int64, Details: map[string]any{"reason": "idle", "days": st.CloseAfterDays}})
+		})
+		if err != nil {
+			return n, err
+		}
+		s.publish(ctx, evs)
+		n++
+	}
+	return n, nil
+}
+
+// Contacts lists the contacts of the departments where the viewer
+// supervises conversations.
+func (s *Service) Contacts(ctx context.Context, v Viewer, search string, optedOut bool, limit, offset int) ([]Contact, int, error) {
+	cond, args := v.Grants.Scope(PermSupervisor).SQL("department_id")
+	if optedOut {
+		cond += ` AND opted_out_at IS NOT NULL`
+	}
+	if search = strings.TrimSpace(search); search != "" {
+		like := "%" + store.EscapeLike(strings.ToLower(search)) + "%"
+		cond += ` AND (LOWER(name) LIKE ? ESCAPE '\' OR address LIKE ? ESCAPE '\')`
+		args = append(args, like, like)
+	}
+	var total int
+	if err := s.o.DB.QueryRow(ctx, `SELECT COUNT(*) FROM chat_contacts WHERE `+cond, args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	rows, err := s.o.DB.Query(ctx, `SELECT `+contactColumns+` FROM chat_contacts WHERE `+cond+` ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?`,
+		append(args, limit, offset)...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	out := []Contact{}
+	for rows.Next() {
+		c, err := scanContact(rows)
+		if err != nil {
+			return nil, 0, err
+		}
+		out = append(out, c)
+	}
+	return out, total, rows.Err()
+}
+
+// ContactInput changes a contact: its name, and lifting an opt-out the
+// person asked for in another way.
+type ContactInput struct {
+	Name     *string `json:"name"`
+	OptedOut *bool   `json:"opted_out"`
+}
+
+// UpdateContact changes a contact (a supervisor of its department).
+func (s *Service) UpdateContact(ctx context.Context, v Viewer, act auditlog.Actor, id int64, in ContactInput) (Contact, error) {
+	var out Contact
+	err := s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+		c, err := getContact(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		dept, _ := parseID(c.DepartmentID)
+		if !v.Grants.HasIn(PermSupervisor, dept) {
+			return ErrContactNotFound
+		}
+		now := s.now()
+		details := map[string]any{}
+		if in.Name != nil {
+			name := strings.TrimSpace(*in.Name)
+			if runes(name) > 120 || strings.ContainsAny(name, "\r\n") {
+				return ErrTitleInvalid
+			}
+			if _, err := tx.Exec(ctx, `UPDATE chat_contacts SET name = ?, updated_at = ? WHERE id = ?`, name, store.TimeValue(now), id); err != nil {
+				return err
+			}
+			details["name"] = name
+		}
+		if in.OptedOut != nil {
+			var at any
+			if *in.OptedOut {
+				at = store.TimeValue(now)
+			}
+			if _, err := tx.Exec(ctx, `UPDATE chat_contacts SET opted_out_at = ?, updated_at = ? WHERE id = ?`, at, store.TimeValue(now), id); err != nil {
+				return err
+			}
+			details["opted_out"] = *in.OptedOut
+		}
+		if out, err = getContact(ctx, tx, id); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, act, auditlog.Entry{Action: "chat.contact_updated", TargetType: "chat_contact",
+			TargetID: idText(id), DepartmentID: dept, Details: details})
+	})
+	return out, err
+}
+
+// SMSNumber is a number that takes SMS, as the API answers it.
+type SMSNumber struct {
+	ID              string               `json:"id"`
+	DIDID           string               `json:"did_id"`
+	Number          string               `json:"number"`
+	DIDName         string               `json:"did_name"`
+	DepartmentID    string               `json:"department_id"`
+	Destination     *calling.Destination `json:"destination"`
+	DestinationName string               `json:"destination_name"`
+	Enabled         bool                 `json:"enabled"`
+	CreatedAt       httpx.Time           `json:"created_at"`
+	UpdatedAt       httpx.Time           `json:"updated_at"`
+}
+
+const smsNumberColumns = `n.id, n.did_id, d.number, d.name, n.department_id, n.destination_kind, n.destination_id, n.enabled, n.created_at, n.updated_at`
+
+func scanSMSNumber(sc interface{ Scan(...any) error }) (SMSNumber, error) {
+	var n SMSNumber
+	var id, did, dept int64
+	var kind, dest string
+	var enabled int
+	if err := sc.Scan(&id, &did, &n.Number, &n.DIDName, &dept, &kind, &dest, &enabled, &n.CreatedAt, &n.UpdatedAt); err != nil {
+		return n, err
+	}
+	n.ID, n.DIDID, n.DepartmentID, n.Enabled = idText(id), idText(did), idText(dept), enabled == 1
+	if kind != "" {
+		n.Destination = &calling.Destination{Kind: kind, ID: dest}
+	}
+	return n, nil
+}
+
+func getSMSNumber(ctx context.Context, q store.Querier, id int64) (smsNumber, error) {
+	var n smsNumber
+	var enabled int
+	err := q.QueryRow(ctx, `SELECT n.id, n.did_id, d.number, n.department_id, n.destination_kind, n.destination_id, n.enabled
+		FROM chat_sms_numbers n JOIN dids d ON d.id = n.did_id WHERE n.id = ?`, id).
+		Scan(&n.ID, &n.DIDID, &n.Number, &n.DepartmentID, &n.DestinationKind, &n.DestinationID, &enabled)
+	if errors.Is(err, sql.ErrNoRows) {
+		return n, ErrSMSNumberNotFound
+	}
+	n.Enabled = enabled == 1
+	return n, err
+}
+
+func smsNumberOf(ctx context.Context, q store.Querier, number string) (smsNumber, error) {
+	var id int64
+	err := q.QueryRow(ctx, `SELECT n.id FROM chat_sms_numbers n JOIN dids d ON d.id = n.did_id WHERE d.number = ?`, number).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return smsNumber{}, ErrSMSNumberNotFound
+	}
+	if err != nil {
+		return smsNumber{}, err
+	}
+	return getSMSNumber(ctx, q, id)
+}
+
+// SMSNumbers lists the SMS numbers the viewer may text from or answer
+// on: those of a department, or with a destination in a department,
+// where it holds chat.view. They are few, so they are read whole.
+func (s *Service) SMSNumbers(ctx context.Context, v Viewer, limit, offset int) ([]SMSNumber, int, error) {
+	rows, err := s.o.DB.Query(ctx, `SELECT `+smsNumberColumns+` FROM chat_sms_numbers n JOIN dids d ON d.id = n.did_id ORDER BY d.number`)
+	if err != nil {
+		return nil, 0, err
+	}
+	var all []SMSNumber
+	for rows.Next() {
+		n, err := scanSMSNumber(rows)
+		if err != nil {
+			rows.Close()
+			return nil, 0, err
+		}
+		all = append(all, n)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	list := []SMSNumber{}
+	for _, n := range all {
+		dept, _ := parseID(n.DepartmentID)
+		ok := v.Grants.HasIn(PermAgent, dept)
+		if !ok && n.Destination != nil {
+			if dd, err := calling.DestinationDepartment(ctx, s.o.DB, *n.Destination); err == nil {
+				ok = v.Grants.HasIn(PermAgent, dd)
+			}
+		}
+		if ok {
+			if n.Destination != nil {
+				n.DestinationName = destinationName(ctx, s.o.DB, n.Destination.Kind, n.Destination.ID)
+			}
+			list = append(list, n)
+		}
+	}
+	total := len(list)
+	if offset >= len(list) {
+		return []SMSNumber{}, total, nil
+	}
+	list = list[offset:]
+	if len(list) > limit {
+		list = list[:limit]
+	}
+	return list, total, nil
+}
+
+// SMSNumberInput makes or changes an SMS number.
+type SMSNumberInput struct {
+	DIDID       *string              `json:"did_id"`
+	Destination *calling.Destination `json:"destination"`
+	Enabled     *bool                `json:"enabled"`
+}
+
+func checkSMSDestination(ctx context.Context, q store.Querier, d *calling.Destination, dept int64) error {
+	if d == nil || d.IsZero() {
+		return nil
+	}
+	if !slices.Contains(destinationKinds, d.Kind) {
+		return ErrDestinationInvalid
+	}
+	// In multi-company mode the destination lies in the number's company.
+	if err := calling.CheckDestination(ctx, q, d, dept); err != nil {
+		return ErrDestinationInvalid
+	}
+	return nil
+}
+
+// handlingDepartment is the department of the conversations of an SMS
+// number: its destination's (the team that answers them), else the
+// number's own.
+func handlingDepartment(ctx context.Context, q store.Querier, n smsNumber) int64 {
+	if n.DestinationKind == "" {
+		return n.DepartmentID
+	}
+	d, err := calling.DestinationDepartment(ctx, q, calling.Destination{Kind: n.DestinationKind, ID: n.DestinationID})
+	if err != nil {
+		return n.DepartmentID
+	}
+	return d
+}
+
+func (s *Service) readSMSNumber(ctx context.Context, q store.Querier, id int64) (SMSNumber, error) {
+	n, err := scanSMSNumber(q.QueryRow(ctx, `SELECT `+smsNumberColumns+` FROM chat_sms_numbers n JOIN dids d ON d.id = n.did_id WHERE n.id = ?`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return n, ErrSMSNumberNotFound
+	}
+	if err == nil && n.Destination != nil {
+		n.DestinationName = destinationName(ctx, q, n.Destination.Kind, n.Destination.ID)
+	}
+	return n, err
+}
+
+// CreateSMSNumber lets a DID take SMS (chat.edit in its department).
+func (s *Service) CreateSMSNumber(ctx context.Context, v Viewer, act auditlog.Actor, in SMSNumberInput) (SMSNumber, error) {
+	if in.DIDID == nil {
+		return SMSNumber{}, ErrDIDNotFound
+	}
+	did, ok := parseID(*in.DIDID)
+	if !ok {
+		return SMSNumber{}, ErrDIDNotFound
+	}
+	var out SMSNumber
+	err := s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+		var dept int64
+		var number string
+		err := tx.QueryRow(ctx, `SELECT department_id, number FROM dids WHERE id = ?`, did).Scan(&dept, &number)
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && !v.Grants.HasIn(PermSupervisor, dept)) {
+			return ErrDIDNotFound
+		}
+		if err != nil {
+			return err
+		}
+		var n int
+		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM chat_sms_numbers WHERE did_id = ?`, did).Scan(&n); err != nil {
+			return err
+		}
+		if n > 0 {
+			return ErrSMSNumberTaken
+		}
+		if err := checkSMSDestination(ctx, tx, in.Destination, dept); err != nil {
+			return err
+		}
+		kind, dest := "", ""
+		if in.Destination != nil {
+			kind, dest = in.Destination.Kind, in.Destination.ID
+		}
+		enabled := 1
+		if in.Enabled != nil && !*in.Enabled {
+			enabled = 0
+		}
+		now := store.TimeValue(s.now())
+		id, err := tx.Insert(ctx, `INSERT INTO chat_sms_numbers (did_id, department_id, destination_kind, destination_id, enabled, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?)`, did, dept, kind, dest, enabled, now, now)
+		if err != nil {
+			return err
+		}
+		if out, err = s.readSMSNumber(ctx, tx, id); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, act, auditlog.Entry{Action: "chat.sms_number_created", TargetType: "chat_sms_number",
+			TargetID: out.ID, DepartmentID: dept, Details: map[string]any{"number": number, "destination_kind": kind, "destination_id": dest}})
+	})
+	return out, err
+}
+
+// UpdateSMSNumber changes where an SMS number's messages go, or turns it
+// off.
+func (s *Service) UpdateSMSNumber(ctx context.Context, v Viewer, act auditlog.Actor, id int64, in SMSNumberInput) (SMSNumber, error) {
+	var out SMSNumber
+	err := s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+		n, err := getSMSNumber(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if !v.Grants.HasIn(PermSupervisor, n.DepartmentID) {
+			return ErrSMSNumberNotFound
+		}
+		if in.DIDID != nil && *in.DIDID != idText(n.DIDID) {
+			return ErrDIDNotFound
+		}
+		details := map[string]any{}
+		if in.Destination != nil {
+			if err := checkSMSDestination(ctx, tx, in.Destination, n.DepartmentID); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE chat_sms_numbers SET destination_kind = ?, destination_id = ? WHERE id = ?`,
+				in.Destination.Kind, in.Destination.ID, id); err != nil {
+				return err
+			}
+			details["destination_kind"], details["destination_id"] = in.Destination.Kind, in.Destination.ID
+		}
+		if in.Enabled != nil {
+			enabled := 0
+			if *in.Enabled {
+				enabled = 1
+			}
+			if _, err := tx.Exec(ctx, `UPDATE chat_sms_numbers SET enabled = ? WHERE id = ?`, enabled, id); err != nil {
+				return err
+			}
+			details["enabled"] = *in.Enabled
+		}
+		if _, err := tx.Exec(ctx, `UPDATE chat_sms_numbers SET updated_at = ? WHERE id = ?`, store.TimeValue(s.now()), id); err != nil {
+			return err
+		}
+		if out, err = s.readSMSNumber(ctx, tx, id); err != nil {
+			return err
+		}
+		details["number"] = out.Number
+		return auditlog.Write(ctx, tx, act, auditlog.Entry{Action: "chat.sms_number_updated", TargetType: "chat_sms_number",
+			TargetID: out.ID, DepartmentID: n.DepartmentID, Details: details})
+	})
+	return out, err
+}
+
+// DeleteSMSNumber stops a DID taking SMS. Its conversations stay.
+func (s *Service) DeleteSMSNumber(ctx context.Context, v Viewer, act auditlog.Actor, id int64) error {
+	return s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+		n, err := getSMSNumber(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if !v.Grants.HasIn(PermSupervisor, n.DepartmentID) {
+			return ErrSMSNumberNotFound
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM chat_sms_numbers WHERE id = ?`, id); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, act, auditlog.Entry{Action: "chat.sms_number_deleted", TargetType: "chat_sms_number",
+			TargetID: idText(id), DepartmentID: n.DepartmentID, Details: map[string]any{"number": n.Number}})
+	})
+}
