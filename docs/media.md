@@ -189,7 +189,8 @@ server `stun.example.net:3478` and the first desk phone DTMF over SIP INFO; it m
 
 ## What is not there yet
 
-- The queue sheet takes the music class as text; a picker of the classes is not there yet.
-- The TURN shared secret is used for web callers only; apps get the STUN server.
+- The queue sheet takes the music class as text; a picker of the classes is not there yet (#447).
+- The TURN shared secret is used for web callers only; apps get the STUN server (#449).
 - TLS `required` on a trunk holds it to emergency calls but cannot check the provider's
   certificate beyond what Asterisk does.
+- Provisioning keeps its own SRTP mode, which can differ from the device's (#448).

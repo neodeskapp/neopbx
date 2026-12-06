@@ -158,7 +158,7 @@ Sales only).
 
 ## What is not there yet
 
-- Outbound rules cannot name a bridge; a bridge is reached by its prefix only.
-- The dry run of call routing does not show bridges.
-- BLF and presence across a bridge.
-- The bridge sheet has no codec list; the API and the command line set it.
+- Outbound rules cannot name a bridge; a bridge is reached by its prefix only (#443).
+- The dry run of call routing does not show bridges (#444).
+- BLF and presence across a bridge (#445).
+- The bridge sheet has no codec list; the API and the command line set it (#446).
