@@ -31,8 +31,12 @@ and [DNS for Pods](https://kubernetes.io/docs/concepts/services-networking/dns-p
 - The console Service carries HTTP on TCP 3376. Keep that node port closed to the internet.
   Allow only the clients you need, such as the Ingress controller. For NeoPBX's own HTTPS, open
   TCP 443 and TCP 80 for HTTP-01 and redirects, or use the ports you configure.
+- Desk phones fetch their files on TCP 3377 (`provisioning.port`), HTTPS with the server's
+  certificate that asks each phone for its device certificate. Open it to the phones' networks.
+  `provisioning.httpPort` adds plain HTTP for the vendors that fetch a first file that way; it
+  stays off by default. Set either to 0 to turn it off. See docs/provisioning.md.
 
-`networkPolicy.enabled` adds an ingress allowlist for the console, SIP, RTP and fax ports.
+`networkPolicy.enabled` adds an ingress allowlist for the console, the phones' ports, SIP, RTP and fax.
 It omits TCP 8088. Kubernetes leaves NetworkPolicy behavior for host-network Pods up to the CNI.
 The plugin must also support `endPort` for the UDP ranges. The node firewall and loopback bind
 are the ARI boundary even when the policy is enabled.
