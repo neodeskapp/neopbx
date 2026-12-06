@@ -2,7 +2,7 @@
  "id": "phonebook/lookup",
  "request": {
   "method": "GET",
-  "path": "/api/phonebook/lookup?number=%2B4915123125001"
+  "path": "/api/phonebook/lookup?number=%2B493023125501"
  },
  "answers": [
   {
@@ -70,7 +70,7 @@
       "extension_id": null,
       "kind": "mobile",
       "name": "Lena Vogt",
-      "number": "+4915123125001",
+      "number": "+493023125501",
       "source": "personal"
      },
      "success": true

@@ -29,6 +29,12 @@ func init() {
 			Body: map[string]any{"endpoint": "https://push.fernhill.example/x", "keys": map[string]any{"p256dh": "x", "auth": "y"}},
 		},
 		contract.Case{Name: "settings", Path: "/api/webcaller/settings"},
-		contract.Case{Name: "settings-set", Method: "PATCH", Path: "/api/webcaller/settings", Body: map[string]any{"show_caller": false}},
+		// A browser session needs a step-up for the change (Go tests show
+		// the change itself). The owner leaves it out: its step-up of the
+		// group auth may still count, and the answer would hang on timing.
+		contract.Case{
+			Name: "settings-set", Method: "PATCH", Path: "/api/webcaller/settings", Body: map[string]any{"show_caller": false},
+			Roles: contract.Roles("signed-out", "user", "manager", "system_admin"),
+		},
 	)
 }

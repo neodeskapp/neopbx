@@ -4,7 +4,7 @@
   "method": "POST",
   "path": "/api/phonebook/import",
   "notes": [
-   "multipart form: file (file contacts.csv, 127 bytes)"
+   "multipart form: file (file contacts.csv, 126 bytes)"
   ]
  },
  "answers": [
