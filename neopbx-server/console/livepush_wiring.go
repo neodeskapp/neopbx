@@ -16,10 +16,10 @@ import (
 var livePushCheckEvery time.Duration
 
 // startLivePush adds the console's events socket and the job that sends
-// the live state to it.
-func startLivePush(d *kit.Deps, a *authn.Service) {
+// the live state to it, and answers the service (nil without sockets).
+func startLivePush(d *kit.Deps, a *authn.Service) *livepush.Service {
 	if d.Sockets == nil {
-		return
+		return nil
 	}
 	push := livepush.New(livepush.Options{
 		Bus: d.Bus, Auth: a, CheckEvery: livePushCheckEvery,
@@ -42,4 +42,5 @@ func startLivePush(d *kit.Deps, a *authn.Service) {
 	if d.Jobs != nil {
 		d.Jobs.Add("live push", push.Run)
 	}
+	return push
 }

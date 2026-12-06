@@ -79,9 +79,17 @@ Takes a backup file as the raw body. On the server, neopbx-server restore FILE t
 
 - `POST /api/backups/upload`
 
+Tells the other readers that someone types right now; only the chat apps show it.
+
+- `POST /api/chat/conversations/{id}/typing`
+
 The MCP endpoint for AI agents: an MCP client talks to it, and neopbx mcp offers the same tools on standard input and output.
 
 - `POST /api/mcp`
+
+The SMS provider calls it with incoming messages and delivery reports; nobody calls it by hand.
+
+- `POST /api/chat/sms/webhook/{token}`
 
 The approval page of a browser session; the command line signs in with a token, which may not approve a pairing.
 

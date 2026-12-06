@@ -303,6 +303,10 @@
          "section": "conferences"
         },
         {
+         "prefix": "/chat/settings",
+         "section": "chat"
+        },
+        {
          "prefix": "/recording-rules",
          "section": "recordings"
         },
@@ -1170,6 +1174,10 @@
         {
          "prefix": "/conference-rooms",
          "section": "conferences"
+        },
+        {
+         "prefix": "/chat/settings",
+         "section": "chat"
         },
         {
          "prefix": "/recording-rules",
@@ -2161,6 +2169,10 @@
          "section": "conferences"
         },
         {
+         "prefix": "/chat/settings",
+         "section": "chat"
+        },
+        {
          "prefix": "/recording-rules",
          "section": "recordings"
         },
@@ -2813,6 +2825,17 @@
           "bottom": false,
           "core": false,
           "external": false,
+          "group": "Records",
+          "href": "/chat/settings",
+          "icon": "forum",
+          "keywords": "",
+          "page": "chat-settings",
+          "text": "Chat settings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
           "group": "",
           "href": "/meetings",
           "icon": "videocam",
@@ -3362,6 +3385,10 @@
         {
          "prefix": "/conference-rooms",
          "section": "conferences"
+        },
+        {
+         "prefix": "/chat/settings",
+         "section": "chat"
         },
         {
          "prefix": "/recording-rules",
@@ -4027,6 +4054,17 @@
           "bottom": false,
           "core": false,
           "external": false,
+          "group": "Records",
+          "href": "/chat/settings",
+          "icon": "forum",
+          "keywords": "",
+          "page": "chat-settings",
+          "text": "Chat settings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
           "group": "",
           "href": "/meetings",
           "icon": "videocam",
@@ -4608,6 +4646,10 @@
         {
          "prefix": "/conference-rooms",
          "section": "conferences"
+        },
+        {
+         "prefix": "/chat/settings",
+         "section": "chat"
         },
         {
          "prefix": "/recording-rules",
@@ -5268,6 +5310,17 @@
           "keywords": "",
           "page": "chat",
           "text": "Chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/chat/settings",
+          "icon": "forum",
+          "keywords": "",
+          "page": "chat-settings",
+          "text": "Chat settings"
          },
          {
           "bottom": false,
@@ -6242,6 +6295,17 @@
           "keywords": "",
           "page": "chat",
           "text": "Chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/chat/settings",
+          "icon": "forum",
+          "keywords": "",
+          "page": "chat-settings",
+          "text": "Chat settings"
          },
          {
           "bottom": false,

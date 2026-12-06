@@ -2,8 +2,8 @@
   The web caller app (/phone and below): a layout made for calling, phone
   screens first. It starts the session like the console does, then the
   softphone (lib/webcaller/caller.svelte.ts), and draws the bar with the
-  connection's state, the app's four places (Phone, History, Contacts,
-  Settings: tabs at the bottom on a phone, a column on the side from
+  connection's state, the app's five places (Phone, History, Contacts,
+  Chat, Settings: tabs at the bottom on a phone, a column on the side from
   900 px) and a calls that rings, above every page. An incoming call is
   announced to screen readers and, while the tab is hidden, shown as a
   notification when the person allowed them.
@@ -108,7 +108,9 @@
 				open_to_answer: t('webcaller.push.open_to_answer'),
 				missed: t('webcaller.push.missed'),
 				test: t('webcaller.push.test_title'),
-				test_body: t('webcaller.push.test_body')
+				test_body: t('webcaller.push.test_body'),
+				chat: t('webcaller.push.chat_title'),
+				chat_body: t('webcaller.push.chat_body')
 			});
 		});
 		// A click on a push notification while this tab is open: take that call
@@ -134,6 +136,7 @@
 		{ href: '/phone', key: 'webcaller.nav.phone', icon: 'dialpad' },
 		{ href: '/phone/history', key: 'webcaller.nav.history', icon: 'history' },
 		{ href: '/phone/contacts', key: 'webcaller.nav.contacts', icon: 'contacts' },
+		{ href: '/phone/chat', key: 'webcaller.nav.chat', icon: 'chat' },
 		{ href: '/phone/settings', key: 'webcaller.nav.settings', icon: 'settings' }
 	] as const;
 
@@ -291,7 +294,7 @@
 		bottom: 0;
 		z-index: var(--layer-sticky);
 		display: grid;
-		grid-template-columns: repeat(4, 1fr);
+		grid-template-columns: repeat(5, 1fr);
 		border-top: 1px solid var(--rule);
 		background: var(--bg);
 		padding-bottom: env(safe-area-inset-bottom);

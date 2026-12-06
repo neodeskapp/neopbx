@@ -1,0 +1,462 @@
+{
+ "id": "chat/mute",
+ "request": {
+  "method": "PATCH",
+  "path": "/api/chat/conversations/{conversation}",
+  "body": {
+   "muted": true
+  }
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "assignee": null,
+      "can": {
+       "close": false,
+       "delete": true,
+       "leave": true,
+       "manage": true,
+       "reopen": false,
+       "take": false,
+       "transfer": false,
+       "write": true
+      },
+      "channel": "",
+      "channel_address": "",
+      "closed_at": null,
+      "contact": null,
+      "created_at": "<time>",
+      "department_id": null,
+      "destination": null,
+      "destination_name": "",
+      "id": "{conversation}",
+      "kind": "group",
+      "last_message": {
+       "author_name": "Ben Schulz",
+       "created_at": "<time>",
+       "deleted": false,
+       "files": 0,
+       "id": "{message}",
+       "system": null,
+       "text": "Changed by the contract check"
+      },
+      "last_message_at": "<time>",
+      "last_read_id": "{message}",
+      "member_count": 1,
+      "muted": true,
+      "peer": null,
+      "role": "owner",
+      "state": "open",
+      "title": "Contract check",
+      "unread_count": 0,
+      "updated_at": "<time>"
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "receptionist"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "assignee": null,
+      "can": {
+       "close": false,
+       "delete": true,
+       "leave": true,
+       "manage": true,
+       "reopen": false,
+       "take": false,
+       "transfer": false,
+       "write": true
+      },
+      "channel": "",
+      "channel_address": "",
+      "closed_at": null,
+      "contact": null,
+      "created_at": "<time>",
+      "department_id": null,
+      "destination": null,
+      "destination_name": "",
+      "id": "{conversation}",
+      "kind": "group",
+      "last_message": {
+       "author_name": "Lea Brandt",
+       "created_at": "<time>",
+       "deleted": false,
+       "files": 0,
+       "id": "{message}",
+       "system": null,
+       "text": "Changed by the contract check"
+      },
+      "last_message_at": "<time>",
+      "last_read_id": "{message}",
+      "member_count": 1,
+      "muted": true,
+      "peer": null,
+      "role": "owner",
+      "state": "open",
+      "title": "Contract check",
+      "unread_count": 0,
+      "updated_at": "<time>"
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "assignee": null,
+      "can": {
+       "close": false,
+       "delete": true,
+       "leave": true,
+       "manage": true,
+       "reopen": false,
+       "take": false,
+       "transfer": false,
+       "write": true
+      },
+      "channel": "",
+      "channel_address": "",
+      "closed_at": null,
+      "contact": null,
+      "created_at": "<time>",
+      "department_id": null,
+      "destination": null,
+      "destination_name": "",
+      "id": "{conversation}",
+      "kind": "group",
+      "last_message": {
+       "author_name": "Tobias Lang",
+       "created_at": "<time>",
+       "deleted": false,
+       "files": 0,
+       "id": "{message}",
+       "system": null,
+       "text": "Changed by the contract check"
+      },
+      "last_message_at": "<time>",
+      "last_read_id": "{message}",
+      "member_count": 1,
+      "muted": true,
+      "peer": null,
+      "role": "owner",
+      "state": "open",
+      "title": "Contract check",
+      "unread_count": 0,
+      "updated_at": "<time>"
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "assignee": null,
+      "can": {
+       "close": false,
+       "delete": true,
+       "leave": true,
+       "manage": true,
+       "reopen": false,
+       "take": false,
+       "transfer": false,
+       "write": true
+      },
+      "channel": "",
+      "channel_address": "",
+      "closed_at": null,
+      "contact": null,
+      "created_at": "<time>",
+      "department_id": null,
+      "destination": null,
+      "destination_name": "",
+      "id": "{conversation}",
+      "kind": "group",
+      "last_message": {
+       "author_name": "Mira Novak",
+       "created_at": "<time>",
+       "deleted": false,
+       "files": 0,
+       "id": "{message}",
+       "system": null,
+       "text": "Changed by the contract check"
+      },
+      "last_message_at": "<time>",
+      "last_read_id": "{message}",
+      "member_count": 1,
+      "muted": true,
+      "peer": null,
+      "role": "owner",
+      "state": "open",
+      "title": "Contract check",
+      "unread_count": 0,
+      "updated_at": "<time>"
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "assignee": null,
+      "can": {
+       "close": false,
+       "delete": true,
+       "leave": true,
+       "manage": true,
+       "reopen": false,
+       "take": false,
+       "transfer": false,
+       "write": true
+      },
+      "channel": "",
+      "channel_address": "",
+      "closed_at": null,
+      "contact": null,
+      "created_at": "<time>",
+      "department_id": null,
+      "destination": null,
+      "destination_name": "",
+      "id": "{conversation}",
+      "kind": "group",
+      "last_message": {
+       "author_name": "Jonas Weber",
+       "created_at": "<time>",
+       "deleted": false,
+       "files": 0,
+       "id": "{message}",
+       "system": null,
+       "text": "Changed by the contract check"
+      },
+      "last_message_at": "<time>",
+      "last_read_id": "{message}",
+      "member_count": 1,
+      "muted": true,
+      "peer": null,
+      "role": "owner",
+      "state": "open",
+      "title": "Contract check",
+      "unread_count": 0,
+      "updated_at": "<time>"
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "assignee": null,
+      "can": {
+       "close": false,
+       "delete": true,
+       "leave": true,
+       "manage": true,
+       "reopen": false,
+       "take": false,
+       "transfer": false,
+       "write": true
+      },
+      "channel": "",
+      "channel_address": "",
+      "closed_at": null,
+      "contact": null,
+      "created_at": "<time>",
+      "department_id": null,
+      "destination": null,
+      "destination_name": "",
+      "id": "{conversation}",
+      "kind": "group",
+      "last_message": {
+       "author_name": "Clara Fernhill",
+       "created_at": "<time>",
+       "deleted": false,
+       "files": 0,
+       "id": "{message}",
+       "system": null,
+       "text": "Changed by the contract check"
+      },
+      "last_message_at": "<time>",
+      "last_read_id": "{message}",
+      "member_count": 1,
+      "muted": true,
+      "peer": null,
+      "role": "owner",
+      "state": "open",
+      "title": "Contract check",
+      "unread_count": 0,
+      "updated_at": "<time>"
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

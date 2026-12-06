@@ -79,6 +79,7 @@ migration, a setting or an environment variable.
 | `reports`, `console/routes/reports` | The report engine with every built-in report, CSV and PDF exports, scheduled reports by mail, the queue agents' states ([reports.md](reports.md)) |
 | `eventlog`, `console/routes/logs` | The server's event log, its watcher and the retention of the logs ([reports.md](reports.md)) |
 | `pdfdoc` | PDF documents with tables in every script of the console's languages ([reports.md](reports.md)) |
+| `chat`, `chat/channel`, `chat/sms`, `console/routes/chat` | Team chat, conversations with people outside through the message channel interface, SMS through seven.io or the test provider ([chat.md](chat.md)) |
 | `meetings`, `console/routes/meetings` | Video meetings: the store, lobby and roles, the SFU's tokens, configuration and events, recordings, invitations, dial-in and dial-out in the engine ([meetings.md](meetings.md)) |
 
 Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit and what changed.

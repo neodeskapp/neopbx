@@ -1,0 +1,248 @@
+<!--
+  The head of the open conversation: its title and line, the state of a
+  conversation with a contact, Take as the one primary action while it
+  waits, and the menu with what the reader may do: members, rename, mute,
+  hand on, close or open again, export, leave and delete (apart, asking
+  first). Each action says near here that it worked or why not.
+-->
+<script lang="ts">
+	import {
+		closeConversation,
+		deleteConversation,
+		exportAddress,
+		removeMember,
+		reopenConversation,
+		takeConversation,
+		updateConversation,
+		type ChatConversation
+	} from '#lib/api/chat.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import { confirm, prompt } from '#lib/ui/dialogs.svelte.ts';
+	import IconButton from '#lib/ui/IconButton.svelte';
+	import MenuButton from '#lib/ui/MenuButton.svelte';
+	import MenuDivider from '#lib/ui/MenuDivider.svelte';
+	import MenuItem from '#lib/ui/MenuItem.svelte';
+	import Status from '#lib/ui/Status.svelte';
+	import { toast } from '#lib/ui/toasts.svelte.ts';
+	import { conversationSub, STATE_KEY, STATE_TONE } from './logic.ts';
+
+	interface Props {
+		conversation: ChatConversation;
+		me: string;
+		/** Shows a back button (narrow screens, where the list and thread take turns) */
+		back?: () => void;
+		onchange: (c: ChatConversation) => void;
+		ongone: () => void;
+		onmembers: () => void;
+		ontransfer: () => void;
+	}
+
+	let { conversation: c, me, back, onchange, ongone, onmembers, ontransfer }: Props = $props();
+
+	let busy = $state(false);
+	const sub = $derived(conversationSub(c, t));
+
+	async function run(action: () => Promise<ChatConversation | undefined>, done: string) {
+		busy = true;
+		try {
+			const out = await action();
+			if (out) onchange(out);
+			toast.success(done);
+		} catch (err) {
+			toast.error(err instanceof Error && err.message ? err.message : t('chat.action_failed'));
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function rename() {
+		const title = await prompt({
+			title: t('chat.rename_title'),
+			label: t('chat.group_title'),
+			value: c.title,
+			confirmLabel: t('chat.rename')
+		});
+		if (title === null || title.trim() === '' || title === c.title) return;
+		await run(() => updateConversation(c.id, { title }), t('chat.renamed'));
+	}
+
+	async function close() {
+		const to = await prompt({
+			title: t('chat.close_title', { title: c.title }),
+			message: t('chat.close_text'),
+			label: t('chat.transcript_to'),
+			hint: t('chat.transcript_hint'),
+			value: '',
+			type: 'email',
+			confirmLabel: t('chat.close'),
+			required: false
+		});
+		if (to === null) return;
+		await run(async () => {
+			const out = await closeConversation(c.id, to.trim() || undefined);
+			if (out.transcript_queued) toast.info(t('chat.transcript_queued', { address: to.trim() }));
+			const { transcript_queued: _queued, ...rest } = out;
+			return rest;
+		}, t('chat.closed_done'));
+	}
+
+	async function leave() {
+		const ok = await confirm({
+			title: t('chat.leave_title', { title: c.title }),
+			message: t('chat.leave_text'),
+			confirmLabel: t('chat.leave'),
+			danger: true
+		});
+		if (!ok) return;
+		busy = true;
+		try {
+			await removeMember(c.id, me);
+			toast.success(t('chat.left'));
+			ongone();
+		} catch (err) {
+			toast.error(err instanceof Error && err.message ? err.message : t('chat.action_failed'));
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function remove() {
+		const ok = await confirm({
+			title: t('chat.delete_title', { title: c.title }),
+			message: t('chat.delete_text'),
+			confirmLabel: t('chat.delete'),
+			danger: true
+		});
+		if (!ok) return;
+		busy = true;
+		try {
+			await deleteConversation(c.id);
+			toast.success(t('chat.deleted'));
+			ongone();
+		} catch (err) {
+			toast.error(err instanceof Error && err.message ? err.message : t('chat.action_failed'));
+		} finally {
+			busy = false;
+		}
+	}
+</script>
+
+<header class="conversation-head">
+	{#if back}<IconButton icon="arrow_back" label={t('chat.back_to_list')} onclick={back} />{/if}
+	<div class="titles">
+		<h2 id="conversation-title">{c.title}</h2>
+		<p class="sub">
+			{#if c.kind === 'external' && STATE_KEY[c.state]}<Status
+					tone={STATE_TONE[c.state] ?? 'neutral'}
+					label={t(STATE_KEY[c.state] ?? '')}
+				/>{/if}
+			{#if sub}<span>{sub}</span>{/if}
+			{#if c.contact?.opted_out}<span class="opted-out">{t('chat.contact_opted_out')}</span>{/if}
+		</p>
+	</div>
+	<div class="actions">
+		{#if c.can.take}
+			<Button
+				variant="primary"
+				icon="check"
+				{busy}
+				onclick={() => void run(() => takeConversation(c.id), t('chat.taken'))}>{t('chat.take')}</Button
+			>
+		{/if}
+		{#if true}
+			<MenuButton label={t('chat.conversation_actions')} kebab align="end">
+				{#if c.kind === 'group' || c.kind === 'department'}
+					<MenuItem icon="group" onselect={onmembers}>{t('chat.members')}</MenuItem>
+				{/if}
+				{#if c.kind === 'group' && c.can.manage}
+					<MenuItem icon="drive_file_rename_outline" haspopup="dialog" onselect={() => void rename()}
+						>{t('chat.rename_ellipsis')}</MenuItem
+					>
+				{/if}
+				<MenuItem
+					icon={c.muted ? 'volume_up' : 'volume_off'}
+					onselect={() =>
+						void run(
+							() => updateConversation(c.id, { muted: !c.muted }),
+							c.muted ? t('chat.unmuted') : t('chat.muted')
+						)}>{c.muted ? t('chat.unmute') : t('chat.mute')}</MenuItem
+				>
+				{#if c.can.transfer}
+					<MenuItem icon="swap_horiz" haspopup="dialog" onselect={ontransfer}
+						>{t('chat.transfer_ellipsis')}</MenuItem
+					>
+				{/if}
+				{#if c.can.close}
+					<MenuItem icon="task_alt" haspopup="dialog" onselect={() => void close()}
+						>{t('chat.close_ellipsis')}</MenuItem
+					>
+				{/if}
+				{#if c.can.reopen}
+					<MenuItem
+						icon="replay"
+						onselect={() => void run(() => reopenConversation(c.id), t('chat.reopened'))}
+						>{t('chat.reopen')}</MenuItem
+					>
+				{/if}
+				<MenuItem icon="download" href={exportAddress(c.id, 'text')} download
+					>{t('chat.export_text')}</MenuItem
+				>
+				<MenuItem icon="download" href={exportAddress(c.id, 'json')} download
+					>{t('chat.export_json')}</MenuItem
+				>
+				{#if c.can.leave || c.can.delete}
+					<MenuDivider />
+					{#if c.can.leave}
+						<MenuItem icon="logout" danger haspopup="dialog" onselect={() => void leave()}
+							>{t('chat.leave_ellipsis')}</MenuItem
+						>
+					{/if}
+					{#if c.can.delete}
+						<MenuItem icon="delete" danger haspopup="dialog" onselect={() => void remove()}
+							>{t('chat.delete_ellipsis')}</MenuItem
+						>
+					{/if}
+				{/if}
+			</MenuButton>
+		{/if}
+	</div>
+</header>
+
+<style>
+	.conversation-head {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		padding: var(--space-3);
+		border-bottom: 1px solid var(--rule);
+	}
+	.titles {
+		flex: 1;
+		min-width: 0;
+	}
+	h2 {
+		margin: 0;
+		font-size: var(--text-lg);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.sub {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		margin: 0;
+		font-size: var(--text-sm);
+		color: var(--text-muted);
+	}
+	.opted-out {
+		color: var(--warning);
+	}
+	.actions {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+</style>

@@ -1,0 +1,400 @@
+<!--
+  SMS: the provider and its keys (written only, never shown), the webhook
+  address to give the provider for incoming messages and delivery reports,
+  and the numbers that take SMS with where their messages go. The provider
+  is the server's (a system role, after the password again); the numbers
+  belong to departments (chat.edit there).
+-->
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import {
+		createSMSNumber,
+		deleteSMSNumber,
+		getSMSSettings,
+		listSMSNumbers,
+		saveSMSSettings,
+		updateSMSNumber,
+		type ChatSMSNumber,
+		type ChatSMSSettings
+	} from '#lib/api/chat.ts';
+	import { listDIDs, type Destination } from '#lib/api/trunks.ts';
+	import DestinationPicker from '#lib/callrules/DestinationPicker.svelte';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import { confirm } from '#lib/ui/dialogs.svelte.ts';
+	import Field from '#lib/ui/Field.svelte';
+	import FormSection from '#lib/ui/FormSection.svelte';
+	import FormStatus from '#lib/ui/FormStatus.svelte';
+	import Input from '#lib/ui/Input.svelte';
+	import MenuButton from '#lib/ui/MenuButton.svelte';
+	import MenuItem from '#lib/ui/MenuItem.svelte';
+	import Notice from '#lib/ui/Notice.svelte';
+	import Select from '#lib/ui/Select.svelte';
+	import States from '#lib/ui/States.svelte';
+	import Switch from '#lib/ui/Switch.svelte';
+	import Table from '#lib/ui/Table.svelte';
+	import type { Column } from '#lib/ui/table.ts';
+	import { toast } from '#lib/ui/toasts.svelte.ts';
+	import ValueCopy from '#lib/ui/ValueCopy.svelte';
+
+	let sms = $state.raw<ChatSMSSettings | null>(null);
+	let loading = $state(true);
+	let loadError = $state('');
+	let provider = $state('');
+	let apiKey = $state('');
+	let signingKey = $state('');
+	let busy = $state(false);
+	let status = $state('');
+	let tone = $state<'ok' | 'error'>('ok');
+
+	let numbers = $state.raw<ChatSMSNumber[]>([]);
+	let numbersLoading = $state(true);
+	let numbersError = $state('');
+	let adding = $state(false);
+	let dids = $state.raw<{ value: string; label: string }[]>([]);
+	let addDid = $state('');
+	let addDest = $state.raw<Destination | null>(null);
+	let addBusy = $state(false);
+	let addError = $state('');
+
+	const providerOptions = $derived(
+		['', ...(sms?.providers ?? [])].map((p) => ({ value: p, label: t(PROVIDER_KEY[p] ?? p) }))
+	);
+	const webhookUrl = $derived(sms?.webhook_url ?? '');
+	const PROVIDER_KEY: Record<string, string> = {
+		'': 'chat.sms.provider_none',
+		seven: 'chat.sms.provider_seven',
+		test: 'chat.sms.provider_test'
+	};
+
+	async function load() {
+		try {
+			sms = await getSMSSettings();
+			provider = sms.provider;
+			loadError = '';
+		} catch (err) {
+			loadError = err instanceof Error && err.message ? err.message : t('chat.sms.load_failed');
+		} finally {
+			loading = false;
+		}
+	}
+	async function loadNumbers() {
+		try {
+			numbers = (await listSMSNumbers()).items;
+			numbersError = '';
+		} catch (err) {
+			numbersError = err instanceof Error && err.message ? err.message : t('chat.sms.numbers_failed');
+		} finally {
+			numbersLoading = false;
+		}
+	}
+	$effect(() =>
+		untrack(() => {
+			void load();
+			void loadNumbers();
+		})
+	);
+
+	async function save(e: SubmitEvent) {
+		e.preventDefault();
+		busy = true;
+		status = '';
+		try {
+			sms = await withStepUp(() =>
+				saveSMSSettings({
+					provider,
+					...(apiKey.trim() ? { api_key: apiKey.trim() } : {}),
+					...(signingKey.trim() ? { signing_key: signingKey.trim() } : {})
+				})
+			);
+			apiKey = '';
+			signingKey = '';
+			status = t('chat.sms.saved');
+			tone = 'ok';
+		} catch (err) {
+			const text = failureText(err, t('chat.sms.save_failed'));
+			if (text) {
+				status = text;
+				tone = 'error';
+			}
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function newAddress() {
+		const ok = await confirm({
+			title: t('chat.sms.new_address_title'),
+			message: t('chat.sms.new_address_text'),
+			confirmLabel: t('chat.sms.new_address'),
+			danger: true
+		});
+		if (!ok) return;
+		try {
+			sms = await withStepUp(() => saveSMSSettings({ new_webhook_token: true }));
+			toast.success(t('chat.sms.new_address_done'));
+		} catch (err) {
+			const text = failureText(err, t('chat.sms.save_failed'));
+			if (text) toast.error(text);
+		}
+	}
+
+	async function openAdd() {
+		adding = true;
+		addError = '';
+		addDid = '';
+		addDest = null;
+		try {
+			const page = await listDIDs({ limit: 500, offset: 0 });
+			const taken = new Set(numbers.map((n) => n.did_id));
+			dids = page.items
+				.filter((d) => !taken.has(d.id))
+				.map((d) => ({ value: d.id, label: d.name ? `${d.number} ${d.name}` : d.number }));
+			addDid = dids[0]?.value ?? '';
+		} catch (err) {
+			addError = err instanceof Error && err.message ? err.message : t('chat.sms.dids_failed');
+		}
+	}
+
+	async function add() {
+		if (!addDid) return;
+		addBusy = true;
+		addError = '';
+		try {
+			const n = await createSMSNumber({ did_id: addDid, destination: addDest ?? undefined });
+			numbers = [...numbers, n];
+			adding = false;
+			toast.success(t('chat.sms.number_added', { number: n.number }));
+		} catch (err) {
+			addError = err instanceof Error && err.message ? err.message : t('chat.sms.number_failed');
+		} finally {
+			addBusy = false;
+		}
+	}
+
+	async function setEnabled(n: ChatSMSNumber, enabled: boolean) {
+		try {
+			const out = await updateSMSNumber(n.id, { enabled });
+			numbers = numbers.map((x) => (x.id === n.id ? out : x));
+			toast.success(t(enabled ? 'chat.sms.number_on' : 'chat.sms.number_off', { number: n.number }));
+		} catch (err) {
+			toast.error(err instanceof Error && err.message ? err.message : t('chat.sms.number_failed'));
+		}
+	}
+
+	async function setDestination(n: ChatSMSNumber, destination: Destination | null) {
+		if (!destination) return;
+		try {
+			const out = await updateSMSNumber(n.id, { destination });
+			numbers = numbers.map((x) => (x.id === n.id ? out : x));
+			toast.success(t('chat.sms.number_saved', { number: n.number }));
+		} catch (err) {
+			toast.error(err instanceof Error && err.message ? err.message : t('chat.sms.number_failed'));
+		}
+	}
+
+	async function remove(n: ChatSMSNumber) {
+		const ok = await confirm({
+			title: t('chat.sms.remove_title', { number: n.number }),
+			message: t('chat.sms.remove_text'),
+			confirmLabel: t('chat.sms.remove'),
+			danger: true
+		});
+		if (!ok) return;
+		try {
+			await deleteSMSNumber(n.id);
+			numbers = numbers.filter((x) => x.id !== n.id);
+			toast.success(t('chat.sms.removed', { number: n.number }));
+		} catch (err) {
+			toast.error(err instanceof Error && err.message ? err.message : t('chat.sms.number_failed'));
+		}
+	}
+
+	const columns = $derived<Column<ChatSMSNumber>[]>([
+		{ id: 'number', label: t('chat.sms.number'), cell: numberCell, primary: true },
+		{ id: 'destination', label: t('chat.sms.destination'), cell: destinationCell },
+		{ id: 'enabled', label: t('chat.sms.enabled'), cell: enabledCell },
+		{
+			id: 'actions',
+			label: t('chat.sms.actions'),
+			labelHidden: true,
+			cell: actionsCell,
+			align: 'actions' as const
+		}
+	]);
+</script>
+
+{#snippet numberCell(n: ChatSMSNumber)}{n.number}{#if n.did_name}<span class="cell-sub">{n.did_name}</span
+		>{/if}{/snippet}
+{#snippet destinationCell(n: ChatSMSNumber)}<DestinationPicker
+		value={n.destination}
+		none={t('chat.sms.no_destination')}
+		onchange={(d) => void setDestination(n, d)}
+	/>{/snippet}
+{#snippet enabledCell(n: ChatSMSNumber)}<Switch
+		inline
+		label={t('chat.sms.enabled')}
+		aria-label={t('chat.sms.enabled_for', { number: n.number })}
+		checked={n.enabled}
+		onchange={(e) => void setEnabled(n, e.currentTarget.checked)}
+	/>{/snippet}
+{#snippet actionsCell(n: ChatSMSNumber)}<MenuButton
+		label={t('chat.sms.number_actions', { number: n.number })}
+		kebab
+		align="end"
+	>
+		<MenuItem icon="delete" danger haspopup="dialog" onselect={() => void remove(n)}
+			>{t('chat.sms.remove_ellipsis')}</MenuItem
+		>
+	</MenuButton>{/snippet}
+
+<div class="sms-tab">
+	<FormSection title={t('chat.sms.provider_section')}>
+		{#if loading && !sms}
+			<States kind="loading" message={t('chat.sms.loading')} />
+		{:else if loadError}
+			<States kind="error" message={loadError} onretry={() => void load()} />
+		{:else if sms}
+			{#if !sms.can_edit}<Notice message={t('chat.sms.read_only')} />{/if}
+			<form class="settings-form" onsubmit={save} novalidate>
+				<fieldset disabled={!sms.can_edit}>
+					<Field label={t('chat.sms.provider')} hint={t('chat.sms.provider_hint')} width="medium">
+						{#snippet children(f)}<Select {...f} options={providerOptions} bind:value={provider} />{/snippet}
+					</Field>
+					{#if provider === 'seven'}
+						<Field
+							label={t('chat.sms.api_key')}
+							hint={sms.api_key_set ? t('chat.sms.key_saved') : t('chat.sms.api_key_hint')}
+							width="medium"
+						>
+							{#snippet children(f)}<Input
+									{...f}
+									type="password"
+									autocomplete="off"
+									bind:value={apiKey}
+								/>{/snippet}
+						</Field>
+						<Field
+							label={t('chat.sms.signing_key')}
+							hint={sms.signing_key_set ? t('chat.sms.key_saved') : t('chat.sms.signing_key_hint')}
+							width="medium"
+						>
+							{#snippet children(f)}<Input
+									{...f}
+									type="password"
+									autocomplete="off"
+									bind:value={signingKey}
+								/>{/snippet}
+						</Field>
+						{#if !sms.signing_key_set}<Notice tone="warning" message={t('chat.sms.unsigned_warning')} />{/if}
+					{/if}
+				</fieldset>
+				{#if sms.can_edit}
+					<div class="webhook">
+						<ValueCopy value={webhookUrl} copy mono label={t('chat.sms.webhook')} />
+						<p class="webhook-hint">{t('chat.sms.webhook_hint')}</p>
+					</div>
+					<div class="form-actions">
+						<Button type="submit" variant="primary" {busy}>{t('chat.sms.save')}</Button>
+						<Button variant="danger-quiet" onclick={() => void newAddress()}
+							>{t('chat.sms.new_address_ellipsis')}</Button
+						>
+						{#if status}<FormStatus {tone} message={status} />{/if}
+					</div>
+				{/if}
+			</form>
+		{/if}
+	</FormSection>
+
+	<FormSection title={t('chat.sms.numbers_section')}>
+		<p class="section-text">{t('chat.sms.numbers_text')}</p>
+		<div class="section-actions">
+			<Button icon="add" onclick={() => void openAdd()}>{t('chat.sms.add_number')}</Button>
+		</div>
+		<Table
+			label={t('chat.sms.numbers_section')}
+			{columns}
+			rows={numbers}
+			key={(n) => n.id}
+			loading={numbersLoading}
+			error={numbersError || null}
+			onretry={() => void loadNumbers()}
+			emptyText={t('chat.sms.no_numbers')}
+		/>
+	</FormSection>
+</div>
+
+{#if adding}
+	<Dialog open title={t('chat.sms.add_title')} onclose={() => (adding = false)}>
+		<div class="add">
+			{#if dids.length}
+				<Field label={t('chat.sms.did')} width="medium">
+					{#snippet children(f)}<Select {...f} options={dids} bind:value={addDid} />{/snippet}
+				</Field>
+				<Field label={t('chat.sms.destination')} hint={t('chat.sms.destination_hint')}>
+					{#snippet children(f)}<DestinationPicker
+							id={f.id}
+							describedby={f.describedby}
+							none={t('chat.sms.no_destination')}
+							bind:value={addDest}
+						/>{/snippet}
+				</Field>
+			{:else if !addError}
+				<States kind="empty" message={t('chat.sms.no_free_dids')} />
+			{/if}
+			{#if addError}<FormStatus tone="error" message={addError} />{/if}
+		</div>
+		{#snippet footer()}
+			<Button onclick={() => (adding = false)}>{t('common.cancel')}</Button>
+			<Button variant="primary" busy={addBusy} disabled={!addDid} onclick={() => void add()}
+				>{t('chat.sms.add')}</Button
+			>
+		{/snippet}
+	</Dialog>
+{/if}
+
+<style>
+	.sms-tab {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-6);
+	}
+	.settings-form,
+	fieldset,
+	.add {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+		max-width: var(--measure);
+	}
+	fieldset {
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+	.form-actions,
+	.section-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3);
+	}
+	.webhook {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+		max-width: var(--measure);
+	}
+	.webhook-hint {
+		margin: 0;
+		font-size: var(--text-sm);
+		color: var(--text-muted);
+	}
+	.section-text {
+		margin: 0 0 var(--space-3);
+		max-width: var(--measure);
+		color: var(--text-muted);
+	}
+</style>
