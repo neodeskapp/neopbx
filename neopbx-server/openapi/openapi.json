@@ -134,7 +134,9 @@
     {"name": "ivr", "x-displayName": "IVR menus", "description": "The digital receptionist: menus with a number, greetings per language, what each key does, direct dialling, timeouts and office hours."},
     {"name": "queues", "x-displayName": "Queues", "description": "Call queues: their settings and agents, the live state and counters, supervisors logging agents in and out, and an agent's own queues and break."},
     {"name": "overview", "x-displayName": "Overview", "description": "The console's start page: the state of the phone system as far as the person's permissions reach."},
-    {"name": "phonebook", "x-displayName": "Phonebook", "description": "The personal and the company phonebooks: people and companies outside the phone system, their import and export, and the name of a caller's number."}
+    {"name": "phonebook", "x-displayName": "Phonebook", "description": "The personal and the company phonebooks: people and companies outside the phone system, their import and export, and the name of a caller's number."},
+    {"name": "reports", "x-displayName": "Reports", "description": "Every built-in report over the call journal, the queues, the agents, the groups, the trunks and the audit log, as JSON, CSV and PDF, and reports mailed on a schedule."},
+    {"name": "logs", "x-displayName": "Logs", "description": "The server's event log and how long the logs are kept."}
   ],
   "paths": {
     "/api/health": {
@@ -21729,6 +21731,1641 @@
           }
         }
       }
+    },
+    "/api/reports": {
+      "get": {
+        "operationId": "listReports",
+        "tags": [
+          "reports"
+        ],
+        "summary": "List the reports",
+        "description": "Every report the account may run, with its parameters and columns, named in the request language. The audit report needs `audit.view` too.",
+        "x-permission": "report.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Items per page."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Items to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportDefinitionPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/reports/filters": {
+      "get": {
+        "operationId": "reportFilters",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Names the report filters offer",
+        "description": "The departments, extensions, queues, ring groups and IVR menus of the departments `report.view` reaches, and the trunks.",
+        "x-permission": "report.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportFilters"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/reports/{id}": {
+      "get": {
+        "operationId": "runReport",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Run a report",
+        "description": "One page of the report's rows over the period, with the totals over all rows. Rows are objects keyed by the column keys; durations are milliseconds, percents 0 to 100 with one decimal, times RFC 3339 UTC. A report reads only the departments `report.view` reaches (the audit report those of `audit.view`); a report the account may not run answers 404.",
+        "x-permission": "report.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The first day, YYYY-MM-DD in time_zone. Default: six days before to."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The last day, YYYY-MM-DD in time_zone, at most 400 days after from. Default: today."
+          },
+          {
+            "name": "time_zone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "An IANA time zone for the days, hours and weekdays. Default: the account's, else the server's."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this department."
+          },
+          {
+            "name": "extension_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this extension."
+          },
+          {
+            "name": "queue_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this queue."
+          },
+          {
+            "name": "trunk_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this trunk."
+          },
+          {
+            "name": "ring_group_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this ring group."
+          },
+          {
+            "name": "ivr_menu_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this IVR menu."
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "internal",
+                "inbound",
+                "outbound",
+                "emergency"
+              ]
+            },
+            "description": "Only calls of this direction."
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "answered",
+                "missed",
+                "abandoned",
+                "failed"
+              ]
+            },
+            "description": "Only calls of this class."
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "How rows group, from the report's group_by choices."
+          },
+          {
+            "name": "sla_seconds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "The SLA time for every queue, 1 to 3600; default the queue's own, else 20."
+          },
+          {
+            "name": "short_abandon_seconds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Callers who hang up within this time leave the SLA count, 0 to 600."
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Audit entries of this action or area (a prefix before a dot)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Items per page."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Items to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/reports/{id}/export": {
+      "get": {
+        "operationId": "exportReport",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Export a report as CSV or PDF",
+        "description": "The report's rows over the period, at most 100000, with the totals, as a CSV file (column names and words in the request language, durations in seconds) or a PDF document. The export is written to the audit log.",
+        "x-permission": "report.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "csv",
+                "pdf"
+              ]
+            },
+            "description": "csv (the default) or pdf."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The first day, YYYY-MM-DD in time_zone. Default: six days before to."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The last day, YYYY-MM-DD in time_zone, at most 400 days after from. Default: today."
+          },
+          {
+            "name": "time_zone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "An IANA time zone for the days, hours and weekdays. Default: the account's, else the server's."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this department."
+          },
+          {
+            "name": "extension_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this extension."
+          },
+          {
+            "name": "queue_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this queue."
+          },
+          {
+            "name": "trunk_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this trunk."
+          },
+          {
+            "name": "ring_group_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this ring group."
+          },
+          {
+            "name": "ivr_menu_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this IVR menu."
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "internal",
+                "inbound",
+                "outbound",
+                "emergency"
+              ]
+            },
+            "description": "Only calls of this direction."
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "answered",
+                "missed",
+                "abandoned",
+                "failed"
+              ]
+            },
+            "description": "Only calls of this class."
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "How rows group, from the report's group_by choices."
+          },
+          {
+            "name": "sla_seconds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "The SLA time for every queue, 1 to 3600; default the queue's own, else 20."
+          },
+          {
+            "name": "short_abandon_seconds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Callers who hang up within this time leave the SLA count, 0 to 600."
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Audit entries of this action or area (a prefix before a dot)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/report-schedules": {
+      "get": {
+        "operationId": "listReportSchedules",
+        "tags": [
+          "reports"
+        ],
+        "summary": "List the scheduled reports",
+        "description": "The schedules of the departments `report.schedule` reaches.",
+        "x-permission": "report.schedule",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Items per page."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Items to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportSchedulePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createReportSchedule",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Schedule a report",
+        "description": "Mails a report with its parameters daily, weekly or monthly to accounts, each in their own language and time zone, as CSV or PDF. The report runs with what its owner (the account that made it) may see when it runs. Recipients are active accounts `report.schedule` reaches; in multi-company mode members of the schedule's department.",
+        "x-permission": "report.schedule",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "report_id": {
+                    "type": "string"
+                  },
+                  "params": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "The report's parameters by their query names; from, to and time_zone are left out: each run covers the period before it in each recipient's time zone."
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "csv",
+                      "pdf"
+                    ]
+                  },
+                  "frequency": {
+                    "type": "string",
+                    "enum": [
+                      "daily",
+                      "weekly",
+                      "monthly"
+                    ]
+                  },
+                  "hour": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 23
+                  },
+                  "weekday": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 7,
+                    "description": "For weekly: 1 is Monday."
+                  },
+                  "month_day": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 28,
+                    "description": "For monthly."
+                  },
+                  "time_zone": {
+                    "type": "string",
+                    "description": "The time zone the hour is in; empty is the server's."
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "The department the schedule belongs to; it decides who sees it."
+                  },
+                  "recipient_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 50,
+                    "description": "Accounts that get the report, at least one."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportSchedule"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/report-schedules/{id}": {
+      "get": {
+        "operationId": "getReportSchedule",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Read a scheduled report",
+        "description": "A schedule of a department `report.schedule` reaches.",
+        "x-permission": "report.schedule",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportSchedule"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateReportSchedule",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Change a scheduled report",
+        "description": "Members left out keep their value; recipient_ids replaces the recipients.",
+        "x-permission": "report.schedule",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "report_id": {
+                    "type": "string"
+                  },
+                  "params": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "The report's parameters by their query names; from, to and time_zone are left out: each run covers the period before it in each recipient's time zone."
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "csv",
+                      "pdf"
+                    ]
+                  },
+                  "frequency": {
+                    "type": "string",
+                    "enum": [
+                      "daily",
+                      "weekly",
+                      "monthly"
+                    ]
+                  },
+                  "hour": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 23
+                  },
+                  "weekday": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 7,
+                    "description": "For weekly: 1 is Monday."
+                  },
+                  "month_day": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 28,
+                    "description": "For monthly."
+                  },
+                  "time_zone": {
+                    "type": "string",
+                    "description": "The time zone the hour is in; empty is the server's."
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "The department the schedule belongs to; it decides who sees it."
+                  },
+                  "recipient_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 50,
+                    "description": "Accounts that get the report, at least one."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportSchedule"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteReportSchedule",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Delete a scheduled report",
+        "description": "The schedule goes with its run history.",
+        "x-permission": "report.schedule",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/report-schedules/{id}/send": {
+      "post": {
+        "operationId": "sendReportSchedule",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Send a scheduled report now",
+        "description": "Runs the schedule now for the period its next run covers and queues the mails; answers the run. A run that cannot send says why in its error: owner_gone, owner_no_permission, mail_not_configured, no_recipients or report_failed.",
+        "x-permission": "report.schedule",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportRun"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/report-schedules/{id}/runs": {
+      "get": {
+        "operationId": "listReportRuns",
+        "tags": [
+          "reports"
+        ],
+        "summary": "List the runs of a scheduled report",
+        "description": "Newest first.",
+        "x-permission": "report.schedule",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Items per page."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Items to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportRunPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/event-log": {
+      "get": {
+        "operationId": "listEvents",
+        "tags": [
+          "logs"
+        ],
+        "summary": "List the event log",
+        "description": "The server's own events, newest first: starts and stops, the link to Asterisk, trunk registrations, certificates, failed backups, blocked addresses. Each has its sentence in the request language.",
+        "x-permission": "log.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "error",
+                "warning",
+                "info"
+              ]
+            },
+            "description": "error, warning or info."
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "server",
+                "asterisk",
+                "trunk",
+                "certificate",
+                "backup",
+                "security",
+                "reports"
+              ]
+            },
+            "description": "server, asterisk, trunk, certificate, backup, security or reports."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of the code or of a value."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "At or after; RFC 3339."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Before; RFC 3339."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Items per page."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Items to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EventPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "purgeEvents",
+        "tags": [
+          "logs"
+        ],
+        "summary": "Purge the event log",
+        "description": "Deletes every event. A browser session needs a step-up first; an API token with `server.config` does not. Written to the audit log with the number of events.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EventsPurged"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/event-log/export": {
+      "get": {
+        "operationId": "exportEvents",
+        "tags": [
+          "logs"
+        ],
+        "summary": "Export the event log as CSV",
+        "description": "The events of the filters, newest first, at most 100000, with their sentences in the request language. The export is written to the audit log.",
+        "x-permission": "log.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "error",
+                "warning",
+                "info"
+              ]
+            },
+            "description": "error, warning or info."
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "server",
+                "asterisk",
+                "trunk",
+                "certificate",
+                "backup",
+                "security",
+                "reports"
+              ]
+            },
+            "description": "The source."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of the code or of a value."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "At or after; RFC 3339."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Before; RFC 3339."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/settings/logs": {
+      "get": {
+        "operationId": "getLogSettings",
+        "tags": [
+          "logs"
+        ],
+        "summary": "Read the retention of the logs",
+        "description": "How many days the event log, the queue agents' states and the runs of scheduled reports are kept.",
+        "x-permission": "log.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LogSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveLogSettings",
+        "tags": [
+          "logs"
+        ],
+        "summary": "Change the retention of the logs",
+        "description": "Each value is 1 to 3650 days; members left out keep their value. A browser session needs a step-up first; an API token with `server.config` does not. Applies at the next hourly clean-up.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "event_retention_days": {
+                    "type": "integer"
+                  },
+                  "agent_state_retention_days": {
+                    "type": "integer"
+                  },
+                  "report_run_retention_days": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LogSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -30671,6 +32308,626 @@
           }
         },
         "description": "A department's space of internal numbers."
+      },
+      "ReportColumn": {
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "type"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "count",
+              "duration_ms",
+              "percent",
+              "time",
+              "phone_number",
+              "hour",
+              "weekday",
+              "period",
+              "seconds",
+              "minutes",
+              "word"
+            ]
+          }
+        },
+        "description": "A column: its key in the rows, its name in the request language, and its type with the unit."
+      },
+      "ReportChoice": {
+        "type": "object",
+        "required": [
+          "value",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "description": "A value a parameter takes, with its name."
+      },
+      "ReportParam": {
+        "type": "object",
+        "required": [
+          "name",
+          "label",
+          "choices"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportChoice"
+            }
+          }
+        },
+        "description": "A parameter a report takes besides from, to and time_zone; choices for those with fixed values, the ids come from GET /api/reports/filters."
+      },
+      "ReportDefinition": {
+        "type": "object",
+        "required": [
+          "id",
+          "group",
+          "group_name",
+          "name",
+          "list",
+          "params",
+          "columns"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "group_name": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "list": {
+            "type": "boolean"
+          },
+          "params": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportParam"
+            }
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportColumn"
+            }
+          }
+        },
+        "description": "A report: list is true for one row per record (a call, an entry), false for one row per group."
+      },
+      "ReportDefinitionPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReportDefinition"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "ReportRow": {
+        "type": "object",
+        "additionalProperties": {
+          "type": [
+            "string",
+            "integer",
+            "number",
+            "null"
+          ]
+        },
+        "description": "A row: column key to value."
+      },
+      "ReportResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "required": [
+          "report",
+          "name",
+          "from",
+          "to",
+          "time_zone",
+          "note",
+          "columns",
+          "totals"
+        ],
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReportRow"
+            }
+          },
+          "report": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "time_zone": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportColumn"
+            }
+          },
+          "totals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportRow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "unevaluatedProperties": false,
+        "description": "One page of a report: its rows over the period, how many rows there are, and the totals over all of them (null for a report without totals; a column without a total is null in it). note says what the numbers leave out, such as prices."
+      },
+      "ReportNamed": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "number"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          }
+        },
+        "description": "A record a filter offers."
+      },
+      "ReportFilters": {
+        "type": "object",
+        "required": [
+          "departments",
+          "extensions",
+          "queues",
+          "trunks",
+          "ring_groups",
+          "ivr_menus"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "departments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportNamed"
+            }
+          },
+          "extensions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportNamed"
+            }
+          },
+          "queues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportNamed"
+            }
+          },
+          "trunks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportNamed"
+            }
+          },
+          "ring_groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportNamed"
+            }
+          },
+          "ivr_menus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportNamed"
+            }
+          }
+        },
+        "description": "What the reports' filters offer."
+      },
+      "ReportRecipient": {
+        "type": "object",
+        "required": [
+          "account_id",
+          "name",
+          "email"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "description": "An account a scheduled report goes to."
+      },
+      "ReportSchedule": {
+        "type": "object",
+        "required": [
+          "id",
+          "department_id",
+          "owner_id",
+          "owner_name",
+          "name",
+          "report_id",
+          "params",
+          "format",
+          "frequency",
+          "hour",
+          "weekday",
+          "month_day",
+          "time_zone",
+          "enabled",
+          "recipients",
+          "next_run_at",
+          "last_run_at",
+          "last_status",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string"
+          },
+          "owner_id": {
+            "type": "string"
+          },
+          "owner_name": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "report_id": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "pdf"
+            ]
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly"
+            ]
+          },
+          "hour": {
+            "type": "integer"
+          },
+          "weekday": {
+            "type": "integer"
+          },
+          "month_day": {
+            "type": "integer"
+          },
+          "time_zone": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "recipients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportRecipient"
+            }
+          },
+          "next_run_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "last_run_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "last_status": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "A scheduled report. owner_id is empty once its owner's account is gone; then it sends nothing."
+      },
+      "ReportSchedulePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReportSchedule"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "ReportRun": {
+        "type": "object",
+        "required": [
+          "id",
+          "schedule_id",
+          "kind",
+          "status",
+          "period_from",
+          "period_to",
+          "row_count",
+          "recipient_count",
+          "error",
+          "started_at",
+          "finished_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "schedule_id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "schedule",
+              "manual"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "sent",
+              "failed",
+              "skipped"
+            ]
+          },
+          "period_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "period_to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "row_count": {
+            "type": "integer"
+          },
+          "recipient_count": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "description": "A run of a scheduled report: the period in the schedule's time zone (period_to is the instant after it), the rows and the mails queued."
+      },
+      "ReportRunPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReportRun"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "Event": {
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "level",
+          "source",
+          "code",
+          "details",
+          "message"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warning",
+              "info"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "description": "An event of the server: code is a stable word, details the values its message names."
+      },
+      "EventPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "EventsPurged": {
+        "type": "object",
+        "required": [
+          "deleted"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "deleted": {
+            "type": "integer"
+          }
+        },
+        "description": "How many events the purge deleted."
+      },
+      "LogSettings": {
+        "type": "object",
+        "required": [
+          "event_retention_days",
+          "agent_state_retention_days",
+          "report_run_retention_days",
+          "min_days",
+          "max_days"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "event_retention_days": {
+            "type": "integer"
+          },
+          "agent_state_retention_days": {
+            "type": "integer"
+          },
+          "report_run_retention_days": {
+            "type": "integer"
+          },
+          "min_days": {
+            "type": "integer"
+          },
+          "max_days": {
+            "type": "integer"
+          }
+        },
+        "description": "How many days each log is kept, and the bounds."
       }
     }
   }

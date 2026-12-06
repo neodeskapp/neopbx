@@ -295,19 +295,19 @@ func Parse(def *Definition, get func(string) string, now time.Time, loc *time.Lo
 		}
 		n, err := strconv.ParseInt(v, 10, 64)
 		if err != nil || n <= 0 {
-			return p, &ParamError{f.name, "filter_invalid"}
+			return p, &ParamError{f.name, "report_filter_invalid"}
 		}
 		*f.to = n
 	}
 	if v := strings.TrimSpace(get(string(ParamDirection))); v != "" && def.Takes(ParamDirection) {
 		if !contains(Directions, v) {
-			return p, &ParamError{ParamDirection, "filter_invalid"}
+			return p, &ParamError{ParamDirection, "report_filter_invalid"}
 		}
 		p.Direction = v
 	}
 	if v := strings.TrimSpace(get(string(ParamOutcomeFilter))); v != "" && def.Takes(ParamOutcomeFilter) {
 		if !contains(Outcomes, v) {
-			return p, &ParamError{ParamOutcomeFilter, "filter_invalid"}
+			return p, &ParamError{ParamOutcomeFilter, "report_filter_invalid"}
 		}
 		p.Outcome = v
 	}
@@ -315,7 +315,7 @@ func Parse(def *Definition, get func(string) string, now time.Time, loc *time.Lo
 		p.GroupBy = def.GroupBy[0]
 		if v := strings.TrimSpace(get(string(ParamGroupBy))); v != "" {
 			if !contains(def.GroupBy, v) {
-				return p, &ParamError{ParamGroupBy, "filter_invalid"}
+				return p, &ParamError{ParamGroupBy, "report_filter_invalid"}
 			}
 			p.GroupBy = v
 		}
@@ -332,13 +332,13 @@ func Parse(def *Definition, get func(string) string, now time.Time, loc *time.Lo
 		}
 		n, err := strconv.Atoi(v)
 		if err != nil || n < f.min || n > f.max {
-			return p, &ParamError{f.name, "filter_invalid"}
+			return p, &ParamError{f.name, "report_filter_invalid"}
 		}
 		*f.to = n
 	}
 	if v := strings.TrimSpace(get(string(ParamAction))); v != "" && def.Takes(ParamAction) {
 		if len(v) > 64 || strings.Trim(v, "abcdefghijklmnopqrstuvwxyz0123456789._") != "" {
-			return p, &ParamError{ParamAction, "filter_invalid"}
+			return p, &ParamError{ParamAction, "report_filter_invalid"}
 		}
 		p.Action = v
 	}

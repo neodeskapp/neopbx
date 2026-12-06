@@ -1,0 +1,296 @@
+package console
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/eventlog"
+)
+
+// reportRows runs a report over the journal world's day (2026-12-04) and
+// answers its rows keyed by a column.
+func reportRows(t *testing.T, c *client, path, key string) map[string]map[string]any {
+	t.Helper()
+	sep := "?"
+	if strings.Contains(path, "?") {
+		sep = "&"
+	}
+	a := c.do("GET", path+sep+"from=2026-12-04&to=2026-12-04&time_zone=UTC", nil).want(t, 200, path)
+	out := map[string]map[string]any{}
+	for _, it := range a.items() {
+		row := it.(map[string]any)
+		out[stringOf(row[key])] = row
+	}
+	return out
+}
+
+func stringOf(v any) string {
+	switch x := v.(type) {
+	case string:
+		return x
+	case float64:
+		return strings.TrimSuffix(strings.TrimRight(strings.TrimRight(json.Number(jsonNumber(x)).String(), "0"), "."), ".")
+	}
+	return ""
+}
+
+func jsonNumber(f float64) string {
+	b, _ := json.Marshal(f)
+	return string(b)
+}
+
+func TestReportsReadOnlyTheDepartmentsOfTheReader(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		w := newJournalWorld(t, db)
+		// The owner reads both departments.
+		rows := reportRows(t, w.owner, "/api/reports/calls_by_department", "department_id")
+		if len(rows) != 2 || rows[w.sales]["calls"] != 2.0 || rows[w.main]["calls"] != 1.0 {
+			t.Fatalf("the owner's departments: %v", rows)
+		}
+		// The manager of Sales reads Sales only, also when she asks for
+		// the head office.
+		rows = reportRows(t, w.mira, "/api/reports/calls_by_department", "department_id")
+		if len(rows) != 1 || rows[w.sales]["calls"] != 2.0 {
+			t.Fatalf("the manager's departments: %v", rows)
+		}
+		if rows := reportRows(t, w.mira, "/api/reports/calls_by_department?department_id="+w.main, "department_id"); len(rows) != 0 {
+			t.Errorf("the manager reads the head office: %v", rows)
+		}
+		exts := reportRows(t, w.mira, "/api/reports/calls_by_extension", "extension")
+		if _, ok := exts["201"]; ok || len(exts) != 2 {
+			t.Errorf("the manager's extensions: %v", exts)
+		}
+		if exts["302"]["answered"] != 1.0 || exts["301"]["made"] != 1.0 {
+			t.Errorf("Sales' numbers: %v", exts)
+		}
+		// Totals follow the scope too.
+		a := w.mira.do("GET", "/api/reports/calls_by_direction?from=2026-12-04&to=2026-12-04&time_zone=UTC", nil).want(t, 200, "totals")
+		if got := a.data()["totals"].(map[string]any)["calls"]; got != 2.0 {
+			t.Errorf("the manager's total: %v", got)
+		}
+		// The filters name only what the manager reaches.
+		f := w.mira.do("GET", "/api/reports/filters", nil).want(t, 200, "filters").data()
+		if deps := f["departments"].([]any); len(deps) != 1 || deps[0].(map[string]any)["id"] != w.sales {
+			t.Errorf("the manager's department choices: %v", deps)
+		}
+	})
+}
+
+func TestReportsNeedThePermissionAndCheckTheirParameters(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		w := newJournalWorld(t, db)
+		w.s.addUser(w.owner, "ben", w.sales, "user")
+		ben := w.s.login("ben", "ben-password", "192.0.2.22")
+		if a := ben.do("GET", "/api/reports", nil); a.status != 403 {
+			t.Errorf("a user lists the reports: %d", a.status)
+		}
+		if a := ben.do("GET", "/api/reports/calls_by_extension", nil); a.status != 403 {
+			t.Errorf("a user runs a report: %d", a.status)
+		}
+		list := w.owner.do("GET", "/api/reports", nil).want(t, 200, "catalogue")
+		names := map[string]string{}
+		for _, it := range list.items() {
+			d := it.(map[string]any)
+			names[d["id"].(string)] = d["name"].(string)
+		}
+		if names["queue_sla"] != "SLA" || names["audit"] == "" || len(names) < 30 {
+			t.Errorf("the catalogue: %v", names)
+		}
+		for path, code := range map[string]string{
+			"/api/reports/calls_by_extension?from=2026-12-05&to=2026-12-01": "period_invalid",
+			"/api/reports/calls_by_extension?from=2025-01-01&to=2026-12-01": "period_too_long",
+			"/api/reports/calls_by_extension?time_zone=Nowhere/Land":        "time_zone_invalid",
+			"/api/reports/queue_sla?sla_seconds=0":                          "report_filter_invalid",
+			"/api/reports/calls_by_extension/export?format=xlsx":            "export_format_invalid",
+		} {
+			if a := w.owner.do("GET", path, nil); a.status != 400 || a.code() != code {
+				t.Errorf("%s: %d %s", path, a.status, a.raw)
+			}
+		}
+		if a := w.owner.do("GET", "/api/reports/no_such_report", nil); a.status != 404 || a.code() != "report_not_found" {
+			t.Errorf("an unknown report: %d %s", a.status, a.raw)
+		}
+	})
+}
+
+func TestReportExportsAreFilesInTheReadersLanguageAndAudited(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		w := newJournalWorld(t, db)
+		a := w.owner.do("GET", "/api/reports/calls_by_department/export?from=2026-12-04&to=2026-12-04&time_zone=UTC", nil)
+		if a.status != 200 || !strings.HasPrefix(a.header.Get("Content-Type"), "text/csv") {
+			t.Fatalf("CSV export: %d %s", a.status, a.header)
+		}
+		if !strings.Contains(a.header.Get("Content-Disposition"), `filename="report-calls-by-department-2026-12-04.csv"`) {
+			t.Errorf("file name: %s", a.header.Get("Content-Disposition"))
+		}
+		text := string(a.raw)
+		if !strings.Contains(text, "Department,Inbound,Outbound,Internal,Emergency,Calls") || !strings.Contains(text, "Total,") {
+			t.Errorf("CSV: %s", text)
+		}
+		if strings.Contains(text, "department_id") {
+			t.Errorf("the CSV names ids: %s", text)
+		}
+		pdf := w.owner.do("GET", "/api/reports/calls_by_department/export?format=pdf&from=2026-12-04&to=2026-12-04", nil)
+		if pdf.status != 200 || pdf.header.Get("Content-Type") != "application/pdf" || !strings.HasPrefix(string(pdf.raw), "%PDF-1.7") {
+			t.Errorf("PDF export: %d %s %.20q", pdf.status, pdf.header.Get("Content-Type"), pdf.raw)
+		}
+		audit := w.owner.do("GET", "/api/audit-log?action=report.exported", nil).want(t, 200, "audit")
+		if n := len(audit.items()); n != 2 {
+			t.Fatalf("%d export entries", n)
+		}
+		entry := audit.items()[1].(map[string]any)
+		details := entry["details"].(map[string]any)
+		if entry["target_id"] != "calls_by_department" || details["format"] != "csv" || details["from"] != "2026-12-04" {
+			t.Errorf("audit entry: %v", entry)
+		}
+	})
+}
+
+func TestScheduledReportsStayInTheirDepartmentAndKeepARunHistory(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		w := newJournalWorld(t, db)
+		me := w.mira.do("GET", "/api/me", nil).want(t, 200, "me").data()
+		miraID := me["id"].(string)
+		if _, err := db.Exec(context.Background(), `UPDATE accounts SET email = 'mira@fernhill.example' WHERE username = 'mira'`); err != nil {
+			t.Fatal(err)
+		}
+		ownerID := w.owner.do("GET", "/api/me", nil).want(t, 200, "owner").data()["id"].(string)
+		body := map[string]any{"name": "Sales daily", "report_id": "calls_by_extension", "frequency": "daily", "hour": 7,
+			"format": "csv", "recipient_ids": []string{miraID}, "params": map[string]any{"direction": "inbound", "from": "2020-01-01"}}
+		// A recipient the manager does not look after is refused.
+		bad := map[string]any{}
+		for k, v := range body {
+			bad[k] = v
+		}
+		bad["recipient_ids"] = []string{ownerID}
+		if a := w.mira.do("POST", "/api/report-schedules", bad); a.status != 400 || a.code() != "report_schedule_recipients_invalid" {
+			t.Errorf("a recipient outside Sales: %d %s", a.status, a.raw)
+		}
+		created := w.mira.do("POST", "/api/report-schedules", body).want(t, 201, "create").data()
+		id := created["id"].(string)
+		if created["department_id"] != w.sales || created["owner_id"] != miraID || created["next_run_at"] == nil {
+			t.Errorf("created: %v", created)
+		}
+		if p := created["params"].(map[string]any); p["direction"] != "inbound" || p["from"] != nil {
+			t.Errorf("saved parameters: %v", p)
+		}
+		// Another department's manager does not see it.
+		w.s.addUser(w.owner, "theo", w.main, "manager")
+		theo := w.s.login("theo", "theo-password", "192.0.2.23")
+		if a := theo.do("GET", "/api/report-schedules/"+id, nil); a.status != 404 {
+			t.Errorf("another department reads it: %d", a.status)
+		}
+		if n := len(theo.do("GET", "/api/report-schedules", nil).want(t, 200, "theo's list").items()); n != 0 {
+			t.Errorf("another department lists %d", n)
+		}
+		// Without mail settings a run fails and says why.
+		run := w.mira.do("POST", "/api/report-schedules/"+id+"/send", nil).want(t, 200, "send").data()
+		if run["status"] != "failed" || run["error"] != "mail_not_configured" || run["kind"] != "manual" {
+			t.Errorf("run: %v", run)
+		}
+		runs := w.mira.do("GET", "/api/report-schedules/"+id+"/runs", nil).want(t, 200, "runs")
+		if len(runs.items()) != 1 {
+			t.Errorf("%d runs", len(runs.items()))
+		}
+		events, _, _ := eventlog.List(context.Background(), db, eventlog.Filter{Source: eventlog.SourceReports}, 10, 0)
+		if len(events) != 1 || events[0].Details["name"] != "Sales daily" {
+			t.Errorf("event of the failed run: %+v", events)
+		}
+		got := w.mira.do("PATCH", "/api/report-schedules/"+id, map[string]any{"enabled": false}).want(t, 200, "disable").data()
+		if got["enabled"] != false || got["next_run_at"] != nil {
+			t.Errorf("disabled: %v", got)
+		}
+		w.mira.do("DELETE", "/api/report-schedules/"+id, nil).want(t, 200, "delete")
+		audit := w.owner.do("GET", "/api/audit-log?action=report_schedule.", nil).want(t, 200, "audit")
+		var actions []string
+		for _, it := range audit.items() {
+			actions = append(actions, it.(map[string]any)["action"].(string))
+		}
+		if strings.Join(actions, ",") != "report_schedule.deleted,report_schedule.updated,report_schedule.sent,report_schedule.created" {
+			t.Errorf("audit: %v", actions)
+		}
+	})
+}
+
+func TestTheEventLogIsForSystemRolesAndItsPurgeNeedsAStepUp(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		w := newJournalWorld(t, db)
+		ctx := context.Background()
+		at := time.Date(2026, 12, 5, 8, 0, 0, 0, time.UTC)
+		if err := eventlog.Write(ctx, db, eventlog.CodeTrunkDown, map[string]string{"name": "Main line", "registration": "Rejected"}, at); err != nil {
+			t.Fatal(err)
+		}
+		if a := w.mira.do("GET", "/api/event-log", nil); a.status != 403 {
+			t.Errorf("a manager reads the event log: %d", a.status)
+		}
+		list := w.owner.do("GET", "/api/event-log?level=warning", nil).want(t, 200, "list")
+		if len(list.items()) != 1 || list.items()[0].(map[string]any)["message"] != "The trunk Main line is down (Rejected)." {
+			t.Errorf("events: %v", list.items())
+		}
+		if a := w.owner.do("GET", "/api/event-log?level=fatal", nil); a.status != 400 {
+			t.Errorf("an unknown level: %d", a.status)
+		}
+		if a := w.owner.do("DELETE", "/api/event-log", nil); a.status != 403 || a.code() != "step_up_required" {
+			t.Errorf("purge without a step-up: %d %s", a.status, a.raw)
+		}
+		w.owner.stepUp(ownerPassword)
+		if got := w.owner.do("DELETE", "/api/event-log", nil).want(t, 200, "purge").data()["deleted"]; got != 1.0 {
+			t.Errorf("deleted %v", got)
+		}
+		if a := w.owner.do("PUT", "/api/settings/logs", map[string]any{"event_retention_days": 0}); a.status != 400 || a.code() != "retention_invalid" {
+			t.Errorf("0 days: %d %s", a.status, a.raw)
+		}
+		got := w.owner.do("PUT", "/api/settings/logs", map[string]any{"event_retention_days": 30}).want(t, 200, "save").data()
+		if got["event_retention_days"] != 30.0 || got["agent_state_retention_days"] != float64(eventlog.DefaultAgentStateDays) {
+			t.Errorf("saved: %v", got)
+		}
+		audit := w.owner.do("GET", "/api/audit-log?action=event_log.purged", nil).want(t, 200, "audit")
+		if len(audit.items()) != 1 {
+			t.Errorf("purge audit entries: %d", len(audit.items()))
+		}
+	})
+}
+
+// A scheduled report goes to each recipient in their language and time
+// zone, with the report as a file, through the mail queue.
+func TestAScheduledReportIsMailedInTheRecipientsLanguageWithTheFile(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s, fake := mailServer(t, db)
+		owner := s.setup()
+		configureMail(t, owner, fake)
+		sales := s.department(owner, "Sales")
+		miraID := s.addUser(owner, "mira", sales, "manager")
+		if _, err := db.Exec(context.Background(), `UPDATE accounts SET email = 'mira@fernhill.example', language = 'de',
+			time_zone = 'Europe/Berlin' WHERE id = ?`, miraID); err != nil {
+			t.Fatal(err)
+		}
+		mira := s.login("mira", "mira-password", "192.0.2.21")
+		id := mira.do("POST", "/api/report-schedules", map[string]any{"name": "Queues weekly", "report_id": "queue_performance",
+			"frequency": "weekly", "weekday": 1, "format": "pdf", "recipient_ids": []string{miraID}}).want(t, 201, "create").data()["id"].(string)
+		run := mira.do("POST", "/api/report-schedules/"+id+"/send", nil).want(t, 200, "send").data()
+		if run["status"] != "sent" || run["recipient_count"] != 1.0 {
+			t.Fatalf("run: %v", run)
+		}
+		s.deliver()
+		mails := fake.Wait(t, 1, 10*time.Second)
+		if len(mails) != 1 || mails[0].To[0] != "mira@fernhill.example" {
+			t.Fatalf("mails: %v", mails)
+		}
+		raw := mails[0].Data
+		got := readMail(t, mails[0])
+		if got.lang != "de" {
+			t.Errorf("the mail's language: %q", got.lang)
+		}
+		berlin, _ := time.LoadLocation("Europe/Berlin")
+		today := time.Now().In(berlin)
+		monday := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, berlin).AddDate(0, 0, -(int(today.Weekday()+6) % 7))
+		name := "report-queue-performance-" + monday.AddDate(0, 0, -7).Format("2006-01-02") + "--" + monday.AddDate(0, 0, -1).Format("2006-01-02") + ".pdf"
+		if !strings.Contains(raw, `filename="`+name+`"`) || !strings.Contains(raw, "Content-Type: application/pdf") {
+			t.Errorf("the mail carries no %s: %.2000s", name, raw)
+		}
+	})
+}

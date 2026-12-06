@@ -74,9 +74,9 @@ func TestParseChecksTheParameters(t *testing.T) {
 		{map[string]string{"from": "2025-01-01", "to": "2026-12-01"}, ParamTo, "period_too_long"},
 		{map[string]string{"from": "07.12.2026"}, ParamFrom, "period_invalid"},
 		{map[string]string{"time_zone": "Mars/Olympus"}, ParamTimeZone, "time_zone_invalid"},
-		{map[string]string{"queue_id": "x"}, ParamQueue, "filter_invalid"},
-		{map[string]string{"sla_seconds": "0"}, ParamSLASeconds, "filter_invalid"},
-		{map[string]string{"short_abandon_seconds": "601"}, ParamShortAbandon, "filter_invalid"},
+		{map[string]string{"queue_id": "x"}, ParamQueue, "report_filter_invalid"},
+		{map[string]string{"sla_seconds": "0"}, ParamSLASeconds, "report_filter_invalid"},
+		{map[string]string{"short_abandon_seconds": "601"}, ParamShortAbandon, "report_filter_invalid"},
 	} {
 		_, err := parse(c.vals)
 		var pe *ParamError

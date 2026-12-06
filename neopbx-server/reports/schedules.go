@@ -97,7 +97,7 @@ const MaxRecipients = 50
 func (s *Schedule) Check() error {
 	s.Name = strings.TrimSpace(s.Name)
 	if s.Name == "" || len([]rune(s.Name)) > 120 {
-		return &ScheduleError{"name", "schedule_name_invalid"}
+		return &ScheduleError{"name", "report_schedule_name_invalid"}
 	}
 	if _, ok := Get(s.ReportID); !ok {
 		return &ScheduleError{"report_id", "report_not_found"}
@@ -106,27 +106,27 @@ func (s *Schedule) Check() error {
 		s.Format = FormatCSV
 	}
 	if s.Format != FormatCSV && s.Format != FormatPDF {
-		return &ScheduleError{"format", "schedule_invalid"}
+		return &ScheduleError{"format", "report_schedule_invalid"}
 	}
 	switch s.Frequency {
 	case Daily, Weekly, Monthly:
 	default:
-		return &ScheduleError{"frequency", "schedule_invalid"}
+		return &ScheduleError{"frequency", "report_schedule_invalid"}
 	}
 	if s.Hour < 0 || s.Hour > 23 {
-		return &ScheduleError{"hour", "schedule_invalid"}
+		return &ScheduleError{"hour", "report_schedule_invalid"}
 	}
 	if s.Weekday == 0 {
 		s.Weekday = 1
 	}
 	if s.Weekday < 1 || s.Weekday > 7 {
-		return &ScheduleError{"weekday", "schedule_invalid"}
+		return &ScheduleError{"weekday", "report_schedule_invalid"}
 	}
 	if s.MonthDay == 0 {
 		s.MonthDay = 1
 	}
 	if s.MonthDay < 1 || s.MonthDay > 28 {
-		return &ScheduleError{"month_day", "schedule_invalid"}
+		return &ScheduleError{"month_day", "report_schedule_invalid"}
 	}
 	if s.TimeZone != "" {
 		if _, err := LoadLocation(s.TimeZone); err != nil {
@@ -134,7 +134,7 @@ func (s *Schedule) Check() error {
 		}
 	}
 	if len(s.Recipients) == 0 || len(s.Recipients) > MaxRecipients {
-		return &ScheduleError{"recipients", "schedule_recipients_invalid"}
+		return &ScheduleError{"recipients", "report_schedule_recipients_invalid"}
 	}
 	if s.Params == nil {
 		s.Params = map[string]string{}

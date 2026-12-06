@@ -14,6 +14,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/i18n"
 	pbxmail "github.com/neodeskapp/neopbx/neopbx-server/console/mail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/eventlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/exportfile"
 	"github.com/neodeskapp/neopbx/neopbx-server/humanize"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
@@ -221,6 +222,12 @@ func (s *Scheduler) Send(ctx context.Context, sched Schedule, kind string) (Sche
 	if len(mails) > 0 && s.Mail != nil {
 		s.Mail.Wake()
 	}
+	if run.Status == RunFailed {
+		if err := eventlog.Write(ctx, s.DB, eventlog.CodeScheduledReportFails, map[string]string{"name": sched.Name, "error": run.Error,
+			"schedule_id": strconv.FormatInt(sched.ID, 10)}, s.now()); err != nil {
+			logging.Logf("reports", "WARN: event of scheduled report %d: %v", sched.ID, err)
+		}
+	}
 	return run, nil
 }
 
@@ -291,7 +298,7 @@ func (s *Scheduler) render(ctx context.Context, sched Schedule, def *Definition,
 	name := sched.Name
 	period := x.Period(p)
 	var file pbxmail.Attachment
-	stem := exportfile.PeriodName("report-"+def.ID, sched.Format, first, last, loc)
+	stem := exportfile.PeriodName("report-"+strings.ReplaceAll(def.ID, "_", "-"), sched.Format, first, last, loc)
 	switch sched.Format {
 	case FormatPDF:
 		body, err := x.PDF(res, x.Filters(def, p, nil), now)
