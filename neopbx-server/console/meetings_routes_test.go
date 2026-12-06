@@ -296,6 +296,11 @@ func TestAnInvitationMailCarriesTheCalendarFile(t *testing.T) {
 			t.Fatalf("create: %d %s", created.status, created.raw)
 		}
 		m := created.data()
+		// Links in mails need the console address, never the request's Host
+		if a := owner.do("POST", "/api/meetings/"+m["id"].(string)+"/invitations", nil); a.status != 409 || a.code() != "meeting_invitations_need_address" {
+			t.Fatalf("invitations without a console address: %d %s", a.status, a.raw)
+		}
+		owner.do("PATCH", "/api/settings/accounts", map[string]any{"public_url": "https://pbx.fernhill-it.example"}).want(t, 200, "public url")
 		owner.do("POST", "/api/meetings/"+m["id"].(string)+"/invitations", nil).want(t, 200, "send invitations")
 		s.deliver()
 		got := fake.Wait(t, 1, 5*time.Second)
@@ -321,7 +326,7 @@ func TestAnInvitationMailCarriesTheCalendarFile(t *testing.T) {
 			}
 		}
 		unfolded := strings.ReplaceAll(ics, "\r\n ", "")
-		for _, want := range []string{"BEGIN:VCALENDAR", "METHOD:REQUEST", "SUMMARY:Supplier review", "DTSTART:" + start.Format("20060102T150405Z"), "/meet/" + m["link"].(string), "551204"} {
+		for _, want := range []string{"BEGIN:VCALENDAR", "METHOD:REQUEST", "SUMMARY:Supplier review", "DTSTART:" + start.Format("20060102T150405Z"), "URL:https://pbx.fernhill-it.example/meet/" + m["link"].(string), "551204"} {
 			if !strings.Contains(unfolded, want) {
 				t.Errorf("the attached calendar file lacks %q:\n%s", want, ics)
 			}

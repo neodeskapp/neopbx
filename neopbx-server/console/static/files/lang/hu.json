@@ -415,6 +415,7 @@
     "meeting_event_unsigned": "Ezt az eseményt nem a médiaszerver írta alá.",
     "meeting_full": "A megbeszélés megtelt.",
     "meeting_guests_not_allowed": "Ez a megbeszélés csak a cég munkatársainak szól. Jelentkezz be a csatlakozáshoz.",
+    "meeting_invitations_need_address": "A meghívók e-mailben való küldéséhez kell a konzol címe. Egy rendszergazda a Beállítások, Általános alatt adja meg.",
     "meeting_invitee_invalid": "Minden meghívottnak érvényes e-mail-cím kell, egyszer, és legfeljebb 80 karakteres név.",
     "meeting_key_invalid": "Már nem vagy ezen a megbeszélésen. Csatlakozz újra.",
     "meeting_kind_invalid": "Ez ennél a megbeszéléstípusnál nem működik.",

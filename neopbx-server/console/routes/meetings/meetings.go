@@ -120,29 +120,34 @@ func (h *handlers) fill(r *http.Request, m *meetings.Meeting) {
 	m.URL = h.base(r) + "/meet/" + m.Link
 }
 
-// base is the console's address as people reach it.
+// publicURL is the console address an admin set (server.public_url, or
+// NEOPBX_PUBLIC_URL), "" when none is set.
+func (h *handlers) publicURL(r *http.Request) string {
+	set, err := h.a.Settings(r.Context())
+	if err != nil {
+		return ""
+	}
+	return strings.TrimRight(set.PublicURL, "/")
+}
+
+// base is the console's address as people reach it: the console address
+// when one is set, else the request's own.
 func (h *handlers) base(r *http.Request) string {
-	if h.d.Config != nil && h.d.Config.PublicURL != "" {
-		return strings.TrimRight(h.d.Config.PublicURL, "/")
+	if u := h.publicURL(r); u != "" {
+		return u
 	}
-	scheme := "http"
-	if kit.Secure(r) {
-		scheme = "https"
-	}
-	return scheme + "://" + kit.Host(r)
+	return routeutil.BaseURL(r, "")
 }
 
 // sfuURL is where the meeting page's browser connects to the SFU: the
-// server's own /sfu socket.
+// server's own /sfu socket on the origin the page was loaded from, which
+// the socket's origin check accepts.
 func (h *handlers) sfuURL(r *http.Request) string {
-	b := h.base(r)
-	switch {
-	case strings.HasPrefix(b, "https://"):
-		b = "wss://" + strings.TrimPrefix(b, "https://")
-	case strings.HasPrefix(b, "http://"):
-		b = "ws://" + strings.TrimPrefix(b, "http://")
+	scheme := "ws"
+	if kit.Secure(r) {
+		scheme = "wss"
 	}
-	return b + "/sfu"
+	return scheme + "://" + kit.Host(r) + "/sfu"
 }
 
 func (h *handlers) list(w http.ResponseWriter, r *http.Request) {

@@ -415,6 +415,7 @@
     "meeting_event_unsigned": "Deze gebeurtenis is niet ondertekend door de mediaserver.",
     "meeting_full": "De vergadering is vol.",
     "meeting_guests_not_allowed": "Deze vergadering is alleen voor mensen van het bedrijf. Meld je aan om deel te nemen.",
+    "meeting_invitations_need_address": "Uitnodigingen per mail hebben het consoleadres nodig. Een beheerder stelt het in onder Instellingen, Algemeen.",
     "meeting_invitee_invalid": "Elke genodigde heeft een geldig e-mailadres nodig, één keer, en een naam van maximaal 80 tekens.",
     "meeting_key_invalid": "Je bent niet meer in deze vergadering. Neem opnieuw deel.",
     "meeting_kind_invalid": "Dit werkt niet voor dit soort vergadering.",

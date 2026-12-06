@@ -415,6 +415,7 @@
     "meeting_event_unsigned": "Este evento não está assinado pelo servidor multimédia.",
     "meeting_full": "A reunião está cheia.",
     "meeting_guests_not_allowed": "Esta reunião é só para pessoas da empresa. Inicie sessão para participar.",
+    "meeting_invitations_need_address": "Os convites por e-mail precisam do endereço do console. Um administrador o define em Configurações, Geral.",
     "meeting_invitee_invalid": "Cada convidado precisa de um endereço de e-mail válido, uma só vez, e de um nome com até 80 caracteres.",
     "meeting_key_invalid": "Já não está nesta reunião. Entre novamente.",
     "meeting_kind_invalid": "Isto não funciona para este tipo de reunião.",

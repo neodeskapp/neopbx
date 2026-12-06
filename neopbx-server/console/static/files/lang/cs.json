@@ -415,6 +415,7 @@
     "meeting_event_unsigned": "Tato událost není podepsaná mediálním serverem.",
     "meeting_full": "Schůzka je plná.",
     "meeting_guests_not_allowed": "Tato schůzka je jen pro lidi z firmy. Přihlaste se a připojte se.",
+    "meeting_invitations_need_address": "Pozvánky e-mailem potřebují adresu konzole. Správce ji nastaví v Nastavení, Obecné.",
     "meeting_invitee_invalid": "Každý pozvaný potřebuje platnou e-mailovou adresu, jen jednou, a jméno do 80 znaků.",
     "meeting_key_invalid": "Už nejste v této schůzce. Připojte se znovu.",
     "meeting_kind_invalid": "Pro tento druh schůzky to nefunguje.",

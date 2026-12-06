@@ -305,7 +305,9 @@ its archive targets and rights (#507).
 
 `POST /api/meetings/{id}/invitations` mails each invitee of a scheduled meeting (or those named) in
 the server's default language: when, the link, the meeting number, the passcode, the dial-in number
-when dial-in is on, and the calendar file, attached as meeting.ics and by link.
+when dial-in is on, and the calendar file, attached as meeting.ics and by link. The links use the
+console address (server.public_url or `NEOPBX_PUBLIC_URL`); without one, invitations are refused
+(`meeting_invitations_need_address`), because a link in a mail is never built from the request.
 `GET /api/meetings/{id}/invitation.ics` is the calendar file (RFC 5545, method REQUEST, times in
 UTC, with the passcode for whoever may change the meeting); `GET /api/meet/{link}/invitation.ics` is
 the same without the passcode, for the link in the mail.

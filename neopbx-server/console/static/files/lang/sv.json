@@ -415,6 +415,7 @@
     "meeting_event_unsigned": "Den här händelsen är inte signerad av medieservern.",
     "meeting_full": "Mötet är fullt.",
     "meeting_guests_not_allowed": "Det här mötet är bara för personer i företaget. Logga in för att delta.",
+    "meeting_invitations_need_address": "Inbjudningar via e-post kräver konsolens adress. En administratör anger den under Inställningar, Allmänt.",
     "meeting_invitee_invalid": "Varje inbjuden behöver en giltig e-postadress, en gång, och ett namn på högst 80 tecken.",
     "meeting_key_invalid": "Du är inte längre med i det här mötet. Anslut igen.",
     "meeting_kind_invalid": "Det fungerar inte för den här sortens möte.",

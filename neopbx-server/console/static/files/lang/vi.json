@@ -415,6 +415,7 @@
     "meeting_event_unsigned": "Sự kiện này không được máy chủ phương tiện ký.",
     "meeting_full": "Cuộc họp đã đầy.",
     "meeting_guests_not_allowed": "Cuộc họp này chỉ dành cho người trong công ty. Hãy đăng nhập để tham gia.",
+    "meeting_invitations_need_address": "Lời mời qua thư cần địa chỉ của bảng điều khiển. Quản trị viên đặt nó trong Cài đặt, Chung.",
     "meeting_invitee_invalid": "Mỗi người được mời cần một địa chỉ email hợp lệ, chỉ một lần, và tên tối đa 80 ký tự.",
     "meeting_key_invalid": "Bạn không còn ở trong cuộc họp này. Hãy tham gia lại.",
     "meeting_kind_invalid": "Điều này không áp dụng cho loại cuộc họp này.",

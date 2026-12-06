@@ -415,6 +415,7 @@
     "meeting_event_unsigned": "此事件未经媒体服务器签名。",
     "meeting_full": "会议人数已满。",
     "meeting_guests_not_allowed": "此会议仅限公司人员参加。请登录后加入。",
+    "meeting_invitations_need_address": "通过邮件发送的邀请需要控制台地址。管理员可在“设置”的“常规”中设置。",
     "meeting_invitee_invalid": "每位受邀者需要一个有效的邮箱地址（不重复）和不超过 80 个字符的姓名。",
     "meeting_key_invalid": "你已不在此会议中。请重新加入。",
     "meeting_kind_invalid": "此类型的会议不支持此操作。",

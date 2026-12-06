@@ -415,6 +415,7 @@
     "meeting_event_unsigned": "Denne hendelsen er ikke signert av medieserveren.",
     "meeting_full": "Møtet er fullt.",
     "meeting_guests_not_allowed": "Dette møtet er bare for folk i firmaet. Logg inn for å delta.",
+    "meeting_invitations_need_address": "Invitasjoner på e-post trenger konsollens adresse. En administrator angir den under Innstillinger, Generelt.",
     "meeting_invitee_invalid": "Hver invitert trenger en gyldig e-postadresse, bare én gang, og et navn på opptil 80 tegn.",
     "meeting_key_invalid": "Du er ikke lenger i dette møtet. Bli med på nytt.",
     "meeting_kind_invalid": "Dette fungerer ikke for denne typen møte.",

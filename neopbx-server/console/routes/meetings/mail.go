@@ -20,11 +20,12 @@ import (
 const mailKind = "meeting_invitation"
 
 // invitation builds the calendar invitation of a scheduled meeting in a
-// language. withPasscode puts the passcode into the text; the public file
-// behind the meeting's link leaves it out.
-func (h *handlers) invitation(ctx context.Context, r *http.Request, m *meetings.Meeting, lang string, withPasscode bool) meetings.Invitation {
+// language, with links on the console address base. withPasscode puts the
+// passcode into the text; the public file behind the meeting's link leaves
+// it out.
+func (h *handlers) invitation(ctx context.Context, base string, m *meetings.Meeting, lang string, withPasscode bool) meetings.Invitation {
 	t := func(key string, vars i18n.Vars) string { return h.d.I18n.T(lang, key, vars) }
-	url := h.base(r) + "/meet/" + m.Link
+	url := base + "/meet/" + m.Link
 	lines := []string{t("server.meetings.invite.join", i18n.Vars{"url": url}), t("server.meetings.invite.number", i18n.Vars{"number": m.Number})}
 	passcode := ""
 	if withPasscode {
@@ -67,7 +68,7 @@ func (h *handlers) ics(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, "", meetings.ErrKindInvalid)
 		return
 	}
-	writeICS(w, meetings.ICS(h.invitation(r.Context(), r, m, kit.Lang(r), viewer(r).MayEdit(m))))
+	writeICS(w, meetings.ICS(h.invitation(r.Context(), h.base(r), m, kit.Lang(r), viewer(r).MayEdit(m))))
 }
 
 func (h *handlers) meetICS(w http.ResponseWriter, r *http.Request) {
@@ -80,7 +81,7 @@ func (h *handlers) meetICS(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, "", meetings.ErrKindInvalid)
 		return
 	}
-	writeICS(w, meetings.ICS(h.invitation(r.Context(), r, m, kit.Lang(r), false)))
+	writeICS(w, meetings.ICS(h.invitation(r.Context(), h.base(r), m, kit.Lang(r), false)))
 }
 
 type inviteInput struct {
@@ -114,6 +115,13 @@ func (h *handlers) invite(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, "", meetings.ErrMailOff)
 		return
 	}
+	// Links in mails use the console address an admin set, never the
+	// request's Host (decision P34).
+	base := h.publicURL(r)
+	if base == "" {
+		fail(w, r, "", meetings.ErrInvitationsNeedAddress)
+		return
+	}
 	want := map[string]bool{}
 	for _, e := range in.Emails {
 		want[strings.ToLower(strings.TrimSpace(e))] = true
@@ -132,7 +140,7 @@ func (h *handlers) invite(w http.ResponseWriter, r *http.Request) {
 	var emails []string
 	err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
 		for _, i := range to {
-			mail, err := h.inviteMail(r, m, i, lang)
+			mail, err := h.inviteMail(r, base, m, i, lang)
 			if err != nil {
 				return err
 			}
@@ -158,7 +166,7 @@ func (h *handlers) invite(w http.ResponseWriter, r *http.Request) {
 // inviteMail is the invitation of one invitee: when, the link, the
 // meeting number and passcode, and the calendar file, attached and by
 // link.
-func (h *handlers) inviteMail(r *http.Request, m *meetings.Meeting, i meetings.Invitee, lang string) (pbxmail.Mail, error) {
+func (h *handlers) inviteMail(r *http.Request, base string, m *meetings.Meeting, i meetings.Invitee, lang string) (pbxmail.Mail, error) {
 	t := func(key string, vars i18n.Vars) string { return h.d.I18n.T(lang, key, vars) }
 	zone := time.UTC
 	if m.TimeZone != "" {
@@ -172,7 +180,7 @@ func (h *handlers) inviteMail(r *http.Request, m *meetings.Meeting, i meetings.I
 	if m.Organiser != nil {
 		organiser = m.Organiser.Name
 	}
-	url := h.base(r) + "/meet/" + m.Link
+	url := base + "/meet/" + m.Link
 	greeting := t("server.meetings.invite.greeting_anonymous", nil)
 	if i.Name != "" {
 		greeting = t("server.mail.greeting", i18n.Vars{"name": i.Name})
@@ -200,7 +208,7 @@ func (h *handlers) inviteMail(r *http.Request, m *meetings.Meeting, i meetings.I
 		return pbxmail.Mail{}, err
 	}
 	// The calendar file goes along, so a mail program offers to add it.
-	ics := meetings.ICS(h.invitation(r.Context(), r, m, lang, true))
+	ics := meetings.ICS(h.invitation(r.Context(), base, m, lang, true))
 	return pbxmail.Mail{Kind: mailKind, To: i.Email, Lang: lang, Subject: subject, Text: text, HTML: html,
 		Attachments: []pbxmail.Attachment{{Name: "meeting.ics", ContentType: "text/calendar", Data: ics}}}, nil
 }

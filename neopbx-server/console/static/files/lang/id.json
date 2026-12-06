@@ -415,6 +415,7 @@
     "meeting_event_unsigned": "Peristiwa ini tidak ditandatangani oleh server media.",
     "meeting_full": "Rapat sudah penuh.",
     "meeting_guests_not_allowed": "Rapat ini hanya untuk orang di perusahaan. Masuk untuk bergabung.",
+    "meeting_invitations_need_address": "Undangan lewat email memerlukan alamat konsol. Administrator mengaturnya di Pengaturan, Umum.",
     "meeting_invitee_invalid": "Setiap undangan memerlukan alamat email yang valid, sekali saja, dan nama hingga 80 karakter.",
     "meeting_key_invalid": "Anda tidak lagi berada di rapat ini. Bergabunglah kembali.",
     "meeting_kind_invalid": "Ini tidak berlaku untuk jenis rapat ini.",

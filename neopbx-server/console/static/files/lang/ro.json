@@ -415,6 +415,7 @@
     "meeting_event_unsigned": "Acest eveniment nu este semnat de serverul media.",
     "meeting_full": "Întâlnirea este plină.",
     "meeting_guests_not_allowed": "Această întâlnire este doar pentru oamenii companiei. Conectează-te pentru a participa.",
+    "meeting_invitations_need_address": "Invitațiile prin e-mail au nevoie de adresa consolei. Un administrator o setează în Setări, Generale.",
     "meeting_invitee_invalid": "Fiecare invitat are nevoie de o adresă de e-mail validă, o singură dată, și de un nume de până la 80 de caractere.",
     "meeting_key_invalid": "Nu mai ești în această întâlnire. Alătură-te din nou.",
     "meeting_kind_invalid": "Acest lucru nu funcționează pentru acest tip de întâlnire.",

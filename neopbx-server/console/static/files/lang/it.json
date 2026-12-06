@@ -415,6 +415,7 @@
     "meeting_event_unsigned": "Questo evento non è firmato dal server multimediale.",
     "meeting_full": "La riunione è al completo.",
     "meeting_guests_not_allowed": "Questa riunione è solo per le persone dell'azienda. Accedi per partecipare.",
+    "meeting_invitations_need_address": "Gli inviti via e-mail richiedono l'indirizzo della console. Un amministratore lo imposta in Impostazioni, Generale.",
     "meeting_invitee_invalid": "Ogni invitato ha bisogno di un indirizzo e-mail valido, una sola volta, e di un nome di massimo 80 caratteri.",
     "meeting_key_invalid": "Non sei più in questa riunione. Entra di nuovo.",
     "meeting_kind_invalid": "Questo non funziona per questo tipo di riunione.",

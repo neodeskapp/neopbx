@@ -283,4 +283,7 @@ var (
 	ErrNumberInvalid       = invalid("meeting_number_invalid")
 	ErrMailOff             = &Problem{Status: http.StatusConflict, Code: "meeting_mail_off"}
 	ErrNoInvitees          = &Problem{Status: http.StatusConflict, Code: "meeting_no_invitees"}
+	// ErrInvitationsNeedAddress refuses invitations by mail while no
+	// console address is set: their links are never built from a request.
+	ErrInvitationsNeedAddress = &Problem{Status: http.StatusConflict, Code: "meeting_invitations_need_address"}
 )

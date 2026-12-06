@@ -415,6 +415,7 @@
     "meeting_event_unsigned": "This event is not signed by the media server.",
     "meeting_full": "The meeting is full.",
     "meeting_guests_not_allowed": "This meeting is only for people of the company. Sign in to join.",
+    "meeting_invitations_need_address": "Invitations by mail need the console address. An administrator sets it under Settings, General.",
     "meeting_invitee_invalid": "Each invitee needs a valid mail address, once, and a name of up to 80 characters.",
     "meeting_key_invalid": "You are no longer in this meeting. Join again.",
     "meeting_kind_invalid": "This does not work for this kind of meeting.",

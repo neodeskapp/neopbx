@@ -415,6 +415,7 @@
     "meeting_event_unsigned": "このイベントはメディアサーバーによって署名されていません。",
     "meeting_full": "会議は満員です。",
     "meeting_guests_not_allowed": "この会議は社内の人だけが参加できます。サインインして参加してください。",
+    "meeting_invitations_need_address": "メールでの招待にはコンソールのアドレスが必要です。管理者が「設定」の「一般」で設定します。",
     "meeting_invitee_invalid": "招待者ごとに有効なメールアドレス（重複なし）と80文字以内の名前が必要です。",
     "meeting_key_invalid": "この会議から退出しています。もう一度参加してください。",
     "meeting_kind_invalid": "この種類の会議ではできません。",

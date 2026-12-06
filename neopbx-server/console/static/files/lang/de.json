@@ -415,6 +415,7 @@
     "meeting_event_unsigned": "Dieses Ereignis ist nicht vom Medienserver signiert.",
     "meeting_full": "Das Meeting ist voll.",
     "meeting_guests_not_allowed": "Dieses Meeting ist nur für Leute der Firma. Melde dich an, um teilzunehmen.",
+    "meeting_invitations_need_address": "Einladungen per Mail brauchen die Konsolenadresse. Ein Administrator legt sie unter Einstellungen, Allgemein fest.",
     "meeting_invitee_invalid": "Jede eingeladene Person braucht eine gültige E-Mail-Adresse, nur einmal, und einen Namen mit bis zu 80 Zeichen.",
     "meeting_key_invalid": "Du bist nicht mehr in diesem Meeting. Tritt noch einmal bei.",
     "meeting_kind_invalid": "Das geht bei dieser Art von Meeting nicht.",

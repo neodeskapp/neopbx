@@ -34563,7 +34563,7 @@
           "meetings"
         ],
         "summary": "Mail the invitations",
-        "description": "Mails each invitee of a scheduled meeting (or those named) the invitation with the link, the meeting number, the passcode and a link to the calendar file. Writes `meeting.invitations_sent`. 400 `meeting_kind_invalid`; 409 `meeting_mail_off`, `meeting_no_invitees`.",
+        "description": "Mails each invitee of a scheduled meeting (or those named) the invitation with the link, the meeting number, the passcode and a link to the calendar file. The links in the mail use the console address (server.public_url, NEOPBX_PUBLIC_URL), never the request's host. Writes `meeting.invitations_sent`. 400 `meeting_kind_invalid`; 409 `meeting_mail_off`, `meeting_no_invitees`, `meeting_invitations_need_address` (no console address is set).",
         "security": [
           {
             "session": []
