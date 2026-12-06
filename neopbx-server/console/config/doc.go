@@ -183,6 +183,30 @@
 //	                                                 server's. The Docker image has them; natively install the
 //	                                                 PostgreSQL client package.
 //	NEOPBX_BACKUP_UPLOAD_MAX_BYTES 21474836480       Largest backup file the console takes as an upload (20 GiB).
+//	NEOPBX_MEETINGS              off                 On runs video meetings through the SFU (LiveKit) next to the
+//	                                                 server (docs/meetings.md). Off answers the meeting routes that
+//	                                                 need it with meetings_off.
+//	NEOPBX_MEETINGS_SFU_URL      http://127.0.0...   The SFU's HTTP address, http://127.0.0.1:7880 by default. It must
+//	                                                 be a loopback address; browsers reach its signalling through the
+//	                                                 server's /sfu socket.
+//	NEOPBX_MEETINGS_EVENTS_PORT  3378                Port on 127.0.0.1 where the server takes the SFU's events
+//	                                                 (webhooks), outside the console.
+//	NEOPBX_MEETINGS_CONFIG_DIR   DATA_DIR/meetings   Folder the server writes the configuration of LiveKit, LiveKit
+//	                                                 SIP, Egress and Valkey to, which those processes read.
+//	NEOPBX_MEETINGS_RTC_PORT_START 50000             First UDP port of the meetings' audio and video. The range must
+//	                                                 not overlap Asterisk's RTP ports.
+//	NEOPBX_MEETINGS_RTC_PORT_END 50999               Last UDP port of the meetings' audio and video.
+//	NEOPBX_MEETINGS_RTC_TCP_PORT 7881                TCP port of the meetings' media, for networks that block UDP.
+//	NEOPBX_MEETINGS_NODE_IP      (none)              IP address browsers reach the media ports by, such as the public
+//	                                                 address; empty offers every address of the machine.
+//	NEOPBX_MEETINGS_DIAL_IN      off                 On runs LiveKit SIP for dial-in and dial-out by phone; Asterisk
+//	                                                 bridges callers to it on 127.0.0.1.
+//	NEOPBX_MEETINGS_SIP_PORT     5070                LiveKit SIP's port on 127.0.0.1.
+//	NEOPBX_MEETINGS_BUS_ADDRESS  127.0.0.1:6390      Valkey's address on the loopback; LiveKit SIP and Egress need it.
+//	NEOPBX_MEETINGS_RECORDING    off                 On runs Egress, which records meetings.
+//	NEOPBX_MEETINGS_RECORDINGS_DIR DATA_DIR/meet...  Folder the recordings are written to, by default
+//	                                                 DATA_DIR/meetings/recordings, under the same path for Egress and
+//	                                                 the server.
 //
 // A setting marked "Saved" can be saved in the console: the saved value
 // (a row of server_config under that key) wins over the variable. The
