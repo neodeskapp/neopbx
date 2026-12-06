@@ -268,6 +268,15 @@ func (s *lanSide) toPhone(flow string, raw []byte) {
 	if msg, err := sbc.ParseMessage(raw); err == nil {
 		m.Rewrite(msg)
 		m.Follow(msg)
+		// The phone sends a dialog's later requests to the gateway, not to
+		// Asterisk's address in Contact. A REGISTER's answer lists the
+		// phone's own bindings.
+		if msg.Request || msg.CSeqMethod() != "REGISTER" {
+			s.mu.Lock()
+			port := s.settings.SIPPort
+			s.mu.Unlock()
+			msg.PointContactsAt(netip.AddrPortFrom(s.g.LAN, uint16(port)).String())
+		}
 		s.g.log().Debugf("to %s: %s", flow, msg.Redacted())
 		raw = msg.Bytes()
 	}

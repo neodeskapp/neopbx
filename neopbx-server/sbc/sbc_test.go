@@ -144,3 +144,28 @@ func TestSDPMediaLinesAreReadAndPointedAtTheRelay(t *testing.T) {
 		t.Error("session ids")
 	}
 }
+
+func TestContactsPointAtTheGateway(t *testing.T) {
+	m, err := ParseMessage([]byte("SIP/2.0 200 OK\r\nCSeq: 2 INVITE\r\nContact: <sip:192.0.2.10:5060>\r\n" +
+		"m: \"PBX\" <sip:dev-1@192.0.2.10:5060;transport=udp>;expires=60\r\nContact: sips:s@[2001:db8::1]:5061;q=0.5\r\n" +
+		"Contact: *\r\nContent-Length: 0\r\n\r\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.PointContactsAt("192.168.1.2:5060")
+	want := []string{
+		"<sip:192.168.1.2:5060>",
+		`"PBX" <sip:dev-1@192.168.1.2:5060;transport=udp>;expires=60`,
+		"sips:s@192.168.1.2:5060;q=0.5",
+		"*",
+	}
+	got := m.Headers("Contact")
+	if len(got) != len(want) {
+		t.Fatalf("contacts %q", got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("contact %d: %q, want %q", i, got[i], want[i])
+		}
+	}
+}

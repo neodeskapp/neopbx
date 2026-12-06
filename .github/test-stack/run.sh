@@ -21,6 +21,9 @@ go=${GO:-go}
 # Only the phone farm's test through Asterisk: CI's job "phone farm" runs
 # its self-tests.
 "$go" test -race -count=1 -tags calls -run '^TestAsterisk' "$@" ./phonefarm/
+# Only the remote site gateway's calls through Asterisk: CI's job "go vet
+# and test" runs the package's other tests (docs/sbc.md)
+"$go" test -race -count=1 -tags calls -run '^TestCallsThroughTheGateway' "$@" ./sites/
 "$go" test -race -count=1 -tags asterisk "$@" ./asterisk/...
 # ACME against Pebble, Let's Encrypt's test directory, and SIP over TLS
 # with the server's certificate (package certs/certtest)

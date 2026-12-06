@@ -237,6 +237,56 @@ func DigestParam(v, name string) string {
 	return ""
 }
 
+// PointContactsAt replaces the host and port of the URI in every Contact
+// header with hostport and keeps the user and the parameters. The gateway
+// does it to what Asterisk sends a phone, so the phone sends the requests
+// of a dialog (ACK, BYE, re-INVITE) to the gateway instead of Asterisk's
+// own address, which the office cannot reach. A REGISTER's answer lists
+// the phone's own bindings and is left alone by the caller.
+func (m *Message) PointContactsAt(hostport string) {
+	for i, h := range m.headers {
+		if strings.EqualFold(h.name, "Contact") {
+			m.headers[i].value = pointURIAt(h.value, hostport)
+		}
+	}
+}
+
+// pointURIAt rewrites the host of one Contact value: `<sip:u@h:p;x>;y`,
+// `"Name" <sips:h>` or a bare `sip:u@h:p;y`. A value without a SIP URI
+// (`*`) stays as it is.
+func pointURIAt(v, hostport string) string {
+	start, end := 0, len(v)
+	if i := strings.IndexByte(v, '<'); i >= 0 {
+		j := strings.IndexByte(v[i:], '>')
+		if j < 0 {
+			return v
+		}
+		start, end = i+1, i+j
+	}
+	uri := v[start:end]
+	lower := strings.ToLower(uri)
+	scheme := 0
+	switch {
+	case strings.HasPrefix(lower, "sip:"):
+		scheme = 4
+	case strings.HasPrefix(lower, "sips:"):
+		scheme = 5
+	default:
+		return v
+	}
+	hostAt := scheme
+	if at := strings.IndexByte(uri, '@'); at >= 0 {
+		hostAt = at + 1
+	}
+	// The host ends at the URI's parameters or headers; in a bare URI the
+	// header's own parameters start at the same ';'.
+	hostEnd := len(uri)
+	if i := strings.IndexAny(uri[hostAt:], ";?"); i >= 0 {
+		hostEnd = hostAt + i
+	}
+	return v[:start] + uri[:hostAt] + hostport + uri[hostEnd:] + v[end:]
+}
+
 // Response is a response to the request without a body, for the answers
 // the tunnel gives itself (403 for a refused request, 503 while the
 // tunnel is down). It copies Via, From, To, Call-ID and CSeq and adds a

@@ -144,8 +144,11 @@ and retransmission timers, and the phones keep their own.
 - A message from Asterisk to a flow's socket goes to the gateway with the flow id, and the gateway
   sends it from its port 5060 to the phone's address.
 
-No Via or Contact is rewritten: Asterisk's NAT handling covers them, the same as for a phone on
-the internet. Only the SDP is (below).
+Toward Asterisk nothing but the SDP is rewritten: Asterisk's NAT handling covers Via and Contact,
+the same as for a phone on the internet. Toward the phones the gateway also points every Contact
+of a message from Asterisk at its own LAN address and SIP port, so a phone sends the later requests
+of a dialog (ACK, BYE, re-INVITE) to the gateway instead of Asterisk's own address, which the office
+cannot reach. A REGISTER's answer keeps its Contacts: they are the phone's own bindings.
 
 ### The trust rule
 
@@ -380,13 +383,20 @@ fixed limit, and the status counts phones and calls.
 - `sbc/gateway/*_test.go`: pairing against a test server, the state file's mode, reconnect with
   backoff, the media relay, the provisioning relay.
 - `console/sites_routes_test.go`: permissions, step-up, the audit entries, the answers.
-- `sites/e2e_calls_test.go` (tag `calls`): the server's relay in the test process next to the
-  sandbox's Asterisk, a gateway on its own loopback addresses, which Asterisk cannot reach, and
-  phones of the farm behind it on further loopback addresses. Registration through the gateway; a
-  call between an office phone and a phone at the server with audio both ways; a call between the
-  two office phones; the tunnel cut and back; provisioning through the gateway with a device
-  certificate the server checks; a phone of the site that sends a device of another site, refused
-  before Asterisk.
+- `sites/stack_test.go`: the whole path in one process against a fake Asterisk, over QUIC and over
+  the WebSocket: pairing with a pin, registration, a call's SIP and audio, provisioning through the
+  gateway with a device certificate the server checks, the tunnel cut and back, a device of another
+  site refused before Asterisk.
+- `sites/e2e_calls_test.go` (tag `calls`, run by `.github/test-stack/run.sh`): the server's end in
+  the test process next to the sandbox's Asterisk, a gateway on 127.0.0.2 and two phones of the farm
+  on 127.0.0.3. Asterisk runs in its own container and cannot reach the office addresses, so the
+  tunnel the gateway opens is the only way between them, as through a NAT that lets only outbound
+  connections pass. Registration through the gateway; calls from the office to a phone at the
+  server, back, and between the two office phones, each with audio checked by frequency both ways;
+  the tunnel cut and a call to the office once it is back; a phone of the office that speaks for a
+  device of another site, refused before Asterisk.
+- `install/sbc/test.sh`: the install script and the unit on Debian and Ubuntu in a container that
+  boots systemd.
 - `web-ui/e2e/sites/sites.spec.ts`: the pages against the seeded server.
 - The contract suite's group `sites`.
 

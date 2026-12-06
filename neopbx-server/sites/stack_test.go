@@ -116,6 +116,9 @@ func newStack(t *testing.T, quic bool) *stack {
 		dead.Close()
 	}
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/auth/state", func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(map[string]any{"success": true, "data": map[string]any{"csrf_token": "t0k"}})
+	})
 	mux.HandleFunc("POST "+sbc.PairPath, func(w http.ResponseWriter, r *http.Request) {
 		var req sbc.PairRequest
 		json.NewDecoder(r.Body).Decode(&req)
