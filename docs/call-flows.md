@@ -63,7 +63,7 @@ waits for the caller. Ports are the outputs a node has; edges connect them.
 | `record` | call | `recorded`, `empty` | Records the caller after an optional beep, stops on silence, a key or the maximum length |
 | `transfer` | call | | Sends the call to a destination or a number; the flow ends |
 | `disconnect` | call | | Says its prompts and hangs up |
-| `speech_input` | call | `recognized`, `no_match`, `error` | Recognises speech through the speech seam; no engine is wired yet, so it takes `error` |
+| `speech_input` | call | `recognized`, `no_match`, `error` | Records what the caller says and turns it into text with the speech-to-text engine of Settings › Speech ([speech.md](speech.md)); without a ready engine it takes `error` at once |
 | `condition` | logic | its branch ids, `else` | Takes the first branch whose expression is true |
 | `date_time` | logic | `match`, `no_match` | Checks weekdays and times, dates and the number dialled in the flow's zone |
 | `office_hours` | logic | `open`, `closed`, `break`, `holiday` | Goes on by the state of a schedule ([office-hours.md](office-hours.md)) |
@@ -78,7 +78,8 @@ waits for the caller. Ports are the outputs a node has; edges connect them.
 
 Prompts come from the catalogue group `flow` (`flow.say_number`, `flow.say_digits`,
 `flow.say_phone`, `flow.say_date`, `flow.say_time`, `flow.say_duration` and a few fixed sentences,
-[prompts.md](prompts.md)), from the other groups, from text to speech (not wired yet) or from a
+[prompts.md](prompts.md)), from the other groups, from text to speech (the text-to-speech engine of Settings › Speech; a text is left out
+while none is set) or from a
 recording the flow made earlier in the call.
 
 ## The expression language
@@ -262,8 +263,7 @@ reachable without a mouse.
 
 ## Not built yet
 
-- A speech engine: text to speech and recognition go through a seam with no engine behind it
-  (#542).
+- A local text-to-speech engine: text items need the online service (#603).
 - Parallel branches (#543), and queue status and agent login components (#544).
 - Mail attachments, such as a recording sent with the `email` component (#545).
 - Recordings through the recording part, with its retention and encryption (#546).

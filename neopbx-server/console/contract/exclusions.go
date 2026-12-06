@@ -56,6 +56,9 @@ var matrixVolatile = map[string][]string{
 	// the test stack, on ports that change from run to run
 	"GET /api/settings/oidc/providers": {"data.items[*].issuer_url"},
 	"GET /api/settings/ldap":           {"data.port"},
+	// The speech status names the server's CPU: whether it can run the
+	// local engine and how many threads a job takes
+	"GET /api/speech/status": {"data.default_threads", "data.local.cpu_supported", "data.local.arch"},
 	// Each server makes its own self-signed certificate at the first start
 	"GET /api/certificates": certificateVolatile,
 	// Meeting links and numbers are random, new for each meeting

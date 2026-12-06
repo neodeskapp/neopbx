@@ -72,6 +72,7 @@ migration, a setting or an environment variable.
 | `monitor`, `supervisor`, `console/routes/supervision` | Listen, whisper and barge, queue supervisors, wallboards with kiosk links, the switchboard ([supervisor.md](supervisor.md)) |
 | `parking`, `conferences`, `hotdesk`, `pinhash`, `console/routes/callfeatures` | Call parking, conference rooms and hot desking, and the stored form of PINs people dial ([parking.md](parking.md), [conferences.md](conferences.md), [hot-desking.md](hot-desking.md)) |
 | `voicemail`, `console/routes/voicemail` | Voicemail: boxes, greetings, messages, the engine applications that take a message and run the dial-in menu, PINs, mails, retention and quota ([voicemail.md](voicemail.md)) |
+| `speech`, `speech/whisper`, `speech/openai`, `transcripts`, `console/routes/speech` | Speech: the interface with three roles and its engines (whisper.cpp as a helper process, any OpenAI-compatible service), transcripts of voicemail and recordings, summaries, search ([speech.md](speech.md)) |
 | `webhooks`, `console/routes/webhooks` | Webhooks: the event catalogue, the queue of deliveries, signing, retries and pausing, the bridge from the event bus ([webhooks.md](webhooks.md)) |
 | `routepoints`, `console/routes/callcontrol`, `console/apievents` | The call control API: route points, DTMF, the live state, the events socket for API tokens ([call-control.md](call-control.md)) |
 | `console/routes/mcp` | The MCP endpoint over HTTP, `POST /api/mcp` ([cli.md](cli.md)) |

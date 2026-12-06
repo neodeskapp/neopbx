@@ -190,6 +190,10 @@ func (ms *MailSender) render(r recipient, b Box, m Message, wav []byte, base str
 	if r.name != "" {
 		c.Greeting = t("server.mail.greeting", i18n.Vars{"name": r.name})
 	}
+	// The transcript, when the speech part made one before the mail.
+	if text := strings.TrimSpace(m.Transcript); text != "" {
+		c.Paragraphs = append(c.Paragraphs, t("server.mail.voicemail.transcript_lead", nil), text)
+	}
 	switch {
 	case attach:
 		c.Note = []string{t("server.mail.voicemail.attached", nil)}

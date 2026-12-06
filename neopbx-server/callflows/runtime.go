@@ -135,6 +135,32 @@ func (r *Runtime) SetMailer(m Mailer) {
 	r.mu.Unlock()
 }
 
+// SetSpeech sets the speech engine once the speech part exists. A Speech
+// that also has CanRecognize() bool is asked before speech input listens.
+func (r *Runtime) SetSpeech(sp Speech) {
+	r.mu.Lock()
+	r.Speech = sp
+	r.mu.Unlock()
+}
+
+func (r *Runtime) speech() Speech {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.Speech
+}
+
+// canRecognize reports whether speech input can listen now.
+func (r *Runtime) canRecognize() bool {
+	sp := r.speech()
+	if sp == nil {
+		return false
+	}
+	if c, ok := sp.(interface{ CanRecognize() bool }); ok {
+		return c.CanRecognize()
+	}
+	return true
+}
+
 func (r *Runtime) mailer() Mailer {
 	r.mu.Lock()
 	defer r.mu.Unlock()

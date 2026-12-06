@@ -1,0 +1,10 @@
+{
+  "about": "The builds of the local speech engine (whisper-cli of whisper.cpp) the server installs on an admin's request: each a published archive in the registry package, pinned by the SHA-256 of the file. The Speech engine workflow writes the builds on main after it published them; docs/speech.md describes it.",
+  "registry": "ghcr.io/neodeskapp/neopbx",
+  "source": {
+    "repository": "https://github.com/ggml-org/whisper.cpp",
+    "tag": "v1.9.6",
+    "commit": "96ec4d9823e9d0211944172da35f9f29134af990"
+  },
+  "builds": []
+}

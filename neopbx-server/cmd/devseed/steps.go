@@ -88,6 +88,7 @@ var steps = []step{
 	{"media", "desk phones that offer SRTP over TLS, a STUN server and one desk phone with DTMF over SIP INFO", seedMedia},
 	{"music", "two music on hold classes with sample files, and Sales playing its own", seedMusic},
 	{"webhooks", "two webhooks with deliveries that worked, failed and wait, one paused, and two route points", seedWebhooks},
+	{"speech", "speech settings with the local engine, transcripts of three messages and two recordings, summaries for Support", seedSpeech},
 }
 
 // seeder is what the steps share.

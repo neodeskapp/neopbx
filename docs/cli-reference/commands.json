@@ -16596,6 +16596,521 @@
       ]
     },
     {
+      "name": "speech",
+      "summary": "Transcripts, summaries and the speech engines: the local engine and an OpenAI-compatible service.",
+      "commands": [
+        {
+          "name": "speech check",
+          "action": "check",
+          "summary": "Check that the service's address and key work.",
+          "description": "Asks the service for its model list and sends nothing else.",
+          "usage": "neopbx speech check [flags]",
+          "method": "POST",
+          "path": "/api/speech/check",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx speech check"
+          ]
+        },
+        {
+          "name": "speech install",
+          "action": "install",
+          "summary": "Install the local engine and a model in the background.",
+          "description": "Fetches the engine when it is missing, then the model, each checked against its pinned checksum. neopbx speech status shows the progress.",
+          "usage": "neopbx speech install \u003cname\u003e [flags]",
+          "method": "POST",
+          "path": "/api/speech/models/{name}/install",
+          "args": [
+            {
+              "name": "name",
+              "help": "the model, from neopbx speech models"
+            }
+          ],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx speech install base"
+          ]
+        },
+        {
+          "name": "speech models",
+          "action": "models",
+          "summary": "List the models of the local engine.",
+          "usage": "neopbx speech models [flags]",
+          "method": "GET",
+          "path": "/api/speech/models",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx speech models"
+          ]
+        },
+        {
+          "name": "speech recording",
+          "action": "recording",
+          "summary": "Show the transcript and summary of a recording.",
+          "usage": "neopbx speech recording \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/speech/recordings/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the recording's id, from neopbx recordings list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx speech recording 3f2a9c1e0b7d4a55"
+          ]
+        },
+        {
+          "name": "speech remove-model",
+          "action": "remove-model",
+          "summary": "Delete a model of the local engine.",
+          "usage": "neopbx speech remove-model \u003cname\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/speech/models/{name}",
+          "args": [
+            {
+              "name": "name",
+              "help": "the model, from neopbx speech models"
+            }
+          ],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx speech remove-model small --yes"
+          ]
+        },
+        {
+          "name": "speech search",
+          "action": "search",
+          "summary": "Search the transcripts and summaries you may read.",
+          "usage": "neopbx speech search --q Q [flags]",
+          "method": "GET",
+          "path": "/api/speech/search",
+          "args": [],
+          "flags": [
+            {
+              "name": "q",
+              "in": "query",
+              "type": "string",
+              "help": "the text, 2 to 200 characters",
+              "required": true
+            },
+            {
+              "name": "source",
+              "in": "query",
+              "type": "string",
+              "help": "only one kind",
+              "enum": [
+                "voicemail",
+                "recording"
+              ]
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx speech search --q invoice",
+            "neopbx speech search --q Rückruf --source voicemail"
+          ]
+        },
+        {
+          "name": "speech set",
+          "action": "set",
+          "summary": "Change the speech settings; settings you leave out stay as they are.",
+          "description": "local and service take JSON objects whose members you leave out stay as they are. Setting a role to openai sends audio or text to that service.",
+          "usage": "neopbx speech set [flags]",
+          "method": "PATCH",
+          "path": "/api/speech/settings",
+          "args": [],
+          "flags": [
+            {
+              "name": "transcription",
+              "in": "body",
+              "type": "string",
+              "help": "the engine of transcripts",
+              "enum": [
+                "off",
+                "local",
+                "openai"
+              ]
+            },
+            {
+              "name": "transcribe-voicemail",
+              "in": "body",
+              "type": "bool",
+              "help": "transcripts of voicemail messages",
+              "field": "transcribe_voicemail"
+            },
+            {
+              "name": "transcribe-recordings",
+              "in": "body",
+              "type": "bool",
+              "help": "transcripts of call recordings",
+              "field": "transcribe_recordings"
+            },
+            {
+              "name": "language",
+              "in": "body",
+              "type": "string",
+              "help": "empty for the box's or the server's language, auto to detect, or a code such as de"
+            },
+            {
+              "name": "text-generation",
+              "in": "body",
+              "type": "string",
+              "help": "the engine of summaries",
+              "enum": [
+                "off",
+                "openai"
+              ],
+              "field": "text_generation"
+            },
+            {
+              "name": "summarize-voicemail",
+              "in": "body",
+              "type": "bool",
+              "help": "summaries of voicemail messages",
+              "field": "summarize_voicemail"
+            },
+            {
+              "name": "summarize-recordings",
+              "in": "body",
+              "type": "bool",
+              "help": "summaries of recordings",
+              "field": "summarize_recordings"
+            },
+            {
+              "name": "summary-departments",
+              "in": "body",
+              "type": "list",
+              "help": "department ids that get summaries",
+              "field": "summary_department_ids"
+            },
+            {
+              "name": "summary-prompt",
+              "in": "body",
+              "type": "string",
+              "help": "instructions for a summary; empty for the built-in ones",
+              "field": "summary_prompt"
+            },
+            {
+              "name": "text-to-speech",
+              "in": "body",
+              "type": "string",
+              "help": "the engine that speaks texts",
+              "enum": [
+                "off",
+                "openai"
+              ],
+              "field": "text_to_speech"
+            },
+            {
+              "name": "local",
+              "in": "body",
+              "type": "json",
+              "help": "the local engine: model, threads, nice, max_jobs, time_budget_seconds, max_audio_seconds"
+            },
+            {
+              "name": "service",
+              "in": "body",
+              "type": "json",
+              "help": "the service: base_url, speech_to_text_model, text_model, text_to_speech_model, voice, allow_private, timeout_seconds, max_upload_bytes, retries"
+            },
+            {
+              "name": "api-key",
+              "in": "body",
+              "type": "string",
+              "help": "the service's key; empty removes it",
+              "field": "api_key",
+              "secret": true
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx speech set --transcribe-recordings true --local '{\"model\":\"small\"}'",
+            "neopbx speech set --service '{\"base_url\":\"https://api.openai.com/v1\",\"speech_to_text_model\":\"whisper-1\"}' --api-key-stdin --transcription openai"
+          ]
+        },
+        {
+          "name": "speech settings",
+          "action": "settings",
+          "summary": "Show the speech settings.",
+          "usage": "neopbx speech settings [flags]",
+          "method": "GET",
+          "path": "/api/speech/settings",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx speech settings"
+          ]
+        },
+        {
+          "name": "speech speak",
+          "action": "speak",
+          "summary": "Speak a text with the text-to-speech engine and save it as a WAV file.",
+          "description": "Write it to a file with -o.",
+          "usage": "neopbx speech speak [flags]",
+          "method": "POST",
+          "path": "/api/speech/speak",
+          "args": [],
+          "flags": [
+            {
+              "name": "text",
+              "in": "body",
+              "type": "string",
+              "help": "1 to 1000 characters"
+            },
+            {
+              "name": "language",
+              "in": "body",
+              "type": "string",
+              "help": "a language code such as de"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx speech speak --text \"Guten Tag\" --language de -o hello.wav"
+          ]
+        },
+        {
+          "name": "speech status",
+          "action": "status",
+          "summary": "Show whether each engine can run, what is installed and the queue.",
+          "usage": "neopbx speech status [flags]",
+          "method": "GET",
+          "path": "/api/speech/status",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx speech status"
+          ]
+        },
+        {
+          "name": "speech summarize-recording",
+          "action": "summarize-recording",
+          "summary": "Summarise a recording that has a transcript.",
+          "usage": "neopbx speech summarize-recording \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/speech/recordings/{id}/summarize",
+          "args": [
+            {
+              "name": "id",
+              "help": "the recording's id, from neopbx recordings list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx speech summarize-recording 3f2a9c1e0b7d4a55"
+          ]
+        },
+        {
+          "name": "speech summarize-voicemail",
+          "action": "summarize-voicemail",
+          "summary": "Summarise a voicemail message that has a transcript.",
+          "usage": "neopbx speech summarize-voicemail \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/speech/voicemail/{id}/summarize",
+          "args": [
+            {
+              "name": "id",
+              "help": "the message's id, from neopbx voicemail messages"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx speech summarize-voicemail 41"
+          ]
+        },
+        {
+          "name": "speech transcribe-recording",
+          "action": "transcribe-recording",
+          "summary": "Make the transcript of a recording.",
+          "usage": "neopbx speech transcribe-recording \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/speech/recordings/{id}/transcribe",
+          "args": [
+            {
+              "name": "id",
+              "help": "the recording's id, from neopbx recordings list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx speech transcribe-recording 3f2a9c1e0b7d4a55"
+          ]
+        },
+        {
+          "name": "speech transcribe-voicemail",
+          "action": "transcribe-voicemail",
+          "summary": "Make the transcript of a voicemail message again.",
+          "usage": "neopbx speech transcribe-voicemail \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/speech/voicemail/{id}/transcribe",
+          "args": [
+            {
+              "name": "id",
+              "help": "the message's id, from neopbx voicemail messages"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx speech transcribe-voicemail 41"
+          ]
+        },
+        {
+          "name": "speech voicemail",
+          "action": "voicemail",
+          "summary": "Show the transcript and summary of a voicemail message.",
+          "usage": "neopbx speech voicemail \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/speech/voicemail/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the message's id, from neopbx voicemail messages"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx speech voicemail 41"
+          ]
+        }
+      ]
+    },
+    {
       "name": "voicemail",
       "summary": "Voicemail: boxes, messages, greetings and the settings.",
       "commands": [
@@ -22975,8 +23490,8 @@
     }
   ],
   "counts": {
-    "commands": 521,
+    "commands": 536,
     "excluded": 68,
-    "groups": 62
+    "groups": 63
   }
 }

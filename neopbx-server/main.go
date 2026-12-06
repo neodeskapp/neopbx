@@ -19,6 +19,7 @@ package main
 import (
 	"fmt"
 	"github.com/neodeskapp/neopbx/neopbx-server/fax/document"
+	"github.com/neodeskapp/neopbx/neopbx-server/speech/whisper"
 	"io"
 	"os"
 	"strings"
@@ -45,6 +46,9 @@ func main() {
 	// The fax renderer starts its programs through the server's own
 	// binary, which sets their resource limits first (fax/document).
 	document.MaybeLimitedExec()
+	// The local speech engine runs the same way, at a lower priority
+	// (speech/whisper).
+	whisper.MaybeLimitedExec()
 	if cliName(os.Args[0]) {
 		os.Exit(runCLI(os.Args[1:], os.Stdout, os.Stderr))
 	}
