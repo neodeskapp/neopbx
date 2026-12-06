@@ -184,6 +184,7 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	phonebook: 'audit.area_phonebook',
 	did: 'audit.area_did',
 	emergency: 'audit.area_emergency',
+	event_log: 'audit.area_event_log',
 	extension: 'audit.area_extension',
 	fax: 'audit.area_fax',
 	fax_box: 'audit.area_fax_box',
@@ -194,6 +195,7 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	inbound_rule: 'audit.area_inbound_rule',
 	intercom: 'audit.area_intercom',
 	ivr_menu: 'audit.area_ivr_menu',
+	logs: 'audit.area_logs',
 	media: 'audit.area_media',
 	meeting: 'audit.area_meeting',
 	music: 'audit.area_music',
@@ -210,10 +212,13 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	provisioning: 'audit.area_provisioning',
 	queue: 'audit.area_queue',
 	refused_range: 'audit.area_refused_range',
+	report: 'audit.area_report',
+	report_schedule: 'audit.area_report_schedule',
 	ring_group: 'audit.area_ring_group',
 	recording: 'audit.area_recording',
 	recording_rule: 'audit.area_recording_rule',
 	role: 'audit.area_role',
+	route_point: 'audit.area_route_point',
 	schedule: 'audit.area_schedule',
 	session: 'audit.area_session',
 	settings: 'audit.area_settings',
@@ -221,7 +226,9 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	token: 'audit.area_token',
 	trunk: 'audit.area_trunk',
 	voicemail: 'audit.area_voicemail',
-	webcaller: 'audit.area_webcaller'
+	webcaller: 'audit.area_webcaller',
+	wallboard: 'audit.area_wallboard',
+	webhook: 'audit.area_webhook'
 };
 
 /** How an audit entry came in */
@@ -340,6 +347,7 @@ export const TARGET_KEY: Readonly<Record<string, string>> = {
 	push_subscription: 'audit.target_push_subscription',
 	did: 'audit.target_did',
 	emergency: 'audit.target_emergency',
+	event_log: 'audit.target_event_log',
 	extension: 'audit.target_extension',
 	fax: 'audit.target_fax',
 	fax_box: 'audit.target_fax_box',
@@ -356,15 +364,20 @@ export const TARGET_KEY: Readonly<Record<string, string>> = {
 	prompt_set: 'audit.target_prompt_set',
 	queue: 'audit.target_queue',
 	refused_range: 'audit.target_refused_range',
+	report: 'audit.target_report',
+	report_schedule: 'audit.target_report_schedule',
 	ring_group: 'audit.target_ring_group',
 	recording: 'audit.target_recording',
 	recording_rule: 'audit.target_recording_rule',
 	role: 'audit.target_role',
+	route_point: 'audit.target_route_point',
 	schedule: 'audit.target_schedule',
 	session: 'audit.target_session',
 	settings: 'audit.target_settings',
 	theme: 'audit.target_theme',
 	token: 'audit.target_token',
 	trunk: 'audit.target_trunk',
-	voicemail_box: 'audit.target_voicemail_box'
+	voicemail_box: 'audit.target_voicemail_box',
+	wallboard: 'audit.target_wallboard',
+	webhook: 'audit.target_webhook'
 };

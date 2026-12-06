@@ -1,0 +1,89 @@
+{
+	"success": true,
+	"data": {
+		"report": "queue_abandoned",
+		"name": "Abandoned queue calls",
+		"from": "2026-11-30",
+		"to": "2026-12-06",
+		"time_zone": "Europe/Berlin",
+		"note": "",
+		"columns": [
+			{
+				"key": "call_id",
+				"label": "Call",
+				"type": "text"
+			},
+			{
+				"key": "entered_at",
+				"label": "Came in",
+				"type": "time"
+			},
+			{
+				"key": "queue",
+				"label": "Queue",
+				"type": "text"
+			},
+			{
+				"key": "name",
+				"label": "Name",
+				"type": "text"
+			},
+			{
+				"key": "from_number",
+				"label": "Caller",
+				"type": "phone_number"
+			},
+			{
+				"key": "from_name",
+				"label": "Caller's name",
+				"type": "text"
+			},
+			{
+				"key": "wait_ms",
+				"label": "Waited",
+				"type": "duration_ms"
+			},
+			{
+				"key": "agents_polled",
+				"label": "Agents rung",
+				"type": "count"
+			}
+		],
+		"items": [
+			{
+				"agents_polled": 2,
+				"call_id": "rep0089",
+				"entered_at": "2026-12-05T16:21:00.000Z",
+				"from_name": "",
+				"from_number": "+493023125350",
+				"name": "Support line",
+				"queue": "700",
+				"wait_ms": 21999
+			},
+			{
+				"agents_polled": 2,
+				"call_id": "rep0084",
+				"entered_at": "2026-12-05T10:03:00.000Z",
+				"from_name": "",
+				"from_number": "+493023125322",
+				"name": "Support line",
+				"queue": "700",
+				"wait_ms": 48000
+			}
+		],
+		"totals": {
+			"agents_polled": null,
+			"call_id": null,
+			"entered_at": null,
+			"from_name": null,
+			"from_number": null,
+			"name": null,
+			"queue": null,
+			"wait_ms": 52998
+		},
+		"words": {},
+		"total": 12,
+		"limit": 2,
+		"offset": 0
+	}
+}

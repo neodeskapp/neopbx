@@ -27,7 +27,9 @@ export interface Column<T> {
 	/** The label is read by screen readers only (the row actions column) */
 	labelHidden?: boolean;
 	/** Renders the cell's content. Text only through {value}, never {@html}. */
-	cell: Snippet<[T]>;
+	cell?: Snippet<[T]>;
+	/** Or the cell's text, for columns a page builds at run time (a report's columns); cell wins */
+	text?: (row: T) => string;
 	/** The value to sort by: numbers and dates compare as such, text with the console language's collator */
 	sortValue?: (row: T) => SortValue;
 	/** Or a full comparator (ascending); wins over sortValue */

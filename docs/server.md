@@ -68,8 +68,15 @@ migration, a setting or an environment variable.
 | `security`, `asterisk/ami`, `console/routes/security` | Attack protection: the address list in the console's pipeline and Asterisk's SIP ACL, automatic blocks from Asterisk's security events and failed sign-ins, feeds, password rules, limits of outside calls ([security.md](security.md)) |
 | `presence`, `console/routes/presence` | BLF and presence: what each extension is doing, who may see whom, hints and subscribe scopes, pickup rules, device keys, message lamps ([presence.md](presence.md)) |
 | `queues`, `queues/queuestore`, `console/routes/queues` | Call queues: the state machine inside the call engine, the tables and the API ([queues.md](queues.md)) |
+| `monitor`, `supervisor`, `console/routes/supervision` | Listen, whisper and barge, queue supervisors, wallboards with kiosk links, the switchboard ([supervisor.md](supervisor.md)) |
 | `parking`, `conferences`, `hotdesk`, `pinhash`, `console/routes/callfeatures` | Call parking, conference rooms and hot desking, and the stored form of PINs people dial ([parking.md](parking.md), [conferences.md](conferences.md), [hot-desking.md](hot-desking.md)) |
 | `voicemail`, `console/routes/voicemail` | Voicemail: boxes, greetings, messages, the engine applications that take a message and run the dial-in menu, PINs, mails, retention and quota ([voicemail.md](voicemail.md)) |
+| `webhooks`, `console/routes/webhooks` | Webhooks: the event catalogue, the queue of deliveries, signing, retries and pausing, the bridge from the event bus ([webhooks.md](webhooks.md)) |
+| `routepoints`, `console/routes/callcontrol`, `console/apievents` | The call control API: route points, DTMF, the live state, the events socket for API tokens ([call-control.md](call-control.md)) |
+| `console/routes/mcp` | The MCP endpoint over HTTP, `POST /api/mcp` ([cli.md](cli.md)) |
+| `reports`, `console/routes/reports` | The report engine with every built-in report, CSV and PDF exports, scheduled reports by mail, the queue agents' states ([reports.md](reports.md)) |
+| `eventlog`, `console/routes/logs` | The server's event log, its watcher and the retention of the logs ([reports.md](reports.md)) |
+| `pdfdoc` | PDF documents with tables in every script of the console's languages ([reports.md](reports.md)) |
 | `meetings`, `console/routes/meetings` | Video meetings: the store, lobby and roles, the SFU's tokens, configuration and events, recordings, invitations, dial-in and dial-out in the engine ([meetings.md](meetings.md)) |
 
 Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit and what changed.

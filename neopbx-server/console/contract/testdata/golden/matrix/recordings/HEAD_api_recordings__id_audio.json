@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/recordings/HEAD_api_recordings__id_audio.json
  "id": "HEAD /api/recordings/{id}/audio",
  "request": {
   "method": "HEAD",
   "path": "/api/recordings/999999999/audio"
+========
+ "id": "HEAD /api/phones/{id}/provisioning",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/phones/999999999/provisioning"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_phones__id_provisioning.json
  },
  "answers": [
   {
@@ -39,7 +46,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 403,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",

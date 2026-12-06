@@ -71,6 +71,7 @@ var steps = []step{
 	{"office-hours", "office hours of the company and the support hotline, with Berlin's public holidays", seedOfficeHours},
 	{"ivr", "IVR menus 800, 801 and 802, the main number to the main menu, the sales line by office hours", seedIVR},
 	{"queues", "three call queues with agents, and a DID that leads to the support line", seedQueues},
+	{"supervisor", "queue supervisors, two wallboards and a kiosk link", seedSupervisor},
 	{"voicemail", "a box per extension, the shared box 690 of Support, messages in three boxes, a greeting and a PIN of the owner's box", seedVoicemail},
 	{"call-log", "calls of every kind on the five days before the seed, with legs and segments", seedCallLog},
 	{"webcaller", "company phonebooks of Fernhill IT and Support, two personal books, and favourites on the owner's web caller", seedWebCaller},
@@ -80,10 +81,12 @@ var steps = []step{
 	{"backups", "a folder target, a daily schedule, and after the steps two backups (one encrypted)", seedBackupSettings},
 	{"security", "blocked and allowed addresses, the events of automatic blocks, a feed that is off, and limits of outside calls", seedSecurity},
 	{"recordings", "recording rules, the recording settings, and five recorded calls (stereo, paused, mixed, encrypted, failed)", seedRecordings},
+	{"reports", "calls through the support queue, ring group 600 and menu 800, agent states, server events and two scheduled reports", seedReports},
 	{"parking-conferences", "parking slots, conference rooms with PINs and moderators, and two shared desk phones with one person logged in", seedParkingConferences},
 	{"bridges", "a bridge the Hamburg office registers at and one by address to a Munich branch, off", seedBridges},
 	{"media", "desk phones that offer SRTP over TLS, a STUN server and one desk phone with DTMF over SIP INFO", seedMedia},
 	{"music", "two music on hold classes with sample files, and Sales playing its own", seedMusic},
+	{"webhooks", "two webhooks with deliveries that worked, failed and wait, one paused, and two route points", seedWebhooks},
 }
 
 // seeder is what the steps share.

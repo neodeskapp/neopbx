@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_provisioning_models.json
  "id": "HEAD /api/provisioning/models",
  "request": {
   "method": "HEAD",
   "path": "/api/provisioning/models"
+========
+ "id": "HEAD /api/users/{id}",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/users/999999999"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/users/HEAD_api_users__id.json
  },
  "answers": [
   {
@@ -32,8 +39,7 @@
   },
   {
    "roles": [
-    "user",
-    "receptionist"
+    "user"
    ],
    "status": 403,
    "headers": {
@@ -58,12 +64,13 @@
   },
   {
    "roles": [
+    "receptionist",
     "group_admin",
     "manager",
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
     "content-encoding": "gzip",

@@ -68,7 +68,8 @@
   },
   {
    "roles": [
-    "group_admin"
+    "group_admin",
+    "manager"
    ],
    "status": 200,
    "headers": {
@@ -95,59 +96,6 @@
       "limit": 50,
       "offset": 0,
       "total": 0
-     },
-     "success": true
-    }
-   }
-  },
-  {
-   "roles": [
-    "manager"
-   ],
-   "status": 200,
-   "headers": {
-    "cache-control": "no-store",
-    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-    "content-type": "application/json; charset=utf-8",
-    "cross-origin-opener-policy": "same-origin",
-    "cross-origin-resource-policy": "same-origin",
-    "etag": "<present>",
-    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
-    "ratelimit-limit": "1000000",
-    "ratelimit-policy": "1000000;w=60",
-    "ratelimit-remaining": "<n>",
-    "ratelimit-reset": "<n>",
-    "referrer-policy": "strict-origin-when-cross-origin",
-    "x-content-type-options": "nosniff",
-    "x-frame-options": "DENY"
-   },
-   "body": {
-    "kind": "json",
-    "json": {
-     "data": {
-      "items": [
-       {
-        "action": "meeting.created",
-        "actor_id": "<id>",
-        "actor_name": "e2e_user",
-        "at": "<time>",
-        "department_id": "<id>",
-        "details": {
-         "kind": "personal",
-         "title": "personal"
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "<client-ip>",
-        "target_id": "<id>",
-        "target_type": "meeting",
-        "via": "session"
-       }
-      ],
-      "limit": 50,
-      "offset": 0,
-      "total": 1
      },
      "success": true
     }
@@ -218,24 +166,6 @@
         "via": "session"
        },
        {
-        "action": "meeting.created",
-        "actor_id": "<id>",
-        "actor_name": "e2e_manager",
-        "at": "<time>",
-        "department_id": "<id>",
-        "details": {
-         "kind": "personal",
-         "title": "personal"
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "<client-ip>",
-        "target_id": "<id>",
-        "target_type": "meeting",
-        "via": "session"
-       },
-       {
         "action": "profile.updated",
         "actor_id": "<id>",
         "actor_name": "e2e_manager",
@@ -294,8 +224,27 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 19,
-         "rows": 19
+         "matching": 37,
+         "rows": 37
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "call",
+        "via": "session"
+       },
+       {
+        "action": "call.exported",
+        "actor_id": "<id>",
+        "actor_name": "e2e_manager",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "filters": {},
+         "matching": 37,
+         "rows": 37
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -359,24 +308,6 @@
         "via": "session"
        },
        {
-        "action": "meeting.created",
-        "actor_id": "<id>",
-        "actor_name": "e2e_group_admin",
-        "at": "<time>",
-        "department_id": "<id>",
-        "details": {
-         "kind": "personal",
-         "title": "personal"
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "<client-ip>",
-        "target_id": "<id>",
-        "target_type": "meeting",
-        "via": "session"
-       },
-       {
         "action": "profile.updated",
         "actor_id": "<id>",
         "actor_name": "e2e_group_admin",
@@ -425,6 +356,25 @@
         "ip": "<client-ip>",
         "target_id": "<id>",
         "target_type": "phonebook",
+        "via": "session"
+       },
+       {
+        "action": "call.exported",
+        "actor_id": "<id>",
+        "actor_name": "e2e_group_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "filters": {},
+         "matching": 7,
+         "rows": 7
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "call",
         "via": "session"
        },
        {
@@ -500,24 +450,6 @@
         "via": "session"
        },
        {
-        "action": "meeting.created",
-        "actor_id": "<id>",
-        "actor_name": "e2e_receptionist",
-        "at": "<time>",
-        "department_id": "<id>",
-        "details": {
-         "kind": "personal",
-         "title": "personal"
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "<client-ip>",
-        "target_id": "<id>",
-        "target_type": "meeting",
-        "via": "session"
-       },
-       {
         "action": "profile.updated",
         "actor_id": "<id>",
         "actor_name": "e2e_receptionist",
@@ -576,8 +508,27 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 30,
-         "rows": 30
+         "matching": 126,
+         "rows": 126
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "call",
+        "via": "session"
+       },
+       {
+        "action": "call.exported",
+        "actor_id": "<id>",
+        "actor_name": "e2e_receptionist",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "filters": {},
+         "matching": 126,
+         "rows": 126
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -641,24 +592,6 @@
         "via": "session"
        },
        {
-        "action": "meeting.created",
-        "actor_id": "<id>",
-        "actor_name": "e2e_user",
-        "at": "<time>",
-        "department_id": "<id>",
-        "details": {
-         "kind": "personal",
-         "title": "personal"
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "<client-ip>",
-        "target_id": "<id>",
-        "target_type": "meeting",
-        "via": "session"
-       },
-       {
         "action": "profile.updated",
         "actor_id": "<id>",
         "actor_name": "e2e_user",
@@ -707,6 +640,25 @@
         "ip": "<client-ip>",
         "target_id": "<id>",
         "target_type": "phonebook",
+        "via": "session"
+       },
+       {
+        "action": "call.exported",
+        "actor_id": "<id>",
+        "actor_name": "e2e_user",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "filters": {},
+         "matching": 9,
+         "rows": 9
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "call",
         "via": "session"
        },
        {
@@ -821,6 +773,25 @@
         "via": "system"
        },
        {
+        "action": "devseed.webhooks_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "deliveries": 8,
+         "route_points": 2,
+         "webhooks": 2
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "webhook",
+        "via": "local"
+       },
+       {
         "action": "devseed.music_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -882,6 +853,26 @@
         "ip": "",
         "target_id": "",
         "target_type": "park_slot",
+        "via": "local"
+       },
+       {
+        "action": "devseed.reports_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "agent_states": 180,
+         "calls": 96,
+         "runs": 5,
+         "schedules": 2
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "report_schedule",
         "via": "local"
        },
        {
@@ -956,23 +947,6 @@
         "via": "local"
        },
        {
-        "action": "devseed.meetings_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": "<id>",
-        "details": {
-         "meetings": 5
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "meeting",
-        "via": "local"
-       },
-       {
         "action": "devseed.phones_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -1042,28 +1016,11 @@
         "target_id": "",
         "target_type": "voicemail_box",
         "via": "local"
-       },
-       {
-        "action": "devseed.queues_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "queues": 3
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "queue",
-        "via": "local"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 70
+      "total": 76
      },
      "success": true
     }
@@ -1167,24 +1124,6 @@
         "ip": "<client-ip>",
         "target_id": "<id>",
         "target_type": "settings",
-        "via": "session"
-       },
-       {
-        "action": "meeting.created",
-        "actor_id": "<id>",
-        "actor_name": "e2e_system_admin",
-        "at": "<time>",
-        "department_id": "<id>",
-        "details": {
-         "kind": "personal",
-         "title": "personal"
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "<client-ip>",
-        "target_id": "<id>",
-        "target_type": "meeting",
         "via": "session"
        },
        {
@@ -1313,6 +1252,26 @@
         "via": "session"
        },
        {
+        "action": "event_log.exported",
+        "actor_id": "<id>",
+        "actor_name": "e2e_system_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "level": "",
+         "matching": 11,
+         "rows": 11,
+         "source": ""
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "event_log",
+        "via": "session"
+       },
+       {
         "action": "call.exported",
         "actor_id": "<id>",
         "actor_name": "e2e_system_admin",
@@ -1320,8 +1279,27 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 59,
-         "rows": 59
+         "matching": 155,
+         "rows": 155
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "call",
+        "via": "session"
+       },
+       {
+        "action": "call.exported",
+        "actor_id": "<id>",
+        "actor_name": "e2e_system_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "filters": {},
+         "matching": 155,
+         "rows": 155
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -1385,24 +1363,6 @@
         "via": "session"
        },
        {
-        "action": "meeting.created",
-        "actor_id": "<id>",
-        "actor_name": "e2e_manager",
-        "at": "<time>",
-        "department_id": "<id>",
-        "details": {
-         "kind": "personal",
-         "title": "personal"
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "<client-ip>",
-        "target_id": "<id>",
-        "target_type": "meeting",
-        "via": "session"
-       },
-       {
         "action": "profile.updated",
         "actor_id": "<id>",
         "actor_name": "e2e_manager",
@@ -1461,8 +1421,27 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 19,
-         "rows": 19
+         "matching": 37,
+         "rows": 37
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "call",
+        "via": "session"
+       },
+       {
+        "action": "call.exported",
+        "actor_id": "<id>",
+        "actor_name": "e2e_manager",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "filters": {},
+         "matching": 37,
+         "rows": 37
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -1526,24 +1505,6 @@
         "via": "session"
        },
        {
-        "action": "meeting.created",
-        "actor_id": "<id>",
-        "actor_name": "e2e_group_admin",
-        "at": "<time>",
-        "department_id": "<id>",
-        "details": {
-         "kind": "personal",
-         "title": "personal"
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "<client-ip>",
-        "target_id": "<id>",
-        "target_type": "meeting",
-        "via": "session"
-       },
-       {
         "action": "profile.updated",
         "actor_id": "<id>",
         "actor_name": "e2e_group_admin",
@@ -1592,6 +1553,25 @@
         "ip": "<client-ip>",
         "target_id": "<id>",
         "target_type": "phonebook",
+        "via": "session"
+       },
+       {
+        "action": "call.exported",
+        "actor_id": "<id>",
+        "actor_name": "e2e_group_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "filters": {},
+         "matching": 7,
+         "rows": 7
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "call",
         "via": "session"
        },
        {
@@ -1667,24 +1647,6 @@
         "via": "session"
        },
        {
-        "action": "meeting.created",
-        "actor_id": "<id>",
-        "actor_name": "e2e_receptionist",
-        "at": "<time>",
-        "department_id": "<id>",
-        "details": {
-         "kind": "personal",
-         "title": "personal"
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "<client-ip>",
-        "target_id": "<id>",
-        "target_type": "meeting",
-        "via": "session"
-       },
-       {
         "action": "profile.updated",
         "actor_id": "<id>",
         "actor_name": "e2e_receptionist",
@@ -1743,8 +1705,27 @@
         "department_id": null,
         "details": {
          "filters": {},
-         "matching": 30,
-         "rows": 30
+         "matching": 126,
+         "rows": 126
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "call",
+        "via": "session"
+       },
+       {
+        "action": "call.exported",
+        "actor_id": "<id>",
+        "actor_name": "e2e_receptionist",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "filters": {},
+         "matching": 126,
+         "rows": 126
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -1808,24 +1789,6 @@
         "via": "session"
        },
        {
-        "action": "meeting.created",
-        "actor_id": "<id>",
-        "actor_name": "e2e_user",
-        "at": "<time>",
-        "department_id": "<id>",
-        "details": {
-         "kind": "personal",
-         "title": "personal"
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "<client-ip>",
-        "target_id": "<id>",
-        "target_type": "meeting",
-        "via": "session"
-       },
-       {
         "action": "profile.updated",
         "actor_id": "<id>",
         "actor_name": "e2e_user",
@@ -1874,6 +1837,25 @@
         "ip": "<client-ip>",
         "target_id": "<id>",
         "target_type": "phonebook",
+        "via": "session"
+       },
+       {
+        "action": "call.exported",
+        "actor_id": "<id>",
+        "actor_name": "e2e_user",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "filters": {},
+         "matching": 9,
+         "rows": 9
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "call",
         "via": "session"
        },
        {
@@ -1965,32 +1947,11 @@
         "target_id": "",
         "target_type": "oidc_provider",
         "via": "session"
-       },
-       {
-        "action": "certificate.self_signed_made",
-        "actor_id": null,
-        "actor_name": "",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "names": [
-          "localhost",
-          "<client-ip>"
-         ],
-         "not_after": "<time>"
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "certificate",
-        "via": "system"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 84
+      "total": 91
      },
      "success": true
     }

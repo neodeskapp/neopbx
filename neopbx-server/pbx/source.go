@@ -104,6 +104,7 @@ func SystemConfig(cfg *config.Config, ariPassword string, modules []string) astc
 	}
 	s.ARIPassword = ariPassword
 	s.HTTP = astconf.HTTPServer{Address: cfg.ARIHost, Port: cfg.ARIPort}
+	s.LogFiles = cfg.AsteriskLogFiles
 	// The default class plays the music pack the server links there, or
 	// its chime when there is none (console/media)
 	c.MusicOnHold = []astconf.MusicOnHoldClass{{Name: "default", Directory: filepath.Join(cfg.MediaDir, "moh", "default"), Sort: "random"}}

@@ -87,10 +87,7 @@ func newServerWith(t *testing.T, db *store.DB, env map[string]string, edit func(
 	if err != nil {
 		t.Fatal(err)
 	}
-	bundle := i18n.New(os.DirFS("static/files/lang"))
-	if err := bundle.Load(); err != nil {
-		t.Fatal(err)
-	}
+	bundle := consoleLanguages(t).Copy()
 	c := &clock{t: time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)}
 	o := Options{
 		Config: cfg, Store: db, Bus: events.NewBus(), I18n: bundle,
@@ -287,3 +284,24 @@ func defaultDepartment(t *testing.T, owner *client) string {
 }
 
 func hasPrefix(s, p string) bool { return strings.HasPrefix(s, p) }
+
+// langFiles are the console's language files, read once for the whole
+// package: parsing all of them takes most of a second, and every test
+// server gets a copy with a default language of its own.
+var langFiles struct {
+	once   sync.Once
+	bundle *i18n.Bundle
+	err    error
+}
+
+func consoleLanguages(t *testing.T) *i18n.Bundle {
+	t.Helper()
+	langFiles.once.Do(func() {
+		langFiles.bundle = i18n.New(os.DirFS("static/files/lang"))
+		langFiles.err = langFiles.bundle.Load()
+	})
+	if langFiles.err != nil {
+		t.Fatal(langFiles.err)
+	}
+	return langFiles.bundle
+}

@@ -845,6 +845,16 @@
    "about": "A status name."
   },
   {
+   "id": "status.monitor_no_call",
+   "group": "status",
+   "about": "A supervisor dialled the listen, whisper or barge code for an extension that has no answered call."
+  },
+  {
+   "id": "status.monitor_refused",
+   "group": "status",
+   "about": "A supervisor may not listen to this call, or it is an emergency call."
+  },
+  {
    "id": "forward.enter_number",
    "group": "status",
    "about": "Asks for a forwarding number."
@@ -1239,6 +1249,30 @@
        660
       ],
       "ms": 160
+     }
+    ]
+   }
+  },
+  {
+   "id": "tone.monitor",
+   "group": "tone",
+   "about": "Someone started to listen in, when the listen-in tone setting is on.",
+   "tone": {
+    "parts": [
+     {
+      "hz": [
+       1400
+      ],
+      "ms": 120
+     },
+     {
+      "ms": 80
+     },
+     {
+      "hz": [
+       1400
+      ],
+      "ms": 120
      }
     ]
    }

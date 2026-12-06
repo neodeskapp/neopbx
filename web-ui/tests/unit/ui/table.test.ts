@@ -527,3 +527,16 @@ describe('ColumnChooser', () => {
 		expect(group()).toBeNull();
 	});
 });
+
+describe('Table: columns made at run time', () => {
+	test('a column with text shows it as plain text, also in the row header', () => {
+		const textCols: Column<Dev>[] = [
+			{ id: 'name', label: 'Name', primary: true, text: (d) => `<b>${d.name}</b>` },
+			{ id: 'seen', label: 'Seen', align: 'num', text: (d) => (d.seen === null ? '' : `${d.seen} times`) }
+		];
+		render(Table<Dev>, { ...base, rows: few.slice(0, 2), columns: textCols });
+		expect(names()).toEqual(['<b>Zebra</b>', '<b>Äpfel</b>']);
+		expect(document.querySelector('tbody b')).toBeNull();
+		expect(within(rowOf('d1')).getByText('3 times')).toBeInTheDocument();
+	});
+});

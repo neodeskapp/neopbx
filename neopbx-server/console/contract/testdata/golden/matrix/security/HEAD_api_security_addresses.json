@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/security/HEAD_api_security_addresses.json
  "id": "HEAD /api/security/addresses",
  "request": {
   "method": "HEAD",
   "path": "/api/security/addresses"
+========
+ "id": "HEAD /api/recording-rules",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/recording-rules"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/recordings/HEAD_api_recording-rules.json
  },
  "answers": [
   {
@@ -34,8 +41,7 @@
    "roles": [
     "user",
     "receptionist",
-    "group_admin",
-    "manager"
+    "group_admin"
    ],
    "status": 403,
    "headers": {
@@ -60,6 +66,7 @@
   },
   {
    "roles": [
+    "manager",
     "system_admin",
     "owner"
    ],

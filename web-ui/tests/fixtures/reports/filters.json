@@ -1,0 +1,157 @@
+{
+	"success": true,
+	"data": {
+		"departments": [
+			{
+				"id": "4",
+				"name": "Accounting",
+				"number": ""
+			},
+			{
+				"id": "1",
+				"name": "Fernhill IT",
+				"number": ""
+			},
+			{
+				"id": "3",
+				"name": "Sales",
+				"number": ""
+			},
+			{
+				"id": "2",
+				"name": "Support",
+				"number": ""
+			}
+		],
+		"extensions": [
+			{
+				"id": "7",
+				"name": "Ada Kim",
+				"number": "302"
+			},
+			{
+				"id": "6",
+				"name": "Ben Schulz",
+				"number": "301"
+			},
+			{
+				"id": "1",
+				"name": "Clara Fernhill",
+				"number": "200"
+			},
+			{
+				"id": "11",
+				"name": "Door phone",
+				"number": "211"
+			},
+			{
+				"id": "2",
+				"name": "Jonas Weber",
+				"number": "201"
+			},
+			{
+				"id": "3",
+				"name": "Lea Brandt",
+				"number": "202"
+			},
+			{
+				"id": "4",
+				"name": "Lukas Meyer",
+				"number": "203"
+			},
+			{
+				"id": "10",
+				"name": "Meeting room",
+				"number": "210"
+			},
+			{
+				"id": "5",
+				"name": "Mira Novak",
+				"number": "300"
+			},
+			{
+				"id": "9",
+				"name": "Nora Wagner",
+				"number": "500"
+			},
+			{
+				"id": "13",
+				"name": "Support hotline desk",
+				"number": "310"
+			},
+			{
+				"id": "8",
+				"name": "Tobias Lang",
+				"number": "400"
+			},
+			{
+				"id": "12",
+				"name": "Warehouse",
+				"number": "212"
+			}
+		],
+		"queues": [
+			{
+				"id": "3",
+				"name": "Billing questions",
+				"number": "720"
+			},
+			{
+				"id": "2",
+				"name": "Sales",
+				"number": "710"
+			},
+			{
+				"id": "1",
+				"name": "Support line",
+				"number": "700"
+			}
+		],
+		"trunks": [
+			{
+				"id": "3",
+				"name": "Fernhill backup line",
+				"number": ""
+			},
+			{
+				"id": "1",
+				"name": "Plusnet main line",
+				"number": ""
+			},
+			{
+				"id": "2",
+				"name": "Telekom sales line",
+				"number": ""
+			}
+		],
+		"ring_groups": [
+			{
+				"id": "2",
+				"name": "Front desk",
+				"number": "601"
+			},
+			{
+				"id": "1",
+				"name": "Support line",
+				"number": "600"
+			}
+		],
+		"ivr_menus": [
+			{
+				"id": "1",
+				"name": "After hours",
+				"number": "802"
+			},
+			{
+				"id": "3",
+				"name": "Main menu",
+				"number": "800"
+			},
+			{
+				"id": "2",
+				"name": "Support menu",
+				"number": "801"
+			}
+		]
+	}
+}

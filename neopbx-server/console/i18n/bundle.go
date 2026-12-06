@@ -140,6 +140,16 @@ func New(fsys fs.FS) *Bundle {
 	return &Bundle{fsys: fsys, langs: map[string]*language{}}
 }
 
+// Copy returns a bundle with the languages b loaded and a default of its
+// own. The loaded languages are shared, which is safe because Load
+// replaces them instead of changing them; a server that sets its default
+// language then does not change b's.
+func (b *Bundle) Copy() *Bundle {
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+	return &Bundle{fsys: b.fsys, langs: b.langs, def: b.def}
+}
+
 // Load reads every known language's file that exists. A file that does
 // not parse, is no object or holds a value that is neither text nor object
 // is left out and named in the error; the others load. No files at all is

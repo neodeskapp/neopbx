@@ -35,7 +35,8 @@ with its licence, and [NOTICE.md](NOTICE.md#asterisk) says where their source bu
 | github.com/google/go-tpm | Apache-2.0 | Part of go-webauthn (TPM attestation) |
 | rsc.io/qr | BSD-3-Clause | The QR code of a desk phone's provisioning URL |
 | github.com/hajimehoshi/go-mp3 | Apache-2.0 | Reading MP3 files admins upload as prompts or music on hold |
-| golang.org/x/image | BSD-3-Clause | Fax: reading uploaded WebP, BMP and colour TIFF images, and the Go fonts (also BSD-3-Clause, by Bigelow & Holmes) the cover page is set in |
+| github.com/go-text/typesetting | BSD-3-Clause (or the Unlicense) | Shapes and wraps the text of report PDFs (`neopbx-server/pdfdoc`) in every script of the console's languages |
+| golang.org/x/image | BSD-3-Clause | Fax: reading uploaded WebP, BMP and colour TIFF images, and the Go fonts (also BSD-3-Clause, by Bigelow & Holmes) the cover page is set in; also part of go-text/typesetting |
 
 ## Go modules of the phone farm
 
@@ -60,6 +61,9 @@ Underwood, public domain, based on the CMU G.722 codec by Chengxiang Lu and Alex
 |---|---|---|
 | G.722 tables and algorithm, after Steve Underwood's spandsp code, based on the CMU G.722 codec (Chengxiang Lu and Alex Hauptmann) | Public domain; the CMU code may be used freely with its notice kept | `neopbx-server/audio/g722.go` |
 | Unicode CLDR 48.2 (number, date and plural data) | Unicode License v3 | `neopbx-server/humanize/cldr.json`, `locales.json` |
+| Noto Sans, Noto Sans Arabic, Noto Sans Devanagari and Noto Sans Thai (Regular), copyright 2022 The Noto Project Authors | SIL Open Font License 1.1, text in `Noto-OFL.txt` | `neopbx-server/pdfdoc/fonts/`, the glyphs a report PDF uses are embedded in it |
+| Nanum Gothic (Regular), copyright 2010 NHN Corporation | SIL Open Font License 1.1, text in `NanumGothic-OFL.txt` | `neopbx-server/pdfdoc/fonts/` |
+| Droid Sans Fallback (DroidSansFallbackFull), copyright 2006 to 2010 Google Corp. | Apache-2.0, text in `DroidSansFallback-Apache-2.0.txt` | `neopbx-server/pdfdoc/fonts/` |
 | Three CCITT test images (`bw-gopher.*`) from golang.org/x/image/ccitt | BSD-3-Clause, The Go Authors | `neopbx-server/fax/ccitt/testdata/`, test data only |
 | Snom's certificate authority (the SHA-256 root and intermediate), public certificates downloaded from Snom | Published by Snom for servers to check its phones | `neopbx-server/provisioning/vendors/snom/ca/` with `SOURCE.md` |
 

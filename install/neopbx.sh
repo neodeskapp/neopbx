@@ -19,7 +19,7 @@ fi
 
 set -Eeuo pipefail
 
-VERSION="0.0.73"
+VERSION="0.0.79"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 
@@ -28,10 +28,10 @@ SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 # and the Asterisk tarball, each by the SHA-256 of its blob in the public
 # registry packages. .github/workflows/native-pins.yml writes these lines on
 # main after a build is published; repotool native-pins checks them.
-PIN_VERSION="0.0.73"
-PIN_COMMIT="14e362cd4f0ff6b76e831a23be9b4291d8451168"
-PIN_SERVER_AMD64="sha256:46b7f5fbf38e544b7f1da8fd879c44d7198dbeecdc5d70582a6f7ba757a9e4f3"
-PIN_SERVER_ARM64="sha256:921ad7fba6a31157639abc5a12d91820f10c0ca71971659fe178d145c85b8b7b"
+PIN_VERSION="0.0.79"
+PIN_COMMIT="2219e70254649fb407e6d1efe3c806e7182d2ff1"
+PIN_SERVER_AMD64="sha256:58013f912e36c80346944dd35aea0400e7e267ca0a3dbc3262ab266939d2130c"
+PIN_SERVER_ARM64="sha256:8e2f6128b01b5784f22c3eb791f2152f73e5352ff220c1752a6b07399251865b"
 PIN_ASTERISK_REF="24.0.0-c934711dd5b0"
 PIN_ASTERISK_AMD64="sha256:92efb021d4aa81f84fe14102a605f5545a319ae74a7d9ddde71b90a82a484108"
 PIN_ASTERISK_ARM64="sha256:54e279d9857ff50775f84d8eb1583283edb3a9ca5f2fd7350cca671a5916a555"
@@ -63,6 +63,12 @@ AST_CACHE=/var/cache/asterisk
 AST_RUN=/run/asterisk
 UNIT_DIR=/etc/systemd/system
 LOGROTATE=/etc/logrotate.d/neopbx-asterisk
+# The rotation of Asterisk's log files every quarter of an hour, when
+# NEOPBX_ASTERISK_LOG_FILES turned them on; the system's daily logrotate
+# run would let a SIP flood write gigabytes first
+LOGROTATE_SERVICE=neopbx-asterisk-logrotate.service
+LOGROTATE_TIMER=neopbx-asterisk-logrotate.timer
+LOGROTATE_STATE=/var/lib/logrotate/neopbx-asterisk.status
 CLI=/usr/local/bin/neopbx
 
 SERVER_UNIT=neopbx-server.service
@@ -980,14 +986,23 @@ LockPersonality=yes
 SystemCallArchitectures=native
 SystemCallFilter=@system-service
 CapabilityBoundingSet=
+# Asterisk logs to its output, the journal, which keeps at most 10 % of
+# the file system. A SIP flood makes it log a line or two per packet:
+# beyond 1000 lines a minute the journal drops its lines and says how many
+# it dropped, so a flood cannot push the rest of the journal out.
+StandardOutput=journal
+StandardError=journal
+LogRateLimitIntervalSec=60s
+LogRateLimitBurst=1000
 
 [Install]
 WantedBy=multi-user.target
 EOF
 }
 
-# logrotate_conf prints the rotation of Asterisk's own log files. Both
-# programs' output goes to the journal, which rotates itself.
+# logrotate_conf prints the rotation of Asterisk's own log files, which
+# exist only with NEOPBX_ASTERISK_LOG_FILES on. Both programs' output goes
+# to the journal, which rotates itself.
 logrotate_conf() {
 	cat <<EOF
 # Written by neopbx.sh $VERSION
@@ -1005,6 +1020,43 @@ $AST_LOG/messages.log $AST_LOG/security.log {
 		$OPT/asterisk/sbin/asterisk -C $AST_ETC/asterisk.conf -rx 'logger reload' >/dev/null 2>&1 || true
 	endscript
 }
+EOF
+}
+
+# logrotate_service_unit and logrotate_timer_unit print the rotation of
+# Asterisk's log files every 15 minutes, so maxsize holds within a quarter
+# of an hour and not only at the system's daily logrotate run. Without the
+# files (the default) the run is skipped.
+logrotate_service_unit() {
+	cat <<EOF
+# Written by neopbx.sh $VERSION; an update writes it again.
+[Unit]
+Description=Rotate Asterisk's log files for NeoPBX
+Documentation=https://github.com/neodeskapp/neopbx/blob/main/docs/install.md
+ConditionPathExistsGlob=$AST_LOG/*.log
+ConditionFileIsExecutable=/usr/sbin/logrotate
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/logrotate --state $LOGROTATE_STATE $LOGROTATE
+Nice=19
+IOSchedulingClass=idle
+EOF
+}
+
+logrotate_timer_unit() {
+	cat <<EOF
+# Written by neopbx.sh $VERSION; an update writes it again.
+[Unit]
+Description=Rotate Asterisk's log files for NeoPBX every 15 minutes
+Documentation=https://github.com/neodeskapp/neopbx/blob/main/docs/install.md
+
+[Timer]
+OnCalendar=*:0/15
+Unit=$LOGROTATE_SERVICE
+
+[Install]
+WantedBy=timers.target
 EOF
 }
 
@@ -1137,9 +1189,12 @@ write_system_files() {
 	server_unit | write_file "$UNIT_DIR/$SERVER_UNIT" 0644
 	asterisk_unit | write_file "$UNIT_DIR/$ASTERISK_UNIT" 0644
 	logrotate_conf | write_file "$LOGROTATE" 0644
+	logrotate_service_unit | write_file "$UNIT_DIR/$LOGROTATE_SERVICE" 0644
+	logrotate_timer_unit | write_file "$UNIT_DIR/$LOGROTATE_TIMER" 0644
 	cli_wrapper | write_file "$CLI" 0755
 	systemctl daemon-reload
-	ok "Wrote $UNIT_DIR/$SERVER_UNIT, $UNIT_DIR/$ASTERISK_UNIT, $LOGROTATE and $CLI"
+	systemctl enable --now "$LOGROTATE_TIMER" >/dev/null 2>&1 || warn "Could not start $LOGROTATE_TIMER."
+	ok "Wrote $UNIT_DIR/$SERVER_UNIT, $UNIT_DIR/$ASTERISK_UNIT, $LOGROTATE with its timer, and $CLI"
 }
 
 # install_server BIN: BIN becomes the server binary; the one before stays
@@ -1855,14 +1910,14 @@ cmd_uninstall() {
 			die "Nothing removed."
 	fi
 	local unit
-	for unit in "$REALNET_TIMER" "$REALNET_SERVICE" "$SERVER_UNIT" "$ASTERISK_UNIT"; do
+	for unit in "$REALNET_TIMER" "$REALNET_SERVICE" "$LOGROTATE_TIMER" "$LOGROTATE_SERVICE" "$SERVER_UNIT" "$ASTERISK_UNIT"; do
 		systemctl disable --now "$unit" >/dev/null 2>&1 || true
 		rm -f "$(at "$UNIT_DIR/$unit")"
 		systemctl reset-failed "$unit" >/dev/null 2>&1 || true
 	done
 	systemctl daemon-reload
 	# The script runs from $OPT; bash keeps the file it opened
-	rm -rf "$(at "$OPT")" "$(at "$CLI")" "$(at "$LOGROTATE")" "$(at "$AST_LOG")" "$(at "$AST_CACHE")" "$(at "$SOUNDS")"
+	rm -rf "$(at "$OPT")" "$(at "$CLI")" "$(at "$LOGROTATE")" "$(at "$LOGROTATE_STATE")" "$(at "$AST_LOG")" "$(at "$AST_CACHE")" "$(at "$SOUNDS")"
 	# /usr/share/neopbx, which the install made for the sound packs
 	rmdir "$(at "${SOUNDS%/*}")" 2>/dev/null || true
 	if [ "$PURGE" = true ]; then
