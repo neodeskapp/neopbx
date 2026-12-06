@@ -552,10 +552,17 @@
      "data": {
       "items": [
        {
+        "code": "*20*",
+        "enabled": true,
+        "feature": "pickup",
+        "id": "{code}",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*30",
         "enabled": true,
         "feature": "status.available",
-        "id": "{code}",
+        "id": "{ext200}",
         "updated_at": "<time>"
        },
        {
@@ -598,13 +605,6 @@
         "enabled": true,
         "feature": "voicemail.leave",
         "id": "{entry}",
-        "updated_at": "<time>"
-       },
-       {
-        "code": "*70",
-        "enabled": true,
-        "feature": "pickup",
-        "id": "<id>",
         "updated_at": "<time>"
        },
        {
