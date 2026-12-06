@@ -285,6 +285,10 @@
          "section": "queues"
         },
         {
+         "prefix": "/queue-monitor",
+         "section": "queues"
+        },
+        {
          "prefix": "/users",
          "section": "users"
         },
@@ -636,17 +640,6 @@
           "keywords": "",
           "page": "statuses",
           "text": "Statuses"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/phonebook",
-          "icon": "contacts",
-          "keywords": "",
-          "page": "phonebook",
-          "text": "Phonebook"
          }
         ],
         "text": "Phone system"
@@ -690,36 +683,14 @@
          },
          {
           "bottom": false,
-          "core": true,
-          "external": false,
-          "group": "",
-          "href": "/chat",
-          "icon": "chat",
-          "keywords": "",
-          "page": "chat",
-          "text": "Chat"
-         },
-         {
-          "bottom": false,
           "core": false,
           "external": false,
           "group": "",
-          "href": "/meetings",
-          "icon": "videocam",
+          "href": "/switchboard",
+          "icon": "swap_horiz",
           "keywords": "",
-          "page": "meetings",
-          "text": "Meetings"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Records",
-          "href": "/fax",
-          "icon": "fax",
-          "keywords": "",
-          "page": "fax",
-          "text": "Fax"
+          "page": "switchboard",
+          "text": "Switchboard"
          }
         ],
         "text": "Calls"
@@ -1071,6 +1042,10 @@
         },
         {
          "prefix": "/wallboard",
+         "section": "queues"
+        },
+        {
+         "prefix": "/queue-monitor",
          "section": "queues"
         },
         {
@@ -1447,17 +1422,6 @@
           "keywords": "",
           "page": "office-hours",
           "text": "Office hours"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/phonebook",
-          "icon": "contacts",
-          "keywords": "",
-          "page": "phonebook",
-          "text": "Phonebook"
          }
         ],
         "text": "Phone system"
@@ -1512,39 +1476,6 @@
          },
          {
           "bottom": false,
-          "core": true,
-          "external": false,
-          "group": "",
-          "href": "/chat",
-          "icon": "chat",
-          "keywords": "",
-          "page": "chat",
-          "text": "Chat"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/meetings",
-          "icon": "videocam",
-          "keywords": "",
-          "page": "meetings",
-          "text": "Meetings"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Records",
-          "href": "/fax",
-          "icon": "fax",
-          "keywords": "",
-          "page": "fax",
-          "text": "Fax"
-         },
-         {
-          "bottom": false,
           "core": false,
           "external": false,
           "group": "Records",
@@ -1553,6 +1484,28 @@
           "keywords": "",
           "page": "wallboard",
           "text": "Wallboard"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/queue-monitor",
+          "icon": "dashboard",
+          "keywords": "",
+          "page": "queue-monitor",
+          "text": "Queue monitor"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/switchboard",
+          "icon": "swap_horiz",
+          "keywords": "",
+          "page": "switchboard",
+          "text": "Switchboard"
          }
         ],
         "text": "Calls"
@@ -1944,6 +1897,10 @@
         },
         {
          "prefix": "/wallboard",
+         "section": "queues"
+        },
+        {
+         "prefix": "/queue-monitor",
          "section": "queues"
         },
         {
@@ -2359,33 +2316,11 @@
           "core": false,
           "external": false,
           "group": "Routing",
-          "href": "/call-flows",
-          "icon": "account_tree",
-          "keywords": "",
-          "page": "call-flows",
-          "text": "Call flows"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Routing",
           "href": "/office-hours",
           "icon": "schedule",
           "keywords": "",
           "page": "office-hours",
           "text": "Office hours"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/phonebook",
-          "icon": "contacts",
-          "keywords": "",
-          "page": "phonebook",
-          "text": "Phonebook"
          },
          {
           "bottom": false,
@@ -2397,17 +2332,6 @@
           "keywords": "",
           "page": "phones",
           "text": "Phones"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Devices",
-          "href": "/prompts",
-          "icon": "record_voice_over",
-          "keywords": "",
-          "page": "prompts",
-          "text": "Prompts"
          }
         ],
         "text": "Phone system"
@@ -2502,39 +2426,6 @@
          },
          {
           "bottom": false,
-          "core": true,
-          "external": false,
-          "group": "",
-          "href": "/chat",
-          "icon": "chat",
-          "keywords": "",
-          "page": "chat",
-          "text": "Chat"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/meetings",
-          "icon": "videocam",
-          "keywords": "",
-          "page": "meetings",
-          "text": "Meetings"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Records",
-          "href": "/fax",
-          "icon": "fax",
-          "keywords": "",
-          "page": "fax",
-          "text": "Fax"
-         },
-         {
-          "bottom": false,
           "core": false,
           "external": false,
           "group": "Records",
@@ -2543,6 +2434,28 @@
           "keywords": "",
           "page": "wallboard",
           "text": "Wallboard"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/queue-monitor",
+          "icon": "dashboard",
+          "keywords": "",
+          "page": "queue-monitor",
+          "text": "Queue monitor"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/switchboard",
+          "icon": "swap_horiz",
+          "keywords": "",
+          "page": "switchboard",
+          "text": "Switchboard"
          }
         ],
         "text": "Calls"
@@ -2997,6 +2910,10 @@
          "section": "queues"
         },
         {
+         "prefix": "/queue-monitor",
+         "section": "queues"
+        },
+        {
          "prefix": "/users",
          "section": "users"
         },
@@ -3409,33 +3326,11 @@
           "core": false,
           "external": false,
           "group": "Routing",
-          "href": "/call-flows",
-          "icon": "account_tree",
-          "keywords": "",
-          "page": "call-flows",
-          "text": "Call flows"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Routing",
           "href": "/office-hours",
           "icon": "schedule",
           "keywords": "",
           "page": "office-hours",
           "text": "Office hours"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/phonebook",
-          "icon": "contacts",
-          "keywords": "",
-          "page": "phonebook",
-          "text": "Phonebook"
          },
          {
           "bottom": false,
@@ -3447,17 +3342,6 @@
           "keywords": "",
           "page": "phones",
           "text": "Phones"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Devices",
-          "href": "/prompts",
-          "icon": "record_voice_over",
-          "keywords": "",
-          "page": "prompts",
-          "text": "Prompts"
          }
         ],
         "text": "Phone system"
@@ -3563,61 +3447,6 @@
          },
          {
           "bottom": false,
-          "core": true,
-          "external": false,
-          "group": "",
-          "href": "/chat",
-          "icon": "chat",
-          "keywords": "",
-          "page": "chat",
-          "text": "Chat"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/meetings",
-          "icon": "videocam",
-          "keywords": "",
-          "page": "meetings",
-          "text": "Meetings"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Records",
-          "href": "/recordings",
-          "icon": "mic",
-          "keywords": "",
-          "page": "recordings",
-          "text": "Recordings"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Records",
-          "href": "/fax",
-          "icon": "fax",
-          "keywords": "",
-          "page": "fax",
-          "text": "Fax"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Records",
-          "href": "/reports",
-          "icon": "bar_chart",
-          "keywords": "",
-          "page": "reports",
-          "text": "Reports"
-         },
-         {
-          "bottom": false,
           "core": false,
           "external": false,
           "group": "Records",
@@ -3626,6 +3455,28 @@
           "keywords": "",
           "page": "wallboard",
           "text": "Wallboard"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/queue-monitor",
+          "icon": "dashboard",
+          "keywords": "",
+          "page": "queue-monitor",
+          "text": "Queue monitor"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/switchboard",
+          "icon": "swap_horiz",
+          "keywords": "",
+          "page": "switchboard",
+          "text": "Switchboard"
          }
         ],
         "text": "Calls"
@@ -4090,6 +3941,10 @@
          "section": "queues"
         },
         {
+         "prefix": "/queue-monitor",
+         "section": "queues"
+        },
+        {
          "prefix": "/users",
          "section": "users"
         },
@@ -4502,33 +4357,11 @@
           "core": false,
           "external": false,
           "group": "Routing",
-          "href": "/call-flows",
-          "icon": "account_tree",
-          "keywords": "",
-          "page": "call-flows",
-          "text": "Call flows"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Routing",
           "href": "/office-hours",
           "icon": "schedule",
           "keywords": "",
           "page": "office-hours",
           "text": "Office hours"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/phonebook",
-          "icon": "contacts",
-          "keywords": "",
-          "page": "phonebook",
-          "text": "Phonebook"
          },
          {
           "bottom": false,
@@ -4540,17 +4373,6 @@
           "keywords": "",
           "page": "phones",
           "text": "Phones"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Devices",
-          "href": "/prompts",
-          "icon": "record_voice_over",
-          "keywords": "",
-          "page": "prompts",
-          "text": "Prompts"
          }
         ],
         "text": "Phone system"
@@ -4656,39 +4478,6 @@
          },
          {
           "bottom": false,
-          "core": true,
-          "external": false,
-          "group": "",
-          "href": "/chat",
-          "icon": "chat",
-          "keywords": "",
-          "page": "chat",
-          "text": "Chat"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/meetings",
-          "icon": "videocam",
-          "keywords": "",
-          "page": "meetings",
-          "text": "Meetings"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Records",
-          "href": "/fax",
-          "icon": "fax",
-          "keywords": "",
-          "page": "fax",
-          "text": "Fax"
-         },
-         {
-          "bottom": false,
           "core": false,
           "external": false,
           "group": "Records",
@@ -4697,6 +4486,28 @@
           "keywords": "",
           "page": "wallboard",
           "text": "Wallboard"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/queue-monitor",
+          "icon": "dashboard",
+          "keywords": "",
+          "page": "queue-monitor",
+          "text": "Queue monitor"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/switchboard",
+          "icon": "swap_horiz",
+          "keywords": "",
+          "page": "switchboard",
+          "text": "Switchboard"
          }
         ],
         "text": "Calls"
@@ -4783,17 +4594,6 @@
           "core": false,
           "external": false,
           "group": "",
-          "href": "/integrations",
-          "icon": "hub",
-          "keywords": "",
-          "page": "integrations",
-          "text": "Integrations"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
           "href": "/tokens",
           "icon": "key",
           "keywords": "",
@@ -4810,17 +4610,6 @@
           "keywords": "",
           "page": "audit",
           "text": "Audit log"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Logs",
-          "href": "/logs",
-          "icon": "receipt_long",
-          "keywords": "",
-          "page": "logs",
-          "text": "Event log"
          },
          {
           "bottom": false,
@@ -5359,33 +5148,11 @@
           "core": false,
           "external": false,
           "group": "Routing",
-          "href": "/call-flows",
-          "icon": "account_tree",
-          "keywords": "",
-          "page": "call-flows",
-          "text": "Call flows"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Routing",
           "href": "/office-hours",
           "icon": "schedule",
           "keywords": "",
           "page": "office-hours",
           "text": "Office hours"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/phonebook",
-          "icon": "contacts",
-          "keywords": "",
-          "page": "phonebook",
-          "text": "Phonebook"
          },
          {
           "bottom": false,
@@ -5397,17 +5164,6 @@
           "keywords": "",
           "page": "phones",
           "text": "Phones"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Devices",
-          "href": "/prompts",
-          "icon": "record_voice_over",
-          "keywords": "",
-          "page": "prompts",
-          "text": "Prompts"
          }
         ],
         "text": "Phone system"
@@ -5513,61 +5269,6 @@
          },
          {
           "bottom": false,
-          "core": true,
-          "external": false,
-          "group": "",
-          "href": "/chat",
-          "icon": "chat",
-          "keywords": "",
-          "page": "chat",
-          "text": "Chat"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/meetings",
-          "icon": "videocam",
-          "keywords": "",
-          "page": "meetings",
-          "text": "Meetings"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Records",
-          "href": "/recordings",
-          "icon": "mic",
-          "keywords": "",
-          "page": "recordings",
-          "text": "Recordings"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Records",
-          "href": "/fax",
-          "icon": "fax",
-          "keywords": "",
-          "page": "fax",
-          "text": "Fax"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Records",
-          "href": "/reports",
-          "icon": "bar_chart",
-          "keywords": "",
-          "page": "reports",
-          "text": "Reports"
-         },
-         {
-          "bottom": false,
           "core": false,
           "external": false,
           "group": "Records",
@@ -5576,6 +5277,28 @@
           "keywords": "",
           "page": "wallboard",
           "text": "Wallboard"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/queue-monitor",
+          "icon": "dashboard",
+          "keywords": "",
+          "page": "queue-monitor",
+          "text": "Queue monitor"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/switchboard",
+          "icon": "swap_horiz",
+          "keywords": "",
+          "page": "switchboard",
+          "text": "Switchboard"
          }
         ],
         "text": "Calls"
@@ -5662,17 +5385,6 @@
           "core": false,
           "external": false,
           "group": "",
-          "href": "/integrations",
-          "icon": "hub",
-          "keywords": "",
-          "page": "integrations",
-          "text": "Integrations"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
           "href": "/tokens",
           "icon": "key",
           "keywords": "",
@@ -5689,17 +5401,6 @@
           "keywords": "",
           "page": "audit",
           "text": "Audit log"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Logs",
-          "href": "/logs",
-          "icon": "receipt_long",
-          "keywords": "",
-          "page": "logs",
-          "text": "Event log"
          },
          {
           "bottom": false,

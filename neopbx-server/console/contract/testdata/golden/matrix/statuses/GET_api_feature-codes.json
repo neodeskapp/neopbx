@@ -47,6 +47,7 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -58,6 +59,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -123,6 +125,27 @@
         "updated_at": "<time>"
        },
        {
+        "code": "*80",
+        "enabled": true,
+        "feature": "monitor.listen",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*81",
+        "enabled": true,
+        "feature": "monitor.whisper",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
+        "code": "*82",
+        "enabled": true,
+        "feature": "monitor.barge",
+        "id": "<id>",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*97",
         "enabled": true,
         "feature": "voicemail.menu",
@@ -130,9 +153,9 @@
         "updated_at": "<time>"
        }
       ],
-      "limit": 9,
+      "limit": 12,
       "offset": 0,
-      "total": 9
+      "total": 12
      },
      "success": true
     }
