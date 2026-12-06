@@ -171,10 +171,11 @@ group; the rows are in the database.
 
 ## Transcripts
 
-`voicemail.Transcriber` (`Transcribe(ctx, wav, language)`) and the columns `transcript` and
-`transcript_status` are the seam for the speech part. With a transcriber set
-(`Service.SetTranscriber`) each new message gets `pending`, then `done` with the text or `failed`.
-Until then messages have none, and the console says so.
+`voicemail.Transcriber` (`Takes`, `Queue`) and the columns `transcript` and `transcript_status`
+are the seam the speech part fills ([speech.md](speech.md)). When it takes a box's message, the
+message gets `pending`, then `done` with the text or `failed`, and the mail about it waits for the
+transcript (`mail_waits`, also across a restart). The console shows the transcript and the summary
+in the message's sheet.
 
 ## The API
 
