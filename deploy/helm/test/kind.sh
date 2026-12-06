@@ -40,7 +40,10 @@ if ! docker image inspect "$node_image" >/dev/null 2>&1; then
 fi
 kind create cluster --name "$cluster" --image "$node_image" --wait 120s
 docker tag "$server" "$server_next"
-kind load docker-image --name "$cluster" "$server" "$server_next" "$asterisk"
+# A registry index can also name variants that are absent from this Docker
+# store. Export only the platform used by this test node.
+docker image save --platform linux/amd64 -o "$scratch/images.tar" "$server" "$server_next" "$asterisk"
+kind load image-archive --name "$cluster" "$scratch/images.tar"
 kubectl create namespace "$namespace"
 openssl rand -hex 12 | k create secret generic neopbx-owner --from-file=password=/dev/stdin
 
