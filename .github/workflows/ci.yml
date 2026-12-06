@@ -67,7 +67,7 @@ jobs:
   go:
     name: go vet and test
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -94,7 +94,9 @@ jobs:
 
       - name: go test
         working-directory: neopbx-server
-        run: go test -race -count=1 ./...
+        # The console package runs close to Go's default limit of 10
+        # minutes with the race detector (#480)
+        run: go test -race -count=1 -timeout 20m ./...
 
   phonefarm:
     name: phone farm
