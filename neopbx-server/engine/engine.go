@@ -114,6 +114,9 @@ type Config struct {
 	// Features gives the settings for hold and transfer. Nil means
 	// DefaultFeatures.
 	Features FeatureSource
+	// Announcements resolves the prompts a refused call plays to its
+	// caller before it ends (Call.Refuse). Nil refuses calls without one.
+	Announcements Announcements
 	// Parking sets up shared parking slots (park.go); nil turns it off.
 	Parking *Parking
 	// Conferences sets up conference rooms (conference.go); nil turns

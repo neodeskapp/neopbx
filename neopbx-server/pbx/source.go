@@ -102,6 +102,13 @@ func SystemConfig(cfg *config.Config, ariPassword string, modules []string) astc
 	if cfg.SIPIPv6 == "on" || (cfg.SIPIPv6 == "auto" && HasPublicIPv6()) {
 		s.IPv6Address = "::"
 	}
+	if cfg.SIPBind != "" {
+		// One address only: every SIP listener and the audio of every
+		// endpoint, and no second transport on "::" (#278).
+		s.UDP.Address, s.TCP.Address, s.TLS.Address = cfg.SIPBind, cfg.SIPBind, cfg.SIPBind
+		s.MediaAddress, s.IPv6Address = cfg.SIPBind, ""
+	}
+	s.TLSCiphers = cfg.SIPTLSCiphers
 	s.ARIPassword = ariPassword
 	s.HTTP = astconf.HTTPServer{Address: cfg.ARIHost, Port: cfg.ARIPort}
 	s.LogFiles = cfg.AsteriskLogFiles

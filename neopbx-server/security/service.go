@@ -71,6 +71,8 @@ type Service struct {
 	known    map[netip.Prefix]time.Time
 	spared   map[netip.Prefix]time.Time
 	notices  []Notice
+	// noticeSeq is the number of the last notice made.
+	noticeSeq uint64
 
 	listenersMu sync.Mutex
 	listeners   []func()
@@ -79,6 +81,11 @@ type Service struct {
 	sipWatcher atomic.Pointer[func() bool]
 
 	feedMu sync.Mutex
+	// listMu orders the readings of the list (Load) and the blocks added
+	// to it (block), so neither loses the other.
+	listMu sync.Mutex
+	// loads counts the readings of the whole list, for tests.
+	loads atomic.Int64
 }
 
 // New makes the service. Call Load before it answers from the store.
@@ -156,6 +163,9 @@ func (s *Service) Load(ctx context.Context) error {
 	}
 	set := settingsFrom(saved)
 	s.settings.Store(&set)
+	s.listMu.Lock()
+	defer s.listMu.Unlock()
+	s.loads.Add(1)
 	rules, err := activeRules(ctx, s.o.DB, s.now())
 	if err != nil {
 		return err
@@ -163,6 +173,25 @@ func (s *Service) Load(ctx context.Context) error {
 	s.matcher.Store(NewMatcher(rules))
 	s.revision.Store(saved[keyRevision])
 	return nil
+}
+
+// block puts an entry the server just committed into the list in memory,
+// without reading the list again: during a distributed scan that blocks
+// hundreds of addresses, each block costs a small copy instead of a read
+// of every entry and feed network (#462). The revision row is renewed so
+// other processes read the list again, and the listeners run.
+func (s *Service) block(ctx context.Context, r Rule) {
+	rev := newRevision()
+	if s.o.DB != nil {
+		if err := s.o.DB.SetConfig(ctx, keyRevision, rev); err != nil {
+			s.log.Warn("security: renew the list revision", "err", err)
+		}
+	}
+	s.listMu.Lock()
+	s.matcher.Store(s.matcher.Load().With(r))
+	s.revision.Store(rev)
+	s.listMu.Unlock()
+	s.fire()
 }
 
 // Settings are the current thresholds.
@@ -269,9 +298,17 @@ func (s *Service) Expire(ctx context.Context) error {
 }
 
 // Run keeps the list current until ctx ends: it expires entries every
-// 15 seconds, notices changes of other processes, fetches the feeds that
-// are due, sends the notices and forgets old counters.
+// 15 seconds, notices changes of other processes, sends the notices and
+// forgets old counters. The feeds that are due are fetched on a loop of
+// their own (RunFeeds), because a fetch may take up to 30 seconds and an
+// expired block must not wait for slow feeds (#462).
 func (s *Service) Run(ctx context.Context) {
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		s.RunFeeds(ctx)
+	}()
+	defer func() { <-done }()
 	t := time.NewTicker(15 * time.Second)
 	defer t.Stop()
 	for {
@@ -284,12 +321,26 @@ func (s *Service) Run(ctx context.Context) {
 	}
 }
 
+// RunFeeds fetches the feeds that are due every 15 seconds until ctx
+// ends.
+func (s *Service) RunFeeds(ctx context.Context) {
+	t := time.NewTicker(15 * time.Second)
+	defer t.Stop()
+	for {
+		if err := s.RefreshFeeds(ctx, false); err != nil && ctx.Err() == nil {
+			s.log.Warn("security: refresh feeds", "err", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
+}
+
 func (s *Service) tick(ctx context.Context) {
 	if err := s.Expire(ctx); err != nil && ctx.Err() == nil {
 		s.log.Warn("security: expire entries", "err", err)
-	}
-	if err := s.RefreshFeeds(ctx, false); err != nil && ctx.Err() == nil {
-		s.log.Warn("security: refresh feeds", "err", err)
 	}
 	if err := s.SendNotices(ctx); err != nil && ctx.Err() == nil {
 		s.log.Warn("security: send notices", "err", err)

@@ -724,6 +724,11 @@ func (m *Manager) offer(cl *caller, mb *member) bool {
 		m.log.Warn("queue agent is no extension", "queue", cl.q.cfg.ID, "extension", mb.ext, "err", err)
 		return false
 	}
+	if !c.MayReach(engine.Ref{Kind: engine.DestinationExtension, ID: mb.ext}) {
+		// An agent that moved to another company takes no calls of this
+		// one (multi-company mode).
+		return false
+	}
 	r := c.RingDevices(u, cl.q.cfg.Ring)
 	if r == nil {
 		return false

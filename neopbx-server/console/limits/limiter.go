@@ -23,6 +23,9 @@ type Config struct {
 	// Message is the JSON body of the 429 answer; nil is the answer
 	// envelope with the code rate_limited.
 	Message any
+	// MessageFor makes the JSON body of the 429 answer for a request, in
+	// its language; it wins over Message.
+	MessageFor func(r *http.Request) any
 	// Key names who a request counts against.
 	Key func(r *http.Request) string
 	// Skip is true for requests that are not counted.
@@ -194,6 +197,9 @@ func (l *Limiter) allow(w http.ResponseWriter, r *http.Request) bool {
 	}
 	h.Set("Retry-After", strconv.FormatInt(resetSeconds, 10))
 	message := l.cfg.Message
+	if l.cfg.MessageFor != nil {
+		message = l.cfg.MessageFor(r)
+	}
 	if message == nil {
 		message = refusal{Error: "Too many requests. Wait a moment and try again.", Code: "rate_limited"}
 	}

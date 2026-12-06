@@ -88,8 +88,49 @@ func (s *Service) TrunkRegistrations(ctx context.Context, resources []string) (m
 				}
 			}
 		}
+		// A trunk whose contacts Asterisk does not qualify (NonQual) has
+		// no measured reachability: its endpoint shows offline, but that
+		// says nothing about the provider (#428).
+		if text, err := s.o.Control.Command(ctx, "pjsip show contacts"); err == nil {
+			for name, statuses := range ParseContacts(text) {
+				reg, ok := out[name]
+				if !ok || len(statuses) == 0 {
+					continue
+				}
+				unmeasured := true
+				for _, st := range statuses {
+					if st != "NonQual" {
+						unmeasured = false
+					}
+				}
+				if unmeasured {
+					reg.Reachable = nil
+					out[name] = reg
+				}
+			}
+		}
 	}
 	return out, nil
+}
+
+// ParseContacts reads the output of "pjsip show contacts": a line per
+// contact, "Contact:  <aor>/<uri>  <hash>  <status>  <rtt>". It returns
+// the statuses of each AOR's contacts ("Avail", "Unavail", "NonQual",
+// "Unknown").
+func ParseContacts(text string) map[string][]string {
+	out := map[string][]string{}
+	for _, line := range strings.Split(text, "\n") {
+		f := strings.Fields(line)
+		if len(f) < 4 || f[0] != "Contact:" {
+			continue
+		}
+		aor, _, ok := strings.Cut(f[1], "/")
+		if !ok || strings.HasPrefix(aor, "<") {
+			continue
+		}
+		out[aor] = append(out[aor], f[3])
+	}
+	return out
 }
 
 // ParseRegistrations reads the output of "pjsip show registrations": a
