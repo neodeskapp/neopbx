@@ -1,0 +1,196 @@
+# Media settings and music on hold
+
+This page covers how calls carry their audio: the codecs in order, SRTP and TLS, DTMF, NAT, ICE
+with STUN and TURN for web and app callers, the tone zone, and music on hold with its classes. It
+builds on [calling.md](calling.md) (devices, trunks), [asterisk-config.md](asterisk-config.md) and
+[prompts.md](prompts.md) (the media folder, the converter).
+
+The code:
+
+| Package | What it is |
+|---|---|
+| `neopbx-server/mediaconf` | The settings per device kind and for trunks, the overrides per device and trunk, the checks and warnings, the `pbx.Part` that writes them into the endpoints, and the restrictions for devices and trunks that cannot meet a required setting |
+| `neopbx-server/music` | Music on hold classes: the pack's classes, uploaded classes and their files, the class per department, the `pbx.Part` for `musiconhold.conf` |
+| `neopbx-server/asterisk/astconf` | DTMF, NAT, ICE and optional SRTP per endpoint, TURN and the ICE host candidates in `rtp.conf`, the 40 tone zones in `indications.conf` (`tones.go`, `tone_zones.json`) |
+| `neopbx-server/console/routes/mediasettings`, `.../music` | The API |
+| `web-ui/src/lib/settings/tabs/MediaTab.svelte`, `web-ui/src/routes/(console)/music-on-hold`, `web-ui/src/lib/media` | The console pages |
+
+## Levels
+
+Each setting is read from three levels; the first that sets it wins:
+
+1. the device's or trunk's own settings (an override),
+2. the settings of its kind: desk phones, web callers, apps, adapters, other SIP devices, trunks,
+3. the built-in defaults.
+
+| Kind | Codecs | SRTP | TLS | DTMF | NAT |
+|---|---|---|---|---|---|
+| Desk phones, other SIP devices | G.722, A-law, µ-law | off | optional | RFC 4733 | automatic |
+| Web callers | Opus, G.722, A-law, µ-law | required | required | RFC 4733 | with ICE |
+| Apps | Opus, G.722, A-law, µ-law | optional | optional | RFC 4733 | automatic |
+| Adapters | A-law, µ-law | off | optional | RFC 4733 | automatic |
+| Trunks | A-law, µ-law | the template's | optional | the template's | the template's |
+
+A trunk made from a provider template keeps the template's codecs, SRTP, DTMF and NAT unless the
+trunk kind or the trunk's own settings set them. Web callers always run over the server's HTTPS
+with DTLS, RFC 4733 and ICE ([web-caller.md](web-caller.md)); only their codecs can change.
+
+## Codecs
+
+The codecs are a list in order of preference. The build's codecs are Opus and G.722 (wideband),
+G.711 A-law and µ-law, and GSM; Asterisk converts between all of them. G.729 passes through only,
+without conversion, so both ends must speak it. Web callers and apps may only use the codecs
+browsers have (Opus, G.722, G.711). The settings answer names each codec with `transcoded`,
+`browsers` and `wideband`.
+
+## SRTP and TLS
+
+Each is `off`, `optional` or `required`. SRTP here is SDES: the keys travel in the signalling, so
+SRTP needs TLS. `optional` offers SRTP where the device uses TLS and plain RTP elsewhere.
+
+A setting a device or trunk cannot meet does not take it out of service for emergencies:
+
+| Combination | What happens |
+|---|---|
+| TLS required, the device uses UDP or TCP | Held to emergency calls |
+| TLS off, the device uses TLS | Held to emergency calls |
+| SRTP required, the device does not use TLS | Held to emergency calls |
+| A web caller without a codec browsers have | Held to emergency calls |
+
+A held device sits in the failsafe's dialplan context, which dials only emergency numbers, and the
+engine does not ring it. A held trunk stays in Asterisk, because every trunk is in the emergency
+route, but carries no other call in or out. The settings answer lists what is held in `held`, and
+the Media tab shows it. An override of a single device or trunk that asks for SRTP without TLS is refused
+(`media_srtp_needs_tls`), since the admin chose that device by hand.
+
+The answer also carries warnings for combinations that phones and providers often cannot do,
+without refusing them: Opus first on desk phones or adapters, no G.711 at all, G.729 (no
+conversion), an adapter that does not start with G.711 (fax), SRTP required with TLS only
+optional, TLS required for a device kind, ICE on desk phones.
+
+## DTMF
+
+`rfc4733` (nearly every phone), `inband`, `info` (SIP INFO), `auto` and `auto_info`, Asterisk's
+`dtmf_mode` values. Empty takes the next level's.
+
+## NAT, ICE, STUN and TURN
+
+`nat` is `auto` (Asterisk's NAT helpers: `rtp_symmetric`, `force_rport`, `rewrite_contact`), `off`
+(none, for the local network or a VPN) or `ice` (the helpers and ICE). The server's own NAT
+settings (external address, local networks) are in Settings › Network.
+
+For web and app callers on another network:
+
+- **STUN server** (`media.stun_server`): Asterisk's `stunaddr` in `rtp.conf`, and the STUN entry
+  web callers get.
+- **TURN server** with **TURN user** and **TURN password**: Asterisk's own TURN login
+  (`turnaddr`, `turnusername`, `turnpassword`), needed only when Asterisk itself sits behind a strict
+  router. The password is sealed with core calling's key.
+- **TURN shared secret**: with it, `GET /api/media/ice-servers` gives each signed-in account TURN
+  credentials of its own that end after 24 hours, in the TURN REST form coturn follows (the user
+  is `<end as Unix time>:<account>`, the password the base64 of its HMAC-SHA1 under the secret). The
+  web caller asks for them each time it gets its SIP credentials; without them calls go on without
+  a relay. The secret is sealed too and never answered.
+- **Public address for local addresses**: pairs of a local and a public IPv4 address, written as
+  `[ice_host_candidates]` in `rtp.conf`, for a server behind a router with a fixed public address.
+  **Offer the local addresses too** keeps the local candidates for callers in the office.
+
+## Tone zones
+
+Callers hear the dial tone, ringing and busy tone of a tone zone. The 40 zones of Asterisk 24's
+`indications.conf.sample` are data in `astconf/tone_zones.json`; `tones.go` maps a country to its
+zone (`GB` to `uk`). `media.tone_zone` empty follows the server's country, and Germany's zone when
+the country has none.
+
+## Music on hold
+
+A class is a set of music that plays shuffled (`random`) or in the order of its files (`alpha`).
+
+- **Pack classes**: `default` plays the music pack `music-default` from `<media>/moh/default`
+  ([prompts.md](prompts.md)); other music packs add a class each. They cannot be changed.
+- **Uploaded classes**: names of lowercase letters, digits, `-` and `_`, up to 40, not `general` and
+  not starting with `class-`. Each takes up to 50 files, WAV or MP3 up to 20 MB and 10 minutes.
+  The converter trims the silence, sets the loudness to -24 LUFS, under the prompts, and writes
+  each format Asterisk plays into `<media>/moh/class-<id>/`, named `NNN-<token>.<format>` so the
+  order of play is the order of the names. A reorder renames the files in two steps.
+
+`musiconhold.conf` gets a class per class with files, mode `files` and `sort=alpha` or
+`sort=random`. A comment with the revision of the class's files changes with every upload,
+reorder and removal, so the apply reloads `res_musiconhold`.
+
+What plays when an extension holds a call: its department's class, else the default class
+(`calling.music_on_hold_class`, set on the page by a person with `server.config`), else
+`default`. A class in use (the default, a department's, a queue's `music_class`) cannot be
+deleted; the class answer lists its uses in `in_use` (`default`, `department:<id>`,
+`queue:<name>`). Another part adds its uses with `music.RegisterUse` in an init function, as
+`queues/queuestore` does.
+
+Music on hold uses the prompt permissions: `prompt.view` to read, `prompt.edit` to change. Classes
+belong to the whole server, so changing them needs `prompt.edit` over every department; a
+department's class needs it in that department.
+
+## The API
+
+| Route | Permission | What it does |
+|---|---|---|
+| `GET /api/media/settings` | `server.config` | The settings of each kind, the defaults, the codecs, STUN, TURN, the ICE host candidates, the tone zones, warnings and what is held |
+| `PATCH /api/media/settings` | `server.config`, step-up for sessions | Changes them; a kind's profile is replaced as a whole |
+| `GET /api/media/overrides` | `server.config` | The devices and trunks with settings of their own |
+| `PUT`, `DELETE /api/media/devices/{id}`, `/api/media/trunks/{id}` | `server.config`, step-up for sessions | Sets or removes one device's or trunk's own settings; empty fields take the next level |
+| `GET /api/media/ice-servers` | signed in | The STUN and TURN servers of the web caller |
+| `GET`, `POST /api/music/classes` | `prompt.view`, `prompt.edit` | The classes; adds one |
+| `GET`, `PATCH`, `DELETE /api/music/classes/{name}` | `prompt.view`, `prompt.edit` | One class with its files; its order of play; deletes it |
+| `POST /api/music/classes/{name}/files` | `prompt.edit` | Uploads a file (multipart: `file`, optional `title`) |
+| `PUT /api/music/classes/{name}/order` | `prompt.edit` | The order of the files |
+| `DELETE /api/music/classes/{name}/files/{id}` | `prompt.edit` | Removes a file |
+| `GET /api/music/classes/{name}/files/{id}/audio` | `prompt.view` | Listens to a file |
+| `GET /api/music/departments`, `PUT /api/music/departments/{id}` | `prompt.view`, `prompt.edit` | The class of each department |
+
+Audit actions: `media.settings_updated`, `media.override_set`, `media.override_removed`,
+`music.class_created`, `music.class_updated`, `music.class_deleted`, `music.file_uploaded`,
+`music.file_deleted`, `music.files_ordered`, `music.department_class_set`.
+
+## The command line
+
+`neopbx media settings|set|overrides|device-set|device-reset|trunk-set|trunk-reset|ice-servers`
+and `neopbx music list|show|create|sort|delete|upload|order|remove|listen|departments|department-set`
+([cli-reference/media.md](cli-reference/media.md), [cli-reference/music.md](cli-reference/music.md)).
+
+## The console pages
+
+- **Settings › Media**: a group per kind with the codec order (check a codec to use it, move it
+  with the arrows), SRTP, TLS, DTMF and NAT, the warnings under each group; the ICE group; the tone
+  zone; and the devices and trunks with settings of their own, with a sheet to add, change and
+  remove them. Saving needs a step-up.
+- **Phone system › Music on hold**: the classes with their order of play, files and uses; a sheet
+  per class to upload, listen, reorder and remove files and to change the order of play; the default
+  class; the class of each department.
+
+## Tests
+
+- `mediaconf/mediaconf_test.go`: the levels, the checks, the warnings, devices and trunks held to
+  emergency calls, the restrictions in the directory and the routing.
+- `music/music_test.go`: classes, uploads through the converter, the order on disk, the uses, the
+  revision, the `pbx.Part`. `queues/queuestore`: a class a queue plays is not deleted.
+- `asterisk/astconf`: DTMF, NAT, ICE, optional SRTP, TURN and the ICE host candidates in the sample
+  configuration, checked against Asterisk 24; every tone zone.
+- `console/media_routes_test.go`, `console/media_texts_test.go`: permissions, step-up, audit, the
+  TURN credentials, a text for every warning and reason.
+- `calls/music_test.go`: a phone holds a call and the caller hears the uploaded class of the
+  phone's department; a device held to emergency calls still reaches the emergency sink.
+- `web-ui/e2e/music/music.spec.ts`, `web-ui/e2e/settings/media.spec.ts`: the pages against the
+  seeded server.
+- The contract suite's groups `media` and `music`.
+
+The seed (`cmd/devseed`, steps `media` and `music`) gives desk phones optional SRTP and TLS, a STUN
+server `stun.example.net:3478` and the first desk phone DTMF over SIP INFO; it makes the classes
+`fernhill-lobby` (in order, two files) and `fernhill-sales` (shuffled, one file), and Sales plays
+`fernhill-sales`.
+
+## What is not there yet
+
+- The queue sheet takes the music class as text; a picker of the classes is not there yet (#447).
+- The TURN shared secret is used for web callers only; apps get the STUN server (#449).
+- TLS `required` on a trunk holds it to emergency calls but cannot check the provider's
+  certificate beyond what Asterisk does.
+- Provisioning keeps its own SRTP mode, which can differ from the device's (#448).

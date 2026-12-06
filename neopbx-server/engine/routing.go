@@ -70,6 +70,9 @@ type Trunk struct {
 	// which Asterisk sends as 404).
 	Default     Ref
 	RefuseCause asterisk.Cause
+	// Bridge makes the trunk a bridge to another phone system (bridge.go);
+	// nil for a provider's trunk.
+	Bridge *BridgeLink
 }
 
 // Resource is the trunk's PJSIP endpoint name.
