@@ -77,7 +77,7 @@ func TestSnapshotGivesTheEngineEverySetting(t *testing.T) {
 			return err
 		})
 		// The number space names the queue's number by the queue.
-		numbers, _, err := calling.ListNumbers(f.ctx, db, access.Scope{All: true}, 100, 0)
+		numbers, _, err := calling.ListNumbers(f.ctx, db, access.Scope{All: true}, calling.NumberFilter{}, 100, 0)
 		if err != nil {
 			t.Fatal(err)
 		}

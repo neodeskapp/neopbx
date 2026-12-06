@@ -196,6 +196,38 @@
         "delivery": "notify",
         "department_id": "<id>",
         "enabled": true,
+        "extension_id": "<id>",
+        "greetings": [],
+        "id": "<id>",
+        "kind": "extension",
+        "language": "",
+        "locked_until": null,
+        "mail_address": "",
+        "max_messages": 0,
+        "members": [],
+        "name": "Support hotline desk",
+        "new_messages": 0,
+        "number": "310",
+        "operator": {
+         "id": "",
+         "kind": ""
+        },
+        "pin_set": false,
+        "play_caller_id": true,
+        "play_received_at": true,
+        "size_bytes": 0,
+        "skip_pin_own_device": true,
+        "take_unanswered": true,
+        "temporary_greeting": false,
+        "temporary_until": null,
+        "total_messages": 0,
+        "updated_at": "<time>"
+       },
+       {
+        "created_at": "<time>",
+        "delivery": "notify",
+        "department_id": "<id>",
+        "enabled": true,
         "extension_id": null,
         "greetings": [],
         "id": "<id>",
@@ -229,7 +261,7 @@
       ],
       "limit": 5,
       "offset": 0,
-      "total": 4
+      "total": 5
      },
      "success": true
     }
@@ -397,7 +429,7 @@
        {
         "created_at": "<time>",
         "delivery": "notify",
-        "department_id": "<id>",
+        "department_id": "{ownerbox}",
         "enabled": true,
         "extension_id": "<id>",
         "greetings": [],
@@ -408,9 +440,9 @@
         "mail_address": "",
         "max_messages": 0,
         "members": [],
-        "name": "Mira Novak",
+        "name": "Meeting room",
         "new_messages": 0,
-        "number": "300",
+        "number": "210",
         "operator": {
          "id": "",
          "kind": ""
@@ -429,7 +461,7 @@
       ],
       "limit": 5,
       "offset": 0,
-      "total": 10
+      "total": 14
      },
      "success": true
     }

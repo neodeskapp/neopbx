@@ -42,6 +42,7 @@
       "items": [
        {
         "account_id": "{ext301}",
+        "account_name": "Ben Schulz",
         "created_at": "<time>",
         "department_id": "<id>",
         "devices": 1,

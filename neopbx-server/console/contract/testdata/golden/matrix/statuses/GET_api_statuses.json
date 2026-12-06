@@ -133,6 +133,54 @@
         "until": null
        },
        {
+        "changed_at": null,
+        "department_id": "<id>",
+        "extension_id": "<id>",
+        "message": "",
+        "name": "Meeting room",
+        "names": {
+         "custom_1": "",
+         "custom_2": ""
+        },
+        "number": "210",
+        "on_call": false,
+        "revert_to": "",
+        "status": "available",
+        "until": null
+       },
+       {
+        "changed_at": null,
+        "department_id": "<id>",
+        "extension_id": "<id>",
+        "message": "",
+        "name": "Door phone",
+        "names": {
+         "custom_1": "",
+         "custom_2": ""
+        },
+        "number": "211",
+        "on_call": false,
+        "revert_to": "",
+        "status": "available",
+        "until": null
+       },
+       {
+        "changed_at": null,
+        "department_id": "<id>",
+        "extension_id": "<id>",
+        "message": "",
+        "name": "Warehouse",
+        "names": {
+         "custom_1": "",
+         "custom_2": ""
+        },
+        "number": "212",
+        "on_call": false,
+        "revert_to": "",
+        "status": "available",
+        "until": null
+       },
+       {
         "changed_at": "<time>",
         "department_id": "<id>",
         "extension_id": "<id>",
@@ -185,6 +233,22 @@
         "department_id": "<id>",
         "extension_id": "<id>",
         "message": "",
+        "name": "Support hotline desk",
+        "names": {
+         "custom_1": "",
+         "custom_2": ""
+        },
+        "number": "310",
+        "on_call": false,
+        "revert_to": "",
+        "status": "available",
+        "until": null
+       },
+       {
+        "changed_at": null,
+        "department_id": "<id>",
+        "extension_id": "<id>",
+        "message": "",
         "name": "Tobias Lang",
         "names": {
          "custom_1": "",
@@ -215,7 +279,7 @@
       ],
       "limit": 100,
       "offset": 0,
-      "total": 9
+      "total": 13
      },
      "success": true
     }

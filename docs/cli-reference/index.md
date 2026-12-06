@@ -33,9 +33,9 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [phones](phones.md) | Desk phones: provisioning, keys, resync and reboot, the fetch log, models and vendors. | 22 |
 | [prompt-sets](prompt-sets.md) | Prompt sets: recordings admins upload that take the place of the sound packs' prompts. | 5 |
 | [prompts](prompts.md) | What the phone system says: the prompt catalogue, the sound packs and the recordings of each prompt set. | 8 |
-| [extensions](extensions.md) | Extensions: the internal numbers of people, with their departments and accounts. | 6 |
-| [devices](devices.md) | Devices of extensions: phones, web callers and apps, each with its own SIP login. | 10 |
-| [numbers](numbers.md) | The number space: which internal numbers are taken and which are free. | 3 |
+| [extensions](extensions.md) | Extensions: the internal numbers of people, with their departments and accounts. | 7 |
+| [devices](devices.md) | Devices of extensions: phones, web callers and apps, each with its own SIP login. | 11 |
+| [numbers](numbers.md) | The number space: which internal numbers are taken and which are free. | 4 |
 | [trunks](trunks.md) | Trunks to providers, the provider templates they are made from, and the departments that may use them. | 9 |
 | [dids](dids.md) | DIDs: the providers' numbers that reach the server, and where their calls go. | 5 |
 | [call-rules](call-rules.md) | Inbound and outbound rules, blocked numbers and refused ranges, with the dry run of a number. | 17 |
