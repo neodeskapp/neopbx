@@ -1,0 +1,137 @@
+# Standby server
+
+This page is for people who run NeoPBX on two machines. It describes what a standby server is,
+what it copies, how it decides that the active server is gone, what has to move when it takes
+over, and what it does not do.
+
+The code: `neopbx-server/failover`, the routes in `console/routes/sysadmin/standby.go`.
+
+## The idea
+
+A second NeoPBX install waits next to the active one. It does not take calls. It keeps itself
+current from the active server's scheduled backups, checks each one the way a restore would, and
+watches the active server's health check. When the active server is gone, an admin takes over
+with one command, or the standby does it by itself when the automatic rule is on. Taking over is
+a restore of the newest checked backup followed by a restart: the standby then runs with the
+active server's data, numbers, trunks and certificates.
+
+This is the cheap and safe form of 3CX's failover. It costs one more machine and a shared
+backup target, and it never runs two servers against one database.
+
+## What is copied, and how
+
+| Data | How it reaches the standby |
+|---|---|
+| The database (SQLite or PostgreSQL) | In every backup (`VACUUM INTO` or `pg_dump`) |
+| The server secret, the ARI password, the certificates | In backups with a passphrase (the standby needs the passphrase) |
+| The settings file `NEOPBX_ENV_FILE` | In backups with a passphrase |
+| Prompts and music on hold uploads | In every backup |
+| Recordings, voicemail, faxes | In backups that do not leave them out |
+
+The active server's backup schedule copies each backup to a target (folder, SFTP or S3,
+[backup.md](backup.md)). The standby has the same target as one of its own backup targets and
+looks at it every `sync_minutes` (default 15). It takes a backup only when it is newer than the
+one it has and was not made by itself (the manifest's secret fingerprint tells), stages it to
+check the manifest, the version, every checksum, the passphrase and the database, then keeps it
+in its backup folder and deletes the one before.
+
+So the standby is as current as the active server's newest backup: with an hourly schedule, up to
+an hour behind, plus the sync interval. Calls of that last hour are in the active server's
+journal only.
+
+**PostgreSQL.** The same works with PostgreSQL: the backup carries a dump. For a smaller gap,
+run PostgreSQL streaming replication outside NeoPBX and point the standby's
+`NEOPBX_DATABASE_URL` at the replica only after promoting it; NeoPBX does not manage the
+replication. The standby's own database is a separate one until it takes over.
+
+## How the standby knows the active server is gone
+
+Every `probe_seconds` (default 30) the standby asks `GET <active_url>/api/health` with a five
+second timeout. An answer of 200 counts as up; anything else, or no answer, as a failure. After
+`failures_to_take_over` failures in a row (default 6, so three minutes) the active server counts
+as down, and the event log says so (`failover.active_down`, and `failover.active_back` when it
+answers again).
+
+The rule has **no quorum**: the standby decides alone from what it sees. If the network between
+the two breaks while the active server still serves its phones, the standby thinks it is gone.
+With the automatic rule on it takes over, and two servers answer for the same numbers (split
+brain): both register the same trunks, phones register with whichever they reach, and calls get
+lost. That is why the automatic rule is off by default, and why the hook below is where an admin
+fences the old server (for example by taking its floating address or stopping it over its own
+management interface) before the standby goes on.
+
+## What moves when it takes over
+
+1. **The hook.** A script named in `hook` runs first, as the server's user, with the arguments
+   `take-over` and the backup's id, for at most two minutes. It moves what makes phones and
+   trunks reach the standby: a floating IP address, or the DNS name of the server, usually
+   through the hosting provider's or the DNS provider's API. It runs inside the server's
+   sandbox (on a native install the systemd unit allows no privileges), so a step that needs
+   root goes through something the admin set up for it, such as a unit the server's user may
+   start. If the hook fails, the takeover stops and nothing changes.
+2. **The restore.** The newest checked backup is staged and prepared like a restore in the
+   console, and the server restarts (exit status 3). At the start the swap runs before the store
+   opens; the server then starts as the active server, with Asterisk.
+3. **The trunks.** The restored server writes Asterisk's configuration from its data and
+   registers the trunks again from this machine. Providers that check the source address need
+   the moved address or an entry for the standby's address.
+4. **The certificate.** The certificate and its key come with the backup. ACME renews it on the
+   new machine once the name points there.
+
+The settings of the standby itself are gone after the takeover, because the database is the
+active server's. To have a standby again, set up the old active server as the new standby.
+
+## What a standby server does while it waits
+
+- It runs the console and the API, so an admin can sign in (with the standby's own accounts) and
+  see its state on Settings, System, Standby server.
+- It keeps the link to Asterisk off: it writes no Asterisk configuration and registers no trunks.
+  A changed role applies at the next start.
+- It does not run its own backup schedule unless an admin sets one up; backups it makes of
+  itself are never taken as the active server's.
+
+## Settings
+
+| Setting | Meaning |
+|---|---|
+| `role` | `active` (default) or `standby` |
+| `active_url` | The active server's console address, `https://pbx.example.com` |
+| `target_id` | The backup target of this server that the active server copies to |
+| `passphrase` | The passphrase of the active server's scheduled backups, stored sealed |
+| `sync_minutes` | 5 to 1440, default 15 |
+| `probe_seconds` | 10 to 600, default 30 |
+| `failures_to_take_over` | 2 to 100, default 6 |
+| `auto_take_over` | Take over by itself once the active server is down; off by default |
+| `hook` | Absolute path of the hook script, empty for none |
+
+Changing them needs `backup.restore` (the owner by default) and a step-up in a browser, because
+the passphrase opens backups with keys, which hold the server secret.
+
+## Routes and commands
+
+| Route | Permission | What it does |
+|---|---|---|
+| `GET /api/system/standby` | `server.config` | Settings and state |
+| `PUT /api/system/standby` | `backup.restore`, step-up | Change the settings |
+| `POST /api/system/standby/sync` | `server.config` | Take and check the newest backup now |
+| `POST /api/system/standby/take-over` | `backup.restore`, step-up | Take over now |
+
+The command line has `neopbx standby show|update|sync|take-over`. The audit log has
+`standby.changed` and `standby.take_over`; the event log has `failover.sync_failed`,
+`failover.active_down`, `failover.active_back` and `failover.took_over`, which the system
+notifications mail ([system.md](system.md)).
+
+## Tests
+
+`failover/failover_test.go` runs two installs on one machine: the active one backs up to a shared
+folder and answers its health check; the standby takes the newest backup, skips its own, replaces
+an older one, takes over after the third failed check, runs the hook, and after the restart's
+swap holds the active server's data and is active itself. A second test checks that without the
+automatic rule the standby only reports, that a backup with another passphrase is refused, and
+that a manual takeover leaves a restore waiting for the restart.
+
+## Not built
+
+- Moving phones' registrations without a floating address or DNS: the hook is the place for it.
+- A quorum or a witness that would avoid split brain.
+- Copying recordings and voicemail between backups (they come with the next backup only).
