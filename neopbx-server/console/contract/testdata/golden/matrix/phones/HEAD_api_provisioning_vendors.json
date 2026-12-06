@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_ldap.json
- "id": "HEAD /api/settings/ldap",
- "request": {
-  "method": "HEAD",
-  "path": "/api/settings/ldap"
-========
  "id": "HEAD /api/provisioning/vendors",
  "request": {
   "method": "HEAD",
   "path": "/api/provisioning/vendors"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_provisioning_vendors.json
  },
  "answers": [
   {
@@ -33,9 +26,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.port"
-   ],
    "body": {
     "kind": "empty"
    }
@@ -43,9 +33,7 @@
   {
    "roles": [
     "user",
-    "receptionist",
-    "group_admin",
-    "manager"
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -64,23 +52,14 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_ldap.json
-   "volatile": [
-    "data.port"
-   ],
-========
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_provisioning_vendors.json
    "body": {
     "kind": "empty"
    }
   },
   {
    "roles": [
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_ldap.json
-========
     "group_admin",
     "manager",
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_provisioning_vendors.json
     "system_admin",
     "owner"
    ],
@@ -103,9 +82,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.port"
-   ],
    "body": {
     "kind": "empty"
    }

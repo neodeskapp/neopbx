@@ -1,20 +1,19 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/security/token-revoke.json
- "id": "security/token-revoke",
- "request": {
-  "method": "DELETE",
-  "path": "/api/tokens/{security_token_id}"
-========
  "id": "HEAD /api/i18n/strings/{code}",
  "request": {
   "method": "HEAD",
   "path": "/api/i18n/strings/999999999"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/i18n/HEAD_api_i18n_strings__code.json
  },
  "answers": [
   {
    "roles": [
-    "system_admin"
+    "signed-out",
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager",
+    "system_admin",
+    "owner"
    ],
    "status": 404,
    "headers": {
@@ -34,10 +33,7 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "json",
-    "json": {
-     "success": true
-    }
+    "kind": "empty"
    }
   }
  ]
