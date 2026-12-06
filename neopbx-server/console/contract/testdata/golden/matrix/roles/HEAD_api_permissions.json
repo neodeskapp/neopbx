@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/roles/HEAD_api_permissions.json
  "id": "HEAD /api/permissions",
  "request": {
   "method": "HEAD",
   "path": "/api/permissions"
+========
+ "id": "HEAD /api/users/{id}",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/users/999999999"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/users/HEAD_api_users__id.json
  },
  "answers": [
   {
@@ -32,8 +39,7 @@
   },
   {
    "roles": [
-    "user",
-    "receptionist"
+    "user"
    ],
    "status": 403,
    "headers": {
@@ -58,6 +64,7 @@
   },
   {
    "roles": [
+    "receptionist",
     "group_admin",
     "manager",
     "system_admin",

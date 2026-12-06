@@ -1,0 +1,9 @@
+{
+	"success": true,
+	"data": {
+		"country": "DE",
+		"area_code": "30",
+		"journal_retention_days": 365,
+		"inbound_fallback_extension_id": ""
+	}
+}

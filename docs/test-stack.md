@@ -114,6 +114,12 @@ names announced), 851 and 852 (open for two hours tomorrow), and two shared desk
 extension "Hot desk" (290) with a logout time of 18:00; Mira is logged in at the first, and Mira and
 Jonas may log in. The PINs devseed made are in the secrets folder (`dialled_pins`).
 
+Trunks and call rules pages (trunks-and-call-rules.md): the step `calling-pages` adds "Fernhill
+backup line", a generic trunk that is on, outbound only and reached by address in the
+documentation network 192.0.2.0/24; the server rule "Mobile numbers" (01, 11 to 12 digits) on the
+Plusnet line and the backup line, so the outbound rules have three places; and a block of hidden
+callers for Sales.
+
 The secrets folder holds:
 
 | File                           | What                                                                                       |

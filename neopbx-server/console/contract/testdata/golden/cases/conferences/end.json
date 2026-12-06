@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/conferences/end.json
  "id": "conferences/end",
  "request": {
   "method": "POST",
   "path": "/api/conference-rooms/{room}/end"
+========
+ "id": "HEAD /api/holiday-sets",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/holiday-sets"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/office_hours/HEAD_api_holiday-sets.json
  },
  "answers": [
   {
@@ -37,11 +44,16 @@
   },
   {
    "roles": [
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/conferences/end.json
     "user",
     "group_admin",
     "manager"
    ],
    "status": 404,
+========
+    "user"
+   ],
+   "status": 403,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -55,6 +67,38 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "empty"
+   }
+  },
+  {
+   "roles": [
+    "receptionist",
+    "group_admin",
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/office_hours/HEAD_api_holiday-sets.json
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },

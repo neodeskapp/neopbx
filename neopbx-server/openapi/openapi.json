@@ -13438,6 +13438,122 @@
         }
       }
     },
+    "/api/destinations": {
+      "get": {
+        "operationId": "listDestinations",
+        "tags": [
+          "call_rules"
+        ],
+        "summary": "List the destinations calls can go to",
+        "description": "Every internal number with what owns it, from the number space: the kinds DIDs, inbound rules and a trunk's default destination can point at. A destination kind a later feature adds shows up here by itself. An account sees the destinations of the departments that number.view, route.view, trunk.view or extension.view reach; with none of them it is refused.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this kind."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of the number or the name."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this department's."
+          },
+          {
+            "name": "ref",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true,
+            "description": "Only these destinations, each as kind:id. Repeat it for more."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DestinationOptionPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/providers": {
       "get": {
         "operationId": "listProviders",
@@ -13961,6 +14077,78 @@
         }
       }
     },
+    "/api/trunks/{id}/register": {
+      "post": {
+        "operationId": "registerTrunk",
+        "tags": [
+          "trunks"
+        ],
+        "summary": "Send a trunk's registration again",
+        "description": "Asterisk sends the trunk's REGISTER now. The answer comes before the provider's; GET /api/trunks/{id}/status shows the result once Asterisk has it. A trunk that is off or does not register is refused (trunk_not_registering).",
+        "x-permission": "trunk.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/dids": {
       "get": {
         "operationId": "listDIDs",
@@ -13987,6 +14175,24 @@
               "type": "string"
             },
             "description": "Only this trunk's."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this department's."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Digits of the number, or part of the name."
           },
           {
             "name": "destination_kind",
@@ -14478,6 +14684,113 @@
             "$ref": "#/components/responses/Forbidden"
           },
           "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/dids/range": {
+      "post": {
+        "operationId": "createDIDRange",
+        "tags": [
+          "trunks"
+        ],
+        "summary": "Add a range of DIDs",
+        "description": "Every number from first to last, both E.164 with the same number of digits and at most 1000 numbers, as DIDs on one trunk with the same department, name and destination. All or none: a number that is taken refuses the range.",
+        "x-permission": "number.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "first",
+                  "last",
+                  "trunk_id"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "first": {
+                    "type": "string",
+                    "description": "E.164."
+                  },
+                  "last": {
+                    "type": "string",
+                    "description": "E.164, as many digits as first."
+                  },
+                  "trunk_id": {
+                    "type": "string"
+                  },
+                  "department_id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DIDList"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
             "$ref": "#/components/responses/Error"
           },
           "429": {
@@ -15143,6 +15456,87 @@
           "413": { "$ref": "#/components/responses/PayloadTooLarge" },
           "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
           "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/outbound-rules/order": {
+      "put": {
+        "operationId": "orderOutboundRules",
+        "tags": [
+          "call_rules"
+        ],
+        "summary": "Put the outbound rules into a new order",
+        "description": "ids names every outbound rule the account sees, once, in the order they are to be tried; otherwise the order was made from an old list and is refused (rule_order_stale). Only the rules that move change their position; each needs route.edit where it applies, a rule of the server from a system role. Answers the rules in their new order.",
+        "x-permission": "route.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "ids"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OutboundRulePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
         }
       }
     },
@@ -16030,6 +16424,82 @@
           }
         }
       },
+    "/api/calling/countries": {
+      "get": {
+        "operationId": "listCallingCountries",
+        "tags": [
+          "call_rules"
+        ],
+        "summary": "List the countries with a number plan",
+        "description": "The countries the calling settings can name, with their country code, national prefix and emergency numbers.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CountryPlanPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/calls": {
       "get": {
         "operationId": "listCalls",
@@ -28091,6 +28561,113 @@
         "properties": {
           "items": {
             "items": { "$ref": "#/components/schemas/DID" }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "DestinationOption": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "number",
+          "name",
+          "department_id"
+        ],
+        "additionalProperties": false,
+        "description": "A destination people can pick.",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "The kind of destination, as in Destination."
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string",
+            "description": "The internal number it answers on."
+          },
+          "name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string"
+          }
+        }
+      },
+      "DestinationOptionPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationOption"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "DIDList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DID"
+            }
+          }
+        }
+      },
+      "CountryPlan": {
+        "type": "object",
+        "required": [
+          "country",
+          "country_code",
+          "national_prefix",
+          "emergency_numbers"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "country": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2."
+          },
+          "country_code": {
+            "type": "string",
+            "description": "The calling code without a plus."
+          },
+          "national_prefix": {
+            "type": "string"
+          },
+          "emergency_numbers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CountryPlanPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CountryPlan"
+            }
           }
         },
         "unevaluatedProperties": false
