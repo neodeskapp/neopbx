@@ -12,6 +12,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/eventlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/pdfdoc/pdftest"
 )
 
 // reportRows runs a report over the journal world's day (2026-12-04) and
@@ -391,6 +392,35 @@ func TestAScheduledReportStaysInItsCompany(t *testing.T) {
 		}
 		if run := owner.do("POST", "/api/report-schedules/"+id+"/send", nil).want(t, 200, "send").data(); run["row_count"] != 1.0 {
 			t.Errorf("in multi-company mode the report has %v rows, want Sales only", run["row_count"])
+		}
+	})
+}
+
+// The filters a PDF names are named only when the reader reaches them; an
+// id of another department's record stays a number.
+func TestAReportPDFNamesOnlyTheFiltersTheReaderReaches(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		w := newJournalWorld(t, db)
+		texts := func(c *client, ext string) string {
+			a := c.do("GET", "/api/reports/calls_by_direction/export?format=pdf&extension_id="+ext, nil)
+			if a.status != 200 {
+				t.Fatalf("export: %d %s", a.status, a.raw)
+			}
+			lines, err := pdftest.Texts(a.raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return strings.Join(lines, "\n")
+		}
+		if got := texts(w.owner, w.office); !strings.Contains(got, "201 Reception") {
+			t.Errorf("the owner's PDF does not name the extension:\n%s", got)
+		}
+		got := texts(w.mira, w.office)
+		if strings.Contains(got, "Reception") || !strings.Contains(got, ": "+w.office) {
+			t.Errorf("the manager's PDF names an extension of the head office:\n%s", got)
+		}
+		if got := texts(w.mira, w.miraX); !strings.Contains(got, "302 Mira Novak") {
+			t.Errorf("the manager's PDF does not name her own extension:\n%s", got)
 		}
 	})
 }

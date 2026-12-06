@@ -19,7 +19,6 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/i18n"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
-	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/exportfile"
 	"github.com/neodeskapp/neopbx/neopbx-server/humanize"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
@@ -312,7 +311,7 @@ func (h *handlers) export(w http.ResponseWriter, r *http.Request) {
 	var body []byte
 	contentType := "text/csv; charset=utf-8"
 	if format == reports.FormatPDF {
-		body, err = x.PDF(res, x.Filters(def, p, func(kind string, id int64) string { return nameOf(ctx, h.d.Store, kind, id) }), now)
+		body, err = x.PDF(res, x.Filters(def, p, func(kind string, id int64) string { return h.nameOf(r, kind, id) }), now)
 		contentType = "application/pdf"
 	} else {
 		body, err = x.CSV(res)
@@ -339,27 +338,42 @@ func (h *handlers) export(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(body)
 }
 
-// nameOf names a record a report filters by, "" when there is none.
-func nameOf(ctx context.Context, q store.Querier, kind string, id int64) string {
-	var sqlText string
+// nameOf names a record a report filters by, "" when there is none or
+// when report.view does not reach it, so a filter cannot be used to read
+// the names of other departments' records.
+func (h *handlers) nameOf(r *http.Request, kind string, id int64) string {
+	ctx := r.Context()
+	scope := authn.Grants(r).Scope("report.view")
+	if kind == "trunk" {
+		list, err := h.trunkChoices(r, scope)
+		if err != nil {
+			return ""
+		}
+		for _, t := range list {
+			if t.ID == strconv.FormatInt(id, 10) {
+				return t.Name
+			}
+		}
+		return ""
+	}
+	var sqlText, dept string
 	switch kind {
 	case "department":
-		sqlText = `SELECT name FROM departments WHERE id = ?`
+		sqlText, dept = `SELECT name FROM departments WHERE id = ?`, "id"
 	case "extension":
-		sqlText = `SELECT number || ' ' || name FROM extensions WHERE id = ?`
+		sqlText, dept = `SELECT number || ' ' || name FROM extensions WHERE id = ?`, "department_id"
 	case "queue":
-		sqlText = `SELECT number || ' ' || name FROM queues WHERE id = ?`
-	case "trunk":
-		sqlText = `SELECT name FROM trunks WHERE id = ?`
+		sqlText, dept = `SELECT number || ' ' || name FROM queues WHERE id = ?`, "department_id"
 	case "ring_group":
-		sqlText = `SELECT number || ' ' || name FROM ring_groups WHERE id = ?`
+		sqlText, dept = `SELECT number || ' ' || name FROM ring_groups WHERE id = ?`, "department_id"
 	case "ivr_menu":
-		sqlText = `SELECT number || ' ' || name FROM ivr_menus WHERE id = ?`
+		sqlText, dept = `SELECT number || ' ' || name FROM ivr_menus WHERE id = ?`, "department_id"
 	default:
 		return ""
 	}
+	cond, args := scope.SQL(dept)
 	var name string
-	if err := q.QueryRow(ctx, sqlText, id).Scan(&name); err != nil {
+	if err := h.d.Store.QueryRow(ctx, sqlText+` AND `+cond, append([]any{id}, args...)...).Scan(&name); err != nil {
 		return ""
 	}
 	return name
