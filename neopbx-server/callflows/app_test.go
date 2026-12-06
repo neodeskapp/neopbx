@@ -308,32 +308,98 @@ func TestATransferByNumberReachesAnExtensionOrAnOutsideNumber(t *testing.T) {
 	}
 }
 
-// In multi-company mode a transfer by number reaches the flow's own
-// company only: an extension of another company is an error, which takes
-// the fallback or ends the call.
-func TestATransferByNumberStaysInTheFlowsCompany(t *testing.T) {
-	d := newFlow().node("start", TypeStart, StartConfig{}).node("go", TypeTransfer, TransferConfig{Target: "number", Number: "203"}).
-		edge("start", "next", "go")
-	h := newHarness(t, d.Document)
+// companies puts the harness into multi-company mode with Alice, Bob and
+// flow 1 in department 1, Carol (203) and flow 2 (701) in department 2,
+// as the server's directory lists them for the reach rule.
+func (h *harness) companies() *fake.Phone {
+	h.t.Helper()
 	h.routing.MultiCompany = true
 	h.dir.AddExtension(engine.Extension{ID: "carol", Number: "203", Name: "Carol", DepartmentID: "2"})
 	h.dir.AddDevice(engine.Device{ID: "c1", ExtensionID: "carol"})
-	carol := h.ast.AddPhone("dev-c1", asterisk.Party{Name: "Carol", Number: "203"}, fake.Behaviour{})
+	h.routing.Departments = map[engine.Ref]string{
+		{Kind: engine.DestinationExtension, ID: "alice"}: "1", {Kind: engine.DestinationExtension, ID: "bob"}: "1",
+		{Kind: engine.DestinationExtension, ID: "carol"}: "2", {Kind: Kind, ID: "1"}: "1", {Kind: Kind, ID: "2"}: "2",
+	}
+	h.routing.DepartmentKinds = map[engine.DestinationKind]bool{engine.DestinationExtension: true, Kind: true}
+	return h.ast.AddPhone("dev-c1", asterisk.Party{Name: "Carol", Number: "203"}, fake.Behaviour{})
+}
+
+func (h *harness) refusedAsOtherCompany() bool {
+	for _, ev := range h.traces {
+		if strings.Contains(ev.Detail, "another company") {
+			return true
+		}
+	}
+	return false
+}
+
+// In multi-company mode a transfer by number reaches the flow's own
+// company only, for every kind of destination the reach rule knows: an
+// extension or another flow of another company is an error, which takes
+// the fallback or ends the call (#584).
+func TestATransferByNumberStaysInTheFlowsCompany(t *testing.T) {
+	for _, number := range []string{"203", "701"} {
+		d := newFlow().node("start", TypeStart, StartConfig{}).node("go", TypeTransfer, TransferConfig{Target: "number", Number: number}).
+			edge("start", "next", "go")
+		other := newFlow().node("start", TypeStart, StartConfig{}).node("hello", TypePlay, PlayConfig{Prompts: prompt("ivr.welcome")}).
+			node("bye", TypeDisconnect, DisconnectConfig{}).edge("start", "next", "hello").edge("hello", "next", "bye")
+		h := newHarness(t, d.Document, other.Document)
+		h.flows[2].Flow.DepartmentID = 2
+		carol := h.companies()
+		h.callIn()
+		if carol.Ringing() || slices.Contains(h.plays(), "1000") {
+			t.Fatalf("%s: a destination of another company took the call", number)
+		}
+		if !h.refusedAsOtherCompany() {
+			t.Fatalf("%s: the flow did not refuse the transfer: %+v", number, h.traces)
+		}
+		h.advance(5 * time.Second)
+		h.clean()
+	}
+}
+
+// The flow's own department counts too, also for a call that has none,
+// such as one a trunk sends to its default destination (#584).
+func TestATransferStaysInTheFlowsCompanyForACallWithoutADepartment(t *testing.T) {
+	d := newFlow().node("start", TypeStart, StartConfig{}).node("go", TypeTransfer, TransferConfig{Target: "number", Number: "203"}).
+		edge("start", "next", "go")
+	h := newHarness(t, d.Document)
+	carol := h.companies()
+	did := h.routing.DIDs["+493023125100"]
+	did.DepartmentID = ""
+	h.routing.DIDs["+493023125100"] = did
 	h.callIn()
 	if carol.Ringing() {
 		t.Fatal("an extension of another company rings")
 	}
-	refused := false
-	for _, ev := range h.traces {
-		if ev.Event == "end" && strings.HasPrefix(ev.Detail, ResultError+": ") && strings.Contains(ev.Detail, "another company") {
-			refused = true
-		}
-	}
-	if !refused {
+	if !h.refusedAsOtherCompany() {
 		t.Fatalf("the flow did not refuse the transfer: %+v", h.traces)
 	}
 	h.advance(5 * time.Second)
 	h.clean()
+}
+
+// make_call places no call to an extension of another company, and none
+// from one (#584).
+func TestMakeCallStaysInTheFlowsCompany(t *testing.T) {
+	for _, c := range []struct{ ext, number string }{{"alice", "203"}, {"carol", "202"}} {
+		d := newFlow().node("start", TypeStart, StartConfig{}).
+			node("call", TypeMakeCall, MakeCallConfig{ExtensionID: c.ext, Number: c.number, When: "now"}).
+			node("bye", TypeDisconnect, DisconnectConfig{}).
+			edge("start", "next", "call").edge("call", "next", "bye")
+		h := newHarness(t, d.Document)
+		carol := h.companies()
+		h.callIn()
+		h.settle()
+		if carol.Ringing() || h.alice.Ringing() || h.bob.Ringing() {
+			t.Fatalf("%s -> %s: a call across companies rings", c.ext, c.number)
+		}
+		if !h.refusedAsOtherCompany() {
+			t.Fatalf("%s -> %s: the flow did not refuse the call: %+v", c.ext, c.number, h.traces)
+		}
+		h.advance(time.Second)
+		h.clean()
+	}
 }
 
 func TestConditionsTakeTheFirstTrueBranch(t *testing.T) {

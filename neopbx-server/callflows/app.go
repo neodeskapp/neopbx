@@ -884,7 +884,7 @@ func (a *app) languagesOr(c *engine.Call) []string {
 // an internal number when the number space knows it and an outside
 // number otherwise.
 func (a *app) transfer(c *engine.Call, cfg *TransferConfig) {
-	var ref engine.Ref
+	var ref, reach engine.Ref
 	switch cfg.Target {
 	case "destination":
 		if cfg.Destination == nil {
@@ -899,13 +899,20 @@ func (a *app) transfer(c *engine.Call, cfg *TransferConfig) {
 			return
 		}
 		number = strings.TrimSpace(number)
-		ref, err = a.numberRef(c, number)
+		var ext string
+		ref, ext, err = a.numberRef(c, number)
 		if err != nil {
 			a.fail(c, err)
 			return
 		}
+		if ext != "" {
+			reach = engine.Ref{Kind: engine.DestinationExtension, ID: ext}
+		}
 	}
-	if !a.allowed(c, ref) {
+	if reach.IsZero() {
+		reach = ref
+	}
+	if !a.allowed(c, reach) {
 		a.fail(c, errors.New("the destination is in another company"))
 		return
 	}
@@ -915,47 +922,46 @@ func (a *app) transfer(c *engine.Call, cfg *TransferConfig) {
 	c.SendTo(ref)
 }
 
-// allowed keeps a transfer inside the flow's company in multi-company
-// mode: a destination of another department is refused.
+// allowed keeps what a flow sends a call to inside its company in
+// multi-company mode (#584), with the engine's one reach rule for every
+// kind of destination: the call's own department may reach it
+// (Call.MayReach), and so may the flow's department, which counts also
+// for a call without a department. An outside number passes here and
+// meets the trunks and outbound rules instead.
 func (a *app) allowed(c *engine.Call, ref engine.Ref) bool {
-	routing, err := c.Routing()
-	if err != nil || routing == nil || !routing.MultiCompany {
-		return true
-	}
-	if ref.Kind == engine.DestinationKind(KindExternal) {
-		return true
-	}
-	if ref.Kind == engine.DestinationExtension {
-		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-		defer cancel()
-		if x, err := c.Directory().Extension(ctx, ref.ID); err == nil {
-			return x.DepartmentID == strconv.FormatInt(a.run.Flow.DepartmentID, 10)
-		}
+	if !c.MayReach(ref) {
 		return false
 	}
-	return true
+	routing, err := c.Routing()
+	if err != nil {
+		return false
+	}
+	return routing.Reaches(strconv.FormatInt(a.run.Flow.DepartmentID, 10), ref)
 }
 
-func (a *app) numberRef(c *engine.Call, number string) (engine.Ref, error) {
+// numberRef is what a number leads to: an internal number's destination,
+// with the extension it calls when there is one (an intercom code names
+// its extension), or an outside number.
+func (a *app) numberRef(c *engine.Call, number string) (engine.Ref, string, error) {
 	if number == "" {
-		return engine.Ref{}, errors.New("empty number")
+		return engine.Ref{}, "", errors.New("empty number")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 	if d, err := c.Directory().ResolveNumber(ctx, number); err == nil && d.Kind != "" {
-		return engine.Ref{Kind: d.Kind, ID: d.ID}, nil
+		return engine.Ref{Kind: d.Kind, ID: d.ID}, d.Extension.ID, nil
 	}
 	routing, err := c.Routing()
 	if err != nil || routing == nil || routing.Plan == nil {
-		return engine.Ref{}, errors.New("no number plan")
+		return engine.Ref{}, "", errors.New("no number plan")
 	}
 	e164 := number
 	if !numbering.ValidE164(number) {
 		if e164, err = routing.Plan.Dialled(number, routing.AreaCode); err != nil {
-			return engine.Ref{}, fmt.Errorf("%q is no number", clip(number))
+			return engine.Ref{}, "", fmt.Errorf("%q is no number", clip(number))
 		}
 	}
-	return engine.Ref{Kind: engine.DestinationKind(KindExternal), ID: e164}, nil
+	return engine.Ref{Kind: engine.DestinationKind(KindExternal), ID: e164}, "", nil
 }
 
 // async runs work outside the engine's loop and hands its result to done
@@ -1271,6 +1277,22 @@ func (a *app) makeCall(c *engine.Call, cfg *MakeCallConfig) {
 		return
 	}
 	req := engine.CallRequest{ExtensionID: cfg.ExtensionID, Number: number}
+	// The calling extension and an internal number stay in the flow's
+	// company (#584); the engine checks the rest when it places the call.
+	reach := []engine.Ref{{Kind: engine.DestinationExtension, ID: cfg.ExtensionID}}
+	if ref, ext, err := a.numberRef(c, number); err == nil {
+		if ext != "" {
+			ref = engine.Ref{Kind: engine.DestinationExtension, ID: ext}
+		}
+		reach = append(reach, ref)
+	}
+	for _, ref := range reach {
+		if !a.allowed(c, ref) {
+			a.trace(c, "request", "", "call refused: the destination is in another company")
+			a.leave(c, "next", number)
+			return
+		}
+	}
 	if a.r.DryCalls {
 		a.trace(c, "request", "", cfg.When+": "+cfg.ExtensionID+" "+number)
 		a.leave(c, "next", number)
