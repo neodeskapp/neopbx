@@ -338,7 +338,7 @@ neopbx voicemail set-box 3 --delivery attach --mail-address clara@fernhill-it.ex
 Set the PIN of a box for the dial-in menu.
 
 ```sh
-neopbx voicemail set-pin <id> (--pin-stdin | --pin PIN) [flags]
+neopbx voicemail set-pin <id> (--pin-stdin | --pin-fd N | --pin PIN) [flags]
 ```
 
 | Argument | What it is |
@@ -348,7 +348,8 @@ neopbx voicemail set-pin <id> (--pin-stdin | --pin PIN) [flags]
 | Flag | What it is |
 |---|---|
 | `--pin-stdin` | read the pin from standard input (its first line), so it stays out of the command line |
-| `--pin PIN` | digits; nothing trivial (this or --pin-stdin is required) |
+| `--pin-fd N` | read the pin from the open file descriptor N, 3 or higher (its first line) |
+| `--pin PIN` | digits; nothing trivial (this, --pin-stdin or --pin-fd is required) |
 
 Needs a signed-in account; changes something, so the token needs read and write access. Calls `PUT /api/voicemail/boxes/{id}/pin`.
 

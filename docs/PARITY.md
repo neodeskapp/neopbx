@@ -157,7 +157,7 @@ it names exist and pass.
 | TRK-02 | Supported provider list | planned | 1 |  |  |
 | TRK-03 | Generic trunks | planned | 1 | `go:TestTrunksDIDsAndRules` | Generic registration and address trunks through the API; console page to come. |
 | TRK-04 | Auth types | planned | 1 |  |  |
-| TRK-05 | Registrar, proxy, alternative proxy | planned | 1 | `go:TestTelekomTrunkTakesItsProxyTimersAndProfile` | Registrar and outbound proxy from templates and in astconf; no alternative proxy yet. |
+| TRK-05 | Registrar, proxy, alternative proxy | planned | 1 | `go:TestTelekomTrunkTakesItsProxyTimersAndProfile`<br>`go:TestGenericTrunkTakesAProxyAndTheInboundNumbersPlace` | Registrar and outbound proxy from templates, on generic trunks and in astconf; no alternative proxy yet. |
 | TRK-06 | DNS NAPTR/SRV failover | planned | 1 |  |  |
 | TRK-07 | Main number and default route | planned | 1 | `go:TestUnknownDIDGoesToTheDefaultOrIsRefused` | Main number and default destination of a trunk; console page to come. |
 | TRK-08 | DID list | planned | 1 | `go:TestTrunksDIDsAndRules` | DIDs through the API and CLI; CSV import to come. |
@@ -169,7 +169,7 @@ it names exist and pass.
 | TRK-14 | Limit trunk to department | planned | 1 | `go:TestDepartmentRulesAndTrunkAssignments` | Trunks belong to the server with a per-department assignment and limit. |
 | TRK-15 | Call source identification | planned | 1 |  |  |
 | TRK-16 | Trunk status | planned | 1 | `go:TestParseRegistrations` | GET /api/trunks/{id}/status: registration, reachability, calls up, last error. |
-| TRK-17 | SIP trunk checker | planned | 1 |  |  |
+| TRK-17 | SIP trunk checker | planned | 1 | `go:TestRealnetSetupProbeAndSmokeAgainstTheSimulator` | neopbx-server realnet probe runs the checklist of docs/provider-templates.md against a generic trunk (registration, where the dialled number arrives, the caller ID form); API route and console page to come. |
 | TRK-18 | Provider template builder | planned | 1 |  |  |
 | TRK-19 | Twilio trunk setup | planned | 1 |  |  |
 | TRK-20 | SMS/MMS over trunk | planned | 8 |  |  |
@@ -474,7 +474,7 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| REP-01 | Call log | planned | 6 | `go:TestJournalWritesInBatchesAndKeepsTheNewestVersion` | The call journal is in the store with GET /api/calls (phase 1 core); reports come in phase 6. |
+| REP-01 | Call log | planned | 6 | `go:TestJournalWritesInBatchesAndKeepsTheNewestVersion`<br>`go:TestTheJournalFiltersByDepartmentAndHowACallEnded`<br>`go:TestTheSampleWeekHasEveryKindOfCallWithItsLegs`<br>`web:puts the ringing and the talk on one scale from the start`<br>`e2e:the call log filters by direction and shows a call with its timeline` | The call log page with filters, call details and the timeline of legs and segments, and its CSV export are built (calls.md); recordings, transcripts, summaries, quality and cost come with their parts. |
 | REP-02 | Inbound calls | planned | 6 |  |  |
 | REP-03 | Outbound calls | planned | 6 |  |  |
 | REP-04 | Chat log | planned | 8 |  |  |
@@ -499,7 +499,7 @@ it names exist and pass.
 | REP-23 | Call cost by extension/department | planned | 6 |  |  |
 | REP-24 | Chat reports | planned | 8 |  |  |
 | REP-25 | Scheduled reports | planned | 6 |  |  |
-| REP-26 | Export | planned | 6 |  |  |
+| REP-26 | Export | planned | 6 | `go:TestTheExportHoldsWhatTheListShowsAndIsAudited`<br>`e2e:the export writes the filtered calls into a CSV file and says how many` | The call log's CSV export (GET /api/calls/export, neopbx calls export) is built; report exports come with the reports. |
 | REP-27 | Call cost rates | planned | 6 |  |  |
 | REP-28 | Call record output | planned | 6 |  |  |
 | REP-29 | Event log | planned | 6 |  |  |
@@ -562,7 +562,7 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| SYS-01 | Dashboard | planned | 7 |  |  |
+| SYS-01 | Dashboard | planned | 7 | `go:TestTheOverviewFollowsThePermissionsOfEachPart`<br>`e2e:the overview counts the calls up now and follows them` | The overview shows the link to Asterisk, calls now, registered devices and trunk states (calls.md); licence, updates, storage and backups come with their parts. |
 | SYS-02 | Troubleshooting tools | planned | 7 |  |  |
 | SYS-03 | Services control | planned | 7 |  |  |
 | SYS-04 | Telemetry | planned | 7 |  |  |
@@ -609,7 +609,7 @@ it names exist and pass.
 | API-04 | Configuration API bulk operations | planned | 9 |  |  |
 | API-05 | Configuration API report functions | planned | 9 |  |  |
 | API-06 | Multi-company provisioning by API | planned | 9 |  |  |
-| API-07 | Call Control API | planned | 9 |  |  |
+| API-07 | Call Control API | planned | 9 | `go:TestConsoleEventsSocketFollowsThePermissions`<br>`go:TestTwoHundredCallsMakeABoundedStream` | The live state of calls, registrations, trunks and presence is pushed over the console's events socket (live-events.md); the call control API is phase 9. |
 | API-08 | Call state reads | planned | 9 |  |  |
 | API-09 | Make call | planned | 9 |  |  |
 | API-10 | Participant actions | planned | 9 |  |  |

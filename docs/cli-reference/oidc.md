@@ -20,6 +20,7 @@ neopbx oidc add --name NAME --issuer-url ISSUER_URL --client-id CLIENT_ID [flags
 | `--issuer-url ISSUER_URL` | the provider's issuer; https, or http when private networks are allowed (required) |
 | `--client-id CLIENT_ID` | the client ID the provider gave (required) |
 | `--client-secret-stdin` | read the client secret from standard input (its first line), so it stays out of the command line |
+| `--client-secret-fd N` | read the client secret from the open file descriptor N, 3 or higher (its first line) |
 | `--client-secret CLIENT_SECRET` | the client secret the provider gave; "" removes it |
 | `--scopes SCOPES` | scopes separated by spaces; openid is always sent |
 | `--use-pkce` | PKCE with S256 (on by default) |
@@ -66,6 +67,7 @@ neopbx oidc change <id> [flags]
 | `--issuer-url ISSUER_URL` | the provider's issuer; https, or http when private networks are allowed |
 | `--client-id CLIENT_ID` | the client ID the provider gave |
 | `--client-secret-stdin` | read the client secret from standard input (its first line), so it stays out of the command line |
+| `--client-secret-fd N` | read the client secret from the open file descriptor N, 3 or higher (its first line) |
 | `--client-secret CLIENT_SECRET` | the client secret the provider gave; "" removes it |
 | `--scopes SCOPES` | scopes separated by spaces; openid is always sent |
 | `--use-pkce` | PKCE with S256 (on by default) |

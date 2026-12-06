@@ -70,6 +70,7 @@ var steps = []step{
 	{"ivr", "IVR menus 800, 801 and 802, the main number to the main menu, the sales line by office hours", seedIVR},
 	{"queues", "three call queues with agents, and a DID that leads to the support line", seedQueues},
 	{"voicemail", "a box per extension, the shared box 690 of Support, messages in three boxes, a greeting and a PIN of the owner's box", seedVoicemail},
+	{"call-log", "calls of every kind on the five days before the seed, with legs and segments", seedCallLog},
 	{"backups", "a folder target, a daily schedule, and after the steps two backups (one encrypted)", seedBackupSettings},
 }
 

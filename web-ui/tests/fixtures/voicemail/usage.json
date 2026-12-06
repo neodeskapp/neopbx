@@ -1,9 +1,9 @@
 {
- "success": true,
- "data": {
-  "size_bytes": 1552352,
-  "messages": 8,
-  "quota_bytes": 0,
-  "used_percent": 0
- }
+	"success": true,
+	"data": {
+		"size_bytes": 1552352,
+		"messages": 8,
+		"quota_bytes": 0,
+		"used_percent": 0
+	}
 }

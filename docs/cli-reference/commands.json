@@ -2255,6 +2255,30 @@
           ]
         },
         {
+          "name": "pbx overview",
+          "action": "overview",
+          "summary": "Show the state of the phone system: the link to Asterisk, the calls now, the devices and the trunks.",
+          "description": "Each part follows your permissions: devices by device.view and your own extension's, trunks by trunk.view, calls by call.view and your own.",
+          "usage": "neopbx pbx overview [flags]",
+          "method": "GET",
+          "path": "/api/overview",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx pbx overview",
+            "neopbx pbx overview --json"
+          ]
+        },
+        {
           "name": "pbx restart",
           "action": "restart",
           "summary": "Restart Asterisk, once no call is up or at once.",
@@ -6571,7 +6595,8 @@
               "name": "inputs",
               "in": "body",
               "type": "json",
-              "help": "the template's fields as JSON: login, auth_login, domain, host, proxy"
+              "help": "the template's fields as JSON: login, auth_login, domain, host, proxy",
+              "secret": true
             },
             {
               "name": "password",
@@ -6584,7 +6609,8 @@
               "name": "settings",
               "in": "body",
               "type": "json",
-              "help": "a generic trunk's fields as JSON: mode, host, port, username, caller_id_mode and more"
+              "help": "a generic trunk's fields as JSON: mode, host, port, username, auth_username, from_domain, outbound_proxy, caller_id_mode, number_format, inbound_source and more",
+              "secret": true
             },
             {
               "name": "main-number",
@@ -6636,7 +6662,9 @@
           "changes_access": false,
           "asks_first": false,
           "examples": [
-            "neopbx trunks create --name Plusnet --template plusnet-ipfonie-extended --inputs '{\"login\":\"3023125\"}' --password-stdin --numbers +493023125000"
+            "{ echo '{\"login\":\"3023125\"}'; cat password.txt; } | neopbx trunks create --name Plusnet --template plusnet-ipfonie-extended --inputs-stdin --password-stdin --numbers +493023125000",
+            "{ jq -c . trunk.json; cat password.txt; } | neopbx trunks create --name Carrier --template generic --settings-stdin --password-stdin --numbers +493023125000",
+            "neopbx trunks create --name Carrier --template generic --settings-stdin --password-fd 3 --numbers +493023125000 \u003c trunk-one-line.json 3\u003c password.txt"
           ]
         },
         {
@@ -6869,7 +6897,8 @@
               "name": "inputs",
               "in": "body",
               "type": "json",
-              "help": "the template's fields as JSON: login, auth_login, domain, host, proxy"
+              "help": "the template's fields as JSON: login, auth_login, domain, host, proxy",
+              "secret": true
             },
             {
               "name": "password",
@@ -6882,7 +6911,8 @@
               "name": "settings",
               "in": "body",
               "type": "json",
-              "help": "a generic trunk's fields as JSON: mode, host, port, username, caller_id_mode and more"
+              "help": "a generic trunk's fields as JSON: mode, host, port, username, auth_username, from_domain, outbound_proxy, caller_id_mode, number_format, inbound_source and more",
+              "secret": true
             },
             {
               "name": "main-number",
@@ -6934,7 +6964,8 @@
           "changes_access": false,
           "asks_first": false,
           "examples": [
-            "neopbx trunks update 2 --call-limit 8"
+            "neopbx trunks update 2 --call-limit 8",
+            "neopbx trunks update 2 --password-stdin \u003c password.txt"
           ]
         }
       ]
@@ -8194,6 +8225,110 @@
       "summary": "The call journal, the calls up now, and making, holding, transferring, merging and ending calls.",
       "commands": [
         {
+          "name": "calls export",
+          "action": "export",
+          "summary": "Export the call journal as a CSV file, newest first.",
+          "description": "Takes the filters of neopbx calls list and writes at most 100000 calls. Use -o to save the file. The export is written to the audit log.",
+          "usage": "neopbx calls export [flags]",
+          "method": "GET",
+          "path": "/api/calls/export",
+          "args": [],
+          "flags": [
+            {
+              "name": "extension",
+              "in": "query",
+              "type": "string",
+              "help": "calls of this extension",
+              "field": "extension_id"
+            },
+            {
+              "name": "direction",
+              "in": "query",
+              "type": "string",
+              "help": "internal, inbound, outbound or emergency"
+            },
+            {
+              "name": "outcome",
+              "in": "query",
+              "type": "string",
+              "help": "answered, no_answer, busy"
+            },
+            {
+              "name": "trunk",
+              "in": "query",
+              "type": "string",
+              "help": "calls on this trunk",
+              "field": "trunk_id"
+            },
+            {
+              "name": "number",
+              "in": "query",
+              "type": "string",
+              "help": "part of a number"
+            },
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "calls of this department",
+              "field": "department_id"
+            },
+            {
+              "name": "ended-by",
+              "in": "query",
+              "type": "string",
+              "help": "caller, callee or system",
+              "field": "ended_by"
+            },
+            {
+              "name": "from",
+              "in": "query",
+              "type": "string",
+              "help": "started at or after, RFC 3339"
+            },
+            {
+              "name": "to",
+              "in": "query",
+              "type": "string",
+              "help": "started before, RFC 3339"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx calls export --direction inbound --from 2026-12-01T00:00:00.000Z -o calls.csv"
+          ]
+        },
+        {
+          "name": "calls filters",
+          "action": "filters",
+          "summary": "List the departments, extensions and trunks the call log can filter by.",
+          "usage": "neopbx calls filters [flags]",
+          "method": "GET",
+          "path": "/api/calls/filters",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx calls filters --json"
+          ]
+        },
+        {
           "name": "calls handling",
           "action": "handling",
           "summary": "Show the call handling settings: music on hold class, transfer ring time, ring back.",
@@ -8318,6 +8453,20 @@
               "in": "query",
               "type": "string",
               "help": "part of a number"
+            },
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "calls of this department",
+              "field": "department_id"
+            },
+            {
+              "name": "ended-by",
+              "in": "query",
+              "type": "string",
+              "help": "caller, callee or system",
+              "field": "ended_by"
             },
             {
               "name": "from",
@@ -12389,7 +12538,7 @@
           "name": "voicemail set-pin",
           "action": "set-pin",
           "summary": "Set the PIN of a box for the dial-in menu.",
-          "usage": "neopbx voicemail set-pin \u003cid\u003e (--pin-stdin | --pin PIN) [flags]",
+          "usage": "neopbx voicemail set-pin \u003cid\u003e (--pin-stdin | --pin-fd N | --pin PIN) [flags]",
           "method": "PUT",
           "path": "/api/voicemail/boxes/{id}/pin",
           "args": [
@@ -12851,7 +13000,7 @@
     }
   ],
   "counts": {
-    "commands": 282,
+    "commands": 285,
     "excluded": 52,
     "groups": 38
   }
