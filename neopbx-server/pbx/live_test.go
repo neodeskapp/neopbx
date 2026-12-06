@@ -80,7 +80,7 @@ func TestTheLinkTellsTheLiveStateAboutRegistrations(t *testing.T) {
 		online, heard := rec.device("dev-bob1")
 		return heard && !online
 	})
-	if got := h.svc.Registered(); got["dev-bob1"] || !got["dev-alice1"] {
+	if got := h.svc.RegisteredEndpoints(); got["dev-bob1"] || !got["dev-alice1"] {
 		t.Errorf("registered now: %v", got)
 	}
 	trunk.SetOnline(false)

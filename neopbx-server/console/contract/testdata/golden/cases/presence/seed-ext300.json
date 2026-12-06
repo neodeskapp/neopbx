@@ -42,6 +42,7 @@
       "items": [
        {
         "account_id": "{ext202}",
+        "account_name": "Mira Novak",
         "created_at": "<time>",
         "department_id": "{depext300}",
         "devices": 2,

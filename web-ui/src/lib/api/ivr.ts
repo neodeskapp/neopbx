@@ -10,6 +10,7 @@ import * as v from 'valibot';
 import { Ok, api, wrapped } from './client.ts';
 import { Destination, type HoursFields } from './schedules.ts';
 import { pageOf } from './users.ts';
+import { Extension, ExtensionPage, FreeNumbers } from './extensions.ts';
 
 export const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '*', '#'] as const;
 export const ACTIONS = ['destination', 'repeat', 'end_call', 'back', 'language'] as const;
@@ -122,23 +123,8 @@ export function removeGreeting(id: string, language: string): Promise<IVRMenu> {
 
 /* ── What the destination pickers offer ── */
 
-export const Extension = v.object({
-	id: v.string(),
-	number: v.string(),
-	department_id: v.string(),
-	account_id: v.nullable(v.string()),
-	name: v.string(),
-	enabled: v.boolean(),
-	outbound_caller_id: v.string(),
-	emergency_caller_id: v.string(),
-	outbound_calls: v.string(),
-	ring_seconds: v.number(),
-	devices: v.number(),
-	created_at: v.string(),
-	updated_at: v.string()
-});
-export type Extension = v.InferOutput<typeof Extension>;
-export const ExtensionPage = pageOf(Extension);
+// The extension pages' schemas: one description of an extension for the whole console.
+export { Extension, ExtensionPage };
 
 export async function allExtensions(signal?: AbortSignal): Promise<Extension[]> {
 	const out: Extension[] = [];
@@ -152,7 +138,7 @@ export async function allExtensions(signal?: AbortSignal): Promise<Extension[]> 
 	}
 }
 
-export const FreeNumbers = v.object({ department_id: v.string(), numbers: v.array(v.string()) });
+export { FreeNumbers };
 
 export function freeNumbers(departmentId: string, signal?: AbortSignal): Promise<string[]> {
 	return api(wrapped(FreeNumbers), '/api/numbers/free', {

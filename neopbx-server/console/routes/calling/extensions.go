@@ -31,6 +31,7 @@ func (h *handlers) registerExtensions() {
 
 	d.Router.Get("/api/numbers", h.listNumbers, d.RequirePermission("extension.view"))
 	d.Router.Get("/api/numbers/free", h.freeNumbers, d.RequirePermission("extension.view"))
+	h.registerPages()
 	d.Router.Get("/api/numbers/{number}", h.lookupNumber, d.RequirePermission("extension.view"))
 }
 
@@ -41,14 +42,10 @@ func (h *handlers) listExtensions(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	f := calling.ExtensionFilter{Search: r.URL.Query().Get("q")}
-	if v := r.URL.Query().Get("department_id"); v != "" {
-		id, ok := routeutil.ParseID(v)
-		if !ok {
-			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
-			return
-		}
-		f.DepartmentID = id
+	f, ok := extensionFilter(r)
+	if !ok {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+		return
 	}
 	items, total, err := calling.ListExtensions(r.Context(), h.d.Store, authn.Grants(r).Scope("extension.view"), f, limit, offset)
 	if err != nil {
@@ -349,13 +346,6 @@ func (h *handlers) listDevices(w http.ResponseWriter, r *http.Request) {
 	kit.OK(w, r, page(items, total, limit, offset))
 }
 
-// deviceSecret is a device with its SIP password, answered only by the
-// create, regenerate and reveal routes.
-type deviceSecret struct {
-	calling.Device
-	Password string `json:"sip_password"`
-}
-
 type deviceFields struct {
 	ExtensionID       *string `json:"extension_id"`
 	Name              *string `json:"name"`
@@ -428,7 +418,7 @@ func (h *handlers) createDevice(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "read", err)
 		return
 	}
-	kit.Created(w, r, deviceSecret{Device: created, Password: password})
+	kit.Created(w, r, h.secret(r, created, password))
 }
 
 func (h *handlers) device(w http.ResponseWriter, r *http.Request, need string) (calling.Device, bool) {
@@ -520,7 +510,7 @@ func (h *handlers) regenerateDevicePassword(w http.ResponseWriter, r *http.Reque
 		routeutil.Internal(w, r, "read", err)
 		return
 	}
-	kit.OK(w, r, deviceSecret{Device: dev, Password: password})
+	kit.OK(w, r, h.secret(r, dev, password))
 }
 
 // revealDevicePassword shows a device's SIP password again. A browser
@@ -549,7 +539,7 @@ func (h *handlers) revealDevicePassword(w http.ResponseWriter, r *http.Request) 
 		routeutil.Internal(w, r, "audit", err)
 		return
 	}
-	kit.OK(w, r, deviceSecret{Device: dev, Password: password})
+	kit.OK(w, r, h.secret(r, dev, password))
 }
 
 // The number space.
@@ -559,7 +549,12 @@ func (h *handlers) listNumbers(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	items, total, err := calling.ListNumbers(r.Context(), h.d.Store, authn.Grants(r).Scope("extension.view"), limit, offset)
+	f, ok := numberFilter(r)
+	if !ok {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+		return
+	}
+	items, total, err := calling.ListNumbers(r.Context(), h.d.Store, authn.Grants(r).Scope("extension.view"), f, limit, offset)
 	if err != nil {
 		routeutil.Internal(w, r, "list", err)
 		return

@@ -80,6 +80,7 @@ export const ExtensionChoice = v.object({
 	number: v.string(),
 	department_id: v.string(),
 	account_id: v.nullable(v.string()),
+	account_name: v.string(),
 	name: v.string(),
 	enabled: v.boolean(),
 	outbound_caller_id: v.string(),

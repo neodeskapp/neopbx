@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/prompts/packs",
+ "id": "HEAD /api/settings/oidc/providers/{id}",
  "request": {
   "method": "HEAD",
-  "path": "/api/prompts/packs"
+  "path": "/api/settings/oidc/providers/999999999"
  },
  "answers": [
   {
@@ -33,7 +33,9 @@
   {
    "roles": [
     "user",
-    "receptionist"
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -58,12 +60,10 @@
   },
   {
    "roles": [
-    "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
