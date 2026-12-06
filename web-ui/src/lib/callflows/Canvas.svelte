@@ -130,7 +130,7 @@
 	}
 
 	function nodeDescription(n: FlowNode): string {
-		const parts = [typeName(n.type)];
+		const parts = [n.label ? typeName(n.type) : '', t('callflows.node_id', { id: n.id })].filter(Boolean);
 		const errors = (byNode.get(n.id) ?? []).filter((f) => f.severity === 'error').length;
 		const warnings = (byNode.get(n.id) ?? []).length - errors;
 		const open = (chips.get(n.id) ?? []).filter((c) => !targetOf(doc, n.id, c.port)).length;
@@ -339,7 +339,6 @@
 				data-node={n.id}
 				role="button"
 				tabindex={n.id === focusId ? 0 : -1}
-				aria-label={nodeName(n)}
 				aria-describedby={`${uid}-${n.id}`}
 				aria-pressed={editor.selected === n.id}
 				onpointerdown={(e) => nodeDown(e, n)}
@@ -349,10 +348,9 @@
 				}}
 				ondblclick={() => onopen?.(n.id)}
 			>
-				<desc id={`${uid}-${n.id}`}>{nodeDescription(n)}</desc>
 				<rect class="node-box" x={n.x} y={n.y} width={NODE_W} height={NODE_H} rx="4" />
 				<text class="node-title" x={n.x + 12} y={n.y + 25}>{nodeName(n)}</text>
-				<text class="node-type" x={n.x + 12} y={n.y + 46}>{n.label ? typeName(n.type) : n.id}</text>
+				<text class="node-type" aria-hidden="true" x={n.x + 12} y={n.y + 46}>{n.label ? typeName(n.type) : n.id}</text>
 				{#if errs || warns}
 					<g aria-hidden="true">
 						<circle class="node-mark" cx={n.x + NODE_W - 16} cy={n.y + 16} r="9" />
@@ -371,6 +369,9 @@
 			</g>
 		{/each}
 	</svg>
+	<div class="sr-only">
+		{#each doc.nodes as n (n.id)}<span id={`${uid}-${n.id}`}>{nodeDescription(n)}</span>{/each}
+	</div>
 </div>
 
 <style>

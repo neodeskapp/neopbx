@@ -176,6 +176,7 @@
 	onDestroy(() => clearTimeout(checkTimer));
 
 	const errors = $derived(findings.filter((f) => f.severity === 'error'));
+	const errorCount = (fs: readonly Finding[]) => fs.filter((f) => f.severity === 'error').length;
 	const nodeName = (nodeId: string) => {
 		const n = editor.doc.nodes.find((x) => x.id === nodeId);
 		return n ? n.label || typeName(n.type) : nodeId;
@@ -196,7 +197,14 @@
 			editor.markSaved(editor.doc);
 			say(
 				detail.findings.some((f) => f.severity === 'error')
-					? t('callflows.saved_with_problems', { count: formatNumber(errors.length) })
+					? tn(
+							'callflows.saved_with_problems_one',
+							'callflows.saved_with_problems_other',
+							errorCount(detail.findings),
+							{
+								count: formatNumber(errorCount(detail.findings))
+							}
+						)
 					: t('callflows.saved_done')
 			);
 			return true;
@@ -390,7 +398,6 @@
 {:else}
 	<div class="page page-wide designer-page">
 		<div class="page-head">
-			<p class="back"><a href={link('/call-flows')}>{t('callflows.back_to_list')}</a></p>
 			<h1>{flow.name}</h1>
 			<div class="page-actions">
 				{#if canEdit}
@@ -440,8 +447,8 @@
 				</MenuButton>
 			</div>
 			<p class="page-description">{statusLine.join(' ')}</p>
-			{#if flow.description}<p class="flow-about">{flow.description}</p>{/if}
 		</div>
+		{#if flow.description}<p class="flow-about">{flow.description}</p>{/if}
 		<input
 			bind:this={importInput}
 			class="sr-only"
@@ -574,7 +581,9 @@
 		<Dialog title={t('callflows.publish_title')} onclose={() => (publishing = false)}>
 			<p>
 				{errors.length
-					? t('callflows.publish_blocked', { count: formatNumber(errors.length) })
+					? tn('callflows.publish_blocked_one', 'callflows.publish_blocked_other', errors.length, {
+							count: formatNumber(errors.length)
+						})
 					: t('callflows.publish_message')}
 			</p>
 			{#if !errors.length}
@@ -649,12 +658,8 @@
 {/if}
 
 <style>
-	.back {
-		margin: 0 0 var(--space-1);
-		font-size: var(--text-sm);
-	}
 	.flow-about {
-		margin: var(--space-1) 0 0;
+		margin: 0 0 var(--space-3);
 		color: var(--text-muted);
 		max-inline-size: var(--measure);
 	}

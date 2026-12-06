@@ -58,8 +58,8 @@ func Templates() []Template {
 			{ID: "shipped", Type: TypeCondition, X: 40, Y: 640, Config: cfg(ConditionConfig{Branches: []Branch{
 				{ID: "shipped", Label: "", When: "state == 'shipped'"}}})},
 			{ID: "on_its_way", Type: TypeDisconnect, X: 40, Y: 800, Config: cfg(DisconnectConfig{Prompts: items("flow.order_shipped")})},
-			{ID: "agent", Type: TypeTransfer, X: 320, Y: 800, Config: cfg(TransferConfig{Target: "number", Number: "200"})},
-			{ID: "goodbye", Type: TypeDisconnect, X: 320, Y: 340, Config: cfg(DisconnectConfig{Prompts: items("general.goodbye")})},
+			{ID: "agent", Type: TypeTransfer, X: 560, Y: 640, Config: cfg(TransferConfig{Target: "number", Number: "200"})},
+			{ID: "goodbye", Type: TypeDisconnect, X: 560, Y: 340, Config: cfg(DisconnectConfig{Prompts: items("general.goodbye")})},
 		},
 		Edges: []Edge{{From: "start", Port: "next", To: "ask"}, {From: "ask", Port: "valid", To: "wait"},
 			{From: "ask", Port: "invalid", To: "agent"}, {From: "ask", Port: "timeout", To: "goodbye"},
