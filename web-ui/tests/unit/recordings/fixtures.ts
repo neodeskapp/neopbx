@@ -1,0 +1,34 @@
+/** A recording as the server answers it, for the unit tests */
+import type { Recording } from '../../../src/lib/api/recordings.ts';
+
+export const recording = (over: Partial<Recording> = {}): Recording => ({
+	id: '5eed000000000001',
+	call_id: 'seed0101',
+	department_id: '2',
+	direction: 'inbound',
+	emergency: false,
+	from: { number: '+493023125992', name: 'Caller from Berlin', extension_id: '' },
+	to: { number: '+493023125003', name: 'Mira Novak', extension_id: '7' },
+	trunk_id: '1',
+	reason: 'rule',
+	rule_id: '1',
+	started_by_extension_id: '',
+	started_at: '2026-12-05T08:00:05.000Z',
+	ended_at: '2026-12-05T08:00:37.000Z',
+	duration_ms: 32000,
+	paused_ms: 0,
+	pauses: [],
+	state: 'ready',
+	error: '',
+	channels: 2,
+	stereo: true,
+	encrypted: false,
+	size_bytes: 1024044,
+	sha256: 'ab',
+	location: 'local',
+	archived_at: null,
+	keep_until: '2027-01-04T08:00:05.000Z',
+	transcript_state: 'none',
+	extension_ids: ['7'],
+	...over
+});

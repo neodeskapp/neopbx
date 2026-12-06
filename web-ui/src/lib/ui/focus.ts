@@ -51,7 +51,7 @@ export function focusInitial(root: HTMLElement): void {
 	const body = root.querySelector<HTMLElement>('.modal-body, .sheet-body');
 	const field = body ? list.find((el) => body.contains(el) && el.matches(FIELDS)) : undefined;
 	const footer = list.filter((el) => el.closest('.modal-footer, .sheet-footer') && el.matches('button'));
-	const safe = footer.find((el) => !el.matches('.btn-danger, .btn-primary')) ?? footer[0];
+	const safe = footer.find((el) => !el.matches('.btn-danger, .btn-danger-quiet, .btn-primary')) ?? footer[0];
 	const target = marked ?? field ?? safe ?? list[0] ?? root;
 	target.focus();
 }

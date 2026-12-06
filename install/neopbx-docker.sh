@@ -396,7 +396,7 @@ data_root() {
 make_folders() {
 	local root
 	root=$(data_root)
-	# spool/recording is where Asterisk records voicemail; it does not make
+	# spool/recording is where Asterisk records voicemail and calls; it does not make
 	# the folder itself
 	mkdir -p "$root/neopbx" "$root/neopbx/media" "$root/asterisk/etc" "$root/asterisk/spool" "$root/asterisk/spool/recording" "$root/asterisk/lib"
 	chmod 0700 "$root"

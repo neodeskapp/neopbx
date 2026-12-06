@@ -1,11 +1,13 @@
 package voicemail
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -25,8 +27,36 @@ import (
 // *ari.Client has both. The server reads a recording over ARI, so it needs
 // no rights on Asterisk's spool folder.
 type Recordings interface {
-	StoredRecording(ctx context.Context, name string) ([]byte, error)
+	StoredRecording(ctx context.Context, name string, w io.Writer) error
 	DeleteStoredRecording(ctx context.Context, name string) error
+}
+
+// maxStoredRecording is the largest recording the service reads: an hour
+// of 8 kHz 16-bit audio is about 58 MB.
+const maxStoredRecording = 64 << 20
+
+// errRecordingTooLarge is what readStored answers for a larger one.
+var errRecordingTooLarge = errors.New("the recording is too large")
+
+// readStored reads a finished recording into memory, up to
+// maxStoredRecording.
+func readStored(ctx context.Context, rec Recordings, name string) ([]byte, error) {
+	var b cappedBuffer
+	if err := rec.StoredRecording(ctx, name, &b); err != nil {
+		return nil, err
+	}
+	return b.buf.Bytes(), nil
+}
+
+// cappedBuffer is a bytes.Buffer that refuses to grow past
+// maxStoredRecording.
+type cappedBuffer struct{ buf bytes.Buffer }
+
+func (c *cappedBuffer) Write(p []byte) (int, error) {
+	if c.buf.Len()+len(p) > maxStoredRecording {
+		return 0, errRecordingTooLarge
+	}
+	return c.buf.Write(p)
 }
 
 // Lamps sets the message lamps of an extension's devices:

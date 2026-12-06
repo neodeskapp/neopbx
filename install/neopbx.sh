@@ -517,7 +517,7 @@ make_folders() {
 	folder "$AST_ETC" "$SERVER_USER:$ASTERISK_USER" 2750
 	folder "$AST_LIB" "$ASTERISK_USER:$ASTERISK_USER" 0750
 	folder "$AST_SPOOL" "$ASTERISK_USER:$ASTERISK_USER" 0750
-	# Asterisk records voicemail into spool/recording and does not make it
+	# Asterisk records voicemail and calls into spool/recording and does not make it
 	folder "$AST_SPOOL/recording" "$ASTERISK_USER:$ASTERISK_USER" 0750
 	folder "$AST_LOG" "$ASTERISK_USER:$ASTERISK_USER" 0750
 	folder "$AST_CACHE" "$ASTERISK_USER:$ASTERISK_USER" 0750
