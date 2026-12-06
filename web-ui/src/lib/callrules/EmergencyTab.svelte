@@ -1,0 +1,285 @@
+<!--
+  Call rules › Emergency calls (route.view): the emergency numbers of the
+  server's country (from its number plan, read-only), the server's
+  emergency trunk and caller ID (trunk.edit, a system role), each
+  department's own (route.edit in that department), a plain warning when
+  emergency calls have no way out, and the emergency dry run. Emergency
+  calls skip every rule, block and limit (docs/calling.md); the failsafe
+  dialplan takes the same data.
+-->
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import {
+		getEmergency,
+		setDepartmentEmergency,
+		setEmergency,
+		type DepartmentEmergency,
+		type Emergency
+	} from '#lib/api/callrules.ts';
+	import { ApiError } from '#lib/api/client.ts';
+	import type { Department } from '#lib/api/departments.ts';
+	import type { Trunk } from '#lib/api/trunks.ts';
+	import { regionName } from '#lib/i18n/format.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { canWrite } from '#lib/state/session.svelte.ts';
+	import { toE164 } from '#lib/trunks/trunks.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import Empty from '#lib/ui/Empty.svelte';
+	import Facts from '#lib/ui/Facts.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import FormStatus from '#lib/ui/FormStatus.svelte';
+	import Input from '#lib/ui/Input.svelte';
+	import Notice from '#lib/ui/Notice.svelte';
+	import Select from '#lib/ui/Select.svelte';
+	import States from '#lib/ui/States.svelte';
+	import Table from '#lib/ui/Table.svelte';
+	import { createForm } from '#lib/ui/form.svelte.ts';
+	import type { Column } from '#lib/ui/table.ts';
+	import { toast } from '#lib/ui/toasts.svelte.ts';
+	import { ICONS } from '#lib/util/display.ts';
+	import TryNumber from './TryNumber.svelte';
+	import { emergencyGap } from './callrules.ts';
+
+	let { trunks, departments }: { trunks: Trunk[]; departments: Department[] } = $props();
+
+	const canServer = canWrite('trunk.edit');
+	const canDept = canWrite('route.edit');
+
+	let emergency = $state.raw<Emergency | null>(null);
+	let loadError = $state<string | null>(null);
+
+	async function load() {
+		try {
+			emergency = await getEmergency();
+			server.reset({ trunk_id: emergency.trunk_id, caller_id: emergency.caller_id });
+			loadError = null;
+		} catch (err) {
+			loadError =
+				err instanceof ApiError && err.status === 403 ? err.message : t('callrules.emergency_failed');
+		}
+	}
+
+	$effect(() => {
+		untrack(() => void load());
+	});
+
+	const trunkName = (id: string) => trunks.find((x) => x.id === id)?.name ?? id;
+	const trunkOptions = $derived([
+		{ value: '', label: t('callrules.emergency_any_trunk') },
+		...trunks.map((x) => ({
+			value: x.id,
+			label: x.enabled ? x.name : t('callrules.trunk_off_name', { name: x.name })
+		}))
+	]);
+
+	const server = createForm({
+		initial: { trunk_id: '', caller_id: '' },
+		validate: (v) => ({
+			caller_id:
+				(v.trunk_id && !v.caller_id.trim()) || (v.caller_id.trim() && !toE164(v.caller_id))
+					? t('callrules.caller_id_required')
+					: undefined
+		}),
+		submit: async (v) => {
+			emergency = await setEmergency({
+				trunk_id: v.trunk_id,
+				caller_id: v.caller_id.trim() ? (toE164(v.caller_id) ?? '') : ''
+			});
+			toast.success(t('callrules.emergency_saved'));
+			return { trunk_id: emergency.trunk_id, caller_id: emergency.caller_id };
+		}
+	});
+
+	const gap = $derived(emergency ? emergencyGap(emergency, trunks) : '');
+
+	/* ── Departments ── */
+
+	type Row = { department: Department; own: DepartmentEmergency | null };
+	const rows = $derived<Row[]>(
+		departments.map((d) => ({
+			department: d,
+			own: emergency?.departments.find((x) => x.department_id === d.id) ?? null
+		}))
+	);
+
+	let editing = $state<Department | null>(null);
+	const dept = createForm({
+		initial: { trunk_id: '', caller_id: '' },
+		validate: (v) => ({
+			caller_id: v.caller_id.trim() && !toE164(v.caller_id) ? t('callrules.caller_id_invalid') : undefined
+		}),
+		submit: async (v) => {
+			if (!editing) return;
+			emergency = await setDepartmentEmergency(editing.id, {
+				trunk_id: v.trunk_id,
+				caller_id: v.caller_id.trim() ? (toE164(v.caller_id) ?? '') : ''
+			});
+			toast.success(t('callrules.emergency_dept_saved', { name: editing.name }));
+			editing = null;
+		}
+	});
+
+	function edit(d: Department, own: DepartmentEmergency | null) {
+		dept.reset({ trunk_id: own?.trunk_id ?? '', caller_id: own?.caller_id ?? '' });
+		editing = d;
+	}
+
+	const columns = $derived<Column<Row>[]>([
+		{ id: 'department', label: t('callrules.department'), cell: deptCell, primary: true },
+		{ id: 'trunk', label: t('callrules.emergency_trunk'), cell: trunkCell },
+		{ id: 'caller', label: t('callrules.emergency_caller_id'), cell: callerCell },
+		...(canDept
+			? [
+					{
+						id: 'actions',
+						label: t('callrules.actions'),
+						labelHidden: true,
+						cell: editCell,
+						align: 'actions'
+					} as Column<Row>
+				]
+			: [])
+	]);
+</script>
+
+{#snippet numbersValue()}{(emergency?.numbers ?? []).join(', ')}{/snippet}
+{#snippet deptCell(r: Row)}{r.department.name}{/snippet}
+{#snippet trunkCell(r: Row)}{#if r.own?.trunk_id}{trunkName(r.own.trunk_id)}{:else}<Empty
+			word={t('callrules.emergency_server_value')}
+		/>{/if}{/snippet}
+{#snippet callerCell(r: Row)}{#if r.own?.caller_id}{r.own.caller_id}{:else}<Empty
+			word={t('callrules.emergency_server_value')}
+		/>{/if}{/snippet}
+{#snippet editCell(r: Row)}<Button
+		size="sm"
+		variant="ghost"
+		icon={ICONS.edit}
+		onclick={() => edit(r.department, r.own)}>{t('callrules.edit')}</Button
+	>{/snippet}
+
+{#if loadError}
+	<States kind="error" message={loadError} onretry={() => void load()} />
+{:else if !emergency}
+	<States kind="loading" message={t('callrules.loading')} />
+{:else}
+	{#if gap === 'none'}
+		<Notice tone="danger" title={t('callrules.gap_none_title')} message={t('callrules.gap_none')} />
+	{:else if gap === 'no_trunk_set'}
+		<Notice tone="warning" message={t('callrules.gap_no_trunk_set')} />
+	{:else if gap === 'trunk_off'}
+		<Notice tone="warning" message={t('callrules.gap_trunk_off')} />
+	{/if}
+
+	<section class="section" aria-labelledby="emergency-server-title">
+		<h2 id="emergency-server-title">{t('callrules.emergency_server_title')}</h2>
+		<p class="note">{t('callrules.emergency_note')}</p>
+		<Facts
+			label={t('callrules.emergency_server_title')}
+			items={[
+				{ label: t('callrules.emergency_numbers'), value: numbersValue },
+				{ label: t('callrules.country'), value: regionName(emergency.country) }
+			]}
+		/>
+		<form id={server.id} onsubmit={server.onsubmit} novalidate class="server-form">
+			<Field label={t('callrules.emergency_trunk')} hint={t('callrules.emergency_trunk_hint')} width="host">
+				{#snippet children(f)}<Select
+						{...f}
+						disabled={!canServer}
+						options={trunkOptions}
+						bind:value={server.values.trunk_id}
+					/>{/snippet}
+			</Field>
+			<Field
+				label={t('callrules.emergency_caller_id')}
+				hint={t('callrules.emergency_caller_id_hint')}
+				error={server.errors.caller_id}
+				width="medium"
+			>
+				{#snippet children(f)}<Input
+						{...f}
+						readonly={!canServer}
+						inputmode="tel"
+						placeholder="+49 30 23125000"
+						bind:value={server.values.caller_id}
+					/>{/snippet}
+			</Field>
+			{#if canServer}
+				<div class="save">
+					<Button type="submit" variant="primary" busy={server.busy} disabled={!server.dirty}
+						>{t('callrules.save')}</Button
+					>
+					<FormStatus status={server.status} />
+				</div>
+			{/if}
+		</form>
+	</section>
+
+	{#if departments.length}
+		<section class="section" aria-labelledby="emergency-dept-title">
+			<h2 id="emergency-dept-title">{t('callrules.emergency_dept_title')}</h2>
+			<p class="note">{t('callrules.emergency_dept_note')}</p>
+			<Table
+				{rows}
+				{columns}
+				key={(r) => r.department.id}
+				label={t('callrules.emergency_dept_title')}
+				emptyText={t('callrules.emergency_dept_empty')}
+			/>
+		</section>
+	{/if}
+
+	<section class="section" aria-labelledby="emergency-try-title">
+		<h2 id="emergency-try-title">{t('callrules.try_emergency_title')}</h2>
+		<p class="note">{t('callrules.try_emergency_note')}</p>
+		<TryNumber emergency number={emergency.numbers.at(-1) ?? ''} />
+	</section>
+{/if}
+
+{#if editing}
+	<Dialog title={t('callrules.emergency_dept_edit', { name: editing.name })} onclose={() => (editing = null)}>
+		<form id={dept.id} onsubmit={dept.onsubmit} novalidate>
+			<Field label={t('callrules.emergency_trunk')} hint={t('callrules.emergency_dept_trunk_hint')}>
+				{#snippet children(f)}<Select
+						{...f}
+						options={[
+							{ value: '', label: t('callrules.emergency_server_value') },
+							...trunks.map((x) => ({ value: x.id, label: x.name }))
+						]}
+						bind:value={dept.values.trunk_id}
+					/>{/snippet}
+			</Field>
+			<Field label={t('callrules.emergency_caller_id')} error={dept.errors.caller_id}>
+				{#snippet children(f)}<Input
+						{...f}
+						inputmode="tel"
+						placeholder={t('callrules.emergency_server_value')}
+						bind:value={dept.values.caller_id}
+					/>{/snippet}
+			</Field>
+			<FormStatus message={dept.status.state === 'error' ? dept.status.message : ''} tone="error" />
+		</form>
+		{#snippet footer()}
+			<Button onclick={() => (editing = null)}>{t('common.cancel')}</Button>
+			<Button variant="primary" type="submit" form={dept.id} busy={dept.busy}>{t('callrules.save')}</Button>
+		{/snippet}
+	</Dialog>
+{/if}
+
+<style>
+	.note {
+		margin: 0 0 var(--space-3);
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+		max-width: var(--measure);
+	}
+	.server-form {
+		margin-block-start: var(--space-4);
+	}
+	.save {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3);
+	}
+</style>
