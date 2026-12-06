@@ -172,6 +172,7 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	auth: 'audit.area_auth',
 	blocked_number: 'audit.area_blocked_number',
 	bridge: 'audit.area_bridge',
+	call_flow: 'audit.area_call_flow',
 	security: 'audit.area_security',
 	call: 'audit.area_call',
 	calling: 'audit.area_calling',
@@ -198,6 +199,7 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	logs: 'audit.area_logs',
 	lookup_provider: 'audit.area_lookup_provider',
 	media: 'audit.area_media',
+	meeting: 'audit.area_meeting',
 	music: 'audit.area_music',
 	oidc_provider: 'audit.area_oidc_provider',
 	outbound_rule: 'audit.area_outbound_rule',
@@ -228,7 +230,8 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	voicemail: 'audit.area_voicemail',
 	webcaller: 'audit.area_webcaller',
 	wallboard: 'audit.area_wallboard',
-	webhook: 'audit.area_webhook'
+	webhook: 'audit.area_webhook',
+	chat: 'audit.area_chat'
 };
 
 /** How an audit entry came in */
@@ -333,6 +336,7 @@ export const TARGET_KEY: Readonly<Record<string, string>> = {
 	asterisk: 'audit.target_asterisk',
 	blocked_number: 'audit.target_blocked_number',
 	bridge: 'audit.target_bridge',
+	call_flow: 'audit.target_call_flow',
 	security_address: 'audit.target_security_address',
 	security_feed: 'audit.target_security_feed',
 	call: 'audit.target_call',
@@ -354,6 +358,7 @@ export const TARGET_KEY: Readonly<Record<string, string>> = {
 	inbound_rule: 'audit.target_inbound_rule',
 	ivr_menu: 'audit.target_ivr_menu',
 	lookup_provider: 'audit.target_lookup_provider',
+	meeting: 'audit.target_meeting',
 	music_class: 'audit.target_music_class',
 	oidc_provider: 'audit.target_oidc_provider',
 	outbound_rule: 'audit.target_outbound_rule',
@@ -379,5 +384,13 @@ export const TARGET_KEY: Readonly<Record<string, string>> = {
 	trunk: 'audit.target_trunk',
 	voicemail_box: 'audit.target_voicemail_box',
 	wallboard: 'audit.target_wallboard',
-	webhook: 'audit.target_webhook'
+	webhook: 'audit.target_webhook',
+	chat_conversation: 'audit.target_chat_conversation',
+	chat_message: 'audit.target_chat_message',
+	chat_file: 'audit.target_chat_file',
+	chat_contact: 'audit.target_chat_contact',
+	chat_quick_reply: 'audit.target_chat_quick_reply',
+	chat_sms_number: 'audit.target_chat_sms_number',
+	chat_settings: 'audit.target_chat_settings',
+	chat_sms: 'audit.target_chat_sms'
 };

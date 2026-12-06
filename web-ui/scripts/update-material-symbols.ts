@@ -82,9 +82,9 @@ export function collectIcons(valid: Set<string>, candidates = collectCandidateIc
 
 async function main(): Promise<void> {
 	const icons = collectIcons(await loadValidIconNames());
-	if (icons.length < 20 || !icons.includes('expand_more') || !icons.includes('devices')) {
+	if (icons.length < 20 || !icons.includes('expand_more') || !icons.includes('close')) {
 		throw new Error(
-			`The scan found ${icons.length} icons without expand_more or devices; check icon-names.ts.`
+			`The scan found ${icons.length} icons without expand_more or close; check icon-names.ts.`
 		);
 	}
 	console.log(`Collected ${icons.length} Material Symbols names.`);

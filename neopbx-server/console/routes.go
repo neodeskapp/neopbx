@@ -4,14 +4,17 @@ import (
 	"context"
 	"io/fs"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/callflows"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/branding"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/backups"
 	bridgeroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/bridges"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/callfeatures"
+	callflowroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/callflows"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/certificates"
+	chatroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/chat"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/departments"
 	faxroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/fax"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/forwarding"
@@ -54,13 +57,13 @@ import (
 // registerRoutes switches the route groups on. A new group is one line
 // here; its routes go into openapi/openapi.json in the same change. The
 // account groups need the sign-in service, which exists when the server
-// has a store.
-func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service, push *webpush.Service) {
+// has a store. It answers the chat, which learns later who is online.
+func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service, push *webpush.Service, flows *callflows.Store) *chatroutes.Chat {
 	system.Register(d)
 	languages.Register(d)
 	pbx.Register(d, a)
 	if a == nil {
-		return
+		return nil
 	}
 	brand := newBranding(d)
 	signin.Register(d, a)
@@ -76,6 +79,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	forwarding.Register(d, a)
 	officehours.Register(d, a)
 	ivrmenus.Register(d, a)
+	callflowroutes.Register(d, a, flows)
 	callfeatures.Register(d, a)
 	presence.Register(d, a)
 	faxroutes.Register(d, a)
@@ -98,6 +102,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	voicemail.Register(d, a)
 	reportroutes.Register(d, a)
 	logs.Register(d, a)
+	return chatroutes.Register(d, a, push)
 }
 
 // newBranding is the console's appearance over the store, with the

@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/callflows"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
@@ -26,6 +27,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/limits"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/media"
+	meetingroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/meetings"
 	provroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/provisioning"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/sipws"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
@@ -36,6 +38,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/lookup"
+	"github.com/neodeskapp/neopbx/neopbx-server/meetings"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
@@ -136,6 +139,9 @@ type Options struct {
 	// Push sends the web caller's Web Push messages; nil makes one on
 	// Store (webpush).
 	Push *webpush.Service
+	// Meetings is the video meetings service; nil makes one over the
+	// store with meetings off (docs/meetings.md).
+	Meetings *meetings.Service
 
 	// Webhooks sends events to other systems; nil makes one on Store
 	// (NewWebhooks). The console runs its jobs either way.
@@ -255,6 +261,7 @@ func New(o Options) (*Server, error) {
 		ClientIP: cfg.TrustProxy.ClientIP,
 		UserKey:  userKey,
 		API:      cfg.RateLimitAPI, Read: cfg.RateLimitRead, Write: cfg.RateLimitWrite, Login: cfg.RateLimitLogin,
+		SecondFactor: cfg.RateLimitSecondFactor,
 	})
 	var house *housekeeping.Service
 	var mailer *mail.Service
@@ -423,13 +430,27 @@ func New(o Options) (*Server, error) {
 			return nil, err
 		}
 	}
-	registerRoutes(d, auth, phones, o.Push)
+	if o.Meetings == nil && o.Store != nil {
+		if o.Meetings, err = meetings.New(meetings.Options{DB: o.Store, Secret: o.Secret}); err != nil {
+			return nil, err
+		}
+	}
+	var flows *callflows.Store
+	if o.Store != nil {
+		if flows, err = callflows.New(o.Store, o.Secret); err != nil {
+			return nil, err
+		}
+	}
+	chat := registerRoutes(d, auth, phones, o.Push, flows)
+	meetingroutes.Register(d, auth, o.Meetings)
 	bindMCP, err := startWebhooks(d, auth, &o)
 	if err != nil {
 		return nil, err
 	}
 	if auth != nil {
-		startLivePush(d, auth)
+		if lp := startLivePush(d, auth); lp != nil {
+			chat.SetOnline(lp.Connected)
+		}
 	}
 	if auth != nil && o.Security != nil {
 		secroutes.Register(d, auth, o.Security, o.CallLimits)

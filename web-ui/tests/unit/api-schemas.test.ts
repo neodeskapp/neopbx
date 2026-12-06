@@ -22,6 +22,30 @@ import {
 	Overview
 } from '../../src/lib/api/calls.ts';
 import {
+	ChatContact,
+	ChatContactPage,
+	ChatConversation,
+	ChatConversationClosed,
+	ChatConversationPage,
+	ChatFile,
+	ChatMember,
+	ChatMemberPage,
+	ChatMessage,
+	ChatMessagePage,
+	ChatPersonResult,
+	ChatPersonResultPage,
+	ChatPreferences,
+	ChatQuickReply,
+	ChatQuickReplyPage,
+	ChatSearchResult,
+	ChatSearchResultPage,
+	ChatSettings,
+	ChatSMSNumber,
+	ChatSMSNumberPage,
+	ChatSMSSettings,
+	ChatUnread
+} from '../../src/lib/api/chat.ts';
+import {
 	ConferenceLive,
 	ConferenceRoom,
 	ConferenceRoomPage,
@@ -55,6 +79,20 @@ import {
 } from '../../src/lib/api/fax.ts';
 import { HotDeskDevice, HotDeskDevicePage, HotDeskSettings, HotDeskUser } from '../../src/lib/api/hotdesk.ts';
 import { ImpersonationStatus } from '../../src/lib/api/impersonation.ts';
+import {
+	Connection as MeetingConnection,
+	Joined as MeetingJoined,
+	Me as MeetingMe,
+	Meeting,
+	MeetingPage,
+	Message as MeetingMessage,
+	Participant as MeetingParticipant,
+	Public as MeetingPublic,
+	Recording as MeetingRecording,
+	Settings as MeetingSettings,
+	State as MeetingState,
+	Status as MeetingStatus
+} from '../../src/lib/api/meetings.ts';
 import { Me, PasswordChanged, RecoveryCodes, StepUp, TotpStart } from '../../src/lib/api/me.ts';
 import {
 	ExtensionChoice,
@@ -115,6 +153,25 @@ import {
 	ProvisioningSettings
 } from '../../src/lib/api/phones.ts';
 import { IVRGreeting, IVRLanguageRule, IVRMenu, IVRMenuPage, IVROption } from '../../src/lib/api/ivr.ts';
+import {
+	CallFlow,
+	CallFlowDetail,
+	CallFlowPage,
+	Catalogue,
+	Component as CallFlowComponent,
+	Edge as CallFlowEdge,
+	Finding as CallFlowFinding,
+	FlowDocument,
+	Limits as CallFlowLimits,
+	Run as CallFlowRun,
+	Settings as CallFlowSettings,
+	Template as CallFlowTemplate,
+	TraceEvent as CallFlowTraceEvent,
+	Variable as CallFlowVariable,
+	Version as CallFlowVersion,
+	VersionDetail as CallFlowVersionDetail,
+	VersionPage as CallFlowVersionPage
+} from '../../src/lib/api/callflows.ts';
 import {
 	DID,
 	DIDPage,
@@ -334,6 +391,40 @@ function drift(valibot: Valibot, schema: Schema, at = '$'): string[] {
 
 /** Each console schema and the openapi.json schema it reads */
 const PAIRS: [string, unknown, string][] = [
+	['ChatContact', ChatContact, 'ChatContact'],
+	['ChatContactPage', ChatContactPage, 'ChatContactPage'],
+	['ChatConversation', ChatConversation, 'ChatConversation'],
+	['ChatConversationClosed', ChatConversationClosed, 'ChatConversationClosed'],
+	['ChatConversationPage', ChatConversationPage, 'ChatConversationPage'],
+	['ChatFile', ChatFile, 'ChatFile'],
+	['ChatMember', ChatMember, 'ChatMember'],
+	['ChatMemberPage', ChatMemberPage, 'ChatMemberPage'],
+	['ChatMessage', ChatMessage, 'ChatMessage'],
+	['ChatMessagePage', ChatMessagePage, 'ChatMessagePage'],
+	['ChatPersonResult', ChatPersonResult, 'ChatPersonResult'],
+	['ChatPersonResultPage', ChatPersonResultPage, 'ChatPersonResultPage'],
+	['ChatPreferences', ChatPreferences, 'ChatPreferences'],
+	['ChatQuickReply', ChatQuickReply, 'ChatQuickReply'],
+	['ChatQuickReplyPage', ChatQuickReplyPage, 'ChatQuickReplyPage'],
+	['ChatSearchResult', ChatSearchResult, 'ChatSearchResult'],
+	['ChatSearchResultPage', ChatSearchResultPage, 'ChatSearchResultPage'],
+	['ChatSettings', ChatSettings, 'ChatSettings'],
+	['ChatSMSNumber', ChatSMSNumber, 'ChatSMSNumber'],
+	['ChatSMSNumberPage', ChatSMSNumberPage, 'ChatSMSNumberPage'],
+	['ChatSMSSettings', ChatSMSSettings, 'ChatSMSSettings'],
+	['ChatUnread', ChatUnread, 'ChatUnread'],
+	['Meeting', Meeting, 'Meeting'],
+	['MeetingPage', MeetingPage, 'MeetingPage'],
+	['MeetingParticipant', MeetingParticipant, 'MeetingParticipant'],
+	['MeetingPublic', MeetingPublic, 'MeetingPublic'],
+	['MeetingConnection', MeetingConnection, 'MeetingConnection'],
+	['MeetingJoined', MeetingJoined, 'MeetingJoined'],
+	['MeetingState', MeetingState, 'MeetingState'],
+	['MeetingMe', MeetingMe, 'MeetingMe'],
+	['MeetingMessage', MeetingMessage, 'MeetingMessage'],
+	['MeetingRecording', MeetingRecording, 'MeetingRecording'],
+	['MeetingStatus', MeetingStatus, 'MeetingStatus'],
+	['MeetingSettings', MeetingSettings, 'MeetingSettings'],
 	['Schedule', Schedule, 'Schedule'],
 	['SchedulePage', SchedulePage, 'SchedulePage'],
 	['ScheduleRange', ScheduleRange, 'ScheduleRange'],
@@ -350,6 +441,23 @@ const PAIRS: [string, unknown, string][] = [
 	['DIDPage', DIDPage, 'DIDPage'],
 	['InboundRule', InboundRule, 'InboundRule'],
 	['InboundRulePage', InboundRulePage, 'InboundRulePage'],
+	['CallFlow', CallFlow, 'CallFlow'],
+	['CallFlowPage', CallFlowPage, 'CallFlowPage'],
+	['CallFlowDetail', CallFlowDetail, 'CallFlowDetail'],
+	['CallFlowFinding', CallFlowFinding, 'CallFlowFinding'],
+	['CallFlowDocument', FlowDocument, 'CallFlowDocument'],
+	['CallFlowVariable', CallFlowVariable, 'CallFlowVariable'],
+	['CallFlowEdge', CallFlowEdge, 'CallFlowEdge'],
+	['CallFlowLimits', CallFlowLimits, 'CallFlowLimits'],
+	['CallFlowVersion', CallFlowVersion, 'CallFlowVersion'],
+	['CallFlowVersionPage', CallFlowVersionPage, 'CallFlowVersionPage'],
+	['CallFlowVersionDetail', CallFlowVersionDetail, 'CallFlowVersionDetail'],
+	['CallFlowCatalogue', Catalogue, 'CallFlowCatalogue'],
+	['CallFlowComponent', CallFlowComponent, 'CallFlowComponent'],
+	['CallFlowTemplate', CallFlowTemplate, 'CallFlowTemplate'],
+	['CallFlowSettings', CallFlowSettings, 'CallFlowSettings'],
+	['CallFlowRun', CallFlowRun, 'CallFlowRun'],
+	['CallFlowTraceEvent', CallFlowTraceEvent, 'CallFlowTraceEvent'],
 	['IVRMenu', IVRMenu, 'IVRMenu'],
 	['IVRMenuPage', IVRMenuPage, 'IVRMenuPage'],
 	['IVROption', IVROption, 'IVROption'],

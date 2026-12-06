@@ -58,6 +58,7 @@ migration, a setting or an environment variable.
 | `ringgroups`, `console/routes/ringgroups` | Ring groups, paging groups and intercom: their tables, the engine's applications, the auto-answer headers per vendor ([ring-groups.md](ring-groups.md)) |
 | `schedules`, `console/routes/officehours` | Office hours: schedules, public holiday sets as data, the override and its feature codes ([office-hours.md](office-hours.md)) |
 | `ivr`, `console/routes/ivrmenus` | The digital receptionist: IVR menus, their recordings and the engine application ([ivr.md](ivr.md)) |
+| `callflows`, `callflows/expr`, `console/routes/callflows` | Call flows: the document, the expression language, the check, drafts and versions, the interpreter, test runs ([call-flows.md](call-flows.md)) |
 | `fax`, `fax/document`, `fax/ccitt`, `console/routes/fax` | Fax: boxes, received and sent faxes, the queue, TIFF and PDF conversion, mails and retention ([fax.md](fax.md)) |
 | `numbering` | Number plans per country as data: E.164 conversions, emergency numbers, refused ranges ([calling.md](calling.md)) |
 | `bridges`, `console/routes/bridges` | Bridges to other phone systems: the table, the pairing code, the trunks in Asterisk and the engine's routing source ([bridges.md](bridges.md)) |
@@ -78,6 +79,8 @@ migration, a setting or an environment variable.
 | `reports`, `console/routes/reports` | The report engine with every built-in report, CSV and PDF exports, scheduled reports by mail, the queue agents' states ([reports.md](reports.md)) |
 | `eventlog`, `console/routes/logs` | The server's event log, its watcher and the retention of the logs ([reports.md](reports.md)) |
 | `pdfdoc` | PDF documents with tables in every script of the console's languages ([reports.md](reports.md)) |
+| `chat`, `chat/channel`, `chat/sms`, `console/routes/chat` | Team chat, conversations with people outside through the message channel interface, SMS through seven.io or the test provider ([chat.md](chat.md)) |
+| `meetings`, `console/routes/meetings` | Video meetings: the store, lobby and roles, the SFU's tokens, configuration and events, recordings, invitations, dial-in and dial-out in the engine ([meetings.md](meetings.md)) |
 
 Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit and what changed.
 

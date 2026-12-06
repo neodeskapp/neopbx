@@ -74,6 +74,7 @@ var Settings = []Setting{
 	{Env: "NEOPBX_RATE_LIMIT_READ", Default: "600", About: "Reads per minute and signed-in person."},
 	{Env: "NEOPBX_RATE_LIMIT_WRITE", Default: "120", About: "Writes per minute and signed-in person."},
 	{Env: "NEOPBX_RATE_LIMIT_LOGIN", Default: "10", About: "Sign-in attempts per 15 minutes and address."},
+	{Env: "NEOPBX_RATE_LIMIT_SECOND_FACTOR", Default: "10", About: "Second factor codes and password confirmations per 5 minutes and address."},
 	{Env: "NEOPBX_ASTERISK", Default: "on", About: "Off runs the server without Asterisk, for work on the console and for tests."},
 	{Env: "NEOPBX_ASTERISK_CONFIG_DIR", Default: "/etc/asterisk", About: "Asterisk's configuration folder, which the server writes."},
 	{Env: "NEOPBX_ASTERISK_ARI_URL", Default: "http://127.0.0.1:8088", About: "Asterisk's HTTP server for ARI; Asterisk is set to listen there."},
@@ -121,6 +122,19 @@ var Settings = []Setting{
 	{Env: "NEOPBX_BACKUP_DIR", About: "Folder of the server's backups (default DATA_DIR/backups)."},
 	{Env: "NEOPBX_POSTGRES_BIN_DIR", About: "Folder with pg_dump and psql for backups of a PostgreSQL database (default: PATH)."},
 	{Env: "NEOPBX_BACKUP_UPLOAD_MAX_BYTES", Default: "21474836480", About: "Largest backup file the console takes as an upload."},
+	{Env: "NEOPBX_MEETINGS", Default: "off", About: "On runs video meetings through the SFU next to the server (docs/meetings.md)."},
+	{Env: "NEOPBX_MEETINGS_SFU_URL", Default: "http://127.0.0.1:7880", About: "The SFU's HTTP address, on a loopback address; browsers reach it through the server."},
+	{Env: "NEOPBX_MEETINGS_EVENTS_PORT", Default: "3378", About: "Port on 127.0.0.1 where the server takes the SFU's events."},
+	{Env: "NEOPBX_MEETINGS_CONFIG_DIR", Default: "DATA_DIR/meetings", About: "Folder the server writes the SFU's configuration to."},
+	{Env: "NEOPBX_MEETINGS_RTC_PORT_START", Default: "50000", About: "First UDP port of the meetings' audio and video."},
+	{Env: "NEOPBX_MEETINGS_RTC_PORT_END", Default: "50999", About: "Last UDP port of the meetings' audio and video."},
+	{Env: "NEOPBX_MEETINGS_RTC_TCP_PORT", Default: "7881", About: "TCP port of the meetings' media for networks that block UDP."},
+	{Env: "NEOPBX_MEETINGS_NODE_IP", About: "IP address browsers reach the meetings' media ports by; empty offers every address of the machine."},
+	{Env: "NEOPBX_MEETINGS_DIAL_IN", Default: "off", About: "On runs LiveKit SIP, for dial-in and dial-out by phone."},
+	{Env: "NEOPBX_MEETINGS_SIP_PORT", Default: "5070", About: "LiveKit SIP's port on 127.0.0.1."},
+	{Env: "NEOPBX_MEETINGS_BUS_ADDRESS", Default: "127.0.0.1:6390", About: "Valkey's address on the loopback, for LiveKit SIP and Egress."},
+	{Env: "NEOPBX_MEETINGS_RECORDING", Default: "off", About: "On runs Egress, which records meetings."},
+	{Env: "NEOPBX_MEETINGS_RECORDINGS_DIR", Default: "DATA_DIR/meetings/recordings", About: "Folder meeting recordings are written to."},
 }
 
 // Config is the server's configuration for one start.
@@ -172,6 +186,8 @@ type Config struct {
 	RateLimitRead  int64
 	RateLimitWrite int64
 	RateLimitLogin int64
+	// RateLimitSecondFactor counts second factor codes and step-ups.
+	RateLimitSecondFactor int64
 
 	// Asterisk is false when NEOPBX_ASTERISK is off: the server then runs
 	// without any link to Asterisk.
@@ -267,6 +283,8 @@ type Config struct {
 	BackupDir            string
 	PostgresBinDir       string
 	BackupUploadMaxBytes int64
+	// Meetings are the settings of video meetings (meetings.go).
+	Meetings Meetings
 
 	// getenv is the environment Load read, for Reload.
 	getenv func(string) string
@@ -493,40 +511,41 @@ func list(v string) []string {
 func Load(getenv func(string) string, saved map[string]string) (*Config, error) {
 	r := &reader{getenv: getenv, saved: saved}
 	c := &Config{
-		getenv:           getenv,
-		Host:             r.text("NEOPBX_HOST"),
-		Port:             int(r.number("NEOPBX_PORT", 1, 65535)),
-		DataDir:          r.text("NEOPBX_DATA_DIR"),
-		Database:         envvar.DatabaseFrom(getenv),
-		LogFormat:        strings.ToLower(r.text("NEOPBX_LOG_FORMAT")),
-		LogLevel:         strings.ToLower(r.text("NEOPBX_LOG_LEVEL")),
-		HSTS:             r.on("NEOPBX_HSTS"),
-		CORSOrigins:      list(r.text("NEOPBX_CORS_ORIGINS")),
-		WSAllowedOrigins: list(r.text("NEOPBX_WS_ALLOWED_ORIGINS")),
-		BodyLimitBytes:   r.number("NEOPBX_BODY_LIMIT_BYTES", 1024, 1<<30),
-		Secret:           r.text("NEOPBX_SECRET"),
-		WebUIDir:         r.text("NEOPBX_WEB_UI_DIR"),
-		StaticDir:        r.text("NEOPBX_STATIC_DIR"),
-		DefaultLanguage:  r.text("NEOPBX_DEFAULT_LANGUAGE"),
-		TimeSync:         r.on("NEOPBX_TIMESYNC"),
-		NTPServers:       list(r.text("NEOPBX_NTP_SERVERS")),
-		NTPMaxSkewMS:     r.number("NEOPBX_NTP_MAX_SKEW_MS", 1, 600000),
-		Metrics:          r.on("NEOPBX_METRICS"),
-		MetricsPublic:    r.on("NEOPBX_METRICS_PUBLIC"),
-		MetricsAllowlist: list(r.text("NEOPBX_METRICS_IP_ALLOWLIST")),
-		MetricsToken:     r.text("NEOPBX_METRICS_TOKEN"),
-		MetricsRuntime:   r.on("NEOPBX_METRICS_RUNTIME"),
-		MetricsHTTP:      r.on("NEOPBX_METRICS_HTTP"),
-		MetricsDB:        r.on("NEOPBX_METRICS_DB"),
-		MetricsAuth:      r.on("NEOPBX_METRICS_AUTH"),
-		MetricsEvents:    r.on("NEOPBX_METRICS_EVENTS"),
-		MetricsJobs:      r.on("NEOPBX_METRICS_JOBS"),
-		MetricsAsterisk:  r.on("NEOPBX_METRICS_ASTERISK"),
-		MetricsTLS:       r.on("NEOPBX_METRICS_TLS"),
-		RateLimitAPI:     r.number("NEOPBX_RATE_LIMIT_API", 1, 1_000_000),
-		RateLimitRead:    r.number("NEOPBX_RATE_LIMIT_READ", 1, 1_000_000),
-		RateLimitWrite:   r.number("NEOPBX_RATE_LIMIT_WRITE", 1, 1_000_000),
-		RateLimitLogin:   r.number("NEOPBX_RATE_LIMIT_LOGIN", 1, 1_000_000),
+		getenv:                getenv,
+		Host:                  r.text("NEOPBX_HOST"),
+		Port:                  int(r.number("NEOPBX_PORT", 1, 65535)),
+		DataDir:               r.text("NEOPBX_DATA_DIR"),
+		Database:              envvar.DatabaseFrom(getenv),
+		LogFormat:             strings.ToLower(r.text("NEOPBX_LOG_FORMAT")),
+		LogLevel:              strings.ToLower(r.text("NEOPBX_LOG_LEVEL")),
+		HSTS:                  r.on("NEOPBX_HSTS"),
+		CORSOrigins:           list(r.text("NEOPBX_CORS_ORIGINS")),
+		WSAllowedOrigins:      list(r.text("NEOPBX_WS_ALLOWED_ORIGINS")),
+		BodyLimitBytes:        r.number("NEOPBX_BODY_LIMIT_BYTES", 1024, 1<<30),
+		Secret:                r.text("NEOPBX_SECRET"),
+		WebUIDir:              r.text("NEOPBX_WEB_UI_DIR"),
+		StaticDir:             r.text("NEOPBX_STATIC_DIR"),
+		DefaultLanguage:       r.text("NEOPBX_DEFAULT_LANGUAGE"),
+		TimeSync:              r.on("NEOPBX_TIMESYNC"),
+		NTPServers:            list(r.text("NEOPBX_NTP_SERVERS")),
+		NTPMaxSkewMS:          r.number("NEOPBX_NTP_MAX_SKEW_MS", 1, 600000),
+		Metrics:               r.on("NEOPBX_METRICS"),
+		MetricsPublic:         r.on("NEOPBX_METRICS_PUBLIC"),
+		MetricsAllowlist:      list(r.text("NEOPBX_METRICS_IP_ALLOWLIST")),
+		MetricsToken:          r.text("NEOPBX_METRICS_TOKEN"),
+		MetricsRuntime:        r.on("NEOPBX_METRICS_RUNTIME"),
+		MetricsHTTP:           r.on("NEOPBX_METRICS_HTTP"),
+		MetricsDB:             r.on("NEOPBX_METRICS_DB"),
+		MetricsAuth:           r.on("NEOPBX_METRICS_AUTH"),
+		MetricsEvents:         r.on("NEOPBX_METRICS_EVENTS"),
+		MetricsJobs:           r.on("NEOPBX_METRICS_JOBS"),
+		MetricsAsterisk:       r.on("NEOPBX_METRICS_ASTERISK"),
+		MetricsTLS:            r.on("NEOPBX_METRICS_TLS"),
+		RateLimitAPI:          r.number("NEOPBX_RATE_LIMIT_API", 1, 1_000_000),
+		RateLimitRead:         r.number("NEOPBX_RATE_LIMIT_READ", 1, 1_000_000),
+		RateLimitWrite:        r.number("NEOPBX_RATE_LIMIT_WRITE", 1, 1_000_000),
+		RateLimitLogin:        r.number("NEOPBX_RATE_LIMIT_LOGIN", 1, 1_000_000),
+		RateLimitSecondFactor: r.number("NEOPBX_RATE_LIMIT_SECOND_FACTOR", 1, 1_000_000),
 
 		Asterisk:          r.on("NEOPBX_ASTERISK"),
 		AsteriskSimulated: r.on("NEOPBX_ASTERISK_SIMULATED"),
@@ -626,6 +645,7 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		r.fail("NEOPBX_PUBLIC_URL", "%v", err)
 	}
 	r.consoleAddress(c)
+	r.meetings(c)
 	if strings.TrimSpace(c.DefaultLanguage) == "" {
 		c.DefaultLanguage = "en"
 	}

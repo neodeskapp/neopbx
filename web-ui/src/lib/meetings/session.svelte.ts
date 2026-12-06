@@ -1,0 +1,428 @@
+/**
+ * One person's session on the meeting page (/meet/[link]): from the page
+ * before joining, through the lobby, to the room and out again. The page
+ * draws its fields; everything that talks to the server or the SFU goes
+ * through the deps, so the unit tests run it with fakes.
+ *
+ * The participant's key lives in this object only. A reload joins again as
+ * a new participant; the old one is marked as left when the page goes.
+ */
+
+import type {
+	Connection,
+	Joined,
+	Me,
+	MeetingAction,
+	Message,
+	Participant,
+	ParticipantAction,
+	Public,
+	State
+} from '#lib/api/meetings.ts';
+import { ApiError } from '#lib/api/client.ts';
+import type { EndReason, Layout, Peer, RoomPort, Source } from './room.ts';
+import { UPDATE_TOPIC, readUpdate, tileOrder } from './room.ts';
+
+export interface SessionDeps {
+	info(link: string): Promise<Public>;
+	join(link: string, name: string, passcode: string): Promise<Joined>;
+	me(link: string, key: string): Promise<Me>;
+	token(link: string, key: string): Promise<Connection>;
+	leave(link: string, key: string): Promise<void>;
+	participants(link: string, key: string): Promise<Participant[]>;
+	messages(link: string, key: string, after: string): Promise<Message[]>;
+	post(link: string, key: string, body: string): Promise<Message>;
+	act(link: string, key: string, pid: string, action: ParticipantAction): Promise<Participant>;
+	meetingAct(link: string, key: string, action: MeetingAction): Promise<State>;
+	hand(link: string, key: string, raised: boolean): Promise<Participant>;
+	dialOut(link: string, key: string, number: string): Promise<Participant>;
+	room(): Promise<RoomPort>;
+	/** Waits between two looks at the lobby */
+	wait(ms: number): Promise<void>;
+	now(): number;
+}
+
+export type Phase =
+	'loading' | 'unavailable' | 'prejoin' | 'joining' | 'waiting' | 'connecting' | 'live' | 'ended';
+
+/** Why the page shows no meeting */
+export type Unavailable = 'not_found' | 'closed' | 'off' | 'error';
+
+/** Why the meeting ended for this person */
+export type Ended = EndReason | 'denied';
+
+export type Panel = 'none' | 'people' | 'chat';
+
+/** What to send when joining */
+export interface MediaChoice {
+	mic: boolean;
+	camera: boolean;
+	micDevice?: string;
+	cameraDevice?: string;
+}
+
+/** A line of the captions; the speech part fills them (seam) */
+export interface Caption {
+	speaker: string;
+	text: string;
+	at: number;
+}
+
+const POLL_MS = 2000;
+const ROSTER_MS = 15000;
+
+export class MeetingSession {
+	phase = $state<Phase>('loading');
+	unavailable = $state<Unavailable | null>(null);
+	ended = $state<Ended | null>(null);
+	info = $state.raw<Public | null>(null);
+	/** A sentence for the last failure, near where it happened */
+	error = $state<string | null>(null);
+	me = $state.raw<Participant | null>(null);
+	meeting = $state.raw<State | null>(null);
+	peers = $state.raw<Peer[]>([]);
+	roster = $state.raw<Participant[]>([]);
+	messages = $state.raw<Message[]>([]);
+	unread = $state(0);
+	layout = $state<Layout>('grid');
+	panel = $state<Panel>('none');
+	mic = $state(false);
+	camera = $state(false);
+	screen = $state(false);
+	captions = $state.raw<Caption[]>([]);
+	busy = $state(false);
+
+	readonly link: string;
+	private deps: SessionDeps;
+	private key = '';
+	private room: RoomPort | null = null;
+	private offs: (() => void)[] = [];
+	// Read only through tiles, which the peers' changes recompute
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	private lastSpoke = new Map<string, number>();
+	private rosterTimer: ReturnType<typeof setInterval> | null = null;
+	private stopped = false;
+
+	constructor(link: string, deps: SessionDeps) {
+		this.link = link;
+		this.deps = deps;
+	}
+
+	/** Organisers and co-organisers run the meeting */
+	get organises(): boolean {
+		return this.me?.role === 'organiser' || this.me?.role === 'co_organiser';
+	}
+
+	/** Who waits in the lobby, for organisers */
+	get lobby(): Participant[] {
+		return this.roster.filter((p) => p.state === 'waiting');
+	}
+
+	/** Who is in the meeting */
+	get present(): Participant[] {
+		return this.roster.filter((p) => p.state === 'admitted');
+	}
+
+	/** The tiles in the order the layout shows them */
+	get tiles(): Peer[] {
+		return tileOrder(this.peers, this.layout, this.lastSpoke);
+	}
+
+	/** Reads the meeting behind the link */
+	async load(): Promise<void> {
+		this.phase = 'loading';
+		try {
+			const info = await this.deps.info(this.link);
+			this.info = info;
+			if (info.closed) return this.unavailableAs('closed');
+			if (!info.available) return this.unavailableAs('off');
+			this.phase = 'prejoin';
+		} catch (err) {
+			this.unavailableAs(err instanceof ApiError && err.status === 404 ? 'not_found' : 'error');
+			this.error = message(err);
+		}
+	}
+
+	private unavailableAs(why: Unavailable) {
+		this.unavailable = why;
+		this.phase = 'unavailable';
+	}
+
+	/** Joins with a name, the passcode when needed, and the media to send */
+	async join(name: string, passcode: string, media: MediaChoice): Promise<void> {
+		if (this.phase !== 'prejoin') return;
+		this.phase = 'joining';
+		this.error = null;
+		try {
+			const j = await this.deps.join(this.link, name, passcode);
+			this.key = j.key;
+			this.me = j.participant;
+			if (j.connection) {
+				await this.enter(j.connection, media);
+				return;
+			}
+			this.phase = 'waiting';
+			void this.waitInLobby(media);
+		} catch (err) {
+			this.error = message(err);
+			this.phase = 'prejoin';
+		}
+	}
+
+	private async waitInLobby(media: MediaChoice) {
+		while (this.phase === 'waiting' && !this.stopped) {
+			await this.deps.wait(POLL_MS);
+			if (this.phase !== 'waiting' || this.stopped) return;
+			try {
+				const m = await this.deps.me(this.link, this.key);
+				this.me = m.participant;
+				this.meeting = m.meeting;
+				if (m.participant.state === 'admitted') {
+					await this.enter(await this.deps.token(this.link, this.key), media);
+					return;
+				}
+				if (m.participant.state !== 'waiting') {
+					this.finish(m.participant.state === 'denied' ? 'denied' : 'removed');
+					return;
+				}
+			} catch (err) {
+				if (err instanceof ApiError && err.code === 'meeting_key_invalid') {
+					this.finish('ended');
+					return;
+				}
+				// A lost connection: look again next time
+			}
+		}
+	}
+
+	private async enter(conn: Connection, media: MediaChoice) {
+		this.phase = 'connecting';
+		const room = await this.deps.room();
+		this.room = room;
+		this.offs.push(
+			room.onChange(() => this.syncPeers()),
+			room.onData((topic, payload) => this.onData(topic, payload)),
+			room.onEnded((reason) => this.finish(reason))
+		);
+		try {
+			await room.connect(conn.url, conn.token);
+		} catch (err) {
+			this.error = message(err);
+			this.finish('network');
+			return;
+		}
+		this.phase = 'live';
+		await this.refresh();
+		for (const [source, on, device] of [
+			['microphone', media.mic, media.micDevice],
+			['camera', media.camera, media.cameraDevice]
+		] as const) {
+			if (on && this.mayUse(source)) await this.setSource(source, true, device);
+		}
+		this.syncPeers();
+		this.rosterTimer = setInterval(() => void this.refreshRoster(), ROSTER_MS);
+	}
+
+	/** Whether this participant may send a source */
+	mayUse(source: Source): boolean {
+		if (this.organises) return true;
+		const r = this.meeting?.rights;
+		if (!r) return true;
+		return source === 'microphone' ? r.audio : source === 'camera' ? r.video : r.screen_share;
+	}
+
+	private syncPeers() {
+		if (!this.room) return;
+		const now = this.deps.now();
+		const peers = this.room.peers();
+		for (const p of peers) if (p.speaking) this.lastSpoke.set(p.identity, now);
+		this.peers = peers;
+		const local = peers.find((p) => p.local);
+		if (local) {
+			this.mic = local.micOn;
+			this.camera = local.cameraOn;
+			this.screen = local.screenOn;
+		}
+	}
+
+	private onData(topic: string, payload: Uint8Array) {
+		if (topic !== UPDATE_TOPIC) return;
+		const u = readUpdate(payload);
+		if (!u) return;
+		if (u.kind === 'chat' && u.message) {
+			this.addMessages([u.message]);
+			return;
+		}
+		if (u.kind === 'lobby' || u.kind === 'participants') void this.refreshRoster();
+		if (u.kind === 'meeting' || u.kind === 'recording' || u.kind === 'participants') void this.refreshMe();
+	}
+
+	private addMessages(list: readonly Message[]) {
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const seen = new Set(this.messages.map((m) => m.id));
+		const fresh = list.filter((m) => !seen.has(m.id));
+		if (!fresh.length) return;
+		this.messages = [...this.messages, ...fresh];
+		if (this.panel !== 'chat') this.unread += fresh.filter((m) => m.participant_id !== this.me?.id).length;
+	}
+
+	/** Reads the participant, the meeting, the roster and the chat again */
+	async refresh(): Promise<void> {
+		await Promise.all([this.refreshMe(), this.refreshRoster(), this.refreshChat()]);
+	}
+
+	async refreshMe(): Promise<void> {
+		if (!this.key) return;
+		try {
+			const m = await this.deps.me(this.link, this.key);
+			this.me = m.participant;
+			this.meeting = m.meeting;
+			if (m.participant.state === 'removed') this.finish('removed');
+		} catch (err) {
+			if (err instanceof ApiError && err.code === 'meeting_key_invalid') this.finish('ended');
+		}
+	}
+
+	async refreshRoster(): Promise<void> {
+		if (!this.key || this.phase !== 'live') return;
+		try {
+			this.roster = await this.deps.participants(this.link, this.key);
+		} catch {
+			// The next update or the timer reads it again
+		}
+	}
+
+	async refreshChat(): Promise<void> {
+		if (!this.key) return;
+		try {
+			const last = this.messages.at(-1)?.id ?? '';
+			this.addMessages(await this.deps.messages(this.link, this.key, last));
+		} catch {
+			// The next message brings it
+		}
+	}
+
+	/** Turns a source on or off; a refusal of the browser is the error */
+	async setSource(source: Source, on: boolean, deviceId?: string): Promise<void> {
+		if (!this.room) return;
+		this.error = null;
+		try {
+			await this.room.setSource(source, on, deviceId);
+		} catch (err) {
+			this.error = message(err);
+		}
+		this.syncPeers();
+	}
+
+	toggle(source: Source): Promise<void> {
+		const on = source === 'microphone' ? this.mic : source === 'camera' ? this.camera : this.screen;
+		return this.setSource(source, !on);
+	}
+
+	openPanel(panel: Panel) {
+		this.panel = this.panel === panel ? 'none' : panel;
+		if (this.panel === 'chat') this.unread = 0;
+	}
+
+	/** An organiser's action on a participant; the server says what failed */
+	async act(pid: string, action: ParticipantAction): Promise<boolean> {
+		return this.run(async () => {
+			await this.deps.act(this.link, this.key, pid, action);
+			await this.refreshRoster();
+		});
+	}
+
+	async meetingAct(action: MeetingAction): Promise<boolean> {
+		return this.run(async () => {
+			this.meeting = await this.deps.meetingAct(this.link, this.key, action);
+			if (action === 'end') this.finish('ended');
+			else await this.refreshRoster();
+		});
+	}
+
+	async raiseHand(raised: boolean): Promise<boolean> {
+		return this.run(async () => {
+			this.me = await this.deps.hand(this.link, this.key, raised);
+		});
+	}
+
+	async send(text: string): Promise<boolean> {
+		const body = text.trim();
+		if (!body) return false;
+		return this.run(async () => {
+			this.addMessages([await this.deps.post(this.link, this.key, body)]);
+		});
+	}
+
+	async dialOut(number: string): Promise<boolean> {
+		return this.run(async () => {
+			await this.deps.dialOut(this.link, this.key, number);
+			await this.refreshRoster();
+		});
+	}
+
+	private async run(fn: () => Promise<void>): Promise<boolean> {
+		this.busy = true;
+		this.error = null;
+		try {
+			await fn();
+			return true;
+		} catch (err) {
+			this.error = message(err);
+			return false;
+		} finally {
+			this.busy = false;
+		}
+	}
+
+	/** Leaves the meeting */
+	async leave(): Promise<void> {
+		const key = this.key;
+		this.finish('left');
+		if (key) await this.deps.leave(this.link, key).catch(() => undefined);
+	}
+
+	/** Adds a caption line; the speech part's seam */
+	pushCaption(c: Caption) {
+		this.captions = [...this.captions.slice(-4), c];
+	}
+
+	/** The media track of a peer, for level meters and tests */
+	track(identity: string, source: Source): MediaStreamTrack | null {
+		return this.room?.track(identity, source) ?? null;
+	}
+
+	attach(identity: string, source: 'camera' | 'screen_share', el: HTMLVideoElement): () => void {
+		return this.room?.attach(identity, source, el) ?? (() => undefined);
+	}
+
+	private finish(reason: Ended) {
+		if (this.phase === 'ended') return;
+		this.ended = reason;
+		this.phase = 'ended';
+		this.close();
+	}
+
+	/** Stops everything; the page calls it when it goes */
+	close() {
+		this.stopped = this.phase === 'ended' || this.stopped;
+		if (this.rosterTimer) clearInterval(this.rosterTimer);
+		this.rosterTimer = null;
+		for (const off of this.offs) off();
+		this.offs = [];
+		const room = this.room;
+		this.room = null;
+		if (room) void room.disconnect().catch(() => undefined);
+	}
+
+	/** Leaves for good when the page goes away */
+	dispose() {
+		this.stopped = true;
+		if (this.key && this.phase !== 'ended') void this.deps.leave(this.link, this.key).catch(() => undefined);
+		this.close();
+	}
+}
+
+function message(err: unknown): string {
+	return err instanceof Error && err.message ? err.message : String(err);
+}

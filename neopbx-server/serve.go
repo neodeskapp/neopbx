@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/neodeskapp/neopbx/neopbx-server/callflows"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/fax"
 	"github.com/neodeskapp/neopbx/neopbx-server/fax/document"
@@ -365,6 +366,13 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		return exitFailed
 	}
 	registry.Add("lookup journal", lookups.Run)
+	// Video meetings run through the SFU next to the server
+	// (docs/meetings.md).
+	meetingService, err := startMeetings(ctx, cfg, db, secret, registry)
+	if err != nil {
+		log.Printf("FATAL: meetings: %v", err)
+		return exitFailed
+	}
 	// Webhooks send events to other systems; route points hand calls to
 	// applications of the call control API (docs/webhooks.md,
 	// docs/call-control.md).
@@ -374,7 +382,15 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		return exitFailed
 	}
 	points := routepoints.NewRuntime(db, bus, webhookService)
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, sec, registry, mediaFolder.Library(), queueService, hub, vm, notifier, rec, feats, mediaFolder, faxes, sup, points, lookups)
+	// Call flows run in the engine as the destination kind call_flow.
+	flowRuntime, flows, err := newFlowRuntime(db, secret, mediaFolder.Library(), hub)
+	if err != nil {
+		log.Printf("FATAL: call flows: %v", err)
+		return exitFailed
+	}
+	calls.OnChange(flows.Invalidate)
+	addFlowRecordingsJob(registry, cfg.AsteriskSpoolDir)
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, sec, registry, mediaFolder.Library(), queueService, hub, vm, notifier, rec, feats, mediaFolder, faxes, sup, points, flowRuntime, meetingService, lookups)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
@@ -399,13 +415,14 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	srv, err := console.New(console.Options{
 		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Supervisor: sup, Voicemail: vm, Fax: faxes, Certs: certManager, Media: mediaFolder, Push: push, Recording: rec, Lookup: lookups,
 		Security: sec, CallLimits: callLimits, Webhooks: webhookService, RoutePoints: points,
-		PhoneStore: phones, Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
+		PhoneStore: phones, Meetings: meetingService, Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})
 	if err != nil {
 		log.Printf("FATAL: %v", err)
 		return exitFailed
 	}
 	notifier.SetConnected(srv.WebCaller().Connected)
+	flowRuntime.SetMailer(callflows.MailQueue{Service: srv.Deps().Mail, DB: db})
 	ln, err := net.Listen("tcp", cfg.Addr())
 	if err != nil {
 		log.Printf("FATAL: listen on %s (NEOPBX_HOST, NEOPBX_PORT): %v", cfg.Addr(), err)

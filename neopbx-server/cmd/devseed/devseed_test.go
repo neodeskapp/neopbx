@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -20,6 +21,10 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/mediaconf"
 	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
 )
+
+// reservedNumber is a number of the Berlin range the Bundesnetzagentur
+// reserves for made-up numbers.
+var reservedNumber = regexp.MustCompile(`^\+493023125[0-9]{3}$`)
 
 // testSecret is a server secret for the tests: 32 characters, the least the server takes
 var testSecret = strings.Repeat("t", 32)
@@ -195,6 +200,10 @@ func TestSeedFillsFernhillIT(t *testing.T) {
 			AND d.destination_id = CAST(q.id AS TEXT) WHERE d.number = '+493023125006' AND q.number = '700'`).Scan(&queueDID); err != nil || queueDID != 1 {
 			t.Errorf("the DID to the support queue: %d (%v)", queueDID, err)
 		}
+		var meetingCount int
+		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM meetings WHERE kind = 'scheduled'`).Scan(&meetingCount); err != nil || meetingCount != 3 {
+			t.Errorf("%d scheduled meetings, want 3 (%v)", meetingCount, err)
+		}
 		var supervisors, boards int
 		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM queue_supervisors`).Scan(&supervisors); err != nil || supervisors != 3 {
 			t.Errorf("%d queue supervisors, want 3 (%v)", supervisors, err)
@@ -256,6 +265,31 @@ func TestSeedFillsFernhillIT(t *testing.T) {
 		}
 		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM presence_shares`).Scan(&shares); err != nil || shares != 1 {
 			t.Errorf("%d presence shares, want 1 (%v)", shares, err)
+		}
+
+		// The SMS contacts' numbers come from the Berlin range reserved for
+		// made-up numbers (+49 30 23125 000 to 999), never from a mobile
+		// range that could be someone's phone (#553).
+		rows, err = db.Query(ctx, `SELECT address FROM chat_contacts`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var contacts []string
+		for rows.Next() {
+			var a string
+			if err := rows.Scan(&a); err != nil {
+				t.Fatal(err)
+			}
+			contacts = append(contacts, a)
+		}
+		rows.Close()
+		if len(contacts) == 0 {
+			t.Error("the seed has no SMS contacts")
+		}
+		for _, a := range contacts {
+			if !reservedNumber.MatchString(a) {
+				t.Errorf("the SMS contact %s is outside +49 30 23125 000 to 999", a)
+			}
 		}
 
 		if err := seed(ctx, db, testSecret, dir, &bytes.Buffer{}); !errors.Is(err, ErrSeeded) {

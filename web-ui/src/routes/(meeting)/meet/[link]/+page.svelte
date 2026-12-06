@@ -1,0 +1,398 @@
+<!--
+  The meeting page (/meet/<link>): what guests and colleagues open from a
+  meeting's link. Before joining it shows the meeting and a device check
+  (PreJoin), then the lobby while an organiser lets the person in, then
+  the meeting: the participants' cameras and screens in a grid or with the
+  one speaking large, the controls (microphone, camera, screen, hand, chat,
+  people, leave; for organisers lock, recording, calling a phone and ending
+  for everybody), the people and chat panels and the captions line.
+  docs/meetings.md describes it.
+-->
+<script lang="ts">
+	import { onDestroy, onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { formatNumber } from '#lib/i18n/format.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { browserDeps } from '#lib/meetings/browser.ts';
+	import ChatPanel from '#lib/meetings/ChatPanel.svelte';
+	import PeoplePanel from '#lib/meetings/PeoplePanel.svelte';
+	import PreJoin from '#lib/meetings/PreJoin.svelte';
+	import Tile from '#lib/meetings/Tile.svelte';
+	import { featured } from '#lib/meetings/room.ts';
+	import { MeetingSession, type MediaChoice } from '#lib/meetings/session.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import MenuButton from '#lib/ui/MenuButton.svelte';
+	import MenuDivider from '#lib/ui/MenuDivider.svelte';
+	import MenuItem from '#lib/ui/MenuItem.svelte';
+	import Notice from '#lib/ui/Notice.svelte';
+	import SegmentedFilter from '#lib/ui/SegmentedFilter.svelte';
+	import Status from '#lib/ui/Status.svelte';
+	import { confirm, prompt } from '#lib/ui/dialogs.svelte.ts';
+	import { toast } from '#lib/ui/toasts.svelte.ts';
+	import { ICONS } from '#lib/util/display.ts';
+
+	const session = new MeetingSession(page.params.link ?? '', browserDeps());
+
+	onMount(() => {
+		void session.load();
+		// The browser meeting tests read the session as the call tests read the softphone
+		if (__NEOPBX_KIT__) (window as unknown as { neopbxMeeting?: unknown }).neopbxMeeting = session;
+		const gone = () => session.dispose();
+		window.addEventListener('pagehide', gone);
+		return () => window.removeEventListener('pagehide', gone);
+	});
+	onDestroy(() => session.dispose());
+
+	function join(name: string, passcode: string, media: MediaChoice) {
+		void session.join(name, passcode, media);
+	}
+
+	const UNAVAILABLE_KEY = {
+		not_found: 'meet.not_found',
+		closed: 'meet.closed',
+		off: 'meet.off',
+		error: 'meet.load_failed'
+	} as const;
+	const ENDED_KEY = {
+		left: 'meet.ended_left',
+		removed: 'meet.ended_removed',
+		denied: 'meet.ended_denied',
+		ended: 'meet.ended_ended',
+		network: 'meet.ended_network',
+		other: 'meet.ended_other'
+	} as const;
+
+	const big = $derived(session.layout === 'speaker' ? featured(session.peers, new Map()) : null);
+	const tiles = $derived(session.tiles);
+	const rest = $derived(big ? tiles.filter((p) => p.identity !== big.identity) : tiles);
+
+	async function copyLink() {
+		const url = session.meeting?.url ?? '';
+		try {
+			await navigator.clipboard.writeText(url);
+			toast.success(t('meet.link_copied'));
+		} catch {
+			toast.error(t('meet.link_copy_failed'));
+		}
+	}
+
+	async function meetingAct(action: 'lock' | 'unlock' | 'start_recording' | 'stop_recording') {
+		const done = {
+			lock: 'meet.done_lock',
+			unlock: 'meet.done_unlock',
+			start_recording: 'meet.done_start_recording',
+			stop_recording: 'meet.done_stop_recording'
+		}[action];
+		if (await session.meetingAct(action)) toast.success(t(done));
+		else toast.error(session.error ?? t('meet.action_failed'));
+	}
+
+	async function endForAll() {
+		const ok = await confirm({
+			title: t('meet.end_title'),
+			message: t('meet.end_confirm'),
+			confirmLabel: t('meet.end_for_all'),
+			confirmIcon: 'call_end',
+			danger: true
+		});
+		if (ok && !(await session.meetingAct('end'))) toast.error(session.error ?? t('meet.action_failed'));
+	}
+
+	async function callPhone() {
+		const number = await prompt({
+			title: t('meet.dial_out_title'),
+			message: t('meet.dial_out_message'),
+			label: t('meet.dial_out_number'),
+			confirmLabel: t('meet.dial_out_call')
+		});
+		if (number === null || !number.trim()) return;
+		if (await session.dialOut(number.trim()))
+			toast.success(t('meet.done_dial_out', { number: number.trim() }));
+		else toast.error(session.error ?? t('meet.action_failed'));
+	}
+
+	async function hand() {
+		const raised = !session.me?.hand_raised;
+		if (!(await session.raiseHand(raised))) toast.error(session.error ?? t('meet.action_failed'));
+	}
+
+	async function toggle(source: 'microphone' | 'camera' | 'screen_share') {
+		await session.toggle(source);
+		if (session.error) toast.error(t('meet.device_failed'));
+	}
+</script>
+
+<svelte:head>
+	<title>{session.info?.title ?? t('meet.title')}</title>
+</svelte:head>
+
+{#if session.phase === 'loading'}
+	<p class="status-line" role="status">{t('meet.loading')}</p>
+{:else if session.phase === 'unavailable'}
+	<div class="center">
+		<h1>{t('meet.title')}</h1>
+		<Notice
+			tone={session.unavailable === 'error' ? 'danger' : 'info'}
+			message={t(UNAVAILABLE_KEY[session.unavailable ?? 'error'])}
+		>
+			{#if session.unavailable === 'error'}<Button size="sm" onclick={() => void session.load()}
+					>{t('errors.try_again')}</Button
+				>{/if}
+		</Notice>
+	</div>
+{:else if (session.phase === 'prejoin' || session.phase === 'joining') && session.info}
+	<PreJoin info={session.info} busy={session.phase === 'joining'} error={session.error} onjoin={join} />
+{:else if session.phase === 'waiting'}
+	<div class="center waiting">
+		<h1>{session.info?.title}</h1>
+		<p role="status">{session.info?.lobby ? t('meet.waiting_lobby') : t('meet.waiting_organiser')}</p>
+		<Button class="leave" variant="danger-quiet" icon="call_end" onclick={() => void session.leave()}
+			>{t('meet.leave')}</Button
+		>
+	</div>
+{:else if session.phase === 'connecting'}
+	<p class="status-line" role="status">{t('meet.connecting')}</p>
+{:else if session.phase === 'live'}
+	<div class="meeting" class:with-panel={session.panel !== 'none'}>
+		<header class="meeting-head">
+			<h1>{session.meeting?.title ?? session.info?.title}</h1>
+			{#if session.meeting?.recording}<Status tone="danger" label={t('meet.recording_on')} />{/if}
+			{#if session.meeting?.locked}<Status tone="neutral" label={t('meet.locked')} />{/if}
+			<div class="head-end">
+				<SegmentedFilter
+					class="layout-choice"
+					label={t('meet.layout')}
+					options={[
+						{ value: 'grid', label: t('meet.layout_grid') },
+						{ value: 'speaker', label: t('meet.layout_speaker') }
+					]}
+					value={session.layout}
+					onchange={(v) => (session.layout = v)}
+				/>
+				{#if session.meeting?.url}
+					<Button size="sm" icon={ICONS.copy} onclick={() => void copyLink()}>{t('meet.copy_link')}</Button>
+				{/if}
+			</div>
+		</header>
+
+		<section class="stage" class:speaker={!!big} aria-label={t('meet.stage')}>
+			{#if big}
+				<div class="featured"><Tile {session} peer={big} large /></div>
+			{/if}
+			<div class="grid" data-count={rest.length}>
+				{#each rest as peer (peer.identity)}
+					<Tile {session} {peer} />
+				{/each}
+			</div>
+		</section>
+
+		{#if session.panel !== 'none'}
+			<aside class="panel">
+				{#if session.panel === 'people'}<PeoplePanel {session} />{:else}<ChatPanel {session} />{/if}
+			</aside>
+		{/if}
+
+		<div class="captions" role="log" aria-live="polite" aria-label={t('meet.captions')}>
+			{#each session.captions as c (c.at)}
+				<p><span class="speaker">{c.speaker}</span> {c.text}</p>
+			{/each}
+		</div>
+
+		<div class="controls" role="toolbar" aria-label={t('meet.controls')}>
+			{#if session.mayUse('microphone')}
+				<Button
+					class="ctl-mic"
+					aria-pressed={session.mic}
+					icon={session.mic ? 'mic' : 'mic_off'}
+					onclick={() => void toggle('microphone')}
+					>{session.mic ? t('meet.mute_me') : t('meet.unmute_me')}</Button
+				>
+			{/if}
+			{#if session.mayUse('camera')}
+				<Button
+					class="ctl-camera"
+					aria-pressed={session.camera}
+					icon={session.camera ? 'videocam' : 'videocam_off'}
+					onclick={() => void toggle('camera')}
+					>{session.camera ? t('meet.camera_stop') : t('meet.camera_start')}</Button
+				>
+			{/if}
+			{#if session.mayUse('screen_share')}
+				<Button
+					class="ctl-screen"
+					aria-pressed={session.screen}
+					icon="present_to_all"
+					onclick={() => void toggle('screen_share')}
+					>{session.screen ? t('meet.screen_stop') : t('meet.screen_start')}</Button
+				>
+			{/if}
+			<Button
+				class="ctl-hand"
+				aria-pressed={!!session.me?.hand_raised}
+				icon="pan_tool"
+				onclick={() => void hand()}
+				>{session.me?.hand_raised ? t('meet.hand_lower') : t('meet.hand_raise')}</Button
+			>
+			<Button
+				class="ctl-chat"
+				aria-pressed={session.panel === 'chat'}
+				icon="chat"
+				onclick={() => session.openPanel('chat')}
+				>{session.unread
+					? t('meet.chat_unread', { count: formatNumber(session.unread) })
+					: t('meet.chat')}</Button
+			>
+			<Button
+				class="ctl-people"
+				aria-pressed={session.panel === 'people'}
+				icon="group"
+				onclick={() => session.openPanel('people')}
+				>{session.organises && session.lobby.length
+					? t('meet.people_waiting', { count: formatNumber(session.lobby.length) })
+					: t('meet.people')}</Button
+			>
+			{#if session.organises}
+				<MenuButton label={t('meet.more')} icon="settings">
+					{#if session.meeting?.locked}
+						<MenuItem icon="lock_open" onselect={() => void meetingAct('unlock')}>{t('meet.unlock')}</MenuItem
+						>
+					{:else}
+						<MenuItem icon="lock" onselect={() => void meetingAct('lock')}>{t('meet.lock')}</MenuItem>
+					{/if}
+					{#if session.meeting?.features.recording}
+						{#if session.meeting.recording}
+							<MenuItem icon="stop_circle" onselect={() => void meetingAct('stop_recording')}
+								>{t('meet.record_stop')}</MenuItem
+							>
+						{:else}
+							<MenuItem icon="fiber_manual_record" onselect={() => void meetingAct('start_recording')}
+								>{t('meet.record_start')}</MenuItem
+							>
+						{/if}
+					{/if}
+					{#if session.meeting?.features.dial_out}
+						<MenuItem icon="dialpad" onselect={() => void callPhone()}>{t('meet.dial_out')}</MenuItem>
+					{/if}
+					<MenuDivider />
+					<MenuItem class="act-end" icon="call_end" danger onselect={() => void endForAll()}
+						>{t('meet.end_for_all_menu')}</MenuItem
+					>
+				</MenuButton>
+			{/if}
+			<Button class="ctl-leave" variant="danger-quiet" icon="call_end" onclick={() => void session.leave()}
+				>{t('meet.leave')}</Button
+			>
+		</div>
+	</div>
+{:else if session.phase === 'ended'}
+	<div class="center">
+		<h1>{session.info?.title ?? t('meet.title')}</h1>
+		<p role="status">{t(ENDED_KEY[session.ended ?? 'other'])}</p>
+		{#if session.ended !== 'removed' && session.ended !== 'denied'}
+			<Button variant="primary" onclick={() => location.reload()}>{t('meet.join_again')}</Button>
+		{/if}
+	</div>
+{/if}
+
+<style>
+	.center {
+		max-width: var(--measure);
+		margin: 10vh auto 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+		align-items: flex-start;
+	}
+	.center h1 {
+		margin: 0;
+	}
+	.status-line {
+		text-align: center;
+		color: var(--text-muted);
+		margin-block-start: 20vh;
+	}
+	.meeting {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto minmax(0, 1fr) auto auto;
+		grid-template-areas: 'head' 'stage' 'captions' 'controls';
+		gap: var(--space-3);
+		height: calc(100dvh - 2 * var(--space-4));
+	}
+	@media (min-width: 900px) {
+		.meeting.with-panel {
+			grid-template-columns: minmax(0, 1fr) var(--side-w);
+			grid-template-areas: 'head head' 'stage panel' 'captions panel' 'controls controls';
+		}
+	}
+	.meeting-head {
+		grid-area: head;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3);
+	}
+	.meeting-head h1 {
+		margin: 0;
+		font-size: var(--text-lg);
+	}
+	.head-end {
+		margin-inline-start: auto;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		align-items: center;
+	}
+	.stage {
+		grid-area: stage;
+		min-height: 0;
+		overflow: auto;
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+	}
+	.featured {
+		flex: 1;
+		min-height: 12rem;
+	}
+	.grid {
+		display: grid;
+		gap: var(--space-2);
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+	}
+	.stage.speaker .grid {
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+	}
+	.panel {
+		grid-area: panel;
+		min-height: 0;
+		overflow: auto;
+		padding: var(--space-3);
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+	}
+	@media (max-width: 899px) {
+		.panel {
+			grid-area: stage;
+			background: var(--bg);
+			z-index: 1;
+		}
+	}
+	.captions {
+		grid-area: captions;
+		min-height: 0;
+	}
+	.captions p {
+		margin: 0;
+	}
+	.speaker {
+		font-weight: 600;
+	}
+	.controls {
+		grid-area: controls;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--space-2);
+	}
+</style>

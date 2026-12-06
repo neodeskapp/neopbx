@@ -14,6 +14,13 @@ var matrixSkips = []Exclusion{
 	{"POST /api/backups", "starts a backup in the background, which the next role's request would race (409 or 202); cases/backups covers its checks"},
 }
 
+// matrixHeadInCases lists routes with a HEAD case that checks the binary
+// response headers. They leave the matrix's HEAD sample unchanged.
+var matrixHeadInCases = map[string]bool{
+	"GET /api/auth/oidc/{id}/icon":               true,
+	"GET /api/settings/oidc/providers/{id}/icon": true,
+}
+
 // caseExclusions are the routes no case covers, each with its reason. The
 // matrix still sends to them.
 var caseExclusions = []Exclusion{}
@@ -37,6 +44,8 @@ var matrixVolatile = map[string][]string{
 	"GET /metrics": {"$"},
 	// The CSV holds the seed's times, which move with the day of the seed
 	"GET /api/calls/export": {"$"},
+	// The webhook's address holds a token each server makes for itself
+	"GET /api/chat/sms": {"data.webhook_path", "data.webhook_url"},
 	// The server writes events of its own start into the event log
 	"GET /api/event-log":        {"data.items", "data.total"},
 	"GET /api/event-log/export": {"$"},
@@ -61,6 +70,10 @@ var matrixVolatile = map[string][]string{
 	"GET /api/lookup/providers": {"data.items[*].base_url"},
 	// Each server makes its own self-signed certificate at the first start
 	"GET /api/certificates": certificateVolatile,
+	// Meeting links and numbers are random, new for each meeting
+	"GET /api/meetings":           {"data.items[*].link", "data.items[*].number", "data.items[*].url"},
+	"GET /api/meetings/personal":  {"data.link", "data.number", "data.url"},
+	"POST /api/meetings/personal": {"data.link", "data.number", "data.url"},
 	// The backup folder of the instance, its free space and the sizes of
 	// what a backup would hold
 	"GET /api/backups/status": {"data.folder", "data.free_bytes", "data.contents"},

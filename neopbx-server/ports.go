@@ -28,6 +28,12 @@ func startListeners(cfg *config.Config) []listener {
 	if cfg.ProvisioningHTTPPort > 0 {
 		out = append(out, listener{cfg.ProvisioningHTTPPort, "NEOPBX_PROVISIONING_HTTP_PORT (plain HTTP for desk phones)"})
 	}
+	if cfg.Meetings.On {
+		out = append(out,
+			listener{cfg.Meetings.EventsPort, "NEOPBX_MEETINGS_EVENTS_PORT (the SFU's events)"},
+			listener{cfg.Meetings.RTCTCPPort, "NEOPBX_MEETINGS_RTC_TCP_PORT (the SFU's media over TCP)"},
+		)
+	}
 	if !cfg.Asterisk {
 		return out
 	}

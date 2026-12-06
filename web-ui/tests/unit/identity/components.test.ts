@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import { setCsrfToken } from '../../../src/lib/api/client.ts';
+import DialogHost from '../../../src/lib/ui/DialogHost.svelte';
 import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
 import GroupMapEditor from '../../../src/lib/identity/GroupMapEditor.svelte';
 import ProviderSheet from '../../../src/lib/identity/ProviderSheet.svelte';
@@ -125,6 +126,33 @@ describe('ProviderSheet', () => {
 		await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 		await waitFor(() => expect(server.posted('PATCH /api/settings/oidc/providers/')).toHaveLength(1));
 		expect(server.posted('PATCH /api/settings/oidc/providers/')[0]).toEqual({ enabled: !p.enabled });
+	});
+
+	test('uploads an icon as a file, previews it and confirms removal', async () => {
+		const p = providers.data.items[0]!;
+		const path = `/api/settings/oidc/providers/${p.id}/icon`;
+		const icon = { icon_set: true, icon_url: `${path}?v=new` };
+		const oniconchange = vi.fn();
+		server.reply(`PUT ${path}`, ok(icon));
+		server.reply(`DELETE ${path}`, ok());
+		render(DialogHost);
+		render(ProviderSheet, { provider: p, onclose: vi.fn(), onsaved: vi.fn(), oniconchange });
+		const input = screen.getByLabelText('Sign-in button icon');
+		const file = new File(['image'], 'icon.svg', { type: 'image/svg+xml' });
+		await fireEvent.change(input, { target: { files: [file] } });
+		const preview = await screen.findByRole('img', { name: 'Sign-in button icon preview' });
+		expect(preview).toHaveAttribute('src', icon.icon_url);
+		expect(server.sent.find((r) => r.method === 'PUT')).toMatchObject({ file, csrf: 't0k' });
+		expect(oniconchange).toHaveBeenLastCalledWith(p.id, icon);
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Remove icon…' }));
+		const confirmation = await screen.findByRole('dialog', {
+			name: 'Remove the icon from this sign-in button?'
+		});
+		await fireEvent.click(within(confirmation).getByRole('button', { name: 'Remove' }));
+		await waitFor(() => expect(preview).not.toBeInTheDocument());
+		expect(server.sent.find((r) => r.method === 'DELETE')?.url).toBe(path);
+		expect(oniconchange).toHaveBeenLastCalledWith(p.id, { icon_set: false, icon_url: '' });
 	});
 
 	test("Test discovery says what it found, or the server's sentence", async () => {

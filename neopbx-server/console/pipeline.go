@@ -31,6 +31,8 @@ type step struct {
 //	request language   account, cookie, Accept-Language, default
 //	no-store           /api answers are not cached unless the route says so
 //	CSRF gate          writes need the token, unless a bearer token signs them
+//	                   or they come without cookies to a route another
+//	                   server calls (kit.MachineCall)
 //	JSON bodies        writes to /api with a body must be JSON, but the
 //	                   file of a route that takes uploads (kit.TakesUpload,
 //	                   kit.Upload for multipart/form-data)
@@ -60,14 +62,29 @@ func (s *Server) steps(o Options, protector *csrf.Protector) []step {
 		{"rate limits", s.deps.Limits.AppLevel},
 		{"request language", s.language},
 		{"no-store", middleware.NoStore},
-		{"CSRF gate", protector.Gate},
+		{"CSRF gate", s.csrfGate(protector)},
 		{"JSON bodies", middleware.RequireJSON(s.deps.Router.TakesUploadOf)},
 		{"bodies", middleware.BodiesWhen(cfg.BodyLimitBytes, func(r *http.Request) bool {
 			_, ok := s.deps.Router.Find(r)
-			return ok
+			return ok && !s.deps.Router.TakesUploadOf(r)
 		})},
 		{"routes", s.routes},
 		{"web app", s.webApp(o)},
+	}
+}
+
+// csrfGate is the CSRF gate, which lets a write without cookies to a
+// route another server calls (kit.MachineCall) through.
+func (s *Server) csrfGate(protector *csrf.Protector) kit.Middleware {
+	return func(next http.Handler) http.Handler {
+		gated := protector.Gate(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if len(r.Cookies()) == 0 && s.deps.Router.MachineCallOf(r) {
+				next.ServeHTTP(w, r)
+				return
+			}
+			gated.ServeHTTP(w, r)
+		})
 	}
 }
 

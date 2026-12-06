@@ -71,9 +71,17 @@ Takes a backup file as the raw body. On the server, neopbx-server restore FILE t
 
 - `POST /api/backups/upload`
 
+Tells the other readers that someone types right now; only the chat apps show it.
+
+- `POST /api/chat/conversations/{id}/typing`
+
 The MCP endpoint for AI agents: an MCP client talks to it, and neopbx mcp offers the same tools on standard input and output.
 
 - `POST /api/mcp`
+
+The SMS provider calls it with incoming messages and delivery reports; nobody calls it by hand.
+
+- `POST /api/chat/sms/webhook/{token}`
 
 The board of a kiosk link, for the kiosk screen in a browser; neopbx wallboards live shows the same numbers with an API token.
 
@@ -101,6 +109,26 @@ The identity provider calls it during a browser sign-in; nobody calls it by hand
 The language picker of the sign-in page; it sets a cookie for the browser. neopbx account show names your account's language, neopbx users update changes it.
 
 - `PUT /api/console/language`
+
+The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings.
+
+- `GET /api/meet/{link}`
+- `GET /api/meet/{link}/invitation.ics`
+- `GET /api/meet/{link}/me`
+- `GET /api/meet/{link}/messages`
+- `GET /api/meet/{link}/participants`
+- `POST /api/meet/{link}/actions`
+- `POST /api/meet/{link}/dial-out`
+- `POST /api/meet/{link}/hand`
+- `POST /api/meet/{link}/join`
+- `POST /api/meet/{link}/leave`
+- `POST /api/meet/{link}/messages`
+- `POST /api/meet/{link}/participants/{pid}/actions`
+- `POST /api/meet/{link}/token`
+
+The public image on the sign-in page. neopbx oidc icon downloads the image from settings.
+
+- `GET /api/auth/oidc/{id}/icon`
 
 The search box of the web console, whose answers link to console pages; the list commands take --search.
 

@@ -1,0 +1,341 @@
+{
+ "id": "chat/people",
+ "request": {
+  "method": "GET",
+  "path": "/api/chat/people?limit=5"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "departments": "Support",
+        "extension": "302",
+        "id": "<id>",
+        "name": "Ada Kim",
+        "online": false,
+        "username": "e2e_second_factor"
+       },
+       {
+        "departments": "Fernhill IT",
+        "extension": "200",
+        "id": "<id>",
+        "name": "Clara Fernhill",
+        "online": false,
+        "username": "e2e_owner"
+       },
+       {
+        "departments": "Sales",
+        "extension": "",
+        "id": "<id>",
+        "name": "David Fischer",
+        "online": false,
+        "username": "d.fischer"
+       },
+       {
+        "departments": "Fernhill IT",
+        "extension": "201",
+        "id": "<id>",
+        "name": "Jonas Weber",
+        "online": false,
+        "username": "e2e_system_admin"
+       },
+       {
+        "departments": "Sales",
+        "extension": "",
+        "id": "<id>",
+        "name": "Katrin Berger",
+        "online": false,
+        "username": "k.berger"
+       }
+      ],
+      "limit": 5,
+      "offset": 0,
+      "total": 13
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "receptionist",
+    "group_admin",
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "departments": "Support",
+        "extension": "302",
+        "id": "<id>",
+        "name": "Ada Kim",
+        "online": false,
+        "username": "e2e_second_factor"
+       },
+       {
+        "departments": "Support",
+        "extension": "301",
+        "id": "<id>",
+        "name": "Ben Schulz",
+        "online": false,
+        "username": "e2e_user"
+       },
+       {
+        "departments": "Fernhill IT",
+        "extension": "200",
+        "id": "<id>",
+        "name": "Clara Fernhill",
+        "online": false,
+        "username": "e2e_owner"
+       },
+       {
+        "departments": "Sales",
+        "extension": "",
+        "id": "<id>",
+        "name": "David Fischer",
+        "online": false,
+        "username": "d.fischer"
+       },
+       {
+        "departments": "Fernhill IT",
+        "extension": "201",
+        "id": "<id>",
+        "name": "Jonas Weber",
+        "online": false,
+        "username": "e2e_system_admin"
+       }
+      ],
+      "limit": 5,
+      "offset": 0,
+      "total": 13
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "departments": "Support",
+        "extension": "302",
+        "id": "<id>",
+        "name": "Ada Kim",
+        "online": false,
+        "username": "e2e_second_factor"
+       },
+       {
+        "departments": "Support",
+        "extension": "301",
+        "id": "<id>",
+        "name": "Ben Schulz",
+        "online": false,
+        "username": "e2e_user"
+       },
+       {
+        "departments": "Fernhill IT",
+        "extension": "200",
+        "id": "<id>",
+        "name": "Clara Fernhill",
+        "online": false,
+        "username": "e2e_owner"
+       },
+       {
+        "departments": "Sales",
+        "extension": "",
+        "id": "<id>",
+        "name": "David Fischer",
+        "online": false,
+        "username": "d.fischer"
+       },
+       {
+        "departments": "Sales",
+        "extension": "",
+        "id": "<id>",
+        "name": "Katrin Berger",
+        "online": false,
+        "username": "k.berger"
+       }
+      ],
+      "limit": 5,
+      "offset": 0,
+      "total": 13
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "departments": "Support",
+        "extension": "302",
+        "id": "<id>",
+        "name": "Ada Kim",
+        "online": false,
+        "username": "e2e_second_factor"
+       },
+       {
+        "departments": "Support",
+        "extension": "301",
+        "id": "<id>",
+        "name": "Ben Schulz",
+        "online": false,
+        "username": "e2e_user"
+       },
+       {
+        "departments": "Sales",
+        "extension": "",
+        "id": "<id>",
+        "name": "David Fischer",
+        "online": false,
+        "username": "d.fischer"
+       },
+       {
+        "departments": "Fernhill IT",
+        "extension": "201",
+        "id": "<id>",
+        "name": "Jonas Weber",
+        "online": false,
+        "username": "e2e_system_admin"
+       },
+       {
+        "departments": "Sales",
+        "extension": "",
+        "id": "<id>",
+        "name": "Katrin Berger",
+        "online": false,
+        "username": "k.berger"
+       }
+      ],
+      "limit": 5,
+      "offset": 0,
+      "total": 13
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

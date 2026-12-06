@@ -1,0 +1,234 @@
+//go:build calls
+
+package calls_test
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net"
+	"net/http"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/callflows"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/calls"
+	"github.com/neodeskapp/neopbx/neopbx-server/calls/sandbox"
+	"github.com/neodeskapp/neopbx/neopbx-server/carriersim"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
+)
+
+// A call flow through the real Asterisk: a caller from the simulator hears
+// the menu, presses 1, hears the prompt for the order number, enters it,
+// the flow asks a shop's API (an HTTP server in the test process, reached
+// through the SSRF guard with its network allowed), a condition reads the
+// answer, and the call goes to Bob, with the audio checked both ways.
+// Each prompt plays as a sound file of one tone (callflows.ToneSpeaker).
+
+var (
+	flowMenuTone  = phonefarm.Tones[6] // ivr.welcome
+	flowInputTone = phonefarm.Tones[5] // flow.enter_digits
+	flowByeTone   = phonefarm.Tones[4] // general.goodbye
+)
+
+const flowToneDir = "/var/lib/neopbx/flow-test"
+
+type flowStore map[int64]*callflows.Running
+
+func (f flowStore) Running(_ context.Context, id int64) (*callflows.Running, error) {
+	r, ok := f[id]
+	if !ok {
+		return nil, callflows.ErrNotFound
+	}
+	return r, nil
+}
+
+// shop is the test's HTTP server: it knows order 4711 of Fernhill IT and
+// wants the key in its header.
+type shop struct {
+	mu   sync.Mutex
+	seen []string
+	addr string
+}
+
+func startShop(t *testing.T) *shop {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &shop{addr: ln.Addr().String()}
+	srv := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s.mu.Lock()
+		s.seen = append(s.seen, r.Method+" "+r.URL.Path+" "+r.Header.Get("X-Shop-Key"))
+		s.mu.Unlock()
+		if r.Header.Get("X-Shop-Key") != "shop-test-key" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		if r.URL.Path != "/orders/4711" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"customer": map[string]any{"name": "Fernhill IT"}, "state": "packed"})
+	}), ReadHeaderTimeout: 5 * time.Second}
+	go func() { _ = srv.Serve(ln) }()
+	t.Cleanup(func() { _ = srv.Close() })
+	return s
+}
+
+func (s *shop) requests() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string(nil), s.seen...)
+}
+
+func orderLine(t *testing.T, shopAddr string) *callflows.Program {
+	t.Helper()
+	cfg := func(v any) json.RawMessage { b, _ := json.Marshal(v); return b }
+	d := callflows.Document{Format: callflows.Format, Version: callflows.FormatVersion,
+		Variables: []callflows.Variable{{Name: "pin", Type: "string"}, {Name: "status", Type: "number"}, {Name: "customer", Type: "string"}},
+		Nodes: []callflows.Node{
+			{ID: "start", Type: callflows.TypeStart, Config: cfg(callflows.StartConfig{})},
+			{ID: "menu", Type: callflows.TypeMenu, Config: cfg(callflows.MenuConfig{Prompts: []callflows.Item{{Prompt: "ivr.welcome"}},
+				Options: []string{"1", "2"}, TimeoutSeconds: 10, Repeats: 1, MaxInvalid: 2})},
+			{ID: "pin", Type: callflows.TypeInput, Config: cfg(callflows.InputConfig{Prompts: []callflows.Item{{Prompt: "flow.enter_digits"}},
+				Variable: "pin", MinDigits: 4, MaxDigits: 8, StopKey: "#", TimeoutSeconds: 10, DigitTimeoutSeconds: 5})},
+			{ID: "shop", Type: callflows.TypeHTTP, Config: cfg(callflows.HTTPConfig{Method: "GET",
+				URL: "http://" + shopAddr + "/orders/{{pin}}", Headers: []callflows.Header{{Name: "X-Shop-Key", Value: "{{secret.shop_key}}"}},
+				TimeoutMS: 3000, MaxBytes: 4096, Status: "status", Extract: []callflows.Extract{{Variable: "customer", Path: "customer.name"}}})},
+			{ID: "known", Type: callflows.TypeCondition, Config: cfg(callflows.ConditionConfig{Branches: []callflows.Branch{
+				{ID: "yes", When: "status == 200 && customer == 'Fernhill IT'"}}})},
+			{ID: "bob", Type: callflows.TypeTransfer, Config: cfg(callflows.TransferConfig{Target: "destination",
+				Destination: &calling.Destination{Kind: calling.KindExtension, ID: "bob"}})},
+			{ID: "bye", Type: callflows.TypeDisconnect, Config: cfg(callflows.DisconnectConfig{Prompts: []callflows.Item{{Prompt: "general.goodbye"}}})},
+		},
+		Edges: []callflows.Edge{
+			{From: "start", Port: "next", To: "menu"}, {From: "menu", Port: "1", To: "pin"}, {From: "menu", Port: "2", To: "bye"},
+			{From: "menu", Port: "timeout", To: "bye"}, {From: "menu", Port: "invalid", To: "bye"},
+			{From: "pin", Port: "valid", To: "shop"}, {From: "pin", Port: "invalid", To: "bye"}, {From: "pin", Port: "timeout", To: "bye"},
+			{From: "shop", Port: "ok", To: "known"}, {From: "shop", Port: "error", To: "bye"},
+			{From: "known", Port: "yes", To: "bob"}, {From: "known", Port: "else", To: "bye"},
+		}}
+	prog, fs := callflows.Check(d, callflows.Env{Secrets: []string{"shop_key"}})
+	if callflows.HasErrors(fs) {
+		t.Fatalf("the flow has problems: %+v", fs)
+	}
+	return prog
+}
+
+func startFlow(t *testing.T) (*calls.PBX, *shop) {
+	t.Helper()
+	sh := startShop(t)
+	flows := flowStore{1: {Flow: callflows.Flow{ID: 1, Number: "700", DepartmentID: 1, PublishedVersion: 1},
+		Program: orderLine(t, sh.addr), Secrets: map[string]string{"shop_key": "shop-test-key"},
+		// The secret goes only to the shop's host (#587).
+		Hosts: map[string]string{"shop_key": callflows.HostOf("http://" + sh.addr)}}}
+	speaker := callflows.ToneSpeaker{Dir: flowToneDir, Tones: map[string]float64{"ivr.welcome": flowMenuTone,
+		"flow.enter_digits": flowInputTone, "general.goodbye": flowByeTone}}
+	rt := &callflows.Runtime{Flows: flows, Speaker: speaker, Requests: callflows.HTTPRequester{
+		Settings: func(context.Context) (callflows.Settings, error) {
+			return callflows.Settings{AllowedNetworks: []string{"127.0.0.1"}, AllowHTTP: true}, nil
+		}}}
+	s := outsideSetup(func(r *engine.Routing) {
+		d := r.DIDs[carriersim.RegistrationDID(1)]
+		d.Destination = engine.Ref{Kind: callflows.Kind, ID: "1"}
+		r.DIDs[d.Number] = d
+	})
+	s.Engine = func(p *calls.PBX, cfg *engine.Config) {
+		dests := engine.NewDestinations(20 * time.Second)
+		dests.Register(callflows.Kind, rt)
+		cfg.Destinations = dests
+	}
+	pbx := calls.Start(t, s)
+	t.Cleanup(rt.Wait)
+	files := map[string][]byte{}
+	for _, hz := range speaker.Frequencies() {
+		files[fmt.Sprintf("neopbx/flow-test/%d.wav", int(hz))] = sandbox.ToneWAV([]float64{hz}, 4*time.Second)
+	}
+	if err := pbx.Asterisk.Put(pbx.Context(), sandbox.Upload{Dir: "/var/lib", Files: files}); err != nil {
+		t.Fatal(err)
+	}
+	return pbx, sh
+}
+
+func flowSegment(t *testing.T, rec engine.CallRecord) engine.Segment {
+	t.Helper()
+	for _, s := range rec.Segments {
+		if s.Kind == callflows.SegmentCallFlow {
+			return s
+		}
+	}
+	t.Fatalf("no call flow segment in %+v", rec.Segments)
+	return engine.Segment{}
+}
+
+func TestCallFlowAsksTheShopAndTransfersTheCaller(t *testing.T) {
+	t.Parallel()
+	pbx, sh := startFlow(t)
+	ctx := pbx.Context()
+	must(t, pbx.Carrier.WaitRegistered(ctx, carriersim.RegistrationUser))
+	outside, err := pbx.Carrier.RegisterPhone(ctx, pbx.Farm, "outside")
+	must(t, err)
+	out, err := outside.Dial(ctx, carriersim.RegistrationDID(1))
+	must(t, err)
+	must(t, out.WaitAnswered(ctx))
+	must(t, out.Hears(ctx, flowMenuTone))
+	must(t, out.SendDTMF(ctx, "1"))
+	must(t, out.Hears(ctx, flowInputTone))
+	must(t, out.SendDTMF(ctx, "4711#"))
+	in, err := pbx.Phone("b1").WaitCall(ctx)
+	must(t, err)
+	must(t, in.Answer(ctx))
+	if _, err := pbx.WaitRecord(ctx, "c1", func(r engine.CallRecord) bool { return !r.AnsweredAt.IsZero() }); err != nil {
+		t.Fatal(err)
+	}
+	must(t, out.HearsOnly(ctx, pbx.Phone("b1").Tone()))
+	must(t, in.HearsOnly(ctx, outside.Tone()))
+	must(t, out.Hangup(ctx))
+	rec, err := pbx.WaitEnded(ctx, "c1")
+	must(t, err)
+	seg := flowSegment(t, rec)
+	if seg.Result != callflows.ResultTransfer || seg.Detail != "start,menu,pin,shop,known,bob" {
+		t.Errorf("segment %+v", seg)
+	}
+	if got := sh.requests(); len(got) != 1 || got[0] != "GET /orders/4711 shop-test-key" {
+		t.Errorf("the shop got %v", got)
+	}
+	if rec.AnsweredBy == nil || rec.AnsweredBy.DeviceID != "b1" {
+		t.Errorf("record %+v", rec)
+	}
+	pbx.AssertIdle(ctx)
+}
+
+func TestCallFlowSaysGoodbyeWhenTheShopDoesNotKnowTheOrder(t *testing.T) {
+	t.Parallel()
+	pbx, sh := startFlow(t)
+	ctx := pbx.Context()
+	must(t, pbx.Carrier.WaitRegistered(ctx, carriersim.RegistrationUser))
+	outside, err := pbx.Carrier.RegisterPhone(ctx, pbx.Farm, "outside")
+	must(t, err)
+	out, err := outside.Dial(ctx, carriersim.RegistrationDID(1))
+	must(t, err)
+	must(t, out.WaitAnswered(ctx))
+	must(t, out.Hears(ctx, flowMenuTone))
+	must(t, out.SendDTMF(ctx, "1"))
+	must(t, out.Hears(ctx, flowInputTone))
+	must(t, out.SendDTMF(ctx, "1234#"))
+	must(t, out.Hears(ctx, flowByeTone))
+	must(t, out.WaitEnded(ctx))
+	rec, err := pbx.WaitEnded(ctx, "c1")
+	must(t, err)
+	seg := flowSegment(t, rec)
+	if seg.Result != callflows.ResultDisconnect || !strings.HasSuffix(seg.Detail, "shop,bye") {
+		t.Errorf("segment %+v", seg)
+	}
+	if got := sh.requests(); len(got) != 1 || got[0] != "GET /orders/1234 shop-test-key" {
+		t.Errorf("the shop got %v", got)
+	}
+	pbx.AssertIdle(ctx)
+}

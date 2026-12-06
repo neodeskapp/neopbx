@@ -17,11 +17,12 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [account](account.md) | You: the account the token acts as. | 1 |
 | [api-tokens](api-tokens.md) | API tokens for scripts, this command line and AI agents. | 3 |
 | [audit](audit.md) | The audit log: who changed what, when and from where. | 1 |
+| [call-flows](call-flows.md) | Call flows: voice applications built from components, with drafts, versions and test runs. | 21 |
 | [certificates](certificates.md) | The server's certificate for HTTPS and SIP over TLS: its source, uploads and Let's Encrypt. | 6 |
 | [departments](departments.md) | Departments and their members, with each member's role. | 10 |
 | [ldap](ldap.md) | Sign-in with the password of an LDAP directory or Active Directory: its settings and a connection test. | 3 |
 | [notifications](notifications.md) | The notifications of the account the token acts as. | 3 |
-| [oidc](oidc.md) | Sign-in through OpenID Connect identity providers: the providers and their settings. | 7 |
+| [oidc](oidc.md) | Sign-in through OpenID Connect identity providers: the providers and their settings. | 10 |
 | [panel-access](panel-access.md) | Which console sections a role or an account may read or change. | 4 |
 | [pbx](pbx.md) | Asterisk under the server: the link's state, writing its configuration and restarting it. | 4 |
 | [roles](roles.md) | Built-in and custom roles with their permissions. | 7 |
@@ -60,6 +61,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [recordings](recordings.md) | Call recordings: list, play, download and delete them, and the recording settings. | 7 |
 | [recording-rules](recording-rules.md) | Recording rules: which calls are recorded, with announcement, control and retention. | 5 |
 | [voicemail](voicemail.md) | Voicemail: boxes, messages, greetings and the settings. | 23 |
+| [meetings](meetings.md) | Video meetings: your meetings and personal room, their participants, recordings and settings. | 19 |
 | [webhooks](webhooks.md) | Webhooks: signed HTTP deliveries of events to other systems, and their delivery log. | 10 |
 | [events](events.md) | The catalogue of events that webhooks and the API's events socket send. | 1 |
 | [route-points](route-points.md) | Route points: numbers whose calls an application decides through the call control API. | 8 |
@@ -74,6 +76,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [reports](reports.md) | Reports over the calls, queues, agents, groups, trunks and the audit log, as tables, CSV and PDF. | 4 |
 | [report-schedules](report-schedules.md) | Reports mailed on a schedule as CSV or PDF, and their runs. | 7 |
 | [event-log](event-log.md) | The server's event log and how long the logs are kept. | 5 |
+| [chat](chat.md) | Team chat, conversations with people outside the company, SMS numbers, quick replies and the chat settings. | 40 |
 | [lookup](lookup.md) | Lookup providers: the systems the server asks who a number belongs to, NeoDesk first. | 10 |
 
 ## Commands of the command line itself

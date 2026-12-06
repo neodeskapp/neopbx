@@ -13,6 +13,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/simulated"
 	"github.com/neodeskapp/neopbx/neopbx-server/bridges"
+	"github.com/neodeskapp/neopbx/neopbx-server/callflows"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
@@ -28,6 +29,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/lookup"
 	"github.com/neodeskapp/neopbx/neopbx-server/mediaconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/meetings"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/music"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
@@ -53,7 +55,7 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, pres *presence.Service, sec *security.Service, registry *jobs.Registry,
 	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub, vm *voicemail.Service, push *webpush.Notifier, rec *recording.Service,
 	feats *callFeatures, folder *media.Service, faxes *fax.Service, sup *supervisor.Service, points *routepoints.Runtime,
-	lookups *lookup.Service) (*pbx.Service, error) {
+	flows *callflows.Runtime, mt *meetings.Service, lookups *lookup.Service) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -157,6 +159,11 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		Extensions:      calls.Directory().Extensions,
 		DefaultLanguage: menus.DepartmentLanguage,
 	})
+	// Call flows are a destination kind of their own (docs/call-flows.md).
+	if flows != nil {
+		flows.DefaultLanguage = menus.DepartmentLanguage
+		dests.Register(callflows.Kind, flows)
+	}
 	dests.Register(schedules.KindOverride, &schedules.OverrideResolver{DB: db, Store: calls.Schedules(), Changed: calls.Changed})
 	// Queues add their destination kinds and numbers, and run inside the
 	// engine.
@@ -182,6 +189,9 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	calls.OnChange(held.Reload)
 	routing := bridges.NewRouting(ctx, held.Routing(calls.Directory()), db)
 	calls.OnChange(routing.Reload)
+	// Callers reach video meetings through a destination kind of their
+	// own, and Asterisk bridges them to LiveKit SIP (docs/meetings.md).
+	dialIn := attachMeetings(mt, source, dests, voice, cfg)
 	svc, err := pbx.New(pbx.Options{
 		Announcements: refusals,
 		Destinations:  dests,
@@ -248,6 +258,9 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	svc.Start(ctx)
 	points.Attach(svc.Engine())
 	sup.Monitor.Attach(svc.Engine())
+	if dialIn != nil {
+		dialIn.Engine = svc.Engine
+	}
 	if err := qs.Manager.Attach(ctx, svc.Engine()); err != nil {
 		log.Printf("WARN: the queues could not start in the call engine: %v", err)
 	}

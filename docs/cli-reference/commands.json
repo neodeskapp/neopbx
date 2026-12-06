@@ -400,6 +400,730 @@
       ]
     },
     {
+      "name": "call-flows",
+      "summary": "Call flows: voice applications built from components, with drafts, versions and test runs.",
+      "commands": [
+        {
+          "name": "call-flows check",
+          "action": "check",
+          "summary": "Check a document without saving it and list its problems.",
+          "usage": "neopbx call-flows check --document JSON [flags]",
+          "method": "POST",
+          "path": "/api/call-flows/check",
+          "args": [],
+          "flags": [
+            {
+              "name": "document",
+              "in": "body",
+              "type": "json",
+              "help": "the document as JSON",
+              "required": true
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department whose destinations count",
+              "field": "department_id"
+            },
+            {
+              "name": "flow",
+              "in": "body",
+              "type": "string",
+              "help": "check it as this flow's draft, with the flow's secrets",
+              "field": "flow_id"
+            }
+          ],
+          "permission": "callflow.view",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows check --document \"$(cat flow.json)\""
+          ]
+        },
+        {
+          "name": "call-flows components",
+          "action": "components",
+          "summary": "Show the designer's components, functions and built-in variables.",
+          "usage": "neopbx call-flows components [flags]",
+          "method": "GET",
+          "path": "/api/call-flows/components",
+          "args": [],
+          "flags": [],
+          "permission": "callflow.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows components"
+          ]
+        },
+        {
+          "name": "call-flows create",
+          "action": "create",
+          "summary": "Add a call flow with a number of the number space.",
+          "usage": "neopbx call-flows create --number NUMBER --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/call-flows",
+          "args": [],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the flow's internal number",
+              "required": true
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name, such as Order line",
+              "required": true
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department the flow belongs to",
+              "field": "department_id"
+            },
+            {
+              "name": "description",
+              "in": "body",
+              "type": "string",
+              "help": "what the flow is for"
+            },
+            {
+              "name": "template",
+              "in": "body",
+              "type": "string",
+              "help": "start from a ready-made flow: menu, order_status or after_hours"
+            },
+            {
+              "name": "document",
+              "in": "body",
+              "type": "json",
+              "help": "start from a document (an export) as JSON"
+            }
+          ],
+          "permission": "callflow.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows create --number 700 --name 'Order line' --template order_status",
+            "neopbx call-flows create --number 701 --name Imported --document \"$(cat flow.json)\""
+          ]
+        },
+        {
+          "name": "call-flows delete",
+          "action": "delete",
+          "summary": "Delete a call flow with its versions and secrets.",
+          "usage": "neopbx call-flows delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/call-flows/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            }
+          ],
+          "flags": [],
+          "permission": "callflow.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx call-flows delete 3 --yes"
+          ]
+        },
+        {
+          "name": "call-flows delete-secret",
+          "action": "delete-secret",
+          "summary": "Remove a secret of a flow.",
+          "usage": "neopbx call-flows delete-secret \u003cid\u003e \u003cname\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/call-flows/{id}/secrets/{name}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            },
+            {
+              "name": "name",
+              "help": "the secret's name, such as api_key"
+            }
+          ],
+          "flags": [],
+          "permission": "callflow.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx call-flows delete-secret 3 api_key --yes"
+          ]
+        },
+        {
+          "name": "call-flows list",
+          "action": "list",
+          "summary": "List the call flows.",
+          "usage": "neopbx call-flows list [flags]",
+          "method": "GET",
+          "path": "/api/call-flows",
+          "args": [],
+          "flags": [
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "only flows whose name or number holds this",
+              "field": "q"
+            }
+          ],
+          "permission": "callflow.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows list",
+            "neopbx call-flows list --search order"
+          ]
+        },
+        {
+          "name": "call-flows publish",
+          "action": "publish",
+          "summary": "Publish a flow's draft as its next version, which calls run from then on.",
+          "usage": "neopbx call-flows publish \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/call-flows/{id}/publish",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "note",
+              "in": "body",
+              "type": "string",
+              "help": "what changed, for the version list"
+            }
+          ],
+          "permission": "callflow.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows publish 3 --note 'New menu option'"
+          ]
+        },
+        {
+          "name": "call-flows restore",
+          "action": "restore",
+          "summary": "Put a published version into the draft to edit it again.",
+          "usage": "neopbx call-flows restore \u003cid\u003e \u003cversion\u003e [flags]",
+          "method": "POST",
+          "path": "/api/call-flows/{id}/versions/{version}/restore",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            },
+            {
+              "name": "version",
+              "help": "the version's number, from neopbx call-flows versions"
+            }
+          ],
+          "flags": [],
+          "permission": "callflow.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows restore 3 2"
+          ]
+        },
+        {
+          "name": "call-flows rollback",
+          "action": "rollback",
+          "summary": "Publish an earlier version again as the next version.",
+          "usage": "neopbx call-flows rollback \u003cid\u003e \u003cversion\u003e [flags]",
+          "method": "POST",
+          "path": "/api/call-flows/{id}/versions/{version}/publish",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            },
+            {
+              "name": "version",
+              "help": "the version's number, from neopbx call-flows versions"
+            }
+          ],
+          "flags": [
+            {
+              "name": "note",
+              "in": "body",
+              "type": "string",
+              "help": "why, for the version list"
+            }
+          ],
+          "permission": "callflow.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows rollback 3 2 --note 'Back to the old menu'"
+          ]
+        },
+        {
+          "name": "call-flows save-draft",
+          "action": "save-draft",
+          "summary": "Replace a flow's draft with a document; the answer lists its problems.",
+          "usage": "neopbx call-flows save-draft \u003cid\u003e --document JSON [flags]",
+          "method": "PUT",
+          "path": "/api/call-flows/{id}/draft",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "document",
+              "in": "body",
+              "type": "json",
+              "help": "the document as JSON",
+              "required": true
+            }
+          ],
+          "permission": "callflow.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows save-draft 3 --document \"$(cat flow.json)\""
+          ]
+        },
+        {
+          "name": "call-flows schema",
+          "action": "schema",
+          "summary": "Show the JSON Schema of the call flow document.",
+          "usage": "neopbx call-flows schema [flags]",
+          "method": "GET",
+          "path": "/api/call-flows/schema",
+          "args": [],
+          "flags": [],
+          "permission": "callflow.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows schema --value '$schema'",
+            "neopbx call-flows schema --json \u003e call-flow.schema.json"
+          ]
+        },
+        {
+          "name": "call-flows secrets",
+          "action": "secrets",
+          "summary": "List the names of a flow's secrets and the host each may go to.",
+          "usage": "neopbx call-flows secrets \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/call-flows/{id}/secrets",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            }
+          ],
+          "flags": [],
+          "permission": "callflow.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows secrets 3"
+          ]
+        },
+        {
+          "name": "call-flows set-secret",
+          "action": "set-secret",
+          "summary": "Keep a secret that the flow's HTTP requests name as {{secret.NAME}}.",
+          "usage": "neopbx call-flows set-secret \u003cid\u003e \u003cname\u003e (--secret-stdin | --secret-fd N | --secret SECRET) [flags]",
+          "method": "PUT",
+          "path": "/api/call-flows/{id}/secrets/{name}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            },
+            {
+              "name": "name",
+              "help": "the secret's name, such as api_key"
+            }
+          ],
+          "flags": [
+            {
+              "name": "secret",
+              "in": "body",
+              "type": "string",
+              "help": "the secret",
+              "required": true,
+              "field": "value",
+              "secret": true
+            },
+            {
+              "name": "host",
+              "in": "body",
+              "type": "string",
+              "help": "the one host requests may send it to; without it the host of the draft's requests that name it"
+            }
+          ],
+          "permission": "callflow.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows set-secret 3 api_key --secret-stdin \u003c key.txt"
+          ]
+        },
+        {
+          "name": "call-flows settings",
+          "action": "settings",
+          "summary": "Show which networks the HTTP requests of flows may reach.",
+          "usage": "neopbx call-flows settings [flags]",
+          "method": "GET",
+          "path": "/api/call-flows/settings",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows settings"
+          ]
+        },
+        {
+          "name": "call-flows settings-update",
+          "action": "settings-update",
+          "summary": "Change which networks the HTTP requests of flows may reach.",
+          "usage": "neopbx call-flows settings-update [flags]",
+          "method": "PATCH",
+          "path": "/api/call-flows/settings",
+          "args": [],
+          "flags": [
+            {
+              "name": "allowed-networks",
+              "in": "body",
+              "type": "list",
+              "help": "private addresses or networks requests may reach, comma-separated",
+              "field": "allowed_networks"
+            },
+            {
+              "name": "plain-http",
+              "in": "body",
+              "type": "bool",
+              "help": "allow plain http besides https",
+              "field": "allow_http"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows settings-update --allowed-networks 10.20.0.0/16 --plain-http=false"
+          ]
+        },
+        {
+          "name": "call-flows show",
+          "action": "show",
+          "summary": "Show a call flow with its draft and the draft's problems.",
+          "usage": "neopbx call-flows show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/call-flows/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            }
+          ],
+          "flags": [],
+          "permission": "callflow.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows show 3",
+            "neopbx call-flows show 3 --value draft \u003e flow.json"
+          ]
+        },
+        {
+          "name": "call-flows templates",
+          "action": "templates",
+          "summary": "List the ready-made flows a new flow can start from.",
+          "usage": "neopbx call-flows templates [flags]",
+          "method": "GET",
+          "path": "/api/call-flows/templates",
+          "args": [],
+          "flags": [],
+          "permission": "callflow.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows templates"
+          ]
+        },
+        {
+          "name": "call-flows test",
+          "action": "test",
+          "summary": "Run a flow against a simulated Asterisk with a scripted caller and show the trace.",
+          "usage": "neopbx call-flows test \u003cid\u003e --script JSON [flags]",
+          "method": "POST",
+          "path": "/api/call-flows/{id}/test",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "source",
+              "in": "body",
+              "type": "string",
+              "help": "which document runs",
+              "enum": [
+                "draft",
+                "published"
+              ]
+            },
+            {
+              "name": "script",
+              "in": "body",
+              "type": "json",
+              "help": "the caller and the answers as JSON: {\"inputs\":[\"2\",\"4711#\"],\"responses\":[{\"node_id\":\"shop\",\"status\":200,\"body\":\"{}\"}]}",
+              "required": true
+            }
+          ],
+          "permission": "callflow.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows test 3 --script '{\"inputs\":[\"1\"]}'"
+          ]
+        },
+        {
+          "name": "call-flows update",
+          "action": "update",
+          "summary": "Change a call flow's number, name, description or department. Give only what changes.",
+          "usage": "neopbx call-flows update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/call-flows/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the flow's internal number"
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department the flow belongs to",
+              "field": "department_id"
+            },
+            {
+              "name": "description",
+              "in": "body",
+              "type": "string",
+              "help": "what the flow is for"
+            }
+          ],
+          "permission": "callflow.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows update 3 --name 'Orders'"
+          ]
+        },
+        {
+          "name": "call-flows version",
+          "action": "version",
+          "summary": "Show a published version with its document.",
+          "usage": "neopbx call-flows version \u003cid\u003e \u003cversion\u003e [flags]",
+          "method": "GET",
+          "path": "/api/call-flows/{id}/versions/{version}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            },
+            {
+              "name": "version",
+              "help": "the version's number, from neopbx call-flows versions"
+            }
+          ],
+          "flags": [],
+          "permission": "callflow.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows version 3 2 --value document \u003e v2.json"
+          ]
+        },
+        {
+          "name": "call-flows versions",
+          "action": "versions",
+          "summary": "List a flow's published versions, newest first.",
+          "usage": "neopbx call-flows versions \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/call-flows/{id}/versions",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            }
+          ],
+          "flags": [],
+          "permission": "callflow.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows versions 3"
+          ]
+        }
+      ]
+    },
+    {
       "name": "certificates",
       "summary": "The server's certificate for HTTPS and SIP over TLS: its source, uploads and Let's Encrypt.",
       "commands": [
@@ -1994,7 +2718,7 @@
         {
           "name": "oidc get",
           "action": "get",
-          "summary": "Show one OpenID Connect provider with the callback address to register at the provider.",
+          "summary": "Show one OpenID Connect provider, its callback address and whether it has a sign-in icon.",
           "usage": "neopbx oidc get \u003cid\u003e [flags]",
           "method": "GET",
           "path": "/api/settings/oidc/providers/{id}",
@@ -2017,6 +2741,33 @@
           "examples": [
             "neopbx oidc get 1",
             "neopbx oidc get 1 --value redirect_url"
+          ]
+        },
+        {
+          "name": "oidc icon",
+          "action": "icon",
+          "summary": "Download a provider's sign-in button icon (use --output).",
+          "usage": "neopbx oidc icon \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/settings/oidc/providers/{id}/icon",
+          "args": [
+            {
+              "name": "id",
+              "help": "the provider's id, from neopbx oidc list"
+            }
+          ],
+          "flags": [],
+          "permission": "integration.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx oidc icon 1 --output icon.svg"
           ]
         },
         {
@@ -2090,6 +2841,61 @@
           "asks_first": true,
           "examples": [
             "neopbx oidc remove 2 --yes"
+          ]
+        },
+        {
+          "name": "oidc remove-icon",
+          "action": "remove-icon",
+          "summary": "Remove a provider's sign-in button icon.",
+          "usage": "neopbx oidc remove-icon \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/settings/oidc/providers/{id}/icon",
+          "args": [
+            {
+              "name": "id",
+              "help": "the provider's id, from neopbx oidc list"
+            }
+          ],
+          "flags": [],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": true,
+          "asks_first": true,
+          "examples": [
+            "neopbx oidc remove-icon 1 --yes"
+          ]
+        },
+        {
+          "name": "oidc set-icon",
+          "action": "set-icon",
+          "summary": "Upload a sign-in button icon as SVG, PNG or WebP, up to 128 KiB.",
+          "usage": "neopbx oidc set-icon \u003cid\u003e --file PATH [flags]",
+          "method": "PUT",
+          "path": "/api/settings/oidc/providers/{id}/icon",
+          "args": [
+            {
+              "name": "id",
+              "help": "the provider's id, from neopbx oidc list"
+            }
+          ],
+          "flags": [],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": true,
+          "asks_first": true,
+          "upload": "*",
+          "examples": [
+            "neopbx oidc set-icon 1 --file icon.svg"
           ]
         }
       ]
@@ -16798,6 +17604,802 @@
       ]
     },
     {
+      "name": "meetings",
+      "summary": "Video meetings: your meetings and personal room, their participants, recordings and settings.",
+      "commands": [
+        {
+          "name": "meetings action",
+          "action": "action",
+          "summary": "Lock, unlock, end or record a meeting, or admit its lobby.",
+          "usage": "neopbx meetings action \u003cid\u003e --action admit_all|lock|unlock|end|start_recording|stop_recording [flags]",
+          "method": "POST",
+          "path": "/api/meetings/{id}/actions",
+          "args": [
+            {
+              "name": "id",
+              "help": "the meeting's id, from neopbx meetings list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "action",
+              "in": "body",
+              "type": "string",
+              "help": "what to do",
+              "required": true,
+              "enum": [
+                "admit_all",
+                "lock",
+                "unlock",
+                "end",
+                "start_recording",
+                "stop_recording"
+              ]
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings action 12 --action lock",
+            "neopbx meetings action 12 --action end"
+          ]
+        },
+        {
+          "name": "meetings create",
+          "action": "create",
+          "summary": "Make a scheduled or ad hoc meeting.",
+          "usage": "neopbx meetings create [flags]",
+          "method": "POST",
+          "path": "/api/meetings",
+          "args": [],
+          "flags": [
+            {
+              "name": "kind",
+              "in": "body",
+              "type": "string",
+              "help": "scheduled or instant (the default)",
+              "enum": [
+                "scheduled",
+                "instant"
+              ]
+            },
+            {
+              "name": "title",
+              "in": "body",
+              "type": "string",
+              "help": "the title"
+            },
+            {
+              "name": "description",
+              "in": "body",
+              "type": "string",
+              "help": "what the meeting is about"
+            },
+            {
+              "name": "profile",
+              "in": "body",
+              "type": "string",
+              "help": "meeting or webinar",
+              "enum": [
+                "meeting",
+                "webinar"
+              ]
+            },
+            {
+              "name": "lobby",
+              "in": "body",
+              "type": "bool",
+              "help": "participants wait until an organiser admits them"
+            },
+            {
+              "name": "wait-for-organiser",
+              "in": "body",
+              "type": "bool",
+              "help": "participants wait until an organiser is there",
+              "field": "wait_for_organiser"
+            },
+            {
+              "name": "allow-guests",
+              "in": "body",
+              "type": "bool",
+              "help": "people without an account may join by link",
+              "field": "allow_guests"
+            },
+            {
+              "name": "rights",
+              "in": "body",
+              "type": "json",
+              "help": "what participants may send, as JSON: {\"audio\":true,\"video\":true,\"screen_share\":false,\"chat\":true}"
+            },
+            {
+              "name": "starts-at",
+              "in": "body",
+              "type": "string",
+              "help": "the start of a scheduled meeting, RFC 3339",
+              "field": "starts_at"
+            },
+            {
+              "name": "ends-at",
+              "in": "body",
+              "type": "string",
+              "help": "the end of a scheduled meeting, RFC 3339",
+              "field": "ends_at"
+            },
+            {
+              "name": "time-zone",
+              "in": "body",
+              "type": "string",
+              "help": "the time zone of invitations, such as Europe/Berlin",
+              "field": "time_zone"
+            },
+            {
+              "name": "passcode",
+              "in": "body",
+              "type": "string",
+              "help": "four to ten digits, or empty for none"
+            },
+            {
+              "name": "invitees",
+              "in": "body",
+              "type": "json",
+              "help": "who to invite, as JSON: [{\"email\":\"kai@example.org\",\"name\":\"Kai\"}]"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department",
+              "field": "department_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings create --title \"Planning\" --kind scheduled --starts-at 2026-12-10T09:00:00Z --ends-at 2026-12-10T10:00:00Z --passcode 482913"
+          ]
+        },
+        {
+          "name": "meetings delete",
+          "action": "delete",
+          "summary": "Delete a meeting.",
+          "usage": "neopbx meetings delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/meetings/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the meeting's id, from neopbx meetings list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx meetings delete 12 --yes"
+          ]
+        },
+        {
+          "name": "meetings dial-out",
+          "action": "dial-out",
+          "summary": "Call a phone into a live meeting with your extension's rules.",
+          "usage": "neopbx meetings dial-out \u003cid\u003e --number NUMBER [flags]",
+          "method": "POST",
+          "path": "/api/meetings/{id}/dial-out",
+          "args": [
+            {
+              "name": "id",
+              "help": "the meeting's id, from neopbx meetings list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the number to call",
+              "required": true
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx meetings dial-out 12 --number 030 23125017"
+          ]
+        },
+        {
+          "name": "meetings get",
+          "action": "get",
+          "summary": "Show a meeting.",
+          "usage": "neopbx meetings get \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/meetings/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the meeting's id, from neopbx meetings list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": true,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings get 12"
+          ]
+        },
+        {
+          "name": "meetings ics",
+          "action": "ics",
+          "summary": "Save the calendar invitation of a scheduled meeting (use --output).",
+          "usage": "neopbx meetings ics \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/meetings/{id}/invitation.ics",
+          "args": [
+            {
+              "name": "id",
+              "help": "the meeting's id, from neopbx meetings list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings ics 12 -o meeting.ics"
+          ]
+        },
+        {
+          "name": "meetings invite",
+          "action": "invite",
+          "summary": "Mail the invitations of a scheduled meeting.",
+          "usage": "neopbx meetings invite \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/meetings/{id}/invitations",
+          "args": [
+            {
+              "name": "id",
+              "help": "the meeting's id, from neopbx meetings list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "emails",
+              "in": "body",
+              "type": "list",
+              "help": "only these invitees"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings invite 12"
+          ]
+        },
+        {
+          "name": "meetings list",
+          "action": "list",
+          "summary": "List your meetings.",
+          "description": "--everyone adds the meetings of the departments meeting.view reaches.",
+          "usage": "neopbx meetings list [flags]",
+          "method": "GET",
+          "path": "/api/meetings",
+          "args": [],
+          "flags": [
+            {
+              "name": "everyone",
+              "in": "query",
+              "type": "string",
+              "help": "also the meetings of the departments you may see",
+              "enum": [
+                "mine",
+                "all"
+              ],
+              "field": "scope"
+            },
+            {
+              "name": "kind",
+              "in": "query",
+              "type": "string",
+              "help": "only this kind",
+              "enum": [
+                "personal",
+                "scheduled",
+                "instant"
+              ]
+            },
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "part of the title or the meeting number"
+            },
+            {
+              "name": "upcoming",
+              "in": "query",
+              "type": "string",
+              "help": "only meetings still to come",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings list --upcoming true",
+            "neopbx meetings list --everyone all --search budget"
+          ]
+        },
+        {
+          "name": "meetings participant-action",
+          "action": "participant-action",
+          "summary": "Admit, deny, remove or mute a participant.",
+          "usage": "neopbx meetings participant-action \u003cid\u003e \u003cpid\u003e --action admit|deny|remove|mute_audio|mute_video|stop_screen_share|make_co_organiser|make_participant|lower_hand [flags]",
+          "method": "POST",
+          "path": "/api/meetings/{id}/participants/{pid}/actions",
+          "args": [
+            {
+              "name": "id",
+              "help": "the meeting's id, from neopbx meetings list"
+            },
+            {
+              "name": "pid",
+              "help": "the participant's id, from neopbx meetings participants"
+            }
+          ],
+          "flags": [
+            {
+              "name": "action",
+              "in": "body",
+              "type": "string",
+              "help": "what to do",
+              "required": true,
+              "enum": [
+                "admit",
+                "deny",
+                "remove",
+                "mute_audio",
+                "mute_video",
+                "stop_screen_share",
+                "make_co_organiser",
+                "make_participant",
+                "lower_hand"
+              ]
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings participant-action 12 40 --action admit"
+          ]
+        },
+        {
+          "name": "meetings participants",
+          "action": "participants",
+          "summary": "List the participants of a meeting's current session.",
+          "usage": "neopbx meetings participants \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/meetings/{id}/participants",
+          "args": [
+            {
+              "name": "id",
+              "help": "the meeting's id, from neopbx meetings list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings participants 12"
+          ]
+        },
+        {
+          "name": "meetings personal",
+          "action": "personal",
+          "summary": "Show your personal room.",
+          "usage": "neopbx meetings personal [flags]",
+          "method": "GET",
+          "path": "/api/meetings/personal",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings personal"
+          ]
+        },
+        {
+          "name": "meetings personal-setup",
+          "action": "personal-setup",
+          "summary": "Set up your personal room, or show the one you have.",
+          "usage": "neopbx meetings personal-setup [flags]",
+          "method": "POST",
+          "path": "/api/meetings/personal",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings personal-setup"
+          ]
+        },
+        {
+          "name": "meetings recording-delete",
+          "action": "recording-delete",
+          "summary": "Delete a recording.",
+          "usage": "neopbx meetings recording-delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/meetings/recordings/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the recording's id, from neopbx meetings recordings"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx meetings recording-delete 3 --yes"
+          ]
+        },
+        {
+          "name": "meetings recording-download",
+          "action": "recording-download",
+          "summary": "Save a recording (use --output).",
+          "usage": "neopbx meetings recording-download \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/meetings/recordings/{id}/file",
+          "args": [
+            {
+              "name": "id",
+              "help": "the recording's id, from neopbx meetings recordings"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings recording-download 3 -o meeting.mp4"
+          ]
+        },
+        {
+          "name": "meetings recordings",
+          "action": "recordings",
+          "summary": "List a meeting's recordings.",
+          "usage": "neopbx meetings recordings \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/meetings/{id}/recordings",
+          "args": [
+            {
+              "name": "id",
+              "help": "the meeting's id, from neopbx meetings list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings recordings 12"
+          ]
+        },
+        {
+          "name": "meetings settings",
+          "action": "settings",
+          "summary": "Show the meeting settings.",
+          "usage": "neopbx meetings settings [flags]",
+          "method": "GET",
+          "path": "/api/meetings/settings",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings settings"
+          ]
+        },
+        {
+          "name": "meetings settings-set",
+          "action": "settings-set",
+          "summary": "Change the meeting settings.",
+          "usage": "neopbx meetings settings-set [flags]",
+          "method": "PUT",
+          "path": "/api/meetings/settings",
+          "args": [],
+          "flags": [
+            {
+              "name": "max-participants",
+              "in": "body",
+              "type": "int",
+              "help": "the most people in one meeting, 2 to 1000",
+              "field": "max_participants"
+            },
+            {
+              "name": "recording-retention-days",
+              "in": "body",
+              "type": "int",
+              "help": "how long recordings are kept, 0 for ever",
+              "field": "recording_retention_days"
+            },
+            {
+              "name": "dial-in-number",
+              "in": "body",
+              "type": "string",
+              "help": "the number invitations name for dial-in",
+              "field": "dial_in_number"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings settings-set --max-participants 50 --dial-in-number +493023125100"
+          ]
+        },
+        {
+          "name": "meetings status",
+          "action": "status",
+          "summary": "Show whether the server runs meetings and whether the SFU answers.",
+          "usage": "neopbx meetings status [flags]",
+          "method": "GET",
+          "path": "/api/meetings/status",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings status"
+          ]
+        },
+        {
+          "name": "meetings update",
+          "action": "update",
+          "summary": "Change a meeting.",
+          "usage": "neopbx meetings update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/meetings/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the meeting's id, from neopbx meetings list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "title",
+              "in": "body",
+              "type": "string",
+              "help": "the title"
+            },
+            {
+              "name": "description",
+              "in": "body",
+              "type": "string",
+              "help": "what the meeting is about"
+            },
+            {
+              "name": "profile",
+              "in": "body",
+              "type": "string",
+              "help": "meeting or webinar",
+              "enum": [
+                "meeting",
+                "webinar"
+              ]
+            },
+            {
+              "name": "lobby",
+              "in": "body",
+              "type": "bool",
+              "help": "participants wait until an organiser admits them"
+            },
+            {
+              "name": "wait-for-organiser",
+              "in": "body",
+              "type": "bool",
+              "help": "participants wait until an organiser is there",
+              "field": "wait_for_organiser"
+            },
+            {
+              "name": "allow-guests",
+              "in": "body",
+              "type": "bool",
+              "help": "people without an account may join by link",
+              "field": "allow_guests"
+            },
+            {
+              "name": "rights",
+              "in": "body",
+              "type": "json",
+              "help": "what participants may send, as JSON: {\"audio\":true,\"video\":true,\"screen_share\":false,\"chat\":true}"
+            },
+            {
+              "name": "starts-at",
+              "in": "body",
+              "type": "string",
+              "help": "the start of a scheduled meeting, RFC 3339",
+              "field": "starts_at"
+            },
+            {
+              "name": "ends-at",
+              "in": "body",
+              "type": "string",
+              "help": "the end of a scheduled meeting, RFC 3339",
+              "field": "ends_at"
+            },
+            {
+              "name": "time-zone",
+              "in": "body",
+              "type": "string",
+              "help": "the time zone of invitations, such as Europe/Berlin",
+              "field": "time_zone"
+            },
+            {
+              "name": "passcode",
+              "in": "body",
+              "type": "string",
+              "help": "four to ten digits, or empty for none"
+            },
+            {
+              "name": "invitees",
+              "in": "body",
+              "type": "json",
+              "help": "who to invite, as JSON: [{\"email\":\"kai@example.org\",\"name\":\"Kai\"}]"
+            },
+            {
+              "name": "locked",
+              "in": "body",
+              "type": "bool",
+              "help": "only organisers may join"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department",
+              "field": "department_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx meetings update 12 --lobby true"
+          ]
+        }
+      ]
+    },
+    {
       "name": "webhooks",
       "summary": "Webhooks: signed HTTP deliveries of events to other systems, and their delivery log.",
       "commands": [
@@ -21180,6 +22782,1434 @@
       ]
     },
     {
+      "name": "chat",
+      "summary": "Team chat, conversations with people outside the company, SMS numbers, quick replies and the chat settings.",
+      "commands": [
+        {
+          "name": "chat add-member",
+          "action": "add-member",
+          "summary": "Add a person to a group.",
+          "usage": "neopbx chat add-member \u003cid\u003e --account ACCOUNT [flags]",
+          "method": "POST",
+          "path": "/api/chat/conversations/{id}/members",
+          "args": [
+            {
+              "name": "id",
+              "help": "the conversation's id, from neopbx chat list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "account",
+              "in": "body",
+              "type": "string",
+              "help": "the account to add",
+              "required": true,
+              "field": "account_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx chat add-member 12 --account 9"
+          ]
+        },
+        {
+          "name": "chat close",
+          "action": "close",
+          "summary": "Mark an external conversation dealt with.",
+          "usage": "neopbx chat close \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/chat/conversations/{id}/close",
+          "args": [
+            {
+              "name": "id",
+              "help": "the conversation's id, from neopbx chat list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "transcript-to",
+              "in": "body",
+              "type": "string",
+              "help": "a mail address that gets the transcript",
+              "field": "transcript_to"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx chat close 12 --transcript-to ada@fernhill.example"
+          ]
+        },
+        {
+          "name": "chat contact-update",
+          "action": "contact-update",
+          "summary": "Change a contact: its name, or an opt-out.",
+          "usage": "neopbx chat contact-update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/chat/contacts/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the contact's id"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the name"
+            },
+            {
+              "name": "opted-out",
+              "in": "body",
+              "type": "bool",
+              "help": "the person does not want messages",
+              "field": "opted_out"
+            }
+          ],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "chat contacts",
+          "action": "contacts",
+          "summary": "List the people outside the company of your departments.",
+          "usage": "neopbx chat contacts [flags]",
+          "method": "GET",
+          "path": "/api/chat/contacts",
+          "args": [],
+          "flags": [
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "part of the name or number"
+            },
+            {
+              "name": "opted-out",
+              "in": "query",
+              "type": "bool",
+              "help": "only the people who sent STOP",
+              "field": "opted_out"
+            }
+          ],
+          "permission": "chat.edit",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "chat delete",
+          "action": "delete",
+          "summary": "Delete a group or an external conversation with every message.",
+          "usage": "neopbx chat delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/chat/conversations/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the conversation's id, from neopbx chat list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx chat delete 12 --yes"
+          ]
+        },
+        {
+          "name": "chat delete-message",
+          "action": "delete-message",
+          "summary": "Delete a message.",
+          "usage": "neopbx chat delete-message \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/chat/messages/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the message's id, from neopbx chat messages"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "chat edit-message",
+          "action": "edit-message",
+          "summary": "Change the text of your own message.",
+          "usage": "neopbx chat edit-message \u003cid\u003e --body BODY [flags]",
+          "method": "PATCH",
+          "path": "/api/chat/messages/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the message's id, from neopbx chat messages"
+            }
+          ],
+          "flags": [
+            {
+              "name": "body",
+              "in": "body",
+              "type": "string",
+              "help": "the new text",
+              "required": true
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "chat export",
+          "action": "export",
+          "summary": "Save a conversation as text or JSON (use --output).",
+          "usage": "neopbx chat export \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/chat/conversations/{id}/export",
+          "args": [
+            {
+              "name": "id",
+              "help": "the conversation's id, from neopbx chat list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "format",
+              "in": "query",
+              "type": "string",
+              "help": "text (default) or json",
+              "enum": [
+                "text",
+                "json"
+              ]
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx chat export 12 -o chat-12.txt"
+          ]
+        },
+        {
+          "name": "chat file",
+          "action": "file",
+          "summary": "Download a file of a message (use --output).",
+          "usage": "neopbx chat file \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/chat/files/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the file's id, from the message"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx chat file 31 -o offer.pdf"
+          ]
+        },
+        {
+          "name": "chat list",
+          "action": "list",
+          "summary": "List the conversations you may read, the newest first.",
+          "usage": "neopbx chat list [flags]",
+          "method": "GET",
+          "path": "/api/chat/conversations",
+          "args": [],
+          "flags": [
+            {
+              "name": "show",
+              "in": "query",
+              "type": "string",
+              "help": "which conversations",
+              "enum": [
+                "team",
+                "external",
+                "waiting",
+                "mine",
+                "closed"
+              ]
+            },
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "part of a title, a person's name or a contact's number"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx chat list --show waiting",
+            "neopbx chat list --search Elbe"
+          ]
+        },
+        {
+          "name": "chat members",
+          "action": "members",
+          "summary": "List the members of a conversation.",
+          "usage": "neopbx chat members \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/chat/conversations/{id}/members",
+          "args": [
+            {
+              "name": "id",
+              "help": "the conversation's id, from neopbx chat list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "chat messages",
+          "action": "messages",
+          "summary": "Read the messages of a conversation, the newest page first.",
+          "usage": "neopbx chat messages \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/chat/conversations/{id}/messages",
+          "args": [
+            {
+              "name": "id",
+              "help": "the conversation's id, from neopbx chat list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "after",
+              "in": "query",
+              "type": "string",
+              "help": "only the messages after this id",
+              "field": "after_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx chat messages 12",
+            "neopbx chat messages 12 --after 340"
+          ]
+        },
+        {
+          "name": "chat people",
+          "action": "people",
+          "summary": "List the people you may chat with.",
+          "usage": "neopbx chat people [flags]",
+          "method": "GET",
+          "path": "/api/chat/people",
+          "args": [],
+          "flags": [
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "part of a name or an extension number"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "chat preferences",
+          "action": "preferences",
+          "summary": "Show your own chat settings.",
+          "usage": "neopbx chat preferences [flags]",
+          "method": "GET",
+          "path": "/api/chat/preferences",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "chat preferences-set",
+          "action": "preferences-set",
+          "summary": "Change your own chat settings.",
+          "usage": "neopbx chat preferences-set [flags]",
+          "method": "PATCH",
+          "path": "/api/chat/preferences",
+          "args": [],
+          "flags": [
+            {
+              "name": "digest-mail",
+              "in": "body",
+              "type": "bool",
+              "help": "mail about messages you missed",
+              "field": "digest_mail"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "chat quick-replies",
+          "action": "quick-replies",
+          "summary": "List the quick replies you may use.",
+          "usage": "neopbx chat quick-replies [flags]",
+          "method": "GET",
+          "path": "/api/chat/quick-replies",
+          "args": [],
+          "flags": [
+            {
+              "name": "category",
+              "in": "query",
+              "type": "string",
+              "help": "only this category"
+            },
+            {
+              "name": "language",
+              "in": "query",
+              "type": "string",
+              "help": "only this language code"
+            },
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "part of the title or text"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "chat quick-reply-add",
+          "action": "quick-reply-add",
+          "summary": "Add a quick reply.",
+          "usage": "neopbx chat quick-reply-add --title TITLE --body BODY [flags]",
+          "method": "POST",
+          "path": "/api/chat/quick-replies",
+          "args": [],
+          "flags": [
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department; empty for every department",
+              "field": "department_id"
+            },
+            {
+              "name": "category",
+              "in": "body",
+              "type": "string",
+              "help": "the category"
+            },
+            {
+              "name": "language",
+              "in": "body",
+              "type": "string",
+              "help": "a language code, empty for any"
+            },
+            {
+              "name": "title",
+              "in": "body",
+              "type": "string",
+              "help": "the title",
+              "required": true
+            },
+            {
+              "name": "body",
+              "in": "body",
+              "type": "string",
+              "help": "the text",
+              "required": true
+            }
+          ],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx chat quick-reply-add --category Orders --language en --title \"Order ready\" --body \"Your order is ready to collect.\""
+          ]
+        },
+        {
+          "name": "chat quick-reply-delete",
+          "action": "quick-reply-delete",
+          "summary": "Delete a quick reply.",
+          "usage": "neopbx chat quick-reply-delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/chat/quick-replies/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the quick reply's id"
+            }
+          ],
+          "flags": [],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "chat quick-reply-update",
+          "action": "quick-reply-update",
+          "summary": "Change a quick reply. Give only what changes.",
+          "usage": "neopbx chat quick-reply-update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/chat/quick-replies/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the quick reply's id"
+            }
+          ],
+          "flags": [
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department; empty for every department",
+              "field": "department_id"
+            },
+            {
+              "name": "category",
+              "in": "body",
+              "type": "string",
+              "help": "the category"
+            },
+            {
+              "name": "language",
+              "in": "body",
+              "type": "string",
+              "help": "a language code, empty for any"
+            },
+            {
+              "name": "title",
+              "in": "body",
+              "type": "string",
+              "help": "the title"
+            },
+            {
+              "name": "body",
+              "in": "body",
+              "type": "string",
+              "help": "the text"
+            }
+          ],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "chat read",
+          "action": "read",
+          "summary": "Mark a conversation read.",
+          "usage": "neopbx chat read \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/chat/conversations/{id}/read",
+          "args": [
+            {
+              "name": "id",
+              "help": "the conversation's id, from neopbx chat list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "last-read",
+              "in": "body",
+              "type": "string",
+              "help": "the newest message you read; the newest of all without it",
+              "field": "last_read_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "chat remove-member",
+          "action": "remove-member",
+          "summary": "Remove a person from a group, or leave it with your own id.",
+          "usage": "neopbx chat remove-member \u003cid\u003e \u003caccount_id\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/chat/conversations/{id}/members/{account_id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the conversation's id, from neopbx chat list"
+            },
+            {
+              "name": "account_id",
+              "help": "the member's account id"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx chat remove-member 12 9 --yes"
+          ]
+        },
+        {
+          "name": "chat reopen",
+          "action": "reopen",
+          "summary": "Open a closed conversation again.",
+          "usage": "neopbx chat reopen \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/chat/conversations/{id}/reopen",
+          "args": [
+            {
+              "name": "id",
+              "help": "the conversation's id, from neopbx chat list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "chat search",
+          "action": "search",
+          "summary": "Search the messages you may read.",
+          "usage": "neopbx chat search --words WORDS [flags]",
+          "method": "GET",
+          "path": "/api/chat/search",
+          "args": [],
+          "flags": [
+            {
+              "name": "words",
+              "in": "query",
+              "type": "string",
+              "help": "the words to find, at least two characters",
+              "required": true,
+              "field": "q"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx chat search --words invoice"
+          ]
+        },
+        {
+          "name": "chat send",
+          "action": "send",
+          "summary": "Send a message to a conversation.",
+          "description": "@username names a reader. Files are uploaded first with neopbx chat upload.",
+          "usage": "neopbx chat send \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/chat/conversations/{id}/messages",
+          "args": [
+            {
+              "name": "id",
+              "help": "the conversation's id, from neopbx chat list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "body",
+              "in": "body",
+              "type": "string",
+              "help": "the text"
+            },
+            {
+              "name": "reply-to",
+              "in": "body",
+              "type": "string",
+              "help": "the id of the message this one answers",
+              "field": "reply_to_id"
+            },
+            {
+              "name": "files",
+              "in": "body",
+              "type": "list",
+              "help": "ids of your uploads, comma-separated",
+              "field": "file_ids"
+            },
+            {
+              "name": "client-id",
+              "in": "body",
+              "type": "string",
+              "help": "your own id for the message",
+              "field": "client_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx chat send 12 --body \"The invoice is out.\""
+          ]
+        },
+        {
+          "name": "chat set-role",
+          "action": "set-role",
+          "summary": "Change a group member's role.",
+          "description": "The owner makes members admins; role owner hands the group on.",
+          "usage": "neopbx chat set-role \u003cid\u003e \u003caccount_id\u003e --role owner|admin|member [flags]",
+          "method": "PATCH",
+          "path": "/api/chat/conversations/{id}/members/{account_id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the conversation's id, from neopbx chat list"
+            },
+            {
+              "name": "account_id",
+              "help": "the member's account id"
+            }
+          ],
+          "flags": [
+            {
+              "name": "role",
+              "in": "body",
+              "type": "string",
+              "help": "the new role",
+              "required": true,
+              "enum": [
+                "owner",
+                "admin",
+                "member"
+              ]
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx chat set-role 12 9 --role admin"
+          ]
+        },
+        {
+          "name": "chat settings",
+          "action": "settings",
+          "summary": "Show the chat's settings.",
+          "usage": "neopbx chat settings [flags]",
+          "method": "GET",
+          "path": "/api/chat/settings",
+          "args": [],
+          "flags": [],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "chat settings-set",
+          "action": "settings-set",
+          "summary": "Change the chat's settings. Give only what changes.",
+          "description": "Needs chat.edit from a system role.",
+          "usage": "neopbx chat settings-set [flags]",
+          "method": "PATCH",
+          "path": "/api/chat/settings",
+          "args": [],
+          "flags": [
+            {
+              "name": "retention-days",
+              "in": "body",
+              "type": "int",
+              "help": "delete messages older than this; 0 keeps them",
+              "field": "retention_days"
+            },
+            {
+              "name": "close-after-days",
+              "in": "body",
+              "type": "int",
+              "help": "close external conversations quiet for this long; 0 never",
+              "field": "close_after_days"
+            },
+            {
+              "name": "edit-minutes",
+              "in": "body",
+              "type": "int",
+              "help": "how long authors may change a message",
+              "field": "edit_minutes"
+            },
+            {
+              "name": "max-file-bytes",
+              "in": "body",
+              "type": "int",
+              "help": "the largest file",
+              "field": "max_file_bytes"
+            },
+            {
+              "name": "digest-minutes",
+              "in": "body",
+              "type": "int",
+              "help": "mail unread messages after this long; 0 never",
+              "field": "digest_minutes"
+            },
+            {
+              "name": "clamd-address",
+              "in": "body",
+              "type": "string",
+              "help": "a clamd that checks uploads: host:port or a socket path",
+              "field": "clamd_address"
+            }
+          ],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx chat settings-set --retention-days 365 --digest-minutes 60"
+          ]
+        },
+        {
+          "name": "chat show",
+          "action": "show",
+          "summary": "Show one conversation.",
+          "usage": "neopbx chat show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/chat/conversations/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the conversation's id, from neopbx chat list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "chat sms",
+          "action": "sms",
+          "summary": "Show the SMS provider and the webhook address to give it.",
+          "usage": "neopbx chat sms [flags]",
+          "method": "GET",
+          "path": "/api/chat/sms",
+          "args": [],
+          "flags": [],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "chat sms-number-add",
+          "action": "sms-number-add",
+          "summary": "Let a number take SMS.",
+          "usage": "neopbx chat sms-number-add --did DID [flags]",
+          "method": "POST",
+          "path": "/api/chat/sms/numbers",
+          "args": [],
+          "flags": [
+            {
+              "name": "did",
+              "in": "body",
+              "type": "string",
+              "help": "the number (DID) id, from neopbx dids list",
+              "required": true,
+              "field": "did_id"
+            },
+            {
+              "name": "destination",
+              "in": "body",
+              "type": "json",
+              "help": "where its messages go, as JSON: {\"kind\":\"ring_group\",\"id\":\"2\"}"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "the number takes SMS"
+            }
+          ],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx chat sms-number-add --did 5 --destination '{\"kind\":\"ring_group\",\"id\":\"1\"}'"
+          ]
+        },
+        {
+          "name": "chat sms-number-delete",
+          "action": "sms-number-delete",
+          "summary": "Stop a number taking SMS.",
+          "usage": "neopbx chat sms-number-delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/chat/sms/numbers/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the SMS number's id"
+            }
+          ],
+          "flags": [],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "chat sms-number-update",
+          "action": "sms-number-update",
+          "summary": "Change where an SMS number sends its messages, or turn it off.",
+          "usage": "neopbx chat sms-number-update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/chat/sms/numbers/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the SMS number's id"
+            }
+          ],
+          "flags": [
+            {
+              "name": "destination",
+              "in": "body",
+              "type": "json",
+              "help": "where its messages go, as JSON: {\"kind\":\"ring_group\",\"id\":\"2\"}"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "the number takes SMS"
+            }
+          ],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "chat sms-numbers",
+          "action": "sms-numbers",
+          "summary": "List the numbers that take SMS.",
+          "usage": "neopbx chat sms-numbers [flags]",
+          "method": "GET",
+          "path": "/api/chat/sms/numbers",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "chat sms-set",
+          "action": "sms-set",
+          "summary": "Set the SMS provider and its keys.",
+          "description": "Needs chat.edit from a system role. An empty key removes it.",
+          "usage": "neopbx chat sms-set [flags]",
+          "method": "PATCH",
+          "path": "/api/chat/sms",
+          "args": [],
+          "flags": [
+            {
+              "name": "provider",
+              "in": "body",
+              "type": "string",
+              "help": "the provider",
+              "enum": [
+                "",
+                "seven",
+                "test"
+              ]
+            },
+            {
+              "name": "api-key",
+              "in": "body",
+              "type": "string",
+              "help": "the provider's API key",
+              "field": "api_key",
+              "secret": true
+            },
+            {
+              "name": "signing-key",
+              "in": "body",
+              "type": "string",
+              "help": "the key the provider signs webhooks with",
+              "field": "signing_key",
+              "secret": true
+            },
+            {
+              "name": "new-webhook-address",
+              "in": "body",
+              "type": "bool",
+              "help": "make a new webhook address; the old one stops working",
+              "field": "new_webhook_token"
+            }
+          ],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx chat sms-set --provider seven --api-key-stdin --signing-key-fd 3 3\u003csigning.txt"
+          ]
+        },
+        {
+          "name": "chat start",
+          "action": "start",
+          "summary": "Start a conversation with a person, a group, or an SMS conversation.",
+          "description": "A direct conversation with a person you already have is shown as it is. An SMS conversation needs one of your SMS numbers (neopbx chat sms-numbers) and the number as you dial it.",
+          "usage": "neopbx chat start --kind direct|group|external [flags]",
+          "method": "POST",
+          "path": "/api/chat/conversations",
+          "args": [],
+          "flags": [
+            {
+              "name": "kind",
+              "in": "body",
+              "type": "string",
+              "help": "direct, group or external",
+              "required": true,
+              "enum": [
+                "direct",
+                "group",
+                "external"
+              ]
+            },
+            {
+              "name": "account",
+              "in": "body",
+              "type": "string",
+              "help": "the other person of a direct conversation",
+              "field": "account_id"
+            },
+            {
+              "name": "title",
+              "in": "body",
+              "type": "string",
+              "help": "the group's title"
+            },
+            {
+              "name": "members",
+              "in": "body",
+              "type": "list",
+              "help": "the accounts of a group, comma-separated",
+              "field": "account_ids"
+            },
+            {
+              "name": "channel",
+              "in": "body",
+              "type": "string",
+              "help": "the channel of an external conversation",
+              "enum": [
+                "sms"
+              ]
+            },
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the SMS number to send from",
+              "field": "number_id"
+            },
+            {
+              "name": "to",
+              "in": "body",
+              "type": "string",
+              "help": "the number to text"
+            },
+            {
+              "name": "body",
+              "in": "body",
+              "type": "string",
+              "help": "the first message of an SMS conversation"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx chat start --kind direct --account 7",
+            "neopbx chat start --kind group --title \"Project Elbe\" --members 7,9",
+            "neopbx chat start --kind external --channel sms --number 1 --to \"030 23125821\" --body \"Your order is ready.\""
+          ]
+        },
+        {
+          "name": "chat take",
+          "action": "take",
+          "summary": "Take an external conversation that waits.",
+          "usage": "neopbx chat take \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/chat/conversations/{id}/take",
+          "args": [
+            {
+              "name": "id",
+              "help": "the conversation's id, from neopbx chat list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "chat transfer",
+          "action": "transfer",
+          "summary": "Hand an external conversation to a person or a destination.",
+          "usage": "neopbx chat transfer \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/chat/conversations/{id}/transfer",
+          "args": [
+            {
+              "name": "id",
+              "help": "the conversation's id, from neopbx chat list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "account",
+              "in": "body",
+              "type": "string",
+              "help": "the account to give it to",
+              "field": "account_id"
+            },
+            {
+              "name": "destination",
+              "in": "body",
+              "type": "json",
+              "help": "where it waits again, as JSON: {\"kind\":\"ring_group\",\"id\":\"2\"}"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx chat transfer 12 --account 9",
+            "neopbx chat transfer 12 --destination '{\"kind\":\"queue\",\"id\":\"1\"}'"
+          ]
+        },
+        {
+          "name": "chat unread",
+          "action": "unread",
+          "summary": "Count your unread messages and the conversations that wait to be taken.",
+          "usage": "neopbx chat unread [flags]",
+          "method": "GET",
+          "path": "/api/chat/unread",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "chat update",
+          "action": "update",
+          "summary": "Rename a group, or mute or unmute a conversation for yourself.",
+          "usage": "neopbx chat update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/chat/conversations/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the conversation's id, from neopbx chat list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "title",
+              "in": "body",
+              "type": "string",
+              "help": "the group's new title"
+            },
+            {
+              "name": "muted",
+              "in": "body",
+              "type": "bool",
+              "help": "no notifications unless a message names you"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx chat update 12 --muted true"
+          ]
+        },
+        {
+          "name": "chat upload",
+          "action": "upload",
+          "summary": "Upload a file to send with neopbx chat send --files.",
+          "usage": "neopbx chat upload --file PATH [flags]",
+          "method": "POST",
+          "path": "/api/chat/files",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "upload": "file",
+          "examples": [
+            "neopbx chat upload --file offer.pdf"
+          ]
+        }
+      ]
+    },
+    {
       "name": "lookup",
       "summary": "Lookup providers: the systems the server asks who a number belongs to, NeoDesk first.",
       "commands": [
@@ -21903,6 +24933,10 @@
       "reason": "The console's colours and icon, which every page of the web console loads in the browser."
     },
     {
+      "route": "GET /api/auth/oidc/{id}/icon",
+      "reason": "The public image on the sign-in page. neopbx oidc icon downloads the image from settings."
+    },
+    {
       "route": "GET /api/auth/oidc/{id}/start",
       "reason": "Starts a sign-in through a provider in the browser; neopbx oidc options lists the providers."
     },
@@ -21931,17 +24965,77 @@
       "reason": "A browser subscribes itself with the keys of its push service; only the web caller in that browser can do it, with its session."
     },
     {
+      "route": "GET /api/meet/{link}",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "POST /api/meet/{link}/join",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "GET /api/meet/{link}/me",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "POST /api/meet/{link}/token",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "POST /api/meet/{link}/leave",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "GET /api/meet/{link}/participants",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "POST /api/meet/{link}/participants/{pid}/actions",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "POST /api/meet/{link}/actions",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "POST /api/meet/{link}/hand",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "GET /api/meet/{link}/messages",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "POST /api/meet/{link}/messages",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "POST /api/meet/{link}/dial-out",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
+      "route": "GET /api/meet/{link}/invitation.ics",
+      "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
+    },
+    {
       "route": "POST /api/mcp",
       "reason": "The MCP endpoint for AI agents: an MCP client talks to it, and neopbx mcp offers the same tools on standard input and output."
     },
     {
       "route": "GET /api/kiosk/wallboard",
       "reason": "The board of a kiosk link, for the kiosk screen in a browser; neopbx wallboards live shows the same numbers with an API token."
+    },
+    {
+      "route": "POST /api/chat/conversations/{id}/typing",
+      "reason": "Tells the other readers that someone types right now; only the chat apps show it."
+    },
+    {
+      "route": "POST /api/chat/sms/webhook/{token}",
+      "reason": "The SMS provider calls it with incoming messages and delivery reports; nobody calls it by hand."
     }
   ],
   "counts": {
-    "commands": 491,
-    "excluded": 55,
-    "groups": 61
+    "commands": 574,
+    "excluded": 71,
+    "groups": 64
   }
 }

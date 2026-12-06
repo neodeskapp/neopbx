@@ -12,8 +12,8 @@ it names exist and pass.
 
 | Status | Rows |
 |---|---:|
-| planned | 418 |
-| done | 62 |
+| planned | 413 |
+| done | 67 |
 | deferred by owner | 27 |
 | not applicable | 11 |
 | total | 518 |
@@ -31,7 +31,7 @@ it names exist and pass.
 | 8 | Chat and messaging | 26 | 0 |
 | 9 | Call flows and API | 31 | 0 |
 | 10 | Speech and AI | 28 | 0 |
-| 11 | Video meetings | 26 | 0 |
+| 11 | Video meetings | 26 | 5 |
 | 12 | Apps | 19 | 0 |
 | 13 | Integration and switching | 8 | 1 |
 | 14 | Remote sites and operations | 14 | 0 |
@@ -294,19 +294,19 @@ it names exist and pass.
 | IVR-12 | Hours applied at destination | planned | 3 | `go:TestOutsideItsHoursTheMenuSendsTheCallOnWithoutAGreeting` | Each DID, rule and menu follows its own schedule. |
 | IVR-13 | Holidays | planned | 3 | `go:TestHolidaysOfTheScheduleAndOfPublicSetsClose`<br>`go:TestPublicHolidaySetsFollowTheirRules`<br>`e2e:new office hours get a holiday of their own and are deleted again` | Own holidays (runs, yearly) and public sets for the German states and six more countries; a holiday prompt per holiday not yet. |
 | IVR-14 | Override office hours | planned | 3 | `go:TestFeatureCodesSwitchOfficeHoursForThoseWhoMay`<br>`go:TestAnOverrideHoldsUntilItEnds`<br>`e2e:closing by hand for an hour shows it, and the schedule takes over again` | Open, closed, break or holiday by hand for a while, by API, console and feature codes *31* to *33*. |
-| IVR-15 | Holiday call script | planned | 9 |  |  |
-| IVR-16 | Visual call flow designer | planned | 9 |  |  |
-| IVR-17 | Call flow call components | planned | 9 |  |  |
-| IVR-18 | Call flow phone system components | planned | 9 |  |  |
-| IVR-19 | Call flow tool components | planned | 9 |  |  |
-| IVR-20 | Call flow logic and variables | planned | 9 |  |  |
-| IVR-21 | Call flow online speech | planned | 10 |  |  |
-| IVR-22 | Call flow dialers | planned | 9 |  |  |
-| IVR-23 | Call flow debugging | planned | 9 |  |  |
-| IVR-24 | Call processing scripts | planned | 9 |  |  |
-| IVR-25 | Library of ready-made scripts | planned | 9 |  |  |
+| IVR-15 | Holiday call script | planned | 9 |  | Not built: a holiday script is a call flow behind office hours today (date and time component plus office hours component); no 3CX-style holiday script type yet. |
+| IVR-16 | Visual call flow designer | planned | 9 | `go:TestTheNewDocumentHasNoProblems`<br>`go:TestTheJSONSchemaTakesValidDocuments`<br>`e2e:the keyboard moves between nodes, opens settings, moves a node and undoes it`<br>`e2e:a new component is connected in the panel, and the check marks what is open`<br>`web:names every node, describes its outputs and problems, and gives one tab stop` | Call flow designer page with an SVG canvas, outline, properties panel, keyboard use, live check, import and export (docs/call-flows.md); drafts with published versions and rollback. |
+| IVR-17 | Call flow call components | planned | 9 | `go:TestAMenuKeyFollowsItsPortAndKeepsTheKey`<br>`go:TestInputTakesDigitsUntilTheStopKeyAndChecksThem`<br>`go:TestARecordingRunsAfterThePromptAndCanBePlayedBack`<br>`go:TestATransferByNumberReachesAnExtensionOrAnOutsideNumber`<br>`go:TestCallFlowAsksTheShopAndTransfersTheCaller` | Play, menu, input, record, transfer, disconnect and speech input; speech input needs a speech engine, which is not built (it takes its error output). |
+| IVR-18 | Call flow phone system components | planned | 9 | `go:TestOfficeHoursTakeThePortOfTheirState`<br>`go:TestMakeCallPlacesACallNowOrAfterTheCaller`<br>`go:TestExtensionStatusGoesIntoAVariable` | Office hours, make a call and extension status; queue status and agent login components are open. |
+| IVR-19 | Call flow tool components | planned | 9 | `go:TestAnHTTPRequestFillsVariablesAndKeepsItsSecretOutOfTheTrace`<br>`go:TestRequestsGoThroughTheGuard`<br>`go:TestALookupFindsTheCallerInThePhonebook`<br>`go:TestAMailGoesThroughTheMailerWithinItsLimit` | HTTP requests through the SSRF guard with sealed secrets, phonebook lookup, mail through the mail queue and log; mail attachments and database queries are open. |
+| IVR-20 | Call flow logic and variables | planned | 9 | `go:TestConditionsTakeTheFirstTrueBranch`<br>`go:TestSetAndLoopCountRounds`<br>`go:TestEvaluation`<br>`go:TestCanonicalFormParsesToTheSameTree` | Typed variables and a safe expression language with its own parser, fuzzed; conditions, date and time, set and loop components. |
+| IVR-21 | Call flow online speech | planned | 10 | `go:TestSpeechGoesThroughTheSpeechSeam`<br>`go:TestSpeechInputWithoutAnEngineTakesTheErrorPort` | The interpreter has a speech seam for text to speech and recognition; no engine is wired, so text is not spoken and speech input fails over. |
+| IVR-22 | Call flow dialers | planned | 9 |  | Not built: make a call places one call now or after the caller; power and predictive dialers are open. |
+| IVR-23 | Call flow debugging | planned | 9 | `go:TestATestRunFollowsTheScriptedCaller`<br>`go:TestATestRunUsesTheScriptedHoursAndTime`<br>`e2e:a test run follows the scripted caller and draws its path` | Test runs against a simulated phone system with scripted keys, answers, hours and time; trace, path on the canvas, variables and mails it would send. |
+| IVR-24 | Call processing scripts | planned | 9 |  | Not built: call flows run as a destination with a number; scripts that run on every call of a trunk or extension are open. |
+| IVR-25 | Library of ready-made scripts | planned | 9 | `go:TestReadyMadeFlowsCheckCleanButForTheirSecret`<br>`e2e:a new flow from the ready-made menu opens in the designer and is deleted` | Ready-made flows: short welcome, menu, order status and messages after hours. |
 | IVR-26 | AI call scripts | planned | 10 |  |  |
-| IVR-27 | Route points | planned | 9 |  |  |
+| IVR-27 | Route points | planned | 9 |  | Not built: a call flow has a number in the number space, but route points that hold calls for an outside application are open. |
 | IVR-28 | Prompt sets | planned | 7 | `go:TestPromptsFromInstalledPacks`<br>`go:TestMediaResolvesInOneLanguageWithCustomRecordingsFirst`<br>`go:TestPromptReachesThePhone` | Sound packs per language (English, German) and prompt sets with recordings are in the API and command line (docs/prompts.md); console page and per-department choice open. |
 | IVR-29 | Custom prompts library | planned | 3 | `go:TestPromptSetsAndRecordings` | Each prompt set keeps its uploaded recordings with the originals (docs/prompts.md); a library of free prompts outside the catalogue is open. |
 | IVR-30 | Exchange Unified Messaging voice menu | deferred by owner | none |  | Voicemail menus are built without a Microsoft Exchange link. |
@@ -389,15 +389,15 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| CHAT-01 | Internal chat | planned | 8 |  |  |
-| CHAT-02 | Unified inbox | planned | 8 |  |  |
-| CHAT-03 | Routing to queue or user | planned | 8 |  |  |
-| CHAT-04 | Take ownership | planned | 8 |  |  |
-| CHAT-05 | Chat transfer | planned | 8 |  |  |
-| CHAT-06 | Dealt with and archive | planned | 8 |  |  |
-| CHAT-07 | Quick reply templates | planned | 8 |  |  |
-| CHAT-08 | Unknown contact handling | planned | 8 |  |  |
-| CHAT-09 | Files and images | planned | 8 |  |  |
+| CHAT-01 | Internal chat | planned | 8 | `go:TestTeamConversationsArePrivateToTheirMembers`<br>`go:TestGroupRolesDecideWhoManagesTheGroup`<br>`go:TestChatRoutesThroughThePipeline`<br>`web:Enter sends the text and empties the field; Shift+Enter does not send`<br>`e2e:two people chat through the server and see each other type and write` | Direct, group and department conversations with roles, replies, mentions, edits, read marks and search; docs/chat.md. Texts English outside de until translated. |
+| CHAT-02 | Unified inbox | planned | 8 | `go:TestAnSMSWaitsForTheRingGroupAndTheFirstAnswerTakesIt`<br>`e2e:an SMS comes in live, Ben takes it and answers through the provider` | Team and SMS conversations share one list with filters; live chat comes with the widget part, WhatsApp, Facebook and RCS are deferred. |
+| CHAT-03 | Routing to queue or user | planned | 8 | `go:TestAnSMSBelongsToTheDepartmentThatAnswersIt` | SMS numbers route to an extension, ring group or queue; following department hours is open. |
+| CHAT-04 | Take ownership | planned | 8 | `go:TestAReaderWhoLostAConversationIsToldItIsGone` | The first answer or Take gives an agent the conversation; the others lose it at once. |
+| CHAT-05 | Chat transfer | planned | 8 |  | Hand on to an agent or back to a destination (POST .../transfer, Hand on in the console). |
+| CHAT-06 | Dealt with and archive | planned | 8 | `go:TestCloseIdleClosesOnlyQuietExternalConversations` | Close, reopen, delete; the next message of the person opens a new conversation; transcript by mail. |
+| CHAT-07 | Quick reply templates | planned | 8 | `go:TestQuickRepliesFollowChatEditInTheirDepartment` | By category and language, per department or for all; picked in the composer. |
+| CHAT-08 | Unknown contact handling | planned | 8 |  | Contacts are named through the API and opt-outs lifted under Chat settings; adding to the phonebook from the chat is open. |
+| CHAT-09 | Files and images | planned | 8 | `go:TestTypeOfTakesOnlyFilesWhoseContentMatchesTheirName`<br>`go:TestUploadsAreCheckedKeptAndOnlyTheirReadersOpenThem`<br>`go:TestClamdSpeaksINSTREAM` | PDF, Office, OpenDocument, text, CSV and pictures checked by content, with an optional clamd. |
 | CHAT-10 | Block and end session | planned | 8 |  |  |
 | CHAT-11 | Website chat widget | planned | 8 |  |  |
 | CHAT-12 | Widget styling | planned | 8 |  |  |
@@ -407,38 +407,38 @@ it names exist and pass.
 | CHAT-16 | WordPress plugin and embed code | planned | 8 |  |  |
 | CHAT-17 | WhatsApp messaging | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
 | CHAT-18 | Facebook Messenger | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
-| CHAT-19 | SMS/MMS | planned | 8 |  |  |
-| CHAT-20 | Chat retention | planned | 8 |  |  |
-| CHAT-21 | Chat notifications | planned | 8 |  |  |
+| CHAT-19 | SMS/MMS | planned | 8 | `go:TestSevenSendsTheFormAndReadsTheMessageID`<br>`go:TestSevenWebhooksAreSignedFreshAndOnce`<br>`go:TestStopEndsTheMessagesToAContactUntilStart`<br>`go:TestChatRoutesThroughThePipeline` | Two-way SMS through seven.io (untested with an account) or the test provider; STOP and START; MMS is open. |
+| CHAT-20 | Chat retention | planned | 8 |  | Retention by days and closing quiet conversations; a remote archive is open. |
+| CHAT-21 | Chat notifications | planned | 8 | `go:TestNotificationsGoToReadersWithoutATabUnlessTheyMuted`<br>`go:TestAChatMessageIsPushedWithItsConversationAndNoText`<br>`go:TestDigestsMailUnreadMessagesOnceAfterTheWait`<br>`web:a message of another conversation counts as unread and tells the reader` | Toast, sound and browser notification in the app, Web Push without a tab, mail digests. |
 | CHAT-22 | RCS channel | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
 
 ## Video meetings (MEET)
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| MEET-01 | Quick meeting | planned | 11 |  |  |
-| MEET-02 | Scheduled meetings | planned | 11 |  |  |
-| MEET-03 | Browser join | planned | 11 |  |  |
-| MEET-04 | Personal meeting link | planned | 11 |  |  |
-| MEET-05 | Approve participants and lock | planned | 11 |  |  |
-| MEET-06 | Roles | planned | 11 |  |  |
-| MEET-07 | Meeting profiles | planned | 11 |  |  |
-| MEET-08 | Screen sharing | planned | 11 |  |  |
+| MEET-01 | Quick meeting | planned | 11 | `go:TestMeetingLinksAndNumbersAreUnguessableAndUnique`<br>`e2e:makes a scheduled meeting with invitees and mails them the invitation` | Start now, link and mail built; WhatsApp share and QR code open (#508). |
+| MEET-02 | Scheduled meetings | done | 11 | `go:TestScheduledMeetingsNeedTimesAndValidInvitees`<br>`go:TestInvitationsFoldLinesAndEscapeText`<br>`go:TestMeetingsThroughTheAPIFromCreationToTheLobby`<br>`e2e:makes a scheduled meeting with invitees and mails them the invitation`<br>`web:sends times in UTC, the kind only on creation and no title for a personal room` | Meeting and webinar profiles, invitations by mail with an .ics file; the named calendars are deferred with Microsoft 365 and Google. |
+| MEET-03 | Browser join | done | 11 | `go:TestGuestsNeedThePasscodeAndTooManyWrongOnesStopThem`<br>`go:TestMeetingsThroughTheAPIFromCreationToTheLobby`<br>`e2e:two browsers: the guest waits in the lobby, then both see and hear each other` |  |
+| MEET-04 | Personal meeting link | planned | 11 | `go:TestPersonalRoomIsMadeOnceAndCannotBeDeleted`<br>`e2e:sees no meetings of others and no settings, and sets up a personal room` | Personal room built; the notice to its owner when someone knocks is open (#508). |
+| MEET-05 | Approve participants and lock | done | 11 | `go:TestTheLobbyHoldsGuestsUntilAnOrganiserAdmitsOrDeniesThem`<br>`go:TestALockedMeetingTakesOnlyItsOrganisers`<br>`go:TestRemovedParticipantsAreDroppedAndKeptOutOfTheRoom`<br>`e2e:the organiser removes a guest, who is dropped and told why`<br>`web:waits in the lobby and enters the room once admitted, with the media chosen` |  |
+| MEET-06 | Roles | planned | 11 | `go:TestTokensCarryTheRightsOfRoleAndProfile`<br>`go:TestPromotionGivesFullRightsAndAttributes`<br>`go:TestMuteStopsOnlyTheNamedSource` | Organiser, co-organiser and participant with mute, stop camera and remove built; presenter, spotlight and camera request open (#508). |
+| MEET-07 | Meeting profiles | planned | 11 | `go:TestTokensCarryTheRightsOfRoleAndProfile`<br>`web:keeps a webinar participant from the sources the meeting does not allow` | Meeting and webinar profiles with rights and start when the organiser joins built; hiding names open (#508). |
+| MEET-08 | Screen sharing | planned | 11 |  | Screen sharing with tab audio is built on the meeting page; a browser test of it is open (#508). |
 | MEET-09 | Remote control | planned | 11 |  |  |
 | MEET-10 | Whiteboard | planned | 11 |  |  |
 | MEET-11 | PDF and image sharing | planned | 11 |  |  |
-| MEET-12 | Chat and file sharing | planned | 11 |  |  |
+| MEET-12 | Chat and file sharing | planned | 11 | `go:TestChatNeedsAdmissionAndTheRight`<br>`e2e:the chat and a raised hand reach the others` | Chat built; files in the chat open (#508). |
 | MEET-13 | Q&A | planned | 11 |  |  |
 | MEET-14 | Polls | planned | 11 |  |  |
 | MEET-15 | Live streaming to YouTube | planned | 11 |  |  |
 | MEET-16 | Play a YouTube video in a meeting | planned | 11 |  |  |
-| MEET-17 | Raise hand | planned | 11 |  |  |
-| MEET-18 | Layouts | planned | 11 |  |  |
+| MEET-17 | Raise hand | done | 11 | `e2e:the chat and a raised hand reach the others` |  |
+| MEET-18 | Layouts | planned | 11 | `web:put a shared screen first, then oneself in the grid, then the others by name`<br>`web:show who spoke last large in the speaker layout` | Grid and speaker layouts built; full screen open (#508). |
 | MEET-19 | Media settings | planned | 11 |  |  |
 | MEET-20 | Self test and statistics | planned | 11 |  |  |
-| MEET-21 | Meeting recording | planned | 11 |  |  |
-| MEET-22 | Participant limits | planned | 11 |  | No edition gates; limits come from the hardware. |
-| MEET-23 | Media server for meetings | planned | 11 |  | A separate SFU next to the server, started by NeoPBX. |
+| MEET-21 | Meeting recording | planned | 11 | `go:TestRecordingStartsOnlyInALiveMeetingAndFollowsTheEgress` | Recording through LiveKit Egress built; the recording part's storage and a real Egress test open (#507). |
+| MEET-22 | Participant limits | planned | 11 |  | No edition gates; the most people in one meeting is a setting (meetings.max_participants). |
+| MEET-23 | Media server for meetings | done | 11 | `go:TestConfigsKeepTheSFUOnTheLoopbackAndWriteOnlyWhatIsOn`<br>`go:TestKeysAreMadeOnceAndSealed`<br>`go:TestTheSFUSocketPassesSignallingToLiveKit`<br>`e2e:three browsers: everybody hears each of the others on their own track` | LiveKit next to the server, configured and keyed by NeoPBX, its state on the meetings page. |
 | MEET-24 | Web call link | planned | 11 |  |  |
 
 ## Integrations (INT)
