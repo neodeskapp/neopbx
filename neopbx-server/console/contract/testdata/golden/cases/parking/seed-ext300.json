@@ -42,6 +42,7 @@
       "items": [
        {
         "account_id": "<id>",
+        "account_name": "Mira Novak",
         "created_at": "<time>",
         "department_id": "<id>",
         "devices": 2,

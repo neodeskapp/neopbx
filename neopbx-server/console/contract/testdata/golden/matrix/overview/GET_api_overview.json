@@ -535,6 +535,26 @@
        },
        {
         "enabled": true,
+        "extension": "290",
+        "extension_id": "<id>",
+        "extension_name": "Hot desk",
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk by the window",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "290",
+        "extension_id": "<id>",
+        "extension_name": "Hot desk",
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk by the door",
+        "registered": false
+       },
+       {
+        "enabled": true,
         "extension": "301",
         "extension_id": "<id>",
         "extension_name": "Ben Schulz",
@@ -554,7 +574,7 @@
         "registered": false
        }
       ],
-      "devices_on": 20,
+      "devices_on": 22,
       "devices_registered": 0,
       "trunks": [
        {
@@ -791,6 +811,26 @@
        },
        {
         "enabled": true,
+        "extension": "290",
+        "extension_id": "<id>",
+        "extension_name": "Hot desk",
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk by the window",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "290",
+        "extension_id": "<id>",
+        "extension_name": "Hot desk",
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk by the door",
+        "registered": false
+       },
+       {
+        "enabled": true,
         "extension": "301",
         "extension_id": "<id>",
         "extension_name": "Ben Schulz",
@@ -820,7 +860,7 @@
         "registered": false
        }
       ],
-      "devices_on": 21,
+      "devices_on": 23,
       "devices_registered": 0,
       "trunks": [
        {

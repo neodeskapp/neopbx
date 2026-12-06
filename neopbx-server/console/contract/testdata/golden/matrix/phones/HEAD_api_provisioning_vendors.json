@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/ivr/HEAD_api_ivr-menus__id.json
- "id": "HEAD /api/ivr-menus/{id}",
+ "id": "HEAD /api/provisioning/vendors",
  "request": {
   "method": "HEAD",
-  "path": "/api/ivr-menus/999999999"
-========
- "id": "HEAD /api/dids/{id}",
- "request": {
-  "method": "HEAD",
-  "path": "/api/dids/999999999"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/trunks/HEAD_api_dids__id.json
+  "path": "/api/provisioning/vendors"
  },
  "answers": [
   {
@@ -70,9 +63,10 @@
     "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -84,6 +78,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },

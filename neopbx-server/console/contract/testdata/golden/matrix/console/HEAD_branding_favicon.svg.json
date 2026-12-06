@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/openapi.json",
+ "id": "HEAD /branding/favicon.svg",
  "request": {
   "method": "HEAD",
-  "path": "/api/openapi.json"
+  "path": "/branding/favicon.svg"
  },
  "answers": [
   {
@@ -18,25 +18,16 @@
    "status": 200,
    "headers": {
     "cache-control": "no-cache",
-    "content-encoding": "gzip",
-    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-    "content-type": "application/json; charset=utf-8",
+    "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    "content-type": "image/svg+xml",
     "cross-origin-opener-policy": "same-origin",
     "cross-origin-resource-policy": "same-origin",
     "etag": "<present>",
     "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
-    "ratelimit-limit": "1000000",
-    "ratelimit-policy": "1000000;w=60",
-    "ratelimit-remaining": "<n>",
-    "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "$"
-   ],
    "body": {
     "kind": "empty"
    }

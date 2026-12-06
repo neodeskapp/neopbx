@@ -141,6 +141,11 @@
         "id": "<id>",
         "name": "Warehouse",
         "number": "212"
+       },
+       {
+        "id": "<id>",
+        "name": "Hot desk",
+        "number": "290"
        }
       ],
       "trunks": [
@@ -370,6 +375,11 @@
         "id": "<id>",
         "name": "Warehouse",
         "number": "212"
+       },
+       {
+        "id": "<id>",
+        "name": "Hot desk",
+        "number": "290"
        },
        {
         "id": "<id>",
