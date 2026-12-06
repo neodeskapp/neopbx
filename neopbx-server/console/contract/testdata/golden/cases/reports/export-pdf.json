@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/prompts/sounds/{sound}/audio",
+ "id": "reports/export-pdf",
  "request": {
-  "method": "HEAD",
-  "path": "/api/prompts/sounds/999999999/audio"
+  "method": "GET",
+  "path": "/api/reports/queue_performance/export?format=pdf"
  },
  "answers": [
   {
@@ -26,14 +26,23 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatileHeaders": [
+    "Content-Disposition"
+   ],
+   "volatile": [
+    "$"
+   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {}
    }
   },
   {
    "roles": [
     "user",
-    "receptionist"
+    "receptionist",
+    "group_admin",
+    "system_admin"
    ],
    "status": 403,
    "headers": {
@@ -52,25 +61,30 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatileHeaders": [
+    "Content-Disposition"
+   ],
+   "volatile": [
+    "$"
+   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {}
    }
   },
   {
    "roles": [
-    "group_admin",
     "manager",
-    "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-disposition": "attachment; filename=\"report-queue-performance-2026-11-30--2026-12-06.pdf\"",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-    "content-type": "application/json; charset=utf-8",
+    "content-type": "application/pdf",
     "cross-origin-opener-policy": "same-origin",
     "cross-origin-resource-policy": "same-origin",
-    "etag": "<present>",
     "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
     "ratelimit-limit": "1000000",
     "ratelimit-policy": "1000000;w=60",
@@ -80,8 +94,15 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatileHeaders": [
+    "Content-Disposition"
+   ],
+   "volatile": [
+    "$"
+   ],
    "body": {
-    "kind": "empty"
+    "kind": "bytes",
+    "type": "application/pdf"
    }
   }
  ]

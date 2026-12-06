@@ -1,0 +1,367 @@
+{
+ "id": "reports/queue-sla",
+ "request": {
+  "method": "GET",
+  "path": "/api/reports/queue_sla?sla_seconds=30"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.from",
+    "data.to"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist",
+    "group_admin",
+    "system_admin"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.from",
+    "data.to"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission report.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.from",
+    "data.to"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "columns": [
+       {
+        "key": "queue_id",
+        "label": "Queue",
+        "type": "text"
+       },
+       {
+        "key": "queue",
+        "label": "Queue",
+        "type": "text"
+       },
+       {
+        "key": "name",
+        "label": "Name",
+        "type": "text"
+       },
+       {
+        "key": "sla_seconds",
+        "label": "SLA time (s)",
+        "type": "seconds"
+       },
+       {
+        "key": "calls",
+        "label": "Calls",
+        "type": "count"
+       },
+       {
+        "key": "short_abandoned",
+        "label": "Short abandons",
+        "type": "count"
+       },
+       {
+        "key": "counted",
+        "label": "Counted",
+        "type": "count"
+       },
+       {
+        "key": "answered_in_sla",
+        "label": "Answered within SLA",
+        "type": "count"
+       },
+       {
+        "key": "answered_after_sla",
+        "label": "Answered after SLA",
+        "type": "count"
+       },
+       {
+        "key": "unanswered",
+        "label": "Not answered",
+        "type": "count"
+       },
+       {
+        "key": "missed_sla",
+        "label": "Missed SLA",
+        "type": "count"
+       },
+       {
+        "key": "sla_percent",
+        "label": "SLA %",
+        "type": "percent"
+       }
+      ],
+      "from": "<volatile>",
+      "items": [],
+      "limit": 100,
+      "name": "SLA",
+      "note": "",
+      "offset": 0,
+      "report": "queue_sla",
+      "time_zone": "Europe/Berlin",
+      "to": "<volatile>",
+      "total": 0,
+      "totals": {
+       "answered_after_sla": 0,
+       "answered_in_sla": 0,
+       "calls": 0,
+       "counted": 0,
+       "missed_sla": 0,
+       "name": null,
+       "queue": null,
+       "queue_id": null,
+       "short_abandoned": 0,
+       "sla_percent": null,
+       "sla_seconds": null,
+       "unanswered": 0
+      }
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.from",
+    "data.to"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "columns": [
+       {
+        "key": "queue_id",
+        "label": "Queue",
+        "type": "text"
+       },
+       {
+        "key": "queue",
+        "label": "Queue",
+        "type": "text"
+       },
+       {
+        "key": "name",
+        "label": "Name",
+        "type": "text"
+       },
+       {
+        "key": "sla_seconds",
+        "label": "SLA time (s)",
+        "type": "seconds"
+       },
+       {
+        "key": "calls",
+        "label": "Calls",
+        "type": "count"
+       },
+       {
+        "key": "short_abandoned",
+        "label": "Short abandons",
+        "type": "count"
+       },
+       {
+        "key": "counted",
+        "label": "Counted",
+        "type": "count"
+       },
+       {
+        "key": "answered_in_sla",
+        "label": "Answered within SLA",
+        "type": "count"
+       },
+       {
+        "key": "answered_after_sla",
+        "label": "Answered after SLA",
+        "type": "count"
+       },
+       {
+        "key": "unanswered",
+        "label": "Not answered",
+        "type": "count"
+       },
+       {
+        "key": "missed_sla",
+        "label": "Missed SLA",
+        "type": "count"
+       },
+       {
+        "key": "sla_percent",
+        "label": "SLA %",
+        "type": "percent"
+       }
+      ],
+      "from": "<volatile>",
+      "items": [
+       {
+        "answered_after_sla": 8,
+        "answered_in_sla": 22,
+        "calls": 48,
+        "counted": 48,
+        "missed_sla": 26,
+        "name": "Support line",
+        "queue": "700",
+        "queue_id": "<id>",
+        "short_abandoned": 0,
+        "sla_percent": 45.8,
+        "sla_seconds": 30,
+        "unanswered": 18
+       },
+       {
+        "answered_after_sla": 0,
+        "answered_in_sla": 0,
+        "calls": 0,
+        "counted": 0,
+        "missed_sla": 0,
+        "name": "Sales",
+        "queue": "710",
+        "queue_id": "<id>",
+        "short_abandoned": 0,
+        "sla_percent": null,
+        "sla_seconds": 30,
+        "unanswered": 0
+       },
+       {
+        "answered_after_sla": 0,
+        "answered_in_sla": 0,
+        "calls": 0,
+        "counted": 0,
+        "missed_sla": 0,
+        "name": "Billing questions",
+        "queue": "720",
+        "queue_id": "{manager}",
+        "short_abandoned": 0,
+        "sla_percent": null,
+        "sla_seconds": 30,
+        "unanswered": 0
+       }
+      ],
+      "limit": 100,
+      "name": "SLA",
+      "note": "",
+      "offset": 0,
+      "report": "queue_sla",
+      "time_zone": "Europe/Berlin",
+      "to": "<volatile>",
+      "total": 3,
+      "totals": {
+       "answered_after_sla": 8,
+       "answered_in_sla": 22,
+       "calls": 48,
+       "counted": 48,
+       "missed_sla": 26,
+       "name": null,
+       "queue": null,
+       "queue_id": null,
+       "short_abandoned": 0,
+       "sla_percent": 45.8,
+       "sla_seconds": null,
+       "unanswered": 18
+      }
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

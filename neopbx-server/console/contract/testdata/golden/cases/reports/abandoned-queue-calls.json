@@ -1,0 +1,286 @@
+{
+ "id": "reports/abandoned-queue-calls",
+ "request": {
+  "method": "GET",
+  "path": "/api/reports/queue_abandoned?limit=2"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.from",
+    "data.to"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist",
+    "group_admin",
+    "system_admin"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.from",
+    "data.to"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission report.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.from",
+    "data.to"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "columns": [
+       {
+        "key": "call_id",
+        "label": "Call",
+        "type": "text"
+       },
+       {
+        "key": "entered_at",
+        "label": "Came in",
+        "type": "time"
+       },
+       {
+        "key": "queue",
+        "label": "Queue",
+        "type": "text"
+       },
+       {
+        "key": "name",
+        "label": "Name",
+        "type": "text"
+       },
+       {
+        "key": "from_number",
+        "label": "Caller",
+        "type": "phone_number"
+       },
+       {
+        "key": "from_name",
+        "label": "Caller's name",
+        "type": "text"
+       },
+       {
+        "key": "wait_ms",
+        "label": "Waited",
+        "type": "duration_ms"
+       },
+       {
+        "key": "agents_polled",
+        "label": "Agents rung",
+        "type": "count"
+       }
+      ],
+      "from": "<volatile>",
+      "items": [],
+      "limit": 2,
+      "name": "Abandoned queue calls",
+      "note": "",
+      "offset": 0,
+      "report": "queue_abandoned",
+      "time_zone": "Europe/Berlin",
+      "to": "<volatile>",
+      "total": 0,
+      "totals": null
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.from",
+    "data.to"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "columns": [
+       {
+        "key": "call_id",
+        "label": "Call",
+        "type": "text"
+       },
+       {
+        "key": "entered_at",
+        "label": "Came in",
+        "type": "time"
+       },
+       {
+        "key": "queue",
+        "label": "Queue",
+        "type": "text"
+       },
+       {
+        "key": "name",
+        "label": "Name",
+        "type": "text"
+       },
+       {
+        "key": "from_number",
+        "label": "Caller",
+        "type": "phone_number"
+       },
+       {
+        "key": "from_name",
+        "label": "Caller's name",
+        "type": "text"
+       },
+       {
+        "key": "wait_ms",
+        "label": "Waited",
+        "type": "duration_ms"
+       },
+       {
+        "key": "agents_polled",
+        "label": "Agents rung",
+        "type": "count"
+       }
+      ],
+      "from": "<volatile>",
+      "items": [
+       {
+        "agents_polled": 2,
+        "call_id": "<id>",
+        "entered_at": "<time>",
+        "from_name": "",
+        "from_number": "+493023125350",
+        "name": "Support line",
+        "queue": "700",
+        "wait_ms": 21999
+       },
+       {
+        "agents_polled": 2,
+        "call_id": "<id>",
+        "entered_at": "<time>",
+        "from_name": "",
+        "from_number": "+493023125322",
+        "name": "Support line",
+        "queue": "700",
+        "wait_ms": 48000
+       }
+      ],
+      "limit": 2,
+      "name": "Abandoned queue calls",
+      "note": "",
+      "offset": 0,
+      "report": "queue_abandoned",
+      "time_zone": "Europe/Berlin",
+      "to": "<volatile>",
+      "total": 12,
+      "totals": {
+       "agents_polled": null,
+       "call_id": null,
+       "entered_at": null,
+       "from_name": null,
+       "from_number": null,
+       "name": null,
+       "queue": null,
+       "wait_ms": 52998
+      }
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

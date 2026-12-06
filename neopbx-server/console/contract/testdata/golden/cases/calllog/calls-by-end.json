@@ -129,11 +129,11 @@
        },
        {
         "anonymous": false,
-        "answered_at": "<time>",
-        "answered_device_id": "<id>",
-        "answered_extension_id": "<id>",
+        "answered_at": null,
+        "answered_device_id": "",
+        "answered_extension_id": "",
         "caller_id_presented": "",
-        "caller_id_received": "03023125010",
+        "caller_id_received": "",
         "cause": 16,
         "department_id": "<id>",
         "did": "+493023125000",
@@ -144,22 +144,22 @@
         "from_device_id": "",
         "from_extension_id": "",
         "from_name": "",
-        "from_number": "+493023125010",
+        "from_number": "+493023125434",
         "id": "<id>",
         "outbound_rule_id": "",
-        "outcome": "answered",
-        "ring_ms": 4000,
+        "outcome": "no_answer",
+        "ring_ms": 21000,
         "started_at": "<time>",
-        "talk_ms": 252000,
-        "to_extension_id": "<id>",
-        "to_name": "Lea Brandt",
+        "talk_ms": 0,
+        "to_extension_id": "",
+        "to_name": "Main menu",
         "to_number": "+493023125000",
         "trunk_id": "<id>"
        }
       ],
       "limit": 2,
       "offset": 0,
-      "total": 4
+      "total": 76
      },
      "success": true
     }
@@ -320,11 +320,11 @@
        },
        {
         "anonymous": false,
-        "answered_at": "<time>",
-        "answered_device_id": "<id>",
-        "answered_extension_id": "<id>",
+        "answered_at": null,
+        "answered_device_id": "",
+        "answered_extension_id": "",
         "caller_id_presented": "",
-        "caller_id_received": "03023125010",
+        "caller_id_received": "",
         "cause": 16,
         "department_id": "<id>",
         "did": "+493023125000",
@@ -335,22 +335,22 @@
         "from_device_id": "",
         "from_extension_id": "",
         "from_name": "",
-        "from_number": "+493023125010",
+        "from_number": "+493023125434",
         "id": "<id>",
         "outbound_rule_id": "",
-        "outcome": "answered",
-        "ring_ms": 4000,
+        "outcome": "no_answer",
+        "ring_ms": 21000,
         "started_at": "<time>",
-        "talk_ms": 252000,
-        "to_extension_id": "<id>",
-        "to_name": "Lea Brandt",
+        "talk_ms": 0,
+        "to_extension_id": "",
+        "to_name": "Main menu",
         "to_number": "+493023125000",
         "trunk_id": "<id>"
        }
       ],
       "limit": 2,
       "offset": 0,
-      "total": 6
+      "total": 78
      },
      "success": true
     }

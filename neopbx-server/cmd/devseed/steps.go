@@ -74,6 +74,7 @@ var steps = []step{
 	{"call-log", "calls of every kind on the five days before the seed, with legs and segments", seedCallLog},
 	{"webcaller", "company phonebooks of Fernhill IT and Support, two personal books, and favourites on the owner's web caller", seedWebCaller},
 	{"backups", "a folder target, a daily schedule, and after the steps two backups (one encrypted)", seedBackupSettings},
+	{"reports", "calls through the support queue, ring group 600 and menu 800, agent states, server events and two scheduled reports", seedReports},
 }
 
 // seeder is what the steps share.
