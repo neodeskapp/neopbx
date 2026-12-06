@@ -2,7 +2,11 @@
  "id": "phones/rotate",
  "request": {
   "method": "POST",
-  "path": "/api/phones/{phone}/provisioning/rotate"
+  "path": "/api/phones/{phone}/provisioning/rotate",
+  "notes": [
+   "header Authorization: Bearer {secret:phones_token}",
+   "no cookies"
+  ]
  },
  "answers": [
   {

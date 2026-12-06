@@ -111,6 +111,12 @@ calls to 202; 601 "Front desk" hunts 202, 203 and 200 in that order and then goe
 line; the paging group 650 "Workshop speakers" reaches 200, 201 and 203, and only 202 may page it.
 The DID +49 30 23125 005 rings the support line.
 
+Trunks and call rules pages (trunks-and-call-rules.md): the step `calling-pages` adds "Fernhill
+backup line", a generic trunk that is on, outbound only and reached by address in the
+documentation network 192.0.2.0/24; the server rule "Mobile numbers" (01, 11 to 12 digits) on the
+Plusnet line and the backup line, so the outbound rules have three places; and a block of hidden
+callers for Sales.
+
 The secrets folder holds:
 
 | File                           | What                                                                                       |

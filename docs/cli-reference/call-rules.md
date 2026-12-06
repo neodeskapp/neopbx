@@ -130,6 +130,29 @@ Needs the permission route.edit; changes something, so the token needs read and 
 neopbx call-rules delete-outbound 2 --yes
 ```
 
+### neopbx call-rules destinations
+
+List the destinations calls can go to: every internal number with what owns it.
+
+```sh
+neopbx call-rules destinations [flags]
+```
+
+| Flag | What it is |
+|---|---|
+| `--kind KIND` | only this kind, such as extension |
+| `--search SEARCH` | part of the number or the name |
+| `--department DEPARTMENT` | only this department's |
+| `--limit N` | how many rows one page holds (the server has a default and a maximum) |
+| `--offset N` | how many rows to skip |
+| `--all` | read every page from --offset on and show all rows |
+
+Needs a signed-in account; only reads. Calls `GET /api/destinations`.
+
+```sh
+neopbx call-rules destinations --search reception
+```
+
 ### neopbx call-rules dry-run
 
 Show which rule and trunk a number dialled by an extension would take.
@@ -232,6 +255,26 @@ Needs the permission route.view; only reads. Calls `GET /api/refused-ranges`.
 
 ```sh
 neopbx call-rules list-refused
+```
+
+### neopbx call-rules order-outbound
+
+Put the outbound rules into a new order.
+
+Name every outbound rule you see, once, in the order they are to be tried.
+
+```sh
+neopbx call-rules order-outbound --ids A,B [flags]
+```
+
+| Flag | What it is |
+|---|---|
+| `--ids A,B` | the rules' ids in their new order (required) |
+
+Needs the permission route.edit; changes something, so the token needs read and write access. Calls `PUT /api/outbound-rules/order`.
+
+```sh
+neopbx call-rules order-outbound --ids 3,1,2
 ```
 
 ### neopbx call-rules refuse

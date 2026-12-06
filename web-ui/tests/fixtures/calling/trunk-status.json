@@ -1,0 +1,14 @@
+{
+	"success": true,
+	"data": {
+		"trunk_id": "1",
+		"enabled": false,
+		"asterisk": "off",
+		"registered": null,
+		"registration": "",
+		"reachable": null,
+		"calls_up": 0,
+		"last_error": "",
+		"last_error_at": null
+	}
+}

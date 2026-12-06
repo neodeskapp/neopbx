@@ -27,6 +27,6 @@ go=${GO:-go}
 pebble=$(sed -n 's/^const PebbleImage = "\(.*\)"$/\1/p' certs/certtest/doc.go)
 docker image inspect "$pebble" >/dev/null 2>&1 || docker pull --quiet "$pebble"
 "$go" test -race -count=1 -tags asterisk "$@" ./certs/certtest/
-# Only the link's test through Asterisk: CI's job "go vet and test" runs
+# Only the link's tests through Asterisk: CI's job "go vet and test" runs
 # the rest of the package.
-"$go" test -race -count=1 -tags asterisk -run '^TestRealAsterisk$' "$@" ./pbx/
+"$go" test -race -count=1 -tags asterisk -run '^TestRealAsterisk' "$@" ./pbx/

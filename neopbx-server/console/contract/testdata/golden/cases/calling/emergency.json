@@ -181,7 +181,7 @@
       "departments": [
        {
         "caller_id": "<id>",
-        "department_id": "{outbound}",
+        "department_id": "<id>",
         "trunk_id": "{inbound}"
        }
       ],
