@@ -105,7 +105,9 @@
      "data": {
       "items": [
        {
-        "allowed_networks": [],
+        "allowed_networks": [
+         "<client-ip>"
+        ],
         "authorization_url": "",
         "auto_provision": true,
         "claim_email": "email",
@@ -113,11 +115,11 @@
         "claim_name": "name",
         "claim_username": "preferred_username",
         "client_id": "<id>",
-        "client_secret_set": false,
+        "client_secret_set": true,
         "created_at": "<time>",
         "default_department_id": "<id>",
         "default_role": "user",
-        "enabled": false,
+        "enabled": true,
         "end_session_url": "",
         "group_map": [
          {
