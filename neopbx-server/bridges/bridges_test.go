@@ -123,7 +123,7 @@ func TestPairingTwoServersInTwoSteps(t *testing.T) {
 
 func TestPairingCodeRefusesWhatDoesNotRead(t *testing.T) {
 	good := Code{Mode: ModeRegister, Name: "A", Host: "pbx-a.example.net", Port: 5060, Transport: "udp", Username: "trk-b1",
-		Password: "0123456789abcdef0123", ServerID: "abc123"}
+		Password: strings.Repeat("a1", 10), ServerID: "abc123"}
 	if _, err := DecodeCode(good.Encode()); err != nil {
 		t.Fatalf("good code: %v", err)
 	}
@@ -131,7 +131,7 @@ func TestPairingCodeRefusesWhatDoesNotRead(t *testing.T) {
 		"loopback host":     func(c *Code) { c.Host = "127.0.0.1" },
 		"host with a space": func(c *Code) { c.Host = "pbx a" },
 		"short password":    func(c *Code) { c.Password = "short" },
-		"semicolon":         func(c *Code) { c.Password = "0123456789abcdef;x" },
+		"semicolon":         func(c *Code) { c.Password = strings.Repeat("a1", 8) + ";x" },
 		"accept mode":       func(c *Code) { c.Mode = ModeAccept },
 		"server id":         func(c *Code) { c.ServerID = "ABC" },
 		"transport":         func(c *Code) { c.Transport = "ws" },
