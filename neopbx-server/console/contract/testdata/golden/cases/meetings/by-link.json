@@ -1,0 +1,324 @@
+{
+ "id": "meetings/by-link",
+ "request": {
+  "method": "GET",
+  "path": "/api/meet/{link}",
+  "notes": [
+   "no session cookie"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 404,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "meeting_not_found",
+     "error": "This meeting does not exist.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "set-cookie": "neopbx_csrf=<value>; Path=/; HttpOnly; SameSite=Lax",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "allow_guests": true,
+      "available": false,
+      "closed": false,
+      "ends_at": "<time>",
+      "kind": "scheduled",
+      "live": false,
+      "lobby": false,
+      "locked": false,
+      "needs_passcode": true,
+      "organiser": "Ben Schulz",
+      "profile": "meeting",
+      "role": "participant",
+      "starts_at": "<time>",
+      "title": "Quarterly review 2027",
+      "viewer_name": "",
+      "wait_for_organiser": false
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "receptionist"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "set-cookie": "neopbx_csrf=<value>; Path=/; HttpOnly; SameSite=Lax",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "allow_guests": true,
+      "available": false,
+      "closed": false,
+      "ends_at": "<time>",
+      "kind": "scheduled",
+      "live": false,
+      "lobby": false,
+      "locked": false,
+      "needs_passcode": true,
+      "organiser": "Lea Brandt",
+      "profile": "meeting",
+      "role": "participant",
+      "starts_at": "<time>",
+      "title": "Quarterly review 2027",
+      "viewer_name": "",
+      "wait_for_organiser": false
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "set-cookie": "neopbx_csrf=<value>; Path=/; HttpOnly; SameSite=Lax",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "allow_guests": true,
+      "available": false,
+      "closed": false,
+      "ends_at": "<time>",
+      "kind": "scheduled",
+      "live": false,
+      "lobby": false,
+      "locked": false,
+      "needs_passcode": true,
+      "organiser": "Tobias Lang",
+      "profile": "meeting",
+      "role": "participant",
+      "starts_at": "<time>",
+      "title": "Quarterly review 2027",
+      "viewer_name": "",
+      "wait_for_organiser": false
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "set-cookie": "neopbx_csrf=<value>; Path=/; HttpOnly; SameSite=Lax",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "allow_guests": true,
+      "available": false,
+      "closed": false,
+      "ends_at": "<time>",
+      "kind": "scheduled",
+      "live": false,
+      "lobby": false,
+      "locked": false,
+      "needs_passcode": true,
+      "organiser": "Mira Novak",
+      "profile": "meeting",
+      "role": "participant",
+      "starts_at": "<time>",
+      "title": "Quarterly review 2027",
+      "viewer_name": "",
+      "wait_for_organiser": false
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "set-cookie": "neopbx_csrf=<value>; Path=/; HttpOnly; SameSite=Lax",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "allow_guests": true,
+      "available": false,
+      "closed": false,
+      "ends_at": "<time>",
+      "kind": "scheduled",
+      "live": false,
+      "lobby": false,
+      "locked": false,
+      "needs_passcode": true,
+      "organiser": "Jonas Weber",
+      "profile": "meeting",
+      "role": "participant",
+      "starts_at": "<time>",
+      "title": "Quarterly review 2027",
+      "viewer_name": "",
+      "wait_for_organiser": false
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "set-cookie": "neopbx_csrf=<value>; Path=/; HttpOnly; SameSite=Lax",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "allow_guests": true,
+      "available": false,
+      "closed": false,
+      "ends_at": "<time>",
+      "kind": "scheduled",
+      "live": false,
+      "lobby": false,
+      "locked": false,
+      "needs_passcode": true,
+      "organiser": "Clara Fernhill",
+      "profile": "meeting",
+      "role": "participant",
+      "starts_at": "<time>",
+      "title": "Quarterly review 2027",
+      "viewer_name": "",
+      "wait_for_organiser": false
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

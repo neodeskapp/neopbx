@@ -29,6 +29,8 @@ type Meetings struct {
 	// 127.0.0.1 and SIPRTPStart to SIPRTPEnd its RTP ports there.
 	DialIn                          bool
 	SIPPort, SIPRTPStart, SIPRTPEnd int
+	// EventsPort is the server's port on 127.0.0.1 for the SFU's events.
+	EventsPort int
 	// BusAddress is Valkey's address on 127.0.0.1.
 	BusAddress string
 	// Recording runs Egress; RecordingsDir is where it writes.
@@ -43,6 +45,7 @@ func (r *reader) meetings(c *Config) {
 		RTCPortStart: int(r.number("NEOPBX_MEETINGS_RTC_PORT_START", 1024, 65535)),
 		RTCPortEnd:   int(r.number("NEOPBX_MEETINGS_RTC_PORT_END", 1024, 65535)),
 		RTCTCPPort:   int(r.number("NEOPBX_MEETINGS_RTC_TCP_PORT", 1, 65535)),
+		EventsPort:   int(r.number("NEOPBX_MEETINGS_EVENTS_PORT", 1, 65535)),
 		NodeIP:       strings.TrimSpace(r.text("NEOPBX_MEETINGS_NODE_IP")),
 		DialIn:       r.on("NEOPBX_MEETINGS_DIAL_IN"),
 		SIPPort:      int(r.number("NEOPBX_MEETINGS_SIP_PORT", 1024, 65535)),
@@ -66,6 +69,9 @@ func (r *reader) meetings(c *Config) {
 	}
 	if m.RTCPortStart <= c.RTPPortEnd && c.RTPPortStart <= m.RTCPortEnd {
 		r.fail("NEOPBX_MEETINGS_RTC_PORT_START", "the meetings' media ports %d-%d overlap Asterisk's RTP ports %d-%d", m.RTCPortStart, m.RTCPortEnd, c.RTPPortStart, c.RTPPortEnd)
+	}
+	if m.EventsPort == c.Port {
+		r.fail("NEOPBX_MEETINGS_EVENTS_PORT", "%d is also NEOPBX_PORT", m.EventsPort)
 	}
 	if m.NodeIP != "" {
 		if _, err := netip.ParseAddr(m.NodeIP); err != nil {

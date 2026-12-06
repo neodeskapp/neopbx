@@ -2,7 +2,6 @@ package meetings
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -10,11 +9,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
-	"github.com/neodeskapp/neopbx/neopbx-server/console/middleware"
-	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
-	"github.com/neodeskapp/neopbx/neopbx-server/logging"
-	"github.com/neodeskapp/neopbx/neopbx-server/meetings"
 )
 
 // The SFU's signalling socket goes through the server, so the meeting
@@ -36,7 +31,6 @@ func registerSFU(h *handlers) {
 			h.d.Sockets.Handle(p, h.sfuSocket)
 		}
 	}
-	h.d.Router.Post("/api/meetings/sfu-events", h.sfuEvent)
 }
 
 func (h *handlers) sfuSocket(u *ws.Upgrade) {
@@ -117,27 +111,4 @@ func (h *handlers) sfuSocket(u *ws.Upgrade) {
 		}
 	}
 	<-done
-}
-
-// sfuEvent takes LiveKit's webhook: signed with its key over the SHA-256
-// of the body.
-func (h *handlers) sfuEvent(w http.ResponseWriter, r *http.Request) {
-	sfu := h.svc.SFU()
-	var ev *meetings.Event
-	err := meetings.ErrWebhook
-	if sfu != nil {
-		ev, err = sfu.ReadEvent(middleware.Body(r), r.Header.Get("Authorization"))
-	}
-	if err != nil {
-		routeutil.Fail(w, r, http.StatusUnauthorized, "api_errors.meeting_event_unsigned", "meeting_event_unsigned")
-		return
-	}
-	if err := h.svc.HandleEvent(r.Context(), ev); err != nil {
-		if !errors.Is(err, context.Canceled) {
-			logging.Logf("meetings", "WARN: an SFU event (%s) was not applied: %v", ev.Event, err)
-		}
-		routeutil.Internal(w, r, "sfu event", err)
-		return
-	}
-	kit.OK(w, r, nil)
 }

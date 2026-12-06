@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"net"
+	"net/http"
 	"os"
 	"strconv"
 	"time"
@@ -25,16 +27,12 @@ import (
 // the loopback.
 func meetingSettings(cfg *config.Config) meetings.Settings {
 	m := cfg.Meetings
-	host := cfg.Host
-	if ip := net.ParseIP(host); host == "" || ip == nil || ip.IsUnspecified() {
-		host = "127.0.0.1"
-	}
 	return meetings.Settings{
 		On: m.On, SFUURL: m.SFUURL, ConfigDir: m.ConfigDir,
 		RTCPortStart: m.RTCPortStart, RTCPortEnd: m.RTCPortEnd, RTCTCPPort: m.RTCTCPPort, NodeIP: m.NodeIP,
 		DialIn: m.DialIn, SIPPort: m.SIPPort, SIPRTPStart: m.SIPRTPStart, SIPRTPEnd: m.SIPRTPEnd, BusAddress: m.BusAddress,
 		Recording: m.Recording, RecordingsDir: m.RecordingsDir,
-		WebhookURL: "http://" + net.JoinHostPort(host, strconv.Itoa(cfg.Port)) + "/api/meetings/sfu-events",
+		WebhookURL: "http://" + net.JoinHostPort("127.0.0.1", strconv.Itoa(m.EventsPort)) + "/sfu-events",
 	}
 }
 
@@ -68,6 +66,23 @@ func startMeetings(ctx context.Context, cfg *config.Config, db *store.DB, secret
 	svc, err := meetings.New(meetings.Options{DB: db, Secret: secret, Settings: set, Keys: keys})
 	if err != nil {
 		return nil, err
+	}
+	if set.On {
+		// The SFU's events come to a listener of their own on the loopback.
+		ln, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(cfg.Meetings.EventsPort)))
+		if err != nil {
+			return nil, fmt.Errorf("the port for the SFU's events (NEOPBX_MEETINGS_EVENTS_PORT): %w", err)
+		}
+		events := &http.Server{Handler: svc.EventsHandler(), ReadHeaderTimeout: 10 * time.Second}
+		registry.Add("meetings events", func(ctx context.Context) {
+			go func() {
+				<-ctx.Done()
+				_ = events.Close()
+			}()
+			if err := events.Serve(ln); err != nil && err != http.ErrServerClosed {
+				log.Printf("WARN: meetings: the listener for the SFU's events: %v", err)
+			}
+		})
 	}
 	if set.On && set.DialIn {
 		registry.Add("meetings dial-in", func(ctx context.Context) { ensureSIP(ctx, svc) })

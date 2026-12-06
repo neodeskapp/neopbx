@@ -159,7 +159,15 @@ func TestMeetingsOfOneDepartmentStayHiddenFromAnother(t *testing.T) {
 
 func TestTheSFUsEventsMustBeSignedAndKickRemovedParticipants(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
-		s, sfu := meetingServer(t, db)
+		var svc *meetings.Service
+		f := fakesfu.New()
+		t.Cleanup(f.Close)
+		s := newServerWith(t, db, nil, func(o *Options) {
+			svc, _ = meetings.New(meetings.Options{DB: db, Secret: o.Secret, Settings: meetings.Settings{On: true, SFUURL: f.URL}, Keys: meetings.Keys{Secret: fakesfu.Secret}})
+			svc.SetSFU(&meetings.SFU{URL: f.URL, Key: fakesfu.Key, Secret: fakesfu.Secret})
+			o.Meetings = svc
+		})
+		sfu := f
 		owner := s.setup()
 		dept := s.department(owner, "Sales")
 		s.addUser(owner, "anna", dept, "user")
@@ -170,15 +178,21 @@ func TestTheSFUsEventsMustBeSignedAndKickRemovedParticipants(t *testing.T) {
 		room, identity := conn["room"].(string), conn["identity"].(string)
 		body, _ := json.Marshal(map[string]any{"event": "participant_joined", "room": map[string]any{"name": room},
 			"participant": map[string]any{"identity": identity}})
-		post := func(auth string) answer {
-			c := s.client("127.0.0.1")
-			c.noCSRF = true
-			c.headers["Authorization"] = auth
-			c.headers["Content-Type"] = "application/webhook+json"
-			return c.send("POST", "/api/meetings/sfu-events", json.RawMessage(body), "")
+		events := httptest.NewServer(svc.EventsHandler())
+		t.Cleanup(events.Close)
+		post := func(auth string) int {
+			req, _ := http.NewRequest("POST", events.URL+"/sfu-events", strings.NewReader(string(body)))
+			req.Header.Set("Authorization", auth)
+			req.Header.Set("Content-Type", "application/webhook+json")
+			res, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			res.Body.Close()
+			return res.StatusCode
 		}
-		if a := post("Bearer nonsense"); a.status != 401 {
-			t.Fatalf("unsigned event: %d %s", a.status, a.raw)
+		if code := post("nonsense"); code != 401 {
+			t.Fatalf("unsigned event: %d", code)
 		}
 		// The organiser removes Kai while the webhook is on its way; when it
 		// arrives the SFU is told to drop him.
@@ -192,8 +206,9 @@ func TestTheSFUsEventsMustBeSignedAndKickRemovedParticipants(t *testing.T) {
 		signer, _ := jose.NewSigner(jose.SigningKey{Algorithm: jose.HS256, Key: []byte(fakesfu.Secret)}, nil)
 		tok, _ := josejwt.Signed(signer).Claims(map[string]any{"iss": fakesfu.Key, "sha256": base64.StdEncoding.EncodeToString(sum[:]),
 			"exp": time.Now().Add(time.Minute).Unix()}).Serialize()
-		if a := post("Bearer " + tok); a.status != 200 {
-			t.Fatalf("signed event: %d %s", a.status, a.raw)
+		// LiveKit sends the token without a scheme
+		if code := post(tok); code != 204 {
+			t.Fatalf("signed event: %d", code)
 		}
 		if len(sfu.Calls("RemoveParticipant")) != before+1 {
 			t.Fatal("the removed participant was not dropped again")

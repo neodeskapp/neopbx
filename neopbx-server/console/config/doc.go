@@ -163,6 +163,8 @@
 //	NEOPBX_MEETINGS_SFU_URL      http://127.0.0...   The SFU's HTTP address, http://127.0.0.1:7880 by default. It must
 //	                                                 be a loopback address; browsers reach its signalling through the
 //	                                                 server's /sfu socket.
+//	NEOPBX_MEETINGS_EVENTS_PORT  3377                Port on 127.0.0.1 where the server takes the SFU's events
+//	                                                 (webhooks), outside the console.
 //	NEOPBX_MEETINGS_CONFIG_DIR   DATA_DIR/meetings   Folder the server writes the configuration of LiveKit, LiveKit
 //	                                                 SIP, Egress and Valkey to, which those processes read.
 //	NEOPBX_MEETINGS_RTC_PORT_START 50000             First UDP port of the meetings' audio and video. The range must

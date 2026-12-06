@@ -1,0 +1,418 @@
+{
+ "id": "POST /api/meetings/personal",
+ "request": {
+  "method": "POST",
+  "path": "/api/meetings/personal",
+  "body": {}
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user"
+   ],
+   "status": 201,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "allow_guests": true,
+      "created_at": "<time>",
+      "department_id": "<id>",
+      "description": "",
+      "ended_at": null,
+      "ends_at": null,
+      "has_passcode": false,
+      "id": "<id>",
+      "invitees": [],
+      "kind": "personal",
+      "link": "u7yb5ddqvfscwbtqsxr6yub55m",
+      "live_since": null,
+      "lobby": true,
+      "locked": false,
+      "number": "626756389",
+      "organiser": {
+       "id": "<id>",
+       "name": "Ben Schulz"
+      },
+      "passcode": null,
+      "profile": "meeting",
+      "rights": {
+       "audio": true,
+       "chat": true,
+       "screen_share": true,
+       "video": true
+      },
+      "starts_at": null,
+      "time_zone": "",
+      "title": "personal",
+      "updated_at": "<time>",
+      "url": "<base>/meet/u7yb5ddqvfscwbtqsxr6yub55m",
+      "wait_for_organiser": false
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "receptionist"
+   ],
+   "status": 201,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "allow_guests": true,
+      "created_at": "<time>",
+      "department_id": "<id>",
+      "description": "",
+      "ended_at": null,
+      "ends_at": null,
+      "has_passcode": false,
+      "id": "<id>",
+      "invitees": [],
+      "kind": "personal",
+      "link": "ncm37enq2rhd7pit3masrlzcgq",
+      "live_since": null,
+      "lobby": true,
+      "locked": false,
+      "number": "695194879",
+      "organiser": {
+       "id": "<id>",
+       "name": "Lea Brandt"
+      },
+      "passcode": null,
+      "profile": "meeting",
+      "rights": {
+       "audio": true,
+       "chat": true,
+       "screen_share": true,
+       "video": true
+      },
+      "starts_at": null,
+      "time_zone": "",
+      "title": "personal",
+      "updated_at": "<time>",
+      "url": "<base>/meet/ncm37enq2rhd7pit3masrlzcgq",
+      "wait_for_organiser": false
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin"
+   ],
+   "status": 201,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "allow_guests": true,
+      "created_at": "<time>",
+      "department_id": "<id>",
+      "description": "",
+      "ended_at": null,
+      "ends_at": null,
+      "has_passcode": false,
+      "id": "<id>",
+      "invitees": [],
+      "kind": "personal",
+      "link": "ev4htuqkskk6cmg3uixepdkix4",
+      "live_since": null,
+      "lobby": true,
+      "locked": false,
+      "number": "308216618",
+      "organiser": {
+       "id": "<id>",
+       "name": "Tobias Lang"
+      },
+      "passcode": null,
+      "profile": "meeting",
+      "rights": {
+       "audio": true,
+       "chat": true,
+       "screen_share": true,
+       "video": true
+      },
+      "starts_at": null,
+      "time_zone": "",
+      "title": "personal",
+      "updated_at": "<time>",
+      "url": "<base>/meet/ev4htuqkskk6cmg3uixepdkix4",
+      "wait_for_organiser": false
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 201,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "allow_guests": true,
+      "created_at": "<time>",
+      "department_id": "<id>",
+      "description": "",
+      "ended_at": null,
+      "ends_at": null,
+      "has_passcode": false,
+      "id": "<id>",
+      "invitees": [],
+      "kind": "personal",
+      "link": "eiz4xlhv5tkaixayuxcl53upgy",
+      "live_since": null,
+      "lobby": true,
+      "locked": false,
+      "number": "727870466",
+      "organiser": {
+       "id": "<id>",
+       "name": "Mira Novak"
+      },
+      "passcode": null,
+      "profile": "meeting",
+      "rights": {
+       "audio": true,
+       "chat": true,
+       "screen_share": true,
+       "video": true
+      },
+      "starts_at": null,
+      "time_zone": "",
+      "title": "personal",
+      "updated_at": "<time>",
+      "url": "<base>/meet/eiz4xlhv5tkaixayuxcl53upgy",
+      "wait_for_organiser": false
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 201,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "allow_guests": true,
+      "created_at": "<time>",
+      "department_id": "<id>",
+      "description": "",
+      "ended_at": null,
+      "ends_at": null,
+      "has_passcode": false,
+      "id": "<id>",
+      "invitees": [],
+      "kind": "personal",
+      "link": "oprz37v6ojhfohjulat43scfoe",
+      "live_since": null,
+      "lobby": true,
+      "locked": false,
+      "number": "824780347",
+      "organiser": {
+       "id": "<id>",
+       "name": "Jonas Weber"
+      },
+      "passcode": null,
+      "profile": "meeting",
+      "rights": {
+       "audio": true,
+       "chat": true,
+       "screen_share": true,
+       "video": true
+      },
+      "starts_at": null,
+      "time_zone": "",
+      "title": "personal",
+      "updated_at": "<time>",
+      "url": "<base>/meet/oprz37v6ojhfohjulat43scfoe",
+      "wait_for_organiser": false
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 201,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "allow_guests": true,
+      "created_at": "<time>",
+      "department_id": "<id>",
+      "description": "",
+      "ended_at": null,
+      "ends_at": null,
+      "has_passcode": false,
+      "id": "<id>",
+      "invitees": [],
+      "kind": "personal",
+      "link": "ovucuhcgnlcp4b57vdq72wz22q",
+      "live_since": null,
+      "lobby": true,
+      "locked": false,
+      "number": "126359739",
+      "organiser": {
+       "id": "<id>",
+       "name": "Clara Fernhill"
+      },
+      "passcode": null,
+      "profile": "meeting",
+      "rights": {
+       "audio": true,
+       "chat": true,
+       "screen_share": true,
+       "video": true
+      },
+      "starts_at": null,
+      "time_zone": "",
+      "title": "personal",
+      "updated_at": "<time>",
+      "url": "<base>/meet/ovucuhcgnlcp4b57vdq72wz22q",
+      "wait_for_organiser": false
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

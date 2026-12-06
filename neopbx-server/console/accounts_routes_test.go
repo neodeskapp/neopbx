@@ -45,7 +45,7 @@ var publicRoutes = map[string]bool{
 	"GET /provisioning/{id}/{token}/{file}": true,
 	"GET /provisioning/mac/{file}":          true,
 	// The meeting page knows a participant by its key, guests have no
-	// account, and the SFU signs its events (docs/meetings.md)
+	// account (docs/meetings.md)
 	"GET /api/meet/{link}":                             true,
 	"POST /api/meet/{link}/join":                       true,
 	"GET /api/meet/{link}/me":                          true,

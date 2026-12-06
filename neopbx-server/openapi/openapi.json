@@ -23082,54 +23082,6 @@
         }
       }
     },
-    "/api/meetings/sfu-events": {
-      "post": {
-        "operationId": "takeSFUEvent",
-        "tags": [
-          "meetings"
-        ],
-        "summary": "Take an event of the SFU",
-        "description": "LiveKit's webhook on the loopback, signed with the SFU's key over the SHA-256 of the body. 401 `meeting_event_unsigned`.",
-        "security": [],
-        "responses": {
-          "200": {
-            "description": "Done.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "success": {
-                      "const": true
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/SignInRequired"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/webhook+json": {
-              "schema": {
-                "type": "object"
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/meet/{link}": {
       "get": {
         "operationId": "getMeetingByLink",

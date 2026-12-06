@@ -71,10 +71,6 @@ Takes a backup file as the raw body. On the server, neopbx-server restore FILE t
 
 - `POST /api/backups/upload`
 
-The SFU on the same machine sends its events there, signed with its key; nobody calls it by hand.
-
-- `POST /api/meetings/sfu-events`
-
 The console's colours and icon, which every page of the web console loads in the browser.
 
 - `GET /branding/favicon.svg`

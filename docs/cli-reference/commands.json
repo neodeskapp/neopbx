@@ -13822,15 +13822,11 @@
     {
       "route": "GET /api/meet/{link}/invitation.ics",
       "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
-    },
-    {
-      "route": "POST /api/meetings/sfu-events",
-      "reason": "The SFU on the same machine sends its events there, signed with its key; nobody calls it by hand."
     }
   ],
   "counts": {
     "commands": 304,
-    "excluded": 67,
+    "excluded": 66,
     "groups": 40
   }
 }
