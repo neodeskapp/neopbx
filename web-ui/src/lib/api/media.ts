@@ -290,10 +290,24 @@ export type DeviceBrief = v.InferOutput<typeof DeviceBrief>;
 export const TrunkBrief = v.object({ id: v.string(), name: v.string(), transport: v.string() });
 export type TrunkBrief = v.InferOutput<typeof TrunkBrief>;
 
-export async function listDevicesBrief(signal?: AbortSignal): Promise<DeviceBrief[]> {
-	return (await api(wrapped(pageOf(DeviceBrief)), '/api/devices', { query: { limit: 1000 }, signal })).items;
+/** Every item of a list, page by page (the server caps a page at 500) */
+async function everyItem<T extends v.GenericSchema>(
+	schema: T,
+	path: string,
+	signal?: AbortSignal
+): Promise<v.InferOutput<T>[]> {
+	const out: v.InferOutput<T>[] = [];
+	for (let offset = 0; ; offset += 500) {
+		const page = await api(wrapped(pageOf(schema)), path, { query: { limit: 500, offset }, signal });
+		out.push(...page.items);
+		if (!page.items.length || out.length >= page.total) return out;
+	}
 }
 
-export async function listTrunksBrief(signal?: AbortSignal): Promise<TrunkBrief[]> {
-	return (await api(wrapped(pageOf(TrunkBrief)), '/api/trunks', { query: { limit: 1000 }, signal })).items;
+export function listDevicesBrief(signal?: AbortSignal): Promise<DeviceBrief[]> {
+	return everyItem(DeviceBrief, '/api/devices', signal);
+}
+
+export function listTrunksBrief(signal?: AbortSignal): Promise<TrunkBrief[]> {
+	return everyItem(TrunkBrief, '/api/trunks', signal);
 }
