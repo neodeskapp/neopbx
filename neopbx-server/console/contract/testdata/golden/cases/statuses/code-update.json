@@ -98,7 +98,7 @@
      "data": {
       "code": "*70",
       "enabled": true,
-      "feature": "pickup",
+      "feature": "park",
       "id": "{code}",
       "updated_at": "<time>"
      },

@@ -16,8 +16,10 @@ neopbx conferences add --number NUMBER --name NAME [flags]
 | `--number NUMBER` | the room's internal number (required) |
 | `--name NAME` | what people call the room (required) |
 | `--participant-pin-stdin` | read the participant pin from standard input (its first line), so it stays out of the command line |
+| `--participant-pin-fd N` | read the participant pin from the open file descriptor N, 3 or higher (its first line) |
 | `--participant-pin PARTICIPANT_PIN` | the PIN callers dial, 4 to 12 digits; empty removes it |
 | `--moderator-pin-stdin` | read the moderator pin from standard input (its first line), so it stays out of the command line |
+| `--moderator-pin-fd N` | read the moderator pin from the open file descriptor N, 3 or higher (its first line) |
 | `--moderator-pin MODERATOR_PIN` | the PIN that makes a caller a moderator; empty removes it |
 | `--max-participants N` | how many people the room holds, 2 to 200 |
 | `--wait-for-moderator` | participants hear music until a moderator is in the room |
@@ -256,8 +258,10 @@ neopbx conferences update <id> [flags]
 | `--number NUMBER` | the room's internal number |
 | `--name NAME` | what people call the room |
 | `--participant-pin-stdin` | read the participant pin from standard input (its first line), so it stays out of the command line |
+| `--participant-pin-fd N` | read the participant pin from the open file descriptor N, 3 or higher (its first line) |
 | `--participant-pin PARTICIPANT_PIN` | the PIN callers dial, 4 to 12 digits; empty removes it |
 | `--moderator-pin-stdin` | read the moderator pin from standard input (its first line), so it stays out of the command line |
+| `--moderator-pin-fd N` | read the moderator pin from the open file descriptor N, 3 or higher (its first line) |
 | `--moderator-pin MODERATOR_PIN` | the PIN that makes a caller a moderator; empty removes it |
 | `--max-participants N` | how many people the room holds, 2 to 200 |
 | `--wait-for-moderator` | participants hear music until a moderator is in the room |

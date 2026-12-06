@@ -174,11 +174,27 @@
         "name": "Support line",
         "number": "600",
         "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "park_slot",
+        "name": "",
+        "number": "780",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "conference_room",
+        "name": "",
+        "number": "851",
+        "owner_id": "<id>"
        }
       ],
       "limit": 100,
       "offset": 0,
-      "total": 4
+      "total": 6
      },
      "success": true
     }
@@ -243,6 +259,14 @@
         "kind": "extension",
         "name": "Lukas Meyer",
         "number": "203",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "extension",
+        "name": "Hot desk",
+        "number": "290",
         "owner_id": "<id>"
        },
        {
@@ -336,6 +360,30 @@
        {
         "created_at": "<time>",
         "department_id": "<id>",
+        "kind": "park_slot",
+        "name": "",
+        "number": "770",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "park_slot",
+        "name": "",
+        "number": "771",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "park_slot",
+        "name": "",
+        "number": "780",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
         "kind": "ivr_menu",
         "name": "Main menu",
         "number": "800",
@@ -356,11 +404,35 @@
         "name": "After hours",
         "number": "802",
         "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "conference_room",
+        "name": "",
+        "number": "850",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "conference_room",
+        "name": "",
+        "number": "851",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "conference_room",
+        "name": "",
+        "number": "852",
+        "owner_id": "<id>"
        }
       ],
       "limit": 100,
       "offset": 0,
-      "total": 18
+      "total": 25
      },
      "success": true
     }

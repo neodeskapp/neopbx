@@ -99,7 +99,7 @@
         "id": "<id>",
         "music_class": "",
         "name": "Front desk",
-        "number": "700",
+        "number": "770",
         "return_destination": null,
         "timeout_seconds": 120,
         "updated_at": "<time>"
@@ -112,7 +112,7 @@
         "id": "<id>",
         "music_class": "",
         "name": "Workshop",
-        "number": "701",
+        "number": "771",
         "return_destination": null,
         "timeout_seconds": 180,
         "updated_at": "<time>"
@@ -194,7 +194,7 @@
         "id": "<id>",
         "music_class": "",
         "name": "Support hand-over",
-        "number": "710",
+        "number": "780",
         "return_destination": {
          "id": "<id>",
          "kind": "extension"
@@ -246,7 +246,7 @@
         "id": "<id>",
         "music_class": "",
         "name": "Front desk",
-        "number": "700",
+        "number": "770",
         "return_destination": null,
         "timeout_seconds": 120,
         "updated_at": "<time>"
@@ -259,7 +259,7 @@
         "id": "<id>",
         "music_class": "",
         "name": "Workshop",
-        "number": "701",
+        "number": "771",
         "return_destination": null,
         "timeout_seconds": 180,
         "updated_at": "<time>"
@@ -272,7 +272,7 @@
         "id": "<id>",
         "music_class": "",
         "name": "Support hand-over",
-        "number": "710",
+        "number": "780",
         "return_destination": {
          "id": "<id>",
          "kind": "extension"

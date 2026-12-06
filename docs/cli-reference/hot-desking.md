@@ -78,6 +78,7 @@ neopbx hot-desking set-user <id> [flags]
 |---|---|
 | `--allowed` | the extension may log in at shared desk phones |
 | `--pin-stdin` | read the pin from standard input (its first line), so it stays out of the command line |
+| `--pin-fd N` | read the pin from the open file descriptor N, 3 or higher (its first line) |
 | `--pin PIN` | the PIN, 4 to 12 digits; empty removes it |
 
 Needs a signed-in account; changes something, so the token needs read and write access. Calls `PATCH /api/extensions/{id}/hotdesk`.

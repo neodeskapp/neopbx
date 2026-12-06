@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/trunks/HEAD_api_dids__id.json
  "id": "HEAD /api/dids/{id}",
  "request": {
   "method": "HEAD",
   "path": "/api/dids/999999999"
-========
- "id": "HEAD /api/phones/{id}/config",
- "request": {
-  "method": "HEAD",
-  "path": "/api/phones/999999999/config"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_phones__id_config.json
  },
  "answers": [
   {

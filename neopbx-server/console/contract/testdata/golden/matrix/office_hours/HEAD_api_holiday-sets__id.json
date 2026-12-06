@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/parking/HEAD_api_park-slots__id.json
- "id": "HEAD /api/park-slots/{id}",
+ "id": "HEAD /api/holiday-sets/{id}",
  "request": {
   "method": "HEAD",
-  "path": "/api/park-slots/999999999"
-========
- "id": "HEAD /api/queues/{id}/live",
- "request": {
-  "method": "HEAD",
-  "path": "/api/queues/999999999/live"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/queues/HEAD_api_queues__id_live.json
+  "path": "/api/holiday-sets/999999999"
  },
  "answers": [
   {

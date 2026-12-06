@@ -12,7 +12,7 @@
    "roles": [
     "owner"
    ],
-   "status": 400,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -32,8 +32,8 @@
    "body": {
     "kind": "json",
     "json": {
-     "code": "audio_invalid",
-     "error": "Upload a WAV file of 8- or 16-bit PCM, mono or stereo, at 8 to 48 kHz.",
+     "code": "ivr_menu_not_found",
+     "error": "This IVR menu does not exist.",
      "success": false
     }
    }

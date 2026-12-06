@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/console/HEAD_api_users_avatars.json
- "id": "HEAD /api/users/avatars",
- "request": {
-  "method": "HEAD",
-  "path": "/api/users/avatars"
-========
  "id": "statuses/own-schedule-delete",
  "request": {
   "method": "DELETE",
   "path": "/api/extensions/{own}/status-schedule/{entry}"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/statuses/own-schedule-delete.json
  },
  "answers": [
   {

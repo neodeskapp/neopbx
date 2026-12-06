@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_ldap.json
- "id": "HEAD /api/settings/ldap",
+ "id": "HEAD /api/outbound-rules/{id}",
  "request": {
   "method": "HEAD",
-  "path": "/api/settings/ldap"
-========
- "id": "HEAD /api/prompts/sets/{id}/sounds/{sound}/original",
- "request": {
-  "method": "HEAD",
-  "path": "/api/prompts/sets/999999999/sounds/999999999/original"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/prompts/HEAD_api_prompts_sets__id_sounds__sound_original.json
+  "path": "/api/outbound-rules/999999999"
  },
  "answers": [
   {
@@ -33,12 +26,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_ldap.json
-   "volatile": [
-    "data.port"
-   ],
-========
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/prompts/HEAD_api_prompts_sets__id_sounds__sound_original.json
    "body": {
     "kind": "empty"
    }
@@ -65,12 +52,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_ldap.json
-   "volatile": [
-    "data.port"
-   ],
-========
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/prompts/HEAD_api_prompts_sets__id_sounds__sound_original.json
    "body": {
     "kind": "empty"
    }
@@ -85,10 +66,6 @@
    "status": 404,
    "headers": {
     "cache-control": "no-store",
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_ldap.json
-    "content-encoding": "gzip",
-========
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/prompts/HEAD_api_prompts_sets__id_sounds__sound_original.json
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -100,19 +77,9 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/identity/HEAD_api_settings_ldap.json
-    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.port"
-   ],
-========
-    "x-content-type-options": "nosniff",
-    "x-frame-options": "DENY"
-   },
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/prompts/HEAD_api_prompts_sets__id_sounds__sound_original.json
    "body": {
     "kind": "empty"
    }

@@ -549,6 +549,25 @@
         "via": "system"
        },
        {
+        "action": "devseed.parking_conferences_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "rooms": 3,
+         "shared_phones": 2,
+         "slots": 3
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "park_slot",
+        "via": "local"
+       },
+       {
         "action": "devseed.backups_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -885,7 +904,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 44
+      "total": 45
      },
      "success": true
     }
@@ -982,6 +1001,26 @@
         "details": {
          "ok": true,
          "to": "jonas.weber@fernhill.example"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "settings",
+        "via": "session"
+       },
+       {
+        "action": "parking.settings_updated",
+        "actor_id": "<id>",
+        "actor_name": "e2e_system_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "max_parked_calls": 0,
+         "max_parked_calls_before": 0,
+         "park_dial": "*00*",
+         "retrieve_dial": "*10*"
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -1535,6 +1574,25 @@
         "via": "system"
        },
        {
+        "action": "devseed.parking_conferences_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "rooms": 3,
+         "shared_phones": 2,
+         "slots": 3
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "park_slot",
+        "via": "local"
+       },
+       {
         "action": "devseed.backups_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -1751,44 +1809,11 @@
         "target_id": "<id>",
         "target_type": "settings",
         "via": "local"
-       },
-       {
-        "action": "devseed.identity_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "fake_directory": true,
-         "fake_idp": true
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "oidc_provider",
-        "via": "local"
-       },
-       {
-        "action": "devseed.settings_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {},
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "theme",
-        "via": "local"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 55
+      "total": 57
      },
      "success": true
     }

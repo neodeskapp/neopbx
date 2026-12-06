@@ -128,25 +128,25 @@
         "until": null
        },
        {
-        "changed_at": "<time>",
-        "department_id": "<id>",
+        "changed_at": null,
+        "department_id": "{ext200}",
         "extension_id": "<id>",
-        "message": "In the quarterly review",
-        "name": "Mira Novak",
+        "message": "",
+        "name": "Hot desk",
         "names": {
          "custom_1": "",
          "custom_2": ""
         },
-        "number": "300",
+        "number": "290",
         "on_call": false,
         "revert_to": "",
-        "status": "dnd",
+        "status": "available",
         "until": null
        }
       ],
       "limit": 5,
       "offset": 0,
-      "total": 9
+      "total": 10
      },
      "success": true
     }
@@ -245,142 +245,25 @@
         "until": null
        },
        {
-        "changed_at": "<time>",
-        "department_id": "<id>",
-        "extension_id": "<id>",
-        "message": "In the quarterly review",
-        "name": "Mira Novak",
-        "names": {
-         "custom_1": "",
-         "custom_2": ""
-        },
-        "number": "300",
-        "on_call": false,
-        "revert_to": "",
-        "status": "dnd",
-        "until": null
-       }
-      ],
-      "limit": 5,
-      "offset": 0,
-      "total": 9
-     },
-     "success": true
-    }
-   }
-  },
-  {
-   "roles": [
-    "group_admin"
-   ],
-   "status": 200,
-   "headers": {
-    "cache-control": "no-store",
-    "content-encoding": "gzip",
-    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-    "content-type": "application/json; charset=utf-8",
-    "cross-origin-opener-policy": "same-origin",
-    "cross-origin-resource-policy": "same-origin",
-    "etag": "<present>",
-    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
-    "ratelimit-limit": "1000000",
-    "ratelimit-policy": "1000000;w=60",
-    "ratelimit-remaining": "<n>",
-    "ratelimit-reset": "<n>",
-    "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
-    "x-content-type-options": "nosniff",
-    "x-frame-options": "DENY"
-   },
-   "body": {
-    "kind": "json",
-    "json": {
-     "data": {
-      "items": [
-       {
-        "changed_at": "<time>",
-        "department_id": "{ext200}",
-        "extension_id": "{ext200}",
-        "message": "",
-        "name": "Clara Fernhill",
-        "names": {
-         "custom_1": "",
-         "custom_2": "At a customer"
-        },
-        "number": "200",
-        "on_call": false,
-        "revert_to": "",
-        "status": "available",
-        "until": null
-       },
-       {
         "changed_at": null,
         "department_id": "{ext200}",
         "extension_id": "<id>",
         "message": "",
-        "name": "Jonas Weber",
+        "name": "Hot desk",
         "names": {
          "custom_1": "",
          "custom_2": ""
         },
-        "number": "201",
+        "number": "290",
         "on_call": false,
         "revert_to": "",
         "status": "available",
-        "until": null
-       },
-       {
-        "changed_at": "<time>",
-        "department_id": "{ext200}",
-        "extension_id": "<id>",
-        "message": "",
-        "name": "Lea Brandt",
-        "names": {
-         "custom_1": "",
-         "custom_2": ""
-        },
-        "number": "202",
-        "on_call": false,
-        "revert_to": "",
-        "status": "available",
-        "until": null
-       },
-       {
-        "changed_at": "<time>",
-        "department_id": "{ext200}",
-        "extension_id": "<id>",
-        "message": "At a customer in Potsdam",
-        "name": "Lukas Meyer",
-        "names": {
-         "custom_1": "",
-         "custom_2": ""
-        },
-        "number": "203",
-        "on_call": false,
-        "revert_to": "",
-        "status": "custom_2",
-        "until": null
-       },
-       {
-        "changed_at": "<time>",
-        "department_id": "<id>",
-        "extension_id": "<id>",
-        "message": "In the quarterly review",
-        "name": "Mira Novak",
-        "names": {
-         "custom_1": "",
-         "custom_2": ""
-        },
-        "number": "300",
-        "on_call": false,
-        "revert_to": "",
-        "status": "dnd",
         "until": null
        }
       ],
       "limit": 5,
       "offset": 0,
-      "total": 9
+      "total": 10
      },
      "success": true
     }
@@ -388,6 +271,7 @@
   },
   {
    "roles": [
+    "group_admin",
     "manager"
    ],
    "status": 200,
@@ -479,25 +363,25 @@
         "until": null
        },
        {
-        "changed_at": "<time>",
-        "department_id": "<id>",
-        "extension_id": "{own}",
-        "message": "In the quarterly review",
-        "name": "Mira Novak",
+        "changed_at": null,
+        "department_id": "{ext200}",
+        "extension_id": "<id>",
+        "message": "",
+        "name": "Hot desk",
         "names": {
          "custom_1": "",
          "custom_2": ""
         },
-        "number": "300",
+        "number": "290",
         "on_call": false,
         "revert_to": "",
-        "status": "dnd",
+        "status": "available",
         "until": null
        }
       ],
       "limit": 5,
       "offset": 0,
-      "total": 9
+      "total": 10
      },
      "success": true
     }
@@ -596,16 +480,16 @@
         "until": null
        },
        {
-        "changed_at": "<time>",
-        "department_id": "{own}",
+        "changed_at": null,
+        "department_id": "{ext200}",
         "extension_id": "<id>",
         "message": "",
-        "name": "Mira Novak",
+        "name": "Hot desk",
         "names": {
          "custom_1": "",
          "custom_2": ""
         },
-        "number": "300",
+        "number": "290",
         "on_call": false,
         "revert_to": "",
         "status": "available",
@@ -614,7 +498,7 @@
       ],
       "limit": 5,
       "offset": 0,
-      "total": 9
+      "total": 10
      },
      "success": true
     }
@@ -713,16 +597,16 @@
         "until": null
        },
        {
-        "changed_at": "<time>",
-        "department_id": "<id>",
+        "changed_at": null,
+        "department_id": "{ext200}",
         "extension_id": "<id>",
         "message": "",
-        "name": "Mira Novak",
+        "name": "Hot desk",
         "names": {
          "custom_1": "",
          "custom_2": ""
         },
-        "number": "300",
+        "number": "290",
         "on_call": false,
         "revert_to": "",
         "status": "available",
@@ -731,7 +615,7 @@
       ],
       "limit": 5,
       "offset": 0,
-      "total": 9
+      "total": 10
      },
      "success": true
     }
