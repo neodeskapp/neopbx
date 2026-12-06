@@ -157,16 +157,27 @@ func ParseVCard(data []byte) ([]Row, error) {
 	text := strings.ReplaceAll(string(bytes.TrimPrefix(data, []byte(exportfile.BOM))), "\r\n", "\n")
 	// Unfold: a line that starts with a space or a tab continues the one
 	// before (RFC 6350 section 3.2).
+	// The folds of a line are collected and joined once, so a file of many
+	// tiny folds takes linear time.
 	var lines []string
 	var starts []int
+	var folds []string
+	flush := func() {
+		if len(folds) > 0 {
+			lines = append(lines, strings.Join(folds, ""))
+			folds = folds[:0]
+		}
+	}
 	for i, l := range strings.Split(text, "\n") {
-		if (strings.HasPrefix(l, " ") || strings.HasPrefix(l, "\t")) && len(lines) > 0 {
-			lines[len(lines)-1] += l[1:]
+		if (strings.HasPrefix(l, " ") || strings.HasPrefix(l, "\t")) && len(folds) > 0 {
+			folds = append(folds, l[1:])
 			continue
 		}
-		lines = append(lines, l)
+		flush()
+		folds = append(folds, l)
 		starts = append(starts, i+1)
 	}
+	flush()
 	var out []Row
 	var cur *Row
 	var fn string

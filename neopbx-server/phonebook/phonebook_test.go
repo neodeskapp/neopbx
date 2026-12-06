@@ -119,6 +119,29 @@ func TestVCardReadsFoldedCardsOfEveryVersion(t *testing.T) {
 	}
 }
 
+// A file of the largest size an import takes, folded into one long line,
+// is read in linear time: joining the folds one string at a time took
+// minutes of CPU for one upload.
+func TestVCardUnfoldsAFileOfTinyFoldsQuickly(t *testing.T) {
+	var b strings.Builder
+	b.WriteString("BEGIN:VCARD\r\nFN:Ada Lang\r\nTEL:030 23125001\r\nNOTE:x")
+	for b.Len() < MaxImportBytes-64 {
+		b.WriteString("\r\n x")
+	}
+	b.WriteString("\r\nEND:VCARD\r\n")
+	start := time.Now()
+	rows, err := ParseVCard([]byte(b.String()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 || rows[0].Input.LastName != "Lang" {
+		t.Fatalf("rows %+v", rows)
+	}
+	if d := time.Since(start); d > 2*time.Second {
+		t.Errorf("reading a folded file of %d bytes took %v", b.Len(), d)
+	}
+}
+
 func TestExportsReadBackAsTheSameEntries(t *testing.T) {
 	p := plan(t)
 	in := []Entry{
