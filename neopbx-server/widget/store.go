@@ -17,15 +17,6 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/schedules"
 )
 
-func init() {
-	// A widget points at destinations; when one goes, its reference is
-	// emptied and the widget shows its offline form.
-	for _, c := range []string{"destination", "call_destination"} {
-		calling.RegisterDestinationColumns(calling.DestinationColumns{Table: "chat_widgets", KindColumn: c + "_kind", IDColumn: c + "_id",
-			OnRelease: calling.ReleaseClear})
-	}
-}
-
 func idText(id int64) string { return strconv.FormatInt(id, 10) }
 
 // ParseID reads an id of the API.
