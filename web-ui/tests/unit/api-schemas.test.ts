@@ -85,6 +85,21 @@ import {
 } from '../../src/lib/api/recordings.ts';
 import { CatalogSection, PermissionCatalog, Role, RolePage } from '../../src/lib/api/roles.ts';
 import {
+	SpeechHit,
+	SpeechHitPage,
+	SpeechInstall,
+	SpeechJobDone,
+	SpeechLocalSettings,
+	SpeechLocalStatus,
+	SpeechModel,
+	SpeechQueueItem,
+	SpeechResult,
+	SpeechSegment,
+	SpeechServiceSettings,
+	SpeechSettings,
+	SpeechStatus
+} from '../../src/lib/api/speech.ts';
+import {
 	Box as VoicemailBox,
 	BoxPage as VoicemailBoxPage,
 	Greeting as VoicemailGreeting,
@@ -370,6 +385,19 @@ const PAIRS: [string, unknown, string][] = [
 	['RecordingRulePage', RecordingRulePage, 'RecordingRulePage'],
 	['RecordingSettings', RecordingSettings, 'RecordingSettings'],
 	['RecordingStorage', RecordingStorage, 'RecordingStorage'],
+	['SpeechHit', SpeechHit, 'SpeechHit'],
+	['SpeechHitPage', SpeechHitPage, 'SpeechHitPage'],
+	['SpeechInstall', SpeechInstall, 'SpeechInstall'],
+	['SpeechJobDone', SpeechJobDone, 'SpeechJobDone'],
+	['SpeechLocalSettings', SpeechLocalSettings, 'SpeechLocalSettings'],
+	['SpeechLocalStatus', SpeechLocalStatus, 'SpeechLocalStatus'],
+	['SpeechModel', SpeechModel, 'SpeechModel'],
+	['SpeechQueueItem', SpeechQueueItem, 'SpeechQueueItem'],
+	['SpeechResult', SpeechResult, 'SpeechResult'],
+	['SpeechSegment', SpeechSegment, 'SpeechSegment'],
+	['SpeechServiceSettings', SpeechServiceSettings, 'SpeechServiceSettings'],
+	['SpeechSettings', SpeechSettings, 'SpeechSettings'],
+	['SpeechStatus', SpeechStatus, 'SpeechStatus'],
 	['CallRecordingState', CallRecordingState, 'CallRecordingState'],
 	['CatalogSection', CatalogSection, 'CatalogEntry'],
 	['PermissionCatalog', PermissionCatalog, 'PermissionCatalog'],

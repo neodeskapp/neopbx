@@ -1,6 +1,6 @@
 <!--
-  One message: who left it, when, how long, its transcript once there is
-  one, and the player. Playing a new message marks it heard. Call back
+  One message: who left it, when, how long, the player, and its
+  transcript and summary (lib/speech/TranscriptPanel). Playing a new message marks it heard. Call back
   rings the person's own phone and dials the caller; forward and delete
   are the panel's.
 -->
@@ -13,6 +13,7 @@
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import Time from '#lib/ui/Time.svelte';
 	import { ICONS } from '#lib/util/display.ts';
+	import TranscriptPanel from '#lib/speech/TranscriptPanel.svelte';
 	import Player from './Player.svelte';
 	import { boxLabel, callerText } from './voicemail.ts';
 
@@ -63,17 +64,10 @@
 		items={[
 			{ label: t('voicemail.col_received'), value: received },
 			{ label: t('voicemail.col_length'), value: formatClock(Math.round(message.duration_ms / 1000)) },
-			{ label: t('voicemail.fact_box'), value: boxLabel(box) },
-			{
-				label: t('voicemail.fact_transcript'),
-				value: message.transcript,
-				empty:
-					message.transcript_status === 'pending'
-						? t('voicemail.transcript_pending')
-						: t('voicemail.transcript_none')
-			}
+			{ label: t('voicemail.fact_box'), value: boxLabel(box) }
 		]}
 	/>
+	<TranscriptPanel source="voicemail" id={message.id} {onchanged} />
 	{#snippet footer()}
 		{#if canDelete}
 			<Button
