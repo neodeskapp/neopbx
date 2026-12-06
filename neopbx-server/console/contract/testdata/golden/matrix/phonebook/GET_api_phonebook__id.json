@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/statuses",
+ "id": "GET /api/phonebook/{id}",
  "request": {
-  "method": "HEAD",
-  "path": "/api/statuses"
+  "method": "GET",
+  "path": "/api/phonebook/999999999"
  },
  "answers": [
   {
@@ -27,7 +27,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -39,10 +44,9 @@
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
-    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -54,12 +58,16 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "phonebook_entry_not_found",
+     "error": "This phonebook entry does not exist.",
+     "success": false
+    }
    }
   }
  ]

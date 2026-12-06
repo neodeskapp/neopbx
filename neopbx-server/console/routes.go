@@ -20,6 +20,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/officehours"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/overview"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/pbx"
+	phonebookroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/phonebook"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/prompts"
 	provroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/provisioning"
@@ -33,16 +34,18 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/system"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/tokens"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/users"
+	webcallerroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/webcaller"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/static"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 	"github.com/neodeskapp/neopbx/neopbx-server/provisioning"
+	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 )
 
 // registerRoutes switches the route groups on. A new group is one line
 // here; its routes go into openapi/openapi.json in the same change. The
 // account groups need the sign-in service, which exists when the server
 // has a store.
-func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service) {
+func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service, push *webpush.Service) {
 	system.Register(d)
 	languages.Register(d)
 	pbx.Register(d, a)
@@ -64,6 +67,8 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service)
 	ringgroups.Register(d, a)
 	queues.Register(d, a)
 	overview.Register(d)
+	phonebookroutes.Register(d)
+	webcallerroutes.Register(d, a, push)
 	roles.Register(d, a)
 	tokens.Register(d, a)
 	me.Register(d, a)

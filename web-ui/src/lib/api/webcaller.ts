@@ -6,7 +6,8 @@
  */
 
 import * as v from 'valibot';
-import { api, wrapped } from './client.ts';
+import { api, Ok, wrapped } from './client.ts';
+import { pageOf } from './users.ts';
 
 export const WebCallerCredentials = v.object({
 	device_id: v.string(),
@@ -25,4 +26,104 @@ export type WebCallerCredentials = v.InferOutput<typeof WebCallerCredentials>;
 
 export function issueWebCallerCredentials(): Promise<WebCallerCredentials> {
 	return api(wrapped(WebCallerCredentials), '/api/webcaller/credentials', { method: 'POST' });
+}
+
+/*
+ * The web caller app's own routes (WebCallerProfile, WebCallerPush,
+ * PushSubscription, WebCallerSettings in openapi.json):
+ *
+ *   GET    /api/webcaller/me                         your extension and what this server offers
+ *   GET    /api/webcaller/push                       push on or off, the server's VAPID key
+ *   GET    /api/webcaller/push/subscriptions         your browsers that get calls by push
+ *   POST   /api/webcaller/push/subscriptions         this browser subscribes
+ *   DELETE /api/webcaller/push/subscriptions/{id}    stop pushing to a browser
+ *   POST   /api/webcaller/push/test                  a test notification
+ *   GET    /api/webcaller/settings                   push settings (server.config)
+ *   PATCH  /api/webcaller/settings
+ */
+
+export const WebCallerPush = v.object({
+	enabled: v.boolean(),
+	/** base64url of the uncompressed P-256 point, '' while push is off */
+	public_key: v.string(),
+	show_caller: v.boolean()
+});
+export type WebCallerPush = v.InferOutput<typeof WebCallerPush>;
+
+export const WebCallerProfile = v.object({
+	extension: v.nullable(
+		v.object({
+			id: v.string(),
+			number: v.string(),
+			name: v.string(),
+			department_id: v.string(),
+			enabled: v.boolean()
+		})
+	),
+	web_device_id: v.nullable(v.string()),
+	features: v.object({
+		status: v.boolean(),
+		record: v.boolean(),
+		merge: v.boolean(),
+		pickup_code: v.string()
+	}),
+	push: WebCallerPush
+});
+export type WebCallerProfile = v.InferOutput<typeof WebCallerProfile>;
+
+export const PushSubscription = v.object({
+	id: v.string(),
+	service: v.string(),
+	label: v.string(),
+	created_at: v.string(),
+	last_sent_at: v.nullable(v.string()),
+	last_error: v.string()
+});
+export type PushSubscription = v.InferOutput<typeof PushSubscription>;
+
+export const PushSubscriptionPage = pageOf(PushSubscription);
+
+export const WebCallerSettings = v.object({ enabled: v.boolean(), show_caller: v.boolean() });
+export type WebCallerSettings = v.InferOutput<typeof WebCallerSettings>;
+
+export function getWebCallerProfile(): Promise<WebCallerProfile> {
+	return api(wrapped(WebCallerProfile), '/api/webcaller/me');
+}
+
+export function getWebCallerPush(): Promise<WebCallerPush> {
+	return api(wrapped(WebCallerPush), '/api/webcaller/push');
+}
+
+export function listPushSubscriptions(): Promise<v.InferOutput<typeof PushSubscriptionPage>> {
+	return api(wrapped(PushSubscriptionPage), '/api/webcaller/push/subscriptions');
+}
+
+/** The browser's PushSubscription.toJSON() and a label */
+export interface PushSubscriptionInput {
+	endpoint: string;
+	expirationTime?: number | null;
+	keys: { p256dh: string; auth: string };
+	label: string;
+}
+
+export function subscribePush(input: PushSubscriptionInput): Promise<PushSubscription> {
+	return api(wrapped(PushSubscription), '/api/webcaller/push/subscriptions', { method: 'POST', body: input });
+}
+
+export async function unsubscribePush(id: string): Promise<void> {
+	await api(Ok, `/api/webcaller/push/subscriptions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export function testPush(): Promise<{ sent: number; failed: number }> {
+	return api(wrapped(v.object({ sent: v.number(), failed: v.number() })), '/api/webcaller/push/test', {
+		method: 'POST'
+	});
+}
+
+export function getWebCallerSettings(): Promise<WebCallerSettings> {
+	return api(wrapped(WebCallerSettings), '/api/webcaller/settings');
+}
+
+export function saveWebCallerSettings(patch: Partial<WebCallerSettings>): Promise<WebCallerSettings> {
+	return api(wrapped(WebCallerSettings), '/api/webcaller/settings', { method: 'PATCH', body: patch });
 }

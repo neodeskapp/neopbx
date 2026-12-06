@@ -123,6 +123,7 @@
 		</div>
 		<MenuDivider />
 		<MenuItem icon="person" href={link('/account')}>{t('account.title')}</MenuItem>
+		<MenuItem icon="call" href={link('/phone')}>{t('webcaller.title')}</MenuItem>
 		<MenuDivider />
 		<div role="group" aria-labelledby={`${uid}-theme`}>
 			<div class="menu-label" id={`${uid}-theme`}>{t('theme.title')}</div>

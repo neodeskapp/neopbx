@@ -2,7 +2,9 @@
  * Calls: the call journal (GET /api/calls, /api/calls/{id}), what its
  * filters offer (/api/calls/filters), its CSV export (/api/calls/export),
  * the calls up now (/api/calls/live) and ending one
- * (POST /api/calls/{id}/hangup); the start page's state of the phone
+ * (POST /api/calls/{id}/hangup), joining two calls into a call of three
+ * for the web caller (POST /api/calls/{id}/merge, when the server has it);
+ * the start page's state of the phone
  * system (GET /api/overview). One's own calls need no permission; call.view
  * adds the calls of the departments it reaches, call.control lets one end
  * them. Shapes as in openapi.json (Call, CallPage, CallFilters, LiveCall,
@@ -202,6 +204,11 @@ export function liveCalls(signal?: AbortSignal): Promise<LiveCallPage> {
 
 export async function hangUpCall(id: string): Promise<void> {
 	await api(Ok, `/api/calls/${encodeURIComponent(id)}/hangup`, { method: 'POST' });
+}
+
+/** Joins the other party of call `other` into call `id`: a call of three */
+export async function mergeCalls(id: string, other: string): Promise<void> {
+	await api(Ok, `/api/calls/${encodeURIComponent(id)}/merge`, { method: 'POST', body: { call_id: other } });
 }
 
 export const OverviewDevice = v.object({

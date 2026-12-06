@@ -1,8 +1,9 @@
 {
- "id": "HEAD /api/recordings/settings",
+ "id": "PATCH /api/webcaller/settings",
  "request": {
-  "method": "HEAD",
-  "path": "/api/recordings/settings"
+  "method": "PATCH",
+  "path": "/api/webcaller/settings",
+  "body": {}
  },
  "answers": [
   {
@@ -26,11 +27,13 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.storage.free_bytes"
-   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -57,11 +60,13 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.storage.free_bytes"
-   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
    }
   },
   {
@@ -69,7 +74,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 403,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -86,11 +91,13 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.storage.free_bytes"
-   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "step_up_required",
+     "error": "Confirm your password first.",
+     "success": false
+    }
    }
   }
  ]

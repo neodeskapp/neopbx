@@ -3,20 +3,31 @@ package main
 import (
 	"context"
 	"fmt"
+	"os"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/envvar"
 )
 
+// realAsterisk reports whether the server the seed is for drives a real
+// Asterisk (NEOPBX_ASTERISK on, its default, and not simulated). Then the
+// backup trunk stays off like the other seeded trunks, so Asterisk gets no
+// trunk and nothing the seed made calls out (docs/test-stack.md).
+func realAsterisk() bool {
+	return envvar.SwitchOr(os.Getenv("NEOPBX_ASTERISK"), true) && !envvar.SwitchOr(os.Getenv("NEOPBX_ASTERISK_SIMULATED"), false)
+}
+
 // seedCallingPages adds what the trunk and call rule pages show besides
-// the core calling seed: a generic trunk that is on, outbound only and
+// the core calling seed: a generic trunk that is on (off for a server with
+// a real Asterisk, see realAsterisk), outbound only and
 // reached by address (192.0.2.0/24 is a documentation network), a third
 // outbound rule so the order has three places, and a block of hidden
 // callers for Sales.
 func seedCallingPages(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 	backup, err := s.calling.CreateTrunk(ctx, tx, calling.Trunk{
-		Name: "Fernhill backup line", TemplateID: calling.GenericTemplate, Transport: "udp", Enabled: true,
+		Name: "Fernhill backup line", TemplateID: calling.GenericTemplate, Transport: "udp", Enabled: !realAsterisk(),
 		Outbound: true, CallLimit: 2,
 		Settings: calling.GenericSettings{Mode: "address", Host: "192.0.2.30", Port: 5060, CallerIDMode: "pai",
 			NumberFormat: "e164", Codecs: []string{"alaw"}},

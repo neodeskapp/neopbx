@@ -179,6 +179,19 @@ func Register(d *kit.Deps, a *authn.Service, o Options) *Proxy {
 	return p
 }
 
+// Connected reports whether a browser holds the device's socket now. The
+// web push notifier asks it: a device with an open socket rings in its
+// tab, so its person needs no push.
+func (p *Proxy) Connected(deviceID string) bool {
+	if p == nil {
+		return false
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	_, ok := p.open[deviceID]
+	return ok
+}
+
 // Open is the number of open sockets.
 func (p *Proxy) Open() int {
 	p.mu.Lock()

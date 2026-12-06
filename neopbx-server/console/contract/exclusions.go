@@ -43,7 +43,10 @@ var matrixVolatile = map[string][]string{
 	// A new random SIP password, for the device the store made or found;
 	// the user names the device's id
 	"POST /api/webcaller/credentials": {"?data.password", "?data.username"},
-	"GET /console-boot.js":            {"$"},
+	// Each server makes its own VAPID key pair for Web Push
+	"GET /api/webcaller/me":   {"?data.push.public_key"},
+	"GET /api/webcaller/push": {"?data.public_key"},
+	"GET /console-boot.js":    {"$"},
 	// The seed points the provider and the directory at the fake ones of
 	// the test stack, on ports that change from run to run
 	"GET /api/settings/oidc/providers": {"data.items[*].issuer_url"},
