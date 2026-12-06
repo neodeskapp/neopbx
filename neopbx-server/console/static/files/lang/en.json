@@ -1141,6 +1141,7 @@
     "inbound_note": "An inbound rule sends calls to one number from certain callers somewhere else. Calls no rule takes go to the number's destination.",
     "inbound_saved": "Rule for {pattern} saved.",
     "inbound_title": "Inbound rules",
+    "kind_conference_room": "Conference room",
     "kind_extension": "Extension",
     "kind_ivr_menu": "IVR menu",
     "kind_paging_group": "Paging group",

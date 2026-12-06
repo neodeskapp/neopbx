@@ -1141,6 +1141,7 @@
     "inbound_note": "En indgående regel sender opkald fra bestemte opkaldere til et nummer et andet sted hen. Opkald, ingen regel tager, går til nummerets mål.",
     "inbound_saved": "Regel for {pattern} gemt.",
     "inbound_title": "Indgående regler",
+    "kind_conference_room": "Konferencerum",
     "kind_extension": "Lokalnummer",
     "kind_ivr_menu": "Telefonmenu",
     "kind_paging_group": "Personsøgningsgruppe",

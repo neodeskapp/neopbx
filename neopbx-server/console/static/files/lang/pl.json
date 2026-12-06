@@ -1141,6 +1141,7 @@
     "inbound_note": "Reguła przychodząca kieruje gdzie indziej połączenia od określonych dzwoniących na dany numer. Połączenia, których nie przyjmuje żadna reguła, trafiają do celu numeru.",
     "inbound_saved": "Zapisano regułę dla {pattern}.",
     "inbound_title": "Reguły przychodzące",
+    "kind_conference_room": "Pokój konferencyjny",
     "kind_extension": "Numer wewnętrzny",
     "kind_ivr_menu": "Menu IVR",
     "kind_paging_group": "Grupa przywoławcza",

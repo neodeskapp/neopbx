@@ -1141,6 +1141,7 @@
     "inbound_note": "Eine eingehende Regel schickt Anrufe bestimmter Anrufer an eine Nummer woandershin. Anrufe, die keine Regel nimmt, gehen an das Ziel der Nummer.",
     "inbound_saved": "Regel für {pattern} gespeichert.",
     "inbound_title": "Eingehende Regeln",
+    "kind_conference_room": "Konferenzraum",
     "kind_extension": "Nebenstelle",
     "kind_ivr_menu": "Sprachmenü",
     "kind_paging_group": "Durchsagegruppe",

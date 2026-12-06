@@ -1141,6 +1141,7 @@
     "inbound_note": "Una regola in entrata manda altrove le chiamate di certi chiamanti verso un numero. Le chiamate che nessuna regola prende vanno alla destinazione del numero.",
     "inbound_saved": "Regola per {pattern} salvata.",
     "inbound_title": "Regole in entrata",
+    "kind_conference_room": "Sala conferenze",
     "kind_extension": "Interno",
     "kind_ivr_menu": "Menu IVR",
     "kind_paging_group": "Gruppo di annuncio",

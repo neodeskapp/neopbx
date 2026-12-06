@@ -195,6 +195,15 @@ func TestARoomIsADestinationWithANumberUntilItGoes(t *testing.T) {
 	if dept, err := calling.DestinationDepartment(f.ctx, f.db, calling.Destination{Kind: calling.KindConferenceRoom, ID: idText(id)}); err != nil || dept != f.main {
 		t.Fatalf("the room as a destination: %d %v", dept, err)
 	}
+	// The destination pickers name the room, and a search finds it by its
+	// name (#485).
+	dests, _, err := calling.ListDestinations(f.ctx, f.db, access.Scope{All: true}, calling.DestinationQuery{Kind: calling.KindConferenceRoom}, 10, 0)
+	if err != nil || len(dests) != 1 || dests[0].Name != "Weekly call" || dests[0].Number != "800" {
+		t.Errorf("the destinations of kind conference_room: %+v %v", dests, err)
+	}
+	if found, _, err := calling.ListDestinations(f.ctx, f.db, access.Scope{All: true}, calling.DestinationQuery{Search: "weekly"}, 10, 0); err != nil || len(found) != 1 {
+		t.Errorf("a search of the destinations for the room's name: %+v %v", found, err)
+	}
 	if _, err := f.create(Input{Number: str("800"), Name: str("Clash")}); !errors.Is(err, calling.ErrNumberTaken) {
 		t.Errorf("a second room on 800: %v", err)
 	}

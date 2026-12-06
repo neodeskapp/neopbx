@@ -1141,6 +1141,7 @@
     "inbound_note": "Aturan masuk mengirim panggilan dari penelepon tertentu ke suatu nomor ke tempat lain. Panggilan yang tidak diterima aturan mana pun menuju tujuan nomor tersebut.",
     "inbound_saved": "Aturan untuk {pattern} disimpan.",
     "inbound_title": "Aturan masuk",
+    "kind_conference_room": "Ruang konferensi",
     "kind_extension": "Ekstensi",
     "kind_ivr_menu": "Menu IVR",
     "kind_paging_group": "Grup pengumuman",

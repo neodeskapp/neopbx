@@ -30,6 +30,9 @@ func init() {
 		}
 		return dept, err
 	}})
+	// The number space and the destination pickers name slots and rooms.
+	RegisterNumberNames(KindParkSlot, "park_slots")
+	RegisterNumberNames(KindConferenceRoom, "conference_rooms")
 	// A parked call whose return destination goes comes back to its
 	// parker instead.
 	RegisterDestinationColumns(DestinationColumns{Table: "park_slots",

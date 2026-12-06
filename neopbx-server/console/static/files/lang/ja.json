@@ -1141,6 +1141,7 @@
     "inbound_note": "着信ルールは、特定の発信者からある番号への着信を別の宛先に送ります。どのルールにも当たらない着信は番号の宛先に届きます。",
     "inbound_saved": "{pattern} のルールを保存しました。",
     "inbound_title": "着信ルール",
+    "kind_conference_room": "会議室",
     "kind_extension": "内線",
     "kind_ivr_menu": "IVR メニュー",
     "kind_paging_group": "ページンググループ",

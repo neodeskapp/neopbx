@@ -1141,6 +1141,7 @@
     "inbound_note": "Een inkomende regel stuurt gesprekken van bepaalde bellers naar een nummer ergens anders heen. Gesprekken die geen regel neemt gaan naar de bestemming van het nummer.",
     "inbound_saved": "Regel voor {pattern} opgeslagen.",
     "inbound_title": "Inkomende regels",
+    "kind_conference_room": "Conferentieruimte",
     "kind_extension": "Toestel",
     "kind_ivr_menu": "Keuzemenu",
     "kind_paging_group": "Omroepgroep",

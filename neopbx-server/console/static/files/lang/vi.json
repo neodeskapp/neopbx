@@ -1141,6 +1141,7 @@
     "inbound_note": "Quy tắc gọi đến chuyển cuộc gọi từ một số người gọi tới một số sang nơi khác. Cuộc gọi không quy tắc nào nhận sẽ đi tới đích của số.",
     "inbound_saved": "Đã lưu quy tắc cho {pattern}.",
     "inbound_title": "Quy tắc gọi đến",
+    "kind_conference_room": "Phòng hội nghị",
     "kind_extension": "Máy nhánh",
     "kind_ivr_menu": "Menu IVR",
     "kind_paging_group": "Nhóm phát thanh",

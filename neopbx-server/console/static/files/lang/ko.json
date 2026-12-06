@@ -1141,6 +1141,7 @@
     "inbound_note": "수신 규칙은 특정 발신자가 한 번호로 건 전화를 다른 곳으로 보냅니다. 어떤 규칙에도 맞지 않는 전화는 번호의 대상으로 갑니다.",
     "inbound_saved": "{pattern} 규칙을 저장했습니다.",
     "inbound_title": "수신 규칙",
+    "kind_conference_room": "회의실",
     "kind_extension": "내선",
     "kind_ivr_menu": "IVR 메뉴",
     "kind_paging_group": "페이징 그룹",

@@ -1141,6 +1141,7 @@
     "inbound_note": "En inkommande regel skickar samtal från vissa uppringare till ett nummer någon annanstans. Samtal som ingen regel tar går till numrets mål.",
     "inbound_saved": "Regel för {pattern} sparad.",
     "inbound_title": "Inkommande regler",
+    "kind_conference_room": "Konferensrum",
     "kind_extension": "Anknytning",
     "kind_ivr_menu": "Röstmeny",
     "kind_paging_group": "Personsökningsgrupp",

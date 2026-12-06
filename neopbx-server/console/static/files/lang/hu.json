@@ -1141,6 +1141,7 @@
     "inbound_note": "Egy bejövő szabály bizonyos hívók hívásait egy számra máshová küldi. Azok a hívások, amelyeket egy szabály sem vesz át, a szám céljához mennek.",
     "inbound_saved": "Szabály mentve: {pattern}.",
     "inbound_title": "Bejövő szabályok",
+    "kind_conference_room": "Konferenciaterem",
     "kind_extension": "Mellék",
     "kind_ivr_menu": "Hangmenü",
     "kind_paging_group": "Hangosbemondó csoport",

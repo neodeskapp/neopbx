@@ -1141,6 +1141,7 @@
     "inbound_note": "Saapuvien sääntö ohjaa tiettyjen soittajien puhelut numeroon muualle. Puhelut, joita mikään sääntö ei ota, menevät numeron kohteeseen.",
     "inbound_saved": "Sääntö tallennettu: {pattern}.",
     "inbound_title": "Saapuvien säännöt",
+    "kind_conference_room": "Neuvotteluhuone",
     "kind_extension": "Alanumero",
     "kind_ivr_menu": "Puhevalikko",
     "kind_paging_group": "Kuulutusryhmä",

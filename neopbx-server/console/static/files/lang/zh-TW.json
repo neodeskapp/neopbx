@@ -1141,6 +1141,7 @@
     "inbound_note": "來電規則會把特定來電者撥打某號碼的來電轉到別處。沒有規則接收的來電會轉到號碼的目的地。",
     "inbound_saved": "已儲存 {pattern} 的規則。",
     "inbound_title": "來電規則",
+    "kind_conference_room": "會議室",
     "kind_extension": "分機",
     "kind_ivr_menu": "語音選單",
     "kind_paging_group": "廣播群組",

@@ -1141,6 +1141,7 @@
     "inbound_note": "Gelen kuralı, belirli arayanlardan bir numaraya gelen aramaları başka yere gönderir. Hiçbir kuralın almadığı aramalar numaranın hedefine gider.",
     "inbound_saved": "{pattern} için kural kaydedildi.",
     "inbound_title": "Gelen kuralları",
+    "kind_conference_room": "Konferans odası",
     "kind_extension": "Dahili",
     "kind_ivr_menu": "Sesli menü",
     "kind_paging_group": "Anons grubu",

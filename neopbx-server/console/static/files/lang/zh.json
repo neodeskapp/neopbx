@@ -1141,6 +1141,7 @@
     "inbound_note": "呼入规则把特定来电者拨打某个号码的来电转到别处。没有规则接收的来电转到号码的目的地。",
     "inbound_saved": "已保存 {pattern} 的规则。",
     "inbound_title": "呼入规则",
+    "kind_conference_room": "会议室",
     "kind_extension": "分机",
     "kind_ivr_menu": "语音菜单",
     "kind_paging_group": "广播组",

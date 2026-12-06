@@ -82,7 +82,8 @@ describe('a rule in words', () => {
 			ring_group: 'Ring group',
 			paging_group: 'Paging group',
 			queue: 'Queue',
-			ivr_menu: 'IVR menu'
+			ivr_menu: 'IVR menu',
+			conference_room: 'Conference room'
 		};
 		for (const [kind, name] of Object.entries(names)) expect(t(KIND_KEY[kind]!)).toBe(name);
 	});

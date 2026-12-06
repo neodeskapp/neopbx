@@ -1141,6 +1141,7 @@
     "inbound_note": "Příchozí pravidlo posílá hovory od určitých volajících na číslo jinam. Hovory, které nepřijme žádné pravidlo, jdou na cíl čísla.",
     "inbound_saved": "Pravidlo pro {pattern} uloženo.",
     "inbound_title": "Příchozí pravidla",
+    "kind_conference_room": "Konferenční místnost",
     "kind_extension": "Linka",
     "kind_ivr_menu": "Hlasová nabídka",
     "kind_paging_group": "Hlásicí skupina",
