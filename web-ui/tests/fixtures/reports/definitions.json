@@ -1,0 +1,322 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"id": "calls_by_direction",
+				"group": "calls",
+				"group_name": "Calls",
+				"name": "Calls by direction",
+				"list": false,
+				"params": [
+					{
+						"name": "department_id",
+						"label": "Department",
+						"choices": []
+					},
+					{
+						"name": "extension_id",
+						"label": "Extension",
+						"choices": []
+					},
+					{
+						"name": "trunk_id",
+						"label": "Trunk",
+						"choices": []
+					}
+				],
+				"columns": [
+					{
+						"key": "direction",
+						"label": "Direction",
+						"type": "word"
+					},
+					{
+						"key": "calls",
+						"label": "Calls",
+						"type": "count"
+					},
+					{
+						"key": "answered",
+						"label": "Answered",
+						"type": "count"
+					},
+					{
+						"key": "missed",
+						"label": "Missed",
+						"type": "count"
+					},
+					{
+						"key": "abandoned",
+						"label": "Abandoned",
+						"type": "count"
+					},
+					{
+						"key": "failed",
+						"label": "Failed",
+						"type": "count"
+					},
+					{
+						"key": "answered_percent",
+						"label": "Answered %",
+						"type": "percent"
+					},
+					{
+						"key": "ring_ms_avg",
+						"label": "Average ring time",
+						"type": "duration_ms"
+					},
+					{
+						"key": "talk_ms",
+						"label": "Talk time",
+						"type": "duration_ms"
+					},
+					{
+						"key": "talk_ms_avg",
+						"label": "Average talk time",
+						"type": "duration_ms"
+					},
+					{
+						"key": "talk_ms_max",
+						"label": "Longest call",
+						"type": "duration_ms"
+					}
+				]
+			},
+			{
+				"id": "calls_by_department",
+				"group": "calls",
+				"group_name": "Calls",
+				"name": "Calls by department",
+				"list": false,
+				"params": [
+					{
+						"name": "department_id",
+						"label": "Department",
+						"choices": []
+					},
+					{
+						"name": "trunk_id",
+						"label": "Trunk",
+						"choices": []
+					},
+					{
+						"name": "direction",
+						"label": "Direction",
+						"choices": [
+							{
+								"value": "internal",
+								"label": "Internal"
+							},
+							{
+								"value": "inbound",
+								"label": "Inbound"
+							},
+							{
+								"value": "outbound",
+								"label": "Outbound"
+							},
+							{
+								"value": "emergency",
+								"label": "Emergency"
+							}
+						]
+					}
+				],
+				"columns": [
+					{
+						"key": "department_id",
+						"label": "Department",
+						"type": "text"
+					},
+					{
+						"key": "department",
+						"label": "Department",
+						"type": "text"
+					},
+					{
+						"key": "inbound",
+						"label": "Inbound",
+						"type": "count"
+					},
+					{
+						"key": "outbound",
+						"label": "Outbound",
+						"type": "count"
+					},
+					{
+						"key": "internal",
+						"label": "Internal",
+						"type": "count"
+					},
+					{
+						"key": "emergency",
+						"label": "Emergency",
+						"type": "count"
+					},
+					{
+						"key": "calls",
+						"label": "Calls",
+						"type": "count"
+					},
+					{
+						"key": "answered",
+						"label": "Answered",
+						"type": "count"
+					},
+					{
+						"key": "missed",
+						"label": "Missed",
+						"type": "count"
+					},
+					{
+						"key": "abandoned",
+						"label": "Abandoned",
+						"type": "count"
+					},
+					{
+						"key": "failed",
+						"label": "Failed",
+						"type": "count"
+					},
+					{
+						"key": "answered_percent",
+						"label": "Answered %",
+						"type": "percent"
+					},
+					{
+						"key": "ring_ms_avg",
+						"label": "Average ring time",
+						"type": "duration_ms"
+					},
+					{
+						"key": "talk_ms",
+						"label": "Talk time",
+						"type": "duration_ms"
+					},
+					{
+						"key": "talk_ms_avg",
+						"label": "Average talk time",
+						"type": "duration_ms"
+					},
+					{
+						"key": "talk_ms_max",
+						"label": "Longest call",
+						"type": "duration_ms"
+					}
+				]
+			},
+			{
+				"id": "calls_by_extension",
+				"group": "calls",
+				"group_name": "Calls",
+				"name": "Calls by extension",
+				"list": false,
+				"params": [
+					{
+						"name": "department_id",
+						"label": "Department",
+						"choices": []
+					},
+					{
+						"name": "extension_id",
+						"label": "Extension",
+						"choices": []
+					},
+					{
+						"name": "direction",
+						"label": "Direction",
+						"choices": [
+							{
+								"value": "internal",
+								"label": "Internal"
+							},
+							{
+								"value": "inbound",
+								"label": "Inbound"
+							},
+							{
+								"value": "outbound",
+								"label": "Outbound"
+							},
+							{
+								"value": "emergency",
+								"label": "Emergency"
+							}
+						]
+					}
+				],
+				"columns": [
+					{
+						"key": "extension_id",
+						"label": "Extension",
+						"type": "text"
+					},
+					{
+						"key": "extension",
+						"label": "Extension",
+						"type": "text"
+					},
+					{
+						"key": "name",
+						"label": "Name",
+						"type": "text"
+					},
+					{
+						"key": "department",
+						"label": "Department",
+						"type": "text"
+					},
+					{
+						"key": "received",
+						"label": "Received",
+						"type": "count"
+					},
+					{
+						"key": "answered",
+						"label": "Answered",
+						"type": "count"
+					},
+					{
+						"key": "missed",
+						"label": "Missed",
+						"type": "count"
+					},
+					{
+						"key": "answered_percent",
+						"label": "Answered %",
+						"type": "percent"
+					},
+					{
+						"key": "made",
+						"label": "Made",
+						"type": "count"
+					},
+					{
+						"key": "made_answered",
+						"label": "Made and answered",
+						"type": "count"
+					},
+					{
+						"key": "ring_ms_avg",
+						"label": "Average ring time",
+						"type": "duration_ms"
+					},
+					{
+						"key": "talk_ms",
+						"label": "Talk time",
+						"type": "duration_ms"
+					},
+					{
+						"key": "talk_ms_avg",
+						"label": "Average talk time",
+						"type": "duration_ms"
+					}
+				]
+			}
+		],
+		"total": 32,
+		"limit": 3,
+		"offset": 0
+	}
+}
