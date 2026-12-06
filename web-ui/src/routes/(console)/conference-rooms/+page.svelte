@@ -103,7 +103,7 @@
 {#snippet numberCell(r: ConferenceRoom)}{r.number}{/snippet}
 {#snippet nameCell(r: ConferenceRoom)}{r.name}{/snippet}
 {#snippet pinCell(r: ConferenceRoom)}<Status
-		tone={r.has_participant_pin ? 'neutral' : 'waiting'}
+		tone={r.has_participant_pin ? 'good' : 'neutral'}
 		label={r.has_participant_pin ? t('conferences.asks_pin') : t('conferences.open_to_all')}
 	/>{/snippet}
 {#snippet peopleCell(r: ConferenceRoom)}{#if r.participants}{t(
