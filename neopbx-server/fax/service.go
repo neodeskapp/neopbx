@@ -1,0 +1,581 @@
+package fax
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/i18n"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/fax/document"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+)
+
+// systemActor writes the audit entries of what the server does on its own.
+var systemActor = auditlog.Actor{Via: auditlog.ViaSystem}
+
+// Sender places fax calls: the call engine (pbx.Service).
+type Sender interface {
+	SendFax(ctx context.Context, req engine.FaxSendRequest) (string, error)
+}
+
+// Options are what a Service is made of.
+type Options struct {
+	DB *store.DB
+	// MediaDir is the media folder; faxes are kept in its folder "fax".
+	MediaDir string
+	// SpoolDir is Asterisk's spool; Asterisk writes received faxes into
+	// its folder "fax".
+	SpoolDir string
+	// Mail sends received faxes and delivery reports; nil sends none.
+	Mail *mail.Service
+	I18n *i18n.Bundle
+	// DefaultLanguage is the language of mails to addresses without an
+	// account.
+	DefaultLanguage func() string
+	// Zone is the time zone of times in mails and on cover pages.
+	Zone *time.Location
+	// Rasterizer draws uploaded PDFs; nil refuses them.
+	Rasterizer document.Rasterizer
+	Bus        *events.Bus
+	Now        func() time.Time
+	// Concurrent is how many faxes go out at once; zero means two.
+	Concurrent int
+}
+
+// Service runs fax: the boxes the engine resolves, the faxes received,
+// the queue of faxes to send, mails and retention.
+type Service struct {
+	o Options
+
+	cache  atomic.Pointer[cache]
+	sender atomic.Pointer[senderBox]
+
+	mu      sync.Mutex
+	jobs    []job
+	wake    chan struct{}
+	changed []func()
+
+	running sync.WaitGroup
+}
+
+type senderBox struct{ s Sender }
+
+// cache is what the engine's loop reads without the database: the boxes
+// and the settings.
+type cache struct {
+	settings Settings
+	boxes    map[int64]Box
+	// detect maps a DID's number to the box its fax machines go to.
+	detect map[string]int64
+}
+
+type jobKind int
+
+const (
+	jobStart jobKind = iota
+	jobReceived
+	jobSent
+)
+
+type job struct {
+	kind   jobKind
+	token  string
+	boxID  int64
+	faxID  int64
+	from   string
+	callID string
+	at     time.Time
+	result engine.FaxResult
+}
+
+// New returns a service. Load its cache with Reload and start it with
+// Run.
+func New(o Options) *Service {
+	if o.Now == nil {
+		o.Now = time.Now
+	}
+	if o.Concurrent <= 0 {
+		o.Concurrent = 2
+	}
+	if o.Zone == nil {
+		o.Zone = time.UTC
+	}
+	s := &Service{o: o, wake: make(chan struct{}, 1)}
+	s.cache.Store(&cache{settings: DefaultSettings(), boxes: map[int64]Box{}, detect: map[string]int64{}})
+	return s
+}
+
+func (s *Service) now() time.Time { return s.o.Now().UTC() }
+
+// SetMail gives the service the mail service. Call it before Run.
+func (s *Service) SetMail(m *mail.Service) { s.o.Mail = m }
+
+// PDFSupported reports whether uploaded PDFs can be drawn.
+func (s *Service) PDFSupported() bool {
+	if s.o.Rasterizer == nil {
+		return false
+	}
+	if a, ok := s.o.Rasterizer.(interface{ Available() bool }); ok {
+		return a.Available()
+	}
+	return true
+}
+
+// Attach gives the service the engine that sends faxes.
+func (s *Service) Attach(sender Sender) {
+	if sender == nil {
+		s.sender.Store(nil)
+		return
+	}
+	s.sender.Store(&senderBox{s: sender})
+	s.Wake()
+}
+
+// OnChange adds a function that runs after Changed: the link to Asterisk
+// (the settings write T.38 on adapters) and core calling (a box's
+// number).
+func (s *Service) OnChange(fn func()) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.changed = append(s.changed, fn)
+}
+
+// Changed reloads the cache after a change of boxes, settings or
+// detection and tells the parts that follow it.
+func (s *Service) Changed(ctx context.Context) {
+	if err := s.Reload(ctx); err != nil {
+		logging.Logf("fax", "WARN: reload: %v", err)
+	}
+	s.mu.Lock()
+	fns := append([]func(){}, s.changed...)
+	s.mu.Unlock()
+	for _, fn := range fns {
+		fn()
+	}
+}
+
+// Settings returns the cached settings.
+func (s *Service) Settings() Settings { return s.cache.Load().settings }
+
+// Reload reads the boxes, the settings and the detection again.
+func (s *Service) Reload(ctx context.Context) error {
+	set, err := LoadSettings(ctx, s.o.DB)
+	if err != nil {
+		return err
+	}
+	c := &cache{settings: set, boxes: map[int64]Box{}, detect: map[string]int64{}}
+	rows, err := s.o.DB.Query(ctx, `SELECT `+boxColumns+` FROM fax_boxes b`)
+	if err != nil {
+		return err
+	}
+	for rows.Next() {
+		b, err := scanBox(rows)
+		if err != nil {
+			rows.Close()
+			return err
+		}
+		c.boxes[b.ID] = b
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	drows, err := s.o.DB.Query(ctx, `SELECT d.number, x.box_id FROM fax_detection x JOIN dids d ON d.id = x.did_id`)
+	if err != nil {
+		return err
+	}
+	for drows.Next() {
+		var number string
+		var box int64
+		if err := drows.Scan(&number, &box); err != nil {
+			drows.Close()
+			return err
+		}
+		c.detect[number] = box
+	}
+	drows.Close()
+	if err := drows.Err(); err != nil {
+		return err
+	}
+	s.cache.Store(c)
+	return nil
+}
+
+// Wake makes the queue look for faxes to send now.
+func (s *Service) Wake() {
+	select {
+	case s.wake <- struct{}{}:
+	default:
+	}
+}
+
+func (s *Service) enqueue(j job) {
+	s.mu.Lock()
+	s.jobs = append(s.jobs, j)
+	s.mu.Unlock()
+	s.Wake()
+}
+
+func (s *Service) takeJobs() []job {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := s.jobs
+	s.jobs = nil
+	return out
+}
+
+// engineSettings are the settings of a fax of a box.
+func (s *Service) engineSettings(set Settings, b Box) engine.FaxSettings {
+	station := b.StationID
+	if station == "" {
+		station = b.FaxNumber
+	}
+	return engine.FaxSettings{
+		ECM: set.ECM, MinRate: set.MinRateBPS, MaxRate: set.MaxRateBPS, StationID: station,
+		Header: b.Header, AudioOnly: !set.T38, MaxDuration: time.Hour,
+	}
+}
+
+// Resolver is the engine's resolver of the destination kind "fax": the
+// call is answered and the fax lands in the box.
+func (s *Service) Resolver() engine.Resolver {
+	return engine.ResolverFunc(func(c *engine.Call, ref engine.Ref) (engine.Application, error) {
+		id, ok := parseID(ref.ID)
+		cc := s.cache.Load()
+		b, found := cc.boxes[id]
+		if !ok || !found {
+			return nil, ErrBoxNotFound
+		}
+		rec := c.Record()
+		from := rec.From.Number
+		if from == "" {
+			from = rec.From.Extension
+		}
+		if rec.Anonymous {
+			from = ""
+		}
+		token := newToken()
+		s.enqueue(job{kind: jobStart, token: token, boxID: b.ID, from: from, callID: c.ID, at: c.Now()})
+		return engine.NewFaxReceive(engine.FaxReceiveSpec{
+			File:     s.spoolFile(token),
+			Settings: s.engineSettings(cc.settings, b),
+			Done: func(r engine.FaxResult) {
+				s.enqueue(job{kind: jobReceived, token: token, result: r})
+			},
+		}), nil
+	})
+}
+
+// Routing gives the engine the routing data of inner with fax detection
+// on the DIDs that listen for fax machines.
+func (s *Service) Routing(inner engine.RoutingSource) engine.RoutingSource {
+	return &detectRouting{s: s, inner: inner}
+}
+
+type detectRouting struct {
+	s     *Service
+	inner engine.RoutingSource
+
+	mu       sync.Mutex
+	lastIn   *engine.Routing
+	lastC    *cache
+	lastDone *engine.Routing
+}
+
+func (d *detectRouting) Routing(ctx context.Context) (*engine.Routing, error) {
+	r, err := d.inner.Routing(ctx)
+	if err != nil || r == nil {
+		return r, err
+	}
+	c := d.s.cache.Load()
+	if len(c.detect) == 0 {
+		return r, nil
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.lastIn == r && d.lastC == c {
+		return d.lastDone, nil
+	}
+	out := *r
+	out.DIDs = make(map[string]engine.DID, len(r.DIDs))
+	for k, v := range r.DIDs {
+		if box, ok := c.detect[k]; ok {
+			v.FaxDetect = engine.Ref{Kind: engine.DestinationFax, ID: idText(box)}
+			v.FaxDetectSeconds = c.settings.DetectSeconds
+		}
+		out.DIDs[k] = v
+	}
+	d.lastIn, d.lastC, d.lastDone = r, c, &out
+	return &out, nil
+}
+
+// Run works the queue until ctx ends: received faxes, results of faxes
+// sent, the faxes due to go out, and once an hour retention.
+func (s *Service) Run(ctx context.Context) {
+	s.running.Add(1)
+	defer s.running.Done()
+	s.recover(ctx)
+	tick := time.NewTicker(5 * time.Second)
+	defer tick.Stop()
+	hourly := time.NewTicker(time.Hour)
+	defer hourly.Stop()
+	s.sweep(ctx)
+	for {
+		s.RunOnce(ctx)
+		select {
+		case <-ctx.Done():
+			return
+		case <-s.wake:
+		case <-tick.C:
+		case <-hourly.C:
+			s.sweep(ctx)
+			if err := s.Reload(ctx); err != nil {
+				logging.Logf("fax", "WARN: reload: %v", err)
+			}
+		}
+	}
+}
+
+// RunOnce handles the waiting jobs and starts the faxes that are due.
+func (s *Service) RunOnce(ctx context.Context) {
+	for _, j := range s.takeJobs() {
+		var err error
+		switch j.kind {
+		case jobStart:
+			err = s.started(ctx, j)
+		case jobReceived:
+			err = s.received(ctx, j)
+		case jobSent:
+			err = s.sent(ctx, j)
+		}
+		if err != nil {
+			logging.Logf("fax", "ERROR: %v", err)
+		}
+	}
+	if err := s.dispatch(ctx); err != nil && ctx.Err() == nil {
+		logging.Logf("fax", "ERROR: send: %v", err)
+	}
+}
+
+func (s *Service) publish(kind string, f Fax) {
+	s.o.Bus.Publish(events.Event{Type: events.Type(kind), Data: map[string]string{
+		"fax_id": idText(f.ID), "box_id": idText(f.BoxID), "department_id": idText(f.DepartmentID), "status": f.Status,
+	}})
+}
+
+// started writes the row of a fax being received.
+func (s *Service) started(ctx context.Context, j job) error {
+	b, err := GetBox(ctx, s.o.DB, j.boxID)
+	if err != nil {
+		return fmt.Errorf("fax for box %d: %w", j.boxID, err)
+	}
+	f := Fax{BoxID: b.ID, DepartmentID: b.DepartmentID, Direction: DirectionIn, Status: StatusReceiving, RemoteNumber: j.from,
+		CallID: j.callID, file: j.token, MaxAttempts: 1, CreatedAt: httpx.TimeOf(j.at), StartedAt: httpx.TimeOf(j.at)}
+	id, err := insertFax(ctx, s.o.DB, f)
+	if err != nil {
+		return err
+	}
+	f.ID = id
+	s.publish("fax.receiving", f)
+	return nil
+}
+
+// errorCode turns a result into the code a fax keeps: why it failed.
+func errorCode(r engine.FaxResult) string {
+	switch {
+	case r.Success:
+		return ""
+	case r.Outcome != "" && r.Outcome != engine.OutcomeAnswered:
+		return string(r.Outcome)
+	case r.Error == "TIMEOUT":
+		return "timeout"
+	case r.Error == "HANGUP":
+		return "hung_up"
+	}
+	return "fax_failed"
+}
+
+// received turns the TIFF Asterisk wrote into the fax's PDF, records how
+// the fax went and mails it.
+func (s *Service) received(ctx context.Context, j job) error {
+	var id int64
+	err := s.o.DB.QueryRow(ctx, `SELECT id FROM faxes WHERE file = ? AND direction = 'in'`, j.token).Scan(&id)
+	if err != nil {
+		return fmt.Errorf("the fax of call %s: %w", j.result.CallID, err)
+	}
+	f, err := GetFax(ctx, s.o.DB, id)
+	if err != nil {
+		return err
+	}
+	r := j.result
+	path := s.spoolFile(j.token)
+	pdf, pages, convErr := s.convertReceived(path)
+	now := s.now()
+	status, code := StatusReceived, errorCode(r)
+	if pages == 0 {
+		status = StatusFailed
+		if code == "" {
+			code = "no_pages"
+		}
+	} else if !r.Success {
+		code = "incomplete"
+	}
+	if convErr != nil && pages == 0 {
+		logging.Logf("fax", "WARN: fax %d: %v", id, convErr)
+		if errors.Is(convErr, document.ErrTooLarge) {
+			code = "too_large"
+		}
+	}
+	var size int64
+	if pages > 0 {
+		if err := s.writeFiles(j.token, map[string][]byte{pdfName: pdf}); err != nil {
+			return fmt.Errorf("fax %d: %w", id, err)
+		}
+		size = int64(len(pdf))
+	}
+	detail := r.Error
+	if r.Success {
+		detail = ""
+	}
+	err = s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+		if _, err := tx.Exec(ctx, `UPDATE faxes SET status = ?, pages = ?, rate_bps = ?, ecm = ?, t38 = ?, remote_station_id = ?,
+			error = ?, detail = ?, file_bytes = ?, finished_at = ? WHERE id = ?`,
+			status, pages, r.RateBPS, boolInt(r.ECM), boolInt(r.T38), r.RemoteStationID, code, detail, size, store.TimeValue(now), id); err != nil {
+			return err
+		}
+		details := map[string]any{"box": f.BoxName, "pages": pages, "from": f.RemoteNumber, "error": code}
+		if status == StatusReceived {
+			return auditlog.Write(ctx, tx, systemActor, auditlog.Entry{Action: "fax.received", TargetType: "fax",
+				TargetID: idText(id), DepartmentID: f.DepartmentID, Details: details})
+		}
+		return auditlog.Write(ctx, tx, systemActor, auditlog.Entry{Action: "fax.receive_failed", TargetType: "fax",
+			TargetID: idText(id), DepartmentID: f.DepartmentID, Details: details})
+	})
+	if err != nil {
+		return err
+	}
+	_ = os.Remove(path)
+	f, err = GetFax(ctx, s.o.DB, id)
+	if err != nil {
+		return err
+	}
+	s.publish("fax."+status, f)
+	if status == StatusReceived {
+		if err := s.mailReceived(ctx, f, pdf); err != nil {
+			logging.Logf("fax", "WARN: fax %d: mail: %v", id, err)
+		}
+	}
+	return nil
+}
+
+// convertReceived reads the TIFF of a received fax and writes it as PDF.
+// It returns the pages it could read, also when the file breaks off
+// later.
+func (s *Service) convertReceived(path string) ([]byte, int, error) {
+	fi, err := os.Stat(path)
+	if err != nil {
+		return nil, 0, err
+	}
+	if fi.Size() > int64(document.ReceiveLimits.MaxBytes) {
+		return nil, 0, fmt.Errorf("%w: %d bytes", document.ErrTooLarge, fi.Size())
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, 0, err
+	}
+	var out bytes.Buffer
+	w := document.NewPDF(&out)
+	_, readErr := document.ReadTIFF(data, document.ReceiveLimits, w.AddPage)
+	if w.Pages() == 0 {
+		return nil, 0, readErr
+	}
+	if err := w.Close("Fax", time.Time{}); err != nil {
+		return nil, 0, err
+	}
+	return out.Bytes(), w.Pages(), readErr
+}
+
+// recover puts faxes a stopped server left behind back in order: one that
+// was being sent is queued again, one that was being received is read
+// from its file when Asterisk finished it, else marked failed.
+func (s *Service) recover(ctx context.Context) {
+	if _, err := s.o.DB.Exec(ctx, `UPDATE faxes SET status = 'queued', next_attempt_at = ? WHERE status = 'sending'`, store.TimeValue(s.now())); err != nil {
+		logging.Logf("fax", "WARN: recover: %v", err)
+	}
+}
+
+// sweep ends faxes in receipt that no call will finish, deletes faxes past
+// retention, and removes files no fax names.
+func (s *Service) sweep(ctx context.Context) {
+	now := s.now()
+	stale, err := folders(ctx, s.o.DB, `SELECT file FROM faxes WHERE status = 'receiving' AND started_at < ?`, store.TimeValue(now.Add(-2*time.Hour)))
+	if err == nil {
+		for _, token := range stale {
+			s.enqueue(job{kind: jobReceived, token: token, result: engine.FaxResult{Status: "FAILED", Error: "INTERRUPTED"}})
+		}
+	}
+	set := s.Settings()
+	if set.RetentionDays > 0 {
+		cut := now.Add(-time.Duration(set.RetentionDays) * 24 * time.Hour)
+		old, err := folders(ctx, s.o.DB, `SELECT file FROM faxes WHERE created_at < ? AND status IN ('received', 'sent', 'failed', 'cancelled')`, store.TimeValue(cut))
+		if err == nil {
+			res, err := s.o.DB.Exec(ctx, `DELETE FROM faxes WHERE created_at < ? AND status IN ('received', 'sent', 'failed', 'cancelled')`, store.TimeValue(cut))
+			if err == nil {
+				for _, token := range old {
+					_ = s.removeFolder(token)
+				}
+				if n, _ := res.RowsAffected(); n > 0 {
+					logging.Logf("fax", "deleted %d faxes older than %d days", n, set.RetentionDays)
+				}
+			}
+		}
+	}
+	s.removeOrphans(ctx, now)
+}
+
+// removeOrphans removes folders in the media folder and files in the
+// spool that no fax names and that are older than an hour.
+func (s *Service) removeOrphans(ctx context.Context, now time.Time) {
+	known := map[string]bool{}
+	all, err := folders(ctx, s.o.DB, `SELECT file FROM faxes`)
+	if err != nil {
+		return
+	}
+	for _, t := range all {
+		known[t] = true
+	}
+	if s.o.MediaDir != "" {
+		entries, _ := os.ReadDir(filepath.Join(s.o.MediaDir, Dir))
+		for _, e := range entries {
+			info, err := e.Info()
+			if err != nil || !reToken.MatchString(e.Name()) || known[e.Name()] || now.Sub(info.ModTime()) < time.Hour {
+				continue
+			}
+			_ = s.removeFolder(e.Name())
+		}
+	}
+	if s.o.SpoolDir != "" {
+		entries, _ := os.ReadDir(filepath.Join(s.o.SpoolDir, Dir))
+		for _, e := range entries {
+			token := strings.TrimSuffix(e.Name(), ".tif")
+			info, err := e.Info()
+			if err != nil || !reToken.MatchString(token) || known[token] || now.Sub(info.ModTime()) < 24*time.Hour {
+				continue
+			}
+			_ = os.Remove(filepath.Join(s.o.SpoolDir, Dir, e.Name()))
+		}
+	}
+}

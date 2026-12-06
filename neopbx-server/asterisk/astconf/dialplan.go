@@ -40,6 +40,7 @@ func renderExtensions(cfg Config) *confWriter {
 	}
 	entry(DeviceContext, "device", FailsafeDeviceContext, "${EXTEN}", anyNumber)
 	entry(TrunkContext, "trunk", FailsafeInboundContext, "s", append([]string{anyNumber, "s"}, contactExtensions(cfg)...)...)
+	faxDetectEntry(w, cfg)
 
 	// SIP MESSAGE requests of every endpoint land here. The context has no
 	// extensions, so Asterisk answers them with 404.
@@ -48,6 +49,7 @@ func renderExtensions(cfg Config) *confWriter {
 
 	renderHints(w, cfg)
 	renderFailsafe(w, cfg)
+	renderFax(w, cfg)
 
 	w.blank()
 	w.comment("Contexts in these files add to the dialplan. The call engine can send calls there.")

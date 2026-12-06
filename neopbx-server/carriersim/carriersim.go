@@ -83,6 +83,14 @@ func RegistrationDID(n int) string { return fmt.Sprintf("+493055502%02d", n) }
 // PhoneNumber is the number of the n-th phone registered at the simulator.
 func PhoneNumber(n int) string { return fmt.Sprintf("+49305557%03d", n) }
 
+// FaxNumber answers and receives a fax, over T.38 when the caller offers
+// it, else as audio (n from 0 to 99). The pages and the result are in the
+// call's record (Record.Fax).
+func FaxNumber(n int) string { return fmt.Sprintf("+493055581%02d", n) }
+
+// AudioFaxNumber answers and receives a fax as audio (G.711) only.
+func AudioFaxNumber(n int) string { return fmt.Sprintf("+493055582%02d", n) }
+
 // National writes an E.164 number of Germany the national way: +4930...
 // becomes 030....
 func National(e164 string) string {
@@ -610,6 +618,76 @@ func (s *Sim) Call(ctx context.Context, req CallRequest) (string, error) {
 	return key, nil
 }
 
+// FaxDir is the folder of the simulator's container that SendFax files go
+// into.
+const FaxDir = "/var/lib/carriersim-fax"
+
+// FaxRequest is a fax the simulator sends to NeoPBX, as a fax machine in
+// the outside world does.
+type FaxRequest struct {
+	Trunk Trunk
+	// To and From are the numbers exactly as the simulator sends them.
+	To, From string
+	// Pages is the TIFF to send (TIFF Class F).
+	Pages []byte
+	// AudioOnly sends the fax as audio even when NeoPBX offers T.38.
+	AudioOnly bool
+	// RingTime is how long the simulator waits for an answer. Zero means
+	// 60 seconds.
+	RingTime time.Duration
+}
+
+// SendFax sends a fax to NeoPBX and returns the key of its record, whose
+// Fax says how it went once res_fax is done.
+func (s *Sim) SendFax(ctx context.Context, req FaxRequest) (string, error) {
+	if req.Trunk != Address && req.Trunk != Registration {
+		return "", fmt.Errorf("carriersim: unknown trunk %q", req.Trunk)
+	}
+	if strings.ContainsAny(req.To+req.From, "|,()\"\\\n") || len(req.Pages) == 0 {
+		return "", errors.New("carriersim: a fax needs pages and plain numbers")
+	}
+	key := fmt.Sprintf("simfax-%d", s.seq.Add(1))
+	file := key + ".tif"
+	if err := s.ast.Put(ctx, sandbox.Upload{Dir: path.Dir(FaxDir), Files: map[string][]byte{path.Base(FaxDir) + "/" + file: req.Pages}}); err != nil {
+		return "", err
+	}
+	ring := req.RingTime
+	if ring == 0 {
+		ring = 60 * time.Second
+	}
+	options := "z"
+	if req.AudioOnly {
+		options = "F"
+	}
+	vars := map[string]string{
+		"SIM_CALL":        key,
+		"SIM_TRUNK":       string(req.Trunk),
+		"SIM_CID_NUM":     req.From,
+		"SIM_FAX_SEND":    path.Join(FaxDir, file),
+		"SIM_FAX_OPTIONS": options,
+	}
+	q := url.Values{
+		"endpoint":  {"PJSIP/" + req.To + "@" + req.Trunk.endpoint()},
+		"context":   {"carrier-fax-send"},
+		"extension": {"s"},
+		"priority":  {"1"},
+		"channelId": {key},
+		"callerId":  {"<" + req.From + ">"},
+		"timeout":   {strconv.Itoa(int(ring / time.Second))},
+	}
+	body, _ := json.Marshal(map[string]any{"variables": vars})
+	if err := s.ari(ctx, http.MethodPost, "/channels?"+q.Encode(), body); err != nil {
+		return "", err
+	}
+	return key, nil
+}
+
+// ReadFile reads a file of the simulator's container, such as the pages
+// of a fax it received (Record.Fax.File).
+func (s *Sim) ReadFile(ctx context.Context, name string) ([]byte, error) {
+	return sandbox.ReadBinary(ctx, s.ast, name)
+}
+
 // Hangup ends a call the simulator placed, from the caller's side.
 func (s *Sim) Hangup(ctx context.Context, key string) error {
 	return s.ari(ctx, http.MethodDelete, "/channels/"+url.PathEscape(key), nil)
@@ -666,6 +744,10 @@ type Record struct {
 	PAI        string
 	Privacy    string
 
+	// Fax is the result of a fax the simulator received or sent on the
+	// call; nil for a call without one.
+	Fax *FaxResult
+
 	At         time.Time
 	AnsweredAt time.Time
 	EndedAt    time.Time
@@ -677,6 +759,18 @@ type Record struct {
 	// "accepted" or "replaced" (with its main number); empty for the
 	// other trunks.
 	CallerID string
+}
+
+// FaxResult is how a fax at the simulator went, as res_fax reported it.
+type FaxResult struct {
+	Status, Error   string
+	Pages           int
+	RemoteStationID string
+	// Mode is "T38" or "audio".
+	Mode string
+	// File is the TIFF in the simulator's container: the pages received,
+	// or the pages sent.
+	File string
 }
 
 // Emergency reports whether the call went to the emergency sink.
@@ -768,6 +862,17 @@ func ParseRecords(log string) ([]Record, error) {
 			r.CallerNumber, r.Presentation, r.CallerName = f[6], f[7], f[8]
 			r.FromHeader, r.PAI, r.Privacy = f[9], f[10], f[11]
 			r.At = at
+		case "fax":
+			if len(f) != 8 {
+				return nil, fmt.Errorf("carriersim: a fax record needs 8 fields: %q", line)
+			}
+			if r == nil {
+				r = &Record{Key: key, Source: "test", At: at}
+				byKey[key] = r
+				order = append(order, key)
+			}
+			pages, _ := strconv.Atoi(f[3])
+			r.Fax = &FaxResult{Status: f[2], Pages: pages, Error: f[4], RemoteStationID: f[5], Mode: f[6], File: f[7]}
 		case "answer":
 			if r != nil && r.AnsweredAt.IsZero() {
 				r.AnsweredAt = at

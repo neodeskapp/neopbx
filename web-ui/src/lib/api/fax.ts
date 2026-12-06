@@ -1,0 +1,247 @@
+/**
+ * Fax (docs/fax.md): /api/fax/boxes (FaxBox, FaxBoxPage), /api/faxes (Fax,
+ * FaxPage; POST takes a form with the file), /api/faxes/{id}/document (the
+ * PDF), /api/fax/limits (FaxLimits), /api/fax/detection (FaxDetection,
+ * FaxDetectionPage) and /api/fax/settings (FaxSettings). Shapes as in
+ * openapi.json.
+ */
+
+import * as v from 'valibot';
+import { Ok, api, wrapped } from './client.ts';
+import { pageOf } from './users.ts';
+
+export const FaxBox = v.object({
+	id: v.string(),
+	department_id: v.string(),
+	name: v.string(),
+	kind: v.picklist(['user', 'department', 'shared']),
+	extension_id: v.nullable(v.string()),
+	number: v.string(),
+	fax_number: v.string(),
+	station_id: v.string(),
+	header: v.string(),
+	mail_to: v.array(v.string()),
+	mail_members: v.boolean(),
+	member_ids: v.array(v.string()),
+	unread: v.number(),
+	created_at: v.string(),
+	updated_at: v.string()
+});
+export type FaxBox = v.InferOutput<typeof FaxBox>;
+export const FaxBoxPage = pageOf(FaxBox);
+export type FaxBoxPage = v.InferOutput<typeof FaxBoxPage>;
+
+export const FAX_STATUSES = [
+	'receiving',
+	'received',
+	'queued',
+	'sending',
+	'sent',
+	'failed',
+	'cancelled'
+] as const;
+export type FaxStatus = (typeof FAX_STATUSES)[number];
+
+export const Fax = v.object({
+	id: v.string(),
+	box_id: v.string(),
+	box_name: v.string(),
+	department_id: v.string(),
+	direction: v.picklist(['in', 'out']),
+	status: v.picklist(FAX_STATUSES),
+	remote_number: v.string(),
+	remote_name: v.string(),
+	remote_station_id: v.string(),
+	subject: v.string(),
+	pages: v.number(),
+	rate_bps: v.number(),
+	ecm: v.boolean(),
+	t38: v.boolean(),
+	error: v.string(),
+	detail: v.string(),
+	call_id: v.string(),
+	file_bytes: v.number(),
+	has_document: v.boolean(),
+	cover: v.boolean(),
+	attempts: v.number(),
+	max_attempts: v.number(),
+	next_attempt_at: v.nullable(v.string()),
+	sent_by: v.nullable(v.string()),
+	read_at: v.nullable(v.string()),
+	created_at: v.string(),
+	started_at: v.nullable(v.string()),
+	finished_at: v.nullable(v.string())
+});
+export type Fax = v.InferOutput<typeof Fax>;
+export const FaxPage = pageOf(Fax);
+export type FaxPage = v.InferOutput<typeof FaxPage>;
+
+export const FaxLimits = v.object({
+	max_upload_bytes: v.number(),
+	max_pages: v.number(),
+	pdf: v.boolean(),
+	types: v.array(v.string()),
+	cover_placeholders: v.array(v.string())
+});
+export type FaxLimits = v.InferOutput<typeof FaxLimits>;
+
+export const FaxDetection = v.object({
+	did_id: v.string(),
+	did_number: v.string(),
+	department_id: v.string(),
+	box_id: v.string(),
+	box_name: v.string(),
+	updated_at: v.string()
+});
+export type FaxDetection = v.InferOutput<typeof FaxDetection>;
+export const FaxDetectionPage = pageOf(FaxDetection);
+
+export const FaxSettings = v.object({
+	ecm: v.boolean(),
+	min_rate_bps: v.number(),
+	max_rate_bps: v.number(),
+	t38: v.boolean(),
+	adapter_t38: v.boolean(),
+	resolution: v.picklist(['fine', 'normal']),
+	retention_days: v.number(),
+	max_upload_bytes: v.number(),
+	max_pages: v.number(),
+	attempts: v.number(),
+	retry_minutes: v.number(),
+	detect_seconds: v.number(),
+	cover_template: v.string()
+});
+export type FaxSettings = v.InferOutput<typeof FaxSettings>;
+
+const DeleteCount = v.object({ deleted: v.number() });
+
+export function listBoxes(
+	query: { limit: number; offset: number },
+	signal?: AbortSignal
+): Promise<FaxBoxPage> {
+	return api(wrapped(FaxBoxPage), '/api/fax/boxes', { query: { ...query }, signal });
+}
+
+/** Every box one sees, for pickers: up to 500 */
+export async function allBoxes(signal?: AbortSignal): Promise<FaxBox[]> {
+	return (await listBoxes({ limit: 500, offset: 0 }, signal)).items;
+}
+
+export interface BoxFields {
+	name: string;
+	kind: FaxBox['kind'];
+	department_id: string;
+	extension_id: string;
+	number: string;
+	fax_number: string;
+	station_id: string;
+	header: string;
+	mail_to: string[];
+	mail_members: boolean;
+	member_ids: string[];
+}
+
+export function createBox(body: BoxFields): Promise<FaxBox> {
+	return api(wrapped(FaxBox), '/api/fax/boxes', { method: 'POST', body });
+}
+
+export function updateBox(id: string, body: Partial<BoxFields>): Promise<FaxBox> {
+	return api(wrapped(FaxBox), `/api/fax/boxes/${encodeURIComponent(id)}`, { method: 'PATCH', body });
+}
+
+export function deleteBox(id: string): Promise<unknown> {
+	return api(Ok, `/api/fax/boxes/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export interface FaxQuery {
+	box_id?: string;
+	direction: 'in' | 'out';
+	status?: string;
+	unread?: boolean;
+	limit: number;
+	offset: number;
+}
+
+export function listFaxes(query: FaxQuery, signal?: AbortSignal): Promise<FaxPage> {
+	return api(wrapped(FaxPage), '/api/faxes', {
+		query: { ...query, unread: query.unread ? 'true' : undefined },
+		signal
+	});
+}
+
+export interface NewFax {
+	box_id: string;
+	number: string;
+	recipient_name: string;
+	subject: string;
+	note: string;
+	cover: boolean;
+	file: File | null;
+}
+
+export function sendFax(fax: NewFax): Promise<Fax> {
+	const form = new FormData();
+	form.set('box_id', fax.box_id);
+	form.set('number', fax.number);
+	form.set('recipient_name', fax.recipient_name);
+	form.set('subject', fax.subject);
+	form.set('note', fax.note);
+	form.set('cover', fax.cover ? 'true' : 'false');
+	if (fax.file) form.set('file', fax.file);
+	return api(wrapped(Fax), '/api/faxes', { method: 'POST', body: form });
+}
+
+/** The PDF of a fax: the address a link opens in the browser's viewer */
+export function documentURL(id: string, download = false): string {
+	return `/api/faxes/${encodeURIComponent(id)}/document${download ? '?download=1' : ''}`;
+}
+
+export function markRead(id: string): Promise<Fax> {
+	return api(wrapped(Fax), `/api/faxes/${encodeURIComponent(id)}/read`, { method: 'POST' });
+}
+
+export function retryFax(id: string): Promise<Fax> {
+	return api(wrapped(Fax), `/api/faxes/${encodeURIComponent(id)}/retry`, { method: 'POST' });
+}
+
+export function cancelFax(id: string): Promise<Fax> {
+	return api(wrapped(Fax), `/api/faxes/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
+}
+
+export function deleteFax(id: string): Promise<unknown> {
+	return api(Ok, `/api/faxes/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export function deleteFaxes(ids: string[]): Promise<{ deleted: number }> {
+	return api(wrapped(DeleteCount), '/api/faxes/delete', { method: 'POST', body: { ids } });
+}
+
+export function getLimits(signal?: AbortSignal): Promise<FaxLimits> {
+	return api(wrapped(FaxLimits), '/api/fax/limits', { signal });
+}
+
+export function listDetection(signal?: AbortSignal): Promise<FaxDetection[]> {
+	return api(wrapped(FaxDetectionPage), '/api/fax/detection', {
+		query: { limit: 500, offset: 0 },
+		signal
+	}).then((p) => p.items);
+}
+
+export function setDetection(didId: string, boxId: string): Promise<FaxDetection> {
+	return api(wrapped(FaxDetection), `/api/fax/detection/${encodeURIComponent(didId)}`, {
+		method: 'PUT',
+		body: { box_id: boxId }
+	});
+}
+
+export function removeDetection(didId: string): Promise<unknown> {
+	return api(Ok, `/api/fax/detection/${encodeURIComponent(didId)}`, { method: 'DELETE' });
+}
+
+export function getFaxSettings(signal?: AbortSignal): Promise<FaxSettings> {
+	return api(wrapped(FaxSettings), '/api/fax/settings', { signal });
+}
+
+export function saveFaxSettings(body: Partial<FaxSettings>): Promise<FaxSettings> {
+	return api(wrapped(FaxSettings), '/api/fax/settings', { method: 'PATCH', body });
+}

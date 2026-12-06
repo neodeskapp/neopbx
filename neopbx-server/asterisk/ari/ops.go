@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -56,6 +57,26 @@ func (c *Client) Originate(ctx context.Context, req asterisk.OriginateRequest) (
 	var body any
 	if len(vars) > 0 {
 		body = variablesBody{Variables: vars}
+	}
+	if d := req.Dialplan; d != nil {
+		// One request: Asterisk dials and, once answered, runs the
+		// dialplan on the channel.
+		q.Del("app")
+		q.Del("appArgs")
+		q.Set("context", d.Context)
+		q.Set("extension", d.Extension)
+		q.Set("priority", fmt.Sprint(max(d.Priority, 1)))
+		if req.Timeout > 0 {
+			q.Set("timeout", seconds(req.Timeout))
+		}
+		var w wireChannel
+		if err := c.do(ctx, "originate channel", http.MethodPost, "channels", q, body, &w, nil); err != nil {
+			if noAnswer(err) {
+				c.hangUpLater(req.ID)
+			}
+			return asterisk.Channel{}, err
+		}
+		return w.model(), nil
 	}
 	var w wireChannel
 	if err := c.do(ctx, "create channel", http.MethodPost, "channels/create", q, body, &w, nil); err != nil {
