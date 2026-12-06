@@ -13,6 +13,10 @@
       "summary": "The audit log: who changed what, when and from where."
     },
     {
+      "name": "call-flows",
+      "summary": "Call flows: voice applications built from components, with drafts, versions and test runs."
+    },
+    {
       "name": "certificates",
       "summary": "The server's certificate for HTTPS and SIP over TLS: its source, uploads and Let's Encrypt."
     },
@@ -153,18 +157,6 @@
       "summary": "Digital receptionists: IVR menus with greetings, keys and office hours."
     },
     {
-      "name": "bridges",
-      "summary": "Bridges to other phone systems: pairing codes, the prefix to dial, what calls from there reach, their state."
-    },
-    {
-      "name": "media",
-      "summary": "Media settings: codecs, SRTP, TLS, DTMF and NAT per device kind, for trunks and per device or trunk; STUN, TURN and the tone zone."
-    },
-    {
-      "name": "music",
-      "summary": "Music on hold: classes, their files, how they play, and the class of each department."
-    },
-    {
       "name": "parking",
       "summary": "Shared parking slots, the calls parked on them, and parking and retrieving calls."
     },
@@ -197,10 +189,6 @@
       "summary": "Voicemail: boxes, messages, greetings and the settings."
     },
     {
-      "name": "chat",
-      "summary": "Team chat, conversations with people outside the company, SMS numbers, quick replies and the chat settings."
-    },
-    {
       "name": "webhooks",
       "summary": "Webhooks: signed HTTP deliveries of events to other systems, and their delivery log."
     },
@@ -229,6 +217,18 @@
       "summary": "The receptionist's view: extensions, their calls and the calls that wait."
     },
     {
+      "name": "bridges",
+      "summary": "Bridges to other phone systems: pairing codes, the prefix to dial, what calls from there reach, their state."
+    },
+    {
+      "name": "media",
+      "summary": "Media settings: codecs, SRTP, TLS, DTMF and NAT per device kind, for trunks and per device or trunk; STUN, TURN and the tone zone."
+    },
+    {
+      "name": "music",
+      "summary": "Music on hold: classes, their files, how they play, and the class of each department."
+    },
+    {
       "name": "fax",
       "summary": "Fax: boxes, faxes received and sent, fax detection and the settings."
     },
@@ -243,6 +243,10 @@
     {
       "name": "event-log",
       "summary": "The server's event log and how long the logs are kept."
+    },
+    {
+      "name": "chat",
+      "summary": "Team chat, conversations with people outside the company, SMS numbers, quick replies and the chat settings."
     }
   ],
   "commands": [
@@ -9252,950 +9256,519 @@
       ]
     },
     {
-      "name": "bridges list",
-      "summary": "List the bridges.",
-      "route": "GET /api/bridges",
-      "permission": "trunk.view",
+      "name": "call-flows list",
+      "summary": "List the call flows.",
+      "route": "GET /api/call-flows",
+      "permission": "callflow.view",
       "list": true,
       "columns": [
         "id",
+        "number",
         "name",
-        "mode",
-        "prefix",
-        "host",
-        "enabled"
+        "published_version",
+        "draft_changed"
       ],
-      "examples": [
-        "neopbx bridges list"
-      ]
-    },
-    {
-      "name": "bridges show",
-      "summary": "Show a bridge.",
-      "route": "GET /api/bridges/{id}",
-      "permission": "trunk.view",
-      "args": [
+      "flags": [
         {
-          "name": "id",
-          "help": "the bridge's id, from neopbx bridges list"
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "only flows whose name or number holds this",
+          "field": "q"
         }
       ],
       "examples": [
-        "neopbx bridges show 2"
+        "neopbx call-flows list",
+        "neopbx call-flows list --search order"
       ]
     },
     {
-      "name": "bridges create",
-      "summary": "Make a bridge another server pairs with, and show its pairing code.",
-      "description": "accept (the default): the other server registers here. address: both servers know each other by address; give the other server's --host. Paste the pairing code on the other server with neopbx bridges pair.",
-      "route": "POST /api/bridges",
-      "permission": "trunk.edit",
+      "name": "call-flows create",
+      "summary": "Add a call flow with a number of the number space.",
+      "route": "POST /api/call-flows",
+      "permission": "callflow.edit",
       "flags": [
+        {
+          "name": "number",
+          "in": "body",
+          "type": "string",
+          "help": "the flow's internal number",
+          "required": true
+        },
         {
           "name": "name",
           "in": "body",
           "type": "string",
-          "help": "the bridge's name",
+          "help": "a name, such as Order line",
           "required": true
-        },
-        {
-          "name": "mode",
-          "in": "body",
-          "type": "string",
-          "help": "accept or address",
-          "enum": [
-            "accept",
-            "address"
-          ]
-        },
-        {
-          "name": "prefix",
-          "in": "body",
-          "type": "string",
-          "help": "what people here dial before a number of the other side (1 to 4 digits)"
-        },
-        {
-          "name": "send-prepend",
-          "in": "body",
-          "type": "string",
-          "help": "digits put before the number that goes across",
-          "field": "send_prepend"
-        },
-        {
-          "name": "exposed",
-          "in": "body",
-          "type": "string",
-          "help": "the internal numbers calls from the other side may reach (200-299,301); empty for all"
-        },
-        {
-          "name": "codecs",
-          "in": "body",
-          "type": "list",
-          "help": "codecs in order: opus, g722, alaw, ulaw, gsm"
-        },
-        {
-          "name": "srtp",
-          "in": "body",
-          "type": "string",
-          "help": "off, optional or required (needs tls)",
-          "enum": [
-            "off",
-            "optional",
-            "required"
-          ]
-        },
-        {
-          "name": "call-limit",
-          "in": "body",
-          "type": "int",
-          "help": "calls at once, both ways; 0 for no limit",
-          "field": "call_limit"
-        },
-        {
-          "name": "max-hops",
-          "in": "body",
-          "type": "int",
-          "help": "servers a call may have passed before it is refused; 0 for 4",
-          "field": "max_hops"
         },
         {
           "name": "department",
           "in": "body",
           "type": "string",
-          "help": "the department whose people and extensions may use it; empty for all",
+          "help": "the department the flow belongs to",
           "field": "department_id"
         },
         {
-          "name": "enabled",
-          "in": "body",
-          "type": "bool",
-          "help": "false takes the bridge out of Asterisk"
-        },
-        {
-          "name": "inbound",
-          "in": "body",
-          "type": "bool",
-          "help": "false refuses calls from the other side"
-        },
-        {
-          "name": "outbound",
-          "in": "body",
-          "type": "bool",
-          "help": "false sends no calls to the other side"
-        },
-        {
-          "name": "host",
+          "name": "description",
           "in": "body",
           "type": "string",
-          "help": "the other server's host name or address (address mode)"
+          "help": "what the flow is for"
         },
         {
-          "name": "port",
-          "in": "body",
-          "type": "int",
-          "help": "the other server's SIP port; 0 for the default"
-        },
-        {
-          "name": "transport",
+          "name": "template",
           "in": "body",
           "type": "string",
-          "help": "udp, tcp or tls",
-          "enum": [
-            "udp",
-            "tcp",
-            "tls"
-          ]
+          "help": "start from a ready-made flow: menu, order_status or after_hours"
+        },
+        {
+          "name": "document",
+          "in": "body",
+          "type": "json",
+          "help": "start from a document (an export) as JSON"
         }
       ],
-      "secrets": true,
       "examples": [
-        "neopbx bridges create --name 'Hamburg office' --prefix 8 --exposed 200-299 --value pairing_code"
+        "neopbx call-flows create --number 700 --name 'Order line' --template order_status",
+        "neopbx call-flows create --number 701 --name Imported --document \"$(cat flow.json)\""
       ]
     },
     {
-      "name": "bridges pair",
-      "summary": "Make the bridge that matches another server's pairing code.",
-      "description": "The code carries the other server's address and the login; the name defaults to the bridge's name there.",
-      "route": "POST /api/bridges/pair",
-      "permission": "trunk.edit",
+      "name": "call-flows show",
+      "summary": "Show a call flow with its draft and the draft's problems.",
+      "route": "GET /api/call-flows/{id}",
+      "permission": "callflow.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the flow's id, from neopbx call-flows list"
+        }
+      ],
+      "examples": [
+        "neopbx call-flows show 3",
+        "neopbx call-flows show 3 --value draft > flow.json"
+      ]
+    },
+    {
+      "name": "call-flows update",
+      "summary": "Change a call flow's number, name, description or department. Give only what changes.",
+      "route": "PATCH /api/call-flows/{id}",
+      "permission": "callflow.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the flow's id, from neopbx call-flows list"
+        }
+      ],
       "flags": [
         {
-          "name": "code",
+          "name": "number",
           "in": "body",
           "type": "string",
-          "help": "the other server's pairing code",
+          "help": "the flow's internal number"
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "a name"
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department the flow belongs to",
+          "field": "department_id"
+        },
+        {
+          "name": "description",
+          "in": "body",
+          "type": "string",
+          "help": "what the flow is for"
+        }
+      ],
+      "examples": [
+        "neopbx call-flows update 3 --name 'Orders'"
+      ]
+    },
+    {
+      "name": "call-flows delete",
+      "summary": "Delete a call flow with its versions and secrets.",
+      "route": "DELETE /api/call-flows/{id}",
+      "permission": "callflow.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the flow's id, from neopbx call-flows list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx call-flows delete 3 --yes"
+      ]
+    },
+    {
+      "name": "call-flows save-draft",
+      "summary": "Replace a flow's draft with a document; the answer lists its problems.",
+      "route": "PUT /api/call-flows/{id}/draft",
+      "permission": "callflow.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the flow's id, from neopbx call-flows list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "document",
+          "in": "body",
+          "type": "json",
+          "help": "the document as JSON",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx call-flows save-draft 3 --document \"$(cat flow.json)\""
+      ]
+    },
+    {
+      "name": "call-flows publish",
+      "summary": "Publish a flow's draft as its next version, which calls run from then on.",
+      "route": "POST /api/call-flows/{id}/publish",
+      "permission": "callflow.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the flow's id, from neopbx call-flows list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "note",
+          "in": "body",
+          "type": "string",
+          "help": "what changed, for the version list"
+        }
+      ],
+      "examples": [
+        "neopbx call-flows publish 3 --note 'New menu option'"
+      ]
+    },
+    {
+      "name": "call-flows test",
+      "summary": "Run a flow against a simulated Asterisk with a scripted caller and show the trace.",
+      "route": "POST /api/call-flows/{id}/test",
+      "permission": "callflow.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the flow's id, from neopbx call-flows list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "source",
+          "in": "body",
+          "type": "string",
+          "help": "which document runs",
+          "enum": [
+            "draft",
+            "published"
+          ]
+        },
+        {
+          "name": "script",
+          "in": "body",
+          "type": "json",
           "required": true,
-          "secret": true
-        },
-        {
-          "name": "name",
-          "in": "body",
-          "type": "string",
-          "help": "the bridge's name"
-        },
-        {
-          "name": "prefix",
-          "in": "body",
-          "type": "string",
-          "help": "what people here dial before a number of the other side (1 to 4 digits)"
-        },
-        {
-          "name": "send-prepend",
-          "in": "body",
-          "type": "string",
-          "help": "digits put before the number that goes across",
-          "field": "send_prepend"
-        },
-        {
-          "name": "exposed",
-          "in": "body",
-          "type": "string",
-          "help": "the internal numbers calls from the other side may reach (200-299,301); empty for all"
-        },
-        {
-          "name": "codecs",
-          "in": "body",
-          "type": "list",
-          "help": "codecs in order: opus, g722, alaw, ulaw, gsm"
-        },
-        {
-          "name": "srtp",
-          "in": "body",
-          "type": "string",
-          "help": "off, optional or required (needs tls)",
-          "enum": [
-            "off",
-            "optional",
-            "required"
-          ]
-        },
-        {
-          "name": "call-limit",
-          "in": "body",
-          "type": "int",
-          "help": "calls at once, both ways; 0 for no limit",
-          "field": "call_limit"
-        },
-        {
-          "name": "max-hops",
-          "in": "body",
-          "type": "int",
-          "help": "servers a call may have passed before it is refused; 0 for 4",
-          "field": "max_hops"
-        },
-        {
-          "name": "department",
-          "in": "body",
-          "type": "string",
-          "help": "the department whose people and extensions may use it; empty for all",
-          "field": "department_id"
-        },
-        {
-          "name": "enabled",
-          "in": "body",
-          "type": "bool",
-          "help": "false takes the bridge out of Asterisk"
-        },
-        {
-          "name": "inbound",
-          "in": "body",
-          "type": "bool",
-          "help": "false refuses calls from the other side"
-        },
-        {
-          "name": "outbound",
-          "in": "body",
-          "type": "bool",
-          "help": "false sends no calls to the other side"
+          "help": "the caller and the answers as JSON: {\"inputs\":[\"2\",\"4711#\"],\"responses\":[{\"node_id\":\"shop\",\"status\":200,\"body\":\"{}\"}]}"
         }
       ],
+      "rows": "data.events",
+      "columns": [
+        "node_id",
+        "event",
+        "port",
+        "detail"
+      ],
       "examples": [
-        "neopbx bridges pair --code-stdin --prefix 9 --exposed 100-199"
+        "neopbx call-flows test 3 --script '{\"inputs\":[\"1\"]}'"
       ]
     },
     {
-      "name": "bridges update",
-      "summary": "Change a bridge. Give only what changes.",
-      "route": "PATCH /api/bridges/{id}",
-      "permission": "trunk.edit",
+      "name": "call-flows versions",
+      "summary": "List a flow's published versions, newest first.",
+      "route": "GET /api/call-flows/{id}/versions",
+      "permission": "callflow.view",
       "args": [
         {
           "name": "id",
-          "help": "the bridge's id, from neopbx bridges list"
+          "help": "the flow's id, from neopbx call-flows list"
+        }
+      ],
+      "list": true,
+      "columns": [
+        "version",
+        "note",
+        "published_at",
+        "published_by"
+      ],
+      "examples": [
+        "neopbx call-flows versions 3"
+      ]
+    },
+    {
+      "name": "call-flows version",
+      "summary": "Show a published version with its document.",
+      "route": "GET /api/call-flows/{id}/versions/{version}",
+      "permission": "callflow.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the flow's id, from neopbx call-flows list"
+        },
+        {
+          "name": "version",
+          "help": "the version's number, from neopbx call-flows versions"
+        }
+      ],
+      "examples": [
+        "neopbx call-flows version 3 2 --value document > v2.json"
+      ]
+    },
+    {
+      "name": "call-flows rollback",
+      "summary": "Publish an earlier version again as the next version.",
+      "route": "POST /api/call-flows/{id}/versions/{version}/publish",
+      "permission": "callflow.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the flow's id, from neopbx call-flows list"
+        },
+        {
+          "name": "version",
+          "help": "the version's number, from neopbx call-flows versions"
         }
       ],
       "flags": [
         {
+          "name": "note",
+          "in": "body",
+          "type": "string",
+          "help": "why, for the version list"
+        }
+      ],
+      "examples": [
+        "neopbx call-flows rollback 3 2 --note 'Back to the old menu'"
+      ]
+    },
+    {
+      "name": "call-flows restore",
+      "summary": "Put a published version into the draft to edit it again.",
+      "route": "POST /api/call-flows/{id}/versions/{version}/restore",
+      "permission": "callflow.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the flow's id, from neopbx call-flows list"
+        },
+        {
+          "name": "version",
+          "help": "the version's number, from neopbx call-flows versions"
+        }
+      ],
+      "examples": [
+        "neopbx call-flows restore 3 2"
+      ]
+    },
+    {
+      "name": "call-flows secrets",
+      "summary": "List the names of a flow's secrets and the host each may go to.",
+      "route": "GET /api/call-flows/{id}/secrets",
+      "permission": "callflow.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the flow's id, from neopbx call-flows list"
+        }
+      ],
+      "rows": "data.items",
+      "columns": [
+        "name",
+        "host"
+      ],
+      "examples": [
+        "neopbx call-flows secrets 3"
+      ]
+    },
+    {
+      "name": "call-flows set-secret",
+      "summary": "Keep a secret that the flow's HTTP requests name as {{secret.NAME}}.",
+      "route": "PUT /api/call-flows/{id}/secrets/{name}",
+      "permission": "callflow.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the flow's id, from neopbx call-flows list"
+        },
+        {
           "name": "name",
+          "help": "the secret's name, such as api_key"
+        }
+      ],
+      "flags": [
+        {
+          "name": "secret",
           "in": "body",
           "type": "string",
-          "help": "the bridge's name"
-        },
-        {
-          "name": "prefix",
-          "in": "body",
-          "type": "string",
-          "help": "what people here dial before a number of the other side (1 to 4 digits)"
-        },
-        {
-          "name": "send-prepend",
-          "in": "body",
-          "type": "string",
-          "help": "digits put before the number that goes across",
-          "field": "send_prepend"
-        },
-        {
-          "name": "exposed",
-          "in": "body",
-          "type": "string",
-          "help": "the internal numbers calls from the other side may reach (200-299,301); empty for all"
-        },
-        {
-          "name": "codecs",
-          "in": "body",
-          "type": "list",
-          "help": "codecs in order: opus, g722, alaw, ulaw, gsm"
-        },
-        {
-          "name": "srtp",
-          "in": "body",
-          "type": "string",
-          "help": "off, optional or required (needs tls)",
-          "enum": [
-            "off",
-            "optional",
-            "required"
-          ]
-        },
-        {
-          "name": "call-limit",
-          "in": "body",
-          "type": "int",
-          "help": "calls at once, both ways; 0 for no limit",
-          "field": "call_limit"
-        },
-        {
-          "name": "max-hops",
-          "in": "body",
-          "type": "int",
-          "help": "servers a call may have passed before it is refused; 0 for 4",
-          "field": "max_hops"
-        },
-        {
-          "name": "department",
-          "in": "body",
-          "type": "string",
-          "help": "the department whose people and extensions may use it; empty for all",
-          "field": "department_id"
-        },
-        {
-          "name": "enabled",
-          "in": "body",
-          "type": "bool",
-          "help": "false takes the bridge out of Asterisk"
-        },
-        {
-          "name": "inbound",
-          "in": "body",
-          "type": "bool",
-          "help": "false refuses calls from the other side"
-        },
-        {
-          "name": "outbound",
-          "in": "body",
-          "type": "bool",
-          "help": "false sends no calls to the other side"
+          "help": "the secret",
+          "required": true,
+          "secret": true,
+          "field": "value"
         },
         {
           "name": "host",
           "in": "body",
           "type": "string",
-          "help": "the other server's host name or address (address mode)"
-        },
-        {
-          "name": "port",
-          "in": "body",
-          "type": "int",
-          "help": "the other server's SIP port; 0 for the default"
-        },
-        {
-          "name": "transport",
-          "in": "body",
-          "type": "string",
-          "help": "udp, tcp or tls",
-          "enum": [
-            "udp",
-            "tcp",
-            "tls"
-          ]
+          "help": "the one host requests may send it to; without it the host of the draft's requests that name it"
         }
       ],
       "examples": [
-        "neopbx bridges update 2 --call-limit 8"
+        "neopbx call-flows set-secret 3 api_key --secret-stdin < key.txt"
       ]
     },
     {
-      "name": "bridges delete",
-      "summary": "Delete a bridge.",
-      "route": "DELETE /api/bridges/{id}",
-      "permission": "trunk.edit",
+      "name": "call-flows delete-secret",
+      "summary": "Remove a secret of a flow.",
+      "route": "DELETE /api/call-flows/{id}/secrets/{name}",
+      "permission": "callflow.edit",
       "args": [
         {
           "name": "id",
-          "help": "the bridge's id, from neopbx bridges list"
+          "help": "the flow's id, from neopbx call-flows list"
+        },
+        {
+          "name": "name",
+          "help": "the secret's name, such as api_key"
         }
       ],
       "destructive": true,
       "examples": [
-        "neopbx bridges delete 2 --yes"
+        "neopbx call-flows delete-secret 3 api_key --yes"
       ]
     },
     {
-      "name": "bridges code",
-      "summary": "Show a bridge's pairing code again.",
-      "route": "POST /api/bridges/{id}/code",
-      "permission": "trunk.edit",
-      "args": [
-        {
-          "name": "id",
-          "help": "the bridge's id, from neopbx bridges list"
-        }
-      ],
-      "secrets": true,
-      "examples": [
-        "neopbx bridges code 2 --value pairing_code"
-      ]
-    },
-    {
-      "name": "bridges new-password",
-      "summary": "Give an accept bridge a new password; the other server must pair again.",
-      "route": "POST /api/bridges/{id}/password",
-      "permission": "trunk.edit",
-      "args": [
-        {
-          "name": "id",
-          "help": "the bridge's id, from neopbx bridges list"
-        }
-      ],
-      "secrets": true,
-      "examples": [
-        "neopbx bridges new-password 2 --value pairing_code"
-      ]
-    },
-    {
-      "name": "bridges status",
-      "summary": "Show whether a bridge's link holds and how many calls it carries.",
-      "route": "GET /api/bridges/{id}/status",
-      "permission": "trunk.view",
-      "args": [
-        {
-          "name": "id",
-          "help": "the bridge's id, from neopbx bridges list"
-        }
-      ],
-      "examples": [
-        "neopbx bridges status 2"
-      ]
-    },
-    {
-      "name": "media settings",
-      "summary": "Show the media settings: profiles per device kind and for trunks, STUN, TURN, tone zone, warnings.",
-      "route": "GET /api/media/settings",
-      "permission": "server.config",
-      "examples": [
-        "neopbx media settings"
-      ]
-    },
-    {
-      "name": "media set",
-      "summary": "Change the media settings. Give only what changes.",
-      "description": "--kinds takes profiles by target as JSON: desk_phone, web, app, adapter, sip, trunk, each with codecs, srtp, tls, dtmf and nat.",
-      "route": "PATCH /api/media/settings",
-      "permission": "server.config",
+      "name": "call-flows check",
+      "summary": "Check a document without saving it and list its problems.",
+      "route": "POST /api/call-flows/check",
+      "permission": "callflow.view",
       "flags": [
         {
-          "name": "kinds",
+          "name": "document",
           "in": "body",
           "type": "json",
-          "help": "profiles by target as JSON: {\"desk_phone\":{\"codecs\":[\"g722\",\"alaw\"],\"srtp\":\"off\",\"tls\":\"optional\",\"dtmf\":\"rfc4733\",\"nat\":\"auto\"}}"
+          "help": "the document as JSON",
+          "required": true
         },
         {
-          "name": "stun-server",
+          "name": "department",
           "in": "body",
           "type": "string",
-          "help": "host or host:port; empty for none",
-          "field": "stun_server"
+          "help": "the department whose destinations count",
+          "field": "department_id"
         },
         {
-          "name": "turn-server",
+          "name": "flow",
           "in": "body",
           "type": "string",
-          "help": "host or host:port; empty for none",
-          "field": "turn_server"
-        },
-        {
-          "name": "turn-username",
-          "in": "body",
-          "type": "string",
-          "help": "Asterisk's own TURN account",
-          "field": "turn_username"
-        },
-        {
-          "name": "turn-password",
-          "in": "body",
-          "type": "string",
-          "help": "its password; empty removes it",
-          "field": "turn_password",
-          "secret": true
-        },
-        {
-          "name": "turn-secret",
-          "in": "body",
-          "type": "string",
-          "help": "the TURN server's shared secret for web callers; empty removes it",
-          "field": "turn_secret",
-          "secret": true
-        },
-        {
-          "name": "ice-host-candidates",
-          "in": "body",
-          "type": "json",
-          "help": "local and public addresses as JSON: [{\"local\":\"192.168.1.10\",\"public\":\"203.0.113.10\",\"keep_local\":true}]",
-          "field": "ice_host_candidates"
-        },
-        {
-          "name": "tone-zone",
-          "in": "body",
-          "type": "string",
-          "help": "a tone zone (de, at, uk); empty follows the server's country",
-          "field": "tone_zone"
+          "help": "check it as this flow's draft, with the flow's secrets",
+          "field": "flow_id"
         }
       ],
-      "examples": [
-        "neopbx media set --tone-zone at",
-        "neopbx media set --kinds '{\"desk_phone\":{\"codecs\":[\"g722\",\"alaw\",\"ulaw\"],\"srtp\":\"optional\",\"tls\":\"optional\",\"dtmf\":\"rfc4733\",\"nat\":\"auto\"}}'"
-      ]
-    },
-    {
-      "name": "media overrides",
-      "summary": "List the devices and trunks with media settings of their own.",
-      "route": "GET /api/media/overrides",
-      "permission": "server.config",
-      "list": true,
+      "rows": "data.findings",
       "columns": [
-        "target",
-        "id",
-        "name",
-        "kind",
-        "codecs",
-        "srtp"
+        "severity",
+        "node_id",
+        "field",
+        "message"
       ],
       "examples": [
-        "neopbx media overrides"
+        "neopbx call-flows check --document \"$(cat flow.json)\""
       ]
     },
     {
-      "name": "media device-set",
-      "summary": "Give a device media settings of its own.",
-      "route": "PUT /api/media/devices/{id}",
-      "permission": "server.config",
-      "args": [
-        {
-          "name": "id",
-          "help": "the device's id, from neopbx devices list"
-        }
+      "name": "call-flows components",
+      "summary": "Show the designer's components, functions and built-in variables.",
+      "route": "GET /api/call-flows/components",
+      "permission": "callflow.view",
+      "rows": "data.components",
+      "columns": [
+        "type",
+        "category",
+        "terminal",
+        "waits"
       ],
+      "examples": [
+        "neopbx call-flows components"
+      ]
+    },
+    {
+      "name": "call-flows schema",
+      "summary": "Show the JSON Schema of the call flow document.",
+      "route": "GET /api/call-flows/schema",
+      "permission": "callflow.view",
+      "examples": [
+        "neopbx call-flows schema --value '$schema'",
+        "neopbx call-flows schema --json > call-flow.schema.json"
+      ]
+    },
+    {
+      "name": "call-flows templates",
+      "summary": "List the ready-made flows a new flow can start from.",
+      "route": "GET /api/call-flows/templates",
+      "permission": "callflow.view",
+      "rows": "data.items",
+      "columns": [
+        "id"
+      ],
+      "examples": [
+        "neopbx call-flows templates"
+      ]
+    },
+    {
+      "name": "call-flows settings",
+      "summary": "Show which networks the HTTP requests of flows may reach.",
+      "route": "GET /api/call-flows/settings",
+      "permission": "server.config",
+      "examples": [
+        "neopbx call-flows settings"
+      ]
+    },
+    {
+      "name": "call-flows settings-update",
+      "summary": "Change which networks the HTTP requests of flows may reach.",
+      "route": "PATCH /api/call-flows/settings",
+      "permission": "server.config",
+      "merge": "data",
       "flags": [
         {
-          "name": "codecs",
+          "name": "allowed-networks",
           "in": "body",
           "type": "list",
-          "help": "codecs in order: opus, g722, alaw, ulaw, gsm, g729"
+          "help": "private addresses or networks requests may reach, comma-separated",
+          "field": "allowed_networks"
         },
         {
-          "name": "srtp",
+          "name": "plain-http",
           "in": "body",
-          "type": "string",
-          "help": "off, optional or required; empty takes the default",
-          "enum": [
-            "",
-            "off",
-            "optional",
-            "required"
-          ]
-        },
-        {
-          "name": "tls",
-          "in": "body",
-          "type": "string",
-          "help": "off, optional or required; empty takes the default",
-          "enum": [
-            "",
-            "off",
-            "optional",
-            "required"
-          ]
-        },
-        {
-          "name": "dtmf",
-          "in": "body",
-          "type": "string",
-          "help": "rfc4733, inband, info, auto or auto_info; empty takes the default"
-        },
-        {
-          "name": "nat",
-          "in": "body",
-          "type": "string",
-          "help": "auto, off or ice; empty takes the default",
-          "enum": [
-            "",
-            "auto",
-            "off",
-            "ice"
-          ]
+          "type": "bool",
+          "help": "allow plain http besides https",
+          "field": "allow_http"
         }
       ],
       "examples": [
-        "neopbx media device-set 9 --codecs alaw,ulaw --dtmf info"
-      ]
-    },
-    {
-      "name": "media device-reset",
-      "summary": "Give a device the default media settings again.",
-      "route": "DELETE /api/media/devices/{id}",
-      "permission": "server.config",
-      "args": [
-        {
-          "name": "id",
-          "help": "the device's id, from neopbx devices list"
-        }
-      ],
-      "destructive": true,
-      "examples": [
-        "neopbx media device-reset 9 --yes"
-      ]
-    },
-    {
-      "name": "media trunk-set",
-      "summary": "Give a trunk media settings of its own.",
-      "route": "PUT /api/media/trunks/{id}",
-      "permission": "server.config",
-      "args": [
-        {
-          "name": "id",
-          "help": "the trunk's id, from neopbx trunks list"
-        }
-      ],
-      "flags": [
-        {
-          "name": "codecs",
-          "in": "body",
-          "type": "list",
-          "help": "codecs in order: opus, g722, alaw, ulaw, gsm, g729"
-        },
-        {
-          "name": "srtp",
-          "in": "body",
-          "type": "string",
-          "help": "off, optional or required; empty takes the default",
-          "enum": [
-            "",
-            "off",
-            "optional",
-            "required"
-          ]
-        },
-        {
-          "name": "tls",
-          "in": "body",
-          "type": "string",
-          "help": "off, optional or required; empty takes the default",
-          "enum": [
-            "",
-            "off",
-            "optional",
-            "required"
-          ]
-        },
-        {
-          "name": "dtmf",
-          "in": "body",
-          "type": "string",
-          "help": "rfc4733, inband, info, auto or auto_info; empty takes the default"
-        },
-        {
-          "name": "nat",
-          "in": "body",
-          "type": "string",
-          "help": "auto, off or ice; empty takes the default",
-          "enum": [
-            "",
-            "auto",
-            "off",
-            "ice"
-          ]
-        }
-      ],
-      "examples": [
-        "neopbx media trunk-set 9 --codecs alaw,ulaw --dtmf info"
-      ]
-    },
-    {
-      "name": "media trunk-reset",
-      "summary": "Give a trunk the default media settings again.",
-      "route": "DELETE /api/media/trunks/{id}",
-      "permission": "server.config",
-      "args": [
-        {
-          "name": "id",
-          "help": "the trunk's id, from neopbx trunks list"
-        }
-      ],
-      "destructive": true,
-      "examples": [
-        "neopbx media trunk-reset 9 --yes"
-      ]
-    },
-    {
-      "name": "media ice-servers",
-      "summary": "Show the STUN and TURN servers a web caller of your account gets.",
-      "route": "GET /api/media/ice-servers",
-      "permission": "",
-      "secrets": true,
-      "examples": [
-        "neopbx media ice-servers"
-      ]
-    },
-    {
-      "name": "music list",
-      "summary": "List the music on hold classes.",
-      "route": "GET /api/music/classes",
-      "permission": "prompt.view",
-      "list": true,
-      "columns": [
-        "name",
-        "source",
-        "sort",
-        "files",
-        "duration_ms",
-        "in_use"
-      ],
-      "examples": [
-        "neopbx music list"
-      ]
-    },
-    {
-      "name": "music show",
-      "summary": "Show a class with its files.",
-      "route": "GET /api/music/classes/{name}",
-      "permission": "prompt.view",
-      "args": [
-        {
-          "name": "name",
-          "help": "the class's name, from neopbx music list"
-        }
-      ],
-      "rows": "data.file_list",
-      "columns": [
-        "id",
-        "position",
-        "title",
-        "duration_ms"
-      ],
-      "examples": [
-        "neopbx music show lobby"
-      ]
-    },
-    {
-      "name": "music create",
-      "summary": "Make a class; it plays once it has a file.",
-      "route": "POST /api/music/classes",
-      "permission": "prompt.edit",
-      "flags": [
-        {
-          "name": "name",
-          "in": "body",
-          "type": "string",
-          "help": "lowercase letters, digits, - and _",
-          "required": true
-        },
-        {
-          "name": "sort",
-          "in": "body",
-          "type": "string",
-          "help": "random or alpha (in order)",
-          "enum": [
-            "random",
-            "alpha"
-          ]
-        }
-      ],
-      "examples": [
-        "neopbx music create --name lobby --sort alpha"
-      ]
-    },
-    {
-      "name": "music sort",
-      "summary": "Set whether a class plays shuffled or in order.",
-      "route": "PATCH /api/music/classes/{name}",
-      "permission": "prompt.edit",
-      "args": [
-        {
-          "name": "name",
-          "help": "the class's name, from neopbx music list"
-        }
-      ],
-      "flags": [
-        {
-          "name": "sort",
-          "in": "body",
-          "type": "string",
-          "help": "random or alpha",
-          "enum": [
-            "random",
-            "alpha"
-          ],
-          "required": true
-        }
-      ],
-      "examples": [
-        "neopbx music sort lobby --sort random"
-      ]
-    },
-    {
-      "name": "music delete",
-      "summary": "Delete a class nothing plays.",
-      "route": "DELETE /api/music/classes/{name}",
-      "permission": "prompt.edit",
-      "args": [
-        {
-          "name": "name",
-          "help": "the class's name, from neopbx music list"
-        }
-      ],
-      "destructive": true,
-      "examples": [
-        "neopbx music delete lobby --yes"
-      ]
-    },
-    {
-      "name": "music upload",
-      "summary": "Add a WAV or MP3 file to a class.",
-      "description": "The server trims the silence at both ends and sets it to the music packs' loudness. The file's name is its name in the list.",
-      "route": "POST /api/music/classes/{name}/files",
-      "permission": "prompt.edit",
-      "args": [
-        {
-          "name": "name",
-          "help": "the class's name, from neopbx music list"
-        }
-      ],
-      "upload": "file",
-      "examples": [
-        "neopbx music upload lobby --file theme.mp3"
-      ]
-    },
-    {
-      "name": "music order",
-      "summary": "Put a class's files in order.",
-      "route": "PUT /api/music/classes/{name}/order",
-      "permission": "prompt.edit",
-      "args": [
-        {
-          "name": "name",
-          "help": "the class's name, from neopbx music list"
-        }
-      ],
-      "flags": [
-        {
-          "name": "files",
-          "in": "body",
-          "type": "list",
-          "help": "every file's id in the new order",
-          "field": "file_ids",
-          "required": true
-        }
-      ],
-      "examples": [
-        "neopbx music order lobby --files 4,2,3"
-      ]
-    },
-    {
-      "name": "music remove",
-      "summary": "Remove a file from a class.",
-      "route": "DELETE /api/music/classes/{name}/files/{id}",
-      "permission": "prompt.edit",
-      "args": [
-        {
-          "name": "name",
-          "help": "the class's name, from neopbx music list"
-        },
-        {
-          "name": "id",
-          "help": "the file's id, from neopbx music show"
-        }
-      ],
-      "destructive": true,
-      "examples": [
-        "neopbx music remove lobby 4 --yes"
-      ]
-    },
-    {
-      "name": "music listen",
-      "summary": "Save a file as a WAV file to listen to.",
-      "route": "GET /api/music/classes/{name}/files/{id}/audio",
-      "permission": "prompt.view",
-      "args": [
-        {
-          "name": "name",
-          "help": "the class's name, from neopbx music list"
-        },
-        {
-          "name": "id",
-          "help": "the file's id, from neopbx music show"
-        }
-      ],
-      "examples": [
-        "neopbx music listen lobby 4 -o theme.wav"
-      ]
-    },
-    {
-      "name": "music departments",
-      "summary": "List the departments with the class their extensions play.",
-      "route": "GET /api/music/departments",
-      "permission": "prompt.view",
-      "list": true,
-      "columns": [
-        "department_id",
-        "name",
-        "class"
-      ],
-      "examples": [
-        "neopbx music departments"
-      ]
-    },
-    {
-      "name": "music department-set",
-      "summary": "Set the class a department's extensions play; empty for the default.",
-      "route": "PUT /api/music/departments/{id}",
-      "permission": "prompt.edit",
-      "args": [
-        {
-          "name": "id",
-          "help": "the department's id, from neopbx departments list"
-        }
-      ],
-      "flags": [
-        {
-          "name": "class",
-          "in": "body",
-          "type": "string",
-          "help": "a class's name; empty for the server's default",
-          "required": true
-        }
-      ],
-      "examples": [
-        "neopbx music department-set 2 --class lobby"
+        "neopbx call-flows settings-update --allowed-networks 10.20.0.0/16 --plain-http=false"
       ]
     },
     {
@@ -13420,994 +12993,6 @@
       "permission": "server.config"
     },
     {
-      "name": "chat list",
-      "summary": "List the conversations you may read, the newest first.",
-      "route": "GET /api/chat/conversations",
-      "permission": "",
-      "list": true,
-      "columns": [
-        "id",
-        "kind",
-        "title",
-        "state",
-        "unread_count",
-        "last_message_at"
-      ],
-      "flags": [
-        {
-          "name": "show",
-          "in": "query",
-          "type": "string",
-          "help": "which conversations",
-          "enum": [
-            "team",
-            "external",
-            "waiting",
-            "mine",
-            "closed"
-          ]
-        },
-        {
-          "name": "search",
-          "in": "query",
-          "type": "string",
-          "help": "part of a title, a person's name or a contact's number"
-        }
-      ],
-      "examples": [
-        "neopbx chat list --show waiting",
-        "neopbx chat list --search Elbe"
-      ]
-    },
-    {
-      "name": "chat show",
-      "summary": "Show one conversation.",
-      "route": "GET /api/chat/conversations/{id}",
-      "permission": "",
-      "args": [
-        {
-          "name": "id",
-          "help": "the conversation's id, from neopbx chat list"
-        }
-      ]
-    },
-    {
-      "name": "chat start",
-      "summary": "Start a conversation with a person, a group, or an SMS conversation.",
-      "description": "A direct conversation with a person you already have is shown as it is. An SMS conversation needs one of your SMS numbers (neopbx chat sms-numbers) and the number as you dial it.",
-      "route": "POST /api/chat/conversations",
-      "permission": "",
-      "flags": [
-        {
-          "name": "kind",
-          "in": "body",
-          "type": "string",
-          "help": "direct, group or external",
-          "required": true,
-          "enum": [
-            "direct",
-            "group",
-            "external"
-          ]
-        },
-        {
-          "name": "account",
-          "in": "body",
-          "type": "string",
-          "help": "the other person of a direct conversation",
-          "field": "account_id"
-        },
-        {
-          "name": "title",
-          "in": "body",
-          "type": "string",
-          "help": "the group's title"
-        },
-        {
-          "name": "members",
-          "in": "body",
-          "type": "list",
-          "help": "the accounts of a group, comma-separated",
-          "field": "account_ids"
-        },
-        {
-          "name": "channel",
-          "in": "body",
-          "type": "string",
-          "help": "the channel of an external conversation",
-          "enum": [
-            "sms"
-          ]
-        },
-        {
-          "name": "number",
-          "in": "body",
-          "type": "string",
-          "help": "the SMS number to send from",
-          "field": "number_id"
-        },
-        {
-          "name": "to",
-          "in": "body",
-          "type": "string",
-          "help": "the number to text"
-        },
-        {
-          "name": "body",
-          "in": "body",
-          "type": "string",
-          "help": "the first message of an SMS conversation"
-        }
-      ],
-      "examples": [
-        "neopbx chat start --kind direct --account 7",
-        "neopbx chat start --kind group --title \"Project Elbe\" --members 7,9",
-        "neopbx chat start --kind external --channel sms --number 1 --to \"030 23125821\" --body \"Your order is ready.\""
-      ]
-    },
-    {
-      "name": "chat update",
-      "summary": "Rename a group, or mute or unmute a conversation for yourself.",
-      "route": "PATCH /api/chat/conversations/{id}",
-      "permission": "",
-      "args": [
-        {
-          "name": "id",
-          "help": "the conversation's id, from neopbx chat list"
-        }
-      ],
-      "flags": [
-        {
-          "name": "title",
-          "in": "body",
-          "type": "string",
-          "help": "the group's new title"
-        },
-        {
-          "name": "muted",
-          "in": "body",
-          "type": "bool",
-          "help": "no notifications unless a message names you"
-        }
-      ],
-      "examples": [
-        "neopbx chat update 12 --muted true"
-      ]
-    },
-    {
-      "name": "chat delete",
-      "summary": "Delete a group or an external conversation with every message.",
-      "route": "DELETE /api/chat/conversations/{id}",
-      "permission": "",
-      "args": [
-        {
-          "name": "id",
-          "help": "the conversation's id, from neopbx chat list"
-        }
-      ],
-      "destructive": true,
-      "examples": [
-        "neopbx chat delete 12 --yes"
-      ]
-    },
-    {
-      "name": "chat members",
-      "summary": "List the members of a conversation.",
-      "route": "GET /api/chat/conversations/{id}/members",
-      "permission": "",
-      "args": [
-        {
-          "name": "id",
-          "help": "the conversation's id, from neopbx chat list"
-        }
-      ],
-      "columns": [
-        "id",
-        "username",
-        "name",
-        "role",
-        "online"
-      ]
-    },
-    {
-      "name": "chat add-member",
-      "summary": "Add a person to a group.",
-      "route": "POST /api/chat/conversations/{id}/members",
-      "permission": "",
-      "args": [
-        {
-          "name": "id",
-          "help": "the conversation's id, from neopbx chat list"
-        }
-      ],
-      "flags": [
-        {
-          "name": "account",
-          "in": "body",
-          "type": "string",
-          "help": "the account to add",
-          "required": true,
-          "field": "account_id"
-        }
-      ],
-      "examples": [
-        "neopbx chat add-member 12 --account 9"
-      ]
-    },
-    {
-      "name": "chat set-role",
-      "summary": "Change a group member's role.",
-      "description": "The owner makes members admins; role owner hands the group on.",
-      "route": "PATCH /api/chat/conversations/{id}/members/{account_id}",
-      "permission": "",
-      "args": [
-        {
-          "name": "id",
-          "help": "the conversation's id, from neopbx chat list"
-        },
-        {
-          "name": "account_id",
-          "help": "the member's account id"
-        }
-      ],
-      "flags": [
-        {
-          "name": "role",
-          "in": "body",
-          "type": "string",
-          "help": "the new role",
-          "required": true,
-          "enum": [
-            "owner",
-            "admin",
-            "member"
-          ]
-        }
-      ],
-      "examples": [
-        "neopbx chat set-role 12 9 --role admin"
-      ]
-    },
-    {
-      "name": "chat remove-member",
-      "summary": "Remove a person from a group, or leave it with your own id.",
-      "route": "DELETE /api/chat/conversations/{id}/members/{account_id}",
-      "permission": "",
-      "args": [
-        {
-          "name": "id",
-          "help": "the conversation's id, from neopbx chat list"
-        },
-        {
-          "name": "account_id",
-          "help": "the member's account id"
-        }
-      ],
-      "destructive": true,
-      "examples": [
-        "neopbx chat remove-member 12 9 --yes"
-      ]
-    },
-    {
-      "name": "chat messages",
-      "summary": "Read the messages of a conversation, the newest page first.",
-      "route": "GET /api/chat/conversations/{id}/messages",
-      "permission": "",
-      "args": [
-        {
-          "name": "id",
-          "help": "the conversation's id, from neopbx chat list"
-        }
-      ],
-      "list": true,
-      "columns": [
-        "id",
-        "created_at",
-        "author",
-        "body",
-        "delivery"
-      ],
-      "flags": [
-        {
-          "name": "after",
-          "in": "query",
-          "type": "string",
-          "help": "only the messages after this id",
-          "field": "after_id"
-        }
-      ],
-      "examples": [
-        "neopbx chat messages 12",
-        "neopbx chat messages 12 --after 340"
-      ]
-    },
-    {
-      "name": "chat send",
-      "summary": "Send a message to a conversation.",
-      "description": "@username names a reader. Files are uploaded first with neopbx chat upload.",
-      "route": "POST /api/chat/conversations/{id}/messages",
-      "permission": "",
-      "args": [
-        {
-          "name": "id",
-          "help": "the conversation's id, from neopbx chat list"
-        }
-      ],
-      "flags": [
-        {
-          "name": "body",
-          "in": "body",
-          "type": "string",
-          "help": "the text"
-        },
-        {
-          "name": "reply-to",
-          "in": "body",
-          "type": "string",
-          "help": "the id of the message this one answers",
-          "field": "reply_to_id"
-        },
-        {
-          "name": "files",
-          "in": "body",
-          "type": "list",
-          "help": "ids of your uploads, comma-separated",
-          "field": "file_ids"
-        },
-        {
-          "name": "client-id",
-          "in": "body",
-          "type": "string",
-          "help": "your own id for the message",
-          "field": "client_id"
-        }
-      ],
-      "examples": [
-        "neopbx chat send 12 --body \"The invoice is out.\""
-      ]
-    },
-    {
-      "name": "chat read",
-      "summary": "Mark a conversation read.",
-      "route": "POST /api/chat/conversations/{id}/read",
-      "permission": "",
-      "args": [
-        {
-          "name": "id",
-          "help": "the conversation's id, from neopbx chat list"
-        }
-      ],
-      "flags": [
-        {
-          "name": "last-read",
-          "in": "body",
-          "type": "string",
-          "help": "the newest message you read; the newest of all without it",
-          "field": "last_read_id"
-        }
-      ]
-    },
-    {
-      "name": "chat take",
-      "summary": "Take an external conversation that waits.",
-      "route": "POST /api/chat/conversations/{id}/take",
-      "permission": "",
-      "args": [
-        {
-          "name": "id",
-          "help": "the conversation's id, from neopbx chat list"
-        }
-      ]
-    },
-    {
-      "name": "chat transfer",
-      "summary": "Hand an external conversation to a person or a destination.",
-      "route": "POST /api/chat/conversations/{id}/transfer",
-      "permission": "",
-      "args": [
-        {
-          "name": "id",
-          "help": "the conversation's id, from neopbx chat list"
-        }
-      ],
-      "flags": [
-        {
-          "name": "account",
-          "in": "body",
-          "type": "string",
-          "help": "the account to give it to",
-          "field": "account_id"
-        },
-        {
-          "name": "destination",
-          "in": "body",
-          "type": "json",
-          "help": "where it waits again, as JSON: {\"kind\":\"ring_group\",\"id\":\"2\"}"
-        }
-      ],
-      "examples": [
-        "neopbx chat transfer 12 --account 9",
-        "neopbx chat transfer 12 --destination '{\"kind\":\"queue\",\"id\":\"1\"}'"
-      ]
-    },
-    {
-      "name": "chat close",
-      "summary": "Mark an external conversation dealt with.",
-      "route": "POST /api/chat/conversations/{id}/close",
-      "permission": "",
-      "args": [
-        {
-          "name": "id",
-          "help": "the conversation's id, from neopbx chat list"
-        }
-      ],
-      "flags": [
-        {
-          "name": "transcript-to",
-          "in": "body",
-          "type": "string",
-          "help": "a mail address that gets the transcript",
-          "field": "transcript_to"
-        }
-      ],
-      "examples": [
-        "neopbx chat close 12 --transcript-to ada@fernhill.example"
-      ]
-    },
-    {
-      "name": "chat reopen",
-      "summary": "Open a closed conversation again.",
-      "route": "POST /api/chat/conversations/{id}/reopen",
-      "permission": "",
-      "args": [
-        {
-          "name": "id",
-          "help": "the conversation's id, from neopbx chat list"
-        }
-      ]
-    },
-    {
-      "name": "chat export",
-      "summary": "Save a conversation as text or JSON (use --output).",
-      "route": "GET /api/chat/conversations/{id}/export",
-      "permission": "",
-      "args": [
-        {
-          "name": "id",
-          "help": "the conversation's id, from neopbx chat list"
-        }
-      ],
-      "flags": [
-        {
-          "name": "format",
-          "in": "query",
-          "type": "string",
-          "help": "text (default) or json",
-          "enum": [
-            "text",
-            "json"
-          ]
-        }
-      ],
-      "examples": [
-        "neopbx chat export 12 -o chat-12.txt"
-      ]
-    },
-    {
-      "name": "chat edit-message",
-      "summary": "Change the text of your own message.",
-      "route": "PATCH /api/chat/messages/{id}",
-      "permission": "",
-      "args": [
-        {
-          "name": "id",
-          "help": "the message's id, from neopbx chat messages"
-        }
-      ],
-      "flags": [
-        {
-          "name": "body",
-          "in": "body",
-          "type": "string",
-          "help": "the new text",
-          "required": true
-        }
-      ]
-    },
-    {
-      "name": "chat delete-message",
-      "summary": "Delete a message.",
-      "route": "DELETE /api/chat/messages/{id}",
-      "permission": "",
-      "args": [
-        {
-          "name": "id",
-          "help": "the message's id, from neopbx chat messages"
-        }
-      ],
-      "destructive": true
-    },
-    {
-      "name": "chat upload",
-      "summary": "Upload a file to send with neopbx chat send --files.",
-      "route": "POST /api/chat/files",
-      "permission": "",
-      "upload": "file",
-      "examples": [
-        "neopbx chat upload --file offer.pdf"
-      ]
-    },
-    {
-      "name": "chat file",
-      "summary": "Download a file of a message (use --output).",
-      "route": "GET /api/chat/files/{id}",
-      "permission": "",
-      "args": [
-        {
-          "name": "id",
-          "help": "the file's id, from the message"
-        }
-      ],
-      "examples": [
-        "neopbx chat file 31 -o offer.pdf"
-      ]
-    },
-    {
-      "name": "chat search",
-      "summary": "Search the messages you may read.",
-      "route": "GET /api/chat/search",
-      "permission": "",
-      "list": true,
-      "flags": [
-        {
-          "name": "words",
-          "in": "query",
-          "type": "string",
-          "help": "the words to find, at least two characters",
-          "required": true,
-          "field": "q"
-        }
-      ],
-      "examples": [
-        "neopbx chat search --words invoice"
-      ]
-    },
-    {
-      "name": "chat people",
-      "summary": "List the people you may chat with.",
-      "route": "GET /api/chat/people",
-      "permission": "",
-      "list": true,
-      "columns": [
-        "id",
-        "username",
-        "name",
-        "extension",
-        "online"
-      ],
-      "flags": [
-        {
-          "name": "search",
-          "in": "query",
-          "type": "string",
-          "help": "part of a name or an extension number"
-        }
-      ]
-    },
-    {
-      "name": "chat unread",
-      "summary": "Count your unread messages and the conversations that wait to be taken.",
-      "route": "GET /api/chat/unread",
-      "permission": ""
-    },
-    {
-      "name": "chat preferences",
-      "summary": "Show your own chat settings.",
-      "route": "GET /api/chat/preferences",
-      "permission": ""
-    },
-    {
-      "name": "chat preferences-set",
-      "summary": "Change your own chat settings.",
-      "route": "PATCH /api/chat/preferences",
-      "permission": "",
-      "flags": [
-        {
-          "name": "digest-mail",
-          "in": "body",
-          "type": "bool",
-          "help": "mail about messages you missed",
-          "field": "digest_mail"
-        }
-      ]
-    },
-    {
-      "name": "chat quick-replies",
-      "summary": "List the quick replies you may use.",
-      "route": "GET /api/chat/quick-replies",
-      "permission": "",
-      "list": true,
-      "columns": [
-        "id",
-        "category",
-        "language",
-        "title"
-      ],
-      "flags": [
-        {
-          "name": "category",
-          "in": "query",
-          "type": "string",
-          "help": "only this category"
-        },
-        {
-          "name": "language",
-          "in": "query",
-          "type": "string",
-          "help": "only this language code"
-        },
-        {
-          "name": "search",
-          "in": "query",
-          "type": "string",
-          "help": "part of the title or text"
-        }
-      ]
-    },
-    {
-      "name": "chat quick-reply-add",
-      "summary": "Add a quick reply.",
-      "route": "POST /api/chat/quick-replies",
-      "permission": "chat.edit",
-      "flags": [
-        {
-          "name": "department",
-          "in": "body",
-          "type": "string",
-          "help": "the department; empty for every department",
-          "field": "department_id"
-        },
-        {
-          "name": "category",
-          "in": "body",
-          "type": "string",
-          "help": "the category"
-        },
-        {
-          "name": "language",
-          "in": "body",
-          "type": "string",
-          "help": "a language code, empty for any"
-        },
-        {
-          "name": "title",
-          "in": "body",
-          "type": "string",
-          "help": "the title",
-          "required": true
-        },
-        {
-          "name": "body",
-          "in": "body",
-          "type": "string",
-          "help": "the text",
-          "required": true
-        }
-      ],
-      "examples": [
-        "neopbx chat quick-reply-add --category Orders --language en --title \"Order ready\" --body \"Your order is ready to collect.\""
-      ]
-    },
-    {
-      "name": "chat quick-reply-update",
-      "summary": "Change a quick reply. Give only what changes.",
-      "route": "PATCH /api/chat/quick-replies/{id}",
-      "permission": "chat.edit",
-      "args": [
-        {
-          "name": "id",
-          "help": "the quick reply's id"
-        }
-      ],
-      "flags": [
-        {
-          "name": "department",
-          "in": "body",
-          "type": "string",
-          "help": "the department; empty for every department",
-          "field": "department_id"
-        },
-        {
-          "name": "category",
-          "in": "body",
-          "type": "string",
-          "help": "the category"
-        },
-        {
-          "name": "language",
-          "in": "body",
-          "type": "string",
-          "help": "a language code, empty for any"
-        },
-        {
-          "name": "title",
-          "in": "body",
-          "type": "string",
-          "help": "the title"
-        },
-        {
-          "name": "body",
-          "in": "body",
-          "type": "string",
-          "help": "the text"
-        }
-      ]
-    },
-    {
-      "name": "chat quick-reply-delete",
-      "summary": "Delete a quick reply.",
-      "route": "DELETE /api/chat/quick-replies/{id}",
-      "permission": "chat.edit",
-      "args": [
-        {
-          "name": "id",
-          "help": "the quick reply's id"
-        }
-      ],
-      "destructive": true
-    },
-    {
-      "name": "chat contacts",
-      "summary": "List the people outside the company of your departments.",
-      "route": "GET /api/chat/contacts",
-      "permission": "chat.edit",
-      "list": true,
-      "columns": [
-        "id",
-        "channel",
-        "address",
-        "name",
-        "opted_out"
-      ],
-      "flags": [
-        {
-          "name": "search",
-          "in": "query",
-          "type": "string",
-          "help": "part of the name or number"
-        },
-        {
-          "name": "opted-out",
-          "in": "query",
-          "type": "bool",
-          "help": "only the people who sent STOP",
-          "field": "opted_out"
-        }
-      ]
-    },
-    {
-      "name": "chat contact-update",
-      "summary": "Change a contact: its name, or an opt-out.",
-      "route": "PATCH /api/chat/contacts/{id}",
-      "permission": "chat.edit",
-      "args": [
-        {
-          "name": "id",
-          "help": "the contact's id"
-        }
-      ],
-      "flags": [
-        {
-          "name": "name",
-          "in": "body",
-          "type": "string",
-          "help": "the name"
-        },
-        {
-          "name": "opted-out",
-          "in": "body",
-          "type": "bool",
-          "help": "the person does not want messages",
-          "field": "opted_out"
-        }
-      ]
-    },
-    {
-      "name": "chat settings",
-      "summary": "Show the chat's settings.",
-      "route": "GET /api/chat/settings",
-      "permission": "chat.edit"
-    },
-    {
-      "name": "chat settings-set",
-      "summary": "Change the chat's settings. Give only what changes.",
-      "description": "Needs chat.edit from a system role.",
-      "route": "PATCH /api/chat/settings",
-      "permission": "chat.edit",
-      "flags": [
-        {
-          "name": "retention-days",
-          "in": "body",
-          "type": "int",
-          "help": "delete messages older than this; 0 keeps them",
-          "field": "retention_days"
-        },
-        {
-          "name": "close-after-days",
-          "in": "body",
-          "type": "int",
-          "help": "close external conversations quiet for this long; 0 never",
-          "field": "close_after_days"
-        },
-        {
-          "name": "edit-minutes",
-          "in": "body",
-          "type": "int",
-          "help": "how long authors may change a message",
-          "field": "edit_minutes"
-        },
-        {
-          "name": "max-file-bytes",
-          "in": "body",
-          "type": "int",
-          "help": "the largest file",
-          "field": "max_file_bytes"
-        },
-        {
-          "name": "digest-minutes",
-          "in": "body",
-          "type": "int",
-          "help": "mail unread messages after this long; 0 never",
-          "field": "digest_minutes"
-        },
-        {
-          "name": "clamd-address",
-          "in": "body",
-          "type": "string",
-          "help": "a clamd that checks uploads: host:port or a socket path",
-          "field": "clamd_address"
-        }
-      ],
-      "examples": [
-        "neopbx chat settings-set --retention-days 365 --digest-minutes 60"
-      ]
-    },
-    {
-      "name": "chat sms",
-      "summary": "Show the SMS provider and the webhook address to give it.",
-      "route": "GET /api/chat/sms",
-      "permission": "chat.edit"
-    },
-    {
-      "name": "chat sms-set",
-      "summary": "Set the SMS provider and its keys.",
-      "description": "Needs chat.edit from a system role. An empty key removes it.",
-      "route": "PATCH /api/chat/sms",
-      "permission": "chat.edit",
-      "flags": [
-        {
-          "name": "provider",
-          "in": "body",
-          "type": "string",
-          "help": "the provider",
-          "enum": [
-            "",
-            "seven",
-            "test"
-          ]
-        },
-        {
-          "name": "api-key",
-          "in": "body",
-          "type": "string",
-          "help": "the provider's API key",
-          "field": "api_key",
-          "secret": true
-        },
-        {
-          "name": "signing-key",
-          "in": "body",
-          "type": "string",
-          "help": "the key the provider signs webhooks with",
-          "field": "signing_key",
-          "secret": true
-        },
-        {
-          "name": "new-webhook-address",
-          "in": "body",
-          "type": "bool",
-          "help": "make a new webhook address; the old one stops working",
-          "field": "new_webhook_token"
-        }
-      ],
-      "examples": [
-        "neopbx chat sms-set --provider seven --api-key-stdin --signing-key-fd 3 3<signing.txt"
-      ]
-    },
-    {
-      "name": "chat sms-numbers",
-      "summary": "List the numbers that take SMS.",
-      "route": "GET /api/chat/sms/numbers",
-      "permission": "",
-      "list": true,
-      "columns": [
-        "id",
-        "number",
-        "destination_name",
-        "enabled"
-      ]
-    },
-    {
-      "name": "chat sms-number-add",
-      "summary": "Let a number take SMS.",
-      "route": "POST /api/chat/sms/numbers",
-      "permission": "chat.edit",
-      "flags": [
-        {
-          "name": "did",
-          "in": "body",
-          "type": "string",
-          "help": "the number (DID) id, from neopbx dids list",
-          "field": "did_id",
-          "required": true
-        },
-        {
-          "name": "destination",
-          "in": "body",
-          "type": "json",
-          "help": "where its messages go, as JSON: {\"kind\":\"ring_group\",\"id\":\"2\"}"
-        },
-        {
-          "name": "enabled",
-          "in": "body",
-          "type": "bool",
-          "help": "the number takes SMS"
-        }
-      ],
-      "examples": [
-        "neopbx chat sms-number-add --did 5 --destination '{\"kind\":\"ring_group\",\"id\":\"1\"}'"
-      ]
-    },
-    {
-      "name": "chat sms-number-update",
-      "summary": "Change where an SMS number sends its messages, or turn it off.",
-      "route": "PATCH /api/chat/sms/numbers/{id}",
-      "permission": "chat.edit",
-      "args": [
-        {
-          "name": "id",
-          "help": "the SMS number's id"
-        }
-      ],
-      "flags": [
-        {
-          "name": "destination",
-          "in": "body",
-          "type": "json",
-          "help": "where its messages go, as JSON: {\"kind\":\"ring_group\",\"id\":\"2\"}"
-        },
-        {
-          "name": "enabled",
-          "in": "body",
-          "type": "bool",
-          "help": "the number takes SMS"
-        }
-      ]
-    },
-    {
-      "name": "chat sms-number-delete",
-      "summary": "Stop a number taking SMS.",
-      "route": "DELETE /api/chat/sms/numbers/{id}",
-      "permission": "chat.edit",
-      "args": [
-        {
-          "name": "id",
-          "help": "the SMS number's id"
-        }
-      ],
-      "destructive": true
-    },
-    {
       "name": "events types",
       "summary": "List the event types with a description and an example of their data.",
       "route": "GET /api/event-types",
@@ -15414,6 +13999,953 @@
       "exec": true,
       "examples": [
         "neopbx calls divert 3f2a9c1e0b7d4a55 --number 201"
+      ]
+    },
+    {
+      "name": "bridges list",
+      "summary": "List the bridges.",
+      "route": "GET /api/bridges",
+      "permission": "trunk.view",
+      "list": true,
+      "columns": [
+        "id",
+        "name",
+        "mode",
+        "prefix",
+        "host",
+        "enabled"
+      ],
+      "examples": [
+        "neopbx bridges list"
+      ]
+    },
+    {
+      "name": "bridges show",
+      "summary": "Show a bridge.",
+      "route": "GET /api/bridges/{id}",
+      "permission": "trunk.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the bridge's id, from neopbx bridges list"
+        }
+      ],
+      "examples": [
+        "neopbx bridges show 2"
+      ]
+    },
+    {
+      "name": "bridges create",
+      "summary": "Make a bridge another server pairs with, and show its pairing code.",
+      "description": "accept (the default): the other server registers here. address: both servers know each other by address; give the other server's --host. Paste the pairing code on the other server with neopbx bridges pair.",
+      "route": "POST /api/bridges",
+      "permission": "trunk.edit",
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the bridge's name",
+          "required": true
+        },
+        {
+          "name": "mode",
+          "in": "body",
+          "type": "string",
+          "help": "accept or address",
+          "enum": [
+            "accept",
+            "address"
+          ]
+        },
+        {
+          "name": "prefix",
+          "in": "body",
+          "type": "string",
+          "help": "what people here dial before a number of the other side (1 to 4 digits)"
+        },
+        {
+          "name": "send-prepend",
+          "in": "body",
+          "type": "string",
+          "help": "digits put before the number that goes across",
+          "field": "send_prepend"
+        },
+        {
+          "name": "exposed",
+          "in": "body",
+          "type": "string",
+          "help": "the internal numbers calls from the other side may reach (200-299,301); empty for all"
+        },
+        {
+          "name": "codecs",
+          "in": "body",
+          "type": "list",
+          "help": "codecs in order: opus, g722, alaw, ulaw, gsm"
+        },
+        {
+          "name": "srtp",
+          "in": "body",
+          "type": "string",
+          "help": "off, optional or required (needs tls)",
+          "enum": [
+            "off",
+            "optional",
+            "required"
+          ]
+        },
+        {
+          "name": "call-limit",
+          "in": "body",
+          "type": "int",
+          "help": "calls at once, both ways; 0 for no limit",
+          "field": "call_limit"
+        },
+        {
+          "name": "max-hops",
+          "in": "body",
+          "type": "int",
+          "help": "servers a call may have passed before it is refused; 0 for 4",
+          "field": "max_hops"
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department whose people and extensions may use it; empty for all",
+          "field": "department_id"
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "false takes the bridge out of Asterisk"
+        },
+        {
+          "name": "inbound",
+          "in": "body",
+          "type": "bool",
+          "help": "false refuses calls from the other side"
+        },
+        {
+          "name": "outbound",
+          "in": "body",
+          "type": "bool",
+          "help": "false sends no calls to the other side"
+        },
+        {
+          "name": "host",
+          "in": "body",
+          "type": "string",
+          "help": "the other server's host name or address (address mode)"
+        },
+        {
+          "name": "port",
+          "in": "body",
+          "type": "int",
+          "help": "the other server's SIP port; 0 for the default"
+        },
+        {
+          "name": "transport",
+          "in": "body",
+          "type": "string",
+          "help": "udp, tcp or tls",
+          "enum": [
+            "udp",
+            "tcp",
+            "tls"
+          ]
+        }
+      ],
+      "secrets": true,
+      "examples": [
+        "neopbx bridges create --name 'Hamburg office' --prefix 8 --exposed 200-299 --value pairing_code"
+      ]
+    },
+    {
+      "name": "bridges pair",
+      "summary": "Make the bridge that matches another server's pairing code.",
+      "description": "The code carries the other server's address and the login; the name defaults to the bridge's name there.",
+      "route": "POST /api/bridges/pair",
+      "permission": "trunk.edit",
+      "flags": [
+        {
+          "name": "code",
+          "in": "body",
+          "type": "string",
+          "help": "the other server's pairing code",
+          "required": true,
+          "secret": true
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the bridge's name"
+        },
+        {
+          "name": "prefix",
+          "in": "body",
+          "type": "string",
+          "help": "what people here dial before a number of the other side (1 to 4 digits)"
+        },
+        {
+          "name": "send-prepend",
+          "in": "body",
+          "type": "string",
+          "help": "digits put before the number that goes across",
+          "field": "send_prepend"
+        },
+        {
+          "name": "exposed",
+          "in": "body",
+          "type": "string",
+          "help": "the internal numbers calls from the other side may reach (200-299,301); empty for all"
+        },
+        {
+          "name": "codecs",
+          "in": "body",
+          "type": "list",
+          "help": "codecs in order: opus, g722, alaw, ulaw, gsm"
+        },
+        {
+          "name": "srtp",
+          "in": "body",
+          "type": "string",
+          "help": "off, optional or required (needs tls)",
+          "enum": [
+            "off",
+            "optional",
+            "required"
+          ]
+        },
+        {
+          "name": "call-limit",
+          "in": "body",
+          "type": "int",
+          "help": "calls at once, both ways; 0 for no limit",
+          "field": "call_limit"
+        },
+        {
+          "name": "max-hops",
+          "in": "body",
+          "type": "int",
+          "help": "servers a call may have passed before it is refused; 0 for 4",
+          "field": "max_hops"
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department whose people and extensions may use it; empty for all",
+          "field": "department_id"
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "false takes the bridge out of Asterisk"
+        },
+        {
+          "name": "inbound",
+          "in": "body",
+          "type": "bool",
+          "help": "false refuses calls from the other side"
+        },
+        {
+          "name": "outbound",
+          "in": "body",
+          "type": "bool",
+          "help": "false sends no calls to the other side"
+        }
+      ],
+      "examples": [
+        "neopbx bridges pair --code-stdin --prefix 9 --exposed 100-199"
+      ]
+    },
+    {
+      "name": "bridges update",
+      "summary": "Change a bridge. Give only what changes.",
+      "route": "PATCH /api/bridges/{id}",
+      "permission": "trunk.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the bridge's id, from neopbx bridges list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the bridge's name"
+        },
+        {
+          "name": "prefix",
+          "in": "body",
+          "type": "string",
+          "help": "what people here dial before a number of the other side (1 to 4 digits)"
+        },
+        {
+          "name": "send-prepend",
+          "in": "body",
+          "type": "string",
+          "help": "digits put before the number that goes across",
+          "field": "send_prepend"
+        },
+        {
+          "name": "exposed",
+          "in": "body",
+          "type": "string",
+          "help": "the internal numbers calls from the other side may reach (200-299,301); empty for all"
+        },
+        {
+          "name": "codecs",
+          "in": "body",
+          "type": "list",
+          "help": "codecs in order: opus, g722, alaw, ulaw, gsm"
+        },
+        {
+          "name": "srtp",
+          "in": "body",
+          "type": "string",
+          "help": "off, optional or required (needs tls)",
+          "enum": [
+            "off",
+            "optional",
+            "required"
+          ]
+        },
+        {
+          "name": "call-limit",
+          "in": "body",
+          "type": "int",
+          "help": "calls at once, both ways; 0 for no limit",
+          "field": "call_limit"
+        },
+        {
+          "name": "max-hops",
+          "in": "body",
+          "type": "int",
+          "help": "servers a call may have passed before it is refused; 0 for 4",
+          "field": "max_hops"
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department whose people and extensions may use it; empty for all",
+          "field": "department_id"
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "false takes the bridge out of Asterisk"
+        },
+        {
+          "name": "inbound",
+          "in": "body",
+          "type": "bool",
+          "help": "false refuses calls from the other side"
+        },
+        {
+          "name": "outbound",
+          "in": "body",
+          "type": "bool",
+          "help": "false sends no calls to the other side"
+        },
+        {
+          "name": "host",
+          "in": "body",
+          "type": "string",
+          "help": "the other server's host name or address (address mode)"
+        },
+        {
+          "name": "port",
+          "in": "body",
+          "type": "int",
+          "help": "the other server's SIP port; 0 for the default"
+        },
+        {
+          "name": "transport",
+          "in": "body",
+          "type": "string",
+          "help": "udp, tcp or tls",
+          "enum": [
+            "udp",
+            "tcp",
+            "tls"
+          ]
+        }
+      ],
+      "examples": [
+        "neopbx bridges update 2 --call-limit 8"
+      ]
+    },
+    {
+      "name": "bridges delete",
+      "summary": "Delete a bridge.",
+      "route": "DELETE /api/bridges/{id}",
+      "permission": "trunk.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the bridge's id, from neopbx bridges list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx bridges delete 2 --yes"
+      ]
+    },
+    {
+      "name": "bridges code",
+      "summary": "Show a bridge's pairing code again.",
+      "route": "POST /api/bridges/{id}/code",
+      "permission": "trunk.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the bridge's id, from neopbx bridges list"
+        }
+      ],
+      "secrets": true,
+      "examples": [
+        "neopbx bridges code 2 --value pairing_code"
+      ]
+    },
+    {
+      "name": "bridges new-password",
+      "summary": "Give an accept bridge a new password; the other server must pair again.",
+      "route": "POST /api/bridges/{id}/password",
+      "permission": "trunk.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the bridge's id, from neopbx bridges list"
+        }
+      ],
+      "secrets": true,
+      "examples": [
+        "neopbx bridges new-password 2 --value pairing_code"
+      ]
+    },
+    {
+      "name": "bridges status",
+      "summary": "Show whether a bridge's link holds and how many calls it carries.",
+      "route": "GET /api/bridges/{id}/status",
+      "permission": "trunk.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the bridge's id, from neopbx bridges list"
+        }
+      ],
+      "examples": [
+        "neopbx bridges status 2"
+      ]
+    },
+    {
+      "name": "media settings",
+      "summary": "Show the media settings: profiles per device kind and for trunks, STUN, TURN, tone zone, warnings.",
+      "route": "GET /api/media/settings",
+      "permission": "server.config",
+      "examples": [
+        "neopbx media settings"
+      ]
+    },
+    {
+      "name": "media set",
+      "summary": "Change the media settings. Give only what changes.",
+      "description": "--kinds takes profiles by target as JSON: desk_phone, web, app, adapter, sip, trunk, each with codecs, srtp, tls, dtmf and nat.",
+      "route": "PATCH /api/media/settings",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "kinds",
+          "in": "body",
+          "type": "json",
+          "help": "profiles by target as JSON: {\"desk_phone\":{\"codecs\":[\"g722\",\"alaw\"],\"srtp\":\"off\",\"tls\":\"optional\",\"dtmf\":\"rfc4733\",\"nat\":\"auto\"}}"
+        },
+        {
+          "name": "stun-server",
+          "in": "body",
+          "type": "string",
+          "help": "host or host:port; empty for none",
+          "field": "stun_server"
+        },
+        {
+          "name": "turn-server",
+          "in": "body",
+          "type": "string",
+          "help": "host or host:port; empty for none",
+          "field": "turn_server"
+        },
+        {
+          "name": "turn-username",
+          "in": "body",
+          "type": "string",
+          "help": "Asterisk's own TURN account",
+          "field": "turn_username"
+        },
+        {
+          "name": "turn-password",
+          "in": "body",
+          "type": "string",
+          "help": "its password; empty removes it",
+          "field": "turn_password",
+          "secret": true
+        },
+        {
+          "name": "turn-secret",
+          "in": "body",
+          "type": "string",
+          "help": "the TURN server's shared secret for web callers; empty removes it",
+          "field": "turn_secret",
+          "secret": true
+        },
+        {
+          "name": "ice-host-candidates",
+          "in": "body",
+          "type": "json",
+          "help": "local and public addresses as JSON: [{\"local\":\"192.168.1.10\",\"public\":\"203.0.113.10\",\"keep_local\":true}]",
+          "field": "ice_host_candidates"
+        },
+        {
+          "name": "tone-zone",
+          "in": "body",
+          "type": "string",
+          "help": "a tone zone (de, at, uk); empty follows the server's country",
+          "field": "tone_zone"
+        }
+      ],
+      "examples": [
+        "neopbx media set --tone-zone at",
+        "neopbx media set --kinds '{\"desk_phone\":{\"codecs\":[\"g722\",\"alaw\",\"ulaw\"],\"srtp\":\"optional\",\"tls\":\"optional\",\"dtmf\":\"rfc4733\",\"nat\":\"auto\"}}'"
+      ]
+    },
+    {
+      "name": "media overrides",
+      "summary": "List the devices and trunks with media settings of their own.",
+      "route": "GET /api/media/overrides",
+      "permission": "server.config",
+      "list": true,
+      "columns": [
+        "target",
+        "id",
+        "name",
+        "kind",
+        "codecs",
+        "srtp"
+      ],
+      "examples": [
+        "neopbx media overrides"
+      ]
+    },
+    {
+      "name": "media device-set",
+      "summary": "Give a device media settings of its own.",
+      "route": "PUT /api/media/devices/{id}",
+      "permission": "server.config",
+      "args": [
+        {
+          "name": "id",
+          "help": "the device's id, from neopbx devices list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "codecs",
+          "in": "body",
+          "type": "list",
+          "help": "codecs in order: opus, g722, alaw, ulaw, gsm, g729"
+        },
+        {
+          "name": "srtp",
+          "in": "body",
+          "type": "string",
+          "help": "off, optional or required; empty takes the default",
+          "enum": [
+            "",
+            "off",
+            "optional",
+            "required"
+          ]
+        },
+        {
+          "name": "tls",
+          "in": "body",
+          "type": "string",
+          "help": "off, optional or required; empty takes the default",
+          "enum": [
+            "",
+            "off",
+            "optional",
+            "required"
+          ]
+        },
+        {
+          "name": "dtmf",
+          "in": "body",
+          "type": "string",
+          "help": "rfc4733, inband, info, auto or auto_info; empty takes the default"
+        },
+        {
+          "name": "nat",
+          "in": "body",
+          "type": "string",
+          "help": "auto, off or ice; empty takes the default",
+          "enum": [
+            "",
+            "auto",
+            "off",
+            "ice"
+          ]
+        }
+      ],
+      "examples": [
+        "neopbx media device-set 9 --codecs alaw,ulaw --dtmf info"
+      ]
+    },
+    {
+      "name": "media device-reset",
+      "summary": "Give a device the default media settings again.",
+      "route": "DELETE /api/media/devices/{id}",
+      "permission": "server.config",
+      "args": [
+        {
+          "name": "id",
+          "help": "the device's id, from neopbx devices list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx media device-reset 9 --yes"
+      ]
+    },
+    {
+      "name": "media trunk-set",
+      "summary": "Give a trunk media settings of its own.",
+      "route": "PUT /api/media/trunks/{id}",
+      "permission": "server.config",
+      "args": [
+        {
+          "name": "id",
+          "help": "the trunk's id, from neopbx trunks list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "codecs",
+          "in": "body",
+          "type": "list",
+          "help": "codecs in order: opus, g722, alaw, ulaw, gsm, g729"
+        },
+        {
+          "name": "srtp",
+          "in": "body",
+          "type": "string",
+          "help": "off, optional or required; empty takes the default",
+          "enum": [
+            "",
+            "off",
+            "optional",
+            "required"
+          ]
+        },
+        {
+          "name": "tls",
+          "in": "body",
+          "type": "string",
+          "help": "off, optional or required; empty takes the default",
+          "enum": [
+            "",
+            "off",
+            "optional",
+            "required"
+          ]
+        },
+        {
+          "name": "dtmf",
+          "in": "body",
+          "type": "string",
+          "help": "rfc4733, inband, info, auto or auto_info; empty takes the default"
+        },
+        {
+          "name": "nat",
+          "in": "body",
+          "type": "string",
+          "help": "auto, off or ice; empty takes the default",
+          "enum": [
+            "",
+            "auto",
+            "off",
+            "ice"
+          ]
+        }
+      ],
+      "examples": [
+        "neopbx media trunk-set 9 --codecs alaw,ulaw --dtmf info"
+      ]
+    },
+    {
+      "name": "media trunk-reset",
+      "summary": "Give a trunk the default media settings again.",
+      "route": "DELETE /api/media/trunks/{id}",
+      "permission": "server.config",
+      "args": [
+        {
+          "name": "id",
+          "help": "the trunk's id, from neopbx trunks list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx media trunk-reset 9 --yes"
+      ]
+    },
+    {
+      "name": "media ice-servers",
+      "summary": "Show the STUN and TURN servers a web caller of your account gets.",
+      "route": "GET /api/media/ice-servers",
+      "permission": "",
+      "secrets": true,
+      "examples": [
+        "neopbx media ice-servers"
+      ]
+    },
+    {
+      "name": "music list",
+      "summary": "List the music on hold classes.",
+      "route": "GET /api/music/classes",
+      "permission": "prompt.view",
+      "list": true,
+      "columns": [
+        "name",
+        "source",
+        "sort",
+        "files",
+        "duration_ms",
+        "in_use"
+      ],
+      "examples": [
+        "neopbx music list"
+      ]
+    },
+    {
+      "name": "music show",
+      "summary": "Show a class with its files.",
+      "route": "GET /api/music/classes/{name}",
+      "permission": "prompt.view",
+      "args": [
+        {
+          "name": "name",
+          "help": "the class's name, from neopbx music list"
+        }
+      ],
+      "rows": "data.file_list",
+      "columns": [
+        "id",
+        "position",
+        "title",
+        "duration_ms"
+      ],
+      "examples": [
+        "neopbx music show lobby"
+      ]
+    },
+    {
+      "name": "music create",
+      "summary": "Make a class; it plays once it has a file.",
+      "route": "POST /api/music/classes",
+      "permission": "prompt.edit",
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "lowercase letters, digits, - and _",
+          "required": true
+        },
+        {
+          "name": "sort",
+          "in": "body",
+          "type": "string",
+          "help": "random or alpha (in order)",
+          "enum": [
+            "random",
+            "alpha"
+          ]
+        }
+      ],
+      "examples": [
+        "neopbx music create --name lobby --sort alpha"
+      ]
+    },
+    {
+      "name": "music sort",
+      "summary": "Set whether a class plays shuffled or in order.",
+      "route": "PATCH /api/music/classes/{name}",
+      "permission": "prompt.edit",
+      "args": [
+        {
+          "name": "name",
+          "help": "the class's name, from neopbx music list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "sort",
+          "in": "body",
+          "type": "string",
+          "help": "random or alpha",
+          "enum": [
+            "random",
+            "alpha"
+          ],
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx music sort lobby --sort random"
+      ]
+    },
+    {
+      "name": "music delete",
+      "summary": "Delete a class nothing plays.",
+      "route": "DELETE /api/music/classes/{name}",
+      "permission": "prompt.edit",
+      "args": [
+        {
+          "name": "name",
+          "help": "the class's name, from neopbx music list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx music delete lobby --yes"
+      ]
+    },
+    {
+      "name": "music upload",
+      "summary": "Add a WAV or MP3 file to a class.",
+      "description": "The server trims the silence at both ends and sets it to the music packs' loudness. The file's name is its name in the list.",
+      "route": "POST /api/music/classes/{name}/files",
+      "permission": "prompt.edit",
+      "args": [
+        {
+          "name": "name",
+          "help": "the class's name, from neopbx music list"
+        }
+      ],
+      "upload": "file",
+      "examples": [
+        "neopbx music upload lobby --file theme.mp3"
+      ]
+    },
+    {
+      "name": "music order",
+      "summary": "Put a class's files in order.",
+      "route": "PUT /api/music/classes/{name}/order",
+      "permission": "prompt.edit",
+      "args": [
+        {
+          "name": "name",
+          "help": "the class's name, from neopbx music list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "files",
+          "in": "body",
+          "type": "list",
+          "help": "every file's id in the new order",
+          "field": "file_ids",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx music order lobby --files 4,2,3"
+      ]
+    },
+    {
+      "name": "music remove",
+      "summary": "Remove a file from a class.",
+      "route": "DELETE /api/music/classes/{name}/files/{id}",
+      "permission": "prompt.edit",
+      "args": [
+        {
+          "name": "name",
+          "help": "the class's name, from neopbx music list"
+        },
+        {
+          "name": "id",
+          "help": "the file's id, from neopbx music show"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx music remove lobby 4 --yes"
+      ]
+    },
+    {
+      "name": "music listen",
+      "summary": "Save a file as a WAV file to listen to.",
+      "route": "GET /api/music/classes/{name}/files/{id}/audio",
+      "permission": "prompt.view",
+      "args": [
+        {
+          "name": "name",
+          "help": "the class's name, from neopbx music list"
+        },
+        {
+          "name": "id",
+          "help": "the file's id, from neopbx music show"
+        }
+      ],
+      "examples": [
+        "neopbx music listen lobby 4 -o theme.wav"
+      ]
+    },
+    {
+      "name": "music departments",
+      "summary": "List the departments with the class their extensions play.",
+      "route": "GET /api/music/departments",
+      "permission": "prompt.view",
+      "list": true,
+      "columns": [
+        "department_id",
+        "name",
+        "class"
+      ],
+      "examples": [
+        "neopbx music departments"
+      ]
+    },
+    {
+      "name": "music department-set",
+      "summary": "Set the class a department's extensions play; empty for the default.",
+      "route": "PUT /api/music/departments/{id}",
+      "permission": "prompt.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the department's id, from neopbx departments list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "class",
+          "in": "body",
+          "type": "string",
+          "help": "a class's name; empty for the server's default",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx music department-set 2 --class lobby"
       ]
     },
     {
@@ -16852,6 +16384,994 @@
       "examples": [
         "neopbx event-log set-retention --events 30"
       ]
+    },
+    {
+      "name": "chat list",
+      "summary": "List the conversations you may read, the newest first.",
+      "route": "GET /api/chat/conversations",
+      "permission": "",
+      "list": true,
+      "columns": [
+        "id",
+        "kind",
+        "title",
+        "state",
+        "unread_count",
+        "last_message_at"
+      ],
+      "flags": [
+        {
+          "name": "show",
+          "in": "query",
+          "type": "string",
+          "help": "which conversations",
+          "enum": [
+            "team",
+            "external",
+            "waiting",
+            "mine",
+            "closed"
+          ]
+        },
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "part of a title, a person's name or a contact's number"
+        }
+      ],
+      "examples": [
+        "neopbx chat list --show waiting",
+        "neopbx chat list --search Elbe"
+      ]
+    },
+    {
+      "name": "chat show",
+      "summary": "Show one conversation.",
+      "route": "GET /api/chat/conversations/{id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ]
+    },
+    {
+      "name": "chat start",
+      "summary": "Start a conversation with a person, a group, or an SMS conversation.",
+      "description": "A direct conversation with a person you already have is shown as it is. An SMS conversation needs one of your SMS numbers (neopbx chat sms-numbers) and the number as you dial it.",
+      "route": "POST /api/chat/conversations",
+      "permission": "",
+      "flags": [
+        {
+          "name": "kind",
+          "in": "body",
+          "type": "string",
+          "help": "direct, group or external",
+          "required": true,
+          "enum": [
+            "direct",
+            "group",
+            "external"
+          ]
+        },
+        {
+          "name": "account",
+          "in": "body",
+          "type": "string",
+          "help": "the other person of a direct conversation",
+          "field": "account_id"
+        },
+        {
+          "name": "title",
+          "in": "body",
+          "type": "string",
+          "help": "the group's title"
+        },
+        {
+          "name": "members",
+          "in": "body",
+          "type": "list",
+          "help": "the accounts of a group, comma-separated",
+          "field": "account_ids"
+        },
+        {
+          "name": "channel",
+          "in": "body",
+          "type": "string",
+          "help": "the channel of an external conversation",
+          "enum": [
+            "sms"
+          ]
+        },
+        {
+          "name": "number",
+          "in": "body",
+          "type": "string",
+          "help": "the SMS number to send from",
+          "field": "number_id"
+        },
+        {
+          "name": "to",
+          "in": "body",
+          "type": "string",
+          "help": "the number to text"
+        },
+        {
+          "name": "body",
+          "in": "body",
+          "type": "string",
+          "help": "the first message of an SMS conversation"
+        }
+      ],
+      "examples": [
+        "neopbx chat start --kind direct --account 7",
+        "neopbx chat start --kind group --title \"Project Elbe\" --members 7,9",
+        "neopbx chat start --kind external --channel sms --number 1 --to \"030 23125821\" --body \"Your order is ready.\""
+      ]
+    },
+    {
+      "name": "chat update",
+      "summary": "Rename a group, or mute or unmute a conversation for yourself.",
+      "route": "PATCH /api/chat/conversations/{id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "title",
+          "in": "body",
+          "type": "string",
+          "help": "the group's new title"
+        },
+        {
+          "name": "muted",
+          "in": "body",
+          "type": "bool",
+          "help": "no notifications unless a message names you"
+        }
+      ],
+      "examples": [
+        "neopbx chat update 12 --muted true"
+      ]
+    },
+    {
+      "name": "chat delete",
+      "summary": "Delete a group or an external conversation with every message.",
+      "route": "DELETE /api/chat/conversations/{id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx chat delete 12 --yes"
+      ]
+    },
+    {
+      "name": "chat members",
+      "summary": "List the members of a conversation.",
+      "route": "GET /api/chat/conversations/{id}/members",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ],
+      "columns": [
+        "id",
+        "username",
+        "name",
+        "role",
+        "online"
+      ]
+    },
+    {
+      "name": "chat add-member",
+      "summary": "Add a person to a group.",
+      "route": "POST /api/chat/conversations/{id}/members",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "account",
+          "in": "body",
+          "type": "string",
+          "help": "the account to add",
+          "required": true,
+          "field": "account_id"
+        }
+      ],
+      "examples": [
+        "neopbx chat add-member 12 --account 9"
+      ]
+    },
+    {
+      "name": "chat set-role",
+      "summary": "Change a group member's role.",
+      "description": "The owner makes members admins; role owner hands the group on.",
+      "route": "PATCH /api/chat/conversations/{id}/members/{account_id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        },
+        {
+          "name": "account_id",
+          "help": "the member's account id"
+        }
+      ],
+      "flags": [
+        {
+          "name": "role",
+          "in": "body",
+          "type": "string",
+          "help": "the new role",
+          "required": true,
+          "enum": [
+            "owner",
+            "admin",
+            "member"
+          ]
+        }
+      ],
+      "examples": [
+        "neopbx chat set-role 12 9 --role admin"
+      ]
+    },
+    {
+      "name": "chat remove-member",
+      "summary": "Remove a person from a group, or leave it with your own id.",
+      "route": "DELETE /api/chat/conversations/{id}/members/{account_id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        },
+        {
+          "name": "account_id",
+          "help": "the member's account id"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx chat remove-member 12 9 --yes"
+      ]
+    },
+    {
+      "name": "chat messages",
+      "summary": "Read the messages of a conversation, the newest page first.",
+      "route": "GET /api/chat/conversations/{id}/messages",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ],
+      "list": true,
+      "columns": [
+        "id",
+        "created_at",
+        "author",
+        "body",
+        "delivery"
+      ],
+      "flags": [
+        {
+          "name": "after",
+          "in": "query",
+          "type": "string",
+          "help": "only the messages after this id",
+          "field": "after_id"
+        }
+      ],
+      "examples": [
+        "neopbx chat messages 12",
+        "neopbx chat messages 12 --after 340"
+      ]
+    },
+    {
+      "name": "chat send",
+      "summary": "Send a message to a conversation.",
+      "description": "@username names a reader. Files are uploaded first with neopbx chat upload.",
+      "route": "POST /api/chat/conversations/{id}/messages",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "body",
+          "in": "body",
+          "type": "string",
+          "help": "the text"
+        },
+        {
+          "name": "reply-to",
+          "in": "body",
+          "type": "string",
+          "help": "the id of the message this one answers",
+          "field": "reply_to_id"
+        },
+        {
+          "name": "files",
+          "in": "body",
+          "type": "list",
+          "help": "ids of your uploads, comma-separated",
+          "field": "file_ids"
+        },
+        {
+          "name": "client-id",
+          "in": "body",
+          "type": "string",
+          "help": "your own id for the message",
+          "field": "client_id"
+        }
+      ],
+      "examples": [
+        "neopbx chat send 12 --body \"The invoice is out.\""
+      ]
+    },
+    {
+      "name": "chat read",
+      "summary": "Mark a conversation read.",
+      "route": "POST /api/chat/conversations/{id}/read",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "last-read",
+          "in": "body",
+          "type": "string",
+          "help": "the newest message you read; the newest of all without it",
+          "field": "last_read_id"
+        }
+      ]
+    },
+    {
+      "name": "chat take",
+      "summary": "Take an external conversation that waits.",
+      "route": "POST /api/chat/conversations/{id}/take",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ]
+    },
+    {
+      "name": "chat transfer",
+      "summary": "Hand an external conversation to a person or a destination.",
+      "route": "POST /api/chat/conversations/{id}/transfer",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "account",
+          "in": "body",
+          "type": "string",
+          "help": "the account to give it to",
+          "field": "account_id"
+        },
+        {
+          "name": "destination",
+          "in": "body",
+          "type": "json",
+          "help": "where it waits again, as JSON: {\"kind\":\"ring_group\",\"id\":\"2\"}"
+        }
+      ],
+      "examples": [
+        "neopbx chat transfer 12 --account 9",
+        "neopbx chat transfer 12 --destination '{\"kind\":\"queue\",\"id\":\"1\"}'"
+      ]
+    },
+    {
+      "name": "chat close",
+      "summary": "Mark an external conversation dealt with.",
+      "route": "POST /api/chat/conversations/{id}/close",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "transcript-to",
+          "in": "body",
+          "type": "string",
+          "help": "a mail address that gets the transcript",
+          "field": "transcript_to"
+        }
+      ],
+      "examples": [
+        "neopbx chat close 12 --transcript-to ada@fernhill.example"
+      ]
+    },
+    {
+      "name": "chat reopen",
+      "summary": "Open a closed conversation again.",
+      "route": "POST /api/chat/conversations/{id}/reopen",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ]
+    },
+    {
+      "name": "chat export",
+      "summary": "Save a conversation as text or JSON (use --output).",
+      "route": "GET /api/chat/conversations/{id}/export",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the conversation's id, from neopbx chat list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "format",
+          "in": "query",
+          "type": "string",
+          "help": "text (default) or json",
+          "enum": [
+            "text",
+            "json"
+          ]
+        }
+      ],
+      "examples": [
+        "neopbx chat export 12 -o chat-12.txt"
+      ]
+    },
+    {
+      "name": "chat edit-message",
+      "summary": "Change the text of your own message.",
+      "route": "PATCH /api/chat/messages/{id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the message's id, from neopbx chat messages"
+        }
+      ],
+      "flags": [
+        {
+          "name": "body",
+          "in": "body",
+          "type": "string",
+          "help": "the new text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "chat delete-message",
+      "summary": "Delete a message.",
+      "route": "DELETE /api/chat/messages/{id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the message's id, from neopbx chat messages"
+        }
+      ],
+      "destructive": true
+    },
+    {
+      "name": "chat upload",
+      "summary": "Upload a file to send with neopbx chat send --files.",
+      "route": "POST /api/chat/files",
+      "permission": "",
+      "upload": "file",
+      "examples": [
+        "neopbx chat upload --file offer.pdf"
+      ]
+    },
+    {
+      "name": "chat file",
+      "summary": "Download a file of a message (use --output).",
+      "route": "GET /api/chat/files/{id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the file's id, from the message"
+        }
+      ],
+      "examples": [
+        "neopbx chat file 31 -o offer.pdf"
+      ]
+    },
+    {
+      "name": "chat search",
+      "summary": "Search the messages you may read.",
+      "route": "GET /api/chat/search",
+      "permission": "",
+      "list": true,
+      "flags": [
+        {
+          "name": "words",
+          "in": "query",
+          "type": "string",
+          "help": "the words to find, at least two characters",
+          "required": true,
+          "field": "q"
+        }
+      ],
+      "examples": [
+        "neopbx chat search --words invoice"
+      ]
+    },
+    {
+      "name": "chat people",
+      "summary": "List the people you may chat with.",
+      "route": "GET /api/chat/people",
+      "permission": "",
+      "list": true,
+      "columns": [
+        "id",
+        "username",
+        "name",
+        "extension",
+        "online"
+      ],
+      "flags": [
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "part of a name or an extension number"
+        }
+      ]
+    },
+    {
+      "name": "chat unread",
+      "summary": "Count your unread messages and the conversations that wait to be taken.",
+      "route": "GET /api/chat/unread",
+      "permission": ""
+    },
+    {
+      "name": "chat preferences",
+      "summary": "Show your own chat settings.",
+      "route": "GET /api/chat/preferences",
+      "permission": ""
+    },
+    {
+      "name": "chat preferences-set",
+      "summary": "Change your own chat settings.",
+      "route": "PATCH /api/chat/preferences",
+      "permission": "",
+      "flags": [
+        {
+          "name": "digest-mail",
+          "in": "body",
+          "type": "bool",
+          "help": "mail about messages you missed",
+          "field": "digest_mail"
+        }
+      ]
+    },
+    {
+      "name": "chat quick-replies",
+      "summary": "List the quick replies you may use.",
+      "route": "GET /api/chat/quick-replies",
+      "permission": "",
+      "list": true,
+      "columns": [
+        "id",
+        "category",
+        "language",
+        "title"
+      ],
+      "flags": [
+        {
+          "name": "category",
+          "in": "query",
+          "type": "string",
+          "help": "only this category"
+        },
+        {
+          "name": "language",
+          "in": "query",
+          "type": "string",
+          "help": "only this language code"
+        },
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "part of the title or text"
+        }
+      ]
+    },
+    {
+      "name": "chat quick-reply-add",
+      "summary": "Add a quick reply.",
+      "route": "POST /api/chat/quick-replies",
+      "permission": "chat.edit",
+      "flags": [
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department; empty for every department",
+          "field": "department_id"
+        },
+        {
+          "name": "category",
+          "in": "body",
+          "type": "string",
+          "help": "the category"
+        },
+        {
+          "name": "language",
+          "in": "body",
+          "type": "string",
+          "help": "a language code, empty for any"
+        },
+        {
+          "name": "title",
+          "in": "body",
+          "type": "string",
+          "help": "the title",
+          "required": true
+        },
+        {
+          "name": "body",
+          "in": "body",
+          "type": "string",
+          "help": "the text",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx chat quick-reply-add --category Orders --language en --title \"Order ready\" --body \"Your order is ready to collect.\""
+      ]
+    },
+    {
+      "name": "chat quick-reply-update",
+      "summary": "Change a quick reply. Give only what changes.",
+      "route": "PATCH /api/chat/quick-replies/{id}",
+      "permission": "chat.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the quick reply's id"
+        }
+      ],
+      "flags": [
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department; empty for every department",
+          "field": "department_id"
+        },
+        {
+          "name": "category",
+          "in": "body",
+          "type": "string",
+          "help": "the category"
+        },
+        {
+          "name": "language",
+          "in": "body",
+          "type": "string",
+          "help": "a language code, empty for any"
+        },
+        {
+          "name": "title",
+          "in": "body",
+          "type": "string",
+          "help": "the title"
+        },
+        {
+          "name": "body",
+          "in": "body",
+          "type": "string",
+          "help": "the text"
+        }
+      ]
+    },
+    {
+      "name": "chat quick-reply-delete",
+      "summary": "Delete a quick reply.",
+      "route": "DELETE /api/chat/quick-replies/{id}",
+      "permission": "chat.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the quick reply's id"
+        }
+      ],
+      "destructive": true
+    },
+    {
+      "name": "chat contacts",
+      "summary": "List the people outside the company of your departments.",
+      "route": "GET /api/chat/contacts",
+      "permission": "chat.edit",
+      "list": true,
+      "columns": [
+        "id",
+        "channel",
+        "address",
+        "name",
+        "opted_out"
+      ],
+      "flags": [
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "part of the name or number"
+        },
+        {
+          "name": "opted-out",
+          "in": "query",
+          "type": "bool",
+          "help": "only the people who sent STOP",
+          "field": "opted_out"
+        }
+      ]
+    },
+    {
+      "name": "chat contact-update",
+      "summary": "Change a contact: its name, or an opt-out.",
+      "route": "PATCH /api/chat/contacts/{id}",
+      "permission": "chat.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the contact's id"
+        }
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the name"
+        },
+        {
+          "name": "opted-out",
+          "in": "body",
+          "type": "bool",
+          "help": "the person does not want messages",
+          "field": "opted_out"
+        }
+      ]
+    },
+    {
+      "name": "chat settings",
+      "summary": "Show the chat's settings.",
+      "route": "GET /api/chat/settings",
+      "permission": "chat.edit"
+    },
+    {
+      "name": "chat settings-set",
+      "summary": "Change the chat's settings. Give only what changes.",
+      "description": "Needs chat.edit from a system role.",
+      "route": "PATCH /api/chat/settings",
+      "permission": "chat.edit",
+      "flags": [
+        {
+          "name": "retention-days",
+          "in": "body",
+          "type": "int",
+          "help": "delete messages older than this; 0 keeps them",
+          "field": "retention_days"
+        },
+        {
+          "name": "close-after-days",
+          "in": "body",
+          "type": "int",
+          "help": "close external conversations quiet for this long; 0 never",
+          "field": "close_after_days"
+        },
+        {
+          "name": "edit-minutes",
+          "in": "body",
+          "type": "int",
+          "help": "how long authors may change a message",
+          "field": "edit_minutes"
+        },
+        {
+          "name": "max-file-bytes",
+          "in": "body",
+          "type": "int",
+          "help": "the largest file",
+          "field": "max_file_bytes"
+        },
+        {
+          "name": "digest-minutes",
+          "in": "body",
+          "type": "int",
+          "help": "mail unread messages after this long; 0 never",
+          "field": "digest_minutes"
+        },
+        {
+          "name": "clamd-address",
+          "in": "body",
+          "type": "string",
+          "help": "a clamd that checks uploads: host:port or a socket path",
+          "field": "clamd_address"
+        }
+      ],
+      "examples": [
+        "neopbx chat settings-set --retention-days 365 --digest-minutes 60"
+      ]
+    },
+    {
+      "name": "chat sms",
+      "summary": "Show the SMS provider and the webhook address to give it.",
+      "route": "GET /api/chat/sms",
+      "permission": "chat.edit"
+    },
+    {
+      "name": "chat sms-set",
+      "summary": "Set the SMS provider and its keys.",
+      "description": "Needs chat.edit from a system role. An empty key removes it.",
+      "route": "PATCH /api/chat/sms",
+      "permission": "chat.edit",
+      "flags": [
+        {
+          "name": "provider",
+          "in": "body",
+          "type": "string",
+          "help": "the provider",
+          "enum": [
+            "",
+            "seven",
+            "test"
+          ]
+        },
+        {
+          "name": "api-key",
+          "in": "body",
+          "type": "string",
+          "help": "the provider's API key",
+          "field": "api_key",
+          "secret": true
+        },
+        {
+          "name": "signing-key",
+          "in": "body",
+          "type": "string",
+          "help": "the key the provider signs webhooks with",
+          "field": "signing_key",
+          "secret": true
+        },
+        {
+          "name": "new-webhook-address",
+          "in": "body",
+          "type": "bool",
+          "help": "make a new webhook address; the old one stops working",
+          "field": "new_webhook_token"
+        }
+      ],
+      "examples": [
+        "neopbx chat sms-set --provider seven --api-key-stdin --signing-key-fd 3 3<signing.txt"
+      ]
+    },
+    {
+      "name": "chat sms-numbers",
+      "summary": "List the numbers that take SMS.",
+      "route": "GET /api/chat/sms/numbers",
+      "permission": "",
+      "list": true,
+      "columns": [
+        "id",
+        "number",
+        "destination_name",
+        "enabled"
+      ]
+    },
+    {
+      "name": "chat sms-number-add",
+      "summary": "Let a number take SMS.",
+      "route": "POST /api/chat/sms/numbers",
+      "permission": "chat.edit",
+      "flags": [
+        {
+          "name": "did",
+          "in": "body",
+          "type": "string",
+          "help": "the number (DID) id, from neopbx dids list",
+          "field": "did_id",
+          "required": true
+        },
+        {
+          "name": "destination",
+          "in": "body",
+          "type": "json",
+          "help": "where its messages go, as JSON: {\"kind\":\"ring_group\",\"id\":\"2\"}"
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "the number takes SMS"
+        }
+      ],
+      "examples": [
+        "neopbx chat sms-number-add --did 5 --destination '{\"kind\":\"ring_group\",\"id\":\"1\"}'"
+      ]
+    },
+    {
+      "name": "chat sms-number-update",
+      "summary": "Change where an SMS number sends its messages, or turn it off.",
+      "route": "PATCH /api/chat/sms/numbers/{id}",
+      "permission": "chat.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the SMS number's id"
+        }
+      ],
+      "flags": [
+        {
+          "name": "destination",
+          "in": "body",
+          "type": "json",
+          "help": "where its messages go, as JSON: {\"kind\":\"ring_group\",\"id\":\"2\"}"
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "the number takes SMS"
+        }
+      ]
+    },
+    {
+      "name": "chat sms-number-delete",
+      "summary": "Stop a number taking SMS.",
+      "route": "DELETE /api/chat/sms/numbers/{id}",
+      "permission": "chat.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the SMS number's id"
+        }
+      ],
+      "destructive": true
     }
   ],
   "excluded": [

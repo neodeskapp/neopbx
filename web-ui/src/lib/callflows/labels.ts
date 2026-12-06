@@ -1,0 +1,223 @@
+/**
+ * The words of the designer: a port's name, a field's label and hint, the
+ * kinds of things a prompt item can be. Keys built from a word at run time
+ * are tables of literal keys here, so the language test finds them.
+ */
+
+import type { FlowNode } from '#lib/api/callflows.ts';
+import { t } from '#lib/i18n/i18n.svelte.ts';
+
+/** The names of the fixed ports */
+export const PORT_KEY: Readonly<Record<string, string>> = {
+	next: 'callflows.port.next',
+	timeout: 'callflows.port.timeout',
+	invalid: 'callflows.port.invalid',
+	valid: 'callflows.port.valid',
+	recorded: 'callflows.port.recorded',
+	empty: 'callflows.port.empty',
+	recognized: 'callflows.port.recognized',
+	no_match: 'callflows.port.no_match',
+	error: 'callflows.port.error',
+	else: 'callflows.port.else',
+	match: 'callflows.port.match',
+	open: 'callflows.port.open',
+	closed: 'callflows.port.closed',
+	break: 'callflows.port.break',
+	holiday: 'callflows.port.holiday',
+	repeat: 'callflows.port.repeat',
+	done: 'callflows.port.done',
+	ok: 'callflows.port.ok',
+	found: 'callflows.port.found',
+	not_found: 'callflows.port.not_found',
+	sent: 'callflows.port.sent',
+	failed: 'callflows.port.failed'
+};
+
+/** A port's name: a menu's key, a condition's branch, or the fixed port's word */
+export function portLabel(node: FlowNode, port: string): string {
+	if (node.type === 'menu' && !(port in PORT_KEY)) return t('callflows.port_key', { key: port });
+	if (node.type === 'condition' && !(port in PORT_KEY)) {
+		const branches = Array.isArray(node.config.branches)
+			? (node.config.branches as { id: string; label?: string }[])
+			: [];
+		return branches.find((b) => b.id === port)?.label || port;
+	}
+	const key = PORT_KEY[port];
+	return key ? t(key) : port;
+}
+
+/** The names of the component types */
+export const TYPE_KEY: Readonly<Record<string, string>> = {
+	start: 'callflows.type.start',
+	play: 'callflows.type.play',
+	menu: 'callflows.type.menu',
+	input: 'callflows.type.input',
+	record: 'callflows.type.record',
+	transfer: 'callflows.type.transfer',
+	disconnect: 'callflows.type.disconnect',
+	speech_input: 'callflows.type.speech_input',
+	condition: 'callflows.type.condition',
+	date_time: 'callflows.type.date_time',
+	office_hours: 'callflows.type.office_hours',
+	set: 'callflows.type.set',
+	loop: 'callflows.type.loop',
+	log: 'callflows.type.log',
+	http_request: 'callflows.type.http_request',
+	lookup: 'callflows.type.lookup',
+	email: 'callflows.type.email',
+	make_call: 'callflows.type.make_call',
+	extension_status: 'callflows.type.extension_status'
+};
+
+/** What each component type does, in one sentence */
+export const TYPE_ABOUT_KEY: Readonly<Record<string, string>> = {
+	start: 'callflows.type_about.start',
+	play: 'callflows.type_about.play',
+	menu: 'callflows.type_about.menu',
+	input: 'callflows.type_about.input',
+	record: 'callflows.type_about.record',
+	transfer: 'callflows.type_about.transfer',
+	disconnect: 'callflows.type_about.disconnect',
+	speech_input: 'callflows.type_about.speech_input',
+	condition: 'callflows.type_about.condition',
+	date_time: 'callflows.type_about.date_time',
+	office_hours: 'callflows.type_about.office_hours',
+	set: 'callflows.type_about.set',
+	loop: 'callflows.type_about.loop',
+	log: 'callflows.type_about.log',
+	http_request: 'callflows.type_about.http_request',
+	lookup: 'callflows.type_about.lookup',
+	email: 'callflows.type_about.email',
+	make_call: 'callflows.type_about.make_call',
+	extension_status: 'callflows.type_about.extension_status'
+};
+
+/** The text of a key a table gives for a word, or the fallback when the table has none */
+export function textOf(table: Readonly<Record<string, string>>, word: string, fallback = word): string {
+	const key = table[word];
+	return key ? t(key) : fallback;
+}
+
+export const typeName = (type: string) => textOf(TYPE_KEY, type);
+
+/** The categories of the palette */
+export const CATEGORY_KEY: Readonly<Record<string, string>> = {
+	call: 'callflows.category.call',
+	logic: 'callflows.category.logic',
+	tools: 'callflows.category.tools',
+	phone_system: 'callflows.category.phone_system'
+};
+
+/** The labels of the settings, by name; one word serves every component that has it */
+export const FIELD_KEY: Readonly<Record<string, string>> = {
+	prompts: 'callflows.field.prompts',
+	interruptible: 'callflows.field.interruptible',
+	options: 'callflows.field.options',
+	timeout_seconds: 'callflows.field.timeout_seconds',
+	repeats: 'callflows.field.repeats',
+	max_invalid: 'callflows.field.max_invalid',
+	variable: 'callflows.field.variable',
+	min_digits: 'callflows.field.min_digits',
+	max_digits: 'callflows.field.max_digits',
+	stop_key: 'callflows.field.stop_key',
+	digit_timeout_seconds: 'callflows.field.digit_timeout_seconds',
+	valid: 'callflows.field.valid',
+	max_seconds: 'callflows.field.max_seconds',
+	silence_seconds: 'callflows.field.silence_seconds',
+	beep: 'callflows.field.beep',
+	target: 'callflows.field.target',
+	destination: 'callflows.field.destination',
+	number: 'callflows.field.number',
+	branches: 'callflows.field.branches',
+	times: 'callflows.field.times',
+	dates: 'callflows.field.dates',
+	dids: 'callflows.field.dids',
+	schedule_id: 'callflows.field.schedule_id',
+	assignments: 'callflows.field.assignments',
+	count: 'callflows.field.count',
+	message: 'callflows.field.message',
+	method: 'callflows.field.method',
+	url: 'callflows.field.url',
+	headers: 'callflows.field.headers',
+	body: 'callflows.field.body',
+	content_type: 'callflows.field.content_type',
+	timeout_ms: 'callflows.field.timeout_ms',
+	max_bytes: 'callflows.field.max_bytes',
+	status_variable: 'callflows.field.status_variable',
+	body_variable: 'callflows.field.body_variable',
+	extract: 'callflows.field.extract',
+	provider: 'callflows.field.provider',
+	name_variable: 'callflows.field.name_variable',
+	company_variable: 'callflows.field.company_variable',
+	to: 'callflows.field.to',
+	subject: 'callflows.field.subject',
+	extension_id: 'callflows.field.extension_id',
+	when: 'callflows.field.when'
+};
+
+/** Hints under some settings */
+export const FIELD_HINT_KEY: Readonly<Record<string, string>> = {
+	valid: 'callflows.hint.valid',
+	url: 'callflows.hint.url',
+	body: 'callflows.hint.body',
+	number: 'callflows.hint.number',
+	message: 'callflows.hint.message',
+	interruptible: 'callflows.hint.interruptible',
+	dids: 'callflows.hint.dids',
+	extract: 'callflows.hint.extract',
+	timeout_ms: 'callflows.hint.timeout_ms',
+	max_bytes: 'callflows.hint.max_bytes',
+	stop_key: 'callflows.hint.stop_key'
+};
+
+export const fieldLabel = (name: string) => textOf(FIELD_KEY, name);
+export const fieldHint = (name: string) => (FIELD_HINT_KEY[name] ? textOf(FIELD_HINT_KEY, name) : undefined);
+
+/** The words of the choices of choice settings */
+export const CHOICE_KEY: Readonly<Record<string, string>> = {
+	destination: 'callflows.choice.destination',
+	number: 'callflows.choice.number',
+	now: 'callflows.choice.now',
+	after_call: 'callflows.choice.after_call',
+	phonebook: 'callflows.choice.phonebook'
+};
+
+export const choiceLabel = (v: string) => textOf(CHOICE_KEY, v);
+
+/** The results of a test run */
+export const RESULT_KEY: Readonly<Record<string, string>> = {
+	transfer: 'callflows.result.transfer',
+	disconnect: 'callflows.result.disconnect',
+	error: 'callflows.result.error',
+	limit: 'callflows.result.limit',
+	left: 'callflows.result.left',
+	running: 'callflows.result.running',
+	not_published: 'callflows.result.not_published',
+	loop_limit: 'callflows.result.loop_limit'
+};
+
+/** The events of a trace */
+export const EVENT_KEY: Readonly<Record<string, string>> = {
+	entered: 'callflows.event.entered',
+	port: 'callflows.event.port',
+	said: 'callflows.event.said',
+	heard: 'callflows.event.heard',
+	request: 'callflows.event.request',
+	set: 'callflows.event.set',
+	log: 'callflows.event.log',
+	end: 'callflows.event.end'
+};
+
+/** The weekdays of a time rule, 1 for Monday */
+export const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
+
+/** Examples of code the fields take; code is the same in every language */
+export const EXAMPLE = {
+	prompt: 'ivr.welcome',
+	recording: 'message',
+	when: "caller.number == '+493023125017'",
+	value: 'tries + 1',
+	path: 'customer.name',
+	header: 'Authorization',
+	headerValue: 'Bearer {{secret.api_key}}'
+} as const;

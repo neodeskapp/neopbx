@@ -1,0 +1,263 @@
+package console
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/callflows"
+	"github.com/neodeskapp/neopbx/neopbx-server/callflows/expr"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+// The routes of the call flow designer, through the whole pipeline.
+
+func flowDoc(t *testing.T, owner *client, id string) map[string]any {
+	t.Helper()
+	return owner.do("GET", "/api/call-flows/"+id, nil).want(t, 200, "flow").data()["draft"].(map[string]any)
+}
+
+func TestCallFlowRoutesKeepDraftsVersionsAndSecrets(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		created := owner.do("POST", "/api/call-flows", map[string]any{"number": "700", "name": "Front desk", "template": "menu"}).
+			want(t, 201, "create").data()
+		id := created["id"].(string)
+		if created["published_version"] != float64(0) || created["draft_changed"] != true || len(created["findings"].([]any)) != 0 {
+			t.Fatalf("created %v", created)
+		}
+		if a := owner.do("POST", "/api/call-flows", map[string]any{"number": "700", "name": "Twice"}); a.status != 409 || a.code() != "number_taken" {
+			t.Errorf("a taken number: %d %s", a.status, a.raw)
+		}
+		if a := owner.do("POST", "/api/call-flows", map[string]any{"number": "702", "name": "X", "template": "none"}); a.code() != "call_flow_template_not_found" {
+			t.Errorf("a template that does not exist: %d %s", a.status, a.raw)
+		}
+		// A draft with an unreachable node is saved, with its finding in
+		// the request's language.
+		draft := flowDoc(t, owner, id)
+		nodes := draft["nodes"].([]any)
+		draft["nodes"] = append(nodes, map[string]any{"id": "lost", "type": "disconnect", "label": "", "x": 0, "y": 0, "config": map[string]any{}})
+		saved := owner.do("PUT", "/api/call-flows/"+id+"/draft", map[string]any{"document": draft}).want(t, 200, "save").data()
+		fs := saved["findings"].([]any)
+		if len(fs) != 1 {
+			t.Fatalf("findings %v", fs)
+		}
+		f := fs[0].(map[string]any)
+		if f["code"] != "unreachable" || f["node_id"] != "lost" || f["severity"] != "error" || f["message"] == "" ||
+			strings.HasPrefix(f["message"].(string), "server.") {
+			t.Fatalf("finding %v", f)
+		}
+		if a := owner.do("POST", "/api/call-flows/"+id+"/publish", map[string]any{}); a.status != 422 || a.code() != "call_flow_has_problems" {
+			t.Fatalf("a draft with errors was published: %d %s", a.status, a.raw)
+		}
+		// Open outputs are named as the designer labels them, not by
+		// their ids.
+		open := map[string]any{}
+		for k, v := range draft {
+			open[k] = v
+		}
+		open["nodes"] = nodes
+		var kept []any
+		for _, e := range draft["edges"].([]any) {
+			if p := e.(map[string]any)["port"]; p != "invalid" && p != "1" {
+				kept = append(kept, e)
+			}
+		}
+		open["edges"] = kept
+		var said []string
+		for _, f := range owner.do("POST", "/api/call-flows/check", map[string]any{"document": open, "flow_id": id}).want(t, 200, "open ports").data()["findings"].([]any) {
+			if f := f.(map[string]any); f["code"] == "port_unconnected" {
+				said = append(said, f["message"].(string))
+			}
+		}
+		if len(said) != 2 || !strings.Contains(strings.Join(said, " "), "output Key 1 leads") ||
+			!strings.Contains(strings.Join(said, " "), "output Invalid leads") {
+			t.Errorf("open ports said %q", said)
+		}
+		// A document that is no call flow at all is refused.
+		if a := owner.do("PUT", "/api/call-flows/"+id+"/draft", map[string]any{"document": map[string]any{"nodes": "x"}}); a.code() != "call_flow_document_invalid" {
+			t.Errorf("a broken document: %d %s", a.status, a.raw)
+		}
+		draft["nodes"] = nodes
+		owner.do("PUT", "/api/call-flows/"+id+"/draft", map[string]any{"document": draft}).want(t, 200, "fix")
+		pub := owner.do("POST", "/api/call-flows/"+id+"/publish", map[string]any{"note": "First"}).want(t, 200, "publish").data()
+		if pub["version"] != float64(1) {
+			t.Fatalf("published %v", pub)
+		}
+		if g := owner.do("GET", "/api/call-flows/"+id, nil).want(t, 200, "after publish").data(); g["draft_changed"] != false || g["published_version"] != float64(1) {
+			t.Fatalf("after the publish %v", g)
+		}
+		// A second version, then back to the first.
+		draft["time_zone"] = "Europe/Berlin"
+		owner.do("PUT", "/api/call-flows/"+id+"/draft", map[string]any{"document": draft}).want(t, 200, "change")
+		owner.do("POST", "/api/call-flows/"+id+"/publish", nil).want(t, 200, "second")
+		back := owner.do("POST", "/api/call-flows/"+id+"/versions/1/publish", map[string]any{"note": "Back"}).want(t, 200, "rollback").data()
+		if back["version"] != float64(3) {
+			t.Fatalf("rollback %v", back)
+		}
+		versions := owner.do("GET", "/api/call-flows/"+id+"/versions", nil).want(t, 200, "versions").items()
+		if len(versions) != 3 || versions[0].(map[string]any)["note"] != "Back" || versions[0].(map[string]any)["published_by"] != "olivia" {
+			t.Fatalf("versions %v", versions)
+		}
+		v2 := owner.do("GET", "/api/call-flows/"+id+"/versions/2", nil).want(t, 200, "version").data()
+		if v2["document"].(map[string]any)["time_zone"] != "Europe/Berlin" {
+			t.Fatalf("version 2 %v", v2)
+		}
+		restored := owner.do("POST", "/api/call-flows/"+id+"/versions/1/restore", nil).want(t, 200, "restore").data()
+		if restored["draft"].(map[string]any)["time_zone"] != "" {
+			t.Fatalf("restored %v", restored["draft"])
+		}
+		if a := owner.do("GET", "/api/call-flows/"+id+"/versions/9", nil); a.status != 404 || a.code() != "call_flow_version_not_found" {
+			t.Errorf("a version that does not exist: %d %s", a.status, a.raw)
+		}
+		// Secrets: the value goes in and never comes out.
+		// No request names it, so it needs a host (#587).
+		if a := owner.do("PUT", "/api/call-flows/"+id+"/secrets/api_key", map[string]any{"value": "very-secret-1f"}); a.status != 400 || a.code() != "call_flow_secret_host" {
+			t.Errorf("a secret without a host: %d %s", a.status, a.raw)
+		}
+		owner.do("PUT", "/api/call-flows/"+id+"/secrets/api_key", map[string]any{"value": "very-secret-1f", "host": "CRM.example:443"}).want(t, 200, "secret")
+		list := owner.do("GET", "/api/call-flows/"+id+"/secrets", nil).want(t, 200, "secrets")
+		if strings.Contains(string(list.raw), "very-secret") || len(list.items()) != 1 || list.items()[0].(map[string]any)["host"] != "crm.example" {
+			t.Fatalf("secrets %s", list.raw)
+		}
+		if a := owner.do("PUT", "/api/call-flows/"+id+"/secrets/Bad-Name", map[string]any{"value": "x"}); a.code() != "call_flow_secret_invalid" {
+			t.Errorf("a bad secret name: %d %s", a.status, a.raw)
+		}
+		// A test run of the draft: the caller presses 1 and goes to 200.
+		run := owner.do("POST", "/api/call-flows/"+id+"/test", map[string]any{"script": map[string]any{"inputs": []string{"1"}}}).
+			want(t, 200, "test").data()
+		if run["result"] != "transfer" || !strings.Contains(string(mustJSON(t, run["path"])), `"sales"`) {
+			t.Fatalf("run %v", run)
+		}
+		if a := owner.do("POST", "/api/call-flows/"+id+"/test", map[string]any{"script": map[string]any{"inputs": []string{"x"}}}); a.code() != "call_flow_test_script_invalid" {
+			t.Errorf("a bad script: %d %s", a.status, a.raw)
+		}
+		// The check, the catalogue, the schema and the templates.
+		chk := owner.do("POST", "/api/call-flows/check", map[string]any{"document": map[string]any{"format": callflows.Format,
+			"version": 1, "nodes": []any{}, "edges": []any{}}}).want(t, 200, "check").data()
+		if !strings.Contains(string(mustJSON(t, chk)), `"no_start"`) {
+			t.Fatalf("check %v", chk)
+		}
+		cat := owner.do("GET", "/api/call-flows/components", nil).want(t, 200, "components").data()
+		if len(cat["components"].([]any)) != len(callflows.Components) || len(cat["functions"].([]any)) == 0 {
+			t.Fatalf("catalogue %v", cat)
+		}
+		if sch := owner.do("GET", "/api/call-flows/schema", nil).want(t, 200, "schema").data(); sch["$id"] != callflows.SchemaID {
+			t.Fatalf("schema %v", sch["$id"])
+		}
+		if tpl := owner.do("GET", "/api/call-flows/templates", nil).want(t, 200, "templates").items(); len(tpl) != len(callflows.Templates()) {
+			t.Fatalf("templates %v", tpl)
+		}
+		// The settings need a step-up from a browser session.
+		if a := owner.do("PATCH", "/api/call-flows/settings", map[string]any{"allow_http": true}); a.status != 403 || a.code() != "step_up_required" {
+			t.Fatalf("settings without a step-up: %d %s", a.status, a.raw)
+		}
+		owner.stepUp(ownerPassword)
+		set := owner.do("PATCH", "/api/call-flows/settings", map[string]any{"allow_http": true, "allowed_networks": []string{"10.20.0.0/16"}}).
+			want(t, 200, "settings").data()
+		if set["allow_http"] != true || set["allowed_networks"].([]any)[0] != "10.20.0.0/16" {
+			t.Fatalf("settings %v", set)
+		}
+		if a := owner.do("PATCH", "/api/call-flows/settings", map[string]any{"allowed_networks": []string{"nonsense"}}); a.code() != "call_flow_settings_invalid" {
+			t.Errorf("a bad network: %d %s", a.status, a.raw)
+		}
+		// The number space names the flow, and it is a destination.
+		if got := owner.do("GET", "/api/numbers/700", nil).want(t, 200, "number"); !strings.Contains(string(got.raw), "Front desk") {
+			t.Errorf("the number space does not name the flow: %s", got.raw)
+		}
+		owner.do("PATCH", "/api/call-flows/"+id, map[string]any{"name": "Reception", "number": "701"}).want(t, 200, "update")
+		owner.do("DELETE", "/api/call-flows/"+id+"/secrets/api_key", nil).want(t, 200, "delete secret")
+		owner.do("DELETE", "/api/call-flows/"+id, nil).want(t, 200, "delete")
+		if a := owner.do("GET", "/api/call-flows/"+id, nil); a.status != 404 || a.code() != "call_flow_not_found" {
+			t.Errorf("after the delete: %d %s", a.status, a.raw)
+		}
+		log := owner.do("GET", "/api/audit-log?limit=100", nil).want(t, 200, "audit")
+		for _, action := range []string{"call_flow.created", "call_flow.draft_saved", "call_flow.published", "call_flow.rolled_back",
+			"call_flow.version_restored", "call_flow.secret_set", "call_flow.secret_deleted", "call_flow.tested",
+			"call_flow.settings_updated", "call_flow.updated", "call_flow.deleted"} {
+			if !strings.Contains(string(log.raw), `"`+action+`"`) {
+				t.Errorf("no audit entry %s", action)
+			}
+		}
+		if strings.Contains(string(log.raw), "very-secret") {
+			t.Error("the secret's value is in the audit log")
+		}
+	})
+}
+
+func TestCallFlowRoutesKeepDepartmentsApart(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		sales := s.department(owner, "Sales")
+		s.addUser(owner, "gina", sales, "group_admin")
+		gina := s.login("gina", "gina-password", "192.0.2.172")
+		other := owner.do("POST", "/api/call-flows", map[string]any{"number": "700", "name": "Head office"}).want(t, 201, "owner").data()["id"].(string)
+		for _, req := range []struct{ method, path string }{
+			{"GET", "/api/call-flows/" + other}, {"PATCH", "/api/call-flows/" + other}, {"DELETE", "/api/call-flows/" + other},
+			{"GET", "/api/call-flows/" + other + "/versions"}, {"POST", "/api/call-flows/" + other + "/publish"},
+			{"GET", "/api/call-flows/" + other + "/secrets"},
+		} {
+			var body any
+			if req.method == "PATCH" {
+				body = map[string]any{"name": "Taken over"}
+			}
+			if a := gina.do(req.method, req.path, body); a.status != 404 {
+				t.Errorf("%s %s of another department: %d %s", req.method, req.path, a.status, a.raw)
+			}
+		}
+		if a := gina.do("POST", "/api/call-flows", map[string]any{"number": "702", "name": "Elsewhere"}); a.status != 403 {
+			t.Errorf("a flow in the default department: %d %s", a.status, a.raw)
+		}
+		// The check answers for a department the person reaches only: its
+		// findings tell which extensions and destinations exist there.
+		doc := map[string]any{"format": callflows.Format, "version": 1, "nodes": []any{}, "edges": []any{}}
+		if a := gina.do("POST", "/api/call-flows/check", map[string]any{"document": doc}); a.status != 400 || a.code() != "department_invalid" {
+			t.Errorf("a check in the default department: %d %s", a.status, a.raw)
+		}
+		gina.do("POST", "/api/call-flows/check", map[string]any{"document": doc, "department_id": sales}).want(t, 200, "check in own department")
+		own := gina.do("POST", "/api/call-flows", map[string]any{"number": "310", "name": "Sales line", "department_id": sales}).
+			want(t, 201, "own").data()["id"].(string)
+		if list := gina.do("GET", "/api/call-flows", nil).want(t, 200, "list").items(); len(list) != 1 {
+			t.Errorf("the group admin lists %v", list)
+		}
+		// The settings of every flow's requests belong to the server.
+		if a := gina.do("GET", "/api/call-flows/settings", nil); a.status != 403 {
+			t.Errorf("a department role read the request settings: %d %s", a.status, a.raw)
+		}
+		gina.do("DELETE", "/api/call-flows/"+own, nil).want(t, 200, "delete own")
+	})
+}
+
+// Every refusal and every finding has a text in English, the source of
+// every other language file.
+func TestEveryCallFlowRefusalAndFindingHasAText(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("static", "files", "lang", "en.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var en struct {
+		APIErrors map[string]string `json:"api_errors"`
+		Server    struct {
+			CallFlows struct {
+				Problem map[string]string `json:"problem"`
+			} `json:"callflows"`
+		} `json:"server"`
+	}
+	if err := json.Unmarshal(raw, &en); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range callflows.Refusals {
+		if en.APIErrors[p.Code] == "" {
+			t.Errorf("api_errors.%s has no English text", p.Code)
+		}
+	}
+	for _, code := range append(append([]string{}, callflows.FindingCodes...), expr.Codes...) {
+		if en.Server.CallFlows.Problem[code] == "" {
+			t.Errorf("server.callflows.problem.%s has no English text", code)
+		}
+	}
+}
