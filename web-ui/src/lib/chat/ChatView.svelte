@@ -267,11 +267,19 @@
 	.chat-view {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		height: calc(100dvh - var(--topbar-h) - var(--space-7));
+		/* The page's height less the top bar, the page's head and its padding */
+		height: calc(100dvh - var(--topbar-h) - var(--bottom-nav-h) - 10rem);
 		min-height: 420px;
 		border: 1px solid var(--rule);
 		border-radius: var(--radius);
 		background: var(--bg);
+	}
+	/* Names and texts may run either way: each line takes its own direction */
+	.chat-view :global(.row-title),
+	.chat-view :global(.row-sub),
+	.chat-view :global(.msg .text),
+	.chat-view :global(h2) {
+		unicode-bidi: plaintext;
 	}
 	.side {
 		display: flex;
@@ -283,6 +291,7 @@
 	}
 	.side-head {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--space-2);
@@ -322,6 +331,15 @@
 		}
 	}
 	.compact {
-		height: calc(100dvh - var(--topbar-h) - 56px - var(--space-7));
+		/* The web caller: its bar, the places at the bottom and its padding */
+		height: calc(100dvh - var(--topbar-h) - 56px - 5rem);
+	}
+	@media (min-width: 900px) {
+		.chat-view {
+			height: calc(100dvh - var(--topbar-h) - 10rem);
+		}
+		.compact {
+			height: calc(100dvh - var(--topbar-h) - 5rem);
+		}
 	}
 </style>
