@@ -19710,6 +19710,164 @@
           ]
         }
       ]
+    },
+    {
+      "name": "updates",
+      "summary": "Updates of the server: what is available, installing a signed release, the channel.",
+      "commands": [
+        {
+          "name": "updates cancel",
+          "action": "cancel",
+          "summary": "Take back an install a native server has not started yet.",
+          "usage": "neopbx updates cancel [flags]",
+          "method": "DELETE",
+          "path": "/api/system/updates/request",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx updates cancel --yes"
+          ]
+        },
+        {
+          "name": "updates check",
+          "action": "check",
+          "summary": "Look for a newer signed release now.",
+          "usage": "neopbx updates check [flags]",
+          "method": "POST",
+          "path": "/api/system/updates/check",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx updates check"
+          ]
+        },
+        {
+          "name": "updates install",
+          "action": "install",
+          "summary": "Install the newest release: the server checks its signature, swaps its binary and restarts.",
+          "description": "On a native install the root unit installs it; a Docker install is updated by its manager and answers update_by_manager. The old binary comes back when the new one does not start.",
+          "usage": "neopbx updates install [flags]",
+          "method": "POST",
+          "path": "/api/system/updates/install",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx updates install"
+          ]
+        },
+        {
+          "name": "updates set-settings",
+          "action": "set-settings",
+          "summary": "Change the channel or the daily check. Give only what changes.",
+          "usage": "neopbx updates set-settings [flags]",
+          "method": "PUT",
+          "path": "/api/settings/updates",
+          "args": [],
+          "flags": [
+            {
+              "name": "channel",
+              "in": "body",
+              "type": "string",
+              "help": "stable, or prerelease for release candidates too",
+              "enum": [
+                "stable",
+                "prerelease"
+              ],
+              "field": "channel"
+            },
+            {
+              "name": "check",
+              "in": "body",
+              "type": "bool",
+              "help": "look for a release once a day",
+              "field": "check_enabled"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx updates set-settings --channel prerelease"
+          ]
+        },
+        {
+          "name": "updates settings",
+          "action": "settings",
+          "summary": "Show the channel and whether the server looks for releases daily.",
+          "usage": "neopbx updates settings [flags]",
+          "method": "GET",
+          "path": "/api/settings/updates",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx updates settings"
+          ]
+        },
+        {
+          "name": "updates status",
+          "action": "status",
+          "summary": "Show the running version, the last check, what is available and how it is installed.",
+          "usage": "neopbx updates status [flags]",
+          "method": "GET",
+          "path": "/api/system/updates",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx updates status"
+          ]
+        }
+      ]
     }
   ],
   "excluded": [
@@ -19927,8 +20085,8 @@
     }
   ],
   "counts": {
-    "commands": 439,
+    "commands": 445,
     "excluded": 53,
-    "groups": 53
+    "groups": 54
   }
 }

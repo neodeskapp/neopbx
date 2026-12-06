@@ -146,7 +146,8 @@
     {"name": "voicemail", "x-displayName": "Voicemail", "description": "Voicemail boxes, messages, greetings and the settings."},
     {"name": "reports", "x-displayName": "Reports", "description": "Every built-in report over the call journal, the queues, the agents, the groups, the trunks and the audit log, as JSON, CSV and PDF, and reports mailed on a schedule."},
     {"name": "logs", "x-displayName": "Logs", "description": "The server's event log and how long the logs are kept."},
-    {"name": "fax", "x-displayName": "Fax", "description": "Fax boxes, the faxes received and sent with their PDF, sending a fax from a file, fax detection on voice numbers and the fax settings."}
+    {"name": "fax", "x-displayName": "Fax", "description": "Fax boxes, the faxes received and sent with their PDF, sending a fax from a file, fax detection on voice numbers and the fax settings."},
+    {"name": "system", "x-displayName": "System", "description": "The server's own administration: updates, storage and retention, system notifications, the texts of the mails, the advanced settings and the standby server."}
   ],
   "paths": {
     "/api/park-slots": {
@@ -35161,6 +35162,384 @@
           }
         }
       }
+    },
+    "/api/system/updates": {
+      "get": {
+        "operationId": "getUpdates",
+        "tags": [
+          "system"
+        ],
+        "summary": "Read the update status",
+        "description": "The running version, the install kind, the last check and what it found, and the outcome of the last install. It does not ask the release source.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UpdateStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/system/updates/check": {
+      "post": {
+        "operationId": "checkUpdates",
+        "tags": [
+          "system"
+        ],
+        "summary": "Look for a release",
+        "description": "Asks the release source for the newest release of the channel and checks its signature. A release whose signature does not check is reported in `check_error` and never offered.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UpdateStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/system/updates/install": {
+      "post": {
+        "operationId": "installUpdate",
+        "tags": [
+          "system"
+        ],
+        "summary": "Install the newest release",
+        "description": "On a binary install the server downloads the release, checks its signature, size, SHA-256 and version, keeps the running binary as `.prev`, puts the new one in place and restarts (exit status 3); it puts the old binary back when the new one does not start three times. On a native install it asks the root unit to do the same. A Docker install is updated by its manager. A browser session needs a step-up first; an API token with `server.config` does not.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "The install started or was requested.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UpdateStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Nothing to install or not here: `update_none`, `update_by_manager`, `update_no_key`, `update_busy`, `update_not_writable`, `update_requested`, `update_no_platform`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "description": "The release could not be fetched or did not check: `update_source_failed`, `update_bad_signature`, `update_bad_release`, `update_failed`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/system/updates/request": {
+      "delete": {
+        "operationId": "cancelUpdateRequest",
+        "tags": [
+          "system"
+        ],
+        "summary": "Take back a requested install",
+        "description": "Removes the request of a native install that the root unit has not taken yet. A browser session needs a step-up first; an API token with `server.config` does not.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UpdateStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "No install is requested (`update_no_request`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/settings/updates": {
+      "get": {
+        "operationId": "getUpdateSettings",
+        "tags": [
+          "system"
+        ],
+        "summary": "Read the update settings",
+        "description": "The channel and whether the server looks for a release once a day.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UpdateSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveUpdateSettings",
+        "tags": [
+          "system"
+        ],
+        "summary": "Change the update settings",
+        "description": "Members left out keep their value. Applies right away. A browser session needs a step-up first; an API token with `server.config` does not.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "channel": {
+                    "enum": [
+                      "stable",
+                      "prerelease"
+                    ]
+                  },
+                  "check_enabled": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UpdateSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -48749,6 +49128,185 @@
           }
         },
         "description": "What a file to send may be."
+      },
+      "UpdateStatus": {
+        "type": "object",
+        "required": [
+          "version",
+          "install_kind",
+          "channel",
+          "check_enabled",
+          "key_configured",
+          "state",
+          "checked_at",
+          "available",
+          "check_error",
+          "can_install",
+          "command",
+          "requested_version",
+          "last_result"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "The running version."
+          },
+          "install_kind": {
+            "enum": [
+              "binary",
+              "native",
+              "docker"
+            ],
+            "description": "How this server is updated."
+          },
+          "channel": {
+            "enum": [
+              "stable",
+              "prerelease"
+            ]
+          },
+          "check_enabled": {
+            "type": "boolean",
+            "description": "Whether the server looks for a release once a day."
+          },
+          "key_configured": {
+            "type": "boolean",
+            "description": "Whether this build has the release key; without it nothing is installed."
+          },
+          "state": {
+            "enum": [
+              "idle",
+              "downloading",
+              "restarting",
+              "requested"
+            ]
+          },
+          "checked_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "available": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AvailableRelease"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "check_error": {
+            "type": "string",
+            "description": "The code of the last check's failure, empty for none: update_bad_signature, update_bad_release, update_source_failed and others."
+          },
+          "can_install": {
+            "type": "boolean"
+          },
+          "command": {
+            "type": "string",
+            "description": "The command to run on the machine instead of installing from here, empty when the console installs."
+          },
+          "requested_version": {
+            "type": "string",
+            "description": "The version a native install was asked for and has not installed yet, empty for none."
+          },
+          "last_result": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/UpdateResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "description": "The running version, what is available and how it gets installed."
+      },
+      "AvailableRelease": {
+        "type": "object",
+        "required": [
+          "version",
+          "created_at",
+          "prerelease",
+          "page_url"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "prerelease": {
+            "type": "boolean"
+          },
+          "page_url": {
+            "type": "string",
+            "description": "The release's page with its notes."
+          }
+        },
+        "description": "A newer release whose signature checked."
+      },
+      "UpdateResult": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "outcome",
+          "at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "installed",
+              "rolled_back",
+              "failed"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "The outcome of the last install."
+      },
+      "UpdateSettings": {
+        "type": "object",
+        "required": [
+          "channel",
+          "check_enabled"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "channel": {
+            "enum": [
+              "stable",
+              "prerelease"
+            ]
+          },
+          "check_enabled": {
+            "type": "boolean"
+          }
+        },
+        "description": "Which releases are offered and whether the server looks for them daily."
       }
     }
   }

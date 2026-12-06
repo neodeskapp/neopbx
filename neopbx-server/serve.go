@@ -42,6 +42,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/reload"
 	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
 	"github.com/neodeskapp/neopbx/neopbx-server/timesync"
+	"github.com/neodeskapp/neopbx/neopbx-server/updater"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 )
@@ -155,6 +156,16 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		}
 		fmt.Fprintf(stderr, "neopbx-server: %v\n", err)
 		return exitUsage
+	}
+	// An update that swapped the binary counts this start, and puts the
+	// previous binary back when the new one never became ready
+	// (docs/updates.md).
+	var startup updater.Startup
+	if exe, err := os.Executable(); err == nil {
+		startup = updater.StartupCheck(exe, log.Printf, time.Now())
+		if startup.RolledBack {
+			return exitRestart
+		}
 	}
 	if path := os.Getenv("NEOPBX_ENV_FILE"); path != "" {
 		if added, err := envfile.AddMissingToFile(path, config.Template()); err != nil {
@@ -419,6 +430,9 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	registry.Start(ctx)
 
 	log.Printf("NeoPBX %s on http://%s, database %s at migration %04d, data in %s", version(), ln.Addr(), db.Dialect(), res.To, cfg.DataDir)
+	if m := startup.Ready(time.Now()); m != nil {
+		log.Printf("The update from %s to %s is complete", m.From, m.To)
+	}
 	reloads := reload.NewHandler()
 	reloads.OnReload(func() error {
 		saved, err := db.AllConfig(ctx)

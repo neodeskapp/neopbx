@@ -287,3 +287,12 @@ func CancelRequest(dataDir string) error {
 	}
 	return err
 }
+
+// SetChannel changes the channel the next check and install use.
+func (s *Service) SetChannel(channel string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.o.Channel != channel {
+		s.o.Channel, s.available, s.checkedAt, s.checkErr = channel, nil, time.Time{}, nil
+	}
+}

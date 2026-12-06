@@ -211,6 +211,10 @@
     {
       "name": "event-log",
       "summary": "The server's event log and how long the logs are kept."
+    },
+    {
+      "name": "updates",
+      "summary": "Updates of the server: what is available, installing a signed release, the channel."
     }
   ],
   "commands": [
@@ -14814,6 +14818,82 @@
       ],
       "examples": [
         "neopbx event-log set-retention --events 30"
+      ]
+    },
+    {
+      "name": "updates status",
+      "summary": "Show the running version, the last check, what is available and how it is installed.",
+      "route": "GET /api/system/updates",
+      "permission": "server.config",
+      "examples": [
+        "neopbx updates status"
+      ]
+    },
+    {
+      "name": "updates check",
+      "summary": "Look for a newer signed release now.",
+      "route": "POST /api/system/updates/check",
+      "permission": "server.config",
+      "examples": [
+        "neopbx updates check"
+      ]
+    },
+    {
+      "name": "updates install",
+      "summary": "Install the newest release: the server checks its signature, swaps its binary and restarts.",
+      "description": "On a native install the root unit installs it; a Docker install is updated by its manager and answers update_by_manager. The old binary comes back when the new one does not start.",
+      "route": "POST /api/system/updates/install",
+      "permission": "server.config",
+      "examples": [
+        "neopbx updates install"
+      ]
+    },
+    {
+      "name": "updates cancel",
+      "summary": "Take back an install a native server has not started yet.",
+      "route": "DELETE /api/system/updates/request",
+      "permission": "server.config",
+      "destructive": true,
+      "examples": [
+        "neopbx updates cancel --yes"
+      ]
+    },
+    {
+      "name": "updates settings",
+      "summary": "Show the channel and whether the server looks for releases daily.",
+      "route": "GET /api/settings/updates",
+      "permission": "server.config",
+      "examples": [
+        "neopbx updates settings"
+      ]
+    },
+    {
+      "name": "updates set-settings",
+      "summary": "Change the channel or the daily check. Give only what changes.",
+      "route": "PUT /api/settings/updates",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "channel",
+          "in": "body",
+          "type": "string",
+          "help": "stable, or prerelease for release candidates too",
+          "enum": [
+            "stable",
+            "prerelease"
+          ],
+          "field": "channel"
+        },
+        {
+          "name": "check",
+          "in": "body",
+          "type": "bool",
+          "help": "look for a release once a day",
+          "field": "check_enabled"
+        }
+      ],
+      "examples": [
+        "neopbx updates set-settings --channel prerelease"
       ]
     }
   ],
