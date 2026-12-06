@@ -234,6 +234,8 @@ export interface PhoneInput {
 	mac?: string;
 	model?: string;
 	device_id?: string;
+	/** On create only: a new desk phone device on this extension, made with the phone (#469) */
+	new_device?: { extension_id: string; name?: string };
 	keys?: PhoneKey[];
 	settings?: Partial<PhoneSettings>;
 }
@@ -350,12 +352,4 @@ export async function listDevices(extensionId: string, signal?: AbortSignal): Pr
 
 export function getDevice(id: string, signal?: AbortSignal): Promise<Device> {
 	return api(wrapped(Device), `/api/devices/${enc(id)}`, { signal });
-}
-
-/** A new desk phone device for an extension; its SIP password goes to the phone, not to the page */
-export function createDeskDevice(extensionId: string, name: string): Promise<Device> {
-	return api(wrapped(DeviceSecret), '/api/devices', {
-		method: 'POST',
-		body: { extension_id: extensionId, name, kind: 'desk_phone' }
-	});
 }

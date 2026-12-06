@@ -51,11 +51,14 @@ test('adds a phone with a scanned MAC address on a new desk phone device, then d
 	await expect(sheet.getByText('Read as 00:04:13:e2:e0:01.')).toBeVisible();
 	await sheet.getByRole('combobox', { name: /Extension/ }).selectOption({ label: '302 Ada Kim' });
 	await sheet.getByRole('radio', { name: /Make a new desk phone device/ }).check();
-	const device = nextRequest(page, 'POST', /^\/api\/devices$/);
+	// The server makes the device with the phone, in one request (#469)
 	const created = nextRequest(page, 'POST', /^\/api\/phones$/);
 	await sheet.getByRole('button', { name: 'Add phone' }).click();
-	expect(bodyOf(await device)).toMatchObject({ kind: 'desk_phone' });
-	expect(bodyOf(await created)).toMatchObject({ mac: '00:04:13:e2:e0:01', model: 'snom-d735' });
+	expect(bodyOf(await created)).toMatchObject({
+		mac: '00:04:13:e2:e0:01',
+		model: 'snom-d735',
+		new_device: { name: expect.stringContaining('D735') }
+	});
 	await expect(page.getByRole('heading', { level: 1, name: 'Phone 00:04:13:e2:e0:01' })).toBeVisible();
 	await expect(page.getByText('Window open', { exact: true })).toBeVisible();
 

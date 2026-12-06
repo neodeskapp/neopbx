@@ -4,14 +4,14 @@
   device certificate), the MAC address typed or from a barcode scanner
   (readMAC takes the address out of what the scanner sends), and the
   extension whose device the phone uses: one of its desk phone devices, or
-  a new desk phone device made for it (POST /api/devices, then POST
-  /api/phones). Editing changes the model, the MAC address, the device and
+  a new desk phone device the server makes with the phone in one request
+  (POST /api/phones with new_device), so a refused phone leaves no device
+  behind. Editing changes the model, the MAC address, the device and
   the phone's own language, time zone and VLAN (PATCH /api/phones/{id}).
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import {
-		createDeskDevice,
 		createPhone,
 		listDevices,
 		listExtensions,
@@ -93,12 +93,16 @@
 				vlan_id: v.vlan_id ? Number(v.vlan_id) : 0
 			};
 			if (adding) {
-				let deviceId = v.device;
-				if (v.device_choice === 'new') {
-					const name = t('phones.new_device_name', { model: selectedModel?.name ?? v.model });
-					deviceId = (await createDeskDevice(v.extension, name)).id;
-				}
-				const created = await createPhone({ mac, model: v.model, device_id: deviceId, settings });
+				const device =
+					v.device_choice === 'new'
+						? {
+								new_device: {
+									extension_id: v.extension,
+									name: t('phones.new_device_name', { model: selectedModel?.name ?? v.model })
+								}
+							}
+						: { device_id: v.device };
+				const created = await createPhone({ mac, model: v.model, ...device, settings });
 				toast.success(t('phones.added_done', { mac: created.mac }));
 				onsaved(created);
 				onclose();

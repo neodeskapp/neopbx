@@ -430,6 +430,12 @@ A phone uses a device of the kind desk phone, adapter or SIP; a web caller or ap
 refused (`device_kind`, #468), because its credentials end after 12 hours and a second endpoint
 would share its SIP identity.
 
+`POST /api/phones` with `new_device` (`extension_id`, `name`) makes the phone's desk phone device in
+the same request, in place of `device_id` (#469): the device's SIP password goes to the phone only,
+so no step-up is asked, and a phone that is refused (a MAC address that is taken, say) takes the
+device with it (`device.created`, then `device.deleted` with the reason `phone_refused`). The
+console's "Make a new desk phone device" uses it.
+
 Every change writes an audit entry: `phone.created`, `phone.updated`, `phone.deleted`,
 `phone.url_rotated`, `phone.window_opened`, `phone.resynced`, `phone.rebooted`,
 `phone.redirect_set`, `phone.redirect_removed`, `phone.redirect_failed`, `phone.secrets_viewed`,
