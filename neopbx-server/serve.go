@@ -285,6 +285,9 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	queueService := queuestore.NewService(db, bus, serverzone.Location(),
 		queues.PromptPlayer{Library: mediaFolder.Library(), Language: cfg.DefaultLanguage})
 	registry.Add("queues", queueService.Run)
+	// The queues follow core calling's changes too: a deleted agent's
+	// extension, a cleared destination (#361).
+	queueService.Follow(calls)
 	hub := live.NewHub(live.Options{Bus: bus, Lookup: calls.Directory()})
 	registry.Add("live state", hub.Run)
 	// The web caller's push tells a browser without an open tab that a
