@@ -238,3 +238,72 @@ func TestADestinationToADeletedFlowLetsGo(t *testing.T) {
 		t.Fatalf("the trunk still points at the deleted flow: %+v %v", tr.DefaultDestination, err)
 	}
 }
+
+// In multi-company mode a published flow stays inside its company (#585):
+// a flow whose published version transfers to a record of its company
+// does not move to another one, and neither does the record it transfers
+// to. Once the published version lets go, both move.
+func TestAPublishedFlowKeepsItsTransfersInsideItsCompany(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		ctx := context.Background()
+		if _, err := db.Migrate(ctx); err != nil {
+			t.Fatal(err)
+		}
+		s, err := New(db, testSecret)
+		if err != nil {
+			t.Fatal(err)
+		}
+		in := func(fn func(tx *store.Tx) error) error { return db.InTx(ctx, fn) }
+		main, _ := access.DefaultDepartment(ctx, db)
+		var sales, router, night int64
+		if err := in(func(tx *store.Tx) error {
+			d, _, _ := access.GetDepartment(ctx, tx, main)
+			d.NumberRangeStart, d.NumberRangeEnd = "600", "699"
+			if err := access.UpdateDepartment(ctx, tx, d); err != nil {
+				return err
+			}
+			if sales, err = access.CreateDepartment(ctx, tx, access.Department{Name: "Sales", NumberRangeStart: "700", NumberRangeEnd: "799"}); err != nil {
+				return err
+			}
+			if night, err = s.Create(ctx, tx, Flow{Number: "601", DepartmentID: main, Name: "Night"}, NewDocument(), "owner"); err != nil {
+				return err
+			}
+			if router, err = s.Create(ctx, tx, Flow{Number: "600", DepartmentID: main, Name: "Router"}, NewDocument(), "owner"); err != nil {
+				return err
+			}
+			return access.SetMultiCompany(ctx, tx, true)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		toNight := newFlow().node("start", TypeStart, StartConfig{}).
+			node("go", TypeTransfer, TransferConfig{Target: "destination", Destination: &calling.Destination{Kind: Kind, ID: strconv.FormatInt(night, 10)}}).
+			edge("start", "next", "go").Document
+		publish := func(d Document) {
+			t.Helper()
+			if err := in(func(tx *store.Tx) error { _, err := s.Publish(ctx, tx, router, d, "", "owner"); return err }); err != nil {
+				t.Fatal(err)
+			}
+		}
+		move := func(id int64, number string) error {
+			return in(func(tx *store.Tx) error {
+				f, err := Get(ctx, tx, id)
+				if err != nil {
+					return err
+				}
+				f.Number, f.DepartmentID = number, sales
+				return s.Update(ctx, tx, f)
+			})
+		}
+		publish(toNight)
+		want(t, move(router, "700"), calling.ErrUsedByAnotherCompany)
+		want(t, move(night, "701"), calling.ErrUsedByAnotherCompany)
+		// The published version lets go of Night: both move.
+		publish(NewDocument())
+		if err := move(night, "701"); err != nil {
+			t.Fatalf("moving Night: %v", err)
+		}
+		if err := move(router, "700"); err != nil {
+			t.Fatalf("moving the router: %v", err)
+		}
+	})
+}

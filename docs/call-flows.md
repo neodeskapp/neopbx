@@ -143,6 +143,10 @@ Tables `call_flows`, `call_flow_versions` and `call_flow_secrets` (migration 002
   with the reason `host_changed`). So someone with `callflow.edit` can use a flow's secrets but
   cannot send them to a host of their own.
 - Deleting a flow releases its number and removes it as the destination of DIDs, rules and options.
+- In multi-company mode a flow moves to another department only when what its published version
+  points at (destinations, extensions, office hours) lies there, and a record moves to another
+  department only while no published flow of the one it leaves points at it (#585). Both are
+  refused with `used_by_another_company`.
 
 A flow belongs to a department. `callflow.view` lists and reads flows of the departments a person
 has it in; `callflow.edit` changes them. Every change writes an audit entry (`call_flow.created`,
@@ -163,6 +167,10 @@ loads the published version through a cache that a publish clears, and enters th
 - A transfer to a destination checks it against the flow's department. A transfer to a number
   resolves internal numbers through the directory; anything else becomes E.164 through the
   server's number plan and goes out as `external_number` through the call rules.
+- In multi-company mode a transfer and `make_call` follow the engine's reach rule
+  ([calling.md](calling.md)) for every kind of destination (#584): what they reach must lie in the
+  call's department and in the flow's, also for a call without a department. Anything else is an
+  error, which takes the fallback.
 - An error or a limit sends the call to the fallback, or says the service is not available and
   hangs up.
 - The call's journal gets a segment `call_flow` with the flow as target, the result (`transfer`,
@@ -262,3 +270,5 @@ reachable without a mouse.
 - Power and predictive dialers (#547), call processing scripts per trunk or extension, route
   points and a holiday script type (#548).
 - Journal segments per node; the path is in the flow's one segment (#549).
+- Deleting a flow or another destination leaves published flows that name it as they are; their
+  transfer fails at call time and takes the fallback (#592).
