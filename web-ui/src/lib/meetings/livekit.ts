@@ -12,7 +12,17 @@ type LK = typeof import('livekit-client');
 
 export async function liveKitRoom(): Promise<RoomPort> {
 	const lk: LK = await import('livekit-client');
-	const room = new lk.Room({ adaptiveStream: true, dynacast: true, disconnectOnPageLeave: true });
+	// Test builds (NEOPBX_KIT) let a browser test send its microphone
+	// untouched, so noise suppression does not wear its test tone down.
+	const raw = __NEOPBX_KIT__ && (window as { neopbxRawAudio?: boolean }).neopbxRawAudio === true;
+	const room = new lk.Room({
+		adaptiveStream: true,
+		dynacast: true,
+		disconnectOnPageLeave: true,
+		audioCaptureDefaults: raw
+			? { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+			: undefined
+	});
 	const changes = new Set<() => void>();
 	const datas = new Set<(topic: string, payload: Uint8Array) => void>();
 	const ends = new Set<(reason: EndReason) => void>();

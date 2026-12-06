@@ -13,7 +13,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { chromium, type Browser, type Page } from '@playwright/test';
+import { chromium, request, type Browser, type Page } from '@playwright/test';
 import { test, expect } from '../fixtures.ts';
 
 test.skip(process.env.E2E_MEET !== '1', 'needs a server with meetings on and its SFU (E2E_MEET=1)');
@@ -64,6 +64,11 @@ async function person(hz: number, storageState?: string): Promise<Page> {
 		baseURL: BASE,
 		permissions: ['camera', 'microphone'],
 		storageState: storageState ?? { cookies: [], origins: [] }
+	});
+	// The test build sends the microphone without noise suppression, which
+	// would wear a steady tone down
+	await ctx.addInitScript(() => {
+		(window as unknown as { neopbxRawAudio: boolean }).neopbxRawAudio = true;
 	});
 	const page = await ctx.newPage();
 	page.on('console', (m) => {
@@ -193,16 +198,17 @@ async function expectVideo(page: Page, name: string): Promise<void> {
 }
 
 async function meeting(lobby: boolean): Promise<string> {
-	const owner = await chromium.launch();
-	browsers.push(owner);
-	const ctx = await owner.newContext({ baseURL: BASE, storageState: 'e2e/.auth/owner.json' });
-	const state = await (await ctx.request.get('/api/auth/state')).json();
-	const res = await ctx.request.post('/api/meetings', {
+	// The API alone, so no browser more competes for the runner's CPU
+	const api = await request.newContext({ baseURL: BASE, storageState: 'e2e/.auth/owner.json' });
+	const state = await (await api.get('/api/auth/state')).json();
+	const res = await api.post('/api/meetings', {
 		data: { title: lobby ? 'Room test' : 'Second room', lobby },
 		headers: { 'X-CSRF-Token': state.data.csrf_token }
 	});
 	expect(res.status()).toBe(201);
-	return (await res.json()).data.link as string;
+	const link = (await res.json()).data.link as string;
+	await api.dispose();
+	return link;
 }
 
 let link = '';
