@@ -2,8 +2,12 @@ package whisper
 
 import (
 	"context"
+	"fmt"
+	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
+	"sync"
 	"testing"
 	"time"
 
@@ -17,16 +21,29 @@ import (
 // helper and a model, NEOPBX_TEST_SPEECH_MODEL the model's name (tiny by
 // default), NEOPBX_TEST_SOUND_PACKS a folder with the English and German
 // sound packs. Without them the tests are skipped.
+//
+// NEOPBX_TEST_SPEECH_ARCHIVE instead of the folder names an engine
+// archive as docker/whisper/build.sh makes it: the test installs it the
+// way the server does and downloads the model from its pinned source, so
+// the run also proves the archive's layout and the model's pin.
 func realEngine(t *testing.T) (*Engine, string) {
 	t.Helper()
 	dir, packs := os.Getenv("NEOPBX_TEST_SPEECH_DIR"), os.Getenv("NEOPBX_TEST_SOUND_PACKS")
-	if dir == "" || packs == "" {
-		t.Skip("NEOPBX_TEST_SPEECH_DIR and NEOPBX_TEST_SOUND_PACKS are not set")
+	archive := os.Getenv("NEOPBX_TEST_SPEECH_ARCHIVE")
+	if (dir == "" && archive == "") || packs == "" {
+		t.Skip("NEOPBX_TEST_SPEECH_DIR or NEOPBX_TEST_SPEECH_ARCHIVE, and NEOPBX_TEST_SOUND_PACKS, are not set")
 	}
 	set := speech.DefaultSettings()
 	set.Local.Model = "tiny"
 	if m := os.Getenv("NEOPBX_TEST_SPEECH_MODEL"); m != "" {
 		set.Local.Model = m
+	}
+	if dir == "" {
+		installed.Do(func() { installed.dir, installed.err = installForTest(archive, set.Local.Model) })
+		if installed.err != nil {
+			t.Fatal(installed.err)
+		}
+		dir = installed.dir
 	}
 	self, err := os.Executable()
 	if err != nil {
@@ -37,6 +54,46 @@ func realEngine(t *testing.T) (*Engine, string) {
 		t.Fatal(err)
 	}
 	return e, packs
+}
+
+var installed struct {
+	sync.Once
+	dir string
+	err error
+}
+
+// installForTest installs an engine archive and a model into a new
+// folder. NEOPBX_TEST_SPEECH_MODELS may name a folder that holds the
+// model's file already, to save the download.
+func installForTest(archive, model string) (string, error) {
+	m, ok := speech.ModelByName(model)
+	if !ok {
+		return "", fmt.Errorf("no model %q", model)
+	}
+	dir, err := os.MkdirTemp("", "neopbx-speech-test-")
+	if err != nil {
+		return "", err
+	}
+	f, err := os.Open(archive)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	l, err := ReadLock()
+	if err != nil {
+		return "", err
+	}
+	if err := InstallArchive(dir, f, l.Source.Tag); err != nil {
+		return "", fmt.Errorf("install %s: %w", archive, err)
+	}
+	if cache := os.Getenv("NEOPBX_TEST_SPEECH_MODELS"); cache != "" {
+		if _, err := os.Stat(filepath.Join(cache, m.File)); err == nil {
+			return dir, InstallModelFile(dir, m, filepath.Join(cache, m.File))
+		}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	return dir, InstallModel(ctx, http.DefaultClient, dir, m, nil)
 }
 
 // maxWER is the word error rate a model may reach on the packs' voices:
@@ -129,8 +186,12 @@ func TestLocalEngineKeepsTheChannelsOfAStereoRecording(t *testing.T) {
 	if len(merged.Segments) < 2 || merged.Segments[0].Channel != 1 || merged.Segments[len(merged.Segments)-1].Channel != 2 {
 		t.Fatalf("segments: %+v", merged.Segments)
 	}
+	// Each channel is one short sentence, where a single misheard word
+	// already costs a tenth; a channel with the other party's words or
+	// none comes near 1. So the bound here is looser than for the long
+	// sample above.
 	for ch, want := range map[int]string{1: list[0].Text, 2: list[1].Text} {
-		if wer := speech.WordErrorRate(want, parts[ch].Text); wer > maxWER(t, "en") {
+		if wer := speech.WordErrorRate(want, parts[ch].Text); wer > max(maxWER(t, "en"), 0.4) {
 			t.Errorf("channel %d: WER %.2f, heard %q", ch, wer, parts[ch].Text)
 		}
 	}

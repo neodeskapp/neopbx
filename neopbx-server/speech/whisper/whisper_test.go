@@ -23,7 +23,11 @@ import (
 
 func TestMain(m *testing.M) {
 	MaybeLimitedExec()
-	os.Exit(m.Run())
+	code := m.Run()
+	if installed.dir != "" {
+		os.RemoveAll(installed.dir)
+	}
+	os.Exit(code)
 }
 
 // sampleOutput is whisper-cli's JSON for a short German sentence, as
