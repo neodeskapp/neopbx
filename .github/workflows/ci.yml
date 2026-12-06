@@ -124,9 +124,16 @@ jobs:
         run: go test -race -count=5 ./phonefarm/...
 
   go-foundation:
-    name: go store on PostgreSQL and checks
+    name: go store on PostgreSQL and checks (${{ matrix.part }})
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 30
+    # The console package alone takes more than ten minutes on both
+    # databases with the race detector, so its tests run in two halves
+    # next to the store part (#466, #480)
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [store, console-1, console-2]
     services:
       postgres:
         image: postgres:17-alpine
@@ -150,14 +157,17 @@ jobs:
           cache-dependency-path: neopbx-server/go.mod
 
       - name: No JavaScript outside the allow list
+        if: matrix.part == 'store'
         working-directory: neopbx-server
         run: go run ./cmd/repotool check-js
 
       - name: The language files follow en.json
+        if: matrix.part == 'store'
         working-directory: neopbx-server
         run: go run ./cmd/repotool i18n-check
 
       - name: govulncheck
+        if: matrix.part == 'store'
         working-directory: neopbx-server
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
@@ -172,18 +182,31 @@ jobs:
           done
           echo "NEOPBX_TEST_POSTGRES_BIN_DIR=$RUNNER_TEMP/pgbin" >>"$GITHUB_ENV"
 
-      # The store, migration, housekeeping and backup tests, and the start
-      # of the main package, run on both databases here; the go job runs
-      # them on SQLite only
+      # The store, migration, housekeeping and backup tests, the console
+      # package and the start of the main package run on both databases
+      # here; the go job runs them on SQLite only. console-1 and console-2
+      # take every other test of the console package by name.
       - name: Store tests on SQLite and PostgreSQL
         working-directory: neopbx-server
         env:
           NEOPBX_TEST_POSTGRES_DSN: postgres://neopbx:neopbx@127.0.0.1:5432/neopbx_test?sslmode=disable
+          PART: ${{ matrix.part }}
         run: |
           set -o pipefail
-          # The console package takes close to ten minutes on both databases
-          # with the race detector, Go's default limit
-          go test -race -count=1 -timeout 25m -v -run . ./console/store/... ./console/housekeeping/... ./backup/... ./console/ . 2>&1 | tee "$RUNNER_TEMP/store.log"
+          if [ "$PART" = store ]; then
+            pkgs="./console/store/... ./console/housekeeping/... ./backup/... ."
+            run=.
+          else
+            half=${PART#console-}
+            tests=$(go test -list . ./console/ | grep '^Test' | sort | awk -v h="$half" 'NR % 2 == h % 2' | paste -sd '|')
+            if [ -z "$tests" ]; then
+              echo "No tests of the console package for $PART"
+              exit 1
+            fi
+            pkgs=./console/
+            run="^($tests)\$"
+          fi
+          go test -race -count=1 -timeout 20m -v -run "$run" $pkgs 2>&1 | tee "$RUNNER_TEMP/store.log"
           if grep -q -- "--- SKIP" "$RUNNER_TEMP/store.log"; then
             echo "A PostgreSQL test was skipped although the server runs"
             exit 1

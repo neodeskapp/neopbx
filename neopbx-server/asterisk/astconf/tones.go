@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"regexp"
 	"sort"
+	"strings"
 )
 
 // toneZonesJSON holds the call progress tones (dial tone, busy, ringing) of
@@ -69,6 +70,41 @@ func parseToneZones(b []byte) (map[string]map[string]string, error) {
 		}
 	}
 	return m, nil
+}
+
+// ToneZone is a tone zone as the console shows it.
+type ToneZone struct {
+	Zone        string
+	Description string
+	// Dial and Ring are the dial tone and the ringing tone callers hear,
+	// in indications.conf's form ("425/1000,0/4000": 425 Hz for a
+	// second, then four seconds of silence).
+	Dial string
+	Ring string
+	Busy string
+}
+
+// ToneZoneInfo returns a zone's description and main tones.
+func ToneZoneInfo(zone string) (ToneZone, bool) {
+	t, ok := toneZones[zone]
+	if !ok {
+		return ToneZone{}, false
+	}
+	return ToneZone{Zone: zone, Description: t["description"], Dial: t["dial"], Ring: t["ring"], Busy: t["busy"]}, true
+}
+
+// ToneZoneForCountry returns the tone zone of a country (ISO 3166-1
+// alpha-2, "DE"), "" when NeoPBX knows none. Asterisk names the United
+// Kingdom's zone "uk".
+func ToneZoneForCountry(country string) string {
+	z := strings.ToLower(country)
+	if z == "gb" {
+		z = "uk"
+	}
+	if _, ok := toneZones[z]; !ok {
+		return ""
+	}
+	return z
 }
 
 // ToneZones returns the tone zones NeoPBX knows, sorted.
