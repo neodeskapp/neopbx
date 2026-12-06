@@ -41,3 +41,11 @@ func (s *Service) Merge(ctx context.Context, callID, otherID, extensionID string
 	}
 	return s.eng.Merge(ctx, callID, otherID, extensionID)
 }
+
+// SendDTMF plays digits into a call for an extension's party.
+func (s *Service) SendDTMF(ctx context.Context, callID, extensionID, digits string) error {
+	if s == nil {
+		return ErrOff
+	}
+	return s.eng.SendDTMF(ctx, callID, extensionID, digits)
+}

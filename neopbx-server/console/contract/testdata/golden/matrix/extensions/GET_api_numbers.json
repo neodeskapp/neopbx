@@ -148,6 +148,14 @@
        {
         "created_at": "<time>",
         "department_id": "<id>",
+        "kind": "route_point",
+        "name": "Order status line",
+        "number": "266",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
         "kind": "extension",
         "name": "Mira Novak",
         "number": "300",
@@ -212,7 +220,7 @@
       ],
       "limit": 100,
       "offset": 0,
-      "total": 8
+      "total": 9
      },
      "success": true
     }
@@ -301,6 +309,22 @@
         "kind": "extension",
         "name": "Warehouse",
         "number": "212",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "route_point",
+        "name": "Hotline router",
+        "number": "265",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "route_point",
+        "name": "Order status line",
+        "number": "266",
         "owner_id": "<id>"
        },
        {
@@ -506,7 +530,7 @@
       ],
       "limit": 100,
       "offset": 0,
-      "total": 32
+      "total": 34
      },
      "success": true
     }

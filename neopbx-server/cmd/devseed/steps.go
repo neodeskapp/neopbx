@@ -71,6 +71,7 @@ var steps = []step{
 	{"office-hours", "office hours of the company and the support hotline, with Berlin's public holidays", seedOfficeHours},
 	{"ivr", "IVR menus 800, 801 and 802, the main number to the main menu, the sales line by office hours", seedIVR},
 	{"queues", "three call queues with agents, and a DID that leads to the support line", seedQueues},
+	{"supervisor", "queue supervisors, two wallboards and a kiosk link", seedSupervisor},
 	{"voicemail", "a box per extension, the shared box 690 of Support, messages in three boxes, a greeting and a PIN of the owner's box", seedVoicemail},
 	{"call-log", "calls of every kind on the five days before the seed, with legs and segments", seedCallLog},
 	{"webcaller", "company phonebooks of Fernhill IT and Support, two personal books, and favourites on the owner's web caller", seedWebCaller},
@@ -84,6 +85,7 @@ var steps = []step{
 	{"bridges", "a bridge the Hamburg office registers at and one by address to a Munich branch, off", seedBridges},
 	{"media", "desk phones that offer SRTP over TLS, a STUN server and one desk phone with DTMF over SIP INFO", seedMedia},
 	{"music", "two music on hold classes with sample files, and Sales playing its own", seedMusic},
+	{"webhooks", "two webhooks with deliveries that worked, failed and wait, one paused, and two route points", seedWebhooks},
 	{"speech", "speech settings with the local engine, transcripts of three messages and two recordings, summaries for Support", seedSpeech},
 }
 

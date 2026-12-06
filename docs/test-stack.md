@@ -128,6 +128,10 @@ names announced), 851 and 852 (open for two hours tomorrow), and two shared desk
 extension "Hot desk" (290) with a logout time of 18:00; Mira is logged in at the first, and Mira and
 Jonas may log in. The PINs devseed made are in the secrets folder (`dialled_pins`).
 
+Supervisors (supervisor.md): Lukas Meyer (203) and Mira Novak (300) supervise the support queue
+700, Mira also Sales 710; the wallboard "Support floor" shows 700 and has a kiosk link, "Sales
+team" shows 710.
+
 Trunks and call rules pages (trunks-and-call-rules.md): the step `calling-pages` adds "Fernhill
 backup line", a generic trunk that is on (off when the server drives a real Asterisk, see
 [With a real Asterisk](#with-a-real-asterisk)), outbound only and reached by address in the
@@ -143,6 +147,7 @@ The secrets folder holds:
 | `second_factor_totp_secret`    | The TOTP secret of `e2e_second_factor`, base32                                             |
 | `second_factor_recovery_codes` | Its eight recovery codes, one per line                                                     |
 | `expired_password_link`        | The token of the expired link                                                              |
+| `wallboard_kiosk_token`        | The token of the kiosk link of the wallboard "Support floor"                               |
 | `fake_idp_client_secret`       | The client secret the fake OpenID Connect provider takes                                   |
 | `fake_ldap_password`           | The password of the fake directory's people and its service account                       |
 | `fake_ldap_ca.pem`             | The fake directory's certificate                                                           |
