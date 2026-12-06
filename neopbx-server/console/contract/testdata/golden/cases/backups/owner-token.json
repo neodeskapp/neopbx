@@ -51,6 +51,7 @@
         "backup.run",
         "backup.view"
        ],
+       "purpose": "",
        "read_only": false,
        "revoked_at": null,
        "user_id": "<id>",
