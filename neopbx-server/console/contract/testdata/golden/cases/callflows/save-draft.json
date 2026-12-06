@@ -1,0 +1,327 @@
+{
+ "id": "callflows/save-draft",
+ "request": {
+  "method": "PUT",
+  "path": "/api/call-flows/{flow}/draft",
+  "body": {
+   "document": {
+    "edges": [
+     {
+      "from": "start",
+      "port": "next",
+      "to": "bye"
+     }
+    ],
+    "fallback": null,
+    "format": "neopbx.call_flow",
+    "language": "",
+    "limits": {
+     "max_calls": 0,
+     "max_mails": 0,
+     "max_requests": 0,
+     "max_seconds": 0,
+     "max_steps": 0
+    },
+    "nodes": [
+     {
+      "config": {},
+      "id": "start",
+      "label": "",
+      "type": "start",
+      "x": 0,
+      "y": 0
+     },
+     {
+      "config": {
+       "prompts": [
+        {
+         "prompt": "general.goodbye"
+        }
+       ]
+      },
+      "id": "bye",
+      "label": "",
+      "type": "disconnect",
+      "x": 0,
+      "y": 160
+     }
+    ],
+    "time_zone": "",
+    "variables": [],
+    "version": 1
+   }
+  }
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission callflow.edit.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin",
+    "manager"
+   ],
+   "status": 404,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "call_flow_not_found",
+     "error": "This call flow does not exist.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "created_at": "<time>",
+      "department_id": "<id>",
+      "description": "Made by the contract suite",
+      "draft": {
+       "edges": [
+        {
+         "from": "start",
+         "port": "next",
+         "to": "bye"
+        }
+       ],
+       "fallback": null,
+       "format": "neopbx.call_flow",
+       "language": "",
+       "limits": {
+        "max_calls": 0,
+        "max_mails": 0,
+        "max_requests": 0,
+        "max_seconds": 0,
+        "max_steps": 0
+       },
+       "nodes": [
+        {
+         "config": {},
+         "id": "<id>",
+         "label": "",
+         "type": "start",
+         "x": 0,
+         "y": 0
+        },
+        {
+         "config": {
+          "prompts": [
+           {
+            "prompt": "general.goodbye"
+           }
+          ]
+         },
+         "id": "<id>",
+         "label": "",
+         "type": "disconnect",
+         "x": 0,
+         "y": 160
+        }
+       ],
+       "time_zone": "",
+       "variables": [],
+       "version": 1
+      },
+      "draft_changed": true,
+      "draft_updated_at": "<time>",
+      "draft_updated_by": "e2e_system_admin",
+      "findings": [],
+      "id": "{flow}",
+      "name": "Contract flow 2",
+      "number": "880",
+      "published_version": 0,
+      "secret_names": [],
+      "updated_at": "<time>"
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "created_at": "<time>",
+      "department_id": "<id>",
+      "description": "Made by the contract suite",
+      "draft": {
+       "edges": [
+        {
+         "from": "start",
+         "port": "next",
+         "to": "bye"
+        }
+       ],
+       "fallback": null,
+       "format": "neopbx.call_flow",
+       "language": "",
+       "limits": {
+        "max_calls": 0,
+        "max_mails": 0,
+        "max_requests": 0,
+        "max_seconds": 0,
+        "max_steps": 0
+       },
+       "nodes": [
+        {
+         "config": {},
+         "id": "<id>",
+         "label": "",
+         "type": "start",
+         "x": 0,
+         "y": 0
+        },
+        {
+         "config": {
+          "prompts": [
+           {
+            "prompt": "general.goodbye"
+           }
+          ]
+         },
+         "id": "<id>",
+         "label": "",
+         "type": "disconnect",
+         "x": 0,
+         "y": 160
+        }
+       ],
+       "time_zone": "",
+       "variables": [],
+       "version": 1
+      },
+      "draft_changed": true,
+      "draft_updated_at": "<time>",
+      "draft_updated_by": "e2e_owner",
+      "findings": [],
+      "id": "{flow}",
+      "name": "Contract flow 2",
+      "number": "880",
+      "published_version": 0,
+      "secret_names": [],
+      "updated_at": "<time>"
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

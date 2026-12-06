@@ -135,6 +135,7 @@
     {"name": "ring_groups", "x-displayName": "Ring groups and paging", "description": "Ring groups with their strategies and no-answer destination, paging groups, and the intercom settings."},
     {"name": "office_hours", "x-displayName": "Office hours", "description": "Schedules with weekly hours, breaks, holidays and public holiday sets, which DIDs, inbound rules and IVR menus follow, and the override that opens or closes them by hand."},
     {"name": "ivr", "x-displayName": "IVR menus", "description": "The digital receptionist: menus with a number, greetings per language, what each key does, direct dialling, timeouts and office hours."},
+    {"name": "callFlows", "x-displayName": "Call flows", "description": "The call flow designer: flows as versioned documents of components, the draft and published versions with rollback, secrets for HTTP requests, the check, the component catalogue and test runs against a simulated Asterisk."},
     {"name": "queues", "x-displayName": "Queues", "description": "Call queues: their settings and agents, the live state and counters, supervisors logging agents in and out, and an agent's own queues and break."},
     {"name": "overview", "x-displayName": "Overview", "description": "The console's start page: the state of the phone system as far as the person's permissions reach."},
     {"name": "security", "x-displayName": "Security", "description": "The attack protection: the address list of allowed and blocked addresses, the automatic blocks after failed SIP requests and sign-ins, address feeds, the security events, the password rules and the limits of outside calls."},
@@ -21606,6 +21607,1656 @@
           },
           "400": {
             "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/call-flows": {
+      "get": {
+        "operationId": "listCallFlows",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "List call flows",
+        "description": "The flows of the departments callflow.view reaches, by number.",
+        "x-permission": "callflow.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only flows whose name or number holds this text."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallFlowPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createCallFlow",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "Add a call flow",
+        "description": "The number goes into the number space (kind `call_flow`). The draft starts as a short welcome, as a ready-made flow (`template`) or as a document (`document`, an import); nothing is published yet, so calls to the number hear `flow.not_available` until a publish. Writes `call_flow.created`.",
+        "x-permission": "callflow.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number",
+                  "name"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "description": "The flow's internal number."
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "The department; empty or missing takes the default one."
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "What the flow is for, up to 500 characters."
+                  },
+                  "template": {
+                    "type": "string",
+                    "description": "The id of a ready-made flow."
+                  },
+                  "document": {
+                    "$ref": "#/components/schemas/CallFlowDocument"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallFlowDetail"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/call-flows/components": {
+      "get": {
+        "operationId": "getCallFlowComponents",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "The designer's catalogue",
+        "description": "The component types with their ports and settings, the functions and built-in variables of the expression language, the lookup providers, whether the server has speech engines, the keys and the limits.",
+        "x-permission": "callflow.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallFlowCatalogue"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/call-flows/schema": {
+      "get": {
+        "operationId": "getCallFlowSchema",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "The document's JSON Schema",
+        "description": "The JSON Schema (draft 2020-12) of the call flow document, as `CallFlowDocument` describes it here.",
+        "x-permission": "callflow.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "description": "A JSON Schema."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/call-flows/templates": {
+      "get": {
+        "operationId": "listCallFlowTemplates",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "List ready-made flows",
+        "description": "Flows a new flow can start from: a menu, an order status line that asks a shop's API, and a line that takes messages outside office hours.",
+        "x-permission": "callflow.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallFlowTemplatePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/call-flows/check": {
+      "post": {
+        "operationId": "checkCallFlow",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "Check a document",
+        "description": "Checks a document without saving it, for an import or as the designer edits a draft: the findings name each problem with its node, its setting and a sentence. Without flow_id, secrets the document names count as missing.",
+        "x-permission": "callflow.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "document"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "document": {
+                    "$ref": "#/components/schemas/CallFlowDocument"
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "The department whose destinations count; empty is the default one. A department callflow.view does not reach answers department_invalid."
+                  },
+                  "flow_id": {
+                    "type": "string",
+                    "description": "Check the document as this flow's draft, with its department and its secrets."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallFlowCheckResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/call-flows/settings": {
+      "get": {
+        "operationId": "getCallFlowSettings",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "The settings of flows' HTTP requests",
+        "description": "Which private networks the HTTP requests of every flow may reach, and whether plain http is allowed.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallFlowSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateCallFlowSettings",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "Change the settings of flows' HTTP requests",
+        "description": "Only the members given change. Loopback, link-local and private addresses stay closed unless their network is listed; cloud metadata addresses stay closed always. A browser session needs a step-up first (403 `step_up_required`); an API token with server.config does not (decisions P26, P43). Writes `call_flow.settings_updated`.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "allowed_networks": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Addresses or networks in CIDR form, up to 50."
+                  },
+                  "allow_http": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallFlowSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/call-flows/{id}": {
+      "get": {
+        "operationId": "getCallFlow",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "Show a call flow",
+        "description": "The flow with its draft, the draft's findings and the names of its secrets.",
+        "x-permission": "callflow.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallFlowDetail"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateCallFlow",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "Change a call flow",
+        "description": "Its number, name, description or department; the draft and the versions stay. Writes `call_flow.updated`.",
+        "x-permission": "callflow.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "description": "The flow's internal number."
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "The department; empty or missing takes the default one."
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "What the flow is for, up to 500 characters."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallFlowDetail"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteCallFlow",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "Delete a call flow",
+        "description": "Removes the flow with its versions and secrets and frees its number. DIDs and trunks that sent calls to it lose the destination, inbound rules to it go. Writes `call_flow.deleted`.",
+        "x-permission": "callflow.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/call-flows/{id}/draft": {
+      "put": {
+        "operationId": "saveCallFlowDraft",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "Save the draft",
+        "description": "Replaces the draft. A draft with problems is saved too; the answer lists its findings. Calls go on running the published version. A request whose URL now goes to another host loses the secrets it names unless they are bound to that host (`call_flow.secret_deleted` with the reason `host_changed`, #587). Writes `call_flow.draft_saved`.",
+        "x-permission": "callflow.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "document"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "document": {
+                    "$ref": "#/components/schemas/CallFlowDocument"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallFlowDetail"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/call-flows/{id}/publish": {
+      "post": {
+        "operationId": "publishCallFlow",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "Publish the draft",
+        "description": "Makes the draft the next version, which calls run from then on. A draft with errors is refused (422 `call_flow_has_problems`); its findings are in the flow's answer. Writes `call_flow.published`.",
+        "x-permission": "callflow.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "note": {
+                    "type": "string",
+                    "description": "What changed, up to 200 characters; shown in the version list."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallFlowPublished"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/call-flows/{id}/test": {
+      "post": {
+        "operationId": "testCallFlow",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "Test a flow",
+        "description": "Runs the draft or the published version against an Asterisk simulated in memory, with the script's caller, keys and answers, and returns the trace: every node, port, prompt, key, request and value. Nothing reaches a phone, a provider or a mail server; HTTP requests go out only with `live_requests`, through the guard. A version with errors is refused (422). Writes `call_flow.tested`.",
+        "x-permission": "callflow.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "script"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "source": {
+                    "enum": [
+                      "draft",
+                      "published"
+                    ],
+                    "description": "Which document runs; draft by default."
+                  },
+                  "script": {
+                    "$ref": "#/components/schemas/CallFlowScript"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallFlowRun"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/call-flows/{id}/versions": {
+      "get": {
+        "operationId": "listCallFlowVersions",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "List published versions",
+        "description": "Newest first.",
+        "x-permission": "callflow.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallFlowVersionPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/call-flows/{id}/versions/{version}": {
+      "get": {
+        "operationId": "getCallFlowVersion",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "Show a published version",
+        "description": "The version with its document.",
+        "x-permission": "callflow.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The version's number."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallFlowVersionDetail"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/call-flows/{id}/versions/{version}/publish": {
+      "post": {
+        "operationId": "rollbackCallFlow",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "Roll back to a version",
+        "description": "Publishes an earlier version again as the next version; the draft stays as it is. A version that no longer passes the check (a destination it names is gone) is refused (422). Writes `call_flow.rolled_back`.",
+        "x-permission": "callflow.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The version's number."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "note": {
+                    "type": "string",
+                    "description": "What changed, up to 200 characters; shown in the version list."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallFlowPublished"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/call-flows/{id}/versions/{version}/restore": {
+      "post": {
+        "operationId": "restoreCallFlowVersion",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "Edit a version again",
+        "description": "Puts a published version into the draft. Writes `call_flow.version_restored`.",
+        "x-permission": "callflow.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The version's number."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallFlowDetail"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/call-flows/{id}/secrets": {
+      "get": {
+        "operationId": "listCallFlowSecrets",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "List a flow's secrets",
+        "description": "The names and hosts only; values never leave the server except in the requests the flow sends to their host.",
+        "x-permission": "callflow.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallFlowSecretPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/call-flows/{id}/secrets/{name}": {
+      "put": {
+        "operationId": "setCallFlowSecret",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "Keep a secret",
+        "description": "Keeps a value HTTP requests of the flow name as `{{secret.NAME}}`, sealed with a key made from the server secret. Up to 20 per flow, one line of up to 4096 bytes. The secret goes to one host only: `host`, or without it the host every request of the draft that names it fixes (400 `call_flow_secret_host` when none or several do). A request to another host, or redirected to one, is not sent (#587). Writes `call_flow.secret_set` with the host and without the value.",
+        "x-permission": "callflow.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The secret's name: lower case letters, digits and underscores, starting with a letter."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "value"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "value": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "host": {
+                    "type": "string",
+                    "description": "The one host requests may send the secret to, as `api.example.com` or `api.example.com:8443`; empty takes the host of the draft's requests that name it."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallFlowSecret"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteCallFlowSecret",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "Remove a secret",
+        "description": "Writes `call_flow.secret_deleted`.",
+        "x-permission": "callflow.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The secret's name: lower case letters, digits and underscores, starting with a letter."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "$ref": "#/components/responses/SignInRequired"
@@ -48275,6 +49926,2827 @@
           }
         },
         "description": "A department's space of internal numbers."
+      },
+      "CallFlow": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A call flow: a number of the number space that runs the flow's published version.",
+        "required": [
+          "id",
+          "number",
+          "department_id",
+          "name",
+          "description",
+          "published_version",
+          "draft_changed",
+          "draft_updated_at",
+          "draft_updated_by",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string",
+            "description": "The flow's internal number."
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "published_version": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The version calls run; 0 while none is published."
+          },
+          "draft_changed": {
+            "type": "boolean",
+            "description": "The draft differs from the published version."
+          },
+          "draft_updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "draft_updated_by": {
+            "type": "string",
+            "description": "Who saved the draft last."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CallFlowAssignment": {
+        "additionalProperties": false,
+        "description": "A variable and the expression it takes.",
+        "properties": {
+          "value": {
+            "description": "An expression.",
+            "type": "string"
+          },
+          "variable": {
+            "description": "The variable.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variable",
+          "value"
+        ],
+        "type": "object"
+      },
+      "CallFlowBranch": {
+        "additionalProperties": false,
+        "description": "A branch of a condition.",
+        "properties": {
+          "id": {
+            "description": "The branch's port.",
+            "pattern": "^[a-z][a-z0-9_]{0,29}$",
+            "type": "string"
+          },
+          "label": {
+            "description": "What the designer shows.",
+            "type": "string"
+          },
+          "when": {
+            "description": "An expression that is true or false.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "when"
+        ],
+        "type": "object"
+      },
+      "CallFlowCatalogue": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "What the designer needs to know.",
+        "required": [
+          "components",
+          "functions",
+          "builtins",
+          "providers",
+          "text_to_speech",
+          "speech_to_text",
+          "keys",
+          "default_limits",
+          "max_limits"
+        ],
+        "properties": {
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CallFlowComponent"
+            }
+          },
+          "functions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "A function of the expression language.",
+              "required": [
+                "name",
+                "signature"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "signature": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "builtins": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "A variable every flow can read.",
+              "required": [
+                "name",
+                "type"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "enum": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                }
+              }
+            }
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The lookup providers."
+          },
+          "text_to_speech": {
+            "type": "boolean"
+          },
+          "speech_to_text": {
+            "type": "boolean"
+          },
+          "keys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "default_limits": {
+            "$ref": "#/components/schemas/CallFlowLimits"
+          },
+          "max_limits": {
+            "$ref": "#/components/schemas/CallFlowLimits"
+          }
+        }
+      },
+      "CallFlowCheckResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The findings of a document.",
+        "required": [
+          "findings"
+        ],
+        "properties": {
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CallFlowFinding"
+            }
+          }
+        }
+      },
+      "CallFlowComponent": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A component type of the designer.",
+        "required": [
+          "type",
+          "category",
+          "ports",
+          "dynamic_ports",
+          "fields",
+          "terminal",
+          "waits"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "call",
+              "logic",
+              "tools",
+              "phone_system"
+            ]
+          },
+          "ports": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CallFlowPort"
+            },
+            "description": "The outputs every node of the type has."
+          },
+          "dynamic_ports": {
+            "type": "string",
+            "description": "The setting that adds outputs: options (the keys of a menu) or branches; empty for none."
+          },
+          "fields": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CallFlowField"
+            }
+          },
+          "terminal": {
+            "type": "boolean",
+            "description": "The component ends the flow."
+          },
+          "waits": {
+            "type": "boolean",
+            "description": "The component waits for the caller, a playback, a timer or a request."
+          }
+        }
+      },
+      "CallFlowConfigCondition": {
+        "additionalProperties": false,
+        "description": "The settings of a condition component.",
+        "properties": {
+          "branches": {
+            "items": {
+              "$ref": "#/components/schemas/CallFlowBranch"
+            },
+            "type": "array"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "CallFlowConfigDateTime": {
+        "additionalProperties": false,
+        "description": "The settings of a date time component.",
+        "properties": {
+          "dates": {
+            "items": {
+              "$ref": "#/components/schemas/CallFlowDateRange"
+            },
+            "type": "array"
+          },
+          "dids": {
+            "items": {
+              "pattern": "^\\+[1-9][0-9]{4,14}$",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "times": {
+            "items": {
+              "$ref": "#/components/schemas/CallFlowTimeRule"
+            },
+            "type": "array"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "CallFlowConfigDisconnect": {
+        "additionalProperties": false,
+        "description": "The settings of a disconnect component.",
+        "properties": {
+          "prompts": {
+            "items": {
+              "$ref": "#/components/schemas/CallFlowItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "CallFlowConfigEmail": {
+        "additionalProperties": false,
+        "description": "The settings of a email component.",
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "CallFlowConfigExtensionStatus": {
+        "additionalProperties": false,
+        "description": "The settings of a extension status component.",
+        "properties": {
+          "extension_id": {
+            "type": "string"
+          },
+          "variable": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "CallFlowConfigHTTPRequest": {
+        "additionalProperties": false,
+        "description": "The settings of a http request component.",
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "body_variable": {
+            "type": "string"
+          },
+          "content_type": {
+            "type": "string"
+          },
+          "extract": {
+            "items": {
+              "$ref": "#/components/schemas/CallFlowExtract"
+            },
+            "type": "array"
+          },
+          "headers": {
+            "items": {
+              "$ref": "#/components/schemas/CallFlowHeader"
+            },
+            "type": "array"
+          },
+          "max_bytes": {
+            "maximum": 1048576,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "method": {
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ]
+          },
+          "status_variable": {
+            "type": "string"
+          },
+          "timeout_ms": {
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "CallFlowConfigInput": {
+        "additionalProperties": false,
+        "description": "The settings of a input component.",
+        "properties": {
+          "digit_timeout_seconds": {
+            "maximum": 30,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "max_digits": {
+            "maximum": 30,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "min_digits": {
+            "maximum": 30,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "prompts": {
+            "items": {
+              "$ref": "#/components/schemas/CallFlowItem"
+            },
+            "type": "array"
+          },
+          "repeats": {
+            "maximum": 5,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "stop_key": {
+            "enum": [
+              "",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "0",
+              "*",
+              "#"
+            ]
+          },
+          "timeout_seconds": {
+            "maximum": 60,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "valid": {
+            "type": "string"
+          },
+          "variable": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "CallFlowConfigLog": {
+        "additionalProperties": false,
+        "description": "The settings of a log component.",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "CallFlowConfigLookup": {
+        "additionalProperties": false,
+        "description": "The settings of a lookup component.",
+        "properties": {
+          "company_variable": {
+            "type": "string"
+          },
+          "name_variable": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "CallFlowConfigLoop": {
+        "additionalProperties": false,
+        "description": "The settings of a loop component.",
+        "properties": {
+          "count": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "variable": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "CallFlowConfigMakeCall": {
+        "additionalProperties": false,
+        "description": "The settings of a make call component.",
+        "properties": {
+          "extension_id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "when": {
+            "enum": [
+              "now",
+              "after_call"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "CallFlowConfigMenu": {
+        "additionalProperties": false,
+        "description": "The settings of a menu component.",
+        "properties": {
+          "max_invalid": {
+            "maximum": 10,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "options": {
+            "items": {
+              "enum": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "0",
+                "*",
+                "#"
+              ]
+            },
+            "maxItems": 12,
+            "type": "array"
+          },
+          "prompts": {
+            "items": {
+              "$ref": "#/components/schemas/CallFlowItem"
+            },
+            "type": "array"
+          },
+          "repeats": {
+            "maximum": 5,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "timeout_seconds": {
+            "maximum": 60,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "variable": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "CallFlowConfigOfficeHours": {
+        "additionalProperties": false,
+        "description": "The settings of a office hours component.",
+        "properties": {
+          "schedule_id": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "CallFlowConfigPlay": {
+        "additionalProperties": false,
+        "description": "The settings of a play component.",
+        "properties": {
+          "interruptible": {
+            "type": "boolean"
+          },
+          "prompts": {
+            "items": {
+              "$ref": "#/components/schemas/CallFlowItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "CallFlowConfigRecord": {
+        "additionalProperties": false,
+        "description": "The settings of a record component.",
+        "properties": {
+          "beep": {
+            "type": "boolean"
+          },
+          "max_seconds": {
+            "maximum": 600,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "prompts": {
+            "items": {
+              "$ref": "#/components/schemas/CallFlowItem"
+            },
+            "type": "array"
+          },
+          "silence_seconds": {
+            "maximum": 60,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "stop_key": {
+            "enum": [
+              "",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "0",
+              "*",
+              "#"
+            ]
+          },
+          "variable": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "CallFlowConfigSet": {
+        "additionalProperties": false,
+        "description": "The settings of a set component.",
+        "properties": {
+          "assignments": {
+            "items": {
+              "$ref": "#/components/schemas/CallFlowAssignment"
+            },
+            "type": "array"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "CallFlowConfigSpeechInput": {
+        "additionalProperties": false,
+        "description": "The settings of a speech input component.",
+        "properties": {
+          "prompts": {
+            "items": {
+              "$ref": "#/components/schemas/CallFlowItem"
+            },
+            "type": "array"
+          },
+          "timeout_seconds": {
+            "maximum": 30,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "variable": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "CallFlowConfigStart": {
+        "additionalProperties": false,
+        "description": "The settings of a start component.",
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "CallFlowConfigTransfer": {
+        "additionalProperties": false,
+        "description": "The settings of a transfer component.",
+        "properties": {
+          "destination": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": ""
+          },
+          "number": {
+            "type": "string"
+          },
+          "target": {
+            "enum": [
+              "destination",
+              "number"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "CallFlowDateRange": {
+        "additionalProperties": false,
+        "description": "A range of dates, both included.",
+        "properties": {
+          "from": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "to": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object"
+      },
+      "CallFlowDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A call flow with its draft, the draft's findings and the names of its secrets.",
+        "required": [
+          "id",
+          "number",
+          "department_id",
+          "name",
+          "description",
+          "published_version",
+          "draft_changed",
+          "draft_updated_at",
+          "draft_updated_by",
+          "created_at",
+          "updated_at",
+          "draft",
+          "findings",
+          "secret_names"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string",
+            "description": "The flow's internal number."
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "published_version": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The version calls run; 0 while none is published."
+          },
+          "draft_changed": {
+            "type": "boolean",
+            "description": "The draft differs from the published version."
+          },
+          "draft_updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "draft_updated_by": {
+            "type": "string",
+            "description": "Who saved the draft last."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "draft": {
+            "$ref": "#/components/schemas/CallFlowDocument"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CallFlowFinding"
+            }
+          },
+          "secret_names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The names of the flow's secrets."
+          }
+        }
+      },
+      "CallFlowDocument": {
+        "additionalProperties": false,
+        "description": "A call flow: nodes with their settings, the edges between their ports, variables and limits.",
+        "properties": {
+          "edges": {
+            "description": "The connections from a node's port to another node.",
+            "items": {
+              "$ref": "#/components/schemas/CallFlowEdge"
+            },
+            "type": "array"
+          },
+          "fallback": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the call goes when the flow fails or reaches a limit; null ends the call."
+          },
+          "format": {
+            "const": "neopbx.call_flow",
+            "description": "Always neopbx.call_flow."
+          },
+          "language": {
+            "description": "The language of prompts for callers whose call has none; empty is the department's.",
+            "type": "string"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/CallFlowLimits"
+          },
+          "nodes": {
+            "description": "The components on the canvas.",
+            "items": {
+              "$ref": "#/components/schemas/CallFlowNode"
+            },
+            "type": "array"
+          },
+          "time_zone": {
+            "description": "The zone of date and time conditions, an IANA name; empty is the server's.",
+            "type": "string"
+          },
+          "variables": {
+            "description": "The flow's variables.",
+            "items": {
+              "$ref": "#/components/schemas/CallFlowVariable"
+            },
+            "type": "array"
+          },
+          "version": {
+            "const": 1,
+            "description": "The format's version."
+          }
+        },
+        "required": [
+          "format",
+          "version",
+          "time_zone",
+          "language",
+          "variables",
+          "nodes",
+          "edges",
+          "limits",
+          "fallback"
+        ],
+        "type": "object"
+      },
+      "CallFlowEdge": {
+        "additionalProperties": false,
+        "description": "A connection from an output port of a node to another node.",
+        "properties": {
+          "from": {
+            "description": "The node the edge starts at.",
+            "type": "string"
+          },
+          "port": {
+            "description": "The output port of that node.",
+            "type": "string"
+          },
+          "to": {
+            "description": "The node the edge leads to.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "port",
+          "to"
+        ],
+        "type": "object"
+      },
+      "CallFlowExtract": {
+        "additionalProperties": false,
+        "description": "A value taken out of a JSON answer.",
+        "properties": {
+          "path": {
+            "description": "A dotted path: customer.name, items.0.id.",
+            "type": "string"
+          },
+          "variable": {
+            "description": "The variable that takes it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variable",
+          "path"
+        ],
+        "type": "object"
+      },
+      "CallFlowField": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A setting of a component, for the property panel.",
+        "required": [
+          "name",
+          "kind",
+          "required",
+          "min",
+          "max",
+          "default",
+          "options"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "What the setting is: prompts, boolean, integer, text, expression, template, secret_template, variable, choice, keys, key, destination, branches, assignments, headers, extracts, times, dates, numbers, schedule or extension."
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "min": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "max": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "default": {
+            "description": "The value a new node gets; null for none."
+          },
+          "options": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The choices of a choice."
+          }
+        }
+      },
+      "CallFlowFinding": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A problem the check found in a document.",
+        "required": [
+          "severity",
+          "code",
+          "node_id",
+          "field",
+          "params",
+          "message"
+        ],
+        "properties": {
+          "severity": {
+            "enum": [
+              "error",
+              "warning"
+            ],
+            "description": "An error keeps the flow from being published; a warning does not."
+          },
+          "code": {
+            "type": "string",
+            "description": "A stable word for the problem."
+          },
+          "node_id": {
+            "type": "string",
+            "description": "The node it is about; empty for the whole document."
+          },
+          "field": {
+            "type": "string",
+            "description": "The setting it is about, as a dotted path; empty for the node."
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The values its sentence names."
+          },
+          "message": {
+            "type": "string",
+            "description": "The sentence, in the request's language."
+          }
+        }
+      },
+      "CallFlowHeader": {
+        "additionalProperties": false,
+        "description": "A header of an HTTP request.",
+        "properties": {
+          "name": {
+            "description": "The header's name.",
+            "type": "string"
+          },
+          "value": {
+            "description": "A template; it may name the flow's secrets.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "type": "object"
+      },
+      "CallFlowItem": {
+        "additionalProperties": false,
+        "description": "One thing a component says: a prompt with its placeholders, a text for text to speech, or a recording.",
+        "properties": {
+          "prompt": {
+            "description": "A prompt of the catalogue.",
+            "type": "string"
+          },
+          "recording": {
+            "description": "An expression that names a recording a record component made.",
+            "type": "string"
+          },
+          "text": {
+            "description": "A template spoken by the text to speech engine.",
+            "type": "string"
+          },
+          "vars": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The prompt's placeholders, each an expression.",
+            "type": "object"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "CallFlowLimits": {
+        "additionalProperties": false,
+        "description": "What one call may do in the flow; zero takes the default.",
+        "properties": {
+          "max_calls": {
+            "description": "Calls one call may place, up to 5; 2 by default.",
+            "type": "integer"
+          },
+          "max_mails": {
+            "description": "Mails one call may send, up to 10; 3 by default.",
+            "type": "integer"
+          },
+          "max_requests": {
+            "description": "HTTP requests and lookups of one call, up to 50; 10 by default.",
+            "type": "integer"
+          },
+          "max_seconds": {
+            "description": "How long one call may stay in the flow, up to 14400; 3600 by default.",
+            "type": "integer"
+          },
+          "max_steps": {
+            "description": "Components one call may pass through, up to 1000; 200 by default.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "max_steps",
+          "max_seconds",
+          "max_requests",
+          "max_mails",
+          "max_calls"
+        ],
+        "type": "object"
+      },
+      "CallFlowNode": {
+        "additionalProperties": false,
+        "description": "A component on the canvas. Its config holds the settings of its type (CallFlowConfig<Type>).",
+        "properties": {
+          "config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CallFlowConfigStart"
+              },
+              {
+                "$ref": "#/components/schemas/CallFlowConfigPlay"
+              },
+              {
+                "$ref": "#/components/schemas/CallFlowConfigMenu"
+              },
+              {
+                "$ref": "#/components/schemas/CallFlowConfigInput"
+              },
+              {
+                "$ref": "#/components/schemas/CallFlowConfigRecord"
+              },
+              {
+                "$ref": "#/components/schemas/CallFlowConfigTransfer"
+              },
+              {
+                "$ref": "#/components/schemas/CallFlowConfigDisconnect"
+              },
+              {
+                "$ref": "#/components/schemas/CallFlowConfigSpeechInput"
+              },
+              {
+                "$ref": "#/components/schemas/CallFlowConfigCondition"
+              },
+              {
+                "$ref": "#/components/schemas/CallFlowConfigDateTime"
+              },
+              {
+                "$ref": "#/components/schemas/CallFlowConfigOfficeHours"
+              },
+              {
+                "$ref": "#/components/schemas/CallFlowConfigSet"
+              },
+              {
+                "$ref": "#/components/schemas/CallFlowConfigLoop"
+              },
+              {
+                "$ref": "#/components/schemas/CallFlowConfigLog"
+              },
+              {
+                "$ref": "#/components/schemas/CallFlowConfigHTTPRequest"
+              },
+              {
+                "$ref": "#/components/schemas/CallFlowConfigLookup"
+              },
+              {
+                "$ref": "#/components/schemas/CallFlowConfigEmail"
+              },
+              {
+                "$ref": "#/components/schemas/CallFlowConfigMakeCall"
+              },
+              {
+                "$ref": "#/components/schemas/CallFlowConfigExtensionStatus"
+              }
+            ],
+            "description": "The settings of the node's type."
+          },
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
+            "type": "string"
+          },
+          "label": {
+            "description": "What the designer shows; empty shows the component's name.",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "start",
+              "play",
+              "menu",
+              "input",
+              "record",
+              "transfer",
+              "disconnect",
+              "speech_input",
+              "condition",
+              "date_time",
+              "office_hours",
+              "set",
+              "loop",
+              "log",
+              "http_request",
+              "lookup",
+              "email",
+              "make_call",
+              "extension_status"
+            ]
+          },
+          "x": {
+            "description": "The place on the canvas, across.",
+            "type": "integer"
+          },
+          "y": {
+            "description": "The place on the canvas, down.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "label",
+          "x",
+          "y",
+          "config"
+        ],
+        "type": "object"
+      },
+      "CallFlowPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "description": "A page of call flows.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CallFlow"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "CallFlowPort": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "An output of a component.",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "CallFlowPublished": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The version calls run now.",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "CallFlowRun": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The result of a test run.",
+        "required": [
+          "result",
+          "path",
+          "events",
+          "variables",
+          "inputs_used",
+          "duration_ms",
+          "mails"
+        ],
+        "properties": {
+          "result": {
+            "type": "string",
+            "description": "How the flow ended: transfer, disconnect, error, limit, left or running."
+          },
+          "path": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The nodes in the order the call passed them."
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CallFlowTraceEvent"
+            }
+          },
+          "variables": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            }
+          },
+          "inputs_used": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mails": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The mails the flow would have sent."
+          }
+        }
+      },
+      "CallFlowScript": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "What the caller does in a test run, and what the outside world answers.",
+        "required": [],
+        "properties": {
+          "caller_number": {
+            "type": "string",
+            "description": "Who calls, in E.164; empty is +493023125017."
+          },
+          "caller_name": {
+            "type": "string"
+          },
+          "did": {
+            "type": "string",
+            "description": "The number dialled, in E.164; empty for a made-up one."
+          },
+          "start_at": {
+            "type": "string",
+            "description": "When the call starts, RFC 3339; empty is now."
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The keys the caller presses, one entry each time the flow waits for keys; an empty entry presses nothing."
+          },
+          "responses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CallFlowScriptResponse"
+            }
+          },
+          "live_requests": {
+            "type": "boolean",
+            "description": "Send HTTP requests for real, through the guard."
+          },
+          "lookups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CallFlowScriptLookup"
+            }
+          },
+          "hours": {
+            "type": "object",
+            "additionalProperties": {
+              "enum": [
+                "open",
+                "closed",
+                "break",
+                "holiday"
+              ]
+            },
+            "description": "The state of office hours by schedule id."
+          },
+          "speech": {
+            "type": "string",
+            "description": "What the speech recogniser hears."
+          },
+          "extension_states": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "max_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600
+          }
+        }
+      },
+      "CallFlowScriptLookup": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A scripted answer to a lookup.",
+        "required": [
+          "node_id"
+        ],
+        "properties": {
+          "node_id": {
+            "type": "string"
+          },
+          "found": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "company": {
+            "type": "string"
+          }
+        }
+      },
+      "CallFlowScriptResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A scripted answer to an HTTP request.",
+        "required": [
+          "node_id"
+        ],
+        "properties": {
+          "node_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "body": {
+            "type": "string"
+          },
+          "fail": {
+            "type": "boolean",
+            "description": "The request gets no answer, as on a timeout."
+          }
+        }
+      },
+      "CallFlowSecret": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A secret of a flow, without its value, with the one host it may go to.",
+        "required": [
+          "name",
+          "host"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          }
+        }
+      },
+      "CallFlowSecretPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "description": "The secrets of a flow.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CallFlowSecret"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "CallFlowSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The settings of every flow's HTTP requests.",
+        "required": [
+          "allowed_networks",
+          "allow_http"
+        ],
+        "properties": {
+          "allowed_networks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Private networks requests may reach."
+          },
+          "allow_http": {
+            "type": "boolean",
+            "description": "Plain http is allowed besides https."
+          }
+        }
+      },
+      "CallFlowTemplate": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A ready-made flow.",
+        "required": [
+          "id",
+          "document"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "document": {
+            "$ref": "#/components/schemas/CallFlowDocument"
+          }
+        }
+      },
+      "CallFlowTemplatePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "description": "The ready-made flows.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CallFlowTemplate"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "CallFlowTimeRule": {
+        "additionalProperties": false,
+        "description": "Times on weekdays.",
+        "properties": {
+          "days": {
+            "description": "Weekdays, 1 for Monday to 7 for Sunday; empty is every day.",
+            "items": {
+              "maximum": 7,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "from": {
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "type": "string"
+          },
+          "to": {
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$|^24:00$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object"
+      },
+      "CallFlowTraceEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "One step of a call in a flow.",
+        "required": [
+          "at",
+          "node_id",
+          "type",
+          "event",
+          "port",
+          "detail"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "node_id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "event": {
+            "enum": [
+              "entered",
+              "port",
+              "said",
+              "heard",
+              "request",
+              "set",
+              "log",
+              "end"
+            ]
+          },
+          "port": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string",
+            "description": "What happened; secrets show masked."
+          }
+        }
+      },
+      "CallFlowVariable": {
+        "additionalProperties": false,
+        "description": "A variable of the flow.",
+        "properties": {
+          "default": {
+            "description": "The starting value as text; empty is the type's zero.",
+            "type": "string"
+          },
+          "name": {
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "default"
+        ],
+        "type": "object"
+      },
+      "CallFlowVersion": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A published version.",
+        "required": [
+          "version",
+          "note",
+          "published_at",
+          "published_by"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "note": {
+            "type": "string"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "published_by": {
+            "type": "string",
+            "description": "Who published it."
+          }
+        }
+      },
+      "CallFlowVersionDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A published version with its document.",
+        "required": [
+          "version",
+          "note",
+          "published_at",
+          "published_by",
+          "document"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "note": {
+            "type": "string"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "published_by": {
+            "type": "string",
+            "description": "Who published it."
+          },
+          "document": {
+            "$ref": "#/components/schemas/CallFlowDocument"
+          }
+        }
+      },
+      "CallFlowVersionPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "description": "A page of published versions.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CallFlowVersion"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "Bridge": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "mode",
+          "prefix",
+          "send_prepend",
+          "exposed",
+          "host",
+          "port",
+          "transport",
+          "username",
+          "has_password",
+          "peer_server_id",
+          "peer_name",
+          "codecs",
+          "srtp",
+          "call_limit",
+          "max_hops",
+          "department_id",
+          "enabled",
+          "inbound",
+          "outbound",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "register",
+              "address"
+            ],
+            "description": "accept: the other server registers here; register: this server registers there; address: both know each other by address."
+          },
+          "prefix": {
+            "type": "string",
+            "description": "What people here dial before a number of the other side; empty for a bridge nobody dials out on."
+          },
+          "send_prepend": {
+            "type": "string",
+            "description": "Digits put before the number that goes across."
+          },
+          "exposed": {
+            "type": "string",
+            "description": "The internal numbers calls from the other side may reach, as 200-299,301; empty for every one."
+          },
+          "host": {
+            "type": "string",
+            "description": "The other server's address; empty in accept mode."
+          },
+          "port": {
+            "type": "integer",
+            "description": "The other server's SIP port; 0 for the transport's default."
+          },
+          "transport": {
+            "type": "string",
+            "enum": [
+              "udp",
+              "tcp",
+              "tls"
+            ]
+          },
+          "username": {
+            "type": "string",
+            "description": "The user the other server registers with (accept), or this server registers with (register)."
+          },
+          "has_password": {
+            "type": "boolean"
+          },
+          "peer_server_id": {
+            "type": "string",
+            "description": "The other server's id, from its pairing code."
+          },
+          "peer_name": {
+            "type": "string",
+            "description": "The bridge's name on the other server, from its pairing code."
+          },
+          "codecs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Codecs in order."
+          },
+          "srtp": {
+            "type": "string",
+            "enum": [
+              "off",
+              "optional",
+              "required"
+            ]
+          },
+          "call_limit": {
+            "type": "integer",
+            "description": "Calls at once, both ways; 0 for no limit."
+          },
+          "max_hops": {
+            "type": "integer",
+            "description": "How many servers a call may have passed before it is refused; 0 for the default of 4."
+          },
+          "department_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The department whose people may use the bridge and whose extensions it reaches; null for every department."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "inbound": {
+            "type": "boolean"
+          },
+          "outbound": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A bridge to another phone system. Its password is never answered."
+      },
+      "BridgePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Bridge"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "BridgeWithCode": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "mode",
+          "prefix",
+          "send_prepend",
+          "exposed",
+          "host",
+          "port",
+          "transport",
+          "username",
+          "has_password",
+          "peer_server_id",
+          "peer_name",
+          "codecs",
+          "srtp",
+          "call_limit",
+          "max_hops",
+          "department_id",
+          "enabled",
+          "inbound",
+          "outbound",
+          "created_at",
+          "updated_at",
+          "pairing_code"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "register",
+              "address"
+            ],
+            "description": "accept: the other server registers here; register: this server registers there; address: both know each other by address."
+          },
+          "prefix": {
+            "type": "string",
+            "description": "What people here dial before a number of the other side; empty for a bridge nobody dials out on."
+          },
+          "send_prepend": {
+            "type": "string",
+            "description": "Digits put before the number that goes across."
+          },
+          "exposed": {
+            "type": "string",
+            "description": "The internal numbers calls from the other side may reach, as 200-299,301; empty for every one."
+          },
+          "host": {
+            "type": "string",
+            "description": "The other server's address; empty in accept mode."
+          },
+          "port": {
+            "type": "integer",
+            "description": "The other server's SIP port; 0 for the transport's default."
+          },
+          "transport": {
+            "type": "string",
+            "enum": [
+              "udp",
+              "tcp",
+              "tls"
+            ]
+          },
+          "username": {
+            "type": "string",
+            "description": "The user the other server registers with (accept), or this server registers with (register)."
+          },
+          "has_password": {
+            "type": "boolean"
+          },
+          "peer_server_id": {
+            "type": "string",
+            "description": "The other server's id, from its pairing code."
+          },
+          "peer_name": {
+            "type": "string",
+            "description": "The bridge's name on the other server, from its pairing code."
+          },
+          "codecs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Codecs in order."
+          },
+          "srtp": {
+            "type": "string",
+            "enum": [
+              "off",
+              "optional",
+              "required"
+            ]
+          },
+          "call_limit": {
+            "type": "integer",
+            "description": "Calls at once, both ways; 0 for no limit."
+          },
+          "max_hops": {
+            "type": "integer",
+            "description": "How many servers a call may have passed before it is refused; 0 for the default of 4."
+          },
+          "department_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The department whose people may use the bridge and whose extensions it reaches; null for every department."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "inbound": {
+            "type": "boolean"
+          },
+          "outbound": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "pairing_code": {
+            "type": "string",
+            "description": "The code the other server's admin pastes; empty while this server has no public address. It carries the password."
+          }
+        },
+        "description": "A bridge with its pairing code."
+      },
+      "BridgeStatus": {
+        "type": "object",
+        "required": [
+          "bridge_id",
+          "enabled",
+          "asterisk",
+          "link",
+          "calls_up",
+          "last_error",
+          "last_error_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "bridge_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "asterisk": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "disconnected",
+              "off"
+            ]
+          },
+          "link": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down",
+              "unknown"
+            ],
+            "description": "up: registered, or the other server registered here; unknown for an address bridge."
+          },
+          "calls_up": {
+            "type": "integer"
+          },
+          "last_error": {
+            "type": "string",
+            "description": "Why the bridge last could not take a call: loop, call_limit and the like."
+          },
+          "last_error_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          }
+        },
+        "description": "A bridge's state."
+      },
+      "MediaProfile": {
+        "type": "object",
+        "required": [
+          "codecs",
+          "srtp",
+          "tls",
+          "dtmf",
+          "nat"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "codecs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Codecs in order of preference; empty takes the next level's."
+          },
+          "srtp": {
+            "type": "string",
+            "enum": [
+              "",
+              "off",
+              "optional",
+              "required"
+            ],
+            "description": "off, optional or required; empty takes the next level's value."
+          },
+          "tls": {
+            "type": "string",
+            "enum": [
+              "",
+              "off",
+              "optional",
+              "required"
+            ],
+            "description": "off, optional or required; empty takes the next level's value."
+          },
+          "dtmf": {
+            "type": "string",
+            "enum": [
+              "",
+              "rfc4733",
+              "inband",
+              "info",
+              "auto",
+              "auto_info"
+            ]
+          },
+          "nat": {
+            "type": "string",
+            "enum": [
+              "",
+              "auto",
+              "off",
+              "ice"
+            ],
+            "description": "auto: NAT helpers on; off: none, for the local network or a VPN; ice: helpers and ICE."
+          }
+        },
+        "description": "The media settings of one level: a device kind, trunks, one device or one trunk."
+      },
+      "MediaCodec": {
+        "type": "object",
+        "required": [
+          "name",
+          "transcoded",
+          "browsers",
+          "wideband"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "transcoded": {
+            "type": "boolean",
+            "description": "Asterisk converts it to and from the other codecs."
+          },
+          "browsers": {
+            "type": "boolean",
+            "description": "Web callers offer it."
+          },
+          "wideband": {
+            "type": "boolean"
+          }
+        },
+        "description": "A codec of the Asterisk build."
+      },
+      "ICEHostCandidate": {
+        "type": "object",
+        "required": [
+          "local",
+          "public",
+          "keep_local"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "local": {
+            "type": "string",
+            "description": "A local IPv4 address of the server."
+          },
+          "public": {
+            "type": "string",
+            "description": "The public IPv4 address its ICE candidates name instead."
+          },
+          "keep_local": {
+            "type": "boolean",
+            "description": "Offer the local address too."
+          }
+        },
+        "description": "A local address mapped to a public one in Asterisk's ICE candidates."
+      },
+      "ToneZone": {
+        "type": "object",
+        "required": [
+          "zone",
+          "description",
+          "dial",
+          "ring",
+          "busy"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "zone": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "dial": {
+            "type": "string"
+          },
+          "ring": {
+            "type": "string"
+          },
+          "busy": {
+            "type": "string"
+          }
+        },
+        "description": "A tone zone with its dial, ringing and busy tones in indications.conf's form."
+      },
+      "MediaWarning": {
+        "type": "object",
+        "required": [
+          "target",
+          "code",
+          "message"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string",
+            "description": "A sentence for people."
+          }
+        },
+        "description": "A combination devices or trunks of a target often cannot do."
+      },
+      "MediaHeld": {
+        "type": "object",
+        "required": [
+          "target",
+          "id",
+          "name",
+          "reason",
+          "message"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "type": "string",
+            "enum": [
+              "device",
+              "trunk"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "tls_required",
+              "tls_off",
+              "srtp_needs_tls",
+              "no_common_codec"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "A sentence for people."
+          }
+        },
+        "description": "A device or trunk that cannot meet a required setting and takes emergency calls only."
+      },
+      "MediaSettings": {
+        "type": "object",
+        "required": [
+          "kinds",
+          "defaults",
+          "codecs",
+          "dtmf_modes",
+          "stun_server",
+          "turn_server",
+          "turn_username",
+          "has_turn_password",
+          "has_turn_secret",
+          "ice_host_candidates",
+          "tone_zone",
+          "tone_zone_in_use",
+          "tone_zones",
+          "warnings",
+          "held"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kinds": {
+            "type": "object",
+            "required": [
+              "desk_phone",
+              "web",
+              "app",
+              "adapter",
+              "sip",
+              "trunk"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "desk_phone": {
+                "$ref": "#/components/schemas/MediaProfile"
+              },
+              "web": {
+                "$ref": "#/components/schemas/MediaProfile"
+              },
+              "app": {
+                "$ref": "#/components/schemas/MediaProfile"
+              },
+              "adapter": {
+                "$ref": "#/components/schemas/MediaProfile"
+              },
+              "sip": {
+                "$ref": "#/components/schemas/MediaProfile"
+              },
+              "trunk": {
+                "$ref": "#/components/schemas/MediaProfile"
+              }
+            },
+            "description": "A profile per target: the device kinds and trunks."
+          },
+          "defaults": {
+            "type": "object",
+            "required": [
+              "desk_phone",
+              "web",
+              "app",
+              "adapter",
+              "sip",
+              "trunk"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "desk_phone": {
+                "$ref": "#/components/schemas/MediaProfile"
+              },
+              "web": {
+                "$ref": "#/components/schemas/MediaProfile"
+              },
+              "app": {
+                "$ref": "#/components/schemas/MediaProfile"
+              },
+              "adapter": {
+                "$ref": "#/components/schemas/MediaProfile"
+              },
+              "sip": {
+                "$ref": "#/components/schemas/MediaProfile"
+              },
+              "trunk": {
+                "$ref": "#/components/schemas/MediaProfile"
+              }
+            },
+            "description": "A profile per target: the device kinds and trunks."
+          },
+          "codecs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaCodec"
+            }
+          },
+          "dtmf_modes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "stun_server": {
+            "type": "string",
+            "description": "host or host:port; empty for none."
+          },
+          "turn_server": {
+            "type": "string",
+            "description": "host or host:port; empty for none."
+          },
+          "turn_username": {
+            "type": "string",
+            "description": "Asterisk's own TURN account."
+          },
+          "has_turn_password": {
+            "type": "boolean"
+          },
+          "has_turn_secret": {
+            "type": "boolean",
+            "description": "Whether web callers get TURN credentials from the shared secret."
+          },
+          "ice_host_candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ICEHostCandidate"
+            }
+          },
+          "tone_zone": {
+            "type": "string",
+            "description": "The chosen zone; empty while it follows the server's country."
+          },
+          "tone_zone_in_use": {
+            "type": "string"
+          },
+          "tone_zones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToneZone"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaWarning"
+            }
+          },
+          "held": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaHeld"
+            }
+          }
+        },
+        "description": "The server's media settings."
+      },
+      "MediaOverride": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A device's or trunk's own media settings.",
+        "required": [
+          "target",
+          "id",
+          "name",
+          "kind",
+          "codecs",
+          "srtp",
+          "tls",
+          "dtmf",
+          "nat",
+          "updated_at"
+        ],
+        "properties": {
+          "target": {
+            "type": "string",
+            "enum": [
+              "device",
+              "trunk"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "The device's kind, or trunk."
+          },
+          "codecs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Codecs in order of preference; empty takes the next level's."
+          },
+          "srtp": {
+            "type": "string",
+            "enum": [
+              "",
+              "off",
+              "optional",
+              "required"
+            ],
+            "description": "off, optional or required; empty takes the next level's value."
+          },
+          "tls": {
+            "type": "string",
+            "enum": [
+              "",
+              "off",
+              "optional",
+              "required"
+            ],
+            "description": "off, optional or required; empty takes the next level's value."
+          },
+          "dtmf": {
+            "type": "string",
+            "enum": [
+              "",
+              "rfc4733",
+              "inband",
+              "info",
+              "auto",
+              "auto_info"
+            ]
+          },
+          "nat": {
+            "type": "string",
+            "enum": [
+              "",
+              "auto",
+              "off",
+              "ice"
+            ],
+            "description": "auto: NAT helpers on; off: none, for the local network or a VPN; ice: helpers and ICE."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "MediaOverridePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MediaOverride"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "ICEServers": {
+        "type": "object",
+        "required": [
+          "ice_servers"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "ice_servers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "urls"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "urls": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "username": {
+                  "type": "string"
+                },
+                "credential": {
+                  "type": "string"
+                }
+              },
+              "description": "An entry of RTCConfiguration.iceServers."
+            }
+          }
+        },
+        "description": "What a web caller puts into its RTCConfiguration."
+      },
+      "MusicClass": {
+        "type": "object",
+        "required": [
+          "name",
+          "source",
+          "sort",
+          "files",
+          "duration_ms",
+          "pack",
+          "in_use",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "pack",
+              "upload"
+            ]
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "random",
+              "alpha"
+            ],
+            "description": "random: shuffled; alpha: in the order of the files."
+          },
+          "files": {
+            "type": "integer"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "pack": {
+            "type": "string",
+            "description": "The music pack of a pack's class; empty for an uploaded one."
+          },
+          "in_use": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What plays the class: default, department:<id>, and the places other parts register."
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null for a pack's class."
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null for a pack's class."
+          }
+        },
+        "description": "A music on hold class."
+      },
+      "MusicClassPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MusicClass"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "MusicFile": {
+        "type": "object",
+        "required": [
+          "id",
+          "position",
+          "title",
+          "duration_ms",
+          "size_bytes",
+          "created_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "position": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "size_bytes": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A file of an uploaded class."
+      },
+      "MusicClassWithFiles": {
+        "type": "object",
+        "required": [
+          "name",
+          "source",
+          "sort",
+          "files",
+          "duration_ms",
+          "pack",
+          "in_use",
+          "created_at",
+          "updated_at",
+          "file_list"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "pack",
+              "upload"
+            ]
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "random",
+              "alpha"
+            ],
+            "description": "random: shuffled; alpha: in the order of the files."
+          },
+          "files": {
+            "type": "integer"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "pack": {
+            "type": "string",
+            "description": "The music pack of a pack's class; empty for an uploaded one."
+          },
+          "in_use": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What plays the class: default, department:<id>, and the places other parts register."
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null for a pack's class."
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null for a pack's class."
+          },
+          "file_list": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MusicFile"
+            }
+          }
+        },
+        "description": "A class with its files."
+      },
+      "MusicDepartment": {
+        "type": "object",
+        "required": [
+          "department_id",
+          "name",
+          "class"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "class": {
+            "type": "string",
+            "description": "Empty for the server's default class."
+          }
+        },
+        "description": "A department with the class its extensions play."
+      },
+      "MusicDepartmentPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MusicDepartment"
+            }
+          }
+        },
+        "unevaluatedProperties": false
       },
       "RecordingRule": {
         "type": "object",

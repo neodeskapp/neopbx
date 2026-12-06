@@ -400,6 +400,730 @@
       ]
     },
     {
+      "name": "call-flows",
+      "summary": "Call flows: voice applications built from components, with drafts, versions and test runs.",
+      "commands": [
+        {
+          "name": "call-flows check",
+          "action": "check",
+          "summary": "Check a document without saving it and list its problems.",
+          "usage": "neopbx call-flows check --document JSON [flags]",
+          "method": "POST",
+          "path": "/api/call-flows/check",
+          "args": [],
+          "flags": [
+            {
+              "name": "document",
+              "in": "body",
+              "type": "json",
+              "help": "the document as JSON",
+              "required": true
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department whose destinations count",
+              "field": "department_id"
+            },
+            {
+              "name": "flow",
+              "in": "body",
+              "type": "string",
+              "help": "check it as this flow's draft, with the flow's secrets",
+              "field": "flow_id"
+            }
+          ],
+          "permission": "callflow.view",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows check --document \"$(cat flow.json)\""
+          ]
+        },
+        {
+          "name": "call-flows components",
+          "action": "components",
+          "summary": "Show the designer's components, functions and built-in variables.",
+          "usage": "neopbx call-flows components [flags]",
+          "method": "GET",
+          "path": "/api/call-flows/components",
+          "args": [],
+          "flags": [],
+          "permission": "callflow.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows components"
+          ]
+        },
+        {
+          "name": "call-flows create",
+          "action": "create",
+          "summary": "Add a call flow with a number of the number space.",
+          "usage": "neopbx call-flows create --number NUMBER --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/call-flows",
+          "args": [],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the flow's internal number",
+              "required": true
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name, such as Order line",
+              "required": true
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department the flow belongs to",
+              "field": "department_id"
+            },
+            {
+              "name": "description",
+              "in": "body",
+              "type": "string",
+              "help": "what the flow is for"
+            },
+            {
+              "name": "template",
+              "in": "body",
+              "type": "string",
+              "help": "start from a ready-made flow: menu, order_status or after_hours"
+            },
+            {
+              "name": "document",
+              "in": "body",
+              "type": "json",
+              "help": "start from a document (an export) as JSON"
+            }
+          ],
+          "permission": "callflow.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows create --number 700 --name 'Order line' --template order_status",
+            "neopbx call-flows create --number 701 --name Imported --document \"$(cat flow.json)\""
+          ]
+        },
+        {
+          "name": "call-flows delete",
+          "action": "delete",
+          "summary": "Delete a call flow with its versions and secrets.",
+          "usage": "neopbx call-flows delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/call-flows/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            }
+          ],
+          "flags": [],
+          "permission": "callflow.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx call-flows delete 3 --yes"
+          ]
+        },
+        {
+          "name": "call-flows delete-secret",
+          "action": "delete-secret",
+          "summary": "Remove a secret of a flow.",
+          "usage": "neopbx call-flows delete-secret \u003cid\u003e \u003cname\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/call-flows/{id}/secrets/{name}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            },
+            {
+              "name": "name",
+              "help": "the secret's name, such as api_key"
+            }
+          ],
+          "flags": [],
+          "permission": "callflow.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx call-flows delete-secret 3 api_key --yes"
+          ]
+        },
+        {
+          "name": "call-flows list",
+          "action": "list",
+          "summary": "List the call flows.",
+          "usage": "neopbx call-flows list [flags]",
+          "method": "GET",
+          "path": "/api/call-flows",
+          "args": [],
+          "flags": [
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "only flows whose name or number holds this",
+              "field": "q"
+            }
+          ],
+          "permission": "callflow.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows list",
+            "neopbx call-flows list --search order"
+          ]
+        },
+        {
+          "name": "call-flows publish",
+          "action": "publish",
+          "summary": "Publish a flow's draft as its next version, which calls run from then on.",
+          "usage": "neopbx call-flows publish \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/call-flows/{id}/publish",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "note",
+              "in": "body",
+              "type": "string",
+              "help": "what changed, for the version list"
+            }
+          ],
+          "permission": "callflow.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows publish 3 --note 'New menu option'"
+          ]
+        },
+        {
+          "name": "call-flows restore",
+          "action": "restore",
+          "summary": "Put a published version into the draft to edit it again.",
+          "usage": "neopbx call-flows restore \u003cid\u003e \u003cversion\u003e [flags]",
+          "method": "POST",
+          "path": "/api/call-flows/{id}/versions/{version}/restore",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            },
+            {
+              "name": "version",
+              "help": "the version's number, from neopbx call-flows versions"
+            }
+          ],
+          "flags": [],
+          "permission": "callflow.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows restore 3 2"
+          ]
+        },
+        {
+          "name": "call-flows rollback",
+          "action": "rollback",
+          "summary": "Publish an earlier version again as the next version.",
+          "usage": "neopbx call-flows rollback \u003cid\u003e \u003cversion\u003e [flags]",
+          "method": "POST",
+          "path": "/api/call-flows/{id}/versions/{version}/publish",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            },
+            {
+              "name": "version",
+              "help": "the version's number, from neopbx call-flows versions"
+            }
+          ],
+          "flags": [
+            {
+              "name": "note",
+              "in": "body",
+              "type": "string",
+              "help": "why, for the version list"
+            }
+          ],
+          "permission": "callflow.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows rollback 3 2 --note 'Back to the old menu'"
+          ]
+        },
+        {
+          "name": "call-flows save-draft",
+          "action": "save-draft",
+          "summary": "Replace a flow's draft with a document; the answer lists its problems.",
+          "usage": "neopbx call-flows save-draft \u003cid\u003e --document JSON [flags]",
+          "method": "PUT",
+          "path": "/api/call-flows/{id}/draft",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "document",
+              "in": "body",
+              "type": "json",
+              "help": "the document as JSON",
+              "required": true
+            }
+          ],
+          "permission": "callflow.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows save-draft 3 --document \"$(cat flow.json)\""
+          ]
+        },
+        {
+          "name": "call-flows schema",
+          "action": "schema",
+          "summary": "Show the JSON Schema of the call flow document.",
+          "usage": "neopbx call-flows schema [flags]",
+          "method": "GET",
+          "path": "/api/call-flows/schema",
+          "args": [],
+          "flags": [],
+          "permission": "callflow.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows schema --value '$schema'",
+            "neopbx call-flows schema --json \u003e call-flow.schema.json"
+          ]
+        },
+        {
+          "name": "call-flows secrets",
+          "action": "secrets",
+          "summary": "List the names of a flow's secrets and the host each may go to.",
+          "usage": "neopbx call-flows secrets \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/call-flows/{id}/secrets",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            }
+          ],
+          "flags": [],
+          "permission": "callflow.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows secrets 3"
+          ]
+        },
+        {
+          "name": "call-flows set-secret",
+          "action": "set-secret",
+          "summary": "Keep a secret that the flow's HTTP requests name as {{secret.NAME}}.",
+          "usage": "neopbx call-flows set-secret \u003cid\u003e \u003cname\u003e (--secret-stdin | --secret-fd N | --secret SECRET) [flags]",
+          "method": "PUT",
+          "path": "/api/call-flows/{id}/secrets/{name}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            },
+            {
+              "name": "name",
+              "help": "the secret's name, such as api_key"
+            }
+          ],
+          "flags": [
+            {
+              "name": "secret",
+              "in": "body",
+              "type": "string",
+              "help": "the secret",
+              "required": true,
+              "field": "value",
+              "secret": true
+            },
+            {
+              "name": "host",
+              "in": "body",
+              "type": "string",
+              "help": "the one host requests may send it to; without it the host of the draft's requests that name it"
+            }
+          ],
+          "permission": "callflow.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows set-secret 3 api_key --secret-stdin \u003c key.txt"
+          ]
+        },
+        {
+          "name": "call-flows settings",
+          "action": "settings",
+          "summary": "Show which networks the HTTP requests of flows may reach.",
+          "usage": "neopbx call-flows settings [flags]",
+          "method": "GET",
+          "path": "/api/call-flows/settings",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows settings"
+          ]
+        },
+        {
+          "name": "call-flows settings-update",
+          "action": "settings-update",
+          "summary": "Change which networks the HTTP requests of flows may reach.",
+          "usage": "neopbx call-flows settings-update [flags]",
+          "method": "PATCH",
+          "path": "/api/call-flows/settings",
+          "args": [],
+          "flags": [
+            {
+              "name": "allowed-networks",
+              "in": "body",
+              "type": "list",
+              "help": "private addresses or networks requests may reach, comma-separated",
+              "field": "allowed_networks"
+            },
+            {
+              "name": "plain-http",
+              "in": "body",
+              "type": "bool",
+              "help": "allow plain http besides https",
+              "field": "allow_http"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows settings-update --allowed-networks 10.20.0.0/16 --plain-http=false"
+          ]
+        },
+        {
+          "name": "call-flows show",
+          "action": "show",
+          "summary": "Show a call flow with its draft and the draft's problems.",
+          "usage": "neopbx call-flows show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/call-flows/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            }
+          ],
+          "flags": [],
+          "permission": "callflow.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows show 3",
+            "neopbx call-flows show 3 --value draft \u003e flow.json"
+          ]
+        },
+        {
+          "name": "call-flows templates",
+          "action": "templates",
+          "summary": "List the ready-made flows a new flow can start from.",
+          "usage": "neopbx call-flows templates [flags]",
+          "method": "GET",
+          "path": "/api/call-flows/templates",
+          "args": [],
+          "flags": [],
+          "permission": "callflow.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows templates"
+          ]
+        },
+        {
+          "name": "call-flows test",
+          "action": "test",
+          "summary": "Run a flow against a simulated Asterisk with a scripted caller and show the trace.",
+          "usage": "neopbx call-flows test \u003cid\u003e --script JSON [flags]",
+          "method": "POST",
+          "path": "/api/call-flows/{id}/test",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "source",
+              "in": "body",
+              "type": "string",
+              "help": "which document runs",
+              "enum": [
+                "draft",
+                "published"
+              ]
+            },
+            {
+              "name": "script",
+              "in": "body",
+              "type": "json",
+              "help": "the caller and the answers as JSON: {\"inputs\":[\"2\",\"4711#\"],\"responses\":[{\"node_id\":\"shop\",\"status\":200,\"body\":\"{}\"}]}",
+              "required": true
+            }
+          ],
+          "permission": "callflow.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows test 3 --script '{\"inputs\":[\"1\"]}'"
+          ]
+        },
+        {
+          "name": "call-flows update",
+          "action": "update",
+          "summary": "Change a call flow's number, name, description or department. Give only what changes.",
+          "usage": "neopbx call-flows update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/call-flows/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the flow's internal number"
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department the flow belongs to",
+              "field": "department_id"
+            },
+            {
+              "name": "description",
+              "in": "body",
+              "type": "string",
+              "help": "what the flow is for"
+            }
+          ],
+          "permission": "callflow.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows update 3 --name 'Orders'"
+          ]
+        },
+        {
+          "name": "call-flows version",
+          "action": "version",
+          "summary": "Show a published version with its document.",
+          "usage": "neopbx call-flows version \u003cid\u003e \u003cversion\u003e [flags]",
+          "method": "GET",
+          "path": "/api/call-flows/{id}/versions/{version}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            },
+            {
+              "name": "version",
+              "help": "the version's number, from neopbx call-flows versions"
+            }
+          ],
+          "flags": [],
+          "permission": "callflow.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows version 3 2 --value document \u003e v2.json"
+          ]
+        },
+        {
+          "name": "call-flows versions",
+          "action": "versions",
+          "summary": "List a flow's published versions, newest first.",
+          "usage": "neopbx call-flows versions \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/call-flows/{id}/versions",
+          "args": [
+            {
+              "name": "id",
+              "help": "the flow's id, from neopbx call-flows list"
+            }
+          ],
+          "flags": [],
+          "permission": "callflow.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-flows versions 3"
+          ]
+        }
+      ]
+    },
+    {
       "name": "certificates",
       "summary": "The server's certificate for HTTPS and SIP over TLS: its source, uploads and Let's Encrypt.",
       "commands": [
@@ -21489,8 +22213,8 @@
     }
   ],
   "counts": {
-    "commands": 484,
+    "commands": 505,
     "excluded": 56,
-    "groups": 60
+    "groups": 61
   }
 }
