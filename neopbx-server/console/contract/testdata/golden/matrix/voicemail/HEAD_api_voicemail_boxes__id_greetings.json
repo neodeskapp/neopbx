@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/voicemail/HEAD_api_voicemail_boxes__id_greetings.json
  "id": "HEAD /api/voicemail/boxes/{id}/greetings",
  "request": {
   "method": "HEAD",
   "path": "/api/voicemail/boxes/999999999/greetings"
+========
+ "id": "HEAD /api/phones/{id}/provisioning/qr",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/phones/999999999/provisioning/qr"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_phones__id_provisioning_qr.json
  },
  "answers": [
   {
@@ -39,7 +46,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 403,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",

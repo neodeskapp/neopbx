@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/sysadmin/token-revoke.json
  "id": "sysadmin/token-revoke",
  "request": {
   "method": "DELETE",
   "path": "/api/tokens/{sysadmin_token_id}"
+========
+ "id": "HEAD /branding/favicon.svg",
+ "request": {
+  "method": "HEAD",
+  "path": "/branding/favicon.svg"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/console/HEAD_branding_favicon.svg.json
  },
  "answers": [
   {
@@ -11,9 +18,15 @@
    ],
    "status": 200,
    "headers": {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/sysadmin/token-revoke.json
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
+========
+    "cache-control": "no-cache",
+    "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    "content-type": "image/svg+xml",
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/console/HEAD_branding_favicon.svg.json
     "cross-origin-opener-policy": "same-origin",
     "cross-origin-resource-policy": "same-origin",
     "etag": "<present>",

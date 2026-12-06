@@ -81,6 +81,7 @@ migration, a setting or an environment variable.
 | `updater`, `cmd/releasesign` | Signed releases: the manifest and its ed25519 signature, the download, the swap of the binary, the rollback after failed starts, the release key and signing ([updates.md](updates.md)) |
 | `storage`, `alerts`, `mailtemplates`, `console/routes/sysadmin` | The System page: storage and retention with the disk watcher, system notifications by mail, the texts of the mails, the advanced settings ([system.md](system.md)) |
 | `failover` | The standby server: it keeps itself current from the active server's backups, watches it and takes over ([failover.md](failover.md)) |
+| `meetings`, `console/routes/meetings` | Video meetings: the store, lobby and roles, the SFU's tokens, configuration and events, recordings, invitations, dial-in and dial-out in the engine ([meetings.md](meetings.md)) |
 
 Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit and what changed.
 

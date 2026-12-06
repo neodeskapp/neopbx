@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/queues/HEAD_api_me_queues.json
  "id": "HEAD /api/me/queues",
  "request": {
   "method": "HEAD",
   "path": "/api/me/queues"
+========
+ "id": "HEAD /api/statuses",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/statuses"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/statuses/HEAD_api_statuses.json
  },
  "answers": [
   {
@@ -42,6 +49,7 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -53,6 +61,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
