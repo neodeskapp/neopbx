@@ -11,7 +11,8 @@ import {
 	type PushDeps
 } from '../../../src/lib/webcaller/push.ts';
 
-const KEY = 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4';
+const SERVER_POINT =
+	'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4';
 
 function fakeSub(key: Uint8Array | null, endpoint = 'https://fcm.googleapis.com/fcm/send/abc') {
 	return {
@@ -60,10 +61,10 @@ describe('enablePush', () => {
 		const request = vi.fn(async () => 'granted' as NotificationPermission);
 		const subscribe = vi.fn(async (key: Uint8Array<ArrayBuffer>) => fakeSub(key));
 		const d = deps({ permission: () => 'default', requestPermission: request, subscribe });
-		expect(await enablePush(d, KEY)).toEqual({ ok: true, id: '5' });
+		expect(await enablePush(d, SERVER_POINT)).toEqual({ ok: true, id: '5' });
 		expect(request).toHaveBeenCalledTimes(1);
-		expect(subscribe.mock.calls[0]?.[0]).toEqual(keyBytes(KEY));
-		expect(keyBytes(KEY)).toHaveLength(65);
+		expect(subscribe.mock.calls[0]?.[0]).toEqual(keyBytes(SERVER_POINT));
+		expect(keyBytes(SERVER_POINT)).toHaveLength(65);
 		expect(d.saved).toEqual([
 			{
 				endpoint: 'https://fcm.googleapis.com/fcm/send/abc',
@@ -77,22 +78,25 @@ describe('enablePush', () => {
 	test('a subscription made with another key is replaced', async () => {
 		const old = fakeSub(new Uint8Array(65).fill(7));
 		const subscribe = vi.fn(async (key: Uint8Array<ArrayBuffer>) => fakeSub(key));
-		expect((await enablePush(deps({ current: async () => old, subscribe }), KEY)).ok).toBe(true);
+		expect((await enablePush(deps({ current: async () => old, subscribe }), SERVER_POINT)).ok).toBe(true);
 		expect(old.unsubscribe).toHaveBeenCalled();
 		expect(subscribe).toHaveBeenCalled();
-		const same = fakeSub(keyBytes(KEY));
+		const same = fakeSub(keyBytes(SERVER_POINT));
 		const again = vi.fn();
-		await enablePush(deps({ current: async () => same, subscribe: again }), KEY);
+		await enablePush(deps({ current: async () => same, subscribe: again }), SERVER_POINT);
 		expect(again).not.toHaveBeenCalled();
 	});
 
 	test('denied, dismissed, push off and a failed save each say so', async () => {
-		expect(await enablePush(deps({ permission: () => 'denied' }), KEY)).toEqual({
+		expect(await enablePush(deps({ permission: () => 'denied' }), SERVER_POINT)).toEqual({
 			ok: false,
 			reason: 'denied'
 		});
 		expect(
-			await enablePush(deps({ permission: () => 'default', requestPermission: async () => 'default' }), KEY)
+			await enablePush(
+				deps({ permission: () => 'default', requestPermission: async () => 'default' }),
+				SERVER_POINT
+			)
 		).toEqual({ ok: false, reason: 'dismissed' });
 		expect(await enablePush(deps(), '')).toEqual({ ok: false, reason: 'push_off' });
 		expect(
@@ -102,7 +106,7 @@ describe('enablePush', () => {
 						throw new Error('no');
 					}
 				}),
-				KEY
+				SERVER_POINT
 			)
 		).toEqual({ ok: false, reason: 'failed' });
 	});

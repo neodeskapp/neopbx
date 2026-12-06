@@ -13,8 +13,9 @@ import (
 func init() {
 	sub := map[string]any{
 		"endpoint": "https://fcm.googleapis.com/fcm/send/contract-test", "expirationTime": nil, "label": "Chromium on Linux",
-		// The browser keys of the example in RFC 8291, Appendix A.
-		"keys": map[string]any{"p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4", "auth": "BTBZMqHH6r4Tts7J_aSIgg"},
+		// The browser's public key of the example in RFC 8291, Appendix A,
+		// and an auth secret of 16 zero bytes.
+		"keys": map[string]any{"p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4", "auth": "AAAAAAAAAAAAAAAAAAAAAA"},
 	}
 	contract.Group("webcallerapp",
 		contract.Case{Name: "me", Path: "/api/webcaller/me", Volatile: []string{"?data.push.public_key"}},
