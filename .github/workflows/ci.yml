@@ -182,11 +182,11 @@ jobs:
           NEOPBX_TEST_POSTGRES_DSN: postgres://neopbx:neopbx@127.0.0.1:5432/neopbx_test?sslmode=disable
         run: |
           set -o pipefail
-          # The console package takes more than ten minutes on both databases
-          # with the race detector, Go's default limit (#480). One package at a
-          # time: the race detector's memory for the console and the server
-          # packages together brought the runner down.
-          go test -race -count=1 -p 1 -timeout 25m -v -run . ./console/store/... ./console/housekeeping/... ./backup/... ./console/ . 2>&1 | tee "$RUNNER_TEMP/store.log"
+          go test -race -count=1 -timeout 25m -v -run . ./console/store/... ./console/housekeeping/... ./backup/... . 2>&1 | tee "$RUNNER_TEMP/store.log"
+          # The console package without the race detector: with it, on both
+          # databases, it ran past the runner's time (#480). The go job runs
+          # it with the race detector on SQLite.
+          go test -count=1 -timeout 25m -v -run . ./console/ 2>&1 | tee -a "$RUNNER_TEMP/store.log"
           if grep -q -- "--- SKIP" "$RUNNER_TEMP/store.log"; then
             echo "A PostgreSQL test was skipped although the server runs"
             exit 1
