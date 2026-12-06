@@ -71,6 +71,7 @@ var steps = []step{
 	{"office-hours", "office hours of the company and the support hotline, with Berlin's public holidays", seedOfficeHours},
 	{"ivr", "IVR menus 800, 801 and 802, the main number to the main menu, the sales line by office hours", seedIVR},
 	{"queues", "three call queues with agents, and a DID that leads to the support line", seedQueues},
+	{"supervisor", "queue supervisors, two wallboards and a kiosk link", seedSupervisor},
 	{"call-log", "calls of every kind on the five days before the seed, with legs and segments", seedCallLog},
 	{"webcaller", "company phonebooks of Fernhill IT and Support, two personal books, and favourites on the owner's web caller", seedWebCaller},
 	{"backups", "a folder target, a daily schedule, and after the steps two backups (one encrypted)", seedBackupSettings},

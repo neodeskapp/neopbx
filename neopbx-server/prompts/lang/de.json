@@ -127,6 +127,8 @@
  "status.do_not_disturb": "nicht stören",
  "status.lunch": "in der Mittagspause",
  "status.business_trip": "auf Geschäftsreise",
+ "status.monitor_no_call": "Diese Nebenstelle führt kein Gespräch, bei dem Sie mithören können.",
+ "status.monitor_refused": "Bei diesem Gespräch können Sie nicht mithören.",
  "forward.enter_number": "Bitte geben Sie die Rufnummer ein, an die Ihre Anrufe weitergeleitet werden sollen, und drücken Sie danach die Rautetaste.",
  "forward.on": "Ihre Anrufe werden jetzt an {number} weitergeleitet.",
  "forward.is_on": "Ihre Anrufe werden an {number} weitergeleitet.",

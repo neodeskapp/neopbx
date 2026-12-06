@@ -127,6 +127,8 @@
  "status.do_not_disturb": "do not disturb",
  "status.lunch": "out to lunch",
  "status.business_trip": "on a business trip",
+ "status.monitor_no_call": "This extension has no call to listen to.",
+ "status.monitor_refused": "You cannot listen to this call.",
  "forward.enter_number": "Please enter the number to forward your calls to, then press the hash key.",
  "forward.on": "Your calls are now forwarded to {number}.",
  "forward.is_on": "Your calls are forwarded to {number}.",
