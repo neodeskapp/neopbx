@@ -38,6 +38,9 @@ type Store interface {
 	// the URL or moves the phone cannot put the old values back.
 	// ErrNotFound for none.
 	RecordPhoneFetch(ctx context.Context, id string, last LastFetch, remember string) error
+	// SetWindow sets the phone's provisioning window and the address it is
+	// bound to ("" for any) and nothing else. ErrNotFound for none.
+	SetWindow(ctx context.Context, id string, until time.Time, address string) error
 
 	// Device returns a device's SIP identity, ErrNotFound for none.
 	Device(ctx context.Context, id string) (Device, error)
@@ -68,6 +71,9 @@ type Phone struct {
 	// DepartmentID is the device's department, which the store fills in
 	// from the device; 0 for a phone without a device.
 	DepartmentID int64
+	// DeviceName, ExtensionNumber and ExtensionName describe the device
+	// for lists; the store fills them in like DepartmentID.
+	DeviceName, ExtensionNumber, ExtensionName string
 	// Keys are the phone's programmable keys.
 	Keys []Key
 	// Settings change the server's defaults for this phone.
@@ -76,8 +82,13 @@ type Phone struct {
 	// the old URL useless.
 	TokenGeneration int
 	// WindowUntil is the end of the provisioning window: until then the
-	// phone gets its files from any address.
+	// phone gets its files from any address, or only from WindowAddress
+	// when that is set.
 	WindowUntil time.Time
+	// WindowAddress binds the window to one address (an IPv6 address as
+	// its /64): a resync or reboot opens a short window for the address
+	// the phone is registered from, not for everyone (#246).
+	WindowAddress string
 	// KnownAddresses are the addresses the phone fetched from while its
 	// window was open (an IPv6 address as its /64).
 	KnownAddresses []string
@@ -163,6 +174,12 @@ type Device struct {
 	// Language is the user's language, "" for the server's.
 	Language string
 	Enabled  bool
+	// Kind is the device's kind in core calling (desk_phone, adapter,
+	// sip, web, app); "" when the store does not know it.
+	Kind string
+	// Keys are the device's programmable keys (the presence part's
+	// device_keys). When there are any they replace the phone's own.
+	Keys []Key
 }
 
 // PhoneFilter narrows a list of phones.
@@ -274,9 +291,9 @@ func (s *MemoryStore) PhoneByMAC(_ context.Context, mac string) (Phone, error) {
 // withDepartment fills the department from the device, as a store does
 // with a join.
 func (s *MemoryStore) withDepartment(p Phone) Phone {
-	p.DepartmentID = 0
+	p.DepartmentID, p.DeviceName, p.ExtensionNumber, p.ExtensionName = 0, "", "", ""
 	if d, ok := s.devices[p.DeviceID]; ok {
-		p.DepartmentID = d.DepartmentID
+		p.DepartmentID, p.ExtensionNumber, p.ExtensionName = d.DepartmentID, d.Extension, d.Name
 	}
 	return p
 }
@@ -391,6 +408,18 @@ func (s *MemoryStore) RecordPhoneFetch(_ context.Context, id string, last LastFe
 		}
 	}
 	p.LastFetch = &last
+	s.phones[id] = p
+	return nil
+}
+
+func (s *MemoryStore) SetWindow(_ context.Context, id string, until time.Time, address string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p, ok := s.phones[id]
+	if !ok {
+		return ErrNotFound
+	}
+	p.WindowUntil, p.WindowAddress = until, address
 	s.phones[id] = p
 	return nil
 }

@@ -97,7 +97,7 @@
     "kind": "json",
     "json": {
      "code": "chat_did_invalid",
-     "error": "api_errors.chat_did_invalid",
+     "error": "Choose a number of your department.",
      "success": false
     }
    }

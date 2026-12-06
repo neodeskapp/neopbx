@@ -95,7 +95,7 @@
     "kind": "json",
     "json": {
      "code": "chat_contact_not_found",
-     "error": "api_errors.chat_contact_not_found",
+     "error": "There is no such contact.",
      "success": false
     }
    }

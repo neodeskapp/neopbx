@@ -40,7 +40,7 @@
     "kind": "json",
     "json": {
      "code": "chat_conversation_not_found",
-     "error": "api_errors.chat_conversation_not_found",
+     "error": "There is no such conversation.",
      "success": false
     }
    }
@@ -74,7 +74,7 @@
     "kind": "json",
     "json": {
      "code": "chat_destination_invalid",
-     "error": "api_errors.chat_destination_invalid",
+     "error": "Choose an extension, a ring group or a queue of the company.",
      "success": false
     }
    }

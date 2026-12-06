@@ -34,6 +34,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/system"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/tokens"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/users"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/voicemail"
 	webcallerroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/webcaller"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/static"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
@@ -77,6 +78,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	backups.Register(d, a)
 	prompts.Register(d, d.Media)
 	provroutes.Register(d, a, phones)
+	voicemail.Register(d, a)
 	return chatroutes.Register(d, a, push)
 }
 

@@ -1,0 +1,229 @@
+// Package ami reads events from Asterisk's manager interface (AMI). NeoPBX
+// drives calls over ARI; it uses AMI for one thing ARI does not carry:
+// Asterisk's security events (failed SIP authentication, unknown SIP
+// users, refused requests), which the security event framework publishes
+// to AMI's "security" class and to the "security" log channel. The
+// manager user the configuration writer makes may read that class and
+// send no command (asterisk/astconf, AMIServer).
+//
+// The client logs in with "Events: security", reads messages and hands
+// each event to a function. It sends a Ping every PingInterval and
+// connects again with a growing pause when the connection breaks.
+package ami
+
+import (
+	"bufio"
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"net/textproto"
+	"strings"
+	"sync/atomic"
+	"time"
+)
+
+// Event is one AMI message: its header names (as Asterisk wrote them) and
+// the first value of each. Event["Event"] is the event's name.
+type Event map[string]string
+
+// Name is the event's name, "" for a response.
+func (e Event) Name() string { return e["Event"] }
+
+// Config says where and how to log in.
+type Config struct {
+	// Addr is host:port of the manager interface.
+	Addr     string
+	Username string
+	Secret   string
+	// Events is the class list of the login; "security" by default.
+	Events string
+	// DialTimeout limits a connect and the login; 5 seconds by default.
+	DialTimeout time.Duration
+	// MinBackoff and MaxBackoff bound the pause before a reconnect;
+	// 500 ms and 30 s by default.
+	MinBackoff, MaxBackoff time.Duration
+	// PingInterval is how often an idle connection is checked; 30 s by
+	// default. A connection that answers nothing for three intervals is
+	// closed.
+	PingInterval time.Duration
+	// OnState is told when the connection comes up (nil error) and goes
+	// down (the error). Optional.
+	OnState func(err error)
+}
+
+// ErrLogin is a login Asterisk refused.
+var ErrLogin = errors.New("ami: login refused")
+
+// Client keeps a connection to the manager interface.
+type Client struct {
+	cfg       Config
+	connected atomic.Bool
+}
+
+// New makes a client; Run connects it.
+func New(cfg Config) *Client {
+	if cfg.Events == "" {
+		cfg.Events = "security"
+	}
+	if cfg.DialTimeout == 0 {
+		cfg.DialTimeout = 5 * time.Second
+	}
+	if cfg.MinBackoff == 0 {
+		cfg.MinBackoff = 500 * time.Millisecond
+	}
+	if cfg.MaxBackoff == 0 {
+		cfg.MaxBackoff = 30 * time.Second
+	}
+	if cfg.PingInterval == 0 {
+		cfg.PingInterval = 30 * time.Second
+	}
+	return &Client{cfg: cfg}
+}
+
+// Connected reports whether the client is logged in now.
+func (c *Client) Connected() bool { return c.connected.Load() }
+
+// Run connects, logs in and hands every event to handle until ctx ends.
+// handle runs on Run's goroutine, one event after the other.
+func (c *Client) Run(ctx context.Context, handle func(Event)) {
+	pause := c.cfg.MinBackoff
+	for ctx.Err() == nil {
+		started := time.Now()
+		err := c.session(ctx, handle)
+		if ctx.Err() != nil {
+			return
+		}
+		if c.cfg.OnState != nil {
+			c.cfg.OnState(err)
+		}
+		if time.Since(started) > c.cfg.MaxBackoff {
+			pause = c.cfg.MinBackoff
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(pause):
+		}
+		pause = min(pause*2, c.cfg.MaxBackoff)
+	}
+}
+
+// session is one connection: login, then events until it breaks.
+func (c *Client) session(ctx context.Context, handle func(Event)) error {
+	d := net.Dialer{Timeout: c.cfg.DialTimeout}
+	conn, err := d.DialContext(ctx, "tcp", c.cfg.Addr)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	stop := context.AfterFunc(ctx, func() { conn.Close() })
+	defer stop()
+	r := textproto.NewReader(bufio.NewReader(conn))
+	_ = conn.SetDeadline(time.Now().Add(c.cfg.DialTimeout))
+	banner, err := r.ReadLine()
+	if err != nil {
+		return fmt.Errorf("ami: read the greeting: %w", err)
+	}
+	if !strings.HasPrefix(banner, "Asterisk Call Manager/") {
+		return fmt.Errorf("ami: %q is no manager greeting", banner)
+	}
+	if err := write(conn, "Action: Login", "ActionID: login", "Username: "+c.cfg.Username, "Secret: "+c.cfg.Secret,
+		"Events: "+c.cfg.Events); err != nil {
+		return err
+	}
+	for {
+		m, err := read(r)
+		if err != nil {
+			return fmt.Errorf("ami: read the login answer: %w", err)
+		}
+		if m["ActionID"] != "login" {
+			continue
+		}
+		if m["Response"] != "Success" {
+			return fmt.Errorf("%w: %s", ErrLogin, m["Message"])
+		}
+		break
+	}
+	c.connected.Store(true)
+	defer c.connected.Store(false)
+	if c.cfg.OnState != nil {
+		c.cfg.OnState(nil)
+	}
+	// Pings keep the connection checked; a read that waits longer than
+	// three intervals means it is gone.
+	pings := time.NewTicker(c.cfg.PingInterval)
+	defer pings.Stop()
+	errs := make(chan error, 1)
+	go func() {
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-pings.C:
+				_ = conn.SetWriteDeadline(time.Now().Add(c.cfg.DialTimeout))
+				if err := write(conn, "Action: Ping", "ActionID: ping"); err != nil {
+					select {
+					case errs <- err:
+					default:
+					}
+					conn.Close()
+					return
+				}
+			}
+		}
+	}()
+	for {
+		_ = conn.SetReadDeadline(time.Now().Add(3 * c.cfg.PingInterval))
+		m, err := read(r)
+		if err != nil {
+			select {
+			case werr := <-errs:
+				return werr
+			default:
+			}
+			return err
+		}
+		if m.Name() != "" {
+			handle(m)
+		}
+	}
+}
+
+// write sends one action.
+func write(conn net.Conn, lines ...string) error {
+	_, err := conn.Write([]byte(strings.Join(lines, "\r\n") + "\r\n\r\n"))
+	return err
+}
+
+// maxHeaders is the most header lines one message may have; a longer one
+// is a broken stream.
+const maxHeaders = 200
+
+// read reads one message: header lines up to a blank line.
+func read(r *textproto.Reader) (Event, error) {
+	m := Event{}
+	for n := 0; ; n++ {
+		line, err := r.ReadLine()
+		if err != nil {
+			return nil, err
+		}
+		if line == "" {
+			if len(m) == 0 {
+				continue
+			}
+			return m, nil
+		}
+		if n >= maxHeaders {
+			return nil, errors.New("ami: a message with too many lines")
+		}
+		k, v, ok := strings.Cut(line, ":")
+		if !ok {
+			continue
+		}
+		k = strings.TrimSpace(k)
+		if _, seen := m[k]; !seen {
+			m[k] = strings.TrimSpace(v)
+		}
+	}
+}

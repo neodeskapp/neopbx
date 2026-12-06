@@ -64,6 +64,14 @@ sip:
   # Last UDP port for RTP, inclusive. Maps to NEOPBX_RTP_PORT_END.
   rtpEnd: 10999
 
+# Ports for desk phones only. They serve the paths under /provisioning/ and nothing else.
+provisioning:
+  # HTTPS that asks phones for their device certificates; 0 for off. Maps to NEOPBX_PROVISIONING_PORT.
+  port: 3377
+  # Plain HTTP for the files without secrets that some phones fetch first; 0 for off.
+  # Maps to NEOPBX_PROVISIONING_HTTP_PORT.
+  httpPort: 0
+
 # Console and API, including optional HTTPS on the node itself.
 console:
   # Plain HTTP behind an Ingress or other reverse proxy. Maps to NEOPBX_PORT.

@@ -38,6 +38,12 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 	"github.com/neodeskapp/neopbx/neopbx-server/provisioning"
+	"github.com/neodeskapp/neopbx/neopbx-server/provisioning/dbstore"
+	"github.com/neodeskapp/neopbx/neopbx-server/security"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	secroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/security"
+	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 )
 
@@ -66,15 +72,20 @@ type Options struct {
 	Forwarding *forwarding.Store
 	// Presence follows BLF and presence; nil makes one on Store.
 	Presence *presence.Service
+	// Voicemail is the voicemail service; nil makes one on Store.
+	Voicemail *voicemail.Service
 	// Certs holds the server's certificate. Nil makes a manager without
 	// Asterisk and background work, for tests.
 	Certs *certs.Manager
 	// Secret signs the CSRF tokens (config.LoadSecret).
 	Secret string
 	// PhoneStore holds the provisioned desk phones and their devices; nil
-	// makes an empty provisioning.MemoryStore (the phone tables come
-	// with the device model).
+	// makes the database's (provisioning/dbstore) when there is a store.
 	PhoneStore provisioning.Store
+	// PhoneRedirector returns the client of a vendor's redirect service;
+	// nil reads the accounts in the provisioning settings. Tests set a
+	// fake.
+	PhoneRedirector func(ctx context.Context, service string) (provisioning.Redirector, error)
 
 	Version, Commit, BuildDate string
 
@@ -91,6 +102,12 @@ type Options struct {
 	// MailTransport sends the mails; nil is SMTP, or the sink when
 	// NEOPBX_MAIL_SINK_DIR is set. Tests set their own.
 	MailTransport mail.Transport
+
+	// Security is the attack protection (docs/security.md); nil with a
+	// store makes one. CallLimits are the limits of outside calls; nil
+	// makes them over the store.
+	Security   *security.Service
+	CallLimits *security.CallLimits
 
 	// WebCaller configures the web caller's credentials and SIP socket;
 	// the zero value is the server's own (console/sipws).
@@ -143,6 +160,9 @@ type Server struct {
 	pipeline http.Handler
 	// webCaller is the web caller's socket, nil without a store.
 	webCaller *sipws.Proxy
+	// security refuses blocked addresses; nil without a store.
+	security *security.Service
+	trust    httpx.TrustProxy
 }
 
 // New builds the console: its services, its routes and the pipeline.
@@ -224,6 +244,13 @@ func New(o Options) (*Server, error) {
 			o.Presence = presence.New(presence.Options{DB: o.Store, Bus: o.Bus})
 			o.Calling.OnChange(o.Presence.Invalidate)
 		}
+		if o.Voicemail == nil {
+			if o.Voicemail, err = voicemail.New(voicemail.Options{DB: o.Store, Secret: o.Secret, MediaDir: cfg.MediaDir, Now: o.Now,
+				DefaultLanguage: func() string { return cfg.DefaultLanguage }}); err != nil {
+				return nil, err
+			}
+			o.Calling.OnChange(o.Voicemail.Changed)
+		}
 		house = housekeeping.New(o.Store)
 		if auth != nil {
 			auth.Housekeeping(house)
@@ -243,6 +270,32 @@ func New(o Options) (*Server, error) {
 		fw := o.Forwarding
 		o.Jobs.Add("status schedule", func(ctx context.Context) { fw.Run(ctx, 0) })
 		house.Add(calling.JournalRule(o.Store))
+		house.Add(dbstore.FetchRule())
+		if o.PhoneStore == nil {
+			if o.PhoneStore, err = dbstore.New(o.Store, o.Calling, o.Secret); err != nil {
+				return nil, err
+			}
+		}
+		house.Add(security.HousekeepingRule())
+		if o.Security == nil {
+			o.Security = security.New(security.Options{DB: o.Store, Bus: o.Bus, Now: o.Now})
+			if err := o.Security.Load(context.Background()); err != nil {
+				return nil, err
+			}
+		}
+		if o.CallLimits == nil {
+			zone := cfg.TimeZone
+			o.CallLimits = security.NewCallLimits(o.Store, o.Now, func() *time.Location { return zone })
+			if o.Calling.Guard() == nil {
+				o.Calling.SetGuard(o.CallLimits)
+			}
+		}
+		o.Jobs.Add("attack protection", o.Security.Run)
+		o.Jobs.Add("call limits", o.CallLimits.Run)
+		if auth != nil {
+			sec := o.Security
+			auth.SetObservers(sec.HandleSignIn, secroutes.ObservePassword(o.Store))
+		}
 		o.Jobs.Add("device credentials", o.Calling.RunCredentialExpiry)
 		house.Register(o.Jobs)
 	}
@@ -277,6 +330,7 @@ func New(o Options) (*Server, error) {
 		Queues:       o.Queues,
 		Forwarding:   o.Forwarding,
 		Presence:     o.Presence,
+		Voicemail:    o.Voicemail,
 		Certs:        o.Certs,
 		HasPage:      o.WebUI.HasPage,
 		Media:        mediaFolder,
@@ -295,6 +349,15 @@ func New(o Options) (*Server, error) {
 		if phones, err = provroutes.NewService(d, store, o.Secret, auth.Sealer()); err != nil {
 			return nil, err
 		}
+		if o.PhoneRedirector != nil {
+			phones.Redirector = o.PhoneRedirector
+		}
+	}
+	if o.Security != nil && mailer != nil {
+		o.Security.SetNotifier(&security.MailNotifier{DB: o.Store, Mail: mailer, I18n: o.I18n,
+			Language: func() string { return cfg.DefaultLanguage },
+			BaseURL:  func() string { return cfg.PublicURL },
+			Zone:     func() *time.Location { return cfg.TimeZone }})
 	}
 	if o.Push == nil && o.Store != nil && auth != nil {
 		if o.Push, err = NewPush(o.Store, o.Secret, cfg); err != nil {
@@ -307,7 +370,10 @@ func New(o Options) (*Server, error) {
 			chat.SetOnline(lp.Connected)
 		}
 	}
-	s := &Server{deps: d, auth: auth, sockets: sockets}
+	if auth != nil && o.Security != nil {
+		secroutes.Register(d, auth, o.Security, o.CallLimits)
+	}
+	s := &Server{deps: d, auth: auth, sockets: sockets, security: o.Security, trust: cfg.TrustProxy}
 	if o.WebCaller.Devices == nil && o.Calling != nil {
 		// The web caller's devices are core calling's (#214).
 		o.WebCaller.Devices = webDevices{s: o.Calling}
@@ -355,6 +421,12 @@ func (s *Server) Sockets() *ws.Registry { return s.sockets }
 // the registry, everything else through the pipeline.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if s.sockets.Serves(r) {
+		if s.security != nil && s.security.Check(s.trust.ClientIP(r)).Blocked() {
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte("Forbidden\n"))
+			return
+		}
 		s.sockets.ServeHTTP(w, r)
 		return
 	}

@@ -33,7 +33,7 @@
     "kind": "json",
     "json": {
      "code": "chat_body_empty",
-     "error": "api_errors.chat_body_empty",
+     "error": "Write a message or attach a file.",
      "success": false
     }
    }

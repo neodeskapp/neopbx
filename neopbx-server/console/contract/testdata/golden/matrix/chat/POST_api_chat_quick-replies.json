@@ -95,7 +95,7 @@
     "kind": "json",
     "json": {
      "code": "chat_quick_reply_invalid",
-     "error": "api_errors.chat_quick_reply_invalid",
+     "error": "Give a title of up to 80 characters and a text of up to 2000.",
      "success": false
     }
    }

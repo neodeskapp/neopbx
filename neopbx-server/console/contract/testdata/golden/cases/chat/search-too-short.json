@@ -30,7 +30,7 @@
     "kind": "json",
     "json": {
      "code": "chat_search_invalid",
-     "error": "api_errors.chat_search_invalid",
+     "error": "Search for 2 to 100 characters.",
      "success": false
     }
    }

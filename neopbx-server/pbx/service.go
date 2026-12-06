@@ -96,6 +96,9 @@ type Options struct {
 	// Resolvers are the destination kinds of later features (IVR menus,
 	// ring groups, queues) besides the extension, by kind.
 	Resolvers map[engine.DestinationKind]engine.Resolver
+	// Next picks what follows when an application gives up (voicemail
+	// after no answer); nil ends the call.
+	Next engine.Next
 }
 
 // RestartWhen says when Asterisk restarts.
@@ -377,6 +380,7 @@ func New(o Options) (*Service, error) {
 		RingTimeout:  o.RingTimeout,
 		Pickup:       o.Pickup,
 		DialCodes:    o.DialCodes,
+		Next:         o.Next,
 	})
 	if err != nil {
 		return nil, err

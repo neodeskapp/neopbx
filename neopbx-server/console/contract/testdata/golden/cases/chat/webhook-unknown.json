@@ -36,7 +36,7 @@
     "kind": "json",
     "json": {
      "code": "chat_webhook_unknown",
-     "error": "api_errors.chat_webhook_unknown",
+     "error": "This webhook address is unknown.",
      "success": false
     }
    }

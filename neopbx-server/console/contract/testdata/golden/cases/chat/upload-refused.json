@@ -33,7 +33,7 @@
     "kind": "json",
     "json": {
      "code": "chat_file_type_refused",
-     "error": "api_errors.chat_file_type_refused",
+     "error": "The chat does not take this kind of file, or its content does not match its name.",
      "success": false
     }
    }

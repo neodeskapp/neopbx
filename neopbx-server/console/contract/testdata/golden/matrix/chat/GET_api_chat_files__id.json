@@ -65,7 +65,7 @@
     "kind": "json",
     "json": {
      "code": "chat_file_not_found",
-     "error": "api_errors.chat_file_not_found",
+     "error": "There is no such file.",
      "success": false
     }
    }

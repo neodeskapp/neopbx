@@ -34,7 +34,7 @@
     "kind": "json",
     "json": {
      "code": "chat_person_not_found",
-     "error": "api_errors.chat_person_not_found",
+     "error": "You cannot chat with that person.",
      "success": false
     }
    }

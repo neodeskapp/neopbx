@@ -8,6 +8,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/csrf"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/middleware"
+	secroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/security"
 )
 
 // step is one step of the request pipeline.
@@ -21,6 +22,7 @@ type step struct {
 //
 //	body deadline      a body must arrive within bodyTimeout
 //	security headers   every answer carries them, errors and files too
+//	address list       a blocked address gets 403 (docs/security.md)
 //	CORS               /api only; OPTIONS /api/... ends here
 //	sign-in            seam: Seams.Identify sets kit.Who
 //	CSRF token         GET, HEAD and OPTIONS get the token and its cookie
@@ -52,6 +54,7 @@ func (s *Server) steps(o Options, protector *csrf.Protector) []step {
 	return []step{
 		{"body deadline", middleware.BodyDeadline(bodyTimeout)},
 		{"security headers", middleware.SecurityHeaders(middleware.SecurityOptions{HSTS: cfg.HSTS, Secure: kit.Secure})},
+		{"address list", secroutes.Middleware(s.security)},
 		{"CORS", middleware.CORS(cfg.CORSOrigins)},
 		{"sign-in", seam(o.Seams.Identify)},
 		{"CSRF token", protector.Provider},

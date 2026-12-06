@@ -67,7 +67,28 @@
     "json": {
      "data": {
       "digest_mail": true,
-      "digest_minutes": 60
+      "digest_minutes": 60,
+      "file_types": [
+       ".pdf",
+       ".png",
+       ".jpg",
+       ".jpeg",
+       ".gif",
+       ".webp",
+       ".txt",
+       ".log",
+       ".csv",
+       ".docx",
+       ".xlsx",
+       ".pptx",
+       ".odt",
+       ".ods",
+       ".odp",
+       ".doc",
+       ".xls",
+       ".ppt"
+      ],
+      "max_file_bytes": 26214400
      },
      "success": true
     }

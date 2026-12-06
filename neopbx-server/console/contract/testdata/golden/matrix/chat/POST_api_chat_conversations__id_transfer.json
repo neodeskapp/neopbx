@@ -66,7 +66,7 @@
     "kind": "json",
     "json": {
      "code": "chat_transfer_target_invalid",
-     "error": "api_errors.chat_transfer_target_invalid",
+     "error": "Choose a person who takes conversations with customers, or a destination.",
      "success": false
     }
    }

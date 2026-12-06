@@ -111,6 +111,7 @@ var navigation = []navSection{
 		{page: "call-log", href: "/calls", icon: "history", core: true, bottom: true},
 		{page: "my-queues", href: "/my-queues", icon: "support_agent"},
 		{page: "voicemail", href: "/voicemail", icon: "voicemail", core: true, bottom: true},
+		{page: "voicemail-boxes", href: "/voicemail/boxes", icon: "voicemail", group: "records", permission: "voicemail.view", panel: "voicemail"},
 		{page: "live-calls", href: "/calls/live", icon: "phone_in_talk", core: true, permission: "call.view", panel: "live_calls"},
 		{page: "chat", href: "/chat", icon: "chat", core: true},
 		{page: "chat-settings", href: "/chat/settings", icon: "forum", group: "records", permission: "chat.edit", panel: "chat"},
@@ -128,6 +129,7 @@ var navigation = []navSection{
 	{"system", "settings", []navPage{
 		{page: "settings", href: "/settings", icon: "settings", core: true, permission: "server.config", panel: "settings"},
 		{page: "phone-system", href: "/phone-system", icon: "dns", core: true, permission: "server.config", panel: "settings"},
+		{page: "security", href: "/security", icon: "shield", core: true, permission: "server.config", panel: "settings"},
 		{page: "integrations", href: "/integrations", icon: "hub", permission: "integration.view", panel: "integrations"},
 		{page: "tokens", href: "/tokens", icon: "key", permission: "token.create", panel: "tokens"},
 		{page: "audit", href: "/audit", icon: "policy", group: "logs", permission: "audit.view", panel: "audit"},

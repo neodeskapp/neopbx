@@ -30,7 +30,7 @@
     "kind": "json",
     "json": {
      "code": "chat_show_invalid",
-     "error": "api_errors.chat_show_invalid",
+     "error": "Show is team, external, waiting, mine or closed.",
      "success": false
     }
    }

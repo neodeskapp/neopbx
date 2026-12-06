@@ -17,7 +17,7 @@ cd "$here/../../neopbx-server"
 export NEOPBX_ASTERISK_IMAGE=${NEOPBX_ASTERISK_IMAGE:-neopbx-asterisk:dev}
 go=${GO:-go}
 
-"$go" test -race -count=1 -tags calls "$@" ./calls/... ./carriersim/... ./provisioning/
+"$go" test -race -count=1 -tags calls "$@" ./calls/... ./carriersim/... ./provisioning/...
 # Only the phone farm's test through Asterisk: CI's job "phone farm" runs
 # its self-tests.
 "$go" test -race -count=1 -tags calls -run '^TestAsterisk' "$@" ./phonefarm/
