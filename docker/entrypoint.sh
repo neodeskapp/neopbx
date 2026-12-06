@@ -60,9 +60,12 @@ if [ "$(id -u)" = 0 ]; then
 		spool=${NEOPBX_ASTERISK_SPOOL_DIR:-/var/spool/asterisk}
 		fix "$spool" "$ASTERISK_ID:$ASTERISK_ID" 0750
 		# Asterisk writes the faxes it receives into spool/fax; the server
-		# reads and removes them through Asterisk's group (docs/fax.md)
-		mkdir -p "$spool/fax"
-		fix "$spool/fax" "$ASTERISK_ID:$ASTERISK_ID" 2770
+		# reads and removes them through Asterisk's group (docs/fax.md). Root
+		# cannot enter the spool without DAC_OVERRIDE, so Asterisk's user
+		# makes the folder; a spool with the wrong owner was fixed above,
+		# with everything below it
+		# shellcheck disable=SC2016 # the inner shell expands its arguments
+		su-exec "$ASTERISK_ID:$ASTERISK_ID" sh -c 'mkdir -p "$1" && chmod 2770 "$1"' sh "$spool/fax"
 		fix /var/lib/asterisk "$ASTERISK_ID:$ASTERISK_ID" 0750
 		# The media folder lies inside the data folder, which root cannot
 		# enter without DAC_OVERRIDE; neopbx makes it and gives it Asterisk's
