@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/voicemail/settings",
+ "id": "sysadmin/mail-template",
  "request": {
-  "method": "HEAD",
-  "path": "/api/voicemail/settings"
+  "method": "GET",
+  "path": "/api/mail-templates/welcome?lang=de"
  },
  "answers": [
   {
@@ -27,14 +27,16 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "user",
-    "receptionist",
-    "group_admin",
     "manager"
    ],
    "status": 403,
@@ -55,13 +57,17 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "system_admin",
-    "owner"
+    "system_admin"
    ],
    "status": 200,
    "headers": {
@@ -81,7 +87,36 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "lang": "de",
+      "name": "welcome",
+      "texts": [
+       {
+        "default": "Passwort wählen",
+        "key": "server.mail.welcome.action",
+        "text": "",
+        "variables": []
+       },
+       {
+        "default": "Für dich wurde ein Konto angelegt. Dein Benutzername ist {username}. Wähle ein Passwort, um dich anzumelden.",
+        "key": "server.mail.welcome.lead",
+        "text": "",
+        "variables": [
+         "username"
+        ]
+       },
+       {
+        "default": "Dein Konto bei NeoPBX",
+        "key": "server.mail.welcome.subject",
+        "text": "",
+        "variables": []
+       }
+      ]
+     },
+     "success": true
+    }
    }
   }
  ]

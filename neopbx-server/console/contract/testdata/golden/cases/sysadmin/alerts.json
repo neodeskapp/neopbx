@@ -1,0 +1,170 @@
+{
+ "id": "sysadmin/alerts",
+ "request": {
+  "method": "GET",
+  "path": "/api/settings/alerts"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "addresses": [
+       "it-alerts@fernhill.example"
+      ],
+      "admin_recipients": 2,
+      "interval_minutes": 60,
+      "mail_ready": true,
+      "to_admins": true,
+      "topics": [
+       {
+        "codes": [
+         "trunk.down"
+        ],
+        "key": "trunk_down",
+        "on": false
+       },
+       {
+        "codes": [
+         "asterisk.lost"
+        ],
+        "key": "asterisk",
+        "on": false
+       },
+       {
+        "codes": [
+         "storage.low",
+         "storage.full"
+        ],
+        "key": "disk",
+        "on": false
+       },
+       {
+        "codes": [
+         "certificate.order_failed",
+         "certificate.warning"
+        ],
+        "key": "certificate",
+        "on": false
+       },
+       {
+        "codes": [
+         "backup.failed"
+        ],
+        "key": "backup_failed",
+        "on": false
+       },
+       {
+        "codes": [
+         "security.address_blocked"
+        ],
+        "key": "attack",
+        "on": false
+       },
+       {
+        "codes": [
+         "update.available",
+         "update.rolled_back",
+         "update.failed"
+        ],
+        "key": "updates",
+        "on": false
+       },
+       {
+        "codes": [
+         "failover.sync_failed",
+         "failover.active_down",
+         "failover.took_over"
+        ],
+        "key": "failover",
+        "on": false
+       }
+      ]
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

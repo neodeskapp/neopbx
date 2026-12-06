@@ -59,7 +59,7 @@ func init() {
 			Body: map[string]any{"addresses": []string{"oncall@fernhill-it.example"}, "topics": map[string]any{"attack": true}, "interval_minutes": 15}}),
 		write(contract.Case{Name: "alerts-test", Method: "POST", Path: "/api/settings/alerts/test"}),
 		write(contract.Case{Name: "alerts-back", Method: "PUT", Path: "/api/settings/alerts",
-			Body: map[string]any{"addresses": []string{}, "topics": map[string]any{"attack": false}, "interval_minutes": 60}}),
+			Body: map[string]any{"addresses": []string{"it-alerts@fernhill.example"}, "topics": map[string]any{"attack": false}, "interval_minutes": 60}}),
 
 		// The texts of the mails, in German
 		{Name: "mail-templates", Path: "/api/mail-templates", Query: url.Values{"lang": {"de"}, "limit": {"3"}}, Roles: admins},
