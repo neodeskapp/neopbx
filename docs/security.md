@@ -28,10 +28,14 @@ turned into the fewest networks that cover it exactly.
   and proxies the web caller from there.
 - An entry whose time ran out is deleted within 15 seconds (`Service.Expire`) and an event says so.
 
-The server keeps the list in memory (`security.Matcher`: a map for single addresses, the networks
-narrowest first) and reads it again after each change. Every change renews the row
-`security.list_revision` of `server_config`, so a change made by another process (the local command
-below) reaches a running server within 15 seconds.
+The server keeps the list in memory (`security.Matcher`). Its networks are kept by prefix with the
+prefix lengths present per address family, so a lookup costs one map read per length (at most 33
+for IPv4, 129 for IPv6), however many networks the feeds bring; the longest prefix that holds an
+address wins. The server reads the list again after a change in the console, on the command line
+or of a feed; an automatic block is added to the list in memory instead (`Matcher.With`), so a
+distributed scan that blocks hundreds of addresses never reads every entry and feed network again
+(#462). Every change renews the row `security.list_revision` of `server_config`, so a change made by
+another process (the local command below) reaches a running server within 15 seconds.
 
 ### Where it is enforced
 
@@ -152,8 +156,9 @@ addresses to block that the server fetches from an https address the admin names
 network or range per line, comments after `#` or `;`. At most 20 feeds, 100000 networks per feed,
 8 MB per list; refreshed every `refresh_seconds` (15 minutes to 7 days). The fetch goes through the
 server's SSRF guard, so it cannot reach private or local addresses. A failed fetch keeps the last
-good list and stores the error. Networks that hold a known address are left out, and so is the
-address of the person who adds or fetches the feed. Feed networks block like entries but never
+good list and stores the error. Feeds are fetched on a loop of their own (`Service.RunFeeds`), so a
+slow feed never holds up the expiry of entries or the notice mails. Networks that hold a known
+address are left out, and so is the address of the person who adds or fetches the feed. Feed networks block like entries but never
 reach the audit log one by one; the fetch does.
 
 ## Password rules
