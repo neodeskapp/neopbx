@@ -1,0 +1,386 @@
+# Remote sites and the gateway
+
+A remote site is an office whose desk phones reach NeoPBX through a small gateway on the office
+network, `neopbx-sbc`. The phones speak plain SIP and RTP to the gateway on the LAN. The gateway
+carries their signalling and audio to the server through one outbound connection, so the office
+needs no port forwarding, no public address and no SIP helper in its router. It also passes the
+phones' provisioning requests to the server and answers SIP plug and play on the LAN. This is
+what 3CX calls its SBC and its tunnel (inventory rows HOST-07, HOST-09, HOST-10, SEC-12, PHN-03).
+
+This page is the design and the reference for people who work on it. The code:
+
+| Package | What it is |
+|---|---|
+| `neopbx-server/sbc` | What both ends share: the frames of the tunnel, the pairing code, SIP and SDP reading and rewriting, media session ids |
+| `neopbx-server/sbc/gateway` | The gateway: pairing, its state file, the tunnel client, the LAN side for SIP, media, provisioning and plug and play, status and metrics |
+| `neopbx-server/cmd/neopbx-sbc` | The gateway's binary: commands and flags |
+| `neopbx-server/sites` | The server's side: sites in the store, pairing codes, the tunnel's endpoint, the relay to Asterisk, the trust rule, the `pbx.Part` |
+| `neopbx-server/console/routes/sites` | The API |
+| `web-ui/src/routes/(console)/sites`, `web-ui/src/lib/sites` | The console pages |
+| `install/sbc` | The systemd unit and the install script |
+
+## What a gateway does for a site
+
+- Phones register at the gateway's LAN address. Asterisk stays the only registrar: the gateway
+  keeps no registrations and no SIP passwords; every REGISTER goes through to Asterisk, which
+  challenges it as it would a phone on the internet.
+- Phones behind the office's NAT work without port forwarding: the gateway dials out to the server
+  and keeps that connection open; calls to a phone come back through it.
+- One connection carries everything: SIP, the audio of every call, and provisioning.
+- Phones fetch their provisioning files through the gateway. The gateway cannot read them (below).
+- Phones that ask for a provisioning server over SIP plug and play on the LAN get the gateway's
+  address for it.
+- The console shows each site's gateway: connected or not, since when, its version and address,
+  the phones that registered through it, the calls on it, and the last refusal.
+- An admin changes a gateway's settings in the console; the server pushes them to the gateway over
+  the tunnel (HOST-09).
+
+Not part of it: two gateways for one site with failover (HOST-08), phones that run the gateway
+themselves (PHN-30), the apps' tunnel (CLI-28), and audio that stays in the office when two phones
+of the same site talk (see "Audio between two phones of a site"). Each has an issue.
+
+## The choice of transport
+
+The requirements, in order: it works through a firewall that lets only port 443 out; audio holds
+up under packet loss, so no audio over TCP where UDP gets through, and a TCP fallback where it does
+not; Asterisk needs as little as possible; we own little code; the licences fit AGPL-3.0; a
+Raspberry Pi carries a site's calls.
+
+| | WireGuard (wireguard-go) | SIP over WebSocket, media as WebRTC | Own tunnel over QUIC, WebSocket fallback |
+|---|---|---|---|
+| 443 only | UDP only. Through a TCP-only firewall it needs a second tunnel (wstunnel, udp2raw), which is another program and audio over TCP anyway | Signalling yes (WSS on 443). Media needs ICE to the server's RTP ports, and TURN over TCP 443 where UDP is blocked | QUIC on UDP 443; where UDP is blocked the same frames go over a WebSocket on the console's HTTPS port |
+| Audio under loss | Good (UDP in UDP) | Good where UDP passes | Good: audio rides QUIC datagrams (RFC 9221), which are not retransmitted and do not wait for each other. Over the WebSocket fallback a lost packet delays the ones behind it; it still works |
+| What Asterisk needs | A tunnel interface on the server. The server process needs CAP_NET_ADMIN, a TUN device in the container, routes per site and a way to keep sites with the same LAN range apart. Phones still send RTP to the address in Asterisk's SDP, which is not on their LAN, so SDP must be rewritten anyway | Each phone becomes a WebRTC endpoint (ICE, DTLS-SRTP, AVPF), and the gateway becomes a media gateway that turns plain RTP into DTLS-SRTP per call. Heavy on a Pi and much code | Nothing new. Phones look like phones behind NAT, which Asterisk handles already (`rtp_symmetric`, `force_rport`, `rewrite_contact`) |
+| Code we own | Little for the tunnel, but SIP and SDP rewriting stays, plus interface and route management on both ends with root on both | A B2BUA with WebRTC media | Frames, SIP and SDP rewriting, a UDP relay: about the size of the bridge part |
+| Licences | wireguard-go MIT, gVisor netstack Apache-2.0 | pion MIT | quic-go MIT, coder/websocket ISC (already used) |
+| Pi CPU | Low | High (DTLS-SRTP per call) | Low: one TLS connection, no per-call crypto |
+| Root | Yes on both ends | No | No on the server; on the gateway only to bind port 5060 (the unit gives it CAP_NET_BIND_SERVICE) |
+
+**Decision: our own tunnel.** One QUIC connection from the gateway to the server's UDP port
+(443 by default, `NEOPBX_SITES_TUNNEL_PORT`), with TLS 1.3 and the server's certificate. SIP and
+control messages travel on one QUIC stream, audio as QUIC datagrams. When UDP does not get through
+(no answer within 5 seconds), the gateway opens a WebSocket to `/ws/sites` on the console's HTTPS
+address and sends the same frames over it, audio included. The gateway tries QUIC again every
+10 minutes while it runs on the WebSocket.
+
+WireGuard was close, but it solves the part that is easy (an encrypted pipe) and leaves the part
+that is hard (SIP and SDP behind NAT) where it was, while asking for root and a network interface
+on the server. A tunnel that understands SIP needs no interface at all: the server's end is a few
+UDP sockets on the loopback interface that Asterisk sees as phones behind NAT.
+
+## The tunnel
+
+### Pairing
+
+1. The admin adds a site in the console (name, department) and chooses **Pair a gateway**. The
+   server makes a one-time code: 20 characters in groups of four from an alphabet without
+   look-alikes (`KQ7M-2XJD-...`, 100 bits), valid for 24 hours. Only its SHA-256 is stored. The
+   console shows the code and the line that installs and pairs the gateway.
+2. On the office machine: `neopbx-sbc pair --server https://pbx.example.com --code KQ7M-...`. The
+   gateway calls `POST /api/sites/pair` with the code, its version, host name and architecture.
+3. The server checks the code (once, not expired, the site exists) and answers the site's id and
+   name, a gateway secret (32 random bytes, base64url) and the tunnel's addresses. It stores only
+   the secret's SHA-256. The code is gone after this answer, and a new pairing replaces the
+   gateway's secret, so an old gateway is cut off.
+4. The gateway writes `state.json` (mode 0600, in a folder of mode 0700, `/var/lib/neopbx-sbc` by
+   default) with the server address, the secret and the certificate pins, and starts.
+
+A wrong or used code answers 400 `site_code_invalid`; the route is limited per address like the
+sign-in. Pairing writes the audit entry `site.paired` with the gateway's host name and address.
+
+**Trust in the server.** The gateway checks the server's certificate against the system's roots
+and the server name. A server with a self-signed certificate or one from its own CA is accepted
+when the SHA-256 of its public key matches a pin: the console's install line carries `--pin
+sha256:<hex>` of the current certificate, and the server sends its current pins over the tunnel
+whenever its certificate changes, so a renewal does not cut the gateway off while it is connected.
+
+### Frames
+
+Every frame on the stream and on the WebSocket is one message:
+
+```
+type (1 byte) | length (3 bytes, big endian) | body
+```
+
+| Type | Direction | Body |
+|---|---|---|
+| `hello` | gateway to server | JSON: the secret, version, host name, architecture, LAN address |
+| `welcome` | server to gateway | JSON: the site's id and name, the settings, the certificate pins |
+| `config` | server to gateway | JSON: new settings or pins |
+| `sip` | both | flow id (2-byte length and text), then one SIP message as it is on the wire |
+| `media` | both, only on the WebSocket | session id (4 bytes), RTCP flag (1 byte), the RTP or RTCP packet |
+| `stats` | gateway to server | JSON: phones, calls, packets and bytes each way, every 30 seconds |
+| `refused` | server to gateway | JSON: a flow and why its request was refused, for the gateway's log |
+| `prov-open`, `prov-data`, `prov-close` | both | a provisioning connection: its id, bytes, the end |
+| `ping`, `pong` | both | an 8-byte number; the gateway pings every 15 seconds and counts the round trip |
+
+On QUIC a `media` frame is a datagram with the same body (session id, RTCP flag, packet); it is
+dropped when it does not fit, as a router drops a packet that is too big. A provisioning
+connection is its own QUIC stream on QUIC, and `prov-*` frames on the WebSocket.
+
+A `hello` with a wrong secret ends the connection with `site_auth_failed`; the server counts the
+failure against the address like a failed sign-in.
+
+### Reconnecting
+
+The gateway keeps the tunnel up: after a break it waits 1 second, then twice as long each time up
+to 60 seconds, with a random part of up to a fifth, and starts small again after a connection held
+for a minute. The server keeps a site's SIP flows and media sessions for 2 minutes after its tunnel
+broke. A gateway that comes back in that time gets the same UDP sockets toward Asterisk, so the
+phones' registrations stay valid and calls go on once the audio flows again.
+
+## Signalling
+
+The gateway forwards SIP messages as they are. It is a relay at the transport level, not a SIP
+proxy with its own transactions or a B2BUA: Asterisk does registration, authentication, dialogs
+and retransmission timers, and the phones keep their own.
+
+- **On the LAN** the gateway listens on UDP 5060 (setting `sip_port`). A flow is one phone's
+  address and port; its id is that text (`192.168.1.20:5060`).
+- **On the server** each flow gets its own UDP socket on the loopback interface, bound to the
+  site's address (below), and sends to Asterisk's SIP port. Asterisk sees each phone as a phone
+  behind NAT: with `force_rport` it answers to that socket, with `rewrite_contact` it stores that
+  socket as the phone's contact, so a call to the phone comes back through the tunnel.
+- A message from Asterisk to a flow's socket goes to the gateway with the flow id, and the gateway
+  sends it from its port 5060 to the phone's address.
+
+No Via or Contact is rewritten: Asterisk's NAT handling covers them, the same as for a phone on
+the internet. Only the SDP is (below).
+
+### The trust rule
+
+A gateway may bring traffic only for the devices of its site. The server's relay reads every SIP
+request from the tunnel before it goes to Asterisk:
+
+- The user of From must be `dev-<id>` (decision P8) of a device assigned to the site. Asterisk
+  identifies a device by that user (`identify_by=username`), so this decides which endpoint the
+  request reaches.
+- A request with `Authorization` or `Proxy-Authorization` must name the same user.
+- The device must be on.
+
+Anything else is answered with `403 Forbidden` by the relay itself and never reaches Asterisk.
+The site's status counts the refusals and keeps the last one (time, phone address, user, reason),
+and the console shows it. Responses pass, because they only answer transactions Asterisk started
+toward that flow.
+
+Each site has an address of its own on the server's loopback interface (`127.77.<a>.<b>` from the
+site's id), so Asterisk's log, `pjsip show contacts` and the security events name the site, and
+sites never share a source address.
+
+### Devices of a site
+
+An admin assigns devices to a site in the console (`PUT /api/sites/{id}/devices`). A device
+belongs to at most one site. In multi-company mode a site belongs to a department, and only that
+department's devices can be assigned (nothing crosses companies). The `pbx.Part` of sites makes
+sure Asterisk can reach those devices through the relay: UDP, the NAT helpers on, SDES-SRTP off
+(the LAN is plain RTP by design, and the tunnel is encrypted), ICE off.
+
+The phones of a site are listed with the address they registered from on the LAN, when, and their
+User-Agent (`GET /api/sites/{id}/phones`), from what the relay saw.
+
+## Audio
+
+The gateway and the server relay audio per media session: one `m=` line of one call. A session's
+id is the first 4 bytes of the SHA-256 of the Call-ID and the line's index, so both ends compute it
+from the SDP each sees without telling each other.
+
+Each end rewrites only the SDP that goes to its own side and learns only from the SDP that comes
+from its own side:
+
+| SDP | The gateway | The server's relay |
+|---|---|---|
+| from a phone (an offer or an answer) | notes where the phone wants audio (the `c=` address and `m=` port, RTCP on the port after or from `a=rtcp`) | rewrites `c=`, `o=` and the port to its own socket for the session on the site's loopback address, which it opens now |
+| from Asterisk | rewrites `c=`, `o=` and the port to its own LAN socket for the session, which it opens now | notes Asterisk's port; the address it sends to is Asterisk's (127.0.0.1), whatever the SDP says |
+
+RTP from the phone arrives at the gateway's LAN socket, goes through the tunnel and leaves the
+server's session socket toward Asterisk; Asterisk's `rtp_symmetric` sends its audio back to that
+socket, and the gateway sends it to the phone from the LAN socket the phone sends to. RTCP takes
+the next port on both ends. A gateway latches to the address a phone's audio actually comes from,
+so a phone that sends from another port than its SDP names still hears.
+
+A session ends with the call's BYE or CANCEL, a final error to its INVITE, or after 5 minutes
+without a packet in either direction. Ports on the LAN come from `media_ports` (`20000-20999` by
+default).
+
+### Audio between two phones of a site
+
+3CX's SBC keeps the audio of a call between two phones of the same office in the office. NeoPBX
+does not do this yet: the call engine anchors every call in Asterisk (`direct_media` is off for
+every device, so the engine can record, listen in and transfer), so a call between two phones of
+one site goes to the server and back, twice the site's audio bandwidth. Doing it would need the
+engine to give up the media of such calls, and lose recording and listening for them. Issue #SBC-HAIRPIN
+tracks it.
+
+### Bandwidth
+
+A G.711 call is about 87 kbit/s each way with UDP and IP headers; QUIC adds about 40 bytes per
+packet, about 16 kbit/s at 50 packets a second. A 10 Mbit/s uplink carries about 90 calls.
+
+## Provisioning
+
+Phones fetch their files from the gateway, and the gateway cannot read them.
+
+The files hold the device's SIP password and the phone's admin password
+([provisioning.md](provisioning.md), threat model). A gateway sits in an office, on hardware the
+admin may not control. So the gateway does not end TLS: it accepts a TCP connection on its LAN
+port (`provisioning_port`, 3377 by default, the same as the server's phones' port) and passes the
+bytes through the tunnel unread. On the server the connection goes to the phones' listener in the
+same process, `provisioning.PhoneServer`, as if the phone had dialled it: the phone's TLS session
+ends at the server, with the server's certificate, and the server checks the phone's device
+certificate exactly as it does for a phone that comes directly. Every rule of provisioning.md
+holds: tokens, User-Agent, MAC, device certificates, first-contact window, fetch log.
+
+- **The address.** The server sees the connection from the site's address (`fd4e:5042:5853::/48`
+  plus the site's number in the next 16 bits, one /64 per site), so the first-contact rules treat a
+  site like an office whose phones fetch from one public address. The fetch log names the site.
+- **The name.** The phone checks the server's certificate against the host name in its URL. Either
+  the office's DNS answers the server's name with the gateway's LAN address (split DNS, HOST-11),
+  or the phones' URL names the gateway's address and the phone does not compare the name (Yealink
+  does not by default). The site page says which address phones should use.
+- **Plain HTTP** (`provisioning_http_port`, off by default) is passed the same way to the server's
+  plain listener, which hands out only the vendors' empty probe files.
+- **Firmware.** Phones fetch firmware from the URL in their file. Firmware from the server comes
+  through the same relay; firmware from a vendor's site goes directly.
+
+### SIP plug and play on the LAN
+
+With `pnp` on, the gateway joins 224.0.1.75 on the LAN and answers a phone's `SUBSCRIBE` for the
+`ua-profile` event the way the server does ([provisioning.md](provisioning.md), SIP PnP), with
+the MAC path on the gateway: `https://<gateway LAN address>:3377/provisioning/mac/`. It reports
+each phone that asked (MAC, vendor, model, firmware, LAN address) to the server, which lists it
+under the site.
+
+## The server's side
+
+### Settings
+
+| Setting | Default | What |
+|---|---|---|
+| `NEOPBX_SITES_TUNNEL_PORT` | 443 | UDP port of the gateways' QUIC tunnel; 0 turns QUIC off and gateways use the WebSocket. A port that cannot be opened is logged and the WebSocket still works |
+
+### The store
+
+| Table | Columns |
+|---|---|
+| `sites` | `id`, `name` (unique), `department_id` (nullable, on delete cascade), `enabled`, `settings` (JSON: `sip_port`, `media_ports`, `provisioning_port`, `provisioning_http_port`, `pnp`, `log_level`), `secret_hash`, `code_hash`, `code_expires_at`, `gateway_host`, `gateway_version`, `gateway_arch`, `paired_at`, `last_seen_at`, `last_address`, timestamps |
+| `site_devices` | `site_id`, `device_id` (unique, on delete cascade) |
+| `site_phones` | `site_id`, `device_id`, `lan_address`, `user_agent`, `last_seen_at`: who registered through the gateway |
+| `site_discovered` | `site_id`, `mac`, `vendor`, `model`, `firmware`, `lan_address`, `last_seen_at`: plug and play |
+
+The connection's live state (connected, transport, round trip, the counters, the last refusal) is
+in memory and answered by the status route.
+
+### The API
+
+Reading needs `trunk.view`, every change `trunk.edit` with a scope over every department, the
+same as bridges: a site is a line into the server. A site of a department is listed for the
+accounts that may see that department. Assigning a device also needs `device.edit` in its
+department.
+
+| Route | What it does |
+|---|---|
+| `GET /api/sites` | The sites with their gateway's state |
+| `POST /api/sites` | Adds a site |
+| `GET /api/sites/{id}` | One site |
+| `PATCH /api/sites/{id}` | Changes a site and its gateway's settings; a connected gateway gets them at once |
+| `DELETE /api/sites/{id}` | Deletes a site; its gateway is cut off |
+| `POST /api/sites/{id}/code` | A new pairing code and the install line (step-up for browser sessions) |
+| `POST /api/sites/{id}/unpair` | Forgets the gateway: its secret stops working |
+| `GET /api/sites/{id}/status` | The tunnel: connected, transport, since, round trip, calls, counters, the last refusal |
+| `GET`, `PUT /api/sites/{id}/devices` | The devices that may come through the gateway |
+| `GET /api/sites/{id}/phones` | The phones seen there and the phones found by plug and play |
+| `POST /api/sites/pair` | The gateway redeems its code; no sign-in |
+
+Audit actions: `site.created`, `site.updated`, `site.deleted`, `site.code_made`, `site.paired`,
+`site.unpaired`, `site.devices_changed`.
+
+The tunnel's WebSocket is `/ws/sites`, authenticated by the gateway's secret in the
+`Authorization` header; it is not part of the API.
+
+### The command line
+
+`neopbx sites list|show|create|update|delete|code|unpair|status|devices|set-devices|phones`
+([cli-reference/sites.md](cli-reference/sites.md)).
+
+### The console
+
+**Lines › Sites** lists the sites with their department, the gateway's state and version, and the
+phones. **Add site** opens a sheet. A site's page shows the gateway's state, **Pair a gateway**
+(a step-up, then a dialog with the code and the install line), the devices of the site, the phones
+seen there and the last refusal, the gateway's settings, **Forget gateway** and **Delete site**.
+
+## The gateway
+
+```sh
+neopbx-sbc pair --server https://pbx.example.com --code KQ7M-2XJD-... [--pin sha256:...]
+neopbx-sbc run                        # what the systemd unit starts
+neopbx-sbc status                     # the state of the running gateway
+neopbx-sbc version
+```
+
+| Flag or variable | Default | What |
+|---|---|---|
+| `--state-dir`, `SBC_STATE_DIR` | `/var/lib/neopbx-sbc` | The folder of `state.json` |
+| `--lan`, `SBC_LAN_ADDRESS` | found from the route to the server | The LAN address phones use |
+| `--status`, `SBC_STATUS_ADDRESS` | `127.0.0.1:5098` | Status as JSON at `/status` and Prometheus metrics at `/metrics`; on the loopback address only unless set |
+
+The gateway's variables start with `SBC_`, not `NEOPBX_`, because they are not server settings
+(decision P16).
+
+The log goes to standard error and the journal. It never holds the secret, the pairing code, SIP
+passwords or digest responses: SIP messages are logged with `Authorization` values cut, and only at
+`log_level = debug`.
+
+### Status and metrics
+
+`neopbx-sbc status` and `/status` answer: paired site, connected or not, transport, since, round
+trip, phones, calls, packets and bytes each way, the last error. `/metrics` has
+`neopbx_sbc_tunnel_up`, `neopbx_sbc_tunnel_reconnects_total`, `neopbx_sbc_rtt_seconds`,
+`neopbx_sbc_phones`, `neopbx_sbc_media_sessions`, `neopbx_sbc_packets_total{direction}`,
+`neopbx_sbc_bytes_total{direction}`.
+
+### Install
+
+```sh
+curl -fsSL https://pbx.example.com/sbc/install.sh | sudo sh -s -- --code KQ7M-2XJD-...
+```
+
+`install/sbc/install.sh` runs on Debian 12 and 13, Ubuntu 22.04 and 24.04 and Raspberry Pi OS
+(64-bit and 32-bit). It installs the binary for the machine's architecture (amd64, arm64, armv7)
+to `/usr/local/bin`, makes the user `neopbx-sbc`, installs `neopbx-sbc.service`, pairs and starts
+the service. The unit runs as that user with `AmbientCapabilities=CAP_NET_BIND_SERVICE` (port
+5060), a private `/tmp`, a read-only system and `StateDirectory=neopbx-sbc` (mode 0700). CI builds
+the three binaries as artifacts of every run.
+
+### What it runs on
+
+A Raspberry Pi 3B or newer, or any small Linux machine. A call costs the gateway two UDP sockets
+and a packet copy each way, and the tunnel one AES-GCM operation per packet, which a Pi 4 does in
+hardware-free software at well over 10 000 packets a second; 50 phones with 20 calls at once are
+about 2000 packets a second. 3CX gave 20 phones for a Pi in older documents; the gateway has no
+fixed limit, and the status counts phones and calls.
+
+## Tests
+
+- `sbc/*_test.go`: frames, the code, SIP reading, SDP rewriting both ways, session ids.
+- `sites/*_test.go`: the store, pairing (once, expiry, a new pairing cuts the old gateway off), the
+  trust rule, the relay against a fake Asterisk socket, the part.
+- `sbc/gateway/*_test.go`: pairing against a test server, the state file's mode, reconnect with
+  backoff, the media relay, the provisioning relay.
+- `console/sites_routes_test.go`: permissions, step-up, the audit entries, the answers.
+- `sites/e2e_calls_test.go` (tag `calls`): the server's relay in the test process next to the
+  sandbox's Asterisk, a gateway on its own loopback addresses, which Asterisk cannot reach, and
+  phones of the farm behind it on further loopback addresses. Registration through the gateway; a
+  call between an office phone and a phone at the server with audio both ways; a call between the
+  two office phones; the tunnel cut and back; provisioning through the gateway with a device
+  certificate the server checks; a phone of the site that sends a device of another site, refused
+  before Asterisk.
+- `web-ui/e2e/sites/sites.spec.ts`: the pages against the seeded server.
+- The contract suite's group `sites`.
+
+## What is not there yet
+
+- Audio between two phones of a site stays in the office (#SBC-HAIRPIN).
+- Two gateways for one site with failover (HOST-08, #SBC-HA).
+- SIP over TCP or TLS between phones and the gateway on the LAN (#SBC-LANTCP).
+- The apps' own tunnel (CLI-28) and phones that run the gateway (PHN-30).
