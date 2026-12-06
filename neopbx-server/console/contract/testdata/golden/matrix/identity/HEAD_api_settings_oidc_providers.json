@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/callFlows/HEAD_api_call-flows__id.json
- "id": "HEAD /api/call-flows/{id}",
+ "id": "HEAD /api/settings/oidc/providers",
  "request": {
   "method": "HEAD",
-  "path": "/api/call-flows/999999999"
-========
- "id": "HEAD /api/media/overrides",
- "request": {
-  "method": "HEAD",
-  "path": "/api/media/overrides"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/media/HEAD_api_media_overrides.json
+  "path": "/api/settings/oidc/providers"
  },
  "answers": [
   {
@@ -33,6 +26,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].issuer_url"
+   ],
    "body": {
     "kind": "empty"
    }
@@ -40,7 +36,9 @@
   {
    "roles": [
     "user",
-    "receptionist"
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -59,18 +57,19 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].issuer_url"
+   ],
    "body": {
     "kind": "empty"
    }
   },
   {
    "roles": [
-    "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -87,6 +86,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].issuer_url"
+   ],
    "body": {
     "kind": "empty"
    }

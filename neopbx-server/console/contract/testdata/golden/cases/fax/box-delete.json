@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/extensions/HEAD_api_devices.json
- "id": "HEAD /api/devices",
- "request": {
-  "method": "HEAD",
-  "path": "/api/devices"
-========
  "id": "fax/box-delete",
  "request": {
   "method": "DELETE",
   "path": "/api/fax/boxes/{fax_box}"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/fax/box-delete.json
  },
  "answers": [
   {
@@ -75,13 +68,10 @@
   },
   {
    "roles": [
-    "group_admin"
+    "group_admin",
+    "manager"
    ],
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/extensions/HEAD_api_devices.json
-   "status": 200,
-========
    "status": 404,
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/fax/box-delete.json
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -109,14 +99,12 @@
   },
   {
    "roles": [
-    "manager",
     "system_admin",
     "owner"
    ],
    "status": 200,
    "headers": {
     "cache-control": "no-store",
-    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -128,7 +116,6 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },

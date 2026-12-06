@@ -29,8 +29,8 @@
    "body": {
     "kind": "json",
     "json": {
-     "code": "call_flow_not_found",
-     "error": "This call flow does not exist.",
+     "code": "call_flow_version_not_found",
+     "error": "This version of the call flow does not exist.",
      "success": false
     }
    }

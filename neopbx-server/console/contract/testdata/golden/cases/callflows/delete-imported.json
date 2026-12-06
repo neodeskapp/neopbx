@@ -12,7 +12,7 @@
    "roles": [
     "owner"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -32,9 +32,7 @@
    "body": {
     "kind": "json",
     "json": {
-     "code": "call_flow_not_found",
-     "error": "This call flow does not exist.",
-     "success": false
+     "success": true
     }
    }
   }

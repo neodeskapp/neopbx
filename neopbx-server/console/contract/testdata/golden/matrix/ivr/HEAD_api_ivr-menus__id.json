@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/security/HEAD_api_security_addresses__id.json
- "id": "HEAD /api/security/addresses/{id}",
+ "id": "HEAD /api/ivr-menus/{id}",
  "request": {
   "method": "HEAD",
-  "path": "/api/security/addresses/999999999"
-========
- "id": "HEAD /api/provisioning/settings",
- "request": {
-  "method": "HEAD",
-  "path": "/api/provisioning/settings"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_provisioning_settings.json
+  "path": "/api/ivr-menus/999999999"
  },
  "answers": [
   {
@@ -40,9 +33,7 @@
   {
    "roles": [
     "user",
-    "receptionist",
-    "group_admin",
-    "manager"
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -67,6 +58,8 @@
   },
   {
    "roles": [
+    "group_admin",
+    "manager",
     "system_admin",
     "owner"
    ],

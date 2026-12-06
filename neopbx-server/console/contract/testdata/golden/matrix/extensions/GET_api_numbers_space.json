@@ -125,7 +125,7 @@
      "data": {
       "department_id": "<id>",
       "end": "999",
-      "free": 866,
+      "free": 863,
       "own_range": false,
       "ranges": [
        {
@@ -184,9 +184,14 @@
         "start": "602"
        },
        {
-        "count": 39,
-        "end": "689",
+        "count": 29,
+        "end": "679",
         "start": "651"
+       },
+       {
+        "count": 7,
+        "end": "689",
+        "start": "683"
        },
        {
         "count": 9,
@@ -236,7 +241,7 @@
       ],
       "reserved": 2,
       "start": "100",
-      "taken": 32
+      "taken": 35
      },
      "success": true
     }

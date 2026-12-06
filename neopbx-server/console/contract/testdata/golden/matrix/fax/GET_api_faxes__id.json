@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/recordings/HEAD_api_recordings__id_download.json
- "id": "HEAD /api/recordings/{id}/download",
- "request": {
-  "method": "HEAD",
-  "path": "/api/recordings/999999999/download"
-========
  "id": "GET /api/faxes/{id}",
  "request": {
   "method": "GET",
   "path": "/api/faxes/999999999"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/fax/GET_api_faxes__id.json
  },
  "answers": [
   {

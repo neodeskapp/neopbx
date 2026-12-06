@@ -188,6 +188,14 @@
        {
         "created_at": "<time>",
         "department_id": "<id>",
+        "kind": "call_flow",
+        "name": "Support triage",
+        "number": "682",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
         "kind": "voicemail",
         "name": "",
         "number": "690",
@@ -212,7 +220,7 @@
       ],
       "limit": 100,
       "offset": 0,
-      "total": 8
+      "total": 9
      },
      "success": true
     }
@@ -386,6 +394,30 @@
        {
         "created_at": "<time>",
         "department_id": "<id>",
+        "kind": "call_flow",
+        "name": "Order line",
+        "number": "680",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "call_flow",
+        "name": "After hours messages",
+        "number": "681",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "call_flow",
+        "name": "Support triage",
+        "number": "682",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
         "kind": "voicemail",
         "name": "",
         "number": "690",
@@ -506,7 +538,7 @@
       ],
       "limit": 100,
       "offset": 0,
-      "total": 32
+      "total": 35
      },
      "success": true
     }
