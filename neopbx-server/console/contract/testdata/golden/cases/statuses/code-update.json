@@ -73,8 +73,7 @@
   },
   {
    "roles": [
-    "system_admin",
-    "owner"
+    "system_admin"
    ],
    "status": 403,
    "headers": {
