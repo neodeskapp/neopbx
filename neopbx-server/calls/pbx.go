@@ -643,7 +643,10 @@ func (p *PBX) deviceRoute(d Device) []astconf.EmergencyHop {
 // CheckTrunkHosts makes sure every trunk and every extra address a trunk
 // accepts calls from is one of the allowed addresses: the carrier
 // simulator in the sandbox. A test configuration that names anything else
-// is refused before Asterisk sees it.
+// is refused before Asterisk sees it. A trunk with an outbound proxy sends
+// every request to the proxy, which must then be an allowed address; its
+// registrar may be a SIP domain, but only one under ".invalid", which
+// resolves nowhere (RFC 6761).
 func CheckTrunkHosts(cfg astconf.Config, allowed []string) error {
 	ok := map[string]bool{}
 	for _, a := range allowed {
@@ -660,6 +663,12 @@ func CheckTrunkHosts(cfg astconf.Config, allowed []string) error {
 			continue
 		}
 		hosts := append([]string{tr.Host}, tr.Match...)
+		if tr.OutboundProxy != "" {
+			hosts = append([]string{tr.OutboundProxy}, tr.Match...)
+			if _, err := netip.ParseAddr(tr.Host); err != nil && !strings.HasSuffix(strings.ToLower(tr.Host), ".invalid") {
+				return fmt.Errorf("calls: trunk %s registers at %q, which is no address of the sandbox and no name under .invalid; call tests never reach a real provider", tr.ID, tr.Host)
+			}
+		}
 		for _, h := range hosts {
 			ip, err := netip.ParseAddr(h)
 			if err != nil || !ok[ip.String()] {

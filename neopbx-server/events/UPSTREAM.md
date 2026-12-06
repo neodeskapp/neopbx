@@ -8,3 +8,4 @@ Copied from neodeskapp/neodesk, `neodesk-server/events`, at commit 48f6d3f3d.
 - Event types are plain strings; only settings_changed is defined here. Parts define their own types.
 - The time field is `at` (RFC 3339 UTC with milliseconds) instead of `timestamp`.
 - No cluster link, no Remote flag: NeoPBX runs one process per install.
+- `Payload` carries details that are more than strings (the live state of package `live`); NeoDesk has only string data.

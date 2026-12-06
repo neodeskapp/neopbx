@@ -194,9 +194,20 @@ tool's behaviour; NeoPBX's own behaviour is never dialplan.
 |---|---|---|
 | Registration | registers as `neopbx-reg` with a password the simulator makes | the user `neopbx-reg` in From |
 | Address-based | sends to the simulator's address, port 5060, no login | any address of the sandbox network that is not known by its user, from the start; `ConnectPBX` sets where the simulator sends its calls |
+| Provider (`Options.Provider`) | registers as the provider's login at its SIP domain (`ProviderDomain`, `sip.provider.invalid`), which resolves nowhere, with the simulator's address as the outbound proxy | the login in From, or the login it answers a challenge with; the address of record is `<login>@<domain>`, so a REGISTER for any other domain is refused |
 
 NeoPBX's Asterisk registers one to ten seconds after it started; a test that needs the
 registration waits for it with `sim.WaitRegistered`.
+
+The provider trunk plays a provider that has no template, like the variant of Plusnet's that
+registers at `sip.plusnet.de` through a `proxyNN` host. It takes the caller's number from one
+header only (`CallerIDHeader`: `pai`, `ppi` or `from`) and only as one of its own numbers
+(`Numbers`) in one form (`CallerIDFormat`); any other caller ID is replaced with its main number,
+the first of `Numbers`, and the record says `CallerID: "replaced"`. A call to one of its numbers
+goes back to NeoPBX through it, with the caller's number in the national form, and with
+`CalledHeader` the dialled number only in that header (the Request-URI and To then name
+NeoPBX's registered contact). With the provider trunk the address-based trunk no longer takes
+requests from every address of the network.
 
 ### Its number plan
 
@@ -260,6 +271,7 @@ result. The dialplan writes them as `SIMREC` lines to `carrier.log`, and `Record
 | `calls/bridge_test.go` | two NeoPBX servers, each with its own Asterisk and engine, joined by a bridge (one accepts, the other registers with what the pairing code carries): calls both ways by prefix with audio both ways and the caller's number with the prefix, a number the other side does not have ([bridges.md](bridges.md)) |
 | `calls/music_test.go` | hold plays the uploaded music on hold class of the holding phone, converted the way the music routes convert it; a device held to emergency calls reaches the emergency sink and nothing else ([media.md](media.md)) |
 | `calls/sandbox_test.go` | the guard |
+| `calls/realnet_test.go` | the real-network smoke test against the simulator's provider trunk: the trunk made with its settings and password on standard input, the probe, the smoke run, the cap and a number off the list refused, the password in no log or file ([real-network-test.md](real-network-test.md)) |
 | `calls/browsercalls` | the web caller in Chromium: calls both ways, hold, keys, mute, two tabs, a dropped socket, sign-out ([web-caller.md](web-caller.md)) |
 | `carriersim/sim_test.go` | the simulator: tone, ringing, busy and failing numbers, number formats, the emergency sink with and without operator, phones calling each other, both trunks and every caller ID format |
 | `phonefarm/asterisk_calls_test.go` | the phone farm through Asterisk: registration, audio, hold, DTMF |

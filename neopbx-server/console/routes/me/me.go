@@ -22,6 +22,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/users"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/securitymail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
 )
 
 type handlers struct {
@@ -593,6 +594,10 @@ func (h *handlers) saveSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.a.SettingsChanged()
+	if h.d.Bus != nil {
+		// Open sockets check the allow list again at once.
+		h.d.Bus.SettingsChanged(events.SettingsAccounts)
+	}
 	h.settings(w, r)
 }
 

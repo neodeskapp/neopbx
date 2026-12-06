@@ -97,8 +97,10 @@ neopbx media set [flags]
 | `--turn-server TURN_SERVER` | host or host:port; empty for none |
 | `--turn-username TURN_USERNAME` | Asterisk's own TURN account |
 | `--turn-password-stdin` | read the turn password from standard input (its first line), so it stays out of the command line |
+| `--turn-password-fd N` | read the turn password from the open file descriptor N, 3 or higher (its first line) |
 | `--turn-password TURN_PASSWORD` | its password; empty removes it |
 | `--turn-secret-stdin` | read the turn secret from standard input (its first line), so it stays out of the command line |
+| `--turn-secret-fd N` | read the turn secret from the open file descriptor N, 3 or higher (its first line) |
 | `--turn-secret TURN_SECRET` | the TURN server's shared secret for web callers; empty removes it |
 | `--ice-host-candidates JSON` | local and public addresses as JSON: [{"local":"192.168.1.10","public":"203.0.113.10","keep_local":true}] |
 | `--tone-zone TONE_ZONE` | a tone zone (de, at, uk); empty follows the server's country |

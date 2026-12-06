@@ -118,13 +118,14 @@ Make the bridge that matches another server's pairing code.
 The code carries the other server's address and the login; the name defaults to the bridge's name there.
 
 ```sh
-neopbx bridges pair (--code-stdin | --code CODE) [flags]
+neopbx bridges pair (--code-stdin | --code-fd N | --code CODE) [flags]
 ```
 
 | Flag | What it is |
 |---|---|
 | `--code-stdin` | read the code from standard input (its first line), so it stays out of the command line |
-| `--code CODE` | the other server's pairing code (this or --code-stdin is required) |
+| `--code-fd N` | read the code from the open file descriptor N, 3 or higher (its first line) |
+| `--code CODE` | the other server's pairing code (this, --code-stdin or --code-fd is required) |
 | `--name NAME` | the bridge's name |
 | `--prefix PREFIX` | what people here dial before a number of the other side (1 to 4 digits) |
 | `--send-prepend SEND_PREPEND` | digits put before the number that goes across |
