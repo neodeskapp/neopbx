@@ -1,7 +1,9 @@
 package ari
 
 import (
+	"bytes"
 	"errors"
+	"io"
 	"net/http"
 	"testing"
 
@@ -12,9 +14,9 @@ func TestStoredRecordingsAreReadAndDeletedOverARI(t *testing.T) {
 	s := newARIServer(t)
 	c := s.client(t)
 	s.answer(http.MethodGet, "/recordings/stored/neopbx-vm-c1-1/file", http.StatusOK, "RIFF fake wav bytes")
-	data, err := c.StoredRecording(t.Context(), "neopbx-vm-c1-1")
-	if err != nil || string(data) != "RIFF fake wav bytes" {
-		t.Fatalf("read %q, %v", data, err)
+	var data bytes.Buffer
+	if err := c.StoredRecording(t.Context(), "neopbx-vm-c1-1", &data); err != nil || data.String() != "RIFF fake wav bytes" {
+		t.Fatalf("read %q, %v", data.String(), err)
 	}
 	if err := c.DeleteStoredRecording(t.Context(), "neopbx-vm-c1-1"); err != nil {
 		t.Fatal(err)
@@ -24,7 +26,7 @@ func TestStoredRecordingsAreReadAndDeletedOverARI(t *testing.T) {
 		t.Fatalf("requests %+v", reqs)
 	}
 	s.answer(http.MethodGet, "/recordings/stored/gone/file", http.StatusNotFound, `{"message":"Recording not found"}`)
-	if _, err := c.StoredRecording(t.Context(), "gone"); !errors.Is(err, asterisk.ErrNotFound) {
+	if err := c.StoredRecording(t.Context(), "gone", io.Discard); !errors.Is(err, asterisk.ErrNotFound) {
 		t.Fatalf("a missing recording: %v", err)
 	}
 }

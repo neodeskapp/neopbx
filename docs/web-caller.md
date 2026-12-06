@@ -236,8 +236,11 @@ server cannot carry out is not shown:
   the link to Asterisk). The page finds the engine's ids of the two SIP calls in
   `GET /api/calls/live` (`callmatch.ts`: the live calls of the web device, told apart by the far
   end's number), merges, and resumes the first call, where the three now talk.
-- Record: only when the server has `POST /api/calls/{id}/record` (the recording part). Until then
-  there is no button.
+- Record: only when the server has `POST /api/calls/{id}/recording` (the recording part,
+  [recording.md](recording.md)) and a link to Asterisk. The page finds the engine's id of the call
+  the same way as for Merge and sends `start` or `stop`; the button is pressed while the call
+  records. What the recording rules allow (a call that may not be recorded) the server refuses,
+  and the page says why.
 - The own status in short: when the statuses part's `GET /api/me/status` exists, the bar has a menu
   with the five statuses and a link to the forwarding rules (`/status`).
 
@@ -338,5 +341,4 @@ the other, where one answered call stayed silent in the browser (#266).
 - STUN and TURN for browsers behind networks that block UDP to the server.
 - Video calls between users (#396) and QR sign-in for the phone apps (#397).
 - A pop-out dialer, choosing the calling device or outbound number, banners and branding (#402).
-- Recording on demand waits for the recording part's route (#399); push per status for the
-  statuses part (#400).
+- Push per status for the statuses part (#400).

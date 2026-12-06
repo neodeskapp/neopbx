@@ -161,7 +161,14 @@ func (f *Fake) finishRecordingLocked(name string, state asterisk.RecordingState)
 	}
 	delete(f.recordings, name)
 	r.State = state
-	r.Duration = f.clock.Now().Sub(r.started).Truncate(time.Second)
+	now := f.clock.Now()
+	r.Duration = now.Sub(r.started).Truncate(time.Second)
+	if state != asterisk.RecordingStateCanceled {
+		if !r.mutedAt.IsZero() {
+			r.muted = append(r.muted, [2]time.Time{r.mutedAt, now})
+		}
+		f.stored[name] = recordingFile(r.started, now, r.muted)
+	}
 	f.emitLocked(asterisk.RecordingFinished{At: f.at(), Recording: r.Recording})
 }
 

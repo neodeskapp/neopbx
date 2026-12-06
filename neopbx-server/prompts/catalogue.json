@@ -1061,6 +1061,11 @@
    "about": "To both sides when it pauses."
   },
   {
+   "id": "recording.resumed",
+   "group": "recording",
+   "about": "To both sides when a paused recording goes on."
+  },
+  {
    "id": "tone.beep",
    "group": "tone",
    "about": "Before a recording starts.",

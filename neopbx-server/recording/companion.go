@@ -1,0 +1,595 @@
+package recording
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+)
+
+// CompanionName is the name of the recorder among a call's companions.
+const CompanionName = "recording"
+
+// NamePrefix starts the name of every recording NeoPBX asks Asterisk for:
+// npr-<recording id>-<track>, where track is m for a mixed recording of
+// the bridge and 1, 2 for the parties of a stereo one.
+const NamePrefix = "npr-"
+
+// Errors of the recording controls.
+var (
+	ErrNotAllowed     = errors.New("recording: the rules do not let this extension control the recording")
+	ErrNotRecording   = errors.New("recording: the call is not being recorded")
+	ErrAlreadyRunning = errors.New("recording: the call is being recorded already")
+	ErrStorageFull    = errors.New("recording: the recording storage is full")
+	ErrAnnouncing     = errors.New("recording: the announcement is still playing")
+	ErrNoRecorder     = errors.New("recording: the call has no recorder")
+)
+
+// Actions of the recording controls.
+const (
+	ActionStart  = "start"
+	ActionStop   = "stop"
+	ActionPause  = "pause"
+	ActionResume = "resume"
+)
+
+func newID() string {
+	var b [8]byte
+	_, _ = rand.Read(b[:])
+	return hex.EncodeToString(b[:])
+}
+
+// trackState is one Asterisk recording of a span.
+type trackState struct {
+	name    string
+	snoop   asterisk.ChannelID // the snoop channel of a stereo track
+	leg     *engine.Leg
+	started time.Time // RecordingStarted's time; zero until then
+	asked   bool      // Record was asked for
+	done    bool
+}
+
+// span is one recorded stretch of a call: one file.
+type span struct {
+	id       string
+	segment  int
+	pauseSeg int
+	paused   bool
+	pausedAt time.Time
+	pauses   []Pause
+	start    time.Time
+	tracks   []*trackState
+	key      string
+	stereo   bool
+}
+
+// pendingStart waits for an announcement before a span starts.
+type pendingStart struct {
+	reason    string
+	by        string
+	account   int64
+	playback  asterisk.PlaybackID
+	objection string
+}
+
+// recorder is the companion that records one call.
+type recorder struct {
+	svc       *Service
+	decision  Decision
+	span      *span
+	pending   *pendingStart
+	announced bool
+	objected  bool
+	// stopped is set when someone stopped the recording, so a change of
+	// parties does not start it again.
+	stopped   bool
+	autoTried bool
+	reason    string
+	ruleID    string
+	by        string
+	account   int64
+	digits    map[asterisk.ChannelID]*dtmfBuffer
+}
+
+type dtmfBuffer struct {
+	keys string
+	last time.Time
+}
+
+func (r *recorder) Name() string { return CompanionName }
+
+// partyKey names the set of parties, to see when it changed.
+func partyKey(c *engine.Call) string {
+	var ids []string
+	for _, l := range c.Parties() {
+		if !l.Gone {
+			ids = append(ids, string(l.Channel))
+		}
+	}
+	sort.Strings(ids)
+	return strings.Join(ids, ",")
+}
+
+// facts collects what the rules look at.
+func (r *recorder) facts(c *engine.Call) Facts {
+	rec := c.Record()
+	f := Facts{Direction: string(rec.Direction), Emergency: rec.Emergency, TrunkID: rec.TrunkID, DepartmentID: rec.DepartmentID}
+	if r.svc.queuesOf != nil {
+		f.QueueIDs = r.svc.queuesOf(rec)
+	}
+	seen := map[string]bool{}
+	for _, l := range c.Parties() {
+		if l.Gone {
+			continue
+		}
+		if l.Trunk != "" && f.TrunkID == "" {
+			f.TrunkID = l.Trunk
+		}
+		ext := l.Device.ExtensionID
+		if ext == "" || seen[ext] {
+			continue
+		}
+		seen[ext] = true
+		p := Party{ExtensionID: ext}
+		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		if x, err := c.Directory().Extension(ctx, ext); err == nil {
+			p.DepartmentID = x.DepartmentID
+		}
+		cancel()
+		f.Parties = append(f.Parties, p)
+	}
+	return f
+}
+
+func (r *recorder) Changed(c *engine.Call) {
+	r.decision = Decide(r.svc.rules(), r.facts(c))
+	if r.span != nil {
+		key := partyKey(c)
+		if key == r.span.key {
+			return
+		}
+		r.endSpan(c, "parties_changed")
+		if len(c.Parties()) < 2 {
+			return
+		}
+		// The new parties are recorded only when the rules still ask for it
+		// (or still let whoever started it on demand go on), and they hear
+		// the announcement first, as the first parties did.
+		reason, by, account, ruleID := r.reason, r.by, r.account, r.ruleID
+		if reason == ReasonRule {
+			if !r.decision.Auto {
+				r.autoTried = false
+				return
+			}
+			if r.decision.Rule != nil {
+				ruleID = r.decision.Rule.ID
+			}
+		} else if !r.decision.MayStart(by) {
+			return
+		}
+		r.announced = false
+		r.begin(c, reason, by, account, ruleID)
+		return
+	}
+	if r.pending != nil || r.stopped || r.objected {
+		return
+	}
+	if !r.autoTried && r.decision.Auto {
+		r.autoTried = true
+		ruleID := ""
+		if r.decision.Rule != nil {
+			ruleID = r.decision.Rule.ID
+		}
+		r.begin(c, ReasonRule, "", 0, ruleID)
+	}
+}
+
+// begin plays the announcement the rules ask for, or starts the span at
+// once.
+func (r *recorder) begin(c *engine.Call, reason, by string, account int64, ruleID string) {
+	r.reason, r.by, r.account = reason, by, account
+	r.ruleID = ruleID
+	key := ""
+	switch {
+	case r.decision.Announcement == AnnounceNoticeKey && !r.announced:
+		key = "recording.notice_key"
+	case r.decision.Announcement == AnnounceNotice && !r.announced:
+		key = "recording.notice"
+	case reason == ReasonOnDemand:
+		key = "recording.started"
+	}
+	if key == "" {
+		r.startSpan(c)
+		return
+	}
+	media, err := r.svc.notice(key, r.decision.ObjectionKey)
+	if err != nil || len(media) == 0 {
+		if key == "recording.started" {
+			r.startSpan(c)
+			return
+		}
+		// A notice the law asks for that cannot play: no recording.
+		c.Logger().Warn("the recording notice did not resolve; the call is not recorded", "prompt", key, "err", err)
+		c.AddSpan(engine.Segment{Kind: "recording", Result: "notice_failed", EndedAt: c.Now()})
+		return
+	}
+	id, err := c.PlayFor(r, nil, media...)
+	if err != nil {
+		c.AddSpan(engine.Segment{Kind: "recording", Result: "notice_failed", EndedAt: c.Now()})
+		return
+	}
+	r.pending = &pendingStart{reason: reason, by: by, account: account, playback: id}
+	if key == "recording.notice_key" {
+		r.pending.objection = r.decision.ObjectionKey
+	}
+}
+
+func (r *recorder) startSpan(c *engine.Call) {
+	if !r.svc.MayRecord() {
+		c.AddSpan(engine.Segment{Kind: "recording", Result: "storage_full", ExtensionID: r.by, EndedAt: c.Now()})
+		r.svc.storageFullHit()
+		return
+	}
+	parties := []*engine.Leg{}
+	for _, l := range c.Parties() {
+		if !l.Gone {
+			parties = append(parties, l)
+		}
+	}
+	if len(parties) < 2 || c.Bridge() == "" {
+		return
+	}
+	now := c.Now()
+	sp := &span{id: newID(), start: now, pauseSeg: -1, key: partyKey(c)}
+	sp.segment = c.AddSpan(engine.Segment{Kind: "recording", RecordingID: sp.id, ExtensionID: r.by, StartedAt: now})
+	settings := r.svc.settings()
+	if settings.Stereo && len(parties) == 2 {
+		ok := true
+		for i, l := range parties {
+			t := &trackState{name: fmt.Sprintf("%s%s-%d", NamePrefix, sp.id, i+1), leg: l,
+				snoop: asterisk.ChannelID(fmt.Sprintf("%s%s-s%d", NamePrefix, sp.id, i+1))}
+			if err := c.SnoopFor(r, l, t.snoop, asterisk.DirectionIn); err != nil {
+				c.Logger().Warn("could not snoop on a party; recording the call mixed", "err", err)
+				ok = false
+				break
+			}
+			sp.tracks = append(sp.tracks, t)
+		}
+		if ok {
+			sp.stereo = true
+		} else {
+			for _, t := range sp.tracks {
+				c.HangupSnoop(t.snoop)
+			}
+			sp.tracks = nil
+		}
+	}
+	if !sp.stereo {
+		t := &trackState{name: fmt.Sprintf("%s%s-m", NamePrefix, sp.id), asked: true}
+		if err := c.RecordFor(r, asterisk.RecordRequest{Name: t.name, Format: "wav"}); err != nil {
+			c.Logger().Warn("could not record the call", "err", err)
+			c.UpdateSpan(sp.segment, func(s *engine.Segment) { s.EndedAt, s.Result = c.Now(), "failed" })
+			return
+		}
+		sp.tracks = []*trackState{t}
+	}
+	r.span = sp
+	rec := c.Record()
+	m := started{ID: sp.id, CallID: c.ID, DepartmentID: rec.DepartmentID, Direction: string(rec.Direction),
+		Emergency: rec.Emergency, TrunkID: rec.TrunkID, Reason: r.reason, RuleID: r.ruleID, StartedBy: r.by,
+		AccountID: r.account, At: now, Stereo: sp.stereo, RetentionDays: r.retention(),
+		From: CallParty{Number: rec.From.Number, Name: rec.From.Name, ExtensionID: rec.From.ExtensionID},
+		To:   CallParty{Number: rec.To.Number, Name: rec.To.Name, ExtensionID: rec.To.ExtensionID}}
+	if rec.AnsweredBy != nil && rec.AnsweredBy.ExtensionID != "" && m.To.ExtensionID == "" {
+		m.To.ExtensionID = rec.AnsweredBy.ExtensionID
+	}
+	for _, t := range sp.tracks {
+		m.Tracks = append(m.Tracks, t.name)
+	}
+	for _, l := range parties {
+		if l.Device.ExtensionID != "" {
+			m.Extensions = append(m.Extensions, l.Device.ExtensionID)
+		}
+	}
+	r.svc.enqueue(m)
+	r.svc.publish(c, "recording.started", sp.id)
+}
+
+// retention is the days the recording is kept, 0 for the setting.
+func (r *recorder) retention() int {
+	if r.reason == ReasonRule && r.decision.Rule != nil {
+		return r.decision.Rule.RetentionDays
+	}
+	if w := r.decision.Winners[r.by]; w != nil {
+		return w.RetentionDays
+	}
+	return 0
+}
+
+func (r *recorder) trackByName(name string) *trackState {
+	if r.span == nil {
+		return nil
+	}
+	for _, t := range r.span.tracks {
+		if t.name == name {
+			return t
+		}
+	}
+	return nil
+}
+
+func (r *recorder) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event) {
+	switch e := ev.(type) {
+	case asterisk.ChannelDTMF:
+		if leg != nil {
+			r.dtmf(c, leg, e)
+		}
+	case asterisk.PlaybackFinished:
+		if r.pending != nil && e.Playback.ID == r.pending.playback {
+			p := r.pending
+			r.pending = nil
+			if r.objected {
+				return
+			}
+			r.announced = r.announced || p.reason == ReasonRule || r.decision.Announcement != AnnounceNone
+			if c.State() == engine.CallTalking && !c.Ended() {
+				r.startSpan(c)
+			}
+		}
+	case asterisk.StasisStart:
+		if r.span == nil {
+			return
+		}
+		for _, t := range r.span.tracks {
+			if t.snoop == e.Channel.ID && !t.asked {
+				t.asked = true
+				if err := c.RecordFor(r, asterisk.RecordRequest{Name: t.name, Channel: t.snoop, Format: "wav"}); err != nil {
+					c.Logger().Warn("could not record a party", "err", err)
+				}
+			}
+		}
+	case asterisk.RecordingStarted:
+		t := r.trackByName(e.Recording.Name)
+		if t == nil {
+			return
+		}
+		t.started = e.At.At
+		if r.span.paused {
+			r.svc.mute(t.name, true)
+		}
+	case asterisk.RecordingFinished:
+		r.svc.trackDone(e.Recording.Name, e.Recording.State == asterisk.RecordingStateFailed)
+		if t := r.trackByName(e.Recording.Name); t != nil {
+			t.done = true
+		}
+	case asterisk.RecordingFailed:
+		r.svc.trackDone(e.Recording.Name, true)
+		if t := r.trackByName(e.Recording.Name); t != nil {
+			t.done = true
+			c.Logger().Warn("a recording failed", "recording", e.Recording.Name, "cause", e.Recording.Cause)
+		}
+	}
+}
+
+// dtmf collects digits of a party and runs the recording's dial codes.
+func (r *recorder) dtmf(c *engine.Call, leg *engine.Leg, e asterisk.ChannelDTMF) {
+	if r.digits == nil {
+		r.digits = map[asterisk.ChannelID]*dtmfBuffer{}
+	}
+	b := r.digits[leg.Channel]
+	if b == nil {
+		b = &dtmfBuffer{}
+		r.digits[leg.Channel] = b
+	}
+	at := e.At.At
+	if !b.last.IsZero() && at.Sub(b.last) > 3*time.Second {
+		b.keys = ""
+	}
+	b.last = at
+	if r.pending != nil && r.pending.objection != "" && e.Digit == r.pending.objection {
+		r.object(c, leg)
+		return
+	}
+	b.keys += e.Digit
+	if len(b.keys) > 8 {
+		b.keys = b.keys[len(b.keys)-8:]
+	}
+	s := r.svc.settings()
+	ext := leg.Device.ExtensionID
+	switch {
+	case strings.HasSuffix(b.keys, s.ToggleCode):
+		b.keys = ""
+		if ext == "" {
+			return
+		}
+		if r.span != nil {
+			_ = r.control(c, ActionStop, ext, 0)
+		} else {
+			_ = r.control(c, ActionStart, ext, 0)
+		}
+	case strings.HasSuffix(b.keys, s.PauseCode):
+		b.keys = ""
+		if ext == "" || r.span == nil {
+			return
+		}
+		if r.span.paused {
+			_ = r.control(c, ActionResume, ext, 0)
+		} else {
+			_ = r.control(c, ActionPause, ext, 0)
+		}
+	}
+}
+
+// object ends the announcement after a party objected: nothing is
+// recorded on this call.
+func (r *recorder) object(c *engine.Call, leg *engine.Leg) {
+	p := r.pending
+	r.pending = nil
+	r.objected = true
+	_ = c.StopPlaybackFor(p.playback)
+	c.AddSpan(engine.Segment{Kind: "recording", Result: "objected", ExtensionID: leg.Device.ExtensionID,
+		TrunkID: leg.Trunk, EndedAt: c.Now()})
+	if media, err := r.svc.notice("recording.objected", ""); err == nil && len(media) > 0 {
+		_, _ = c.PlayFor(r, nil, media...)
+	}
+	r.svc.publish(c, "recording.objected", "")
+}
+
+// control runs a recording action for an extension ("" for someone
+// outside the call with call.control).
+func (r *recorder) control(c *engine.Call, action, ext string, account int64) error {
+	switch action {
+	case ActionStart:
+		if r.span != nil {
+			return ErrAlreadyRunning
+		}
+		if r.pending != nil {
+			return ErrAnnouncing
+		}
+		if !r.decision.MayStart(ext) {
+			return ErrNotAllowed
+		}
+		if !r.svc.MayRecord() {
+			r.svc.storageFullHit()
+			return ErrStorageFull
+		}
+		r.stopped = false
+		r.objected = false
+		r.begin(c, ReasonOnDemand, ext, account, "")
+		return nil
+	case ActionStop, ActionPause, ActionResume:
+		if r.span == nil {
+			return ErrNotRecording
+		}
+		if !r.decision.MayStart(ext) && ext != r.by {
+			return ErrNotAllowed
+		}
+	default:
+		return fmt.Errorf("recording: unknown action %q", action)
+	}
+	switch action {
+	case ActionStop:
+		r.stopped = true
+		r.endSpan(c, "stopped")
+		r.play(c, "recording.stopped")
+	case ActionPause:
+		if r.span.paused {
+			return nil
+		}
+		r.span.paused, r.span.pausedAt = true, c.Now()
+		for _, t := range r.span.tracks {
+			if !t.started.IsZero() {
+				r.svc.mute(t.name, true)
+			}
+		}
+		r.span.pauseSeg = c.AddSpan(engine.Segment{Kind: "recording_paused", RecordingID: r.span.id, ExtensionID: ext})
+		r.play(c, "recording.paused")
+		r.svc.publish(c, "recording.paused", r.span.id)
+	case ActionResume:
+		if !r.span.paused {
+			return nil
+		}
+		r.resume(c)
+		r.play(c, "recording.resumed")
+		r.svc.publish(c, "recording.resumed", r.span.id)
+	}
+	return nil
+}
+
+func (r *recorder) resume(c *engine.Call) {
+	sp := r.span
+	now := c.Now()
+	for _, t := range sp.tracks {
+		if !t.started.IsZero() {
+			r.svc.mute(t.name, false)
+		}
+	}
+	sp.pauses = append(sp.pauses, Pause{FromMS: sp.pausedAt.Sub(sp.start).Milliseconds(), ToMS: now.Sub(sp.start).Milliseconds()})
+	c.UpdateSpan(sp.pauseSeg, func(s *engine.Segment) { s.EndedAt, s.Result = now, "resumed" })
+	sp.paused, sp.pauseSeg = false, -1
+}
+
+func (r *recorder) play(c *engine.Call, key string) {
+	if c.Bridge() == "" {
+		return
+	}
+	if media, err := r.svc.notice(key, ""); err == nil && len(media) > 0 {
+		_, _ = c.PlayFor(r, nil, media...)
+	}
+}
+
+// endSpan stops the span's recordings and hands the span to the service.
+func (r *recorder) endSpan(c *engine.Call, result string) {
+	sp := r.span
+	if sp == nil {
+		return
+	}
+	r.span = nil
+	now := c.Now()
+	if sp.paused {
+		sp.pauses = append(sp.pauses, Pause{FromMS: sp.pausedAt.Sub(sp.start).Milliseconds(), ToMS: now.Sub(sp.start).Milliseconds()})
+		c.UpdateSpan(sp.pauseSeg, func(s *engine.Segment) { s.EndedAt, s.Result = now, result })
+	}
+	var first time.Time
+	for _, t := range sp.tracks {
+		if !t.started.IsZero() && (first.IsZero() || t.started.Before(first)) {
+			first = t.started
+		}
+	}
+	e := ended{ID: sp.id, At: now, Pauses: sp.pauses, Result: result}
+	for _, t := range sp.tracks {
+		if t.asked && !t.done {
+			_ = c.StopRecordingFor(t.name)
+		}
+		if t.snoop != "" {
+			c.HangupSnoop(t.snoop)
+		}
+		if t.started.IsZero() {
+			continue
+		}
+		e.Tracks = append(e.Tracks, trackInfo{Name: t.name, OffsetMS: t.started.Sub(first).Milliseconds()})
+	}
+	c.UpdateSpan(sp.segment, func(s *engine.Segment) { s.EndedAt, s.Result = now, result })
+	r.svc.enqueue(e)
+	r.svc.publish(c, "recording.stopped", sp.id)
+}
+
+func (r *recorder) End(c *engine.Call) {
+	if r.pending != nil {
+		r.pending = nil
+	}
+	r.endSpan(c, "call_ended")
+}
+
+// State is what the API says about a call's recording.
+type State struct {
+	Recording    bool   `json:"recording"`
+	Paused       bool   `json:"paused"`
+	RecordingID  string `json:"recording_id"`
+	Announcing   bool   `json:"announcing"`
+	Objected     bool   `json:"objected"`
+	MayControl   bool   `json:"may_control"`
+	Announcement string `json:"announcement"`
+}
+
+func (r *recorder) state(ext string) State {
+	s := State{Announcing: r.pending != nil, Objected: r.objected, MayControl: r.decision.MayStart(ext),
+		Announcement: r.decision.Announcement}
+	if s.Announcement == "" {
+		s.Announcement = AnnounceNone
+	}
+	if r.span != nil {
+		s.Recording, s.Paused, s.RecordingID = true, r.span.paused, r.span.id
+		if ext != "" && ext == r.by {
+			s.MayControl = true
+		}
+	}
+	return s
+}

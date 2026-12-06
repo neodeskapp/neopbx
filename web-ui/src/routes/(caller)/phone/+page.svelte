@@ -163,6 +163,26 @@
 		if (c && !upCalls.some((x) => x.id === c.consult)) consult = null;
 	});
 
+	/* Recording on demand, per call of the softphone */
+	let recording = $state<Record<string, boolean>>({});
+	const current = $derived(phone?.currentCall ?? upCalls[0] ?? null);
+
+	async function toggleRecord(c: CallSnapshot) {
+		say('');
+		try {
+			const on = await caller.record(c, !recording[c.id]);
+			recording = { ...recording, [c.id]: on };
+			say(t(on ? 'webcaller.call.recording_on' : 'webcaller.call.recording_off'), 'ok');
+		} catch (err) {
+			say(
+				err instanceof ApiError && err.status === 404 && err.code === 'call_not_found'
+					? t('webcaller.call.record_not_found')
+					: errorText(err),
+				'error'
+			);
+		}
+	}
+
 	async function merge(first: CallSnapshot, second: CallSnapshot) {
 		say('');
 		try {
@@ -214,6 +234,8 @@
 		{phone}
 		{nameOf}
 		canMerge={caller.profile?.features.merge ?? false}
+		onrecord={caller.profile?.features.record ? (c) => void toggleRecord(c) : undefined}
+		recording={current ? (recording[current.id] ?? false) : false}
 		{consult}
 		onadd={() => {
 			adding = true;

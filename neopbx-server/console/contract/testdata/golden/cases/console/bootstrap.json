@@ -273,7 +273,7 @@
          "section": "live_calls"
         },
         {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -631,17 +631,6 @@
           "core": false,
           "external": false,
           "group": "",
-          "href": "/click-to-call",
-          "icon": "call_made",
-          "keywords": "",
-          "page": "click-to-call",
-          "text": "Click to call"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
           "href": "/statuses",
           "icon": "support_agent",
           "keywords": "",
@@ -720,6 +709,17 @@
           "keywords": "",
           "page": "meetings",
           "text": "Meetings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
          },
          {
           "bottom": false,
@@ -1073,7 +1073,7 @@
          "section": "live_calls"
         },
         {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -1431,17 +1431,6 @@
           "core": false,
           "external": false,
           "group": "",
-          "href": "/click-to-call",
-          "icon": "call_made",
-          "keywords": "",
-          "page": "click-to-call",
-          "text": "Click to call"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
           "href": "/statuses",
           "icon": "support_agent",
           "keywords": "",
@@ -1553,6 +1542,17 @@
           "keywords": "",
           "page": "meetings",
           "text": "Meetings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
          },
          {
           "bottom": false,
@@ -1957,7 +1957,7 @@
          "section": "live_calls"
         },
         {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -2315,17 +2315,6 @@
           "core": false,
           "external": false,
           "group": "",
-          "href": "/click-to-call",
-          "icon": "call_made",
-          "keywords": "",
-          "page": "click-to-call",
-          "text": "Click to call"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
           "href": "/statuses",
           "icon": "support_agent",
           "keywords": "",
@@ -2554,6 +2543,17 @@
           "keywords": "",
           "page": "meetings",
           "text": "Meetings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
          },
          {
           "bottom": false,
@@ -3018,7 +3018,7 @@
          "section": "live_calls"
         },
         {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -3376,17 +3376,6 @@
           "core": false,
           "external": false,
           "group": "",
-          "href": "/click-to-call",
-          "icon": "call_made",
-          "keywords": "",
-          "page": "click-to-call",
-          "text": "Click to call"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
           "href": "/statuses",
           "icon": "support_agent",
           "keywords": "",
@@ -3643,6 +3632,17 @@
           "core": false,
           "external": false,
           "group": "Records",
+          "href": "/recording-rules",
+          "icon": "fact_check",
+          "keywords": "",
+          "page": "recording-rules",
+          "text": "Recording rules"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -3847,6 +3847,7 @@
        "queue.edit",
        "queue.view",
        "recording.delete",
+       "recording.edit",
        "recording.view",
        "report.schedule",
        "report.view",
@@ -4122,7 +4123,7 @@
          "section": "live_calls"
         },
         {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -4480,17 +4481,6 @@
           "core": false,
           "external": false,
           "group": "",
-          "href": "/click-to-call",
-          "icon": "call_made",
-          "keywords": "",
-          "page": "click-to-call",
-          "text": "Click to call"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
           "href": "/statuses",
           "icon": "support_agent",
           "keywords": "",
@@ -4730,6 +4720,17 @@
           "keywords": "",
           "page": "meetings",
           "text": "Meetings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
          },
          {
           "bottom": false,
@@ -5004,6 +5005,7 @@
        "queue.agents",
        "queue.edit",
        "queue.view",
+       "recording.edit",
        "ringgroup.edit",
        "ringgroup.view",
        "role.assign",
@@ -5348,17 +5350,6 @@
           "core": false,
           "external": false,
           "group": "",
-          "href": "/click-to-call",
-          "icon": "call_made",
-          "keywords": "",
-          "page": "click-to-call",
-          "text": "Click to call"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
           "href": "/statuses",
           "icon": "support_agent",
           "keywords": "",
@@ -5609,6 +5600,17 @@
           "keywords": "",
           "page": "recordings",
           "text": "Recordings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/recording-rules",
+          "icon": "fact_check",
+          "keywords": "",
+          "page": "recording-rules",
+          "text": "Recording rules"
          },
          {
           "bottom": false,
@@ -5897,6 +5899,7 @@
        "queue.edit",
        "queue.view",
        "recording.delete",
+       "recording.edit",
        "recording.view",
        "report.schedule",
        "report.view",

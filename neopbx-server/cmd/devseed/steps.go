@@ -78,6 +78,7 @@ var steps = []step{
 	{"click-to-call", "a browser extension e2e_user paired a week ago, with its click to call token", seedClickToCall},
 	{"backups", "a folder target, a daily schedule, and after the steps two backups (one encrypted)", seedBackupSettings},
 	{"security", "blocked and allowed addresses, the events of automatic blocks, a feed that is off, and limits of outside calls", seedSecurity},
+	{"recordings", "recording rules, the recording settings, and five recorded calls (stereo, paused, mixed, encrypted, failed)", seedRecordings},
 }
 
 // seeder is what the steps share.

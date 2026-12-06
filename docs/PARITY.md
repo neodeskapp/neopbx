@@ -66,10 +66,10 @@ it names exist and pass.
 | EXT-22 | Forwarding evaluation order | planned | 3 | `go:TestExceptionsByCallerAndHours` | Exceptions come before the status rules now; Boss-Secretary and allowed direct callers come with EXT-21. |
 | EXT-23 | Missed call email | planned | 1 |  |  |
 | EXT-24 | Per-user language and prompt set | planned | 7 |  |  |
-| EXT-25 | Per-user recording mode | planned | 4 |  |  |
-| EXT-26 | Recording rights per user | planned | 4 |  |  |
-| EXT-27 | Recording protection | planned | 4 |  |  |
-| EXT-28 | Per-user transcription | planned | 10 |  |  |
+| EXT-25 | Per-user recording mode | planned | 4 | `go:TestDecideFollowsTheRules`<br>`go:TestAlwaysRuleRecordsTheCallInStereo`<br>`go:TestNeverAndNoRuleRecordNothing`<br>`go:TestRecordingRulesKeepDepartmentsApart`<br>`e2e:adds a rule for an extension, turns it off and deletes it` | Recording rules per extension, queue, trunk, department and server (always, on demand, never; all, external, inbound, outbound, internal, emergency) are built in docs/recording.md; waits for the website docs page. |
+| EXT-26 | Recording rights per user | planned | 4 | `go:TestRecordingsAreSeenByTheirPartiesAndTheirDepartment`<br>`e2e:sees only the recordings of calls of their own extension, and cannot delete` | Own recordings without a permission, recording.view and recording.delete per department are built; the mail with a link to a new recording is missing. |
+| EXT-27 | Recording protection | planned | 4 | `go:TestProtectedExtensionIsNotRecordedByOthers`<br>`go:TestDecideFollowsTheRules` | An extension rule with protect keeps others from recording the extension; waits for the website docs page. |
+| EXT-28 | Per-user transcription | planned | 10 |  | recording.Service.SetTranscriber is the seam; no transcription provider and no per-user switch yet. |
 | EXT-29 | View rights per user | planned | 3 | `go:TestAnExtensionSeesItsDepartmentThePublishedAndTheSharedOnes` | Presence visibility follows presence.view, published departments and per-department shares. |
 | EXT-30 | Hide in phonebook | planned | 2 |  |  |
 | EXT-31 | Enable/disable extension | planned | 1 |  |  |
@@ -105,7 +105,7 @@ it names exist and pass.
 | ROLE-10 | Role: System Administrator | planned | 0 |  |  |
 | ROLE-11 | Role: System Owner | planned | 0 |  |  |
 | ROLE-12 | Rights matrix | planned | 0 |  |  |
-| ROLE-13 | Separate report and recording rights | planned | 0 |  |  |
+| ROLE-13 | Separate report and recording rights | planned | 0 | `go:TestRecordingsAreSeenByTheirPartiesAndTheirDepartment`<br>`go:TestRecordingRulesKeepDepartmentsApart` | recording.view, recording.delete and recording.edit are separate from the report permissions and scoped per department. |
 | ROLE-14 | Multi-company mode | planned | 0 |  |  |
 
 ## Phones and devices (PHN)
@@ -219,8 +219,8 @@ it names exist and pass.
 | CALL-17 | Conference shortcut | planned | 3 |  |  |
 | CALL-18 | Scheduled audio conference | planned | 3 |  |  |
 | CALL-19 | Conference DTMF relay | planned | 3 |  |  |
-| CALL-20 | On-demand recording | planned | 4 |  |  |
-| CALL-21 | Stereo recording | planned | 4 |  |  |
+| CALL-20 | On-demand recording | planned | 4 | `go:TestControlThroughTheEngineLoop`<br>`go:TestPausedSpanHoldsNoAudio`<br>`go:TestPausedSpanOfARecordingHoldsNeitherParty` | Start, stop, pause and resume by dial codes (*1, *2) and POST /api/calls/{id}/recording are built; no record button in the web caller yet. |
+| CALL-21 | Stereo recording | planned | 4 | `go:TestAlwaysRuleRecordsTheCallInStereo`<br>`go:TestMergeLinesTracksUpByTheirOffsets`<br>`go:TestRecordingHoldsEachPartyInItsOwnChannel` | Calls of two are recorded with a channel per party through snoop channels; calls of three are mixed. |
 | CALL-22 | Music on hold files and playlists | planned | 1 | `go:TestMusicOnHoldLinksTheMusicPack` | A default music pack (CC0) and a chime fallback are in place (docs/prompts.md); uploads and playlists are open. |
 | CALL-23 | Dial codes | planned | 3 | `go:TestFeatureCodesRunTheirHandler`<br>`go:TestStatusDialCodeSetsDoNotDisturb` | Feature code table and engine.Features; status codes *30 to *35 done; park, pickup and the rest add their codes. |
 | CALL-24 | Call control by dial codes from the mobile | planned | 3 |  |  |
@@ -252,7 +252,7 @@ it names exist and pass.
 | QUE-13 | Holiday prompt | planned | 3 |  |  |
 | QUE-14 | Queue callback | planned | 3 |  | Callback on request and after the maximum wait, prefix and failed count are built; the failed-callback mail is open. |
 | QUE-15 | Callback on request | planned | 3 |  | Plays through the prompt resolver; offered and booked in calls/queues_test.go. |
-| QUE-16 | Caller recording consent | planned | 4 |  |  |
+| QUE-16 | Caller recording consent | planned | 4 | `go:TestAnnouncementPlaysBeforeTheRecordingStarts`<br>`go:TestObjectionKeyKeepsTheCallUnrecorded`<br>`go:TestQueueRulesMatchTheQueuesOfTheJournal` | Queue rules with a notice and an objection key are built; asking callers to opt in is missing. |
 | QUE-17 | Wrap-up time | done | 3 | `go:TestWrapUpHoldsTheAgentBack`<br>`e2e:a new queue is made with its agent, changed and deleted` |  |
 | QUE-18 | Max callers in queue | done | 3 | `go:TestAFullQueueSendsCallersOn`<br>`go:TestQueueSettingsAreChecked` |  |
 | QUE-19 | Priority queue | done | 3 | `go:TestAnAgentInTwoQueuesServesTheHigherPriorityFirst`<br>`go:TestPriorityCallersWaitAhead` |  |
@@ -356,7 +356,7 @@ it names exist and pass.
 | CLI-08 | BLF panel | planned | 2 | `web:a free colleague is called, a ringing one is picked up` | Favourites are the web device's BLF keys with lamps; Pick up while a call rings there. |
 | CLI-09 | Call history | planned | 2 | `e2e:history lists the calls of the own extension, and the filter is in the address`<br>`web:incoming, outgoing and missed, with call back` | History of one's own extension from the journal, all or missed, with call back; transcription snippets come with phase 10. |
 | CLI-10 | Contacts view | planned | 2 | `e2e:adds a contact to the personal phonebook, finds it and deletes it`<br>`go:TestPhonebookRoutesKeepPersonalBooksPrivateAndCompanyBooksToTheirPermissions` | Contacts with the personal and company phonebooks: add, edit, delete, CSV and vCard import and export (docs/phonebook.md). |
-| CLI-11 | Recordings view | planned | 4 |  |  |
+| CLI-11 | Recordings view | planned | 4 | `e2e:lists the seeded recordings with direction, length and state; axe finds nothing`<br>`e2e:opens a stereo recording with its player, its paused span and a download` | The console page Recordings lists, plays and downloads a person's own recordings; the web caller and apps have no view of their own yet. |
 | CLI-12 | Settings: forwarding | planned | 2 |  | The web caller's bar sets one's status and links to the forwarding rules (/status). |
 | CLI-13 | Settings: greetings, BLF, call link, chat, audio and video | planned | 2 |  | Settings: microphone with level meter, speaker and ringing device with test tones, ring tones; greetings and chat settings come with their parts. |
 | CLI-14 | Notifications | planned | 2 | `go:TestARingingCallIsPushedOnceWithoutTheCallerUnlessTheSettingSaysSo`<br>`web:a call push names no caller unless the server sent one, and opens the call` | Incoming calls as browser notifications in a hidden tab, and Web Push when no tab is open (docs/web-push.md). |
@@ -504,7 +504,7 @@ it names exist and pass.
 | REP-28 | Call record output | planned | 6 |  |  |
 | REP-29 | Event log | planned | 6 |  |  |
 | REP-30 | Activity log | planned | 6 |  |  |
-| REP-31 | Recordings management | planned | 6 |  |  |
+| REP-31 | Recordings management | planned | 6 | `go:TestRecordingsAreSeenByTheirPartiesAndTheirDepartment`<br>`e2e:filters by direction and searches by number, kept in the address`<br>`e2e:deletes the failed recording after asking` | List with filters, ranged play, download and delete, each audited, are built; bulk actions and transcribing on demand are missing. |
 
 ## AI features (AI)
 
@@ -525,7 +525,7 @@ it names exist and pass.
 | AI-13 | Department-aware routing | planned | 10 |  |  |
 | AI-14 | CSV import of agents | planned | 10 |  |  |
 | AI-15 | Call screening display | planned | 10 |  |  |
-| AI-16 | Recording transcription | planned | 10 |  |  |
+| AI-16 | Recording transcription | planned | 10 |  | recording.Service.SetTranscriber stores text and state per recording; no speech provider yet. |
 | AI-17 | Call summaries | planned | 10 |  |  |
 | AI-18 | Sentiment | planned | 10 |  |  |
 | AI-19 | Diarization | planned | 10 |  |  |
@@ -572,9 +572,9 @@ it names exist and pass.
 | SYS-08 | Restore | planned | 7 | `go:TestARestoreBringsBackTheDatabaseKeysAndFiles`<br>`go:TestAnInterruptedRestoreLeavesTheInstallAsItWas` | Restore with a safety backup and a staged swap, across machines (#237); from a target is #251. |
 | SYS-09 | Backup by command line | planned | 7 | `go:TestTheLocalCommandsBackUpAndRestore` | neopbx-server backup and restore, neopbx-docker.sh backup and restore (#237). |
 | SYS-10 | Active-passive failover | planned | 7 |  |  |
-| SYS-11 | Remote storage and archive | planned | 7 |  |  |
-| SYS-12 | Recording storage | planned | 4 |  |  |
-| SYS-13 | Disk protect mode | planned | 4 |  |  |
+| SYS-11 | Remote storage and archive | planned | 7 | `go:TestArchiveMovesOldRecordingsToTheTargetAndPlaysThemFromThere` | Recordings are copied or moved after N days to a backup target (folder, SFTP, S3) and played back from there; waits for the website docs page. |
+| SYS-12 | Recording storage | planned | 4 | `go:TestRetentionDeletesExpiredRecordings`<br>`go:TestEncryptedFilesAnswerRanges`<br>`go:TestEncryptedRecordingOpensWithTheKey` | Files in media/recordings, retention per rule or setting, encryption at rest with the server secret and the optional backup group are built; waits for the website docs page. |
+| SYS-13 | Disk protect mode | planned | 4 | `go:TestStorageFullSkipsTheRecordingAndNotTheCall` | A quota or too little free disk stops new recordings with a mail to the admins and never blocks a call; waits for the website docs page. |
 | SYS-14 | Maintenance purge | planned | 7 |  |  |
 | SYS-15 | Updates | planned | 7 |  |  |
 | SYS-16 | Alerts | planned | 7 | `go:TestNoticesGoOutAtMostOncePerInterval` | A mail to the admins when the attack protection blocks addresses, rate-limited (docs/security.md); the other alerts are open. |
