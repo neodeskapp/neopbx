@@ -839,6 +839,27 @@
         "via": "local"
        },
        {
+        "action": "devseed.lookup_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "fake_neodesk": true,
+         "ids": [
+          "1",
+          "2"
+         ]
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "lookup_provider",
+        "via": "local"
+       },
+       {
         "action": "devseed.webhooks_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -1045,29 +1066,11 @@
         "target_id": "<id>",
         "target_type": "meeting",
         "via": "local"
-       },
-       {
-        "action": "devseed.phones_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "fetches": 6,
-         "phones": 4
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "phone",
-        "via": "local"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 80
+      "total": 81
      },
      "success": true
     }
@@ -1996,7 +1999,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 94
+      "total": 95
      },
      "success": true
     }
