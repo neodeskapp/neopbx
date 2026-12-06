@@ -176,8 +176,8 @@ Until then messages have none, and the console says so.
 | `GET /api/voicemail/boxes`, `POST` | voicemail.view (list), voicemail.edit (a shared box) |
 | `GET`, `PATCH /api/voicemail/boxes/{id}`, `PUT .../pin`, `POST .../unlock` | the owner; members read; voicemail.view reads, voicemail.edit changes; name, number, operator, size and members need voicemail.edit |
 | `DELETE /api/voicemail/boxes/{id}` | voicemail.edit, shared boxes only |
-| `GET .../messages`, `GET`, `PATCH /api/voicemail/messages/{id}`, `GET .../audio`, `POST .../move`, `POST .../forward` | owner, members, voicemail.view |
-| `DELETE /api/voicemail/messages/{id}` | owner, members, voicemail.edit |
+| `GET .../messages`, `GET`, `PATCH /api/voicemail/messages/{id}`, `GET .../audio`, `POST .../forward` | owner, members, voicemail.view |
+| `DELETE /api/voicemail/messages/{id}`, `POST .../move` | owner, members, voicemail.edit |
 | `GET .../greetings`, `PUT`, `DELETE .../greetings/{kind}`, `GET .../audio`, `POST .../record` | owner or voicemail.edit change; listeners read |
 | `GET`, `PATCH /api/voicemail/settings`, `GET /api/voicemail/usage` | server.config |
 

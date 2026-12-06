@@ -637,9 +637,7 @@ func (h *handlers) deleteMessage(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if got, edit := h.reach(r, b); got == reachListen && !edit && !h.member(r, b) {
-		// voicemail.view lets people listen, not delete.
-		routeutil.Forbidden(w, r)
+	if !h.mayRemove(w, r, b) {
 		return
 	}
 	var file string
@@ -654,6 +652,17 @@ func (h *handlers) deleteMessage(w http.ResponseWriter, r *http.Request) {
 	}
 	h.s.RemoveFiles(file)
 	kit.OK(w, r, nil)
+}
+
+// mayRemove checks that the account may take messages out of a box, by
+// deleting or moving them: the owner, a member or voicemail.edit.
+// voicemail.view lets people listen, not take messages from their owner.
+func (h *handlers) mayRemove(w http.ResponseWriter, r *http.Request, b vm.Box) bool {
+	if got, edit := h.reach(r, b); got == reachListen && !edit && !h.member(r, b) {
+		routeutil.Forbidden(w, r)
+		return false
+	}
+	return true
 }
 
 // member reports whether the account's extension is a member of a shared
@@ -735,7 +744,7 @@ func (h *handlers) target(w http.ResponseWriter, r *http.Request) (vm.Box, bool)
 // moveMessage gives a message to another box the account reaches.
 func (h *handlers) moveMessage(w http.ResponseWriter, r *http.Request) {
 	m, from, ok := h.message(w, r, reachListen)
-	if !ok {
+	if !ok || !h.mayRemove(w, r, from) {
 		return
 	}
 	to, ok := h.target(w, r)

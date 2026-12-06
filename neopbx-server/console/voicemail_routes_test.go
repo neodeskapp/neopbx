@@ -157,6 +157,16 @@ func TestVoicemailBoxesBelongToTheirPersonAndAdminsSeeTheirDepartments(t *testin
 		if got := m.do("DELETE", "/api/voicemail/messages/"+msg, nil); got.status != 403 {
 			t.Errorf("voicemail.view deleted a message: %d", got.status)
 		}
+		// Nor move it to another box, which takes it from its owner too.
+		adaBox := ""
+		for _, it := range m.do("GET", "/api/voicemail/boxes", nil).want(t, 200, "listener's list").items() {
+			if bx := it.(map[string]any); bx["number"] == "202" {
+				adaBox = bx["id"].(string)
+			}
+		}
+		if got := m.do("POST", "/api/voicemail/messages/"+msg+"/move", map[string]any{"box_id": adaBox}); got.status != 403 {
+			t.Errorf("voicemail.view moved a message out of its box: %d", got.status)
+		}
 		b.do("DELETE", "/api/voicemail/messages/"+msg, nil).want(t, 200, "ben deletes")
 		if n := len(b.do("GET", "/api/voicemail/boxes/"+boxID+"/messages", nil).want(t, 200, "messages").items()); n != 0 {
 			t.Errorf("%d messages left", n)
