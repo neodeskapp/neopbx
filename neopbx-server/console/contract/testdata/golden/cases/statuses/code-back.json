@@ -4,7 +4,7 @@
   "method": "PATCH",
   "path": "/api/feature-codes/{code}",
   "body": {
-   "code": "*30"
+   "code": "{code_was}"
   },
   "notes": [
    "sent as owner in every role's turn"
@@ -50,7 +50,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 409,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -70,9 +70,14 @@
    "body": {
     "kind": "json",
     "json": {
-     "code": "feature_code_taken",
-     "error": "Another feature already uses this dial code.",
-     "success": false
+     "data": {
+      "code": "*00*",
+      "enabled": true,
+      "feature": "park",
+      "id": "{code}",
+      "updated_at": "<time>"
+     },
+     "success": true
     }
    }
   }

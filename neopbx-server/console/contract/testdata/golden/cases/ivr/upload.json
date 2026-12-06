@@ -72,9 +72,7 @@
   {
    "roles": [
     "group_admin",
-    "manager",
-    "system_admin",
-    "owner"
+    "manager"
    ],
    "status": 404,
    "headers": {
@@ -99,6 +97,94 @@
      "code": "ivr_menu_not_found",
      "error": "This IVR menu does not exist.",
      "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "break_destination": null,
+      "closed_destination": null,
+      "created_at": "<time>",
+      "department_id": "{ext200}",
+      "direct_dial": true,
+      "greetings": [
+       {
+        "has_recording": false,
+        "language": "",
+        "prompt": "ivr.welcome"
+       },
+       {
+        "has_recording": true,
+        "language": "de",
+        "prompt": ""
+       }
+      ],
+      "holiday_destination": null,
+      "id": "{menu}",
+      "invalid_destination": null,
+      "language": "",
+      "language_rules": [
+       {
+        "caller_pattern": "+43*",
+        "language": "de"
+       }
+      ],
+      "max_invalid": 3,
+      "name": "Contract menu 2",
+      "number": "860",
+      "options": [
+       {
+        "action": "destination",
+        "destination": {
+         "id": "{ext200}",
+         "kind": "extension"
+        },
+        "key": "1",
+        "language": "",
+        "prompt": "ivr.option_sales"
+       },
+       {
+        "action": "language",
+        "destination": null,
+        "key": "9",
+        "language": "de",
+        "prompt": ""
+       }
+      ],
+      "repeats": 1,
+      "schedule_id": "",
+      "timeout_destination": {
+       "id": "{ext200}",
+       "kind": "extension"
+      },
+      "timeout_seconds": 4,
+      "updated_at": "<time>"
+     },
+     "success": true
     }
    }
   }

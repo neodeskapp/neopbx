@@ -1,18 +1,12 @@
 {
- "id": "HEAD /api/health",
+ "id": "hotdesk/settings-token-revoke",
  "request": {
-  "method": "HEAD",
-  "path": "/api/health"
+  "method": "DELETE",
+  "path": "/api/tokens/{features_token_id}"
  },
  "answers": [
   {
    "roles": [
-    "signed-out",
-    "user",
-    "receptionist",
-    "group_admin",
-    "manager",
-    "system_admin",
     "owner"
    ],
    "status": 200,
@@ -33,7 +27,10 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "success": true
+    }
    }
   }
  ]

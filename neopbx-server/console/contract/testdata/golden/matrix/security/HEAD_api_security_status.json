@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/devices/registrations",
+ "id": "HEAD /api/security/status",
  "request": {
   "method": "HEAD",
-  "path": "/api/devices/registrations"
+  "path": "/api/security/status"
  },
  "answers": [
   {
@@ -33,7 +33,9 @@
   {
    "roles": [
     "user",
-    "receptionist"
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -58,8 +60,6 @@
   },
   {
    "roles": [
-    "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],

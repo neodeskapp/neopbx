@@ -5,7 +5,11 @@
   "path": "/api/parking/settings",
   "body": {
    "park_code": "*1"
-  }
+  },
+  "notes": [
+   "header Authorization: Bearer {secret:features_token}",
+   "no cookies"
+  ]
  },
  "answers": [
   {

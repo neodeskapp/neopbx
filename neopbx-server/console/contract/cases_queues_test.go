@@ -27,13 +27,13 @@ func init() {
 		contract.Case{Name: "list", Path: "/api/queues", Query: url.Values{"limit": {"2"}}},
 		contract.Case{
 			Name: "create", Method: "POST", Path: "/api/queues",
-			Body: map[string]any{"number": "850", "name": "Contract queue", "strategy": "hunt", "wrap_up_seconds": 10,
+			Body: map[string]any{"number": "870", "name": "Contract queue", "strategy": "hunt", "wrap_up_seconds": 10,
 				"agents": []any{map[string]any{"extension_id": "{ext301}", "skill": 2}}},
 			Capture: map[string]string{"queue": "data.id"},
 		},
 		contract.Case{
 			Name: "create-bad-strategy", Method: "POST", Path: "/api/queues", Roles: contract.Roles("owner"),
-			Body: map[string]any{"number": "851", "name": "Bad", "strategy": "loudest"}, BadBody: "strategy is not one of the list",
+			Body: map[string]any{"number": "871", "name": "Bad", "strategy": "loudest"}, BadBody: "strategy is not one of the list",
 		},
 		contract.Case{Name: "read", Path: "/api/queues/{queue}"},
 		contract.Case{

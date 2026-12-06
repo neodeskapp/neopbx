@@ -29,8 +29,8 @@
    "body": {
     "kind": "json",
     "json": {
-     "code": "ivr_menu_not_found",
-     "error": "This IVR menu does not exist.",
+     "code": "recording_not_found",
+     "error": "This greeting has no recording.",
      "success": false
     }
    }
