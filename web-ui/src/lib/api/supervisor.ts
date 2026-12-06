@@ -1,0 +1,394 @@
+/**
+ * The call centre's live tools (docs/supervisor.md): listen, whisper and
+ * barge (/api/calls/{id}/monitor, /api/monitor/sessions,
+ * /api/settings/monitor), divert a waiting call (/api/calls/{id}/divert),
+ * the queue supervisors (/api/queues/{id}/supervisors) and their live
+ * queue monitor (/api/supervisor/queues), the wallboards with their kiosk
+ * links (/api/wallboards, /api/kiosk/wallboard) and the switchboard
+ * (/api/switchboard). Shapes as in openapi.json (MonitorSession,
+ * MonitorQueue, Wallboard, WallboardBoard, Switchboard and the rest).
+ */
+
+import * as v from 'valibot';
+import { Ok, api, wrapped } from './client.ts';
+import { AGENT_STATES } from './queues.ts';
+import { pageOf } from './users.ts';
+
+export const MODES = ['listen', 'whisper', 'barge'] as const;
+export type Mode = (typeof MODES)[number];
+
+const NullableTime = v.nullable(v.string());
+
+/* ── Listen, whisper, barge ── */
+
+export const MonitorParty = v.object({ extension_id: v.string(), number: v.string(), name: v.string() });
+export type MonitorParty = v.InferOutput<typeof MonitorParty>;
+
+export const MonitorSession = v.object({
+	call_id: v.string(),
+	mode: v.picklist(MODES),
+	supervisor: MonitorParty,
+	target_call_id: v.string(),
+	party: MonitorParty,
+	department_id: v.string(),
+	started_at: v.string()
+});
+export type MonitorSession = v.InferOutput<typeof MonitorSession>;
+export const MonitorSessionPage = pageOf(MonitorSession);
+
+export const MonitorStarted = v.object({ call_id: v.string() });
+export const MonitorSettings = v.object({ tone: v.boolean() });
+export type MonitorSettings = v.InferOutput<typeof MonitorSettings>;
+
+/** Rings the person's device; once it answers it joins the call */
+export function startMonitor(
+	callId: string,
+	mode: Mode,
+	extensionId = ''
+): Promise<v.InferOutput<typeof MonitorStarted>> {
+	const body: Record<string, string> = { mode };
+	if (extensionId) body.extension_id = extensionId;
+	return api(wrapped(MonitorStarted), `/api/calls/${encodeURIComponent(callId)}/monitor`, {
+		method: 'POST',
+		body
+	});
+}
+
+export function listMonitorSessions(signal?: AbortSignal): Promise<MonitorSession[]> {
+	return api(wrapped(MonitorSessionPage), '/api/monitor/sessions', { signal }).then((p) => p.items);
+}
+
+export function setMonitorMode(callId: string, mode: Mode): Promise<MonitorSession> {
+	return api(wrapped(MonitorSession), `/api/monitor/sessions/${encodeURIComponent(callId)}`, {
+		method: 'PATCH',
+		body: { mode }
+	});
+}
+
+export async function endMonitorSession(callId: string): Promise<void> {
+	await api(Ok, `/api/monitor/sessions/${encodeURIComponent(callId)}`, { method: 'DELETE' });
+}
+
+export function getMonitorSettings(): Promise<MonitorSettings> {
+	return api(wrapped(MonitorSettings), '/api/settings/monitor');
+}
+
+export function setMonitorSettings(tone: boolean): Promise<MonitorSettings> {
+	return api(wrapped(MonitorSettings), '/api/settings/monitor', { method: 'PATCH', body: { tone } });
+}
+
+/** Sends a call that rings or waits in a queue to number */
+export async function divertCall(callId: string, number: string): Promise<void> {
+	await api(Ok, `/api/calls/${encodeURIComponent(callId)}/divert`, { method: 'POST', body: { number } });
+}
+
+/* ── Queue supervisors and the live queue monitor ── */
+
+export const QueueSupervisor = v.object({ extension_id: v.string(), number: v.string(), name: v.string() });
+export type QueueSupervisor = v.InferOutput<typeof QueueSupervisor>;
+export const QueueSupervisorPage = pageOf(QueueSupervisor);
+
+export function listQueueSupervisors(queueId: string): Promise<QueueSupervisor[]> {
+	return api(wrapped(QueueSupervisorPage), `/api/queues/${encodeURIComponent(queueId)}/supervisors`).then(
+		(p) => p.items
+	);
+}
+
+export function setQueueSupervisors(queueId: string, extensionIds: string[]): Promise<QueueSupervisor[]> {
+	return api(wrapped(QueueSupervisorPage), `/api/queues/${encodeURIComponent(queueId)}/supervisors`, {
+		method: 'PUT',
+		body: { extension_ids: extensionIds }
+	}).then((p) => p.items);
+}
+
+const rights = {
+	supervised: v.boolean(),
+	may_change_agents: v.boolean(),
+	may_listen: v.boolean()
+};
+
+export const MonitorQueueItem = v.object({
+	id: v.string(),
+	number: v.string(),
+	name: v.string(),
+	department_id: v.string(),
+	...rights,
+	waiting: v.nullable(v.number())
+});
+export type MonitorQueueItem = v.InferOutput<typeof MonitorQueueItem>;
+export const MonitorQueuePage = pageOf(MonitorQueueItem);
+
+export const MonitorCaller = v.object({
+	position: v.number(),
+	number: v.string(),
+	name: v.string(),
+	waiting_since: v.string(),
+	priority: v.boolean(),
+	sla_breached: v.boolean(),
+	callback: v.boolean()
+});
+export type MonitorCaller = v.InferOutput<typeof MonitorCaller>;
+
+export const MonitorAgent = v.object({
+	extension_id: v.string(),
+	number: v.string(),
+	name: v.string(),
+	logged_in: v.boolean(),
+	on_break: v.boolean(),
+	state: v.nullable(v.picklist(AGENT_STATES)),
+	wrap_up_until: NullableTime,
+	answered: v.number(),
+	call_id: v.nullable(v.string()),
+	monitor_call_id: v.nullable(v.string())
+});
+export type MonitorAgent = v.InferOutput<typeof MonitorAgent>;
+
+export const MonitorQueue = v.object({
+	id: v.string(),
+	number: v.string(),
+	name: v.string(),
+	sla_seconds: v.number(),
+	...rights,
+	live: v.boolean(),
+	waiting: v.number(),
+	longest_waiting_since: NullableTime,
+	answered: v.number(),
+	abandoned: v.number(),
+	service_level_percent: v.nullable(v.number()),
+	callers: v.array(MonitorCaller),
+	agents: v.array(MonitorAgent)
+});
+export type MonitorQueue = v.InferOutput<typeof MonitorQueue>;
+
+export function listMonitorQueues(signal?: AbortSignal): Promise<MonitorQueueItem[]> {
+	return api(wrapped(MonitorQueuePage), '/api/supervisor/queues', { signal }).then((p) => p.items);
+}
+
+export function getMonitorQueue(id: string, signal?: AbortSignal): Promise<MonitorQueue> {
+	return api(wrapped(MonitorQueue), `/api/supervisor/queues/${encodeURIComponent(id)}`, { signal });
+}
+
+export function setMonitorAgent(
+	queueId: string,
+	extensionId: string,
+	change: { logged_in?: boolean; on_break?: boolean }
+): Promise<MonitorAgent> {
+	return api(
+		wrapped(MonitorAgent),
+		`/api/supervisor/queues/${encodeURIComponent(queueId)}/agents/${encodeURIComponent(extensionId)}`,
+		{ method: 'PATCH', body: change }
+	);
+}
+
+/* ── Wallboards ── */
+
+export const Wallboard = v.object({
+	id: v.string(),
+	name: v.string(),
+	department_id: v.string(),
+	queue_ids: v.array(v.string()),
+	kiosk: v.boolean(),
+	kiosk_hint: v.string(),
+	kiosk_created_at: NullableTime,
+	may_edit: v.boolean(),
+	created_at: v.string(),
+	updated_at: v.string()
+});
+export type Wallboard = v.InferOutput<typeof Wallboard>;
+export const WallboardPage = pageOf(Wallboard);
+
+const count = v.number();
+export const WallboardNumbers = v.object({
+	waiting: count,
+	longest_waiting_since: NullableTime,
+	agents: v.object({
+		available: count,
+		ringing: count,
+		busy: count,
+		wrap_up: count,
+		on_break: count,
+		logged_out: count
+	}),
+	calls: count,
+	answered: count,
+	abandoned: count,
+	answered_in_sla: count,
+	service_level_percent: v.nullable(v.number()),
+	average_wait_ms: count,
+	sla_breached_waiting: count
+});
+export type WallboardNumbers = v.InferOutput<typeof WallboardNumbers>;
+
+export const WallboardBoard = v.object({
+	id: v.string(),
+	name: v.string(),
+	live: v.boolean(),
+	queues: v.array(
+		v.object({
+			id: v.string(),
+			number: v.string(),
+			name: v.string(),
+			sla_seconds: v.number(),
+			counters_since: NullableTime,
+			numbers: WallboardNumbers
+		})
+	),
+	totals: WallboardNumbers,
+	agents: v.array(
+		v.object({
+			extension_id: v.string(),
+			number: v.string(),
+			name: v.string(),
+			state: v.picklist(AGENT_STATES)
+		})
+	),
+	at: v.string()
+});
+export type WallboardBoard = v.InferOutput<typeof WallboardBoard>;
+
+export const KioskLink = v.object({ token: v.string(), path: v.string() });
+export type KioskLink = v.InferOutput<typeof KioskLink>;
+
+export interface WallboardBody {
+	name?: string;
+	department_id?: string;
+	queue_ids?: string[];
+}
+
+export function listWallboards(signal?: AbortSignal): Promise<Wallboard[]> {
+	return api(wrapped(WallboardPage), '/api/wallboards', { signal }).then((p) => p.items);
+}
+
+export function getWallboard(id: string): Promise<Wallboard> {
+	return api(wrapped(Wallboard), `/api/wallboards/${encodeURIComponent(id)}`);
+}
+
+export function createWallboard(body: WallboardBody): Promise<Wallboard> {
+	return api(wrapped(Wallboard), '/api/wallboards', { method: 'POST', body });
+}
+
+export function updateWallboard(id: string, body: WallboardBody): Promise<Wallboard> {
+	return api(wrapped(Wallboard), `/api/wallboards/${encodeURIComponent(id)}`, { method: 'PATCH', body });
+}
+
+export async function deleteWallboard(id: string): Promise<void> {
+	await api(Ok, `/api/wallboards/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export function getWallboardLive(id: string, signal?: AbortSignal): Promise<WallboardBoard> {
+	return api(wrapped(WallboardBoard), `/api/wallboards/${encodeURIComponent(id)}/live`, { signal });
+}
+
+export function createKioskLink(id: string): Promise<KioskLink> {
+	return api(wrapped(KioskLink), `/api/wallboards/${encodeURIComponent(id)}/kiosk-link`, { method: 'POST' });
+}
+
+export async function revokeKioskLink(id: string): Promise<void> {
+	await api(Ok, `/api/wallboards/${encodeURIComponent(id)}/kiosk-link`, { method: 'DELETE' });
+}
+
+/** The board of a kiosk link, without a session */
+export function getKioskBoard(token: string, signal?: AbortSignal): Promise<WallboardBoard> {
+	return api(wrapped(WallboardBoard), '/api/kiosk/wallboard', {
+		headers: { 'X-NeoPBX-Kiosk': token },
+		allowAnonymous: true,
+		signal
+	});
+}
+
+/* ── The switchboard ── */
+
+export const SwitchboardParty = v.object({ extension_id: v.string(), number: v.string(), name: v.string() });
+export type SwitchboardParty = v.InferOutput<typeof SwitchboardParty>;
+
+export const SwitchboardCall = v.object({
+	call_id: v.string(),
+	state: v.string(),
+	direction: v.string(),
+	on_hold: v.boolean(),
+	emergency: v.boolean(),
+	peer: SwitchboardParty,
+	since: v.string()
+});
+export type SwitchboardCall = v.InferOutput<typeof SwitchboardCall>;
+
+export const SwitchboardExtension = v.object({
+	extension_id: v.string(),
+	number: v.string(),
+	name: v.string(),
+	department_id: v.string(),
+	status: v.string(),
+	status_message: v.string(),
+	line: v.string(),
+	devices_online: v.number(),
+	calls: v.array(SwitchboardCall)
+});
+export type SwitchboardExtension = v.InferOutput<typeof SwitchboardExtension>;
+
+export const SwitchboardWaiting = v.object({
+	call_id: v.string(),
+	kind: v.picklist(['ringing', 'queue']),
+	from: SwitchboardParty,
+	to: SwitchboardParty,
+	queue: v.nullable(v.object({ id: v.string(), number: v.string(), name: v.string() })),
+	department_id: v.string(),
+	since: v.string(),
+	may_divert: v.boolean()
+});
+export type SwitchboardWaiting = v.InferOutput<typeof SwitchboardWaiting>;
+
+export const SwitchboardAgent = v.object({
+	extension_id: v.string(),
+	on_break: v.boolean(),
+	queues: v.array(
+		v.object({
+			queue_id: v.string(),
+			number: v.string(),
+			name: v.string(),
+			logged_in: v.boolean(),
+			state: v.nullable(v.string()),
+			waiting: v.nullable(v.number()),
+			offered: v.array(v.object({ number: v.string(), name: v.string(), since: v.string() }))
+		})
+	)
+});
+export type SwitchboardAgent = v.InferOutput<typeof SwitchboardAgent>;
+
+export const Switchboard = v.object({
+	own_extension: v.nullable(SwitchboardParty),
+	live: v.boolean(),
+	extensions: v.array(SwitchboardExtension),
+	waiting: v.array(SwitchboardWaiting),
+	agent: v.nullable(SwitchboardAgent),
+	at: v.string()
+});
+export type Switchboard = v.InferOutput<typeof Switchboard>;
+
+export function getSwitchboard(signal?: AbortSignal): Promise<Switchboard> {
+	return api(wrapped(Switchboard), '/api/switchboard', { signal });
+}
+
+/**
+ * Hands the other party of an extension's call to number (a blind
+ * transfer, POST /api/calls/{id}/transfer); the switchboard does it for
+ * another extension with call.control.
+ */
+export async function transferCall(callId: string, extensionId: string, number: string): Promise<void> {
+	await api(Ok, `/api/calls/${encodeURIComponent(callId)}/transfer`, {
+		method: 'POST',
+		body: { extension_id: extensionId, number }
+	});
+}
+
+/** Logs the signed-in agent into or out of a queue (PATCH /api/me/queues/{id}) */
+export async function setOwnQueueLogin(queueId: string, loggedIn: boolean): Promise<void> {
+	await api(Ok, `/api/me/queues/${encodeURIComponent(queueId)}`, {
+		method: 'PATCH',
+		body: { logged_in: loggedIn }
+	});
+}
+
+/** Starts or ends the signed-in agent's break (PATCH /api/me/agent) */
+export async function setOwnBreak(onBreak: boolean): Promise<void> {
+	await api(Ok, '/api/me/agent', { method: 'PATCH', body: { on_break: onBreak } });
+}

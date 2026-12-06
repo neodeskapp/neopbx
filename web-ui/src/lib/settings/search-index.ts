@@ -594,6 +594,14 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 	],
 	[
 		'calling',
+		'calling-monitor-tone',
+		'supervisor.tone_setting',
+		'supervisor.settings_title',
+		['supervisor.tone_help'],
+		'server.config'
+	],
+	[
+		'calling',
 		'calling-fallback',
 		'settings.calling.fallback',
 		'settings.calling.failsafe_title',
