@@ -20,6 +20,9 @@
     }
   ],
   "tags": [
+    {"name": "parking", "x-displayName": "Call parking", "description": "Shared parking slots: park calls by transfer, by code or through the API, retrieve them by dialling the slot, and the calls that wait on each slot."},
+    {"name": "conferences", "x-displayName": "Conference rooms", "description": "Audio conference rooms with PINs, moderators, live participants and the moderator's actions."},
+    {"name": "hotdesk", "x-displayName": "Hot desking", "description": "Shared desk phones people log in at with a dial code and their PIN, and who may."},
     {
       "name": "system",
       "x-displayName": "Server",
@@ -140,6 +143,2669 @@
     {"name": "voicemail", "x-displayName": "Voicemail", "description": "Voicemail boxes, messages, greetings and the settings."}
   ],
   "paths": {
+    "/api/park-slots": {
+      "get": {
+        "operationId": "listParkSlots",
+        "tags": [
+          "parking"
+        ],
+        "summary": "List parking slots",
+        "description": "The slots parking.view reaches, by number, with the calls parked on them now.",
+        "x-permission": "parking.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ParkSlotPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createParkSlot",
+        "tags": [
+          "parking"
+        ],
+        "summary": "Add a parking slot",
+        "description": "Reserves the number in the number space.",
+        "x-permission": "parking.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number",
+                  "name"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "department_id": {
+                    "type": "string",
+                    "description": "Empty or missing: the default department."
+                  },
+                  "number": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "timeout_seconds": {
+                    "type": "integer"
+                  },
+                  "capacity": {
+                    "type": "integer"
+                  },
+                  "music_class": {
+                    "type": "string"
+                  },
+                  "return_destination": {
+                    "oneOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "null rings the parker."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ParkSlot"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/park-slots/{id}": {
+      "get": {
+        "operationId": "getParkSlot",
+        "tags": [
+          "parking"
+        ],
+        "summary": "Show a parking slot",
+        "description": "With the calls parked on it now.",
+        "x-permission": "parking.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ParkSlot"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateParkSlot",
+        "tags": [
+          "parking"
+        ],
+        "summary": "Change a parking slot",
+        "description": "A new number moves in the number space.",
+        "x-permission": "parking.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "department_id": {
+                    "type": "string",
+                    "description": "Empty or missing: the default department."
+                  },
+                  "number": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "timeout_seconds": {
+                    "type": "integer"
+                  },
+                  "capacity": {
+                    "type": "integer"
+                  },
+                  "music_class": {
+                    "type": "string"
+                  },
+                  "return_destination": {
+                    "oneOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "null rings the parker."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ParkSlot"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteParkSlot",
+        "tags": [
+          "parking"
+        ],
+        "summary": "Delete a parking slot",
+        "description": "Its number becomes free. Calls parked there stay until they are retrieved or come back.",
+        "x-permission": "parking.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/park-slots/{id}/retrieve": {
+      "post": {
+        "operationId": "retrieveParkedCall",
+        "tags": [
+          "parking"
+        ],
+        "summary": "Retrieve a parked call",
+        "description": "Rings the extension's devices with the parked party; the first to answer talks with it. 404 parked_call_not_found when no such call waits there, 409 park_not_allowed for an extension of another company. 409 asterisk_off while the server runs without Asterisk.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "extension_id": {
+                    "type": "string",
+                    "description": "The extension that acts; your own when left out. Another extension needs call.control in its department."
+                  },
+                  "call_id": {
+                    "type": "string",
+                    "description": "The parked call; the one that waited longest when left out."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "call_id"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "call_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/parking/settings": {
+      "get": {
+        "operationId": "getParkingSettings",
+        "tags": [
+          "parking"
+        ],
+        "summary": "Show the parking settings",
+        "description": "The dial codes and the server's limit.",
+        "x-permission": "parking.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ParkingSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateParkingSettings",
+        "tags": [
+          "parking"
+        ],
+        "summary": "Change the parking settings",
+        "description": "Only the members sent change. A browser session needs a step-up; an API token with the permission does not.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "park_code": {
+                    "type": "string"
+                  },
+                  "retrieve_code": {
+                    "type": "string"
+                  },
+                  "max_parked_calls": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ParkingSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/calls/{id}/park": {
+      "post": {
+        "operationId": "parkCall",
+        "tags": [
+          "parking"
+        ],
+        "summary": "Park a call",
+        "description": "Parks the other party of the extension's answered call of two on the slot, or on the first free slot the extension may use. 404 call_not_found when the extension takes no part in the call, 409 park_full when no slot is free, park_not_allowed, call_not_answered, call_has_three_parties, call_held_by_other. 409 asterisk_off while the server runs without Asterisk.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The call's id."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "extension_id": {
+                    "type": "string",
+                    "description": "The extension that acts; your own when left out. Another extension needs call.control in its department."
+                  },
+                  "slot_id": {
+                    "type": "string",
+                    "description": "The slot; the first free one when left out."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ParkedCall"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/conference-rooms": {
+      "get": {
+        "operationId": "listConferenceRooms",
+        "tags": [
+          "conferences"
+        ],
+        "summary": "List conference rooms",
+        "description": "The rooms conference.view reaches, by number, with how many people are in each now.",
+        "x-permission": "conference.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConferenceRoomPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createConferenceRoom",
+        "tags": [
+          "conferences"
+        ],
+        "summary": "Add a conference room",
+        "description": "Reserves the number in the number space. The PINs are stored as keyed hashes and never answered.",
+        "x-permission": "conference.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number",
+                  "name"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "department_id": {
+                    "type": "string",
+                    "description": "Empty or missing: the default department."
+                  },
+                  "number": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "participant_pin": {
+                    "type": "string",
+                    "description": "4 to 12 digits; empty removes it, missing keeps it."
+                  },
+                  "moderator_pin": {
+                    "type": "string",
+                    "description": "4 to 12 digits; empty removes it, missing keeps it."
+                  },
+                  "max_participants": {
+                    "type": "integer"
+                  },
+                  "wait_for_moderator": {
+                    "type": "boolean"
+                  },
+                  "end_with_moderator": {
+                    "type": "boolean"
+                  },
+                  "mute_on_join": {
+                    "type": "boolean"
+                  },
+                  "announce": {
+                    "type": "string"
+                  },
+                  "music_when_alone": {
+                    "type": "boolean"
+                  },
+                  "dtmf_passthrough": {
+                    "type": "boolean"
+                  },
+                  "opens_at": {
+                    "type": "string",
+                    "description": "RFC 3339; empty removes it."
+                  },
+                  "closes_at": {
+                    "type": "string",
+                    "description": "RFC 3339; empty removes it."
+                  },
+                  "moderator_extension_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConferenceRoom"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/conference-rooms/{id}": {
+      "get": {
+        "operationId": "getConferenceRoom",
+        "tags": [
+          "conferences"
+        ],
+        "summary": "Show a conference room",
+        "description": "conference.view in its department, or one of its moderator extensions.",
+        "x-permission": "conference.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConferenceRoom"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateConferenceRoom",
+        "tags": [
+          "conferences"
+        ],
+        "summary": "Change a conference room",
+        "description": "Missing members keep their value; an empty PIN removes it.",
+        "x-permission": "conference.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "department_id": {
+                    "type": "string",
+                    "description": "Empty or missing: the default department."
+                  },
+                  "number": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "participant_pin": {
+                    "type": "string",
+                    "description": "4 to 12 digits; empty removes it, missing keeps it."
+                  },
+                  "moderator_pin": {
+                    "type": "string",
+                    "description": "4 to 12 digits; empty removes it, missing keeps it."
+                  },
+                  "max_participants": {
+                    "type": "integer"
+                  },
+                  "wait_for_moderator": {
+                    "type": "boolean"
+                  },
+                  "end_with_moderator": {
+                    "type": "boolean"
+                  },
+                  "mute_on_join": {
+                    "type": "boolean"
+                  },
+                  "announce": {
+                    "type": "string"
+                  },
+                  "music_when_alone": {
+                    "type": "boolean"
+                  },
+                  "dtmf_passthrough": {
+                    "type": "boolean"
+                  },
+                  "opens_at": {
+                    "type": "string",
+                    "description": "RFC 3339; empty removes it."
+                  },
+                  "closes_at": {
+                    "type": "string",
+                    "description": "RFC 3339; empty removes it."
+                  },
+                  "moderator_extension_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConferenceRoom"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteConferenceRoom",
+        "tags": [
+          "conferences"
+        ],
+        "summary": "Delete a conference room",
+        "description": "Ends a conference in it, frees its number; DIDs that pointed at it lose their destination, inbound rules that did go.",
+        "x-permission": "conference.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/conference-rooms/{id}/participants": {
+      "get": {
+        "operationId": "listConferenceParticipants",
+        "tags": [
+          "conferences"
+        ],
+        "summary": "Show who is in a room",
+        "description": "The people in the room now, who speaks, and whether you may moderate. Needs conference.view in the room's department or one of its moderator extensions; empty while the server runs without Asterisk.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConferenceLive"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "inviteToConference",
+        "tags": [
+          "conferences"
+        ],
+        "summary": "Call an extension into a room",
+        "description": "Rings the extension's devices with the room's name and number; the first to answer joins without a PIN. Needs conference.moderate or one of the room's moderator extensions. 409 conference_full, conference_no_device. 409 asterisk_off while the server runs without Asterisk.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "extension_id"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "extension_id": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "participant",
+                      "moderator"
+                    ],
+                    "description": "participant when left out."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "call_id"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "call_id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/conference-rooms/{id}/participants/{call_id}": {
+      "patch": {
+        "operationId": "muteConferenceParticipant",
+        "tags": [
+          "conferences"
+        ],
+        "summary": "Mute or unmute a person",
+        "description": "A person a moderator muted cannot unmute with a key. 404 conference_participant_not_found, 409 conference_empty. 409 asterisk_off while the server runs without Asterisk.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          },
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The person's call id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "muted"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "muted": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConferenceLive"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeConferenceParticipant",
+        "tags": [
+          "conferences"
+        ],
+        "summary": "Remove a person from a room",
+        "description": "Hangs the person's call up. 404 conference_participant_not_found, 409 conference_empty. 409 asterisk_off while the server runs without Asterisk.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          },
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The person's call id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConferenceLive"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/conference-rooms/{id}/lock": {
+      "post": {
+        "operationId": "lockConferenceRoom",
+        "tags": [
+          "conferences"
+        ],
+        "summary": "Lock or unlock a room",
+        "description": "A locked room takes nobody new. 409 conference_empty while nobody is in it. 409 asterisk_off while the server runs without Asterisk.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "locked"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "locked": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConferenceLive"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/conference-rooms/{id}/mute": {
+      "post": {
+        "operationId": "muteConferenceRoom",
+        "tags": [
+          "conferences"
+        ],
+        "summary": "Mute or unmute every participant",
+        "description": "Moderators keep their audio. 409 conference_empty while nobody is in the room. 409 asterisk_off while the server runs without Asterisk.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "muted"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "muted": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConferenceLive"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/conference-rooms/{id}/end": {
+      "post": {
+        "operationId": "endConference",
+        "tags": [
+          "conferences"
+        ],
+        "summary": "End a conference",
+        "description": "Everyone in the room hears that it ended and is hung up. 409 conference_empty while nobody is in it. 409 asterisk_off while the server runs without Asterisk.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/hotdesk/devices": {
+      "get": {
+        "operationId": "listHotDeskDevices",
+        "tags": [
+          "hotdesk"
+        ],
+        "summary": "List shared desk phones",
+        "description": "The phones whose department device.view reaches, with who is logged in.",
+        "x-permission": "device.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HotDeskDevicePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/hotdesk/devices/{device_id}": {
+      "get": {
+        "operationId": "getHotDeskDevice",
+        "tags": [
+          "hotdesk"
+        ],
+        "summary": "Show a shared desk phone",
+        "description": "404 hotdesk_device_not_found for a device that is not shared.",
+        "x-permission": "device.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The device's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HotDeskDevice"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "shareDevice",
+        "tags": [
+          "hotdesk"
+        ],
+        "summary": "Share a desk phone",
+        "description": "Makes a desk phone, adapter or SIP device a shared desk phone, or changes its logout time. 409 hotdesk_device_kind for a web caller or an app.",
+        "x-permission": "device.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The device's id."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "logout_time": {
+                    "type": "string",
+                    "description": "HH:MM, or empty for none."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HotDeskDevice"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "unshareDevice",
+        "tags": [
+          "hotdesk"
+        ],
+        "summary": "Stop sharing a desk phone",
+        "description": "The phone belongs to its own extension again; whoever was logged in is logged out.",
+        "x-permission": "device.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The device's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/hotdesk/devices/{device_id}/login": {
+      "post": {
+        "operationId": "hotDeskLogin",
+        "tags": [
+          "hotdesk"
+        ],
+        "summary": "Log an extension in at a shared phone",
+        "description": "The extension must be allowed to log in at shared phones (and in multi-company mode belong to the phone's company). A login at another phone ends there.",
+        "x-permission": "device.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The device's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "extension_id"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "extension_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HotDeskDevice"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/hotdesk/devices/{device_id}/logout": {
+      "post": {
+        "operationId": "hotDeskLogout",
+        "tags": [
+          "hotdesk"
+        ],
+        "summary": "Log a shared phone out",
+        "description": "The phone rings for its own extension again.",
+        "x-permission": "device.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The device's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HotDeskDevice"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/hotdesk/settings": {
+      "get": {
+        "operationId": "getHotDeskSettings",
+        "tags": [
+          "hotdesk"
+        ],
+        "summary": "Show the hot desking settings",
+        "description": "The dial code.",
+        "x-permission": "device.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HotDeskSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateHotDeskSettings",
+        "tags": [
+          "hotdesk"
+        ],
+        "summary": "Change the hot desking settings",
+        "description": "The dial code. A browser session needs a step-up; an API token with the permission does not.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "dial_code"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "dial_code": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HotDeskSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/extensions/{id}/hotdesk": {
+      "get": {
+        "operationId": "getHotDeskUser",
+        "tags": [
+          "hotdesk"
+        ],
+        "summary": "Show an extension's hot desking",
+        "description": "Your own extension, or one extension.view reaches.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HotDeskUser"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateHotDeskUser",
+        "tags": [
+          "hotdesk"
+        ],
+        "summary": "Change an extension's hot desking",
+        "description": "You set the PIN of your own extension; allowed and the PIN of others need extension.edit in the extension's department. A new PIN ends a lockout.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "allowed": {
+                    "type": "boolean"
+                  },
+                  "pin": {
+                    "type": "string",
+                    "description": "4 to 12 digits; empty removes it."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HotDeskUser"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "getHealth",
@@ -26761,6 +29427,568 @@
       }
     },
     "schemas": {
+      "ParkedParty": {
+        "type": "object",
+        "required": [
+          "extension_id",
+          "extension",
+          "name",
+          "number"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "extension_id": {
+            "type": "string",
+            "description": "The extension, empty for an outside party."
+          },
+          "extension": {
+            "type": "string",
+            "description": "The extension's number, empty for an outside party."
+          },
+          "name": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string",
+            "description": "The number as phones show it."
+          }
+        },
+        "description": "One side of a parked call."
+      },
+      "ParkedCall": {
+        "type": "object",
+        "required": [
+          "call_id",
+          "slot_id",
+          "party",
+          "parker",
+          "parked_at",
+          "returns_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "description": "The call's id in the live calls and the journal."
+          },
+          "slot_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "party": {
+            "$ref": "#/components/schemas/ParkedParty"
+          },
+          "parker": {
+            "$ref": "#/components/schemas/ParkedParty"
+          },
+          "parked_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "returns_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the call comes back to the parker or the slot's return destination."
+          }
+        },
+        "description": "A call that waits on a parking slot."
+      },
+      "ParkSlot": {
+        "type": "object",
+        "required": [
+          "id",
+          "department_id",
+          "number",
+          "name",
+          "timeout_seconds",
+          "capacity",
+          "music_class",
+          "return_destination",
+          "calls",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string",
+            "description": "The slot's internal number: a blind transfer to it parks, dialling it retrieves."
+          },
+          "name": {
+            "type": "string"
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 3600,
+            "description": "How long a call stays parked before it comes back."
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "description": "How many calls the slot holds at once."
+          },
+          "music_class": {
+            "type": "string",
+            "description": "The music on hold class parked callers hear; empty for the call handling settings' class."
+          },
+          "return_destination": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where a call goes when its time is up; null rings the parker."
+          },
+          "calls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParkedCall"
+            },
+            "description": "The calls parked now, oldest first; empty while the server runs without Asterisk."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A shared parking slot."
+      },
+      "ParkSlotPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ParkSlot"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "ParkingSettings": {
+        "type": "object",
+        "required": [
+          "park_code",
+          "retrieve_code",
+          "max_parked_calls"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "park_code": {
+            "type": "string",
+            "description": "Followed by a slot's number it parks there by blind transfer, alone on the first free slot; empty turns it off."
+          },
+          "retrieve_code": {
+            "type": "string",
+            "description": "Followed by a slot's number it retrieves from it, with * and an extension's number the call that extension parked; empty turns it off."
+          },
+          "max_parked_calls": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000,
+            "description": "How many calls may be parked on the server at once; 0 for no limit."
+          }
+        },
+        "description": "The parking settings."
+      },
+      "ConferenceRoom": {
+        "type": "object",
+        "required": [
+          "id",
+          "department_id",
+          "number",
+          "name",
+          "has_participant_pin",
+          "has_moderator_pin",
+          "max_participants",
+          "wait_for_moderator",
+          "end_with_moderator",
+          "mute_on_join",
+          "announce",
+          "music_when_alone",
+          "dtmf_passthrough",
+          "opens_at",
+          "closes_at",
+          "moderator_extension_ids",
+          "participants",
+          "locked",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string",
+            "description": "The room's internal number."
+          },
+          "name": {
+            "type": "string"
+          },
+          "has_participant_pin": {
+            "type": "boolean",
+            "description": "Callers need the participant PIN. The PINs are never answered."
+          },
+          "has_moderator_pin": {
+            "type": "boolean",
+            "description": "The moderator PIN makes a caller a moderator."
+          },
+          "max_participants": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 200
+          },
+          "wait_for_moderator": {
+            "type": "boolean",
+            "description": "Participants hear music until a moderator is in the room."
+          },
+          "end_with_moderator": {
+            "type": "boolean",
+            "description": "The conference ends when the last moderator leaves."
+          },
+          "mute_on_join": {
+            "type": "boolean",
+            "description": "Participants join muted and cannot unmute with a key."
+          },
+          "announce": {
+            "type": "string",
+            "enum": [
+              "tones",
+              "names",
+              "none"
+            ],
+            "description": "What the room plays when someone joins or leaves."
+          },
+          "music_when_alone": {
+            "type": "boolean",
+            "description": "A person alone in the room hears music on hold."
+          },
+          "dtmf_passthrough": {
+            "type": "boolean",
+            "description": "Keys pass on to the others; off, the keys control the conference."
+          },
+          "opens_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds, null for none."
+          },
+          "closes_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds, null for none."
+          },
+          "moderator_extension_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Extensions that are moderators without a PIN and may control the room in the console."
+          },
+          "participants": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many people are in the room now."
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "A moderator locked the room: nobody new gets in."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "An audio conference room."
+      },
+      "ConferenceRoomPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConferenceRoom"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "ConferenceParticipant": {
+        "type": "object",
+        "required": [
+          "call_id",
+          "name",
+          "number",
+          "extension_id",
+          "extension",
+          "role",
+          "muted",
+          "talking",
+          "joined_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "description": "The person's call in the live calls and the journal."
+          },
+          "name": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "extension_id": {
+            "type": "string",
+            "description": "Empty for a caller from outside."
+          },
+          "extension": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "participant",
+              "moderator"
+            ]
+          },
+          "muted": {
+            "type": "boolean"
+          },
+          "talking": {
+            "type": "boolean",
+            "description": "The person speaks now (talk detection)."
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A person in a conference room."
+      },
+      "ConferenceLive": {
+        "type": "object",
+        "required": [
+          "room_id",
+          "locked",
+          "started_at",
+          "participants",
+          "can_moderate"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "room_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds, null for none."
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConferenceParticipant"
+            }
+          },
+          "can_moderate": {
+            "type": "boolean",
+            "description": "Whether you may mute, remove and call in people, lock and end the room."
+          }
+        },
+        "description": "The people in a room now."
+      },
+      "HotDeskDevice": {
+        "type": "object",
+        "required": [
+          "device_id",
+          "name",
+          "home_extension_id",
+          "home_extension",
+          "department_id",
+          "logout_time",
+          "extension_id",
+          "extension",
+          "extension_name",
+          "logged_in_at",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "home_extension_id": {
+            "type": "string",
+            "description": "The extension the phone belongs to while nobody is logged in."
+          },
+          "home_extension": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "logout_time": {
+            "type": "string",
+            "description": "HH:MM in the department's time zone (else the server's): the phone logs out every day then; empty for none."
+          },
+          "extension_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who is logged in, null for nobody."
+          },
+          "extension": {
+            "type": "string"
+          },
+          "extension_name": {
+            "type": "string"
+          },
+          "logged_in_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds, null for none."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A shared desk phone."
+      },
+      "HotDeskDevicePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HotDeskDevice"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "HotDeskUser": {
+        "type": "object",
+        "required": [
+          "extension_id",
+          "allowed",
+          "has_pin",
+          "locked_until"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "extension_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "allowed": {
+            "type": "boolean",
+            "description": "The extension may log in at shared desk phones."
+          },
+          "has_pin": {
+            "type": "boolean",
+            "description": "The extension has a hot desking PIN. The PIN is never answered."
+          },
+          "locked_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds, null for none."
+          }
+        },
+        "description": "An extension's hot desking."
+      },
+      "HotDeskSettings": {
+        "type": "object",
+        "required": [
+          "dial_code"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "dial_code": {
+            "type": "string",
+            "description": "Followed by an extension's number it logs in, alone it logs out; empty turns hot desking by phone off."
+          }
+        },
+        "description": "The hot desking settings."
+      },
       "Page": {
         "type": "object",
         "description": "The list rule. Every list answers one page: its items, how many there are in all, and the limit and offset that picked them. A list that takes limit and offset as query parameters reads them with these meanings; limit is 1 to the route's maximum, offset 0 or more.",

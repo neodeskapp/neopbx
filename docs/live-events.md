@@ -70,6 +70,9 @@ is about.
 | `trunk.state` | `trunk` | `trunk.view` in a department the trunk is assigned to, as `GET /api/trunks` lists it; a trunk without departments only for system roles |
 | `extension.presence` | `extension` | `presence.view` in the extension's department, and its owner |
 | `pbx.link` | `link` | everyone signed in |
+| `parking.changed` | `slot` | `parking.view` in the slot's department |
+| `conference.changed` | `room` | `conference.view` in the room's department, and the people of its moderator extensions |
+| `hotdesk.changed` | `desk` | `device.view` in the phone's department, and the person logged in |
 
 A call's department is its caller's extension's, or the DID's for a call from outside.
 
@@ -152,6 +155,23 @@ that does not register; `reachable` is null when Asterisk does not check the pro
 
 Statuses people set (away, do not disturb) come with the statuses part and will be a member of
 their own; they do not change these states.
+
+### slot, room and desk
+
+Parking, conference rooms and hot desking say that something changed; the pages load the details
+from their routes, which check each record ([parking.md](parking.md),
+[conferences.md](conferences.md), [hot-desking.md](hot-desking.md)).
+
+```json
+{"type": "parking.changed", "at": "…", "slot": {"id": "3", "department_id": "1", "number": "700", "calls": 1}}
+{"type": "conference.changed", "at": "…", "room": {"id": "2", "department_id": "1", "participants": 3, "locked": false, "talking": ["8b77f6ec61610162"]}}
+{"type": "hotdesk.changed", "at": "…", "desk": {"device_id": "12", "department_id": "1", "extension_id": "4", "by": "phone"}}
+```
+
+`calls` is how many calls wait on the slot, `talking` the call ids of who speaks, `extension_id`
+who is logged in at the phone ("" after a logout) and `by` is `phone`, `api`, `automatic` or
+`roaming`. They are published by the three parts themselves (`live.PublishParking`,
+`live.PublishConference`, `live.PublishHotDesk`), not by the hub, which keeps no state for them.
 
 ### link
 
