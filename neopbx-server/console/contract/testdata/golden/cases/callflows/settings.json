@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/console/HEAD_api_users_avatars.json
- "id": "HEAD /api/users/avatars",
+ "id": "callflows/settings",
  "request": {
-  "method": "HEAD",
-  "path": "/api/users/avatars"
-========
- "id": "HEAD /api/devices/{id}/keys",
- "request": {
-  "method": "HEAD",
-  "path": "/api/devices/999999999/keys"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/presence/HEAD_api_devices__id_keys.json
+  "method": "GET",
+  "path": "/api/call-flows/settings"
  },
  "answers": [
   {
@@ -34,7 +27,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -42,7 +40,36 @@
     "user",
     "receptionist",
     "group_admin",
-    "manager",
+    "manager"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
     "system_admin",
     "owner"
    ],
@@ -64,7 +91,14 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "allow_http": false,
+      "allowed_networks": []
+     },
+     "success": true
+    }
    }
   }
  ]

@@ -6,14 +6,28 @@
   "body": {
    "document": {
     "edges": [],
+    "fallback": null,
     "format": "neopbx.call_flow",
+    "language": "",
+    "limits": {
+     "max_calls": 0,
+     "max_mails": 0,
+     "max_requests": 0,
+     "max_seconds": 0,
+     "max_steps": 0
+    },
     "nodes": [
      {
       "config": {},
       "id": "start",
-      "type": "start"
+      "label": "",
+      "type": "start",
+      "x": 0,
+      "y": 0
      }
     ],
+    "time_zone": "",
+    "variables": [],
     "version": 1
    }
   }
@@ -112,7 +126,7 @@
        {
         "code": "port_unconnected",
         "field": "",
-        "message": "The output next leads nowhere.",
+        "message": "The output Next leads nowhere.",
         "node_id": "<id>",
         "params": {
          "port": "next"

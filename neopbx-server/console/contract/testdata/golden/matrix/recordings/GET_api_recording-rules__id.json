@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/presence/HEAD_api_presence.json
- "id": "HEAD /api/presence",
- "request": {
-  "method": "HEAD",
-  "path": "/api/presence"
-========
  "id": "GET /api/recording-rules/{id}",
  "request": {
   "method": "GET",
   "path": "/api/recording-rules/999999999"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/recordings/GET_api_recording-rules__id.json
  },
  "answers": [
   {
@@ -46,9 +39,6 @@
    "roles": [
     "user",
     "receptionist",
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/presence/HEAD_api_presence.json
-    "group_admin",
-========
     "group_admin"
    ],
    "status": 403,
@@ -79,7 +69,6 @@
   },
   {
    "roles": [
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/recordings/GET_api_recording-rules__id.json
     "manager",
     "system_admin",
     "owner"

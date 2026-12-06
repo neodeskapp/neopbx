@@ -182,11 +182,18 @@
         "kind": "voicemail",
         "name": "",
         "number": "690"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "call_flow",
+        "name": "Support triage",
+        "number": "872"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 6
+      "total": 7
      },
      "success": true
     }
@@ -381,11 +388,32 @@
         "kind": "ivr_menu",
         "name": "After hours",
         "number": "802"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "call_flow",
+        "name": "Order line",
+        "number": "870"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "call_flow",
+        "name": "After hours messages",
+        "number": "871"
+       },
+       {
+        "department_id": "<id>",
+        "id": "<id>",
+        "kind": "call_flow",
+        "name": "Support triage",
+        "number": "872"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 23
+      "total": 26
      },
      "success": true
     }

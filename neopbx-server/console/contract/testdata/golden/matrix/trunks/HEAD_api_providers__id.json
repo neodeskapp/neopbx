@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/call_rules/HEAD_api_emergency.json
- "id": "HEAD /api/emergency",
+ "id": "HEAD /api/providers/{id}",
  "request": {
   "method": "HEAD",
-  "path": "/api/emergency"
-========
- "id": "HEAD /api/users/{id}/panel-access",
- "request": {
-  "method": "HEAD",
-  "path": "/api/users/999999999/panel-access"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/users/HEAD_api_users__id_panel-access.json
+  "path": "/api/providers/999999999"
  },
  "answers": [
   {

@@ -740,659 +740,130 @@
           "type": "integer"
          }
         },
-        "required": [],
+        "required": [
+         "max_steps",
+         "max_seconds",
+         "max_requests",
+         "max_mails",
+         "max_calls"
+        ],
         "type": "object"
        },
        "CallFlowNode": {
-        "description": "A component on the canvas, by its type.",
-        "oneOf": [
-         {
-          "additionalProperties": false,
-          "description": "A start component.",
-          "properties": {
-           "config": {
+        "additionalProperties": false,
+        "description": "A component on the canvas. Its config holds the settings of its type (CallFlowConfig<Type>).",
+        "properties": {
+         "config": {
+          "anyOf": [
+           {
             "$ref": "#/$defs/CallFlowConfigStart"
            },
-           "id": {
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
-            "type": "string"
-           },
-           "label": {
-            "description": "What the designer shows; empty shows the component's name.",
-            "type": "string"
-           },
-           "type": {
-            "const": "start"
-           },
-           "x": {
-            "description": "The place on the canvas, across.",
-            "type": "integer"
-           },
-           "y": {
-            "description": "The place on the canvas, down.",
-            "type": "integer"
-           }
-          },
-          "required": [
-           "id",
-           "type",
-           "config"
-          ],
-          "type": "object"
-         },
-         {
-          "additionalProperties": false,
-          "description": "A play component.",
-          "properties": {
-           "config": {
+           {
             "$ref": "#/$defs/CallFlowConfigPlay"
            },
-           "id": {
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
-            "type": "string"
-           },
-           "label": {
-            "description": "What the designer shows; empty shows the component's name.",
-            "type": "string"
-           },
-           "type": {
-            "const": "play"
-           },
-           "x": {
-            "description": "The place on the canvas, across.",
-            "type": "integer"
-           },
-           "y": {
-            "description": "The place on the canvas, down.",
-            "type": "integer"
-           }
-          },
-          "required": [
-           "id",
-           "type",
-           "config"
-          ],
-          "type": "object"
-         },
-         {
-          "additionalProperties": false,
-          "description": "A menu component.",
-          "properties": {
-           "config": {
+           {
             "$ref": "#/$defs/CallFlowConfigMenu"
            },
-           "id": {
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
-            "type": "string"
-           },
-           "label": {
-            "description": "What the designer shows; empty shows the component's name.",
-            "type": "string"
-           },
-           "type": {
-            "const": "menu"
-           },
-           "x": {
-            "description": "The place on the canvas, across.",
-            "type": "integer"
-           },
-           "y": {
-            "description": "The place on the canvas, down.",
-            "type": "integer"
-           }
-          },
-          "required": [
-           "id",
-           "type",
-           "config"
-          ],
-          "type": "object"
-         },
-         {
-          "additionalProperties": false,
-          "description": "A input component.",
-          "properties": {
-           "config": {
+           {
             "$ref": "#/$defs/CallFlowConfigInput"
            },
-           "id": {
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
-            "type": "string"
-           },
-           "label": {
-            "description": "What the designer shows; empty shows the component's name.",
-            "type": "string"
-           },
-           "type": {
-            "const": "input"
-           },
-           "x": {
-            "description": "The place on the canvas, across.",
-            "type": "integer"
-           },
-           "y": {
-            "description": "The place on the canvas, down.",
-            "type": "integer"
-           }
-          },
-          "required": [
-           "id",
-           "type",
-           "config"
-          ],
-          "type": "object"
-         },
-         {
-          "additionalProperties": false,
-          "description": "A record component.",
-          "properties": {
-           "config": {
+           {
             "$ref": "#/$defs/CallFlowConfigRecord"
            },
-           "id": {
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
-            "type": "string"
-           },
-           "label": {
-            "description": "What the designer shows; empty shows the component's name.",
-            "type": "string"
-           },
-           "type": {
-            "const": "record"
-           },
-           "x": {
-            "description": "The place on the canvas, across.",
-            "type": "integer"
-           },
-           "y": {
-            "description": "The place on the canvas, down.",
-            "type": "integer"
-           }
-          },
-          "required": [
-           "id",
-           "type",
-           "config"
-          ],
-          "type": "object"
-         },
-         {
-          "additionalProperties": false,
-          "description": "A transfer component.",
-          "properties": {
-           "config": {
+           {
             "$ref": "#/$defs/CallFlowConfigTransfer"
            },
-           "id": {
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
-            "type": "string"
-           },
-           "label": {
-            "description": "What the designer shows; empty shows the component's name.",
-            "type": "string"
-           },
-           "type": {
-            "const": "transfer"
-           },
-           "x": {
-            "description": "The place on the canvas, across.",
-            "type": "integer"
-           },
-           "y": {
-            "description": "The place on the canvas, down.",
-            "type": "integer"
-           }
-          },
-          "required": [
-           "id",
-           "type",
-           "config"
-          ],
-          "type": "object"
-         },
-         {
-          "additionalProperties": false,
-          "description": "A disconnect component.",
-          "properties": {
-           "config": {
+           {
             "$ref": "#/$defs/CallFlowConfigDisconnect"
            },
-           "id": {
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
-            "type": "string"
-           },
-           "label": {
-            "description": "What the designer shows; empty shows the component's name.",
-            "type": "string"
-           },
-           "type": {
-            "const": "disconnect"
-           },
-           "x": {
-            "description": "The place on the canvas, across.",
-            "type": "integer"
-           },
-           "y": {
-            "description": "The place on the canvas, down.",
-            "type": "integer"
-           }
-          },
-          "required": [
-           "id",
-           "type",
-           "config"
-          ],
-          "type": "object"
-         },
-         {
-          "additionalProperties": false,
-          "description": "A speech input component.",
-          "properties": {
-           "config": {
+           {
             "$ref": "#/$defs/CallFlowConfigSpeechInput"
            },
-           "id": {
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
-            "type": "string"
-           },
-           "label": {
-            "description": "What the designer shows; empty shows the component's name.",
-            "type": "string"
-           },
-           "type": {
-            "const": "speech_input"
-           },
-           "x": {
-            "description": "The place on the canvas, across.",
-            "type": "integer"
-           },
-           "y": {
-            "description": "The place on the canvas, down.",
-            "type": "integer"
-           }
-          },
-          "required": [
-           "id",
-           "type",
-           "config"
-          ],
-          "type": "object"
-         },
-         {
-          "additionalProperties": false,
-          "description": "A condition component.",
-          "properties": {
-           "config": {
+           {
             "$ref": "#/$defs/CallFlowConfigCondition"
            },
-           "id": {
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
-            "type": "string"
-           },
-           "label": {
-            "description": "What the designer shows; empty shows the component's name.",
-            "type": "string"
-           },
-           "type": {
-            "const": "condition"
-           },
-           "x": {
-            "description": "The place on the canvas, across.",
-            "type": "integer"
-           },
-           "y": {
-            "description": "The place on the canvas, down.",
-            "type": "integer"
-           }
-          },
-          "required": [
-           "id",
-           "type",
-           "config"
-          ],
-          "type": "object"
-         },
-         {
-          "additionalProperties": false,
-          "description": "A date time component.",
-          "properties": {
-           "config": {
+           {
             "$ref": "#/$defs/CallFlowConfigDateTime"
            },
-           "id": {
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
-            "type": "string"
-           },
-           "label": {
-            "description": "What the designer shows; empty shows the component's name.",
-            "type": "string"
-           },
-           "type": {
-            "const": "date_time"
-           },
-           "x": {
-            "description": "The place on the canvas, across.",
-            "type": "integer"
-           },
-           "y": {
-            "description": "The place on the canvas, down.",
-            "type": "integer"
-           }
-          },
-          "required": [
-           "id",
-           "type",
-           "config"
-          ],
-          "type": "object"
-         },
-         {
-          "additionalProperties": false,
-          "description": "A office hours component.",
-          "properties": {
-           "config": {
+           {
             "$ref": "#/$defs/CallFlowConfigOfficeHours"
            },
-           "id": {
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
-            "type": "string"
-           },
-           "label": {
-            "description": "What the designer shows; empty shows the component's name.",
-            "type": "string"
-           },
-           "type": {
-            "const": "office_hours"
-           },
-           "x": {
-            "description": "The place on the canvas, across.",
-            "type": "integer"
-           },
-           "y": {
-            "description": "The place on the canvas, down.",
-            "type": "integer"
-           }
-          },
-          "required": [
-           "id",
-           "type",
-           "config"
-          ],
-          "type": "object"
-         },
-         {
-          "additionalProperties": false,
-          "description": "A set component.",
-          "properties": {
-           "config": {
+           {
             "$ref": "#/$defs/CallFlowConfigSet"
            },
-           "id": {
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
-            "type": "string"
-           },
-           "label": {
-            "description": "What the designer shows; empty shows the component's name.",
-            "type": "string"
-           },
-           "type": {
-            "const": "set"
-           },
-           "x": {
-            "description": "The place on the canvas, across.",
-            "type": "integer"
-           },
-           "y": {
-            "description": "The place on the canvas, down.",
-            "type": "integer"
-           }
-          },
-          "required": [
-           "id",
-           "type",
-           "config"
-          ],
-          "type": "object"
-         },
-         {
-          "additionalProperties": false,
-          "description": "A loop component.",
-          "properties": {
-           "config": {
+           {
             "$ref": "#/$defs/CallFlowConfigLoop"
            },
-           "id": {
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
-            "type": "string"
-           },
-           "label": {
-            "description": "What the designer shows; empty shows the component's name.",
-            "type": "string"
-           },
-           "type": {
-            "const": "loop"
-           },
-           "x": {
-            "description": "The place on the canvas, across.",
-            "type": "integer"
-           },
-           "y": {
-            "description": "The place on the canvas, down.",
-            "type": "integer"
-           }
-          },
-          "required": [
-           "id",
-           "type",
-           "config"
-          ],
-          "type": "object"
-         },
-         {
-          "additionalProperties": false,
-          "description": "A log component.",
-          "properties": {
-           "config": {
+           {
             "$ref": "#/$defs/CallFlowConfigLog"
            },
-           "id": {
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
-            "type": "string"
-           },
-           "label": {
-            "description": "What the designer shows; empty shows the component's name.",
-            "type": "string"
-           },
-           "type": {
-            "const": "log"
-           },
-           "x": {
-            "description": "The place on the canvas, across.",
-            "type": "integer"
-           },
-           "y": {
-            "description": "The place on the canvas, down.",
-            "type": "integer"
-           }
-          },
-          "required": [
-           "id",
-           "type",
-           "config"
-          ],
-          "type": "object"
-         },
-         {
-          "additionalProperties": false,
-          "description": "A http request component.",
-          "properties": {
-           "config": {
+           {
             "$ref": "#/$defs/CallFlowConfigHTTPRequest"
            },
-           "id": {
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
-            "type": "string"
-           },
-           "label": {
-            "description": "What the designer shows; empty shows the component's name.",
-            "type": "string"
-           },
-           "type": {
-            "const": "http_request"
-           },
-           "x": {
-            "description": "The place on the canvas, across.",
-            "type": "integer"
-           },
-           "y": {
-            "description": "The place on the canvas, down.",
-            "type": "integer"
-           }
-          },
-          "required": [
-           "id",
-           "type",
-           "config"
-          ],
-          "type": "object"
-         },
-         {
-          "additionalProperties": false,
-          "description": "A lookup component.",
-          "properties": {
-           "config": {
+           {
             "$ref": "#/$defs/CallFlowConfigLookup"
            },
-           "id": {
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
-            "type": "string"
-           },
-           "label": {
-            "description": "What the designer shows; empty shows the component's name.",
-            "type": "string"
-           },
-           "type": {
-            "const": "lookup"
-           },
-           "x": {
-            "description": "The place on the canvas, across.",
-            "type": "integer"
-           },
-           "y": {
-            "description": "The place on the canvas, down.",
-            "type": "integer"
-           }
-          },
-          "required": [
-           "id",
-           "type",
-           "config"
-          ],
-          "type": "object"
-         },
-         {
-          "additionalProperties": false,
-          "description": "A email component.",
-          "properties": {
-           "config": {
+           {
             "$ref": "#/$defs/CallFlowConfigEmail"
            },
-           "id": {
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
-            "type": "string"
-           },
-           "label": {
-            "description": "What the designer shows; empty shows the component's name.",
-            "type": "string"
-           },
-           "type": {
-            "const": "email"
-           },
-           "x": {
-            "description": "The place on the canvas, across.",
-            "type": "integer"
-           },
-           "y": {
-            "description": "The place on the canvas, down.",
-            "type": "integer"
-           }
-          },
-          "required": [
-           "id",
-           "type",
-           "config"
-          ],
-          "type": "object"
-         },
-         {
-          "additionalProperties": false,
-          "description": "A make call component.",
-          "properties": {
-           "config": {
+           {
             "$ref": "#/$defs/CallFlowConfigMakeCall"
            },
-           "id": {
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
-            "type": "string"
-           },
-           "label": {
-            "description": "What the designer shows; empty shows the component's name.",
-            "type": "string"
-           },
-           "type": {
-            "const": "make_call"
-           },
-           "x": {
-            "description": "The place on the canvas, across.",
-            "type": "integer"
-           },
-           "y": {
-            "description": "The place on the canvas, down.",
-            "type": "integer"
-           }
-          },
-          "required": [
-           "id",
-           "type",
-           "config"
-          ],
-          "type": "object"
-         },
-         {
-          "additionalProperties": false,
-          "description": "A extension status component.",
-          "properties": {
-           "config": {
+           {
             "$ref": "#/$defs/CallFlowConfigExtensionStatus"
-           },
-           "id": {
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
-            "type": "string"
-           },
-           "label": {
-            "description": "What the designer shows; empty shows the component's name.",
-            "type": "string"
-           },
-           "type": {
-            "const": "extension_status"
-           },
-           "x": {
-            "description": "The place on the canvas, across.",
-            "type": "integer"
-           },
-           "y": {
-            "description": "The place on the canvas, down.",
-            "type": "integer"
            }
-          },
-          "required": [
-           "id",
-           "type",
-           "config"
           ],
-          "type": "object"
+          "description": "The settings of the node's type."
+         },
+         "id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
+          "type": "string"
+         },
+         "label": {
+          "description": "What the designer shows; empty shows the component's name.",
+          "type": "string"
+         },
+         "type": {
+          "enum": [
+           "start",
+           "play",
+           "menu",
+           "input",
+           "record",
+           "transfer",
+           "disconnect",
+           "speech_input",
+           "condition",
+           "date_time",
+           "office_hours",
+           "set",
+           "loop",
+           "log",
+           "http_request",
+           "lookup",
+           "email",
+           "make_call",
+           "extension_status"
+          ]
+         },
+         "x": {
+          "description": "The place on the canvas, across.",
+          "type": "integer"
+         },
+         "y": {
+          "description": "The place on the canvas, down.",
+          "type": "integer"
          }
-        ]
+        },
+        "required": [
+         "id",
+         "type",
+         "label",
+         "x",
+         "y",
+         "config"
+        ],
+        "type": "object"
        },
        "CallFlowTimeRule": {
         "additionalProperties": false,
@@ -1444,7 +915,8 @@
         },
         "required": [
          "name",
-         "type"
+         "type",
+         "default"
         ],
         "type": "object"
        },
@@ -1526,8 +998,13 @@
       "required": [
        "format",
        "version",
+       "time_zone",
+       "language",
+       "variables",
        "nodes",
-       "edges"
+       "edges",
+       "limits",
+       "fallback"
       ],
       "title": "NeoPBX call flow",
       "type": "object"

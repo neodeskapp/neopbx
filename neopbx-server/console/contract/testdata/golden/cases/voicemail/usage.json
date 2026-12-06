@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/roles/HEAD_api_roles.json
- "id": "HEAD /api/roles",
- "request": {
-  "method": "HEAD",
-  "path": "/api/roles"
-========
  "id": "voicemail/usage",
  "request": {
   "method": "GET",
   "path": "/api/voicemail/usage"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/voicemail/usage.json
  },
  "answers": [
   {
@@ -45,13 +38,9 @@
   {
    "roles": [
     "user",
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/roles/HEAD_api_roles.json
-    "receptionist"
-========
     "receptionist",
     "group_admin",
     "manager"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/voicemail/usage.json
    ],
    "status": 403,
    "headers": {
@@ -81,11 +70,6 @@
   },
   {
    "roles": [
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/roles/HEAD_api_roles.json
-    "group_admin",
-    "manager",
-========
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/voicemail/usage.json
     "system_admin",
     "owner"
    ],

@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/settings/oidc/providers/{id}",
+ "id": "HEAD /api/schedules/{id}",
  "request": {
   "method": "HEAD",
-  "path": "/api/settings/oidc/providers/999999999"
+  "path": "/api/schedules/999999999"
  },
  "answers": [
   {
@@ -32,10 +32,7 @@
   },
   {
    "roles": [
-    "user",
-    "receptionist",
-    "group_admin",
-    "manager"
+    "user"
    ],
    "status": 403,
    "headers": {
@@ -60,6 +57,9 @@
   },
   {
    "roles": [
+    "receptionist",
+    "group_admin",
+    "manager",
     "system_admin",
     "owner"
    ],

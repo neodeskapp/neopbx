@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/callflows/settings.json
- "id": "callflows/settings",
- "request": {
-  "method": "GET",
-  "path": "/api/call-flows/settings"
-========
  "id": "voicemail/greeting-delete",
  "request": {
   "method": "DELETE",
   "path": "/api/voicemail/boxes/{box}/greetings/busy"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/voicemail/greeting-delete.json
  },
  "answers": [
   {
@@ -69,13 +62,8 @@
    "body": {
     "kind": "json",
     "json": {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/callflows/settings.json
-     "code": "permission_denied",
-     "error": "You do not have the permission server.config.",
-========
      "code": "voicemail_box_not_found",
      "error": "This mailbox does not exist.",
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/voicemail/greeting-delete.json
      "success": false
     }
    }
@@ -105,13 +93,6 @@
    "body": {
     "kind": "json",
     "json": {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/callflows/settings.json
-     "data": {
-      "allow_http": false,
-      "allowed_networks": []
-     },
-========
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/voicemail/greeting-delete.json
      "success": true
     }
    }
