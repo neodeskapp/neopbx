@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/route-points/{id}",
+ "id": "HEAD /api/outbound-rules/{id}",
  "request": {
   "method": "HEAD",
-  "path": "/api/route-points/999999999"
+  "path": "/api/outbound-rules/999999999"
  },
  "answers": [
   {

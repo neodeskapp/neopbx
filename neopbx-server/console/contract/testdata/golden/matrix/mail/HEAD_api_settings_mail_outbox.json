@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/settings/accounts",
+ "id": "HEAD /api/settings/mail/outbox",
  "request": {
   "method": "HEAD",
-  "path": "/api/settings/accounts"
+  "path": "/api/settings/mail/outbox"
  },
  "answers": [
   {
