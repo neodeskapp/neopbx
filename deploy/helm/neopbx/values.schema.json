@@ -1,0 +1,142 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["nodeHostname", "imagePullSecrets", "serverImage", "asteriskImage", "persistence", "owner", "database", "sip", "console", "certificate", "ingress", "networkPolicy", "resources"],
+  "definitions": {
+    "dnsName": { "type": "string", "maxLength": 253, "pattern": "^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$" },
+    "optionalName": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/dnsName" }] },
+    "secretKey": { "type": "string", "minLength": 1, "maxLength": 253, "pattern": "^[a-zA-Z0-9._-]+$" },
+    "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "tag", "pullPolicy"],
+      "properties": {
+        "repository": { "type": "string", "pattern": "^[^@:\\s]+(:[0-9]+/[^@:\\s]+)?$" },
+        "tag": { "type": "string", "maxLength": 128, "pattern": "^([A-Za-z0-9_][A-Za-z0-9_.-]*)?$", "not": { "const": "latest" } },
+        "pullPolicy": { "enum": ["Always", "IfNotPresent", "Never"] }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requests", "limits"],
+      "properties": {
+        "requests": { "type": "object", "additionalProperties": { "type": ["string", "number"] } },
+        "limits": { "type": "object", "additionalProperties": { "type": ["string", "number"] } }
+      }
+    }
+  },
+  "properties": {
+    "nodeHostname": { "type": "string", "minLength": 1, "maxLength": 63, "pattern": "^[A-Za-z0-9]([A-Za-z0-9_.-]*[A-Za-z0-9])?$" },
+    "imagePullSecrets": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/dnsName" } },
+    "serverImage": { "$ref": "#/definitions/image" },
+    "asteriskImage": {
+      "allOf": [
+        { "$ref": "#/definitions/image" },
+        { "properties": { "tag": { "minLength": 1 } } }
+      ]
+    },
+    "persistence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["existingClaim", "storageClassName", "size"],
+      "properties": {
+        "existingClaim": { "$ref": "#/definitions/optionalName" },
+        "storageClassName": { "$ref": "#/definitions/optionalName" },
+        "size": { "type": "string", "minLength": 1 }
+      }
+    },
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["username", "secretName", "secretKey"],
+      "properties": {
+        "username": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._@-]{0,63}$" },
+        "secretName": { "$ref": "#/definitions/dnsName" },
+        "secretKey": { "$ref": "#/definitions/secretKey" }
+      }
+    },
+    "database": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["secretName", "secretKey"],
+      "properties": {
+        "secretName": { "$ref": "#/definitions/optionalName" },
+        "secretKey": { "$ref": "#/definitions/secretKey" }
+      }
+    },
+    "sip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["externalAddress", "localNetworks", "port", "tls", "tlsPort", "rtpStart", "rtpEnd"],
+      "properties": {
+        "externalAddress": { "$ref": "#/definitions/optionalName" },
+        "localNetworks": { "type": "array", "items": { "type": "string", "pattern": "^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}/(?:[0-9]|[12][0-9]|3[0-2])$" } },
+        "port": { "$ref": "#/definitions/port" },
+        "tls": { "type": "boolean" },
+        "tlsPort": { "$ref": "#/definitions/port" },
+        "rtpStart": { "type": "integer", "minimum": 1024, "maximum": 65534 },
+        "rtpEnd": { "type": "integer", "minimum": 1025, "maximum": 65535 }
+      }
+    },
+    "console": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["port", "trustProxy", "publicURL", "publicHost", "https", "httpsPort", "httpPort", "hsts"],
+      "properties": {
+        "port": { "$ref": "#/definitions/port" },
+        "trustProxy": { "type": "string" },
+        "publicURL": { "type": "string", "pattern": "^(https?://[^/\\s]+/?)?$" },
+        "publicHost": { "$ref": "#/definitions/optionalName" },
+        "https": { "type": "boolean" },
+        "httpsPort": { "$ref": "#/definitions/port" },
+        "httpPort": { "type": "integer", "minimum": 0, "maximum": 65535 },
+        "hsts": { "type": "boolean" }
+      }
+    },
+    "certificate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "acmeDirectory", "acmeEmail", "secretName"],
+      "properties": {
+        "source": { "enum": ["self_signed", "acme", "files", "uploaded"] },
+        "acmeDirectory": { "type": "string", "minLength": 1 },
+        "acmeEmail": { "type": "string" },
+        "secretName": { "$ref": "#/definitions/optionalName" }
+      },
+      "if": { "properties": { "source": { "const": "files" } } },
+      "then": { "properties": { "secretName": { "minLength": 1 } } }
+    },
+    "ingress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "className", "host", "tlsSecretName", "annotations"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "className": { "$ref": "#/definitions/optionalName" },
+        "host": { "$ref": "#/definitions/dnsName" },
+        "tlsSecretName": { "$ref": "#/definitions/optionalName" },
+        "annotations": { "type": "object", "additionalProperties": { "type": "string" } }
+      },
+      "if": { "properties": { "enabled": { "const": true } } },
+      "then": { "properties": { "tlsSecretName": { "minLength": 1 } } }
+    },
+    "networkPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled"],
+      "properties": { "enabled": { "type": "boolean" } }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["server", "asterisk"],
+      "properties": {
+        "server": { "$ref": "#/definitions/resources" },
+        "asterisk": { "$ref": "#/definitions/resources" }
+      }
+    }
+  }
+}

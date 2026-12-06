@@ -74,12 +74,15 @@ var versionRules = []versionRule{
 	// The native manager says which version it is; the build it pins to
 	// download is written by native-pins, not here
 	{path: "install/neopbx.sh", extract: firstGroup(reScriptVersion), apply: replaceGroup(reScriptVersion)},
+	// The Helm chart uses appVersion as the default server image tag.
+	{path: "deploy/helm/neopbx/Chart.yaml", extract: firstGroup(reChartAppVersion), apply: replaceGroup(reChartAppVersion)},
 }
 
 var (
-	reImageLabel    = regexp.MustCompile(`org\.opencontainers\.image\.version="([^"\n]*)"`)
-	reServerTag     = regexp.MustCompile(`\$\{SERVER_TAG:-([^}\n]*)\}`)
-	reScriptVersion = regexp.MustCompile(`(?m)^VERSION="([^"\n]*)"$`)
+	reImageLabel      = regexp.MustCompile(`org\.opencontainers\.image\.version="([^"\n]*)"`)
+	reServerTag       = regexp.MustCompile(`\$\{SERVER_TAG:-([^}\n]*)\}`)
+	reChartAppVersion = regexp.MustCompile(`(?m)^appVersion: "([^"\n]*)"$`)
+	reScriptVersion   = regexp.MustCompile(`(?m)^VERSION="([^"\n]*)"$`)
 )
 
 // firstGroup reads the first match's group, "" without a match.
