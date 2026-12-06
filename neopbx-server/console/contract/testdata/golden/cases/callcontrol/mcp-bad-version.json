@@ -1,0 +1,51 @@
+{
+ "id": "callcontrol/mcp-bad-version",
+ "request": {
+  "method": "POST",
+  "path": "/api/mcp",
+  "body": {
+   "id": 3,
+   "jsonrpc": "2.0",
+   "method": "tools/list"
+  },
+  "notes": [
+   "header Authorization: Bearer {secret:mcp_token}",
+   "header MCP-Protocol-Version: 2024-01-01",
+   "no cookies"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "error": {
+      "code": -32022,
+      "message": "Unsupported protocol version 2024-01-01; this server speaks 2026-07-28, 2025-11-25, 2025-06-18, 2025-03-26"
+     },
+     "id": null,
+     "jsonrpc": "2.0"
+    }
+   }
+  }
+ ]
+}

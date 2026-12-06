@@ -1,0 +1,63 @@
+{
+ "id": "webhooks/test",
+ "request": {
+  "method": "POST",
+  "path": "/api/webhooks/{hook}/test",
+  "notes": [
+   "header Authorization: Bearer {secret:token}",
+   "no cookies"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.duration_ms",
+    "data.request"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "attempts": 1,
+      "created_at": "<time>",
+      "duration_ms": 0,
+      "error": "the address is not allowed: dial tcp <client-ip>:9: ssrfguard: <client-ip>: private or local address",
+      "event_id": "{test_delivery}",
+      "event_type": "webhook.test",
+      "id": "{test_delivery}",
+      "next_attempt_at": null,
+      "request": {},
+      "response": null,
+      "status": "failed",
+      "test": true,
+      "updated_at": "<time>",
+      "webhook_id": "{hook}"
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

@@ -132,8 +132,8 @@ var Catalogue = []EventType{
 	{TypeAccountDeleted, groupAccounts, true, func() any { return exampleAudit("account.deleted", "account", "14") }},
 	{TypeSignInSucceeded, groupSecurity, true, func() any { return exampleAudit("auth.signed_in", "account", "14") }},
 	{TypeSignInFailed, groupSecurity, true, func() any { return exampleAudit("auth.sign_in_failed", "account", "") }},
-	{TypeTokenCreated, groupSecurity, true, func() any { return exampleAudit("token.created", "token", "k3v9c2m8q1zt") }},
-	{TypeTokenRevoked, groupSecurity, true, func() any { return exampleAudit("token.revoked", "token", "k3v9c2m8q1zt") }},
+	{TypeTokenCreated, groupSecurity, true, func() any { return exampleAudit("token.created", "token", "aaaabbbbcccc") }},
+	{TypeTokenRevoked, groupSecurity, true, func() any { return exampleAudit("token.revoked", "token", "aaaabbbbcccc") }},
 	{TypeAuditEntry, groupAudit, true, func() any { return exampleAudit("extension.updated", "extension", "6") }},
 	{TypeWebhookPaused, groupWebhooks, true, func() any {
 		return WebhookPaused{WebhookID: "2", Name: "Ticket system", Reason: PausedFailures}

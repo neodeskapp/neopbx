@@ -127,10 +127,7 @@
       "closed_destination": null,
       "created_at": "<time>",
       "department_id": "{ext200}",
-      "destination": {
-       "id": "{ext}",
-       "kind": "extension"
-      },
+      "destination": null,
       "holiday_destination": null,
       "id": "{did}",
       "name": "",

@@ -42,7 +42,7 @@
     "kind": "json",
     "json": {
      "code": "number_taken",
-     "error": "Item 2: This internal number belongs to something else already.",
+     "error": "Item 1: This internal number belongs to something else already.",
      "success": false
     }
    }

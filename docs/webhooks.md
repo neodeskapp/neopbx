@@ -1133,7 +1133,7 @@ An API token was made.
   "ip": "192.0.2.10",
   "action": "token.created",
   "target_type": "token",
-  "target_id": "k3v9c2m8q1zt",
+  "target_id": "aaaabbbbcccc",
   "department_id": null,
   "details": {
     "name": "Ticket system",
@@ -1158,7 +1158,7 @@ An API token was revoked.
   "ip": "192.0.2.10",
   "action": "token.revoked",
   "target_type": "token",
-  "target_id": "k3v9c2m8q1zt",
+  "target_id": "aaaabbbbcccc",
   "department_id": null,
   "details": {
     "name": "Ticket system",
