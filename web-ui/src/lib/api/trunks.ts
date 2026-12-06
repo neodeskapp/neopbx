@@ -97,7 +97,11 @@ export const GenericSettings = v.object({
 	number_format: v.string(),
 	dtmf_mode: v.string(),
 	srtp: v.boolean(),
-	t38: v.boolean()
+	t38: v.boolean(),
+	outbound_proxy: v.string(),
+	outbound_proxy_port: v.number(),
+	inbound_source: v.string(),
+	inbound_header: v.string()
 });
 export type GenericSettings = v.InferOutput<typeof GenericSettings>;
 

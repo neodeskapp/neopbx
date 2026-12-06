@@ -13,26 +13,13 @@
 import * as v from 'valibot';
 import { Ok, api, wrapped } from './client.ts';
 import { Destination } from './trunks.ts';
+import { InboundRule, InboundRulePage } from './schedules.ts';
 import { pageOf } from './users.ts';
 
 /* ── Inbound rules ── */
 
-export const InboundRule = v.object({
-	id: v.string(),
-	did_id: v.string(),
-	department_id: v.string(),
-	position: v.number(),
-	name: v.string(),
-	/** anonymous, *, or digits with a * at the start or the end */
-	caller_pattern: v.string(),
-	schedule_id: v.string(),
-	destination: Destination,
-	created_at: v.string(),
-	updated_at: v.string()
-});
-export type InboundRule = v.InferOutput<typeof InboundRule>;
-
-export const InboundRulePage = pageOf(InboundRule);
+/* Inbound rules have one schema, the office hours members included (schedules.ts) */
+export { InboundRule, InboundRulePage } from './schedules.ts';
 
 export function listInboundRules(query: { did_id?: string }, signal?: AbortSignal): Promise<InboundRule[]> {
 	return api(wrapped(InboundRulePage), '/api/inbound-rules', {

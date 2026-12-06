@@ -215,6 +215,10 @@ describe('a trunk in one word', () => {
 			department_id: '1',
 			name: '',
 			destination: null,
+			schedule_id: '',
+			closed_destination: null,
+			break_destination: null,
+			holiday_destination: null,
 			created_at: '',
 			updated_at: ''
 		}));

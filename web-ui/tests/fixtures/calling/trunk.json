@@ -28,7 +28,11 @@
 			"number_format": "",
 			"dtmf_mode": "",
 			"srtp": false,
-			"t38": false
+			"t38": false,
+			"outbound_proxy": "",
+			"outbound_proxy_port": 0,
+			"inbound_source": "",
+			"inbound_header": ""
 		},
 		"has_password": true,
 		"main_number": "+493023125000",

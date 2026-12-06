@@ -111,7 +111,6 @@ import {
 	DryRun,
 	DryRunTrunk,
 	Emergency,
-	InboundRule,
 	OutboundRule,
 	RefusedRange
 } from '../../src/lib/api/callrules.ts';
@@ -322,7 +321,6 @@ const PAIRS: [string, unknown, string][] = [
 	['TrunkDepartment', TrunkDepartment, 'TrunkDepartment'],
 	['TrunkStatus', TrunkStatus, 'TrunkStatus'],
 	['DestinationOption', DestinationOption, 'DestinationOption'],
-	['InboundRule', InboundRule, 'InboundRule'],
 	['OutboundRule', OutboundRule, 'OutboundRule'],
 	['DryRun', DryRun, 'DryRun'],
 	['DryRunTrunk', DryRunTrunk, 'DryRunTrunk'],
