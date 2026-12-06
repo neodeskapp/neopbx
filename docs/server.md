@@ -59,6 +59,7 @@ migration, a setting or an environment variable.
 | `schedules`, `console/routes/officehours` | Office hours: schedules, public holiday sets as data, the override and its feature codes ([office-hours.md](office-hours.md)) |
 | `ivr`, `console/routes/ivrmenus` | The digital receptionist: IVR menus, their recordings and the engine application ([ivr.md](ivr.md)) |
 | `numbering` | Number plans per country as data: E.164 conversions, emergency numbers, refused ranges ([calling.md](calling.md)) |
+| `recording`, `console/routes/recordings` | Call recording: rules, the recorder that runs next to each answered call, files, storage, retention, archive, encryption ([recording.md](recording.md)) |
 | `phonebook`, `console/routes/phonebook` | The personal and company phonebooks, CSV and vCard, the lookup of a caller ([phonebook.md](phonebook.md)) |
 | `webpush`, `console/routes/webcaller` | Web Push for incoming calls: VAPID keys, encryption, subscriptions, the notifier; the web caller app's profile ([web-push.md](web-push.md)) |
 | `security`, `asterisk/ami`, `console/routes/security` | Attack protection: the address list in the console's pipeline and Asterisk's SIP ACL, automatic blocks from Asterisk's security events and failed sign-ins, feeds, password rules, limits of outside calls ([security.md](security.md)) |

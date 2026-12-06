@@ -173,6 +173,7 @@
  "recording.started": "This call is now being recorded.",
  "recording.stopped": "The recording has stopped.",
  "recording.paused": "The recording is paused.",
+ "recording.resumed": "The recording continues.",
  "say.number.0": "zero",
  "say.number.1": "one",
  "say.number.2": "two",

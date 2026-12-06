@@ -36,6 +36,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/provisioning/dbstore"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
+	"github.com/neodeskapp/neopbx/neopbx-server/recording"
 	"github.com/neodeskapp/neopbx/neopbx-server/reload"
 	"github.com/neodeskapp/neopbx/neopbx-server/routepoints"
 	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
@@ -312,6 +313,15 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	}
 	notifier := webpush.NewNotifier(push)
 	registry.Add("web push", notifier.Run)
+	// Call recording gives every answered call a recorder and turns
+	// Asterisk's recordings into files of the media folder.
+	rec, err := recording.New(recording.Options{Store: db, MediaDir: cfg.MediaDir, Secret: secret,
+		Library: mediaFolder.Library(), Language: func() string { return cfg.DefaultLanguage }, Bus: bus})
+	if err != nil {
+		log.Printf("FATAL: recording: %v", err)
+		return exitFailed
+	}
+	registry.Add("recording", rec.Run)
 	// Webhooks send events to other systems; route points hand calls to
 	// applications of the call control API (docs/webhooks.md,
 	// docs/call-control.md).
@@ -321,7 +331,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		return exitFailed
 	}
 	points := routepoints.NewRuntime(db, bus, webhookService)
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, sec, registry, mediaFolder.Library(), queueService, hub, vm, notifier, points)
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, sec, registry, mediaFolder.Library(), queueService, hub, vm, notifier, rec, points)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
@@ -344,7 +354,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	var restartOnce sync.Once
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
-		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Voicemail: vm, Certs: certManager, Media: mediaFolder, Push: push,
+		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Voicemail: vm, Certs: certManager, Media: mediaFolder, Push: push, Recording: rec,
 		Security: sec, CallLimits: callLimits, Webhooks: webhookService, RoutePoints: points,
 		PhoneStore: phones, Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})

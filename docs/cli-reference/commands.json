@@ -9013,6 +9013,75 @@
           ]
         },
         {
+          "name": "calls record",
+          "action": "record",
+          "summary": "Start, pause, resume or stop the recording of a live call.",
+          "description": "A party may do it as its rules allow; anyone else needs call.control in the call's department.",
+          "usage": "neopbx calls record \u003cid\u003e --action start|pause|resume|stop [flags]",
+          "method": "POST",
+          "path": "/api/calls/{id}/recording",
+          "args": [
+            {
+              "name": "id",
+              "help": "the call's id, from neopbx calls live"
+            }
+          ],
+          "flags": [
+            {
+              "name": "action",
+              "in": "body",
+              "type": "string",
+              "help": "what to do",
+              "required": true,
+              "enum": [
+                "start",
+                "pause",
+                "resume",
+                "stop"
+              ]
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx calls record 3f2a9c1e0b7d4a55 --action pause"
+          ]
+        },
+        {
+          "name": "calls recording",
+          "action": "recording",
+          "summary": "Show how a live call is recorded.",
+          "usage": "neopbx calls recording \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/calls/{id}/recording",
+          "args": [
+            {
+              "name": "id",
+              "help": "the call's id, from neopbx calls live"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx calls recording 3f2a9c1e0b7d4a55"
+          ]
+        },
+        {
           "name": "calls resume",
           "action": "resume",
           "summary": "Take a call off the hold neopbx calls hold put it on.",
@@ -13748,6 +13817,668 @@
       ]
     },
     {
+      "name": "recordings",
+      "summary": "Call recordings: list, play, download and delete them, and the recording settings.",
+      "commands": [
+        {
+          "name": "recordings delete",
+          "action": "delete",
+          "summary": "Delete a recording, on the server and in the archive.",
+          "usage": "neopbx recordings delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/recordings/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the recording's id, from neopbx recordings list"
+            }
+          ],
+          "flags": [],
+          "permission": "recording.delete",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx recordings delete 3f2a9c1e0b7d4a55 --yes"
+          ]
+        },
+        {
+          "name": "recordings download",
+          "action": "download",
+          "summary": "Download a recording as a file.",
+          "usage": "neopbx recordings download \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/recordings/{id}/download",
+          "args": [
+            {
+              "name": "id",
+              "help": "the recording's id, from neopbx recordings list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx recordings download 3f2a9c1e0b7d4a55 -o call.wav"
+          ]
+        },
+        {
+          "name": "recordings get",
+          "action": "get",
+          "summary": "Show one recording.",
+          "usage": "neopbx recordings get \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/recordings/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the recording's id, from neopbx recordings list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx recordings get 3f2a9c1e0b7d4a55"
+          ]
+        },
+        {
+          "name": "recordings list",
+          "action": "list",
+          "summary": "List the recordings, newest first.",
+          "usage": "neopbx recordings list [flags]",
+          "method": "GET",
+          "path": "/api/recordings",
+          "args": [],
+          "flags": [
+            {
+              "name": "extension",
+              "in": "query",
+              "type": "string",
+              "help": "recordings this extension took part in",
+              "field": "extension_id"
+            },
+            {
+              "name": "direction",
+              "in": "query",
+              "type": "string",
+              "help": "internal, inbound, outbound or emergency"
+            },
+            {
+              "name": "state",
+              "in": "query",
+              "type": "string",
+              "help": "recording, processing, ready or failed"
+            },
+            {
+              "name": "number",
+              "in": "query",
+              "type": "string",
+              "help": "part of a number or name"
+            },
+            {
+              "name": "call",
+              "in": "query",
+              "type": "string",
+              "help": "the recordings of one call",
+              "field": "call_id"
+            },
+            {
+              "name": "from",
+              "in": "query",
+              "type": "string",
+              "help": "started at or after, RFC 3339"
+            },
+            {
+              "name": "to",
+              "in": "query",
+              "type": "string",
+              "help": "started before, RFC 3339"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx recordings list --direction inbound --from 2026-12-01T00:00:00.000Z"
+          ]
+        },
+        {
+          "name": "recordings play",
+          "action": "play",
+          "summary": "Save a recording's audio to listen to.",
+          "description": "WAV with a party per channel in stereo. Write it to a file with -o.",
+          "usage": "neopbx recordings play \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/recordings/{id}/audio",
+          "args": [
+            {
+              "name": "id",
+              "help": "the recording's id, from neopbx recordings list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx recordings play 3f2a9c1e0b7d4a55 -o call.wav"
+          ]
+        },
+        {
+          "name": "recordings settings",
+          "action": "settings",
+          "summary": "Show the recording settings and the storage.",
+          "usage": "neopbx recordings settings [flags]",
+          "method": "GET",
+          "path": "/api/recordings/settings",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx recordings settings"
+          ]
+        },
+        {
+          "name": "recordings update-settings",
+          "action": "update-settings",
+          "summary": "Change the recording settings. Give only what changes.",
+          "usage": "neopbx recordings update-settings [flags]",
+          "method": "PATCH",
+          "path": "/api/recordings/settings",
+          "args": [],
+          "flags": [
+            {
+              "name": "stereo",
+              "in": "body",
+              "type": "bool",
+              "help": "a party per channel in calls of two"
+            },
+            {
+              "name": "retention-days",
+              "in": "body",
+              "type": "int",
+              "help": "days a recording is kept when its rule says nothing; 0 keeps it",
+              "field": "retention_days"
+            },
+            {
+              "name": "quota-bytes",
+              "in": "body",
+              "type": "int",
+              "help": "what recordings may take; 0 for no cap",
+              "field": "quota_bytes"
+            },
+            {
+              "name": "min-free-bytes",
+              "in": "body",
+              "type": "int",
+              "help": "free disk to keep; below it no new call is recorded",
+              "field": "min_free_bytes"
+            },
+            {
+              "name": "encrypt",
+              "in": "body",
+              "type": "bool",
+              "help": "encrypt new recordings with the server secret"
+            },
+            {
+              "name": "archive-target",
+              "in": "body",
+              "type": "string",
+              "help": "the backup target to archive to; empty for none",
+              "field": "archive_target_id"
+            },
+            {
+              "name": "archive-after-days",
+              "in": "body",
+              "type": "int",
+              "help": "archive recordings older than this; 0 turns it off",
+              "field": "archive_after_days"
+            },
+            {
+              "name": "archive-mode",
+              "in": "body",
+              "type": "string",
+              "help": "copy keeps the file on the server, move does not",
+              "enum": [
+                "copy",
+                "move"
+              ],
+              "field": "archive_mode"
+            },
+            {
+              "name": "toggle-code",
+              "in": "body",
+              "type": "string",
+              "help": "the code that starts and stops a recording during a call",
+              "field": "toggle_code"
+            },
+            {
+              "name": "pause-code",
+              "in": "body",
+              "type": "string",
+              "help": "the code that pauses and resumes it",
+              "field": "pause_code"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx recordings update-settings --retention-days 30 --encrypt"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "recording-rules",
+      "summary": "Recording rules: which calls are recorded, with announcement, control and retention.",
+      "commands": [
+        {
+          "name": "recording-rules create",
+          "action": "create",
+          "summary": "Add a recording rule.",
+          "description": "A rule of the whole server or a trunk needs recording.edit from a system role. External calls only: --direction external.",
+          "usage": "neopbx recording-rules create --name NAME --applies-to server|department|trunk|queue|extension --mode always|on_demand|never [flags]",
+          "method": "POST",
+          "path": "/api/recording-rules",
+          "args": [],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the rule's name",
+              "required": true
+            },
+            {
+              "name": "applies-to",
+              "in": "body",
+              "type": "string",
+              "help": "what the rule covers",
+              "required": true,
+              "enum": [
+                "server",
+                "department",
+                "trunk",
+                "queue",
+                "extension"
+              ],
+              "field": "applies_to"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department of a department or queue rule",
+              "field": "department_id"
+            },
+            {
+              "name": "target",
+              "in": "body",
+              "type": "string",
+              "help": "the extension, trunk or queue id",
+              "field": "target_id"
+            },
+            {
+              "name": "direction",
+              "in": "body",
+              "type": "string",
+              "help": "which calls",
+              "enum": [
+                "all",
+                "external",
+                "inbound",
+                "outbound",
+                "internal",
+                "emergency"
+              ]
+            },
+            {
+              "name": "mode",
+              "in": "body",
+              "type": "string",
+              "help": "record always, on demand or never",
+              "required": true,
+              "enum": [
+                "always",
+                "on_demand",
+                "never"
+              ]
+            },
+            {
+              "name": "announcement",
+              "in": "body",
+              "type": "string",
+              "help": "what the parties hear before the recording starts",
+              "enum": [
+                "none",
+                "notice",
+                "notice_key"
+              ]
+            },
+            {
+              "name": "objection-key",
+              "in": "body",
+              "type": "string",
+              "help": "the key that objects with notice_key; default 5",
+              "field": "objection_key"
+            },
+            {
+              "name": "allow-control",
+              "in": "body",
+              "type": "bool",
+              "help": "the parties may pause, stop and start it",
+              "field": "allow_control"
+            },
+            {
+              "name": "protect",
+              "in": "body",
+              "type": "bool",
+              "help": "extension rules: others may not record this extension's calls"
+            },
+            {
+              "name": "retention-days",
+              "in": "body",
+              "type": "int",
+              "help": "days its recordings are kept; 0 for the server's setting",
+              "field": "retention_days"
+            },
+            {
+              "name": "position",
+              "in": "body",
+              "type": "int",
+              "help": "order among rules of the same kind"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "whether the rule applies"
+            }
+          ],
+          "permission": "recording.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx recording-rules create --name 'Support hotline' --applies-to department --department 2 --mode always --direction external --announcement notice"
+          ]
+        },
+        {
+          "name": "recording-rules delete",
+          "action": "delete",
+          "summary": "Delete a recording rule; its recordings stay.",
+          "usage": "neopbx recording-rules delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/recording-rules/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the rule's id, from neopbx recording-rules list"
+            }
+          ],
+          "flags": [],
+          "permission": "recording.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx recording-rules delete 3 --yes"
+          ]
+        },
+        {
+          "name": "recording-rules get",
+          "action": "get",
+          "summary": "Show one recording rule.",
+          "usage": "neopbx recording-rules get \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/recording-rules/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the rule's id, from neopbx recording-rules list"
+            }
+          ],
+          "flags": [],
+          "permission": "recording.edit",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx recording-rules get 3"
+          ]
+        },
+        {
+          "name": "recording-rules list",
+          "action": "list",
+          "summary": "List the recording rules in the order they are tried.",
+          "usage": "neopbx recording-rules list [flags]",
+          "method": "GET",
+          "path": "/api/recording-rules",
+          "args": [],
+          "flags": [
+            {
+              "name": "applies-to",
+              "in": "query",
+              "type": "string",
+              "help": "only rules of this kind",
+              "field": "applies_to"
+            }
+          ],
+          "permission": "recording.edit",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx recording-rules list --applies-to extension"
+          ]
+        },
+        {
+          "name": "recording-rules update",
+          "action": "update",
+          "summary": "Change a recording rule. Give only what changes.",
+          "usage": "neopbx recording-rules update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/recording-rules/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the rule's id, from neopbx recording-rules list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the rule's name"
+            },
+            {
+              "name": "applies-to",
+              "in": "body",
+              "type": "string",
+              "help": "what the rule covers",
+              "enum": [
+                "server",
+                "department",
+                "trunk",
+                "queue",
+                "extension"
+              ],
+              "field": "applies_to"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department of a department or queue rule",
+              "field": "department_id"
+            },
+            {
+              "name": "target",
+              "in": "body",
+              "type": "string",
+              "help": "the extension, trunk or queue id",
+              "field": "target_id"
+            },
+            {
+              "name": "direction",
+              "in": "body",
+              "type": "string",
+              "help": "which calls",
+              "enum": [
+                "all",
+                "external",
+                "inbound",
+                "outbound",
+                "internal",
+                "emergency"
+              ]
+            },
+            {
+              "name": "mode",
+              "in": "body",
+              "type": "string",
+              "help": "record always, on demand or never",
+              "enum": [
+                "always",
+                "on_demand",
+                "never"
+              ]
+            },
+            {
+              "name": "announcement",
+              "in": "body",
+              "type": "string",
+              "help": "what the parties hear before the recording starts",
+              "enum": [
+                "none",
+                "notice",
+                "notice_key"
+              ]
+            },
+            {
+              "name": "objection-key",
+              "in": "body",
+              "type": "string",
+              "help": "the key that objects with notice_key; default 5",
+              "field": "objection_key"
+            },
+            {
+              "name": "allow-control",
+              "in": "body",
+              "type": "bool",
+              "help": "the parties may pause, stop and start it",
+              "field": "allow_control"
+            },
+            {
+              "name": "protect",
+              "in": "body",
+              "type": "bool",
+              "help": "extension rules: others may not record this extension's calls"
+            },
+            {
+              "name": "retention-days",
+              "in": "body",
+              "type": "int",
+              "help": "days its recordings are kept; 0 for the server's setting",
+              "field": "retention_days"
+            },
+            {
+              "name": "position",
+              "in": "body",
+              "type": "int",
+              "help": "order among rules of the same kind"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "whether the rule applies"
+            }
+          ],
+          "permission": "recording.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx recording-rules update 3 --enabled=false"
+          ]
+        }
+      ]
+    },
+    {
       "name": "voicemail",
       "summary": "Voicemail: boxes, messages, greetings and the settings.",
       "commands": [
@@ -15596,8 +16327,8 @@
     }
   ],
   "counts": {
-    "commands": 351,
+    "commands": 365,
     "excluded": 54,
-    "groups": 44
+    "groups": 46
   }
 }

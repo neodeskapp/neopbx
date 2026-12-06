@@ -768,7 +768,8 @@ The call log's full record of a call that ended.
       "ended_at": "2026-12-05T09:14:03.120Z",
       "duration_ms": 6000,
       "result": "answered",
-      "detail": ""
+      "detail": "",
+      "recording_id": ""
     },
     {
       "kind": "talk",
@@ -781,7 +782,8 @@ The call log's full record of a call that ended.
       "ended_at": "2026-12-05T09:15:26.120Z",
       "duration_ms": 83000,
       "result": "hung_up",
-      "detail": ""
+      "detail": "",
+      "recording_id": ""
     }
   ]
 }

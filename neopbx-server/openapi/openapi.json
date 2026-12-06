@@ -136,6 +136,7 @@
     {"name": "overview", "x-displayName": "Overview", "description": "The console's start page: the state of the phone system as far as the person's permissions reach."},
     {"name": "security", "x-displayName": "Security", "description": "The attack protection: the address list of allowed and blocked addresses, the automatic blocks after failed SIP requests and sign-ins, address feeds, the security events, the password rules and the limits of outside calls."},
     {"name": "phonebook", "x-displayName": "Phonebook", "description": "The personal and the company phonebooks: people and companies outside the phone system, their import and export, and the name of a caller's number."},
+    {"name": "recordings", "x-displayName": "Recordings", "description": "Call recording: the rules that say which calls are recorded, the recordings with their audio, and the recording settings with storage, retention, archive and encryption."},
     {"name": "voicemail", "x-displayName": "Voicemail", "description": "Voicemail boxes, messages, greetings and the settings."},
     {
       "name": "webhooks",
@@ -26562,6 +26563,1277 @@
           "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
+    },
+    "/api/recording-rules": {
+      "get": {
+        "operationId": "listRecordingRules",
+        "tags": [
+          "recordings"
+        ],
+        "summary": "List the recording rules",
+        "description": "In the order they are tried. The server's own rules, and the rules of the departments recording.edit reaches.",
+        "x-permission": "recording.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "applies_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only rules that apply to server, department, trunk, queue or extension."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RecordingRulePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createRecordingRule",
+        "tags": [
+          "recordings"
+        ],
+        "summary": "Add a recording rule",
+        "description": "A rule of the whole server (server, trunk) needs recording.edit from a system role; an extension rule takes the extension's department. 400 recording_rule_name_invalid, recording_rule_target_invalid, recording_rule_invalid.",
+        "x-permission": "recording.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "applies_to",
+                  "mode"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "department_id": {
+                    "type": "string",
+                    "description": "The department the rule belongs to; empty for a rule of the whole server (server, trunk)."
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "position": {
+                    "type": "integer",
+                    "description": "Order among rules of the same kind; lower first."
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "applies_to": {
+                    "type": "string",
+                    "enum": [
+                      "server",
+                      "department",
+                      "trunk",
+                      "queue",
+                      "extension"
+                    ]
+                  },
+                  "target_id": {
+                    "type": "string",
+                    "description": "The extension, trunk or queue the rule applies to; empty for server and department rules."
+                  },
+                  "direction": {
+                    "type": "string",
+                    "enum": [
+                      "all",
+                      "external",
+                      "inbound",
+                      "outbound",
+                      "internal",
+                      "emergency"
+                    ]
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "always",
+                      "on_demand",
+                      "never"
+                    ]
+                  },
+                  "announcement": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "notice",
+                      "notice_key"
+                    ]
+                  },
+                  "objection_key": {
+                    "type": "string",
+                    "description": "The key that objects to the recording with the announcement notice_key; empty means 5."
+                  },
+                  "allow_control": {
+                    "type": "boolean",
+                    "description": "The parties the rule covers may pause, stop and start the recording; always so in on_demand mode."
+                  },
+                  "protect": {
+                    "type": "boolean",
+                    "description": "Extension rules only: others may not record this extension's calls."
+                  },
+                  "retention_days": {
+                    "type": "integer",
+                    "description": "How long its recordings are kept; 0 means the server's setting."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RecordingRule"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          }
+        }
+      }
+    },
+    "/api/recording-rules/{id}": {
+      "get": {
+        "operationId": "getRecordingRule",
+        "tags": [
+          "recordings"
+        ],
+        "summary": "Show a recording rule",
+        "description": "",
+        "x-permission": "recording.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The rule's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RecordingRule"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateRecordingRule",
+        "tags": [
+          "recordings"
+        ],
+        "summary": "Change a recording rule",
+        "description": "Give only what changes. 400 as for a new rule.",
+        "x-permission": "recording.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The rule's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "department_id": {
+                    "type": "string",
+                    "description": "The department the rule belongs to; empty for a rule of the whole server (server, trunk)."
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "position": {
+                    "type": "integer",
+                    "description": "Order among rules of the same kind; lower first."
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "applies_to": {
+                    "type": "string",
+                    "enum": [
+                      "server",
+                      "department",
+                      "trunk",
+                      "queue",
+                      "extension"
+                    ]
+                  },
+                  "target_id": {
+                    "type": "string",
+                    "description": "The extension, trunk or queue the rule applies to; empty for server and department rules."
+                  },
+                  "direction": {
+                    "type": "string",
+                    "enum": [
+                      "all",
+                      "external",
+                      "inbound",
+                      "outbound",
+                      "internal",
+                      "emergency"
+                    ]
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "always",
+                      "on_demand",
+                      "never"
+                    ]
+                  },
+                  "announcement": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "notice",
+                      "notice_key"
+                    ]
+                  },
+                  "objection_key": {
+                    "type": "string",
+                    "description": "The key that objects to the recording with the announcement notice_key; empty means 5."
+                  },
+                  "allow_control": {
+                    "type": "boolean",
+                    "description": "The parties the rule covers may pause, stop and start the recording; always so in on_demand mode."
+                  },
+                  "protect": {
+                    "type": "boolean",
+                    "description": "Extension rules only: others may not record this extension's calls."
+                  },
+                  "retention_days": {
+                    "type": "integer",
+                    "description": "How long its recordings are kept; 0 means the server's setting."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RecordingRule"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteRecordingRule",
+        "tags": [
+          "recordings"
+        ],
+        "summary": "Delete a recording rule",
+        "description": "Recordings it made stay, without their rule.",
+        "x-permission": "recording.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The rule's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/recordings": {
+      "get": {
+        "operationId": "listRecordings",
+        "tags": [
+          "recordings"
+        ],
+        "summary": "List the recordings",
+        "description": "Newest first: the recordings of calls one's own extension took part in, and those of the departments recording.view reaches.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "extension_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Recordings this extension took part in."
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "internal, inbound, outbound or emergency."
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "recording, processing, ready or failed."
+          },
+          {
+            "name": "number",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of a number or name of either side."
+          },
+          {
+            "name": "call_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The recordings of one call."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Started at or after; RFC 3339."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Started before; RFC 3339."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RecordingPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/recordings/settings": {
+      "get": {
+        "operationId": "getRecordingSettings",
+        "tags": [
+          "recordings"
+        ],
+        "summary": "Show the recording settings",
+        "description": "With what recordings take on the server and whether the storage is full.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RecordingSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "setRecordingSettings",
+        "tags": [
+          "recordings"
+        ],
+        "summary": "Change the recording settings",
+        "description": "Give only what changes. A browser session needs a step-up; an API token with the permission does not. 400 recording_setting_invalid names the field.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "stereo": {
+                    "type": "boolean",
+                    "description": "A call of two is recorded with a party per channel."
+                  },
+                  "retention_days": {
+                    "type": "integer",
+                    "description": "Days a recording is kept when its rule says nothing; 0 keeps it."
+                  },
+                  "quota_bytes": {
+                    "type": "integer",
+                    "description": "What recordings may take; 0 is no cap."
+                  },
+                  "min_free_bytes": {
+                    "type": "integer",
+                    "description": "Free disk space to keep; below it no new call is recorded."
+                  },
+                  "encrypt": {
+                    "type": "boolean",
+                    "description": "New recordings are encrypted with a key made from the server secret."
+                  },
+                  "archive_target_id": {
+                    "type": "string",
+                    "description": "A backup target recordings are archived to; empty for none."
+                  },
+                  "archive_after_days": {
+                    "type": "integer",
+                    "description": "Recordings older than this go to the archive; 0 turns the archive off."
+                  },
+                  "archive_mode": {
+                    "type": "string",
+                    "enum": [
+                      "copy",
+                      "move"
+                    ]
+                  },
+                  "toggle_code": {
+                    "type": "string",
+                    "description": "Dialled during a call: starts or stops the recording."
+                  },
+                  "pause_code": {
+                    "type": "string",
+                    "description": "Dialled during a call: pauses or resumes the recording."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RecordingSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          }
+        }
+      }
+    },
+    "/api/recordings/{id}": {
+      "get": {
+        "operationId": "getRecording",
+        "tags": [
+          "recordings"
+        ],
+        "summary": "Show a recording",
+        "description": "",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The recording's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Recording"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteRecording",
+        "tags": [
+          "recordings"
+        ],
+        "summary": "Delete a recording",
+        "description": "Its file on the server and in the archive go too. Needs recording.delete in the recording's department.",
+        "x-permission": "recording.delete",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The recording's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/recordings/{id}/audio": {
+      "get": {
+        "operationId": "playRecording",
+        "tags": [
+          "recordings"
+        ],
+        "summary": "Play a recording",
+        "description": "WAV, 8 kHz, 16 bit, a party per channel in stereo. Takes Range for jumping; a play from the start writes an audit entry. 409 recording_not_ready, recording_unreadable.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The recording's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The audio.",
+            "content": {
+              "audio/wav": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "The asked part of the audio.",
+            "content": {
+              "audio/wav": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "416": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/recordings/{id}/download": {
+      "get": {
+        "operationId": "downloadRecording",
+        "tags": [
+          "recordings"
+        ],
+        "summary": "Download a recording",
+        "description": "The audio as an attachment; every download writes an audit entry.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The recording's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The audio.",
+            "content": {
+              "audio/wav": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "The asked part of the audio.",
+            "content": {
+              "audio/wav": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "416": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/calls/{id}/recording": {
+      "get": {
+        "operationId": "getCallRecording",
+        "tags": [
+          "calls"
+        ],
+        "summary": "Show how a live call is recorded",
+        "description": "For a party of the call, or with call.view or call.control in its department.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The call's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallRecordingState"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "controlCallRecording",
+        "tags": [
+          "calls"
+        ],
+        "summary": "Start, pause, resume or stop a call's recording",
+        "description": "A party controls it as its rules allow; someone else needs call.control in the call's department. A start plays the announcement the rules ask for first. 403 recording_not_allowed; 409 recording_not_running, recording_already_running, recording_announcing, recording_storage_full.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The call's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "action"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "start",
+                      "pause",
+                      "resume",
+                      "stop"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallRecordingState"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -31880,7 +33152,8 @@
           "result",
           "target_kind",
           "target_id",
-          "detail"
+          "detail",
+          "recording_id"
         ],
         "additionalProperties": false,
         "properties": {
@@ -31926,6 +33199,10 @@
           "detail": {
             "type": "string",
             "description": "What happened there, such as the keys pressed in an IVR menu, separated by commas."
+          },
+          "recording_id": {
+            "type": "string",
+            "description": "The recording of a recorded span (kinds recording and recording_paused), empty for other segments."
           }
         }
       },
@@ -36185,6 +37462,497 @@
           }
         },
         "description": "A department's space of internal numbers."
+      },
+      "RecordingRule": {
+        "type": "object",
+        "required": [
+          "id",
+          "department_id",
+          "name",
+          "position",
+          "enabled",
+          "applies_to",
+          "target_id",
+          "direction",
+          "mode",
+          "announcement",
+          "objection_key",
+          "allow_control",
+          "protect",
+          "retention_days",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string",
+            "description": "The department the rule belongs to; empty for a rule of the whole server (server, trunk)."
+          },
+          "name": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer",
+            "description": "Order among rules of the same kind; lower first."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "applies_to": {
+            "type": "string",
+            "enum": [
+              "server",
+              "department",
+              "trunk",
+              "queue",
+              "extension"
+            ]
+          },
+          "target_id": {
+            "type": "string",
+            "description": "The extension, trunk or queue the rule applies to; empty for server and department rules."
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "all",
+              "external",
+              "inbound",
+              "outbound",
+              "internal",
+              "emergency"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "always",
+              "on_demand",
+              "never"
+            ]
+          },
+          "announcement": {
+            "type": "string",
+            "enum": [
+              "none",
+              "notice",
+              "notice_key"
+            ]
+          },
+          "objection_key": {
+            "type": "string",
+            "description": "The key that objects to the recording with the announcement notice_key; empty means 5."
+          },
+          "allow_control": {
+            "type": "boolean",
+            "description": "The parties the rule covers may pause, stop and start the recording; always so in on_demand mode."
+          },
+          "protect": {
+            "type": "boolean",
+            "description": "Extension rules only: others may not record this extension's calls."
+          },
+          "retention_days": {
+            "type": "integer",
+            "description": "How long its recordings are kept; 0 means the server's setting."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A recording rule: which calls it covers and what happens to them. The most specific rule that applies to a party wins: extension, queue, trunk, department, server."
+      },
+      "RecordingRulePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RecordingRule"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "RecordingParty": {
+        "type": "object",
+        "required": [
+          "number",
+          "name",
+          "extension_id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "extension_id": {
+            "type": "string"
+          }
+        }
+      },
+      "RecordingPause": {
+        "type": "object",
+        "required": [
+          "from_ms",
+          "to_ms"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "from_ms": {
+            "type": "integer",
+            "description": "From the start of the recording."
+          },
+          "to_ms": {
+            "type": "integer"
+          }
+        }
+      },
+      "Recording": {
+        "type": "object",
+        "required": [
+          "id",
+          "call_id",
+          "department_id",
+          "direction",
+          "emergency",
+          "from",
+          "to",
+          "trunk_id",
+          "reason",
+          "rule_id",
+          "started_by_extension_id",
+          "started_at",
+          "ended_at",
+          "duration_ms",
+          "paused_ms",
+          "pauses",
+          "state",
+          "error",
+          "channels",
+          "stereo",
+          "encrypted",
+          "size_bytes",
+          "sha256",
+          "location",
+          "archived_at",
+          "keep_until",
+          "transcript_state",
+          "extension_ids"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "call_id": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "description": "internal, inbound, outbound or emergency."
+          },
+          "emergency": {
+            "type": "boolean"
+          },
+          "from": {
+            "$ref": "#/components/schemas/RecordingParty"
+          },
+          "to": {
+            "$ref": "#/components/schemas/RecordingParty"
+          },
+          "trunk_id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "rule",
+              "on_demand"
+            ]
+          },
+          "rule_id": {
+            "type": "string"
+          },
+          "started_by_extension_id": {
+            "type": "string",
+            "description": "Who started an on-demand recording; empty for a rule's."
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "ended_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "paused_ms": {
+            "type": "integer"
+          },
+          "pauses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordingPause"
+            }
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "recording",
+              "processing",
+              "ready",
+              "failed"
+            ]
+          },
+          "error": {
+            "type": "string",
+            "description": "Why a failed recording failed: no_audio, bad_audio, file_failed, server_stopped."
+          },
+          "channels": {
+            "type": "integer",
+            "description": "2 for stereo (a party per channel), 1 for mixed."
+          },
+          "stereo": {
+            "type": "boolean"
+          },
+          "encrypted": {
+            "type": "boolean"
+          },
+          "size_bytes": {
+            "type": "integer"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string",
+            "enum": [
+              "local",
+              "archive",
+              "both"
+            ]
+          },
+          "archived_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "keep_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When retention deletes it; null keeps it."
+          },
+          "transcript_state": {
+            "type": "string",
+            "description": "none, pending, done or failed."
+          },
+          "extension_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The extensions that talked in the recorded span."
+          }
+        },
+        "description": "One recorded span of a call: one file."
+      },
+      "RecordingPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Recording"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "RecordingStorage": {
+        "type": "object",
+        "required": [
+          "count",
+          "used_bytes",
+          "quota_bytes",
+          "free_bytes",
+          "min_free_bytes",
+          "full",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "used_bytes": {
+            "type": "integer"
+          },
+          "quota_bytes": {
+            "type": "integer"
+          },
+          "free_bytes": {
+            "type": "integer",
+            "description": "Free space on the media folder's disk; -1 when unknown."
+          },
+          "min_free_bytes": {
+            "type": "integer"
+          },
+          "full": {
+            "type": "boolean",
+            "description": "No new call is recorded while it is set; calls go on."
+          },
+          "reason": {
+            "type": "string",
+            "description": "quota or disk while full."
+          }
+        }
+      },
+      "RecordingSettings": {
+        "type": "object",
+        "required": [
+          "stereo",
+          "retention_days",
+          "quota_bytes",
+          "min_free_bytes",
+          "encrypt",
+          "archive_target_id",
+          "archive_after_days",
+          "archive_mode",
+          "toggle_code",
+          "pause_code",
+          "storage"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "stereo": {
+            "type": "boolean",
+            "description": "A call of two is recorded with a party per channel."
+          },
+          "retention_days": {
+            "type": "integer",
+            "description": "Days a recording is kept when its rule says nothing; 0 keeps it."
+          },
+          "quota_bytes": {
+            "type": "integer",
+            "description": "What recordings may take; 0 is no cap."
+          },
+          "min_free_bytes": {
+            "type": "integer",
+            "description": "Free disk space to keep; below it no new call is recorded."
+          },
+          "encrypt": {
+            "type": "boolean",
+            "description": "New recordings are encrypted with a key made from the server secret."
+          },
+          "archive_target_id": {
+            "type": "string",
+            "description": "A backup target recordings are archived to; empty for none."
+          },
+          "archive_after_days": {
+            "type": "integer",
+            "description": "Recordings older than this go to the archive; 0 turns the archive off."
+          },
+          "archive_mode": {
+            "type": "string",
+            "enum": [
+              "copy",
+              "move"
+            ]
+          },
+          "toggle_code": {
+            "type": "string",
+            "description": "Dialled during a call: starts or stops the recording."
+          },
+          "pause_code": {
+            "type": "string",
+            "description": "Dialled during a call: pauses or resumes the recording."
+          },
+          "storage": {
+            "$ref": "#/components/schemas/RecordingStorage"
+          }
+        }
+      },
+      "CallRecordingState": {
+        "type": "object",
+        "required": [
+          "recording",
+          "paused",
+          "recording_id",
+          "announcing",
+          "objected",
+          "may_control",
+          "announcement"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "recording": {
+            "type": "boolean"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "recording_id": {
+            "type": "string"
+          },
+          "announcing": {
+            "type": "boolean",
+            "description": "The notice plays; the recording starts when it ends."
+          },
+          "objected": {
+            "type": "boolean",
+            "description": "A party objected with the key; the call is not recorded."
+          },
+          "may_control": {
+            "type": "boolean",
+            "description": "Whether the asking person may start, pause, resume and stop it."
+          },
+          "announcement": {
+            "type": "string",
+            "enum": [
+              "none",
+              "notice",
+              "notice_key"
+            ]
+          }
+        }
       },
       "VoicemailBox": {
         "type": "object",

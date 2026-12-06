@@ -273,7 +273,7 @@
          "section": "live_calls"
         },
         {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -715,6 +715,17 @@
           "core": false,
           "external": false,
           "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -1073,7 +1084,7 @@
          "section": "live_calls"
         },
         {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -1548,6 +1559,17 @@
           "core": false,
           "external": false,
           "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -1957,7 +1979,7 @@
          "section": "live_calls"
         },
         {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -2549,6 +2571,17 @@
           "core": false,
           "external": false,
           "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -3018,7 +3051,7 @@
          "section": "live_calls"
         },
         {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -3632,6 +3665,17 @@
           "core": false,
           "external": false,
           "group": "Records",
+          "href": "/recording-rules",
+          "icon": "fact_check",
+          "keywords": "",
+          "page": "recording-rules",
+          "text": "Recording rules"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -3847,6 +3891,7 @@
        "queue.edit",
        "queue.view",
        "recording.delete",
+       "recording.edit",
        "recording.view",
        "report.schedule",
        "report.view",
@@ -4122,7 +4167,7 @@
          "section": "live_calls"
         },
         {
-         "prefix": "/recordings",
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -4725,6 +4770,17 @@
           "core": false,
           "external": false,
           "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -5004,6 +5060,7 @@
        "queue.agents",
        "queue.edit",
        "queue.view",
+       "recording.edit",
        "ringgroup.edit",
        "ringgroup.view",
        "role.assign",
@@ -5604,6 +5661,17 @@
           "core": false,
           "external": false,
           "group": "Records",
+          "href": "/recording-rules",
+          "icon": "fact_check",
+          "keywords": "",
+          "page": "recording-rules",
+          "text": "Recording rules"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -5897,6 +5965,7 @@
        "queue.edit",
        "queue.view",
        "recording.delete",
+       "recording.edit",
        "recording.view",
        "report.schedule",
        "report.view",

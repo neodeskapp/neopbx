@@ -20,6 +20,7 @@ import {
 } from '#lib/api/presence.ts';
 import { getWebCallerProfile, type WebCallerProfile } from '#lib/api/webcaller.ts';
 import { liveCalls, mergeCalls } from '#lib/api/calls.ts';
+import { controlCallRecording } from '#lib/api/recordings.ts';
 import { onConsoleEvents, startLiveEvents } from '#lib/shell/live-events.svelte.ts';
 import { poll } from '#lib/state/live.ts';
 import { browserSoftphoneDeps } from '#lib/softphone/browser.ts';
@@ -198,6 +199,19 @@ class Caller {
 		if (!a || !b) throw new ApiError('', 404, { code: 'call_not_found' });
 		await mergeCalls(a, b);
 		this.phone?.phone.resume(first.id);
+	}
+
+	/**
+	 * Starts or stops recording one of the softphone's calls through the
+	 * engine's recorder (POST /api/calls/{id}/recording) and answers
+	 * whether the call records now.
+	 */
+	async record(call: CallSnapshot, on: boolean): Promise<boolean> {
+		const device = this.deviceId;
+		if (!device) throw new ApiError('', 0, { code: 'no_device' });
+		const id = engineCallFor(call, (await liveCalls()).items, device);
+		if (!id) throw new ApiError('', 404, { code: 'call_not_found' });
+		return (await controlCallRecording(id, on ? 'start' : 'stop')).recording;
 	}
 
 	/** Remembers the ring tone and plays it from the next call on. */
