@@ -153,6 +153,32 @@ func TestDeniedAndRunOutPairingsGiveNoToken(t *testing.T) {
 	})
 }
 
+// An approved pairing whose time ran out before the extension asked gives
+// no token any more (#571).
+func TestAnApprovedPairingGivesNoTokenAfterItsEnd(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		ctx := context.Background()
+		s, c, ben := setup(t, db)
+		st, err := s.Start(ctx, secret, "Chrome on Windows", "192.0.2.10")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := decide(t, s, db, st.Code, ben, true); err != nil {
+			t.Fatal(err)
+		}
+		c.add(PairingTTL)
+		res, err := s.Poll(ctx, st.Pairing.ID, secret)
+		if err != nil || res.Status != StatusExpired || res.Token != "" {
+			t.Fatalf("poll after the end: %+v %v", res, err)
+		}
+		var tokens int
+		_ = db.QueryRow(ctx, `SELECT COUNT(*) FROM api_tokens`).Scan(&tokens)
+		if tokens != 0 {
+			t.Fatalf("%d tokens", tokens)
+		}
+	})
+}
+
 func TestAPairingNeedsASecretAndAName(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		ctx := context.Background()

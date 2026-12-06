@@ -300,14 +300,15 @@ func (s *Store) Poll(ctx context.Context, id, secret string) (Polled, error) {
 		return Polled{Status: StatusExpired, Pairing: p}, nil
 	case p.Status == StatusDenied:
 		return Polled{Status: StatusDenied, Pairing: p}, nil
-	case p.Status == StatusPending && !now.Before(p.ExpiresAt.Time):
+	case !now.Before(p.ExpiresAt.Time):
+		// Pending or approved, a pairing that ran out gives no token
 		return Polled{Status: StatusExpired, Pairing: p}, nil
 	case p.Status == StatusPending:
 		return Polled{Status: StatusPending, Pairing: p}, nil
 	}
 	// Approved: claim it, so two polls at once make one token
-	res, err := s.db.Exec(ctx, `UPDATE click_to_call_pairings SET status = ? WHERE public_id = ? AND status = ?`,
-		StatusDelivered, id, StatusApproved)
+	res, err := s.db.Exec(ctx, `UPDATE click_to_call_pairings SET status = ? WHERE public_id = ? AND status = ? AND expires_at > ?`,
+		StatusDelivered, id, StatusApproved, store.TimeValue(now))
 	if err != nil {
 		return Polled{}, err
 	}

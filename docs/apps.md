@@ -154,7 +154,8 @@ The device flow of RFC 8628, with a code the person types:
    and approves or denies. Only someone who sees the extension's screen knows the code, so a
    link alone cannot pair anyone.
 4. The extension polls (`POST /api/clicktocall/pairings/{id}/token`, every three seconds) and
-   gets the token once. A pairing waits ten minutes.
+   gets the token once. A pairing lasts ten minutes: after that it gives no token, approved or
+   not.
 
 The token is an API token with the purpose `click_to_call`: it holds no permission and reaches only
 `GET /api/clicktocall/me`, `GET /api/clicktocall/calls`, `POST /api/clicktocall/call`,
