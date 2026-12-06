@@ -399,6 +399,7 @@
     "permission_denied": "您沒有 {permission} 權限。",
     "permission_service_unavailable": "目前無法檢查權限。請稍後再試。",
     "permission_unknown": "其中一項權限不存在。",
+    "phone_device_kind": "桌上電話需要桌上電話、轉接器或 SIP 類型的裝置。網頁撥號和 App 的裝置是給瀏覽器和 App 用的。",
     "phone_device_not_found": "此裝置不存在，或你的權限不涵蓋它。",
     "phone_device_taken": "另一部電話正在使用此裝置。",
     "phone_invalid": "電話的某個按鍵或設定不適合其型號：{field}。",

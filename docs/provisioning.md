@@ -426,6 +426,10 @@ were needed.
 | `GET /api/phones/{id}/fetches`, `GET /api/provisioning/fetches` | The fetch log |
 | `GET /api/provisioning/discovered` | Phones that asked over SIP PnP (system roles) |
 
+A phone uses a device of the kind desk phone, adapter or SIP; a web caller or app device is
+refused (`device_kind`, #468), because its credentials end after 12 hours and a second endpoint
+would share its SIP identity.
+
 Every change writes an audit entry: `phone.created`, `phone.updated`, `phone.deleted`,
 `phone.url_rotated`, `phone.window_opened`, `phone.resynced`, `phone.rebooted`,
 `phone.redirect_set`, `phone.redirect_removed`, `phone.redirect_failed`, `phone.secrets_viewed`,

@@ -399,6 +399,7 @@
     "permission_denied": "Du har ikke tilladelsen {permission}.",
     "permission_service_unavailable": "Tilladelserne kan ikke kontrolleres lige nu. Prøv igen om lidt.",
     "permission_unknown": "En af tilladelserne findes ikke.",
+    "phone_device_kind": "En bordtelefon skal bruge en enhed af typen bordtelefon, adapter eller SIP. Enheder til webopkald og apps er til browseren og apps.",
     "phone_device_not_found": "Denne enhed findes ikke, eller din tilladelse rækker ikke til den.",
     "phone_device_taken": "En anden telefon bruger denne enhed.",
     "phone_invalid": "En tast eller indstilling på telefonen passer ikke til dens model: {field}.",

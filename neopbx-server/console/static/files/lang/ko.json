@@ -399,6 +399,7 @@
     "permission_denied": "{permission} 권한이 없습니다.",
     "permission_service_unavailable": "지금은 권한을 확인할 수 없습니다. 잠시 후 다시 시도하세요.",
     "permission_unknown": "존재하지 않는 권한이 포함되어 있습니다.",
+    "phone_device_kind": "탁상 전화기에는 탁상 전화기, 어댑터 또는 SIP 종류의 기기가 필요합니다. 웹 발신기와 앱 기기는 브라우저와 앱용입니다.",
     "phone_device_not_found": "이 장치가 없거나 권한이 미치지 않습니다.",
     "phone_device_taken": "다른 전화기가 이 장치를 사용합니다.",
     "phone_invalid": "전화기의 키 또는 설정이 모델에 맞지 않습니다: {field}.",

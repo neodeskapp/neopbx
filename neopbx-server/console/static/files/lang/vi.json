@@ -399,6 +399,7 @@
     "permission_denied": "Bạn không có quyền {permission}.",
     "permission_service_unavailable": "Hiện chưa thể kiểm tra quyền. Hãy thử lại sau giây lát.",
     "permission_unknown": "Một trong các quyền không tồn tại.",
+    "phone_device_kind": "Điện thoại bàn cần một thiết bị loại điện thoại bàn, bộ chuyển đổi hoặc SIP. Thiết bị gọi web và ứng dụng dành cho trình duyệt và ứng dụng.",
     "phone_device_not_found": "Thiết bị này không tồn tại hoặc quyền của bạn không áp dụng cho nó.",
     "phone_device_taken": "Một điện thoại khác đang dùng thiết bị này.",
     "phone_invalid": "Một phím hoặc thiết lập của điện thoại không phù hợp với mẫu: {field}.",

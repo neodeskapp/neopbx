@@ -399,6 +399,7 @@
     "permission_denied": "{permission} の権限がありません。",
     "permission_service_unavailable": "現在、権限を確認できません。しばらくしてからもう一度お試しください。",
     "permission_unknown": "存在しない権限が含まれています。",
+    "phone_device_kind": "デスクフォンには、デスクフォン、アダプター、SIP のいずれかの種類のデバイスが必要です。Web 発信とアプリのデバイスはブラウザーとアプリ用です。",
     "phone_device_not_found": "このデバイスはないか、あなたの権限が及びません。",
     "phone_device_taken": "このデバイスは別の電話機が使っています。",
     "phone_invalid": "電話機のキーまたは設定がモデルに合いません: {field}。",

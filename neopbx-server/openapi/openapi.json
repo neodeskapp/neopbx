@@ -7776,7 +7776,7 @@
         "operationId": "createPhone",
         "tags": ["phones"],
         "summary": "Add a desk phone",
-        "description": "Assigns a MAC address and a model to a device, with keys and settings, makes the phone's admin password and opens its provisioning window. 400 `mac_invalid`, `model_unknown`, `device_not_found` (also for a device the permission does not reach) or `phone_invalid` (a key or setting the model cannot carry; the text names the field); 409 `mac_taken` or `device_taken`.",
+        "description": "Assigns a MAC address and a model to a device, with keys and settings, makes the phone's admin password and opens its provisioning window. 400 `mac_invalid`, `model_unknown`, `device_not_found` (also for a device the permission does not reach), `device_kind` (a web caller or app device; a phone needs a desk phone, adapter or SIP device) or `phone_invalid` (a key or setting the model cannot carry; the text names the field); 409 `mac_taken` or `device_taken`.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },

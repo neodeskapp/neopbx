@@ -162,8 +162,14 @@ type phoneInput struct {
 	Settings *prov.PhoneSettings `json:"settings"`
 }
 
-// apply puts the input on the phone and checks the device: it must exist
-// and the permission must reach its department.
+// phoneKinds are the kinds of device a phone may use. A web caller or app
+// device has credentials the web caller issues, which end after 12 hours
+// (decision P42), and a second endpoint on one SIP identity (#468).
+var phoneKinds = map[string]bool{"desk_phone": true, "adapter": true, "sip": true}
+
+// apply puts the input on the phone and checks the device: it must exist,
+// be of a kind a phone may use and the permission must reach its
+// department.
 func (h *handlers) apply(w http.ResponseWriter, r *http.Request, in phoneInput, ph *prov.Phone) bool {
 	if in.MAC != nil {
 		mac, ok := prov.NormalizeMAC(*in.MAC)
@@ -197,6 +203,10 @@ func (h *handlers) apply(w http.ResponseWriter, r *http.Request, in phoneInput, 
 			}
 			if err != nil || !authn.Grants(r).HasIn("device.edit", dev.DepartmentID) {
 				fail(w, r, http.StatusBadRequest, "api_errors.phone_device_not_found", "device_not_found", nil)
+				return false
+			}
+			if dev.Kind != "" && !phoneKinds[dev.Kind] {
+				fail(w, r, http.StatusBadRequest, "api_errors.phone_device_kind", "device_kind", nil)
 				return false
 			}
 			ph.DepartmentID = dev.DepartmentID

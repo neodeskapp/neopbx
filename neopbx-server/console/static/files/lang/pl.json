@@ -399,6 +399,7 @@
     "permission_denied": "Nie masz uprawnienia {permission}.",
     "permission_service_unavailable": "Nie można teraz sprawdzić uprawnień. Spróbuj ponownie za chwilę.",
     "permission_unknown": "Jedno z uprawnień nie istnieje.",
+    "phone_device_kind": "Telefon biurkowy wymaga urządzenia typu telefon biurkowy, adapter lub SIP. Urządzenia przeglądarkowego dzwonienia i aplikacji są dla przeglądarki i aplikacji.",
     "phone_device_not_found": "To urządzenie nie istnieje albo Twoje uprawnienie do niego nie sięga.",
     "phone_device_taken": "Inny telefon używa tego urządzenia.",
     "phone_invalid": "Klawisz lub ustawienie telefonu nie pasuje do jego modelu: {field}.",

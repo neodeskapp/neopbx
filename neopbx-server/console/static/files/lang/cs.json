@@ -399,6 +399,7 @@
     "permission_denied": "Nemáte oprávnění {permission}.",
     "permission_service_unavailable": "Oprávnění teď nelze ověřit. Zkuste to za chvíli znovu.",
     "permission_unknown": "Jedno z oprávnění neexistuje.",
+    "phone_device_kind": "Stolní telefon potřebuje zařízení typu stolní telefon, adaptér nebo SIP. Zařízení webového volání a aplikací jsou pro prohlížeč a aplikace.",
     "phone_device_not_found": "Toto zařízení neexistuje, nebo na něj vaše oprávnění nedosáhne.",
     "phone_device_taken": "Toto zařízení používá jiný telefon.",
     "phone_invalid": "Tlačítko nebo nastavení telefonu neodpovídá jeho modelu: {field}.",
