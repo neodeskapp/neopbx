@@ -67,7 +67,7 @@ jobs:
   go:
     name: go vet and test
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -92,11 +92,12 @@ jobs:
         working-directory: neopbx-server
         run: go vet ./...
 
+      # The console package runs on both databases in two halves in the job
+      # "go store on PostgreSQL and checks"; alone it takes more than Go's
+      # ten minute limit here
       - name: go test
         working-directory: neopbx-server
-        # The console package runs close to Go's default limit of 10
-        # minutes with the race detector (#480)
-        run: go test -race -count=1 -timeout 20m ./...
+        run: go test -race -count=1 $(go list ./... | grep -v '/neopbx-server/console$')
 
   phonefarm:
     name: phone farm

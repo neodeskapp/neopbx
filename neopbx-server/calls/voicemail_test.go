@@ -177,7 +177,9 @@ func TestACallerLeavesAToneAndTheOwnerHearsItInTheMenu(t *testing.T) {
 
 	msgs := o.waitMessages(t, ctx, 1)
 	m := msgs[0]
-	if m.CallerNumber != "201" || m.DurationMS < 9000 || m.DurationMS > 11000 || m.Heard {
+	// Asterisk stops at the limit, and the file has been seen to run up to
+	// a second and a bit past it on a busy runner (#573).
+	if m.CallerNumber != "201" || m.DurationMS < 9000 || m.DurationMS > 12000 || m.Heard {
 		t.Fatalf("the message %+v", m)
 	}
 	if _, err := b1.WaitNotification(ctx, lampIs(true, 1, 0)); err != nil {
