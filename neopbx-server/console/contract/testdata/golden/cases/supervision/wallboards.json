@@ -26,6 +26,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].kiosk_hint"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -56,6 +59,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].kiosk_hint"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -90,6 +96,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].kiosk_hint"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -101,7 +110,7 @@
         "id": "{dept}",
         "kiosk": true,
         "kiosk_created_at": "<time>",
-        "kiosk_hint": "50b1937785a4",
+        "kiosk_hint": "<volatile>",
         "may_edit": false,
         "name": "Support floor",
         "queue_ids": [
@@ -139,6 +148,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].kiosk_hint"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -150,7 +162,7 @@
         "id": "{ext201}",
         "kiosk": false,
         "kiosk_created_at": null,
-        "kiosk_hint": "",
+        "kiosk_hint": "<volatile>",
         "may_edit": true,
         "name": "Sales team",
         "queue_ids": [
@@ -188,6 +200,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].kiosk_hint"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -199,7 +214,7 @@
         "id": "{ext201}",
         "kiosk": false,
         "kiosk_created_at": null,
-        "kiosk_hint": "",
+        "kiosk_hint": "<volatile>",
         "may_edit": false,
         "name": "Sales team",
         "queue_ids": [
@@ -213,7 +228,7 @@
         "id": "{dept}",
         "kiosk": true,
         "kiosk_created_at": "<time>",
-        "kiosk_hint": "50b1937785a4",
+        "kiosk_hint": "<volatile>",
         "may_edit": false,
         "name": "Support floor",
         "queue_ids": [
@@ -252,6 +267,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].kiosk_hint"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -263,7 +281,7 @@
         "id": "{ext201}",
         "kiosk": false,
         "kiosk_created_at": null,
-        "kiosk_hint": "",
+        "kiosk_hint": "<volatile>",
         "may_edit": true,
         "name": "Sales team",
         "queue_ids": [
@@ -277,7 +295,7 @@
         "id": "{dept}",
         "kiosk": true,
         "kiosk_created_at": "<time>",
-        "kiosk_hint": "50b1937785a4",
+        "kiosk_hint": "<volatile>",
         "may_edit": true,
         "name": "Support floor",
         "queue_ids": [

@@ -27,8 +27,7 @@
     "x-frame-options": "DENY"
    },
    "volatile": [
-    "data.at",
-    "data.extensions[#]"
+    "data.at"
    ],
    "body": {
     "kind": "json",
@@ -63,8 +62,7 @@
     "x-frame-options": "DENY"
    },
    "volatile": [
-    "data.at",
-    "data.extensions[#]"
+    "data.at"
    ],
    "body": {
     "kind": "json",
@@ -106,6 +104,127 @@
         "number": "200",
         "status": "available",
         "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "{ext201}",
+        "line": "offline",
+        "name": "Jonas Weber",
+        "number": "201",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Lea Brandt",
+        "number": "202",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "{ext203}",
+        "line": "offline",
+        "name": "Lukas Meyer",
+        "number": "203",
+        "status": "custom_2",
+        "status_message": "At a customer in Potsdam"
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Meeting room",
+        "number": "210",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Warehouse",
+        "number": "212",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "{ext300}",
+        "line": "offline",
+        "name": "Mira Novak",
+        "number": "300",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Ben Schulz",
+        "number": "301",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Ada Kim",
+        "number": "302",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Support hotline desk",
+        "number": "310",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Tobias Lang",
+        "number": "400",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext203}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Nora Wagner",
+        "number": "500",
+        "status": "available",
+        "status_message": ""
        }
       ],
       "live": false,
@@ -144,8 +263,7 @@
     "x-frame-options": "DENY"
    },
    "volatile": [
-    "data.at",
-    "data.extensions[#]"
+    "data.at"
    ],
    "body": {
     "kind": "json",
@@ -176,6 +294,127 @@
         "line": "offline",
         "name": "Clara Fernhill",
         "number": "200",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "{ext201}",
+        "line": "offline",
+        "name": "Jonas Weber",
+        "number": "201",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Lea Brandt",
+        "number": "202",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "{ext203}",
+        "line": "offline",
+        "name": "Lukas Meyer",
+        "number": "203",
+        "status": "custom_2",
+        "status_message": "At a customer in Potsdam"
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Meeting room",
+        "number": "210",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Warehouse",
+        "number": "212",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "{ext300}",
+        "line": "offline",
+        "name": "Mira Novak",
+        "number": "300",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Ben Schulz",
+        "number": "301",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Ada Kim",
+        "number": "302",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Support hotline desk",
+        "number": "310",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Tobias Lang",
+        "number": "400",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext203}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Nora Wagner",
+        "number": "500",
         "status": "available",
         "status_message": ""
        }
@@ -216,8 +455,7 @@
     "x-frame-options": "DENY"
    },
    "volatile": [
-    "data.at",
-    "data.extensions[#]"
+    "data.at"
    ],
    "body": {
     "kind": "json",
@@ -248,6 +486,127 @@
         "line": "offline",
         "name": "Clara Fernhill",
         "number": "200",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "{ext201}",
+        "line": "offline",
+        "name": "Jonas Weber",
+        "number": "201",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Lea Brandt",
+        "number": "202",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "{ext203}",
+        "line": "offline",
+        "name": "Lukas Meyer",
+        "number": "203",
+        "status": "custom_2",
+        "status_message": "At a customer in Potsdam"
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Meeting room",
+        "number": "210",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Warehouse",
+        "number": "212",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "{ext300}",
+        "line": "offline",
+        "name": "Mira Novak",
+        "number": "300",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Ben Schulz",
+        "number": "301",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Ada Kim",
+        "number": "302",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Support hotline desk",
+        "number": "310",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Tobias Lang",
+        "number": "400",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext203}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Nora Wagner",
+        "number": "500",
         "status": "available",
         "status_message": ""
        }
@@ -288,8 +647,7 @@
     "x-frame-options": "DENY"
    },
    "volatile": [
-    "data.at",
-    "data.extensions[#]"
+    "data.at"
    ],
    "body": {
     "kind": "json",
@@ -320,6 +678,127 @@
         "line": "offline",
         "name": "Clara Fernhill",
         "number": "200",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "{ext201}",
+        "line": "offline",
+        "name": "Jonas Weber",
+        "number": "201",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Lea Brandt",
+        "number": "202",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "{ext203}",
+        "line": "offline",
+        "name": "Lukas Meyer",
+        "number": "203",
+        "status": "custom_2",
+        "status_message": "At a customer in Potsdam"
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Meeting room",
+        "number": "210",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Warehouse",
+        "number": "212",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "{ext300}",
+        "line": "offline",
+        "name": "Mira Novak",
+        "number": "300",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Ben Schulz",
+        "number": "301",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Ada Kim",
+        "number": "302",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Support hotline desk",
+        "number": "310",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Tobias Lang",
+        "number": "400",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext203}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Nora Wagner",
+        "number": "500",
         "status": "available",
         "status_message": ""
        }
@@ -360,8 +839,7 @@
     "x-frame-options": "DENY"
    },
    "volatile": [
-    "data.at",
-    "data.extensions[#]"
+    "data.at"
    ],
    "body": {
     "kind": "json",
@@ -392,6 +870,127 @@
         "line": "offline",
         "name": "Clara Fernhill",
         "number": "200",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "{ext201}",
+        "line": "offline",
+        "name": "Jonas Weber",
+        "number": "201",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "{board}",
+        "line": "offline",
+        "name": "Lea Brandt",
+        "number": "202",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "{ext203}",
+        "line": "offline",
+        "name": "Lukas Meyer",
+        "number": "203",
+        "status": "custom_2",
+        "status_message": "At a customer in Potsdam"
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Meeting room",
+        "number": "210",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Warehouse",
+        "number": "212",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "{ext300}",
+        "line": "offline",
+        "name": "Mira Novak",
+        "number": "300",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Ben Schulz",
+        "number": "301",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Ada Kim",
+        "number": "302",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Support hotline desk",
+        "number": "310",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{board}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Tobias Lang",
+        "number": "400",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext203}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Nora Wagner",
+        "number": "500",
         "status": "available",
         "status_message": ""
        }
@@ -432,8 +1031,7 @@
     "x-frame-options": "DENY"
    },
    "volatile": [
-    "data.at",
-    "data.extensions[#]"
+    "data.at"
    ],
    "body": {
     "kind": "json",
@@ -464,6 +1062,127 @@
         "line": "offline",
         "name": "Clara Fernhill",
         "number": "200",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "{ext201}",
+        "line": "offline",
+        "name": "Jonas Weber",
+        "number": "201",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Lea Brandt",
+        "number": "202",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "{board}",
+        "line": "offline",
+        "name": "Lukas Meyer",
+        "number": "203",
+        "status": "custom_2",
+        "status_message": "At a customer in Potsdam"
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Meeting room",
+        "number": "210",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{dept}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Warehouse",
+        "number": "212",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "{ext300}",
+        "line": "offline",
+        "name": "Mira Novak",
+        "number": "300",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Ben Schulz",
+        "number": "301",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Ada Kim",
+        "number": "302",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{ext201}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Support hotline desk",
+        "number": "310",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Tobias Lang",
+        "number": "400",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "{board}",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "name": "Nora Wagner",
+        "number": "500",
         "status": "available",
         "status_message": ""
        }

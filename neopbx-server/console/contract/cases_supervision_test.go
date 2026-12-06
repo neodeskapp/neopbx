@@ -63,7 +63,7 @@ func init() {
 		contract.Case{Name: "settings", Path: "/api/settings/monitor"},
 		contract.Case{Name: "settings-set", Method: "PATCH", Path: "/api/settings/monitor", Body: map[string]any{"tone": false}},
 
-		contract.Case{Name: "wallboards", Path: "/api/wallboards"},
+		contract.Case{Name: "wallboards", Path: "/api/wallboards", Volatile: []string{"data.items[*].kiosk_hint"}},
 		contract.Case{
 			Name: "wallboard-create", Method: "POST", Path: "/api/wallboards",
 			Body:    map[string]any{"name": "Contract board", "department_id": "{dept}", "queue_ids": []any{"{q700}"}},
@@ -89,6 +89,6 @@ func init() {
 			Headers: map[string]string{"X-NeoPBX-Kiosk": "npk_000000000000_0000000000000000000000000000000000000000"},
 		},
 
-		contract.Case{Name: "switchboard", Path: "/api/switchboard", Volatile: []string{"data.at", "data.extensions[#]"}},
+		contract.Case{Name: "switchboard", Path: "/api/switchboard", Volatile: []string{"data.at"}},
 	)
 }

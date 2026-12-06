@@ -58,6 +58,8 @@ var matrixVolatile = map[string][]string{
 	"GET /api/backups/status": {"data.folder", "data.free_bytes", "data.contents"},
 	// The seeded target writes into the instance's folder
 	"GET /api/backup-targets": {"data.items[*].path"},
+	// The seeded kiosk link's token is random, and its hint with it
+	"GET /api/wallboards": {"data.items[*].kiosk_hint"},
 	// The sizes of the seeded backups differ with the database's pages,
 	// their database's kind with the stack's
 	"GET /api/backups": {"data.items[*].size_bytes", "data.items[*].files_bytes", "data.items[*].files_count", "data.items[*].database"},
