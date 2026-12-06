@@ -21823,7 +21823,7 @@
                   },
                   "department_id": {
                     "type": "string",
-                    "description": "The department whose destinations count; empty is the default one."
+                    "description": "The department whose destinations count; empty is the default one. A department callflow.view does not reach answers department_invalid."
                   },
                   "flow_id": {
                     "type": "string",

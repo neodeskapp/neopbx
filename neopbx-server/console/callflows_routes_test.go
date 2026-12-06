@@ -208,6 +208,13 @@ func TestCallFlowRoutesKeepDepartmentsApart(t *testing.T) {
 		if a := gina.do("POST", "/api/call-flows", map[string]any{"number": "702", "name": "Elsewhere"}); a.status != 403 {
 			t.Errorf("a flow in the default department: %d %s", a.status, a.raw)
 		}
+		// The check answers for a department the person reaches only: its
+		// findings tell which extensions and destinations exist there.
+		doc := map[string]any{"format": callflows.Format, "version": 1, "nodes": []any{}, "edges": []any{}}
+		if a := gina.do("POST", "/api/call-flows/check", map[string]any{"document": doc}); a.status != 400 || a.code() != "department_invalid" {
+			t.Errorf("a check in the default department: %d %s", a.status, a.raw)
+		}
+		gina.do("POST", "/api/call-flows/check", map[string]any{"document": doc, "department_id": sales}).want(t, 200, "check in own department")
 		own := gina.do("POST", "/api/call-flows", map[string]any{"number": "310", "name": "Sales line", "department_id": sales}).
 			want(t, 201, "own").data()["id"].(string)
 		if list := gina.do("GET", "/api/call-flows", nil).want(t, 200, "list").items(); len(list) != 1 {

@@ -792,6 +792,15 @@ func (h *handlers) check(w http.ResponseWriter, r *http.Request) {
 	if !kit.Bind(w, r, &in) {
 		return
 	}
+	if len(in.Document) == 0 {
+		fail(w, r, "", callflows.ErrDocumentInvalid)
+		return
+	}
+	d, err := callflows.ParseDocument(in.Document)
+	if err != nil {
+		fail(w, r, "", err)
+		return
+	}
 	dept, flowID := int64(0), int64(0)
 	if in.FlowID != "" {
 		id, ok := routeutil.ParseID(in.FlowID)
@@ -821,16 +830,13 @@ func (h *handlers) check(w http.ResponseWriter, r *http.Request) {
 			routeutil.Internal(w, r, "department", err)
 			return
 		}
+		// The findings tell which extensions, schedules and destinations
+		// exist in the department, so it must be one the person reaches.
+		if !authn.Grants(r).HasIn("callflow.view", id) {
+			fail(w, r, "", calling.ErrDepartmentInvalid)
+			return
+		}
 		dept = id
-	}
-	if len(in.Document) == 0 {
-		fail(w, r, "", callflows.ErrDocumentInvalid)
-		return
-	}
-	d, err := callflows.ParseDocument(in.Document)
-	if err != nil {
-		fail(w, r, "", err)
-		return
 	}
 	env, err := h.env(r.Context(), flowID, dept)
 	if err != nil {
