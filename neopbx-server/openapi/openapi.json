@@ -29426,7 +29426,7 @@
           "reports"
         ],
         "summary": "Names the report filters offer",
-        "description": "The departments, extensions, queues, ring groups and IVR menus of the departments `report.view` reaches, and the trunks.",
+        "description": "The departments, extensions, queues, ring groups and IVR menus of the departments `report.view` reaches, and the trunks those departments may use.",
         "x-permission": "report.view",
         "security": [
           {
@@ -30206,7 +30206,7 @@
           "reports"
         ],
         "summary": "Change a scheduled report",
-        "description": "Members left out keep their value; recipient_ids replaces the recipients.",
+        "description": "Members left out keep their value; recipient_ids replaces the recipients. The account that changes the schedule becomes its owner, and the report runs with what that account may see.",
         "x-permission": "report.schedule",
         "security": [
           {
