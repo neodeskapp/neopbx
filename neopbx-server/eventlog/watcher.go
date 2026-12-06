@@ -171,10 +171,19 @@ func (w *Watcher) checkCerts(ctx context.Context) {
 	}
 }
 
+// certDetails names the certificate by the server's public host, or by
+// the first name the certificate holds when no public host is set (the
+// self-signed certificate of a new server).
 func (w *Watcher) certDetails(st certs.Status) map[string]string {
 	d := map[string]string{"host": st.PublicHost, "warning": st.Warning, "not_after": ""}
 	if st.Active != nil {
 		d["not_after"] = httpx.ISOTime(st.Active.NotAfter.UTC())
+		if d["host"] == "" && len(st.Active.Names) > 0 {
+			d["host"] = st.Active.Names[0]
+		}
+		if d["host"] == "" {
+			d["host"] = st.Active.Subject
+		}
 	}
 	return d
 }

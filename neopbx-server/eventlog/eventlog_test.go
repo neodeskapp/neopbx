@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/certs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
@@ -140,5 +141,19 @@ func TestRetentionSettings(t *testing.T) {
 	}
 	if f, ok := (Settings{EventDays: 0, AgentStateDays: 1, ReportRunDays: 1}).Valid(); ok || f != "event_retention_days" {
 		t.Errorf("0 days passed: %s %v", f, ok)
+	}
+}
+
+func TestACertificateWithoutAPublicHostIsNamedByItsOwnName(t *testing.T) {
+	w := &Watcher{}
+	cert := &certs.Info{Names: []string{"pbx.fernhill.example", "10.0.0.5"}, Subject: "CN=NeoPBX"}
+	if got := w.certDetails(certs.Status{PublicHost: "desk.fernhill.example", Active: cert})["host"]; got != "desk.fernhill.example" {
+		t.Errorf("with a public host: %q", got)
+	}
+	if got := w.certDetails(certs.Status{Active: cert})["host"]; got != "pbx.fernhill.example" {
+		t.Errorf("without a public host: %q", got)
+	}
+	if got := w.certDetails(certs.Status{Active: &certs.Info{Subject: "CN=NeoPBX"}})["host"]; got != "CN=NeoPBX" {
+		t.Errorf("without names: %q", got)
 	}
 }
