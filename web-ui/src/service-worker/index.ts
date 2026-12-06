@@ -136,11 +136,13 @@ sw.addEventListener('notificationclick', (event) => {
 	event.waitUntil(
 		(async () => {
 			const windows = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });
-			const open =
-				windows.find((w) => new URL(w.url).pathname.startsWith(scope.pathname + 'phone')) ?? windows[0];
+			// Only a tab of the web caller takes the call by message; a
+			// console tab goes to the address, which takes it from there
+			const phone = windows.find((w) => new URL(w.url).pathname.startsWith(scope.pathname + 'phone'));
+			const open = phone ?? windows[0];
 			if (open) {
 				await open.focus();
-				if (data.call_id) open.postMessage({ type: 'answer', call_id: data.call_id });
+				if (phone && data.call_id) phone.postMessage({ type: 'answer', call_id: data.call_id });
 				else if ('navigate' in open) await open.navigate(target.href);
 				return;
 			}
