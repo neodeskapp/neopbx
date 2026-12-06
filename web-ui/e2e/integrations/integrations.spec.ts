@@ -93,7 +93,7 @@ test.describe('Webhooks', () => {
 		await open(page, '/integrations', 'Integrations');
 		await rowMenu(page, 'Actions for Status board', 'Delete…');
 		await confirm(page, 'Delete webhook', 'Delete');
-		await expect(page.getByText('Status board was deleted.')).toBeVisible();
+		await expect(page.getByText('Status board was deleted.').first()).toBeVisible();
 		await expect(page.getByRole('row', { name: /Status board/ })).toHaveCount(0);
 	});
 });
@@ -106,8 +106,7 @@ test.describe('API page', () => {
 			/\/api\/openapi\.json$/
 		);
 		await expect(page.getByText(/\/ws\/api-events$/)).toBeVisible();
-		const record = page.getByRole('button', { name: /call\.record/ });
-		await record.click();
+		await page.getByRole('heading', { level: 4, name: 'call.record' }).click();
 		await expect(page.getByText(/"talk_ms": 83000/)).toBeVisible();
 		await expectNoAxeViolations(page);
 	});
@@ -128,7 +127,7 @@ test.describe('API page', () => {
 			timeout_seconds: 12,
 			fallback: null
 		});
-		await expect(page.getByText('Night router was saved.')).toBeVisible();
+		await expect(page.getByText('Night router was saved.').first()).toBeVisible();
 		await rowMenu(page, 'Actions for Night router', 'Delete…');
 		await confirm(page, 'Delete route point', 'Delete');
 		await expect(page.getByRole('row', { name: /Night router/ })).toHaveCount(0);
