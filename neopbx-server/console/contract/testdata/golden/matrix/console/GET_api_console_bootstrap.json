@@ -676,17 +676,6 @@
           "keywords": "",
           "page": "statuses",
           "text": "Statuses"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/phonebook",
-          "icon": "contacts",
-          "keywords": "",
-          "page": "phonebook",
-          "text": "Phonebook"
          }
         ],
         "text": "Phone system"
@@ -727,28 +716,6 @@
           "keywords": "",
           "page": "voicemail",
           "text": "Voicemail"
-         },
-         {
-          "bottom": false,
-          "core": true,
-          "external": false,
-          "group": "",
-          "href": "/chat",
-          "icon": "chat",
-          "keywords": "",
-          "page": "chat",
-          "text": "Chat"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/meetings",
-          "icon": "videocam",
-          "keywords": "",
-          "page": "meetings",
-          "text": "Meetings"
          },
          {
           "bottom": false,
@@ -1560,17 +1527,6 @@
           "keywords": "",
           "page": "office-hours",
           "text": "Office hours"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/phonebook",
-          "icon": "contacts",
-          "keywords": "",
-          "page": "phonebook",
-          "text": "Phonebook"
          }
         ],
         "text": "Phone system"
@@ -1644,28 +1600,6 @@
           "keywords": "",
           "page": "conference-rooms",
           "text": "Conference rooms"
-         },
-         {
-          "bottom": false,
-          "core": true,
-          "external": false,
-          "group": "",
-          "href": "/chat",
-          "icon": "chat",
-          "keywords": "",
-          "page": "chat",
-          "text": "Chat"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/meetings",
-          "icon": "videocam",
-          "keywords": "",
-          "page": "meetings",
-          "text": "Meetings"
          },
          {
           "bottom": false,
@@ -2581,33 +2515,11 @@
           "core": false,
           "external": false,
           "group": "Routing",
-          "href": "/call-flows",
-          "icon": "account_tree",
-          "keywords": "",
-          "page": "call-flows",
-          "text": "Call flows"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Routing",
           "href": "/office-hours",
           "icon": "schedule",
           "keywords": "",
           "page": "office-hours",
           "text": "Office hours"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/phonebook",
-          "icon": "contacts",
-          "keywords": "",
-          "page": "phonebook",
-          "text": "Phonebook"
          },
          {
           "bottom": false,
@@ -2630,17 +2542,6 @@
           "keywords": "",
           "page": "hot-desking",
           "text": "Hot desking"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Devices",
-          "href": "/prompts",
-          "icon": "record_voice_over",
-          "keywords": "",
-          "page": "prompts",
-          "text": "Prompts"
          },
          {
           "bottom": false,
@@ -2787,28 +2688,6 @@
           "keywords": "",
           "page": "conference-rooms",
           "text": "Conference rooms"
-         },
-         {
-          "bottom": false,
-          "core": true,
-          "external": false,
-          "group": "",
-          "href": "/chat",
-          "icon": "chat",
-          "keywords": "",
-          "page": "chat",
-          "text": "Chat"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/meetings",
-          "icon": "videocam",
-          "keywords": "",
-          "page": "meetings",
-          "text": "Meetings"
          },
          {
           "bottom": false,
@@ -3788,33 +3667,11 @@
           "core": false,
           "external": false,
           "group": "Routing",
-          "href": "/call-flows",
-          "icon": "account_tree",
-          "keywords": "",
-          "page": "call-flows",
-          "text": "Call flows"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Routing",
           "href": "/office-hours",
           "icon": "schedule",
           "keywords": "",
           "page": "office-hours",
           "text": "Office hours"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/phonebook",
-          "icon": "contacts",
-          "keywords": "",
-          "page": "phonebook",
-          "text": "Phonebook"
          },
          {
           "bottom": false,
@@ -3837,17 +3694,6 @@
           "keywords": "",
           "page": "hot-desking",
           "text": "Hot desking"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Devices",
-          "href": "/prompts",
-          "icon": "record_voice_over",
-          "keywords": "",
-          "page": "prompts",
-          "text": "Prompts"
          },
          {
           "bottom": false,
@@ -4005,28 +3851,6 @@
           "keywords": "",
           "page": "conference-rooms",
           "text": "Conference rooms"
-         },
-         {
-          "bottom": false,
-          "core": true,
-          "external": false,
-          "group": "",
-          "href": "/chat",
-          "icon": "chat",
-          "keywords": "",
-          "page": "chat",
-          "text": "Chat"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/meetings",
-          "icon": "videocam",
-          "keywords": "",
-          "page": "meetings",
-          "text": "Meetings"
          },
          {
           "bottom": false,
@@ -5038,33 +4862,11 @@
           "core": false,
           "external": false,
           "group": "Routing",
-          "href": "/call-flows",
-          "icon": "account_tree",
-          "keywords": "",
-          "page": "call-flows",
-          "text": "Call flows"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Routing",
           "href": "/office-hours",
           "icon": "schedule",
           "keywords": "",
           "page": "office-hours",
           "text": "Office hours"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/phonebook",
-          "icon": "contacts",
-          "keywords": "",
-          "page": "phonebook",
-          "text": "Phonebook"
          },
          {
           "bottom": false,
@@ -5087,17 +4889,6 @@
           "keywords": "",
           "page": "hot-desking",
           "text": "Hot desking"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Devices",
-          "href": "/prompts",
-          "icon": "record_voice_over",
-          "keywords": "",
-          "page": "prompts",
-          "text": "Prompts"
          },
          {
           "bottom": false,
@@ -5255,28 +5046,6 @@
           "keywords": "",
           "page": "conference-rooms",
           "text": "Conference rooms"
-         },
-         {
-          "bottom": false,
-          "core": true,
-          "external": false,
-          "group": "",
-          "href": "/chat",
-          "icon": "chat",
-          "keywords": "",
-          "page": "chat",
-          "text": "Chat"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/meetings",
-          "icon": "videocam",
-          "keywords": "",
-          "page": "meetings",
-          "text": "Meetings"
          },
          {
           "bottom": false,
@@ -6012,33 +5781,11 @@
           "core": false,
           "external": false,
           "group": "Routing",
-          "href": "/call-flows",
-          "icon": "account_tree",
-          "keywords": "",
-          "page": "call-flows",
-          "text": "Call flows"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Routing",
           "href": "/office-hours",
           "icon": "schedule",
           "keywords": "",
           "page": "office-hours",
           "text": "Office hours"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/phonebook",
-          "icon": "contacts",
-          "keywords": "",
-          "page": "phonebook",
-          "text": "Phonebook"
          },
          {
           "bottom": false,
@@ -6061,17 +5808,6 @@
           "keywords": "",
           "page": "hot-desking",
           "text": "Hot desking"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Devices",
-          "href": "/prompts",
-          "icon": "record_voice_over",
-          "keywords": "",
-          "page": "prompts",
-          "text": "Prompts"
          },
          {
           "bottom": false,
@@ -6229,28 +5965,6 @@
           "keywords": "",
           "page": "conference-rooms",
           "text": "Conference rooms"
-         },
-         {
-          "bottom": false,
-          "core": true,
-          "external": false,
-          "group": "",
-          "href": "/chat",
-          "icon": "chat",
-          "keywords": "",
-          "page": "chat",
-          "text": "Chat"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/meetings",
-          "icon": "videocam",
-          "keywords": "",
-          "page": "meetings",
-          "text": "Meetings"
          },
          {
           "bottom": false,
