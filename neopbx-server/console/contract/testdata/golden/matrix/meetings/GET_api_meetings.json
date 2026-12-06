@@ -26,6 +26,11 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].link",
+    "data.items[*].number",
+    "data.items[*].url"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -59,6 +64,11 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].link",
+    "data.items[*].number",
+    "data.items[*].url"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -93,6 +103,11 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].link",
+    "data.items[*].number",
+    "data.items[*].url"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -109,11 +124,11 @@
         "id": "<id>",
         "invitees": [],
         "kind": "instant",
-        "link": "2yj3q4gyhnfh6tzu7vfun4cvna",
+        "link": "<volatile>",
         "live_since": null,
         "lobby": false,
         "locked": false,
-        "number": "668032559",
+        "number": "<volatile>",
         "organiser": {
          "id": "<id>",
          "name": "Mira Novak"
@@ -130,7 +145,7 @@
         "time_zone": "",
         "title": "Support stand-up",
         "updated_at": "<time>",
-        "url": "<base>/meet/2yj3q4gyhnfh6tzu7vfun4cvna",
+        "url": "<volatile>",
         "wait_for_organiser": false
        }
       ],
@@ -165,6 +180,11 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].link",
+    "data.items[*].number",
+    "data.items[*].url"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -181,11 +201,11 @@
         "id": "<id>",
         "invitees": [],
         "kind": "personal",
-        "link": "pvwqs6uhzbdnhej6426b33sslu",
+        "link": "<volatile>",
         "live_since": null,
         "lobby": true,
         "locked": false,
-        "number": "653539875",
+        "number": "<volatile>",
         "organiser": {
          "id": "<id>",
          "name": "Clara Fernhill"
@@ -202,7 +222,7 @@
         "time_zone": "",
         "title": "personal",
         "updated_at": "<time>",
-        "url": "<base>/meet/pvwqs6uhzbdnhej6426b33sslu",
+        "url": "<volatile>",
         "wait_for_organiser": false
        },
        {
@@ -216,11 +236,11 @@
         "id": "<id>",
         "invitees": [],
         "kind": "scheduled",
-        "link": "ncttk23sr6ynbq2nzek5bxvmu4",
+        "link": "<volatile>",
         "live_since": null,
         "lobby": false,
         "locked": false,
-        "number": "943033541",
+        "number": "<volatile>",
         "organiser": {
          "id": "<id>",
          "name": "Clara Fernhill"
@@ -237,7 +257,7 @@
         "time_zone": "Europe/Berlin",
         "title": "Quarterly update for all staff",
         "updated_at": "<time>",
-        "url": "<base>/meet/ncttk23sr6ynbq2nzek5bxvmu4",
+        "url": "<volatile>",
         "wait_for_organiser": true
        },
        {
@@ -259,11 +279,11 @@
          }
         ],
         "kind": "scheduled",
-        "link": "bjx5acwrgcdonjhmexbqqr2ug4",
+        "link": "<volatile>",
         "live_since": null,
         "lobby": false,
         "locked": false,
-        "number": "234562416",
+        "number": "<volatile>",
         "organiser": {
          "id": "<id>",
          "name": "Clara Fernhill"
@@ -280,7 +300,7 @@
         "time_zone": "Europe/Berlin",
         "title": "Customer onboarding: Albers & Partner",
         "updated_at": "<time>",
-        "url": "<base>/meet/bjx5acwrgcdonjhmexbqqr2ug4",
+        "url": "<volatile>",
         "wait_for_organiser": false
        },
        {
@@ -309,11 +329,11 @@
          }
         ],
         "kind": "scheduled",
-        "link": "vfbads6xiv7adtftl56mrbk4lu",
+        "link": "<volatile>",
         "live_since": null,
         "lobby": true,
         "locked": false,
-        "number": "187045613",
+        "number": "<volatile>",
         "organiser": {
          "id": "<id>",
          "name": "Clara Fernhill"
@@ -330,7 +350,7 @@
         "time_zone": "Europe/Berlin",
         "title": "Weekly team call",
         "updated_at": "<time>",
-        "url": "<base>/meet/vfbads6xiv7adtftl56mrbk4lu",
+        "url": "<volatile>",
         "wait_for_organiser": false
        }
       ],

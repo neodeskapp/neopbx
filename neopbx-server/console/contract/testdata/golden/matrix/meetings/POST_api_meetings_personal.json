@@ -27,6 +27,11 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.link",
+    "data.number",
+    "data.url"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -57,6 +62,11 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.link",
+    "data.number",
+    "data.url"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -71,11 +81,11 @@
       "id": "<id>",
       "invitees": [],
       "kind": "personal",
-      "link": "kiputzef3nm4pi2kosnt7kgweq",
+      "link": "<volatile>",
       "live_since": null,
       "lobby": true,
       "locked": false,
-      "number": "836798216",
+      "number": "<volatile>",
       "organiser": {
        "id": "<id>",
        "name": "Ben Schulz"
@@ -92,7 +102,7 @@
       "time_zone": "",
       "title": "personal",
       "updated_at": "<time>",
-      "url": "<base>/meet/kiputzef3nm4pi2kosnt7kgweq",
+      "url": "<volatile>",
       "wait_for_organiser": false
      },
      "success": true
@@ -120,6 +130,11 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.link",
+    "data.number",
+    "data.url"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -134,11 +149,11 @@
       "id": "<id>",
       "invitees": [],
       "kind": "personal",
-      "link": "3bvrs67ywigbfyweump5r6mqyi",
+      "link": "<volatile>",
       "live_since": null,
       "lobby": true,
       "locked": false,
-      "number": "417559463",
+      "number": "<volatile>",
       "organiser": {
        "id": "<id>",
        "name": "Lea Brandt"
@@ -155,7 +170,7 @@
       "time_zone": "",
       "title": "personal",
       "updated_at": "<time>",
-      "url": "<base>/meet/3bvrs67ywigbfyweump5r6mqyi",
+      "url": "<volatile>",
       "wait_for_organiser": false
      },
      "success": true
@@ -183,6 +198,11 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.link",
+    "data.number",
+    "data.url"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -197,11 +217,11 @@
       "id": "<id>",
       "invitees": [],
       "kind": "personal",
-      "link": "usylxqddftpikdqzqitkdjlkui",
+      "link": "<volatile>",
       "live_since": null,
       "lobby": true,
       "locked": false,
-      "number": "276737663",
+      "number": "<volatile>",
       "organiser": {
        "id": "<id>",
        "name": "Tobias Lang"
@@ -218,7 +238,7 @@
       "time_zone": "",
       "title": "personal",
       "updated_at": "<time>",
-      "url": "<base>/meet/usylxqddftpikdqzqitkdjlkui",
+      "url": "<volatile>",
       "wait_for_organiser": false
      },
      "success": true
@@ -246,6 +266,11 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.link",
+    "data.number",
+    "data.url"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -260,11 +285,11 @@
       "id": "<id>",
       "invitees": [],
       "kind": "personal",
-      "link": "wufi6s2x3pdwi5odm7oavxqwhe",
+      "link": "<volatile>",
       "live_since": null,
       "lobby": true,
       "locked": false,
-      "number": "281181676",
+      "number": "<volatile>",
       "organiser": {
        "id": "<id>",
        "name": "Mira Novak"
@@ -281,7 +306,7 @@
       "time_zone": "",
       "title": "personal",
       "updated_at": "<time>",
-      "url": "<base>/meet/wufi6s2x3pdwi5odm7oavxqwhe",
+      "url": "<volatile>",
       "wait_for_organiser": false
      },
      "success": true
@@ -309,6 +334,11 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.link",
+    "data.number",
+    "data.url"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -323,11 +353,11 @@
       "id": "<id>",
       "invitees": [],
       "kind": "personal",
-      "link": "5jbz3hgo73fo5hxxucxc6p27ou",
+      "link": "<volatile>",
       "live_since": null,
       "lobby": true,
       "locked": false,
-      "number": "522147134",
+      "number": "<volatile>",
       "organiser": {
        "id": "<id>",
        "name": "Jonas Weber"
@@ -344,7 +374,7 @@
       "time_zone": "",
       "title": "personal",
       "updated_at": "<time>",
-      "url": "<base>/meet/5jbz3hgo73fo5hxxucxc6p27ou",
+      "url": "<volatile>",
       "wait_for_organiser": false
      },
      "success": true
@@ -372,6 +402,11 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.link",
+    "data.number",
+    "data.url"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -386,11 +421,11 @@
       "id": "<id>",
       "invitees": [],
       "kind": "personal",
-      "link": "pvwqs6uhzbdnhej6426b33sslu",
+      "link": "<volatile>",
       "live_since": null,
       "lobby": true,
       "locked": false,
-      "number": "653539875",
+      "number": "<volatile>",
       "organiser": {
        "id": "<id>",
        "name": "Clara Fernhill"
@@ -407,7 +442,7 @@
       "time_zone": "",
       "title": "personal",
       "updated_at": "<time>",
-      "url": "<base>/meet/pvwqs6uhzbdnhej6426b33sslu",
+      "url": "<volatile>",
       "wait_for_organiser": false
      },
      "success": true
