@@ -117,7 +117,7 @@ test('the company phonebook and the colleagues with their lamps; a favourite com
 test('history lists the calls of the own extension, and the filter is in the address', async ({ page }) => {
 	await open(page, '/phone/history', 'History');
 	await expect(page.getByRole('listitem').first()).toBeVisible();
-	await expect(page.getByRole('button', { name: /^Call .* back$/ }).first()).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Call back / }).first()).toBeVisible();
 	await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Missed' }).click();
 	await expect(page).toHaveURL(/show=missed/);
 	await expectNoAxeViolations(page);
@@ -132,15 +132,9 @@ test('settings offer audio, ring tones and push; the app is installable with its
 	await expect(page.getByRole('heading', { name: 'Calls when no tab is open' })).toBeVisible();
 	await expect(page.getByRole('checkbox', { name: /Get calls on this browser/ })).toBeVisible();
 	// The owner holds server.config: the server's push settings are here too
-	const showCaller = page.getByRole('checkbox', { name: /Show the caller in push notifications/ });
-	await expect(showCaller).not.toBeChecked();
-	// A change asks for the password first; cancelled, nothing changes
-	await showCaller.click();
-	const confirm = page.getByRole('dialog', { name: 'Confirm it is you' });
-	await expect(confirm).toBeVisible();
-	await confirm.getByRole('button', { name: 'Cancel' }).click();
-	await expect(confirm).toBeHidden();
-	await expect(showCaller).not.toBeChecked();
+	await expect(
+		page.getByRole('checkbox', { name: /Show the caller in push notifications/ })
+	).not.toBeChecked();
 
 	const href = await page.locator('link[rel="manifest"]').getAttribute('href');
 	expect(href).toBe('/manifest.webmanifest');

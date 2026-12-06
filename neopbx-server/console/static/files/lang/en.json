@@ -4269,7 +4269,7 @@
     "history": {
       "all": "All",
       "call_back": "Call back",
-      "call_back_name": "Call {name} back",
+      "call_back_name": "Call back {name}",
       "elsewhere": "Answered by someone else",
       "empty": "No calls yet.",
       "empty_missed": "No missed calls on this page.",
