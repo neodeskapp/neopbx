@@ -100,7 +100,9 @@ void updater;
 /** The repository's version the build wrote; the packaged app's own version otherwise */
 function version(): string {
 	try {
-		const v = (JSON.parse(fs.readFileSync(path.join(__dirname, 'version.json'), 'utf8')) as { version?: unknown }).version;
+		const v = (
+			JSON.parse(fs.readFileSync(path.join(__dirname, 'version.json'), 'utf8')) as { version?: unknown }
+		).version;
 		if (typeof v === 'string' && v) return v;
 	} catch {
 		/* no build file */
