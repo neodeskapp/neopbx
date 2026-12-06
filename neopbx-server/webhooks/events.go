@@ -230,7 +230,7 @@ func exampleCall(typ string) live.Call {
 	ben := live.Party{ExtensionID: "6", Extension: "301", Name: "Ben Schulz"}
 	started := httpx.TimeOf(exampleTime.Add(-6 * time.Second))
 	c := live.Call{ID: exampleCallID, State: "routing", Direction: "internal", DepartmentID: "1", From: clara,
-		To: live.Party{ExtensionID: ben.ExtensionID, Extension: ben.Extension, Name: ben.Name, Number: "301"},
+		To:      live.Party{ExtensionID: ben.ExtensionID, Extension: ben.Extension, Name: ben.Name, Number: "301"},
 		Ringing: []string{}, StartedAt: started, Parties: []live.Party{}}
 	if typ == TypeCallStarted {
 		return c
