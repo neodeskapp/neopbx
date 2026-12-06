@@ -47,6 +47,9 @@ type CallSnapshot struct {
 	Outcome    Outcome
 	// EndedBy says who ended the call, once it ended.
 	EndedBy EndedBy
+	// Monitor is set for a call that listens to another call (listen,
+	// whisper, barge).
+	Monitor *Monitor
 }
 
 // LiveEventType names a live event.

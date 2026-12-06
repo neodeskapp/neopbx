@@ -41,6 +41,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/recording"
 	"github.com/neodeskapp/neopbx/neopbx-server/reload"
 	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
+	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
 	"github.com/neodeskapp/neopbx/neopbx-server/timesync"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
@@ -326,6 +327,11 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	queueService := queuestore.NewService(db, bus, serverzone.Location(),
 		queues.PromptPlayer{Library: mediaFolder.Library(), Language: cfg.DefaultLanguage})
 	registry.Add("queues", queueService.Run)
+	// Listen, whisper and barge, queue supervisors and wallboards
+	// (docs/supervisor.md); the queues' live numbers go to the console.
+	sup := supervisor.New(db, mediaFolder.Library(), cfg.DefaultLanguage)
+	registry.Add("listen-in audit", sup.Run)
+	registry.Add("queue live push", func(ctx context.Context) { supervisor.PushQueues(ctx, db, bus) })
 	hub := live.NewHub(live.Options{Bus: bus, Lookup: feats.liveLookup(calls.Directory())})
 	registry.Add("live state", hub.Run)
 	// The web caller's push tells a browser without an open tab that a
@@ -346,7 +352,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		return exitFailed
 	}
 	registry.Add("recording", rec.Run)
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, sec, registry, mediaFolder.Library(), queueService, hub, vm, notifier, rec, feats, mediaFolder, faxes)
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, sec, registry, mediaFolder.Library(), queueService, hub, vm, notifier, rec, feats, mediaFolder, faxes, sup)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
@@ -369,7 +375,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	var restartOnce sync.Once
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
-		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Voicemail: vm, Fax: faxes, Certs: certManager, Media: mediaFolder, Push: push, Recording: rec,
+		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Supervisor: sup, Voicemail: vm, Fax: faxes, Certs: certManager, Media: mediaFolder, Push: push, Recording: rec,
 		Security: sec, CallLimits: callLimits,
 		PhoneStore: phones, Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})

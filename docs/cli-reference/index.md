@@ -14,6 +14,10 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 
 | Group | What it is for | Commands |
 |---|---|---|
+| [monitor](monitor.md) | Listen, whisper and barge: a supervisor joins a live call. | 6 |
+| [supervisor](supervisor.md) | The live queue monitor: queues, their agents and who waits. | 3 |
+| [wallboards](wallboards.md) | Wallboards of queues and their kiosk links. | 8 |
+| [switchboard](switchboard.md) | The receptionist's view: extensions, their calls and the calls that wait. | 1 |
 | [account](account.md) | You: the account the token acts as. | 1 |
 | [api-tokens](api-tokens.md) | API tokens for scripts, this command line and AI agents. | 3 |
 | [audit](audit.md) | The audit log: who changed what, when and from where. | 1 |
@@ -40,8 +44,8 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [dids](dids.md) | DIDs: the providers' numbers that reach the server, and where their calls go. | 6 |
 | [call-rules](call-rules.md) | Inbound and outbound rules, blocked numbers and refused ranges, with the dry run of a number. | 19 |
 | [emergency](emergency.md) | The emergency route and the calling settings: country, area code, journal retention. | 7 |
-| [calls](calls.md) | The call journal, the calls up now, and making, holding, transferring, merging and ending calls. | 15 |
-| [queues](queues.md) | Call queues: callers wait with music while agents are offered their calls. | 12 |
+| [calls](calls.md) | The call journal, the calls up now, and making, holding, transferring, merging and ending calls. | 16 |
+| [queues](queues.md) | Call queues: callers wait with music while agents are offered their calls. | 14 |
 | [security](security.md) | Attack protection: blocked and allowed addresses, the thresholds of automatic blocks, address feeds, the security events, the password rules and the limits of outside calls. | 22 |
 | [ring-groups](ring-groups.md) | Ring groups: a number that rings its members by a strategy. | 5 |
 | [paging-groups](paging-groups.md) | Paging groups: a number that speaks through its members' phones, one way. | 5 |

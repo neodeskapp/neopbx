@@ -12,8 +12,8 @@ it names exist and pass.
 
 | Status | Rows |
 |---|---:|
-| planned | 421 |
-| done | 59 |
+| planned | 419 |
+| done | 61 |
 | deferred by owner | 27 |
 | not applicable | 11 |
 | total | 518 |
@@ -23,7 +23,7 @@ it names exist and pass.
 | 0 | Foundation | 20 | 0 |
 | 1 | Core calling | 78 | 20 |
 | 2 | Web caller | 22 | 0 |
-| 3 | Groups and call centre | 73 | 18 |
+| 3 | Groups and call centre | 73 | 20 |
 | 4 | Voicemail, recording, fax | 31 | 0 |
 | 5 | Desk phones | 34 | 1 |
 | 6 | Reports and logs | 29 | 20 |
@@ -226,7 +226,7 @@ it names exist and pass.
 | CALL-24 | Call control by dial codes from the mobile | planned | 3 |  |  |
 | CALL-25 | Echo test | planned | 1 |  |  |
 | CALL-26 | Operator extension | planned | 1 |  |  |
-| CALL-27 | Barge, listen, whisper | planned | 3 |  |  |
+| CALL-27 | Barge, listen, whisper | done | 3 | `go:TestListenHearsBothAndNobodyHearsTheSupervisor`<br>`go:TestWhisperReachesOnlyTheAgent`<br>`go:TestBargeJoinsAllThree`<br>`go:TestEmergencyCallIsNeverListenedTo`<br>`go:TestListenLetsTheSupervisorHearBothAndNobodyHearTheSupervisor`<br>`go:TestWhisperReachesTheAgentAndNotTheCaller`<br>`go:TestBargeLetsAllThreeHearEachOther`<br>`go:TestListenInNeedsTheEngineAnExtensionAndAMode`<br>`e2e:the owner listens in from the live calls, barges in and stops in the queue monitor` | Listen, whisper and barge by dial code, from the live calls and the queue monitor and through the API; never on emergency calls (docs/supervisor.md). |
 | CALL-28 | Call takeover | planned | 1 |  |  |
 | CALL-29 | Max call duration | planned | 1 | `go:TestTheCallGuardEndsAnOutsideCallAtItsMaximumDuration`<br>`go:TestCallLimitsHoldOnRealCalls` | Outside calls end after the call guard's maximum duration; internal calls open (#406). |
 | CALL-30 | Loop protection | done | 1 | `go:TestForwardLoopsEnd`<br>`go:TestForwardChainsEndAfterTheLimit`<br>`go:TestForwardRefusesLoopsAndEndsAfterMaxForwards` | Forwards refuse a destination the call was at and end after 5 (engine.MaxForwards); queues use the same count later. |
@@ -259,7 +259,7 @@ it names exist and pass.
 | QUE-20 | SLA time | done | 3 | `go:TestSLABreachIsFlaggedAndCounted`<br>`web:add the service level when the queue has one` |  |
 | QUE-21 | Queue notifications | planned | 3 |  | Open: mails to supervisors. |
 | QUE-22 | Auto logout on missed calls | done | 3 | `go:TestAgentsWhoMissCallsAreLoggedOut`<br>`go:TestTheEnginesLogoutIsStoredWithAnAuditEntry` |  |
-| QUE-23 | Queue supervisors (managers) | planned | 3 |  | Supervisors log agents in and out (queue.agents, live view); notifications and queue voicemail are open. |
+| QUE-23 | Queue supervisors (managers) | planned | 3 |  | Queue supervisors log agents in and out, start breaks, watch the queue monitor and wallboards and listen in (docs/supervisor.md); notifications and queue voicemail are open. |
 | QUE-24 | Agent login/logout | planned | 3 |  | *62 and *63 with a queue number, My queues and the live view are built; BLF and login by status or office hours are open. |
 | QUE-25 | Statistics reset schedule | done | 3 | `go:TestCountersResetAtMidnight`<br>`go:TestNextReset`<br>`go:TestManualResetClearsTheCounters` |  |
 | QUE-26 | Chat assignment | planned | 8 |  |  |
@@ -267,9 +267,9 @@ it names exist and pass.
 | QUE-28 | Web call link for queues and ring groups | planned | 11 |  |  |
 | QUE-29 | Per-queue transcription | planned | 10 |  |  |
 | QUE-30 | Abandoned calls follow-up | planned | 3 |  |  |
-| QUE-31 | Queue panel | planned | 3 |  | The live view of a queue (callers and agent states) is built; the panel of the web caller is open. |
-| QUE-32 | Wallboard | planned | 3 |  |  |
-| QUE-33 | Switchboard / receptionist view | planned | 3 |  |  |
+| QUE-31 | Queue panel | planned | 3 |  | The queue monitor (callers, agent states, listen-in sessions) is built (docs/supervisor.md); the panel of the web caller is open. |
+| QUE-32 | Wallboard | done | 3 | `go:TestWallboardsAndTheirKioskLink`<br>`go:TestQueueSupervisorRoutesKeepDepartmentsApart`<br>`web:says who waits, the longest wait, the service level and the day in sentences`<br>`e2e:lists the seeded wallboards and opens one full size`<br>`e2e:a wallboard is made, its kiosk link shows only the board, and it is deleted`<br>`e2e:the wallboard follows the queue live` | Wallboards of one or more queues with a read-only kiosk link (docs/supervisor.md). |
+| QUE-33 | Switchboard / receptionist view | planned | 3 |  | Switchboard with presence, calls, waiting calls, divert, transfer and pick up by drag and drop or keyboard (docs/supervisor.md); parking from it and setting the status of others there are open (issue). |
 | QUE-34 | Mobile queue management | planned | 12 |  |  |
 | QUE-35 | SLA alerting | planned | 3 |  | SLA breaches are flagged live and counted; alerts to supervisors are open. |
 | QUE-36 | Queue loop protection | done | 3 | `go:TestQueuesThatWouldLoopAreRefused`<br>`go:TestQueuesThatOverflowIntoEachOtherStop` |  |

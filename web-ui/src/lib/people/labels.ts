@@ -224,7 +224,8 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	token: 'audit.area_token',
 	trunk: 'audit.area_trunk',
 	voicemail: 'audit.area_voicemail',
-	webcaller: 'audit.area_webcaller'
+	webcaller: 'audit.area_webcaller',
+	wallboard: 'audit.area_wallboard'
 };
 
 /** How an audit entry came in */
@@ -371,5 +372,6 @@ export const TARGET_KEY: Readonly<Record<string, string>> = {
 	theme: 'audit.target_theme',
 	token: 'audit.target_token',
 	trunk: 'audit.target_trunk',
-	voicemail_box: 'audit.target_voicemail_box'
+	voicemail_box: 'audit.target_voicemail_box',
+	wallboard: 'audit.target_wallboard'
 };

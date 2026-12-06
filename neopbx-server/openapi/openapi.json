@@ -20,6 +20,11 @@
     }
   ],
   "tags": [
+    {
+      "name": "supervision",
+      "x-displayName": "Call centre",
+      "description": "Listen, whisper and barge, queue supervisors and their live monitor, wallboards with kiosk links, and the switchboard."
+    },
     {"name": "parking", "x-displayName": "Call parking", "description": "Shared parking slots: park calls by transfer, by code or through the API, retrieve them by dialling the slot, and the calls that wait on each slot."},
     {"name": "conferences", "x-displayName": "Conference rooms", "description": "Audio conference rooms with PINs, moderators, live participants and the moderator's actions."},
     {"name": "hotdesk", "x-displayName": "Hot desking", "description": "Shared desk phones people log in at with a dial code and their PIN, and who may."},
@@ -149,6 +154,1567 @@
     {"name": "fax", "x-displayName": "Fax", "description": "Fax boxes, the faxes received and sent with their PDF, sending a fax from a file, fax detection on voice numbers and the fax settings."}
   ],
   "paths": {
+    "/api/calls/{id}/monitor": {
+      "post": {
+        "operationId": "startMonitor",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "Listen, whisper or barge into a live call",
+        "description": "Rings the person's device (device_id, or every device of their extension); once it answers it joins the call in the mode. Allowed with call.listen in the department of the party's extension, or as a supervisor of a queue the call went through when the party is its agent. Never on an emergency call; the call's parties are not told unless the tone setting is on. extension_id names the party listened to; the one that answered when left out.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "listen",
+                      "whisper",
+                      "barge"
+                    ],
+                    "description": "listen: the supervisor hears both parties and nobody hears them; whisper: only the agent hears the supervisor; barge: all three hear each other."
+                  },
+                  "extension_id": {
+                    "type": "string"
+                  },
+                  "device_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "mode"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MonitorStarted"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/calls/{id}/divert": {
+      "post": {
+        "operationId": "divertCall",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "Send a waiting call elsewhere",
+        "description": "A call that rings or waits in a queue goes to number, resolved like a number extension_id (the person's own when left out) dials. A divert to one's own number picks the call up. A call that rings at the person's own extension needs no permission; any other needs call.control in its department. Emergency calls are never diverted.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "number": {
+                    "type": "string"
+                  },
+                  "extension_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "number"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/monitor/sessions": {
+      "get": {
+        "operationId": "listMonitorSessions",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "List the listen-in sessions",
+        "description": "The person's own sessions and those of calls in departments where they hold call.listen.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MonitorSessionPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/monitor/sessions/{id}": {
+      "patch": {
+        "operationId": "setMonitorMode",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "Change a listen-in session's mode",
+        "description": "Only the supervisor who started the session may change it. Another person who sees it (call.listen in the department of the call listened to) gets 403 with the code monitor_not_own.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "listen",
+                      "whisper",
+                      "barge"
+                    ],
+                    "description": "listen: the supervisor hears both parties and nobody hears them; whisper: only the agent hears the supervisor; barge: all three hear each other."
+                  }
+                },
+                "required": [
+                  "mode"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MonitorSession"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "endMonitorSession",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "End a listen-in session",
+        "description": "Hangs up the supervisor's call; the call listened to goes on. Only the supervisor who started the session may end it; another person who sees it gets 403 with the code monitor_not_own.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/settings/monitor": {
+      "get": {
+        "operationId": "getMonitorSettings",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "Read the listen-in settings",
+        "description": "Whether the parties hear a tone when someone starts to listen in.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MonitorSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "setMonitorSettings",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "Change the listen-in settings",
+        "description": "A browser session needs a step-up first; an API token with server.config does not.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "tone": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "tone"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MonitorSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/queues/{id}/supervisors": {
+      "get": {
+        "operationId": "listQueueSupervisors",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "List a queue's supervisors",
+        "description": "Supervisors see the queue's live monitor and wallboards, log its agents in and out and listen to its calls.",
+        "x-permission": "queue.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/QueueSupervisorPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "setQueueSupervisors",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "Replace a queue's supervisors",
+        "description": "extension_ids replaces the list. In multi-company mode every supervisor is an extension of the queue's department.",
+        "x-permission": "queue.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "extension_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 50
+                  }
+                },
+                "required": [
+                  "extension_ids"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/QueueSupervisorPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/supervisor/queues": {
+      "get": {
+        "operationId": "listMonitorQueues",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "List the queues the person may watch",
+        "description": "The queues queue.view reaches and those the person's extension supervises, with what they may do in each.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MonitorQueuePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/supervisor/queues/{id}": {
+      "get": {
+        "operationId": "getMonitorQueue",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "Read a queue's live monitor",
+        "description": "Callers waiting, every agent with state, login, break and the call they talk in. queue.view in the queue's department, or the queue's supervisor.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MonitorQueue"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/supervisor/queues/{id}/agents/{extension_id}": {
+      "patch": {
+        "operationId": "setMonitorAgent",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "Change an agent's login or break",
+        "description": "logged_in logs the agent into or out of this queue, on_break starts or ends their break in every queue. queue.agents in the queue's department, or the queue's supervisor.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          },
+          {
+            "name": "extension_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The agent's extension id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "logged_in": {
+                    "type": "boolean"
+                  },
+                  "on_break": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MonitorAgent"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/wallboards": {
+      "get": {
+        "operationId": "listWallboards",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "List the wallboards",
+        "description": "Those of departments where the person holds queue.view, and those whose queues the person's extension all supervises.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WallboardPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createWallboard",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "Make a wallboard",
+        "description": "Every queue must belong to the wallboard's department; at most 20.",
+        "x-permission": "queue.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "department_id": {
+                    "type": "string"
+                  },
+                  "queue_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "name",
+                  "department_id",
+                  "queue_ids"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Wallboard"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/wallboards/{id}": {
+      "get": {
+        "operationId": "getWallboard",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "Read a wallboard",
+        "description": "Its name, queues and whether a kiosk link exists.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Wallboard"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateWallboard",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "Change a wallboard",
+        "description": "name and queue_ids; the department stays.",
+        "x-permission": "queue.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "queue_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Wallboard"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteWallboard",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "Delete a wallboard",
+        "description": "Its kiosk link stops working.",
+        "x-permission": "queue.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/wallboards/{id}/live": {
+      "get": {
+        "operationId": "getWallboardLive",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "Read a wallboard's live state",
+        "description": "Callers waiting, the longest wait, agents by state, calls answered and abandoned since the counters' reset and the service level, per queue and in all.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WallboardBoard"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/wallboards/{id}/kiosk-link": {
+      "post": {
+        "operationId": "createKioskLink",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "Make a wallboard's kiosk link",
+        "description": "A read-only token that shows this board and nothing else, without a sign-in. A new link replaces the old one. The token is answered only here. A browser session needs a step-up first.",
+        "x-permission": "queue.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/KioskLink"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "revokeKioskLink",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "End a wallboard's kiosk link",
+        "description": "The board's kiosk screens stop showing it at their next update.",
+        "x-permission": "queue.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/kiosk/wallboard": {
+      "get": {
+        "operationId": "getKioskWallboard",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "Read the board of a kiosk link",
+        "description": "Needs no sign-in: the header X-NeoPBX-Kiosk carries the token of a kiosk link. It reads that one board.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-NeoPBX-Kiosk",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The kiosk token."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WallboardBoard"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/switchboard": {
+      "get": {
+        "operationId": "getSwitchboard",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "Read the switchboard",
+        "description": "Needs presence.view. Every extension the person may see with presence, status and calls; the calls that wait to be taken; and the person's own queues as an agent with the calls offered to them.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Switchboard"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/park-slots": {
       "get": {
         "operationId": "listParkSlots",
@@ -35248,6 +36814,1076 @@
       }
     },
     "schemas": {
+      "MonitorStarted": {
+        "type": "object",
+        "required": [
+          "call_id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "description": "The supervisor's call, which rings their device first."
+          }
+        },
+        "description": "A listen-in session that was started."
+      },
+      "MonitorParty": {
+        "type": "object",
+        "required": [
+          "extension_id",
+          "number",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "extension_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "description": "An extension of a listen-in session."
+      },
+      "MonitorSession": {
+        "type": "object",
+        "required": [
+          "call_id",
+          "mode",
+          "supervisor",
+          "target_call_id",
+          "party",
+          "department_id",
+          "started_at",
+          "own"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "description": "The supervisor's call."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "listen",
+              "whisper",
+              "barge"
+            ],
+            "description": "listen: the supervisor hears both parties and nobody hears them; whisper: only the agent hears the supervisor; barge: all three hear each other."
+          },
+          "supervisor": {
+            "$ref": "#/components/schemas/MonitorParty"
+          },
+          "target_call_id": {
+            "type": "string",
+            "description": "The call listened to."
+          },
+          "party": {
+            "$ref": "#/components/schemas/MonitorParty"
+          },
+          "department_id": {
+            "type": "string",
+            "description": "The department of the call listened to."
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "own": {
+            "type": "boolean",
+            "description": "True for a session the person started: only those can be switched or ended."
+          }
+        },
+        "description": "A supervisor listening to a call."
+      },
+      "MonitorSessionPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MonitorSession"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "MonitorSettings": {
+        "type": "object",
+        "required": [
+          "tone"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "tone": {
+            "type": "boolean",
+            "description": "The parties of a call hear a short tone when someone starts to listen in."
+          }
+        },
+        "description": "The listen-in settings."
+      },
+      "QueueSupervisor": {
+        "type": "object",
+        "required": [
+          "extension_id",
+          "number",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "extension_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "description": "An extension that supervises a queue."
+      },
+      "QueueSupervisorPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QueueSupervisor"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "MonitorQueueItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "name",
+          "department_id",
+          "supervised",
+          "may_change_agents",
+          "may_listen",
+          "waiting"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "supervised": {
+            "type": "boolean",
+            "description": "The person's extension supervises the queue."
+          },
+          "may_change_agents": {
+            "type": "boolean"
+          },
+          "may_listen": {
+            "type": "boolean"
+          },
+          "waiting": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Callers waiting; null while the call engine does not run."
+          }
+        },
+        "description": "A queue the person may watch."
+      },
+      "MonitorQueuePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MonitorQueueItem"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "MonitorCaller": {
+        "type": "object",
+        "required": [
+          "position",
+          "number",
+          "name",
+          "waiting_since",
+          "priority",
+          "sla_breached",
+          "callback"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "position": {
+            "type": "integer"
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "waiting_since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "priority": {
+            "type": "boolean"
+          },
+          "sla_breached": {
+            "type": "boolean"
+          },
+          "callback": {
+            "type": "boolean"
+          }
+        },
+        "description": "A caller waiting in a queue."
+      },
+      "MonitorAgent": {
+        "type": "object",
+        "required": [
+          "extension_id",
+          "number",
+          "name",
+          "logged_in",
+          "on_break",
+          "state",
+          "wrap_up_until",
+          "answered",
+          "call_id",
+          "monitor_call_id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "extension_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "logged_in": {
+            "type": "boolean"
+          },
+          "on_break": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "available",
+              "ringing",
+              "busy",
+              "wrap_up",
+              "on_break",
+              "logged_out",
+              null
+            ],
+            "description": "null while the call engine does not run."
+          },
+          "wrap_up_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "answered": {
+            "type": "integer"
+          },
+          "call_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The answered call the agent talks in now."
+          },
+          "monitor_call_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The listen-in session on that call."
+          }
+        },
+        "description": "An agent in the live queue monitor."
+      },
+      "MonitorQueue": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "name",
+          "sla_seconds",
+          "supervised",
+          "may_change_agents",
+          "may_listen",
+          "live",
+          "waiting",
+          "longest_waiting_since",
+          "answered",
+          "abandoned",
+          "service_level_percent",
+          "callers",
+          "agents"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sla_seconds": {
+            "type": "integer"
+          },
+          "supervised": {
+            "type": "boolean"
+          },
+          "may_change_agents": {
+            "type": "boolean"
+          },
+          "may_listen": {
+            "type": "boolean"
+          },
+          "live": {
+            "type": "boolean",
+            "description": "False while the call engine does not run: callers and numbers are then empty."
+          },
+          "waiting": {
+            "type": "integer"
+          },
+          "longest_waiting_since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "answered": {
+            "type": "integer"
+          },
+          "abandoned": {
+            "type": "integer"
+          },
+          "service_level_percent": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "callers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonitorCaller"
+            }
+          },
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonitorAgent"
+            }
+          }
+        },
+        "description": "A queue in the live queue monitor."
+      },
+      "Wallboard": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "department_id",
+          "queue_ids",
+          "kiosk",
+          "kiosk_hint",
+          "kiosk_created_at",
+          "may_edit",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "queue_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "kiosk": {
+            "type": "boolean",
+            "description": "A kiosk link exists."
+          },
+          "kiosk_hint": {
+            "type": "string",
+            "description": "The start of the kiosk token, to tell links apart; empty without one."
+          },
+          "kiosk_created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "may_edit": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A wallboard of one or more queues."
+      },
+      "WallboardPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Wallboard"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "WallboardAgentCounts": {
+        "type": "object",
+        "required": [
+          "available",
+          "ringing",
+          "busy",
+          "wrap_up",
+          "on_break",
+          "logged_out"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "type": "integer"
+          },
+          "ringing": {
+            "type": "integer"
+          },
+          "busy": {
+            "type": "integer"
+          },
+          "wrap_up": {
+            "type": "integer"
+          },
+          "on_break": {
+            "type": "integer"
+          },
+          "logged_out": {
+            "type": "integer"
+          }
+        },
+        "description": "Agents by state."
+      },
+      "WallboardNumbers": {
+        "type": "object",
+        "required": [
+          "waiting",
+          "longest_waiting_since",
+          "agents",
+          "calls",
+          "answered",
+          "abandoned",
+          "answered_in_sla",
+          "service_level_percent",
+          "average_wait_ms",
+          "sla_breached_waiting"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "waiting": {
+            "type": "integer"
+          },
+          "longest_waiting_since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "agents": {
+            "$ref": "#/components/schemas/WallboardAgentCounts"
+          },
+          "calls": {
+            "type": "integer"
+          },
+          "answered": {
+            "type": "integer"
+          },
+          "abandoned": {
+            "type": "integer"
+          },
+          "answered_in_sla": {
+            "type": "integer"
+          },
+          "service_level_percent": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "average_wait_ms": {
+            "type": "integer"
+          },
+          "sla_breached_waiting": {
+            "type": "integer"
+          }
+        },
+        "description": "The numbers of a wallboard, since the counters' last reset."
+      },
+      "WallboardQueue": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "name",
+          "sla_seconds",
+          "counters_since",
+          "numbers"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sla_seconds": {
+            "type": "integer"
+          },
+          "counters_since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "numbers": {
+            "$ref": "#/components/schemas/WallboardNumbers"
+          }
+        },
+        "description": "A queue on a wallboard."
+      },
+      "WallboardAgent": {
+        "type": "object",
+        "required": [
+          "extension_id",
+          "number",
+          "name",
+          "state"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "extension_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "available",
+              "ringing",
+              "busy",
+              "wrap_up",
+              "on_break",
+              "logged_out"
+            ]
+          }
+        },
+        "description": "An agent of a wallboard's queues."
+      },
+      "WallboardBoard": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "live",
+          "queues",
+          "totals",
+          "agents",
+          "at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "live": {
+            "type": "boolean",
+            "description": "False while the call engine does not run."
+          },
+          "queues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WallboardQueue"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/WallboardNumbers"
+          },
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WallboardAgent"
+            }
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A wallboard's live state."
+      },
+      "KioskLink": {
+        "type": "object",
+        "required": [
+          "token",
+          "path"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The read-only token, shown once."
+          },
+          "path": {
+            "type": "string",
+            "description": "The console address that shows the board."
+          }
+        },
+        "description": "A wallboard's kiosk link."
+      },
+      "SwitchboardParty": {
+        "type": "object",
+        "required": [
+          "extension_id",
+          "number",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "extension_id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "description": "A side of a call on the switchboard."
+      },
+      "SwitchboardCall": {
+        "type": "object",
+        "required": [
+          "call_id",
+          "state",
+          "direction",
+          "on_hold",
+          "emergency",
+          "peer",
+          "since"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "state": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "on_hold": {
+            "type": "boolean"
+          },
+          "emergency": {
+            "type": "boolean"
+          },
+          "peer": {
+            "$ref": "#/components/schemas/SwitchboardParty"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A call of an extension on the switchboard."
+      },
+      "SwitchboardExtension": {
+        "type": "object",
+        "required": [
+          "extension_id",
+          "number",
+          "name",
+          "department_id",
+          "status",
+          "status_message",
+          "line",
+          "devices_online",
+          "calls"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "extension_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "status": {
+            "type": "string"
+          },
+          "status_message": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          },
+          "devices_online": {
+            "type": "integer"
+          },
+          "calls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SwitchboardCall"
+            }
+          }
+        },
+        "description": "An extension on the switchboard."
+      },
+      "SwitchboardQueueRef": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "description": "The queue a call waits in."
+      },
+      "SwitchboardWaiting": {
+        "type": "object",
+        "required": [
+          "call_id",
+          "kind",
+          "from",
+          "to",
+          "queue",
+          "department_id",
+          "since",
+          "may_divert"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ringing",
+              "queue"
+            ]
+          },
+          "from": {
+            "$ref": "#/components/schemas/SwitchboardParty"
+          },
+          "to": {
+            "$ref": "#/components/schemas/SwitchboardParty"
+          },
+          "queue": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SwitchboardQueueRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "department_id": {
+            "type": "string"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "may_divert": {
+            "type": "boolean",
+            "description": "The person may send the call elsewhere or pick it up."
+          }
+        },
+        "description": "A call that waits to be taken."
+      },
+      "SwitchboardOffered": {
+        "type": "object",
+        "required": [
+          "number",
+          "name",
+          "since"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A queue call offered to the agent now."
+      },
+      "SwitchboardAgentQueue": {
+        "type": "object",
+        "required": [
+          "queue_id",
+          "number",
+          "name",
+          "logged_in",
+          "state",
+          "waiting",
+          "offered"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "queue_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "logged_in": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "waiting": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "offered": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SwitchboardOffered"
+            }
+          }
+        },
+        "description": "One queue of the agent."
+      },
+      "SwitchboardAgent": {
+        "type": "object",
+        "required": [
+          "extension_id",
+          "on_break",
+          "queues"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "extension_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "on_break": {
+            "type": "boolean"
+          },
+          "queues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SwitchboardAgentQueue"
+            }
+          }
+        },
+        "description": "The person's queues as an agent."
+      },
+      "Switchboard": {
+        "type": "object",
+        "required": [
+          "own_extension",
+          "live",
+          "extensions",
+          "waiting",
+          "agent",
+          "at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "own_extension": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SwitchboardParty"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "live": {
+            "type": "boolean"
+          },
+          "extensions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SwitchboardExtension"
+            }
+          },
+          "waiting": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SwitchboardWaiting"
+            }
+          },
+          "agent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SwitchboardAgent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "The receptionist's view."
+      },
       "ParkedParty": {
         "type": "object",
         "required": [
