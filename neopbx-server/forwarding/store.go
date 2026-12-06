@@ -1076,6 +1076,40 @@ func GetFeatureCode(ctx context.Context, q store.Querier, id int64) (FeatureCode
 // starts with * or # and has 2 to 8 characters; no two features share one,
 // and no code starts another (*3 would hide *30).
 func (s *Store) UpdateFeatureCode(ctx context.Context, tx *store.Tx, c FeatureCodeRow) error {
+	return updateFeatureCode(ctx, tx, c, s.now())
+}
+
+// FeatureCodeOf returns the code of a feature in the table and whether it
+// is on; found is false when the table has no row for it.
+func FeatureCodeOf(ctx context.Context, q store.Querier, feature string) (code string, on, found bool, err error) {
+	var enabled int
+	err = q.QueryRow(ctx, `SELECT code, enabled FROM feature_codes WHERE feature = ?`, feature).Scan(&code, &enabled)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, false, nil
+	}
+	return code, enabled != 0, err == nil, err
+}
+
+// SetFeatureCodeOf sets the code of a feature another part keeps in the
+// table (parking, hot desking) under the rules of UpdateFeatureCode; ""
+// switches the feature off and keeps its code.
+func SetFeatureCodeOf(ctx context.Context, tx *store.Tx, feature, code string, now time.Time) error {
+	c := FeatureCodeRow{Feature: feature, Code: code, Enabled: code != ""}
+	var enabled int
+	err := tx.QueryRow(ctx, `SELECT id, code, enabled FROM feature_codes WHERE feature = ?`, feature).Scan(&c.ID, &c.Code, &enabled)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrFeatureCodeMissing
+	}
+	if err != nil {
+		return err
+	}
+	if code != "" {
+		c.Code = code
+	}
+	return updateFeatureCode(ctx, tx, c, now)
+}
+
+func updateFeatureCode(ctx context.Context, tx *store.Tx, c FeatureCodeRow, now time.Time) error {
 	if !reCode.MatchString(c.Code) {
 		return ErrFeatureCodeInvalid
 	}
@@ -1095,7 +1129,7 @@ func (s *Store) UpdateFeatureCode(ctx context.Context, tx *store.Tx, c FeatureCo
 		}
 	}
 	_, err = tx.Exec(ctx, `UPDATE feature_codes SET code = ?, enabled = ?, updated_at = ? WHERE id = ?`,
-		c.Code, boolInt(c.Enabled), store.TimeValue(s.now()), c.ID)
+		c.Code, boolInt(c.Enabled), store.TimeValue(now), c.ID)
 	return err
 }
 

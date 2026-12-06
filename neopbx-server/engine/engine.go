@@ -117,6 +117,11 @@ type Config struct {
 	// Announcements resolves the prompts a refused call plays to its
 	// caller before it ends (Call.Refuse). Nil refuses calls without one.
 	Announcements Announcements
+	// Parking sets up shared parking slots (park.go); nil turns it off.
+	Parking *Parking
+	// Conferences sets up conference rooms (conference.go); nil turns
+	// them off.
+	Conferences *Conferences
 	// Companions picks what runs next to an answered call, such as call
 	// recording (Companion). Nil means nothing.
 	Companions Companions
@@ -158,6 +163,13 @@ type Engine struct {
 	trunkFailures map[string]trunkFailure
 	// endWatchers run when any call ends (OnCallEnd).
 	endWatchers []func(*Call)
+
+	// park holds the parked calls (park.go), conf the conference rooms
+	// that have people in them (conference.go). seq numbers playbacks
+	// that belong to no call.
+	park *parkState
+	conf *confState
+	seq  int
 }
 
 // mediaRef ties a playback or recording to its call and target leg.
@@ -219,7 +231,7 @@ func New(cfg Config) (*Engine, error) {
 			return app
 		}
 	}
-	return &Engine{
+	e := &Engine{
 		dests:         cfg.Destinations,
 		trunkFailures: map[string]trunkFailure{},
 		cfg:           cfg,
@@ -237,7 +249,10 @@ func New(cfg Config) (*Engine, error) {
 		timers:        map[*timer]struct{}{},
 		connected:     true,
 		runCtx:        context.Background(),
-	}, nil
+	}
+	e.registerParking()
+	e.registerConferences()
+	return e, nil
 }
 
 func randomID() string {
@@ -444,6 +459,7 @@ func (e *Engine) handle(ev asterisk.Event) {
 		e.sink.Publish(LiveEvent{Type: LiveAsteriskRestored, At: e.now()})
 		e.reconcile(!e.replaced)
 		e.replaced = false
+		e.syncParkLamps()
 		return
 	case asterisk.ChannelTransfer:
 		e.phoneTransfer(ev)
@@ -706,7 +722,7 @@ func (e *Engine) findOrphans() {
 		}
 	}
 	for _, id := range app.Bridges {
-		if _, ok := e.bridges[id]; !ok {
+		if _, ok := e.bridges[id]; !ok && !e.confBridge(id) {
 			bridges = append(bridges, id)
 		}
 	}
@@ -729,7 +745,7 @@ func (e *Engine) findOrphans() {
 			}
 		}
 		for _, id := range bridges {
-			if _, ok := e.bridges[id]; ok {
+			if _, ok := e.bridges[id]; ok || e.confBridge(id) {
 				continue
 			}
 			ctx, cancel := e.command()

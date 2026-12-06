@@ -111,6 +111,13 @@ calls to 202; 601 "Front desk" hunts 202, 203 and 200 in that order and then goe
 line; the paging group 650 "Workshop speakers" reaches 200, 201 and 203, and only 202 may page it.
 The DID +49 30 23125 005 rings the support line.
 
+Parking, conference rooms and hot
+desking (parking.md, conferences.md, hot-desking.md): the slots 770 and 771 of Fernhill IT and 780
+of Support (which returns calls to Mira, 300), the rooms 850 (with both PINs, Clara as moderator,
+names announced), 851 and 852 (open for two hours tomorrow), and two shared desk phones of the
+extension "Hot desk" (290) with a logout time of 18:00; Mira is logged in at the first, and Mira and
+Jonas may log in. The PINs devseed made are in the secrets folder (`dialled_pins`).
+
 Trunks and call rules pages (trunks-and-call-rules.md): the step `calling-pages` adds "Fernhill
 backup line", a generic trunk that is on (off when the server drives a real Asterisk, see
 [With a real Asterisk](#with-a-real-asterisk)), outbound only and reached by address in the

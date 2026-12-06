@@ -141,6 +141,11 @@
         "id": "<id>",
         "name": "Warehouse",
         "number": "212"
+       },
+       {
+        "id": "<id>",
+        "name": "Hot desk",
+        "number": "290"
        }
       ],
       "trunks": [
@@ -310,6 +315,7 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -321,6 +327,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -385,6 +392,11 @@
         "id": "<id>",
         "name": "Warehouse",
         "number": "212"
+       },
+       {
+        "id": "<id>",
+        "name": "Hot desk",
+        "number": "290"
        },
        {
         "id": "<id>",

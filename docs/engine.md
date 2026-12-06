@@ -334,6 +334,13 @@ type Application interface {
 - A destination kind maps to an application in `Config.Route`. What follows a give-up (forwarding,
   voicemail after no answer) comes from `Config.Next`.
 
+Parking (`park.go`) and conference rooms (`conference.go`) are applications of the engine itself,
+because they move channels between calls and keep bridges of their own; `Config.Parking` and
+`Config.Conferences` turn them on ([parking.md](parking.md), [conferences.md](conferences.md)).
+Applications that speak take an `engine.Speaker`, which the server makes from the prompt
+catalogue. The port reports talk detection as `ChannelTalkingStarted` and
+`ChannelTalkingFinished` once `TALK_DETECT(set)` is set on a channel.
+
 A sketch of an announcement that plays a prompt and hangs up, as `engine/next_test.go` has it:
 
 ```go

@@ -456,7 +456,8 @@ control API is phase 9.
 
 ## Left for the parts after this one
 
-Console pages for the above except the call log and the live calls (calls.md), the pages for
+Parking, conference rooms and hot desking are in [parking.md](parking.md),
+[conferences.md](conferences.md) and [hot-desking.md](hot-desking.md). Console pages for the above except the call log and the live calls (calls.md), the pages for
 extensions, devices and the number plan (extensions.md), and the pages for trunks, numbers, call
 rules and the calling settings ([trunks-and-call-rules.md](trunks-and-call-rules.md)); BLF and
 presence are in [presence.md](presence.md); music on hold management; codec and SRTP settings

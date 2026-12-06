@@ -105,6 +105,10 @@ type Options struct {
 	// Resolvers are the destination kinds of later features (IVR menus,
 	// ring groups, queues) besides the extension, by kind.
 	Resolvers map[engine.DestinationKind]engine.Resolver
+	// Tune, when set, changes the engine's configuration before the engine
+	// is made: later parts add their destination kinds, parking and
+	// conference rooms there.
+	Tune func(*engine.Config)
 	// Next picks what follows when an application gives up (voicemail
 	// after no answer); nil ends the call.
 	Next engine.Next
@@ -376,7 +380,7 @@ func New(o Options) (*Service, error) {
 			dests.Register(kind, r)
 		}
 	}
-	eng, err := engine.New(engine.Config{
+	ecfg := engine.Config{
 		Destinations: dests,
 		Features:     o.Features,
 		Asterisk:     s.tap,
@@ -391,10 +395,14 @@ func New(o Options) (*Service, error) {
 		DialCodes:    o.DialCodes,
 		// A refused call says why before it ends (#276).
 		Announcements: o.Announcements,
-		Next:          o.Next,
 		Companions:    o.Companions,
 		BridgeDTMF:    o.BridgeDTMF,
-	})
+		Next:          o.Next,
+	}
+	if o.Tune != nil {
+		o.Tune(&ecfg)
+	}
+	eng, err := engine.New(ecfg)
 	if err != nil {
 		return nil, err
 	}
