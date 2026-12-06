@@ -21,6 +21,12 @@ import {
 	LiveCallPage,
 	Overview
 } from '../../src/lib/api/calls.ts';
+import {
+	ConferenceLive,
+	ConferenceRoom,
+	ConferenceRoomPage,
+	Participant
+} from '../../src/lib/api/conferences.ts';
 import { Bootstrap, NavPage, NavSection, PanelAccess } from '../../src/lib/api/console.ts';
 import { Department, DepartmentPage, Member, MemberPage, MemberSet } from '../../src/lib/api/departments.ts';
 import {
@@ -37,6 +43,7 @@ import {
 	NumberPage,
 	NumberSpace
 } from '../../src/lib/api/extensions.ts';
+import { HotDeskDevice, HotDeskDevicePage, HotDeskSettings, HotDeskUser } from '../../src/lib/api/hotdesk.ts';
 import { ImpersonationStatus } from '../../src/lib/api/impersonation.ts';
 import {
 	Connection as MeetingConnection,
@@ -62,6 +69,13 @@ import {
 	RingGroup,
 	RingGroupPage
 } from '../../src/lib/api/ringgroups.ts';
+import {
+	ParkedCall,
+	ParkedParty,
+	ParkingSettings,
+	ParkSlot,
+	ParkSlotPage
+} from '../../src/lib/api/parking.ts';
 import {
 	CallRecordingState,
 	Recording,
@@ -467,7 +481,20 @@ const PAIRS: [string, unknown, string][] = [
 	['VoicemailGreeting', VoicemailGreeting, 'VoicemailGreeting'],
 	['VoicemailGreetingPage', VoicemailGreetingPage, 'VoicemailGreetingPage'],
 	['VoicemailSettings', VoicemailSettings, 'VoicemailSettings'],
-	['VoicemailUsage', VoicemailUsage, 'VoicemailUsage']
+	['VoicemailUsage', VoicemailUsage, 'VoicemailUsage'],
+	['ParkedParty', ParkedParty, 'ParkedParty'],
+	['ParkedCall', ParkedCall, 'ParkedCall'],
+	['ParkSlot', ParkSlot, 'ParkSlot'],
+	['ParkSlotPage', ParkSlotPage, 'ParkSlotPage'],
+	['ParkingSettings', ParkingSettings, 'ParkingSettings'],
+	['ConferenceRoom', ConferenceRoom, 'ConferenceRoom'],
+	['ConferenceRoomPage', ConferenceRoomPage, 'ConferenceRoomPage'],
+	['Participant', Participant, 'ConferenceParticipant'],
+	['ConferenceLive', ConferenceLive, 'ConferenceLive'],
+	['HotDeskDevice', HotDeskDevice, 'HotDeskDevice'],
+	['HotDeskDevicePage', HotDeskDevicePage, 'HotDeskDevicePage'],
+	['HotDeskSettings', HotDeskSettings, 'HotDeskSettings'],
+	['HotDeskUser', HotDeskUser, 'HotDeskUser']
 ];
 
 describe('the console schemas against openapi.json', () => {

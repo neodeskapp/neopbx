@@ -5,7 +5,7 @@
   "path": "/api/queues",
   "body": {
    "name": "Bad",
-   "number": "851",
+   "number": "871",
    "strategy": "loudest"
   },
   "notes": [

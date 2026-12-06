@@ -44,7 +44,8 @@ import (
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
 	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, pres *presence.Service, sec *security.Service, registry *jobs.Registry,
-	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub, vm *voicemail.Service, push *webpush.Notifier, rec *recording.Service, mt *meetings.Service) (*pbx.Service, error) {
+	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub, vm *voicemail.Service, push *webpush.Notifier, rec *recording.Service,
+	feats *callFeatures, mt *meetings.Service) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -89,6 +90,9 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// Devices suggest the music on hold class of the call handling
 	// settings.
 	source.Add(calls.MusicPart())
+	// Parking slots get their BLF hints, shared phones follow who is
+	// logged in at them.
+	feats.addParts(source)
 	// The address list becomes Asterisk's SIP ACL, after the trunks,
 	// whose addresses it always permits; the manager interface reports
 	// failed SIP requests (docs/security.md).
@@ -164,6 +168,8 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		Companions: rec.Companions,
 		// The recording's dial codes during a call need the digits.
 		BridgeDTMF: true,
+		// Parking, conference rooms and hot desking.
+		Tune: feats.tune,
 	})
 	if err != nil {
 		return nil, err

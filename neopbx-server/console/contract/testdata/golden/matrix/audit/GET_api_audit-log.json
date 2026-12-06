@@ -821,6 +821,25 @@
         "via": "system"
        },
        {
+        "action": "devseed.parking_conferences_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "rooms": 3,
+         "shared_phones": 2,
+         "slots": 3
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "park_slot",
+        "via": "local"
+       },
+       {
         "action": "devseed.recordings_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -1040,28 +1059,11 @@
         "target_id": "<id>",
         "target_type": "extension",
         "via": "local"
-       },
-       {
-        "action": "devseed.presence_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "entries": 15
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "device",
-        "via": "local"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 65
+      "total": 66
      },
      "success": true
     }
@@ -1988,7 +1990,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 79
+      "total": 80
      },
      "success": true
     }

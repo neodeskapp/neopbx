@@ -919,6 +919,11 @@
    "about": "Hot desking: logged out."
   },
   {
+   "id": "phone.hotdesk_refused",
+   "group": "status",
+   "about": "Hot desking: this phone or extension cannot log in."
+  },
+  {
    "id": "park.parked",
    "group": "park",
    "about": "Where a call was parked.",
@@ -1030,6 +1035,11 @@
    "id": "conference.ended",
    "group": "conference",
    "about": "The organiser ended it."
+  },
+  {
+   "id": "conference.not_open",
+   "group": "conference",
+   "about": "A scheduled room outside its times."
   },
   {
    "id": "meeting.welcome",
