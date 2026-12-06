@@ -1109,7 +1109,7 @@
     "item_text": "Text to speech",
     "item_value_of": "Value of item {n}",
     "item_vars_of": "Placeholders of item {n}",
-    "item_vars_placeholder": "key = '1'; count = tries",
+    "item_vars_placeholder": "Placeholders, such as key = '1'",
     "keys_arrows": "Arrow keys go to the nearest component in that direction; Home goes to the start.",
     "keys_connect": "Connect components in the settings panel: each output has a list of where it leads.",
     "keys_delete": "Delete asks to delete the selected component, or takes away the selected connection.",
