@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/voicemail/HEAD_api_voicemail_boxes__id_messages.json
- "id": "HEAD /api/voicemail/boxes/{id}/messages",
+ "id": "HEAD /api/me/status",
  "request": {
   "method": "HEAD",
-  "path": "/api/voicemail/boxes/999999999/messages"
-========
- "id": "HEAD /api/voicemail/messages/{id}/audio",
- "request": {
-  "method": "HEAD",
-  "path": "/api/voicemail/messages/999999999/audio"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/voicemail/HEAD_api_voicemail_messages__id_audio.json
+  "path": "/api/me/status"
  },
  "answers": [
   {
@@ -46,7 +39,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",

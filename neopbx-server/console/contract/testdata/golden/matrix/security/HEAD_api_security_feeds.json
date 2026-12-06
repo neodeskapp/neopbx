@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/reports/{id}",
+ "id": "HEAD /api/security/feeds",
  "request": {
   "method": "HEAD",
-  "path": "/api/reports/999999999"
+  "path": "/api/security/feeds"
  },
  "answers": [
   {
@@ -26,10 +26,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "?data.from",
-    "?data.to"
-   ],
    "body": {
     "kind": "empty"
    }
@@ -39,7 +35,7 @@
     "user",
     "receptionist",
     "group_admin",
-    "system_admin"
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -58,20 +54,16 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "?data.from",
-    "?data.to"
-   ],
    "body": {
     "kind": "empty"
    }
   },
   {
    "roles": [
-    "manager",
+    "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -88,10 +80,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "?data.from",
-    "?data.to"
-   ],
    "body": {
     "kind": "empty"
    }
