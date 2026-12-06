@@ -33,6 +33,9 @@ func (v ValidationError) Error() string {
 	return "asterisk config: " + strings.Join(parts, "; ")
 }
 
+// reCipherList is a list of OpenSSL cipher names.
+var reCipherList = regexp.MustCompile(`^[A-Za-z0-9_+!:-]+(,[A-Za-z0-9_+!:-]+)*$`)
+
 var (
 	reCertID          = regexp.MustCompile(`^[0-9a-f]{64}$`)
 	reID              = regexp.MustCompile(`^[a-z0-9]{1,40}$`)
@@ -227,6 +230,7 @@ func Validate(cfg Config) error {
 		if t.ContactUser != "" && !reURIUser.MatchString(t.ContactUser) {
 			c.add(f+".contact_user", "must be 1 to 64 of A-Z a-z 0-9 . _ ~ + -")
 		} else if t.ContactUser != "" && (strings.HasPrefix(t.ContactUser, "_") || specialExtensions[t.ContactUser] ||
+			(cfg.Fax.Enabled && t.ContactUser == FaxDetectExtension) ||
 			strings.Trim(t.ContactUser, "-") == "") {
 			// Calls to the registered contact carry it as the extension,
 			// and the trunks' context gets an entry for it: "_" would make
@@ -493,6 +497,16 @@ func (c *checker) system(s System) {
 		c.add("system.tls_cert_id", "must be a SHA-256 in lowercase hex")
 	}
 
+	if s.MediaAddress != "" {
+		if ip, err := netip.ParseAddr(s.MediaAddress); err != nil || ip.Zone() != "" || ip.IsUnspecified() {
+			c.add("system.media_address", "must be one IP address")
+		} else if s.IPv6Address != "" {
+			c.add("system.ipv6_address", "must be empty with a media address: the server listens on that address only")
+		}
+	}
+	if s.TLSCiphers != "" && !reCipherList.MatchString(s.TLSCiphers) {
+		c.add("system.tls_ciphers", "must be OpenSSL cipher names, comma separated")
+	}
 	if s.RTPPortStart < 1024 || s.RTPPortEnd > 65535 || s.RTPPortStart >= s.RTPPortEnd {
 		c.add("system.rtp_port_start", "the RTP range must lie in 1024 to 65535 with start below end")
 	}

@@ -20,6 +20,7 @@ import {
 	formatFrameRate,
 	formatMilliseconds,
 	formatBitRate,
+	formatModemRate,
 	formatByteRate,
 	formatBytes,
 	formatClock,
@@ -331,6 +332,10 @@ describe('numbers, percent, sizes and rates', () => {
 		expect(formatBitRate(999_500)).toBe('1 Mbit/s');
 		expect(formatBitRate(850)).toBe('850 bit/s');
 		expect(formatByteRate(1_200_000_000)).toBe('1.2 GB/s');
+		expect(formatModemRate(2400)).toBe('2.4 kbit/s');
+		expect(formatModemRate(14_400)).toBe('14.4 kbit/s');
+		expect(formatModemRate(9600)).toBe('9.6 kbit/s');
+		expect(formatModemRate(300)).toBe('300 bit/s');
 	});
 	test('no number is no text', () => {
 		expect(formatNumber('')).toBe('');

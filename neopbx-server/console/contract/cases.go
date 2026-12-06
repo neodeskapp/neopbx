@@ -113,7 +113,9 @@ type Part struct {
 	FileName string
 	// ContentType is the part's content type; it may be empty for a plain field.
 	ContentType string
-	Content     []byte
+	// Content is the part's value; {name} in a plain field (no FileName)
+	// is the variable's value, as in a body.
+	Content []byte
 }
 
 // CaseGroup is the cases of one route group.
@@ -472,7 +474,16 @@ func (c *Case) request(tn *turn) (r Request, jsonBody any, err error) {
 			if err != nil {
 				return r, nil, fmt.Errorf("multipart: %w", err)
 			}
-			if _, err := pw.Write(part.Content); err != nil {
+			content := part.Content
+			if part.FileName == "" {
+				// A plain field takes the turn's variables, as a body does.
+				filled, err := tn.fill(string(content))
+				if err != nil {
+					return r, nil, err
+				}
+				content = []byte(filled)
+			}
+			if _, err := pw.Write(content); err != nil {
 				return r, nil, fmt.Errorf("multipart: %w", err)
 			}
 		}

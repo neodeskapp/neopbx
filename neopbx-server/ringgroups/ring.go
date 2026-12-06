@@ -130,6 +130,12 @@ type ringGroupApp struct {
 
 func (a *ringGroupApp) Name() string { return "ring_group" }
 
+// ref is the group as the target of its members' journal segments, which
+// the reports read.
+func (a *ringGroupApp) ref() engine.Ref {
+	return engine.Ref{Kind: engine.DestinationKind(KindRingGroup), ID: idText(a.g.ID)}
+}
+
 func (a *ringGroupApp) ringTime() time.Duration { return time.Duration(a.g.RingSeconds) * time.Second }
 
 func (a *ringGroupApp) Enter(c *engine.Call) {
@@ -145,6 +151,11 @@ func (a *ringGroupApp) Enter(c *engine.Call) {
 		}
 		if _, err := c.Directory().Extension(ctx, id); err != nil {
 			continue // a disabled extension is no user of the engine
+		}
+		if !c.MayReach(engine.Ref{Kind: engine.DestinationExtension, ID: id}) {
+			// A member that moved to another company is not rung.
+			a.skip(c, id, engine.ForwardRefused)
+			continue
 		}
 		a.tried++
 		if !a.rt.takes(id) {
@@ -186,7 +197,7 @@ func (a *ringGroupApp) skip(c *engine.Call, id, result string) {
 	if result == resultInCall {
 		a.busy++
 	}
-	c.AppendSegment(engine.Segment{Kind: segmentMember, ExtensionID: id, StartedAt: now, EndedAt: now, Result: result})
+	c.AppendSegment(engine.Segment{Kind: segmentMember, ExtensionID: id, StartedAt: now, EndedAt: now, Result: result, Target: a.ref()})
 }
 
 // ring dials the registered devices of a member. It reports false, after
@@ -209,7 +220,7 @@ func (a *ringGroupApp) ring(c *engine.Call, id string, timeout time.Duration) bo
 	}
 	if !m.alive() {
 		m.closed = true
-		c.AppendSegment(engine.Segment{Kind: segmentMember, ExtensionID: id, StartedAt: m.start, EndedAt: c.Now(), Result: resultUnavailable})
+		c.AppendSegment(engine.Segment{Kind: segmentMember, ExtensionID: id, StartedAt: m.start, EndedAt: c.Now(), Result: resultUnavailable, Target: a.ref()})
 		return false
 	}
 	a.rings = append(a.rings, m)
@@ -252,7 +263,7 @@ func (a *ringGroupApp) finish(c *engine.Call, m *memberRing, result string) {
 	if result == resultBusy {
 		a.busy++
 	}
-	c.AppendSegment(engine.Segment{Kind: segmentMember, ExtensionID: m.id, StartedAt: m.start, EndedAt: c.Now(), Result: result})
+	c.AppendSegment(engine.Segment{Kind: segmentMember, ExtensionID: m.id, StartedAt: m.start, EndedAt: c.Now(), Result: result, Target: a.ref()})
 }
 
 func (a *ringGroupApp) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event) {

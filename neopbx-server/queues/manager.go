@@ -96,6 +96,8 @@ type queueState struct {
 	rr          int
 	resetCancel func()
 	nextReset   time.Time
+	// published holds the agents' states of the last summary sent.
+	published map[string]AgentState
 }
 
 // member is an agent in one queue, with its counters in that queue.
@@ -192,7 +194,10 @@ func (m *Manager) Attach(ctx context.Context, eng *engine.Engine) error {
 	m.pending = nil
 	m.mu.Unlock()
 	return eng.Exec(ctx, func() {
-		eng.OnCallEnd(func(*engine.Call) { m.dispatch() })
+		eng.OnCallEnd(func(*engine.Call) {
+			m.dispatch()
+			m.republish()
+		})
 		if snap != nil {
 			m.apply(*snap)
 		}
@@ -717,6 +722,11 @@ func (m *Manager) offer(cl *caller, mb *member) bool {
 	cancel()
 	if err != nil {
 		m.log.Warn("queue agent is no extension", "queue", cl.q.cfg.ID, "extension", mb.ext, "err", err)
+		return false
+	}
+	if !c.MayReach(engine.Ref{Kind: engine.DestinationExtension, ID: mb.ext}) {
+		// An agent that moved to another company takes no calls of this
+		// one (multi-company mode).
 		return false
 	}
 	r := c.RingDevices(u, cl.q.cfg.Ring)

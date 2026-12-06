@@ -40,6 +40,9 @@ var publicRoutes = map[string]bool{
 	"POST /api/auth/password-reset":         true,
 	"POST /api/auth/passkey/options":        true,
 	"POST /api/auth/passkey":                true,
+	// The kiosk screen shows one wallboard with the token of its kiosk
+	// link instead of a sign-in (docs/supervisor.md)
+	"GET /api/kiosk/wallboard": true,
 	// Desk phones fetch their files with their URL, user agent and
 	// certificate, not a sign-in (docs/provisioning.md)
 	"GET /provisioning/{id}/{token}/{file}": true,

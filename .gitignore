@@ -16,6 +16,12 @@ Thumbs.db
 # --- Logs ---
 *.log
 logs/
+# Source folders named logs hold code and tests, not log output
+!/neopbx-server/console/routes/logs/
+!/neopbx-server/console/contract/testdata/golden/*/logs/
+!/web-ui/src/lib/logs/
+!/web-ui/src/routes/(console)/logs/
+!/web-ui/tests/unit/logs/
 
 # --- Database files ---
 *.sqlite3

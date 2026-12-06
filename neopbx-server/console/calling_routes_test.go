@@ -22,8 +22,28 @@ func TestDevicePasswordIsShownOnceAndRevealNeedsAStepUp(t *testing.T) {
 		if ext["number"] != "201" || ext["account_id"] != nil || ext["outbound_calls"] != "all" {
 			t.Fatalf("extension %v", ext)
 		}
-		dev := owner.do("POST", "/api/devices", map[string]any{"extension_id": ext["id"], "name": "Desk", "kind": "desk_phone"}).
-			want(t, 201, "device").data()
+		// Adding a device and making a new password hand out a SIP login: a
+		// browser session needs the step-up Show password needs (#372), an API
+		// token with device.edit does not.
+		body := map[string]any{"extension_id": ext["id"], "name": "Desk", "kind": "desk_phone"}
+		if a := owner.do("POST", "/api/devices", body); a.status != 403 || a.code() != "step_up_required" {
+			t.Fatalf("add a device without a step-up: %d %s", a.status, a.raw)
+		}
+		tok := owner.do("POST", "/api/tokens", map[string]any{"name": "provisioning", "permissions": []string{"device.edit", "device.view"}}).
+			want(t, 201, "token").data()["token"].(string)
+		script := s.client("192.0.2.62")
+		script.bearer = tok
+		byToken := script.do("POST", "/api/devices", map[string]any{"extension_id": ext["id"], "name": "Script phone"}).want(t, 201, "token adds a device").data()
+		script.do("POST", "/api/devices/"+byToken["id"].(string)+"/password", nil).want(t, 200, "token makes a new password")
+		if a := owner.do("POST", "/api/devices/"+byToken["id"].(string)+"/password", nil); a.status != 403 || a.code() != "step_up_required" {
+			t.Fatalf("new password without a step-up: %d %s", a.status, a.raw)
+		}
+		if a := owner.do("POST", "/api/devices/"+byToken["id"].(string)+"/password/reveal", nil); a.status != 403 || a.code() != "step_up_required" {
+			t.Fatalf("reveal without a step-up: %d %s", a.status, a.raw)
+		}
+		owner.do("DELETE", "/api/devices/"+byToken["id"].(string), nil).want(t, 200, "delete the token's device")
+		owner.stepUp(ownerPassword)
+		dev := owner.do("POST", "/api/devices", body).want(t, 201, "device").data()
 		password, _ := dev["sip_password"].(string)
 		if len(password) != 40 || dev["sip_username"] != "dev-"+dev["id"].(string) {
 			t.Fatalf("device %v", dev)
@@ -34,10 +54,6 @@ func TestDevicePasswordIsShownOnceAndRevealNeedsAStepUp(t *testing.T) {
 				t.Errorf("%s shows the password: %s", path, a.raw)
 			}
 		}
-		if a := owner.do("POST", "/api/devices/"+id+"/password/reveal", nil); a.status != 403 || a.code() != "step_up_required" {
-			t.Fatalf("reveal without a step-up: %d %s", a.status, a.raw)
-		}
-		owner.stepUp(ownerPassword)
 		if got := owner.do("POST", "/api/devices/"+id+"/password/reveal", nil).want(t, 200, "reveal").data()["sip_password"]; got != password {
 			t.Fatalf("reveal gave %v", got)
 		}

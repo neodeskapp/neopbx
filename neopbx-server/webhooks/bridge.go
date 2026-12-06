@@ -1,0 +1,286 @@
+package webhooks
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
+)
+
+// auditCursorKey is the server_config key of the last audit entry the
+// feed handed out.
+const auditCursorKey = "webhooks.audit_cursor"
+
+// BridgeOptions tune Bridge; the zero value is the server's.
+type BridgeOptions struct {
+	// RecordDelay is how long Bridge waits after a call ended before it
+	// reads the journal's record, and between tries (default 1 s; the
+	// journal writes within 250 ms).
+	RecordDelay time.Duration
+	// AuditEvery is how often the audit log is read (default 2 s).
+	AuditEvery time.Duration
+}
+
+// Bridge turns what the server publishes into events until ctx ends: the
+// live state of the event bus, the journal's record of each call that
+// ended, the queues' numbers and the entries of the audit log.
+func (s *Service) Bridge(ctx context.Context, bus *events.Bus, o BridgeOptions) {
+	if s == nil || bus == nil {
+		return
+	}
+	if o.RecordDelay <= 0 {
+		o.RecordDelay = time.Second
+	}
+	if o.AuditEvery <= 0 {
+		o.AuditEvery = 2 * time.Second
+	}
+	liveSub := bus.SubscribeBuffered(live.BusType, 4096)
+	defer bus.Unsubscribe(liveSub)
+	queueSub := bus.SubscribeBuffered(queuestore.EventQueueChanged, 256)
+	defer bus.Unsubscribe(queueSub)
+	records := make(chan recordWanted, 1024)
+	go s.followRecords(ctx, records, o.RecordDelay)
+	tick := time.NewTicker(o.AuditEvery)
+	defer tick.Stop()
+	s.FollowAudit(ctx)
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case ev, ok := <-liveSub.Ch:
+			if !ok {
+				return
+			}
+			if m, ok := ev.Payload.(*live.Message); ok {
+				s.fromLive(ctx, m, records)
+			}
+		case ev, ok := <-queueSub.Ch:
+			if !ok {
+				return
+			}
+			s.fromQueue(ctx, ev.Data)
+		case <-tick.C:
+			s.FollowAudit(ctx)
+		}
+	}
+}
+
+type recordWanted struct {
+	callID, department string
+}
+
+// fromLive emits a live message as the event of the same type.
+func (s *Service) fromLive(ctx context.Context, m *live.Message, records chan<- recordWanted) {
+	switch {
+	case m.Call != nil:
+		s.Emit(ctx, m.Type, m.Call.DepartmentID, m.Call)
+		if m.Type == live.TypeCallEnded && s.wants(ctx, TypeCallRecord) {
+			select {
+			case records <- recordWanted{m.Call.ID, m.Call.DepartmentID}:
+			default:
+				logging.Logf("webhooks", "WARN: too many call records wait; call %s gets no %s event", m.Call.ID, TypeCallRecord)
+			}
+		}
+	case m.Device != nil:
+		s.Emit(ctx, m.Type, m.Device.DepartmentID, m.Device)
+	case m.Trunk != nil:
+		s.Emit(ctx, m.Type, "", m.Trunk)
+	case m.Extension != nil:
+		s.Emit(ctx, m.Type, m.Extension.DepartmentID, m.Extension)
+	case m.Link != nil:
+		s.Emit(ctx, m.Type, "", m.Link)
+	}
+}
+
+// followRecords reads the journal's record of each call that ended, once
+// the journal wrote it, and emits it.
+func (s *Service) followRecords(ctx context.Context, in <-chan recordWanted, delay time.Duration) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case r := <-in:
+			s.emitRecord(ctx, r, delay)
+		}
+	}
+}
+
+func (s *Service) emitRecord(ctx context.Context, r recordWanted, delay time.Duration) {
+	for try := 0; try < 10; try++ {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(delay):
+		}
+		c, found, err := calling.GetCall(ctx, s.o.DB, r.callID)
+		if err != nil {
+			if ctx.Err() == nil {
+				logging.Logf("webhooks", "ERROR: read call %s: %v", r.callID, err)
+			}
+			return
+		}
+		if found && c.EndedAt != nil {
+			s.Emit(ctx, TypeCallRecord, c.DepartmentID, c)
+			return
+		}
+	}
+	logging.Logf("webhooks", "WARN: the journal has no ended record of call %s; no %s event", r.callID, TypeCallRecord)
+}
+
+// fromQueue emits a queue's live numbers.
+func (s *Service) fromQueue(ctx context.Context, data map[string]string) {
+	if !s.wants(ctx, TypeQueueChanged) {
+		return
+	}
+	q := QueueState{QueueID: data["queue_id"], Agents: map[string]int{}}
+	q.Waiting, _ = strconv.Atoi(data["waiting"])
+	if v := data["longest_waiting_since"]; v != "" {
+		if t, err := httpx.ParseTime(v); err == nil {
+			at := httpx.TimeOf(t)
+			q.LongestWaitingSince = &at
+		}
+	}
+	for k, v := range data {
+		if state, ok := strings.CutPrefix(k, "agents_"); ok {
+			q.Agents[state], _ = strconv.Atoi(v)
+		}
+	}
+	if id, ok := ParseID(q.QueueID); ok {
+		var dept int64
+		if err := s.o.DB.QueryRow(ctx, `SELECT department_id FROM queues WHERE id = ?`, id).Scan(&dept); err == nil {
+			q.DepartmentID = strconv.FormatInt(dept, 10)
+		}
+	}
+	s.Emit(ctx, TypeQueueChanged, q.DepartmentID, q)
+}
+
+// AuditType is the event type of an audit action besides audit.entry, ""
+// for none.
+func AuditType(action string) string {
+	switch action {
+	case "account.created", "account.created_at_sign_in":
+		return TypeAccountCreated
+	case "account.deleted":
+		return TypeAccountDeleted
+	case "account.disabled":
+		return TypeAccountDisabled
+	case "account.enabled":
+		return TypeAccountEnabled
+	case "auth.signed_in":
+		return TypeSignInSucceeded
+	case "auth.sign_in_failed", "auth.provider_sign_in_failed":
+		return TypeSignInFailed
+	case "token.created", "token.created_locally":
+		return TypeTokenCreated
+	case "token.revoked", "token.revoked_locally":
+		return TypeTokenRevoked
+	case "voicemail.message_received":
+		return TypeVoicemailReceived
+	}
+	if strings.HasPrefix(action, "account.") {
+		return TypeAccountUpdated
+	}
+	return ""
+}
+
+// FollowAudit hands out the audit entries written since the last call:
+// each as audit.entry, and the account and security ones also as their
+// own type. The first call starts at the newest entry, so the history is
+// not sent.
+func (s *Service) FollowAudit(ctx context.Context) {
+	if s == nil || s.o.DB == nil {
+		return
+	}
+	raw, found, err := s.o.DB.GetConfig(ctx, auditCursorKey)
+	if err != nil {
+		return
+	}
+	cursor, _ := strconv.ParseInt(raw, 10, 64)
+	if !found {
+		var max sql.NullInt64
+		if err := s.o.DB.QueryRow(ctx, `SELECT MAX(id) FROM audit_log`).Scan(&max); err != nil {
+			return
+		}
+		_ = s.o.DB.SetConfig(ctx, auditCursorKey, strconv.FormatInt(max.Int64, 10))
+		return
+	}
+	for range 10 {
+		rows, last, err := auditAfter(ctx, s.o.DB, cursor, 200)
+		if err != nil {
+			// a stop of the server is no error
+			if ctx.Err() == nil {
+				logging.Logf("webhooks", "ERROR: read the audit log: %v", err)
+			}
+			return
+		}
+		if len(rows) == 0 {
+			return
+		}
+		for _, r := range rows {
+			dept := ""
+			if r.DepartmentID != nil {
+				dept = *r.DepartmentID
+			}
+			s.Emit(ctx, TypeAuditEntry, dept, r)
+			if t := AuditType(r.Action); t != "" {
+				s.Emit(ctx, t, dept, r)
+			}
+		}
+		cursor = last
+		if err := s.o.DB.SetConfig(ctx, auditCursorKey, strconv.FormatInt(cursor, 10)); err != nil {
+			return
+		}
+		if len(rows) < 200 {
+			return
+		}
+	}
+}
+
+// auditAfter reads the entries after an id, oldest first.
+func auditAfter(ctx context.Context, q store.Querier, after int64, limit int) ([]auditlog.Row, int64, error) {
+	rows, err := q.Query(ctx, `SELECT id, at, actor_id, actor_name, impersonator_id, impersonator_name, via, ip, action,
+		target_type, target_id, department_id, details FROM audit_log WHERE id > ? ORDER BY id LIMIT ?`, after, limit)
+	if err != nil {
+		return nil, after, err
+	}
+	defer rows.Close()
+	var out []auditlog.Row
+	last := after
+	for rows.Next() {
+		var r auditlog.Row
+		var id int64
+		var actor, imp, dept *int64
+		var details string
+		if err := rows.Scan(&id, &r.At, &actor, &r.ActorName, &imp, &r.ImpersonatorName, &r.Via, &r.IP, &r.Action,
+			&r.TargetType, &r.TargetID, &dept, &details); err != nil {
+			return nil, after, err
+		}
+		r.ID = strconv.FormatInt(id, 10)
+		r.ActorID, r.ImpersonatorID, r.DepartmentID = idText(actor), idText(imp), idText(dept)
+		r.Details = map[string]any{}
+		_ = json.Unmarshal([]byte(details), &r.Details)
+		out = append(out, r)
+		last = id
+	}
+	return out, last, rows.Err()
+}
+
+func idText(id *int64) *string {
+	if id == nil {
+		return nil
+	}
+	s := fmt.Sprint(*id)
+	return &s
+}

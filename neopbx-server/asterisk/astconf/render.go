@@ -223,9 +223,14 @@ func renderLogger(cfg Config) *confWriter {
 	w.setBool("appendhostname", false)
 	w.setBool("queue_log", false)
 	w.section("logfiles")
+	// The console is the output Asterisk runs with (-f): the journal or
+	// the container log, which keep it within a limit. The files only on
+	// request (System.LogFiles).
 	w.obj("console", "notice,warning,error")
-	w.obj("messages.log", "notice,warning,error")
-	w.obj("security.log", "security")
+	if cfg.System.LogFiles {
+		w.obj("messages.log", "notice,warning,error")
+		w.obj("security.log", "security")
+	}
 	w.blank()
 	w.comment("Lines in these files continue the [logfiles] section above.")
 	w.directive("tryinclude", CustomDir+"/logger*.conf")
@@ -300,6 +305,10 @@ func renderTransports(cfg Config) *confWriter {
 		// configuration sets TLS 1.2 as the lowest (decision P27), so the
 		// transport speaks TLS 1.2 and 1.3.
 		w.set("method", "sslv23")
+		// Only ECDHE suites with AEAD for TLS 1.2, the same the server's
+		// HTTPS listener takes; OpenSSL's defaults would add CBC suites
+		// (#300).
+		w.set("cipher", orDefault(s.TLSCiphers, DefaultTLSCiphers))
 		// Asterisk checks the certificate of every server it connects to,
 		// a trunk's provider above all, against this list and the name it
 		// connects to.
@@ -403,6 +412,7 @@ func renderDevices(cfg Config) *confWriter {
 			// RTP on "::", which takes IPv4 and IPv6.
 			w.setBool("rtp_ipv6", true)
 		}
+		mediaAddress(w, cfg.System)
 		if d.WebRTC {
 			w.setBool("webrtc", true)
 			// Without it Asterisk puts its host name into the From of the
@@ -417,10 +427,21 @@ func renderDevices(cfg Config) *confWriter {
 			if d.ICE {
 				w.setBool("ice_support", true)
 			}
+			if cfg.System.ExternalAddress != "" {
+				// Contact and Via carry the external address (res_pjsip_nat),
+				// From would carry the machine's own: phones show it and
+				// call it back (#277).
+				w.set("from_domain", cfg.System.ExternalAddress)
+			}
 		}
 		if d.SRTP || d.SRTPOptional {
 			w.set("media_encryption", "sdes")
 			w.setBool("media_encryption_optimistic", d.SRTPOptional)
+		}
+		if d.T38 {
+			w.setBool("t38_udptl", true)
+			w.set("t38_udptl_ec", "redundancy")
+			w.setBool("t38_udptl_nat", !d.WebRTC)
 		}
 		w.set("moh_suggest", orDefault(d.MusicOnHold, "default"))
 		// After a transfer the engine tells the phone who it talks to now
@@ -496,6 +517,7 @@ func renderTrunks(cfg Config) *confWriter {
 		w.setBool("direct_media", false)
 		w.setBool("allow_overlap", false)
 		w.setBool("rtp_symmetric", !t.NATOff)
+		mediaAddress(w, cfg.System)
 		w.setBool("force_rport", !t.NATOff)
 		w.setBool("rewrite_contact", !t.NATOff)
 		w.setBool("trust_id_inbound", true)
@@ -847,4 +869,23 @@ func keepAlive(cfg Config) int {
 		}
 	}
 	return ka
+}
+
+// DefaultTLSCiphers are the TLS 1.2 suites of the TLS transport: ECDHE
+// with AEAD, for RSA and ECDSA keys, the suites Go's HTTPS listener takes
+// (#300).
+const DefaultTLSCiphers = "ECDHE-ECDSA-AES128-GCM-SHA256,ECDHE-RSA-AES128-GCM-SHA256,ECDHE-ECDSA-AES256-GCM-SHA384," +
+	"ECDHE-RSA-AES256-GCM-SHA384,ECDHE-ECDSA-CHACHA20-POLY1305,ECDHE-RSA-CHACHA20-POLY1305"
+
+// mediaAddress binds an endpoint's audio to System.MediaAddress when one
+// is set (#278).
+func mediaAddress(w *confWriter, s System) {
+	if s.MediaAddress == "" {
+		return
+	}
+	w.set("media_address", s.MediaAddress)
+	w.setBool("bind_rtp_to_media_address", true)
+	if ip, err := netip.ParseAddr(s.MediaAddress); err == nil && ip.Is6() {
+		w.setBool("rtp_ipv6", true)
+	}
 }

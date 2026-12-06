@@ -111,10 +111,11 @@ calls to 202; 601 "Front desk" hunts 202, 203 and 200 in that order and then goe
 line; the paging group 650 "Workshop speakers" reaches 200, 201 and 203, and only 202 may page it.
 The DID +49 30 23125 005 rings the support line.
 
-Bridges (bridges.md): "Hamburg office" registers here (prefix 88, reaches 200 to 299, 8 calls at
+Bridges (bridges.md): "Hamburg office" registers here (prefix 95, reaches 200 to 299, 8 calls at
 once), "Munich branch" is by address 198.51.100.40 (prefix 76, off, Sales only). Media settings
 (media.md): desk phones offer SRTP and TLS as optional, the STUN server is
-`stun.example.net:3478`, and the first desk phone sends DTMF over SIP INFO. Music on hold: the
+`stun.example.net:3478` (left out for a real Asterisk, which would wait for it on every call), and
+the first desk phone sends DTMF over SIP INFO. Music on hold: the
 classes `fernhill-lobby` (in order, two files) and `fernhill-sales` (shuffled, one file), and
 Sales plays `fernhill-sales`. The files go into the media folder only when the environment names
 `NEOPBX_DATA_DIR` or `NEOPBX_MEDIA_DIR`, as up.sh does; otherwise the classes are rows without
@@ -126,6 +127,10 @@ of Support (which returns calls to Mira, 300), the rooms 850 (with both PINs, Cl
 names announced), 851 and 852 (open for two hours tomorrow), and two shared desk phones of the
 extension "Hot desk" (290) with a logout time of 18:00; Mira is logged in at the first, and Mira and
 Jonas may log in. The PINs devseed made are in the secrets folder (`dialled_pins`).
+
+Supervisors (supervisor.md): Lukas Meyer (203) and Mira Novak (300) supervise the support queue
+700, Mira also Sales 710; the wallboard "Support floor" shows 700 and has a kiosk link, "Sales
+team" shows 710.
 
 Trunks and call rules pages (trunks-and-call-rules.md): the step `calling-pages` adds "Fernhill
 backup line", a generic trunk that is on (off when the server drives a real Asterisk, see
@@ -142,6 +147,7 @@ The secrets folder holds:
 | `second_factor_totp_secret`    | The TOTP secret of `e2e_second_factor`, base32                                             |
 | `second_factor_recovery_codes` | Its eight recovery codes, one per line                                                     |
 | `expired_password_link`        | The token of the expired link                                                              |
+| `wallboard_kiosk_token`        | The token of the kiosk link of the wallboard "Support floor"                               |
 | `fake_idp_client_secret`       | The client secret the fake OpenID Connect provider takes                                   |
 | `fake_ldap_password`           | The password of the fake directory's people and its service account                       |
 | `fake_ldap_ca.pem`             | The fake directory's certificate                                                           |
@@ -188,6 +194,7 @@ sudo usermod -aG neopbx-asterisk "$USER"
 mkdir -p "$a"
 sudo install -d -m 2750 -o "$USER" -g 5060 "$a/etc"
 sudo install -d -m 0750 -o 5060 -g 5060 "$a/spool" "$a/spool/recording" "$a/lib" "$a/run"
+sudo install -d -m 2770 -o 5060 -g 5060 "$a/spool/fax"
 sg neopbx-asterisk -c ".github/test-stack/up.sh start main /tmp/neopbx-bin NEOPBX_ASTERISK=on \
   NEOPBX_ASTERISK_CONFIG_DIR=$a/etc NEOPBX_ASTERISK_SPOOL_DIR=$a/spool \
   NEOPBX_ASTERISK_CONTROL=$a/run/asterisk.ctl \
@@ -205,6 +212,9 @@ Why each piece is there:
 - **The folders lie outside the instance's folder.** `stop` removes that folder as your user, and
   Asterisk's files in `spool`, `lib` and `run` belong to uid 5060. Remove them with
   `sudo rm -rf "$a"` after `stop` and `docker rm -f neopbx-main-asterisk`.
+- **Asterisk makes neither `spool/recording` nor `spool/fax`.** Without them voicemail and call
+  recordings fail ("No such file or directory" in Asterisk's log) and no fax arrives. `fax` is
+  setgid with group write, so the server can read and remove what Asterisk received.
 - **The server runs in Asterisk's group** (gid 5060): it reaches the control socket (mode 0660)
   and the spool through it, and the setgid bit of `etc` gives Asterisk's group every file the
   server writes there. A shell opened before `usermod` lacks the group; `sg` gives it from

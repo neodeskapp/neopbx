@@ -28,10 +28,14 @@ turned into the fewest networks that cover it exactly.
   and proxies the web caller from there.
 - An entry whose time ran out is deleted within 15 seconds (`Service.Expire`) and an event says so.
 
-The server keeps the list in memory (`security.Matcher`: a map for single addresses, the networks
-narrowest first) and reads it again after each change. Every change renews the row
-`security.list_revision` of `server_config`, so a change made by another process (the local command
-below) reaches a running server within 15 seconds.
+The server keeps the list in memory (`security.Matcher`). Its networks are kept by prefix with the
+prefix lengths present per address family, so a lookup costs one map read per length (at most 33
+for IPv4, 129 for IPv6), however many networks the feeds bring; the longest prefix that holds an
+address wins. The server reads the list again after a change in the console, on the command line
+or of a feed; an automatic block is added to the list in memory instead (`Matcher.With`), so a
+distributed scan that blocks hundreds of addresses never reads every entry and feed network again
+(#462). Every change renews the row `security.list_revision` of `server_config`, so a change made by
+another process (the local command below) reaches a running server within 15 seconds.
 
 ### Where it is enforced
 
@@ -54,6 +58,15 @@ unprivileged and in Docker shares Asterisk's network namespace without those rig
 privileged helper would be a new way into the machine. Asterisk's ACL refuses a scanner's request
 after parsing it, which costs little, and survives a server stop. An admin who wants the kernel to
 drop the packets can feed the list to their own firewall (#405).
+
+The ACL cannot refuse a packet before Asterisk logs it. Each refused request writes two lines, a
+warning of `res_pjsip_acl.c` ("did not pass ACL test") and a notice of `acl.c` ("SIP ACL:
+Rejecting"), and a scanner that keeps sending after its block makes hundreds a second. Asterisk's
+logger chooses lines by level, not by module, so they cannot be left out on their own. The installs
+keep the volume within a limit ([asterisk-config.md](asterisk-config.md#logs)); only a firewall on
+the host stops the packets before Asterisk sees them. On Linux that is nftables: a set of the
+blocked networks that drops UDP and TCP to the SIP ports, or a per-address rate limit on them. It
+must never drop the trunks' addresses or the admin's own.
 
 ### The admin's own address
 
@@ -152,8 +165,9 @@ addresses to block that the server fetches from an https address the admin names
 network or range per line, comments after `#` or `;`. At most 20 feeds, 100000 networks per feed,
 8 MB per list; refreshed every `refresh_seconds` (15 minutes to 7 days). The fetch goes through the
 server's SSRF guard, so it cannot reach private or local addresses. A failed fetch keeps the last
-good list and stores the error. Networks that hold a known address are left out, and so is the
-address of the person who adds or fetches the feed. Feed networks block like entries but never
+good list and stores the error. Feeds are fetched on a loop of their own (`Service.RunFeeds`), so a
+slow feed never holds up the expiry of entries or the notice mails. Networks that hold a known
+address are left out, and so is the address of the person who adds or fetches the feed. Feed networks block like entries but never
 reach the audit log one by one; the fetch does.
 
 ## Password rules
@@ -172,17 +186,28 @@ digest of the stored hash, so a new password makes the flag stale by itself);
 
 ## Limits of outside calls
 
-The engine asks a `CallGuard` (`engine/guard.go`) before every outside call an extension dials,
-places by click to call or transfers blind; `security.CallLimits` is the server's.
-`calling.Store.SetGuard` puts it into every reading of the directory, so the engine and the dry run
-of `POST /api/outbound-rules/dry-run` ask the same guard. Emergency calls never meet it. A call
-forwarded to an outside number meets only the allowed countries for now: calls at once, the longest
-call and the daily minutes do not hold for it yet (#461).
+The engine asks a `CallGuard` (`engine/guard.go`) before every leg that leaves through a trunk;
+`security.CallLimits` is the server's. `calling.Store.SetGuard` puts it into every reading of the
+directory, so the engine and the dry run of `POST /api/outbound-rules/dry-run` ask the same guard.
+Emergency calls never meet it.
+
+There is one place for it (#461): `Call.DialTrunk` makes every trunk leg and asks
+`Call.AdmitOutside` first, with the extension the call goes out for (`TrunkChoice.For`, filled by
+`engine.Decide`). So the limits hold for a dialled call, a click to call, a blind transfer (for the
+person who transfers), a forward to an outside number or to "my mobile" (for the extension whose
+rule forwards), and a DID, inbound rule or menu key that points at an outside number (for its
+department, counted under `department:<id>`). A refused leg is not made (`engine.ErrLimited`): the
+call ends `limited`, and "my mobile" stays silent while the desk phones ring. An admitted call is
+one of that extension's outside calls for the calls at once, gets its longest duration, and is
+journalled with `outside_for` and `outside_number`, which the minutes of the day are summed from.
+The next trunk after a failover is no new call. When a phone of the phone system answers and no
+leg the call dialled out is up (the desk phone took a call while "my mobile" rang too), the call
+gives the admission back: it no longer counts and has no longest duration.
 
 | Limit | Per | What happens |
 |---|---|---|
 | Allowed countries | server, department | an international number of another country is refused before any trunk (`country_refused`, outcome `blocked`). The server's own country is always allowed; an empty list allows all |
-| Outside calls at once | extension | a call beyond it ends with outcome `limited` |
+| Outside calls at once | extension | a call beyond it ends with outcome `limited`, after the prompt `error.call_limit` |
 | Longest outside call | extension | an answered outside call ends after it, the talk segment closes with `max_duration`; internal calls have no limit yet (#406) |
 | Minutes per day to national, mobile and foreign numbers | extension | once spent, the next call of that kind is refused (`limited`) until midnight in the server's time zone |
 

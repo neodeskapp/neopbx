@@ -10,7 +10,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -18,6 +17,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/refresh"
 	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 )
 
@@ -29,12 +29,13 @@ func init() {
 				return 0, calling.ErrDestinationInvalid
 			}
 			return m.DepartmentID, err
-		}})
+		}, Departments: calling.DepartmentsIn("ivr_menus")})
 	for _, c := range []string{"timeout", "invalid", "closed", "break", "holiday"} {
 		calling.RegisterDestinationColumns(calling.DestinationColumns{Table: "ivr_menus", KindColumn: c + "_kind",
-			IDColumn: c + "_id", OnRelease: calling.ReleaseClear})
+			IDColumn: c + "_id", OnRelease: calling.ReleaseClear, Department: "department_id"})
 	}
 	calling.RegisterDestinationRelease(releaseOptions)
+	calling.RegisterMoveCheck(optionsOutside)
 	// The number space names an IVR menu's number by the menu.
 	calling.RegisterNumberNames(string(Kind), "ivr_menus")
 }
@@ -66,6 +67,28 @@ func releaseOptions(ctx context.Context, tx *store.Tx, d calling.Destination) (c
 	return out, nil
 }
 
+// optionsOutside counts the menus outside the department dept whose keys
+// send calls to the destination d.
+func optionsOutside(ctx context.Context, q store.Querier, d calling.Destination, dept int64) (int, error) {
+	all, _, err := List(ctx, q, access.Scope{All: true}, 1000000, 0)
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, m := range all {
+		if m.DepartmentID == dept {
+			continue
+		}
+		for _, o := range m.Options {
+			if o.Destination != nil && *o.Destination == d {
+				n++
+				break
+			}
+		}
+	}
+	return n, nil
+}
+
 // Store reads and writes menus. Writes take the route's transaction;
 // after the commit the route calls calling.Store.Changed, which empties
 // the cache the engine reads (Invalidate).
@@ -73,56 +96,74 @@ type Store struct {
 	db  *store.DB
 	now func() time.Time
 
-	mu    sync.Mutex
-	cache map[int64]Menu
+	// cache is every menu and the departments' languages, read again in
+	// the background after each change (Run), so the engine never waits
+	// for the database (#383).
+	cache *refresh.Cache[menuSnapshot]
+}
+
+// menuSnapshot is one reading of the menus.
+type menuSnapshot struct {
+	menus map[int64]Menu
 	langs map[int64]string // the departments' languages
-	dirty bool
 }
 
 // New returns the store of the menus.
-func New(db *store.DB) *Store { return &Store{db: db, now: time.Now, dirty: true} }
-
-// Invalidate makes the next question of the engine read the table again.
-func (s *Store) Invalidate() {
-	s.mu.Lock()
-	s.dirty = true
-	s.mu.Unlock()
+func New(db *store.DB) *Store {
+	s := &Store{db: db, now: time.Now}
+	s.cache = refresh.New("ivr", s.load)
+	return s
 }
 
-// DepartmentLanguage is a department's language as the last Menu read
+// Invalidate says the menus changed: Run reads them again in the
+// background, or without Run the next question does.
+func (s *Store) Invalidate() { s.cache.Invalidate() }
+
+// Run keeps the engine's reading of the menus current until ctx ends; the
+// server runs it as a job.
+func (s *Store) Run(ctx context.Context) { s.cache.Run(ctx) }
+
+// Reads counts the readings of the table, for tests.
+func (s *Store) Reads() int64 { return s.cache.Reads() }
+
+func (s *Store) load(ctx context.Context) (menuSnapshot, error) {
+	list, _, err := List(ctx, s.db, access.Scope{All: true}, 1000000, 0)
+	if err != nil {
+		return menuSnapshot{}, err
+	}
+	snap := menuSnapshot{menus: make(map[int64]Menu, len(list)), langs: map[int64]string{}}
+	for _, x := range list {
+		snap.menus[x.ID] = x
+	}
+	depts, _, err := access.ListDepartments(ctx, s.db, access.Scope{All: true}, 100000, 0)
+	if err != nil {
+		return menuSnapshot{}, err
+	}
+	for _, d := range depts {
+		snap.langs[d.ID] = d.Language
+	}
+	return snap, nil
+}
+
+// DepartmentLanguage is a department's language as the last reading has
 // it; "" when it has none.
 func (s *Store) DepartmentLanguage(id int64) string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.langs[id]
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	snap, err := s.cache.Get(ctx)
+	if err != nil {
+		return ""
+	}
+	return snap.langs[id]
 }
 
 // Menu returns a menu from memory, for the engine.
 func (s *Store) Menu(ctx context.Context, id int64) (Menu, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.dirty || s.cache == nil {
-		ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-		defer cancel()
-		list, _, err := List(ctx, s.db, access.Scope{All: true}, 1000000, 0)
-		if err != nil {
-			return Menu{}, err
-		}
-		m := make(map[int64]Menu, len(list))
-		for _, x := range list {
-			m[x.ID] = x
-		}
-		depts, _, err := access.ListDepartments(ctx, s.db, access.Scope{All: true}, 100000, 0)
-		if err != nil {
-			return Menu{}, err
-		}
-		langs := map[int64]string{}
-		for _, d := range depts {
-			langs[d.ID] = d.Language
-		}
-		s.cache, s.langs, s.dirty = m, langs, false
+	snap, err := s.cache.Get(ctx)
+	if err != nil {
+		return Menu{}, err
 	}
-	m, ok := s.cache[id]
+	m, ok := snap.menus[id]
 	if !ok {
 		return Menu{}, ErrNotFound
 	}

@@ -43,6 +43,16 @@ import {
 	NumberPage,
 	NumberSpace
 } from '../../src/lib/api/extensions.ts';
+import {
+	Fax,
+	FaxBox,
+	FaxBoxPage,
+	FaxDetection,
+	FaxDetectionPage,
+	FaxLimits,
+	FaxPage,
+	FaxSettings
+} from '../../src/lib/api/fax.ts';
 import { HotDeskDevice, HotDeskDevicePage, HotDeskSettings, HotDeskUser } from '../../src/lib/api/hotdesk.ts';
 import { ImpersonationStatus } from '../../src/lib/api/impersonation.ts';
 import { Me, PasswordChanged, RecoveryCodes, StepUp, TotpStart } from '../../src/lib/api/me.ts';
@@ -105,6 +115,25 @@ import {
 	ProvisioningSettings
 } from '../../src/lib/api/phones.ts';
 import { IVRGreeting, IVRLanguageRule, IVRMenu, IVRMenuPage, IVROption } from '../../src/lib/api/ivr.ts';
+import {
+	CallFlow,
+	CallFlowDetail,
+	CallFlowPage,
+	Catalogue,
+	Component as CallFlowComponent,
+	Edge as CallFlowEdge,
+	Finding as CallFlowFinding,
+	FlowDocument,
+	Limits as CallFlowLimits,
+	Run as CallFlowRun,
+	Settings as CallFlowSettings,
+	Template as CallFlowTemplate,
+	TraceEvent as CallFlowTraceEvent,
+	Variable as CallFlowVariable,
+	Version as CallFlowVersion,
+	VersionDetail as CallFlowVersionDetail,
+	VersionPage as CallFlowVersionPage
+} from '../../src/lib/api/callflows.ts';
 import {
 	DID,
 	DIDPage,
@@ -199,6 +228,31 @@ import {
 	TrunkDepartment,
 	TrunkStatus
 } from '../../src/lib/api/trunks.ts';
+import {
+	KioskLink,
+	MonitorAgent,
+	MonitorCaller,
+	MonitorParty,
+	MonitorQueue,
+	MonitorQueueItem,
+	MonitorQueuePage,
+	MonitorSession,
+	MonitorSessionPage,
+	MonitorSettings,
+	MonitorStarted,
+	QueueSupervisor,
+	QueueSupervisorPage,
+	Switchboard,
+	SwitchboardAgent,
+	SwitchboardCall,
+	SwitchboardExtension,
+	SwitchboardParty,
+	SwitchboardWaiting,
+	Wallboard,
+	WallboardBoard,
+	WallboardNumbers,
+	WallboardPage
+} from '../../src/lib/api/supervisor.ts';
 import { component, flatObject, resolved, type Schema } from './helpers/openapi.ts';
 
 type Valibot = {
@@ -304,6 +358,23 @@ const PAIRS: [string, unknown, string][] = [
 	['DIDPage', DIDPage, 'DIDPage'],
 	['InboundRule', InboundRule, 'InboundRule'],
 	['InboundRulePage', InboundRulePage, 'InboundRulePage'],
+	['CallFlow', CallFlow, 'CallFlow'],
+	['CallFlowPage', CallFlowPage, 'CallFlowPage'],
+	['CallFlowDetail', CallFlowDetail, 'CallFlowDetail'],
+	['CallFlowFinding', CallFlowFinding, 'CallFlowFinding'],
+	['CallFlowDocument', FlowDocument, 'CallFlowDocument'],
+	['CallFlowVariable', CallFlowVariable, 'CallFlowVariable'],
+	['CallFlowEdge', CallFlowEdge, 'CallFlowEdge'],
+	['CallFlowLimits', CallFlowLimits, 'CallFlowLimits'],
+	['CallFlowVersion', CallFlowVersion, 'CallFlowVersion'],
+	['CallFlowVersionPage', CallFlowVersionPage, 'CallFlowVersionPage'],
+	['CallFlowVersionDetail', CallFlowVersionDetail, 'CallFlowVersionDetail'],
+	['CallFlowCatalogue', Catalogue, 'CallFlowCatalogue'],
+	['CallFlowComponent', CallFlowComponent, 'CallFlowComponent'],
+	['CallFlowTemplate', CallFlowTemplate, 'CallFlowTemplate'],
+	['CallFlowSettings', CallFlowSettings, 'CallFlowSettings'],
+	['CallFlowRun', CallFlowRun, 'CallFlowRun'],
+	['CallFlowTraceEvent', CallFlowTraceEvent, 'CallFlowTraceEvent'],
 	['IVRMenu', IVRMenu, 'IVRMenu'],
 	['IVRMenuPage', IVRMenuPage, 'IVRMenuPage'],
 	['IVROption', IVROption, 'IVROption'],
@@ -425,6 +496,29 @@ const PAIRS: [string, unknown, string][] = [
 	['CallingSettings', CallingSettings, 'CallingSettings'],
 	['CountryPlan', CountryPlan, 'CountryPlan'],
 	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials'],
+	['MonitorParty', MonitorParty, 'MonitorParty'],
+	['MonitorSession', MonitorSession, 'MonitorSession'],
+	['MonitorSessionPage', MonitorSessionPage, 'MonitorSessionPage'],
+	['MonitorStarted', MonitorStarted, 'MonitorStarted'],
+	['MonitorSettings', MonitorSettings, 'MonitorSettings'],
+	['QueueSupervisor', QueueSupervisor, 'QueueSupervisor'],
+	['QueueSupervisorPage', QueueSupervisorPage, 'QueueSupervisorPage'],
+	['MonitorQueueItem', MonitorQueueItem, 'MonitorQueueItem'],
+	['MonitorQueuePage', MonitorQueuePage, 'MonitorQueuePage'],
+	['MonitorCaller', MonitorCaller, 'MonitorCaller'],
+	['MonitorAgent', MonitorAgent, 'MonitorAgent'],
+	['MonitorQueue', MonitorQueue, 'MonitorQueue'],
+	['Wallboard', Wallboard, 'Wallboard'],
+	['WallboardPage', WallboardPage, 'WallboardPage'],
+	['WallboardNumbers', WallboardNumbers, 'WallboardNumbers'],
+	['WallboardBoard', WallboardBoard, 'WallboardBoard'],
+	['KioskLink', KioskLink, 'KioskLink'],
+	['SwitchboardParty', SwitchboardParty, 'SwitchboardParty'],
+	['SwitchboardCall', SwitchboardCall, 'SwitchboardCall'],
+	['SwitchboardExtension', SwitchboardExtension, 'SwitchboardExtension'],
+	['SwitchboardWaiting', SwitchboardWaiting, 'SwitchboardWaiting'],
+	['SwitchboardAgent', SwitchboardAgent, 'SwitchboardAgent'],
+	['Switchboard', Switchboard, 'Switchboard'],
 	['Phone', Phone, 'Phone'],
 	['PhonePage', PhonePage, 'PhonePage'],
 	['PhoneProvisioning', PhoneProvisioning, 'PhoneProvisioning'],
@@ -468,7 +562,15 @@ const PAIRS: [string, unknown, string][] = [
 	['HotDeskDevice', HotDeskDevice, 'HotDeskDevice'],
 	['HotDeskDevicePage', HotDeskDevicePage, 'HotDeskDevicePage'],
 	['HotDeskSettings', HotDeskSettings, 'HotDeskSettings'],
-	['HotDeskUser', HotDeskUser, 'HotDeskUser']
+	['HotDeskUser', HotDeskUser, 'HotDeskUser'],
+	['FaxBox', FaxBox, 'FaxBox'],
+	['FaxBoxPage', FaxBoxPage, 'FaxBoxPage'],
+	['Fax', Fax, 'Fax'],
+	['FaxPage', FaxPage, 'FaxPage'],
+	['FaxLimits', FaxLimits, 'FaxLimits'],
+	['FaxDetection', FaxDetection, 'FaxDetection'],
+	['FaxDetectionPage', FaxDetectionPage, 'FaxDetectionPage'],
+	['FaxSettings', FaxSettings, 'FaxSettings']
 ];
 
 describe('the console schemas against openapi.json', () => {

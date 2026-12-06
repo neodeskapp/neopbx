@@ -323,8 +323,8 @@ check "the Asterisk unit asks for nothing of the server" "" \
 	"$(asterisk_unit | grep -E '^(Requires|BindsTo|PartOf|Requisite|Wants|After)=.*neopbx-server')"
 check "the server is in Asterisk's group" yes "$(server_unit | grep -qx 'SupplementaryGroups=asterisk' && echo yes || echo no)"
 check "the server reads its settings file" yes "$(server_unit | grep -qx 'Environment=NEOPBX_ENV_FILE=/etc/neopbx/neopbx.env' && echo yes || echo no)"
-check "the server writes only its data, the media folder and Asterisk's configuration" \
-	"ReadWritePaths=/var/lib/neopbx /var/lib/neopbx-media /etc/asterisk" \
+check "the server writes only its data, the media folder, Asterisk's configuration and the received faxes" \
+	"ReadWritePaths=/var/lib/neopbx /var/lib/neopbx-media /etc/asterisk -/var/spool/asterisk/fax" \
 	"$(server_unit | grep '^ReadWritePaths=')"
 check "Asterisk starts through the tarball's launcher" \
 	"ExecStart=/opt/neopbx/asterisk/sbin/asterisk -f -n -C /etc/asterisk/asterisk.conf" "$(asterisk_unit | grep '^ExecStart=')"
@@ -354,6 +354,17 @@ echo 'NEOPBX_HTTPS=off' >>"$env_file"
 check "the command line runs local commands as the server's user" yes \
 	"$(cli_wrapper | grep -q 'setpriv --reuid=neopbx --regid=neopbx --init-groups -- /opt/neopbx/bin/neopbx' && echo yes || echo no)"
 check "the rotation reopens Asterisk's log files" yes "$(logrotate_conf | grep -q "rx 'logger reload'" && echo yes || echo no)"
+check "the rotation caps each log file" yes "$(logrotate_conf | grep -qx $'\tmaxsize 50M' && echo yes || echo no)"
+check "Asterisk's output goes to the journal with a rate limit" \
+	"StandardOutput=journal StandardError=journal LogRateLimitIntervalSec=60s LogRateLimitBurst=1000" \
+	"$(asterisk_unit | grep -E '^(Standard(Output|Error)|LogRateLimit)' | xargs)"
+check "the rotation runs every 15 minutes" "OnCalendar=*:0/15" "$(logrotate_timer_unit | grep '^OnCalendar=')"
+check "the timer runs the rotation service" "Unit=neopbx-asterisk-logrotate.service" "$(logrotate_timer_unit | grep '^Unit=')"
+check "the rotation service rotates Asterisk's files with its own state" \
+	"ExecStart=/usr/sbin/logrotate --state /var/lib/logrotate/neopbx-asterisk.status /etc/logrotate.d/neopbx-asterisk" \
+	"$(logrotate_service_unit | grep '^ExecStart=')"
+check "the rotation is skipped without log files" "ConditionPathExistsGlob=/var/log/asterisk/*.log" \
+	"$(logrotate_service_unit | grep '^ConditionPathExistsGlob=')"
 
 # The command line wrapper: local commands get the settings file
 mkdir -p "$work/cli/bin"

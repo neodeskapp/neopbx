@@ -87,6 +87,11 @@ type DID struct {
 	Destination  Ref
 	// Hours sends calls elsewhere outside office hours.
 	Hours Hours
+	// FaxDetect, when set, listens for a fax machine on the DID's calls
+	// and sends those to this fax destination (FaxDetect, docs/fax.md),
+	// for FaxDetectSeconds (zero means five).
+	FaxDetect        Ref
+	FaxDetectSeconds int
 }
 
 // InboundRule sends calls to a DID whose caller matches Pattern
@@ -162,6 +167,12 @@ type Routing struct {
 	// Hours answers the state of office hours; nil counts every schedule
 	// as open.
 	Hours HoursSource
+	// Departments names the department of every record a call can reach
+	// inside the phone system (extensions, ring groups, queues, menus, ...)
+	// and DepartmentKinds the kinds it lists, for the reach rule of
+	// multi-company mode (Reaches).
+	Departments     map[Ref]string
+	DepartmentKinds map[DestinationKind]bool
 	// Guard holds the limits against toll fraud (CallGuard); nil allows
 	// every call.
 	Guard CallGuard

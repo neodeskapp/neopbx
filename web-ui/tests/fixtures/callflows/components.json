@@ -1,0 +1,1014 @@
+{
+	"components": [
+		{
+			"type": "start",
+			"category": "call",
+			"ports": [
+				{
+					"name": "next"
+				}
+			],
+			"dynamic_ports": "",
+			"fields": null,
+			"terminal": false,
+			"waits": false
+		},
+		{
+			"type": "play",
+			"category": "call",
+			"ports": [
+				{
+					"name": "next"
+				}
+			],
+			"dynamic_ports": "",
+			"fields": [
+				{
+					"name": "prompts",
+					"kind": "prompts",
+					"required": true,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				},
+				{
+					"name": "interruptible",
+					"kind": "boolean",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": false,
+					"options": null
+				}
+			],
+			"terminal": false,
+			"waits": true
+		},
+		{
+			"type": "menu",
+			"category": "call",
+			"ports": [
+				{
+					"name": "timeout"
+				},
+				{
+					"name": "invalid"
+				}
+			],
+			"dynamic_ports": "options",
+			"fields": [
+				{
+					"name": "prompts",
+					"kind": "prompts",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				},
+				{
+					"name": "options",
+					"kind": "keys",
+					"required": true,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				},
+				{
+					"name": "timeout_seconds",
+					"kind": "integer",
+					"required": false,
+					"min": 1,
+					"max": 60,
+					"default": 5,
+					"options": null
+				},
+				{
+					"name": "repeats",
+					"kind": "integer",
+					"required": false,
+					"min": 0,
+					"max": 5,
+					"default": 2,
+					"options": null
+				},
+				{
+					"name": "max_invalid",
+					"kind": "integer",
+					"required": false,
+					"min": 1,
+					"max": 10,
+					"default": 3,
+					"options": null
+				},
+				{
+					"name": "variable",
+					"kind": "variable",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				}
+			],
+			"terminal": false,
+			"waits": true
+		},
+		{
+			"type": "input",
+			"category": "call",
+			"ports": [
+				{
+					"name": "valid"
+				},
+				{
+					"name": "invalid"
+				},
+				{
+					"name": "timeout"
+				}
+			],
+			"dynamic_ports": "",
+			"fields": [
+				{
+					"name": "prompts",
+					"kind": "prompts",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				},
+				{
+					"name": "variable",
+					"kind": "variable",
+					"required": true,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				},
+				{
+					"name": "min_digits",
+					"kind": "integer",
+					"required": false,
+					"min": 1,
+					"max": 30,
+					"default": 1,
+					"options": null
+				},
+				{
+					"name": "max_digits",
+					"kind": "integer",
+					"required": false,
+					"min": 1,
+					"max": 30,
+					"default": 10,
+					"options": null
+				},
+				{
+					"name": "stop_key",
+					"kind": "key",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": "#",
+					"options": null
+				},
+				{
+					"name": "timeout_seconds",
+					"kind": "integer",
+					"required": false,
+					"min": 1,
+					"max": 60,
+					"default": 5,
+					"options": null
+				},
+				{
+					"name": "digit_timeout_seconds",
+					"kind": "integer",
+					"required": false,
+					"min": 1,
+					"max": 30,
+					"default": 3,
+					"options": null
+				},
+				{
+					"name": "repeats",
+					"kind": "integer",
+					"required": false,
+					"min": 0,
+					"max": 5,
+					"default": 2,
+					"options": null
+				},
+				{
+					"name": "valid",
+					"kind": "expression",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				}
+			],
+			"terminal": false,
+			"waits": true
+		},
+		{
+			"type": "record",
+			"category": "call",
+			"ports": [
+				{
+					"name": "recorded"
+				},
+				{
+					"name": "empty"
+				}
+			],
+			"dynamic_ports": "",
+			"fields": [
+				{
+					"name": "prompts",
+					"kind": "prompts",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				},
+				{
+					"name": "variable",
+					"kind": "variable",
+					"required": true,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				},
+				{
+					"name": "max_seconds",
+					"kind": "integer",
+					"required": false,
+					"min": 1,
+					"max": 600,
+					"default": 120,
+					"options": null
+				},
+				{
+					"name": "silence_seconds",
+					"kind": "integer",
+					"required": false,
+					"min": 0,
+					"max": 60,
+					"default": 5,
+					"options": null
+				},
+				{
+					"name": "beep",
+					"kind": "boolean",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": true,
+					"options": null
+				},
+				{
+					"name": "stop_key",
+					"kind": "key",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": "#",
+					"options": null
+				}
+			],
+			"terminal": false,
+			"waits": true
+		},
+		{
+			"type": "transfer",
+			"category": "call",
+			"ports": null,
+			"dynamic_ports": "",
+			"fields": [
+				{
+					"name": "target",
+					"kind": "choice",
+					"required": true,
+					"min": null,
+					"max": null,
+					"default": "destination",
+					"options": ["destination", "number"]
+				},
+				{
+					"name": "destination",
+					"kind": "destination",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				},
+				{
+					"name": "number",
+					"kind": "template",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				}
+			],
+			"terminal": true,
+			"waits": false
+		},
+		{
+			"type": "disconnect",
+			"category": "call",
+			"ports": null,
+			"dynamic_ports": "",
+			"fields": [
+				{
+					"name": "prompts",
+					"kind": "prompts",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				}
+			],
+			"terminal": true,
+			"waits": true
+		},
+		{
+			"type": "speech_input",
+			"category": "call",
+			"ports": [
+				{
+					"name": "recognized"
+				},
+				{
+					"name": "no_match"
+				},
+				{
+					"name": "error"
+				}
+			],
+			"dynamic_ports": "",
+			"fields": [
+				{
+					"name": "prompts",
+					"kind": "prompts",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				},
+				{
+					"name": "variable",
+					"kind": "variable",
+					"required": true,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				},
+				{
+					"name": "timeout_seconds",
+					"kind": "integer",
+					"required": false,
+					"min": 1,
+					"max": 30,
+					"default": 5,
+					"options": null
+				}
+			],
+			"terminal": false,
+			"waits": true
+		},
+		{
+			"type": "condition",
+			"category": "logic",
+			"ports": [
+				{
+					"name": "else"
+				}
+			],
+			"dynamic_ports": "branches",
+			"fields": [
+				{
+					"name": "branches",
+					"kind": "branches",
+					"required": true,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				}
+			],
+			"terminal": false,
+			"waits": false
+		},
+		{
+			"type": "date_time",
+			"category": "logic",
+			"ports": [
+				{
+					"name": "match"
+				},
+				{
+					"name": "no_match"
+				}
+			],
+			"dynamic_ports": "",
+			"fields": [
+				{
+					"name": "times",
+					"kind": "times",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				},
+				{
+					"name": "dates",
+					"kind": "dates",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				},
+				{
+					"name": "dids",
+					"kind": "numbers",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				}
+			],
+			"terminal": false,
+			"waits": false
+		},
+		{
+			"type": "office_hours",
+			"category": "logic",
+			"ports": [
+				{
+					"name": "open"
+				},
+				{
+					"name": "closed"
+				},
+				{
+					"name": "break"
+				},
+				{
+					"name": "holiday"
+				}
+			],
+			"dynamic_ports": "",
+			"fields": [
+				{
+					"name": "schedule_id",
+					"kind": "schedule",
+					"required": true,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				}
+			],
+			"terminal": false,
+			"waits": false
+		},
+		{
+			"type": "set",
+			"category": "logic",
+			"ports": [
+				{
+					"name": "next"
+				}
+			],
+			"dynamic_ports": "",
+			"fields": [
+				{
+					"name": "assignments",
+					"kind": "assignments",
+					"required": true,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				}
+			],
+			"terminal": false,
+			"waits": false
+		},
+		{
+			"type": "loop",
+			"category": "logic",
+			"ports": [
+				{
+					"name": "repeat"
+				},
+				{
+					"name": "done"
+				}
+			],
+			"dynamic_ports": "",
+			"fields": [
+				{
+					"name": "count",
+					"kind": "integer",
+					"required": true,
+					"min": 1,
+					"max": 100,
+					"default": 3,
+					"options": null
+				},
+				{
+					"name": "variable",
+					"kind": "variable",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				}
+			],
+			"terminal": false,
+			"waits": false
+		},
+		{
+			"type": "log",
+			"category": "logic",
+			"ports": [
+				{
+					"name": "next"
+				}
+			],
+			"dynamic_ports": "",
+			"fields": [
+				{
+					"name": "message",
+					"kind": "template",
+					"required": true,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				}
+			],
+			"terminal": false,
+			"waits": false
+		},
+		{
+			"type": "http_request",
+			"category": "tools",
+			"ports": [
+				{
+					"name": "ok"
+				},
+				{
+					"name": "error"
+				}
+			],
+			"dynamic_ports": "",
+			"fields": [
+				{
+					"name": "method",
+					"kind": "choice",
+					"required": true,
+					"min": null,
+					"max": null,
+					"default": "GET",
+					"options": ["GET", "POST", "PUT", "PATCH", "DELETE"]
+				},
+				{
+					"name": "url",
+					"kind": "secret_template",
+					"required": true,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				},
+				{
+					"name": "headers",
+					"kind": "headers",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				},
+				{
+					"name": "body",
+					"kind": "secret_template",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				},
+				{
+					"name": "content_type",
+					"kind": "text",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": "application/json",
+					"options": null
+				},
+				{
+					"name": "timeout_ms",
+					"kind": "integer",
+					"required": false,
+					"min": 100,
+					"max": 10000,
+					"default": 3000,
+					"options": null
+				},
+				{
+					"name": "max_bytes",
+					"kind": "integer",
+					"required": false,
+					"min": 1,
+					"max": 1048576,
+					"default": 65536,
+					"options": null
+				},
+				{
+					"name": "status_variable",
+					"kind": "variable",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				},
+				{
+					"name": "body_variable",
+					"kind": "variable",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				},
+				{
+					"name": "extract",
+					"kind": "extracts",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				}
+			],
+			"terminal": false,
+			"waits": true
+		},
+		{
+			"type": "lookup",
+			"category": "tools",
+			"ports": [
+				{
+					"name": "found"
+				},
+				{
+					"name": "not_found"
+				}
+			],
+			"dynamic_ports": "",
+			"fields": [
+				{
+					"name": "provider",
+					"kind": "choice",
+					"required": true,
+					"min": null,
+					"max": null,
+					"default": "phonebook",
+					"options": null
+				},
+				{
+					"name": "number",
+					"kind": "expression",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": "caller.number",
+					"options": null
+				},
+				{
+					"name": "name_variable",
+					"kind": "variable",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				},
+				{
+					"name": "company_variable",
+					"kind": "variable",
+					"required": false,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				}
+			],
+			"terminal": false,
+			"waits": true
+		},
+		{
+			"type": "email",
+			"category": "tools",
+			"ports": [
+				{
+					"name": "sent"
+				},
+				{
+					"name": "failed"
+				}
+			],
+			"dynamic_ports": "",
+			"fields": [
+				{
+					"name": "to",
+					"kind": "template",
+					"required": true,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				},
+				{
+					"name": "subject",
+					"kind": "template",
+					"required": true,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				},
+				{
+					"name": "body",
+					"kind": "template",
+					"required": true,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				}
+			],
+			"terminal": false,
+			"waits": false
+		},
+		{
+			"type": "make_call",
+			"category": "phone_system",
+			"ports": [
+				{
+					"name": "next"
+				}
+			],
+			"dynamic_ports": "",
+			"fields": [
+				{
+					"name": "extension_id",
+					"kind": "extension",
+					"required": true,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				},
+				{
+					"name": "number",
+					"kind": "template",
+					"required": true,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				},
+				{
+					"name": "when",
+					"kind": "choice",
+					"required": true,
+					"min": null,
+					"max": null,
+					"default": "after_call",
+					"options": ["now", "after_call"]
+				}
+			],
+			"terminal": false,
+			"waits": false
+		},
+		{
+			"type": "extension_status",
+			"category": "phone_system",
+			"ports": [
+				{
+					"name": "next"
+				}
+			],
+			"dynamic_ports": "",
+			"fields": [
+				{
+					"name": "extension_id",
+					"kind": "extension",
+					"required": true,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				},
+				{
+					"name": "variable",
+					"kind": "variable",
+					"required": true,
+					"min": null,
+					"max": null,
+					"default": null,
+					"options": null
+				}
+			],
+			"terminal": false,
+			"waits": false
+		}
+	],
+	"functions": [
+		{
+			"name": "len",
+			"signature": "len(string) number"
+		},
+		{
+			"name": "upper",
+			"signature": "upper(string) string"
+		},
+		{
+			"name": "lower",
+			"signature": "lower(string) string"
+		},
+		{
+			"name": "trim",
+			"signature": "trim(string) string"
+		},
+		{
+			"name": "digits",
+			"signature": "digits(string) string"
+		},
+		{
+			"name": "contains",
+			"signature": "contains(string, string) boolean"
+		},
+		{
+			"name": "starts_with",
+			"signature": "starts_with(string, string) boolean"
+		},
+		{
+			"name": "ends_with",
+			"signature": "ends_with(string, string) boolean"
+		},
+		{
+			"name": "substr",
+			"signature": "substr(string, number, number) string"
+		},
+		{
+			"name": "replace",
+			"signature": "replace(string, string, string) string"
+		},
+		{
+			"name": "number",
+			"signature": "number(any) number"
+		},
+		{
+			"name": "is_number",
+			"signature": "is_number(any) boolean"
+		},
+		{
+			"name": "string",
+			"signature": "string(any) string"
+		},
+		{
+			"name": "round",
+			"signature": "round(number) number"
+		},
+		{
+			"name": "floor",
+			"signature": "floor(number) number"
+		},
+		{
+			"name": "ceil",
+			"signature": "ceil(number) number"
+		},
+		{
+			"name": "abs",
+			"signature": "abs(number) number"
+		},
+		{
+			"name": "min",
+			"signature": "min(number, number) number"
+		},
+		{
+			"name": "max",
+			"signature": "max(number, number) number"
+		},
+		{
+			"name": "if",
+			"signature": "if(boolean, any, any) any"
+		},
+		{
+			"name": "hour",
+			"signature": "hour() number"
+		},
+		{
+			"name": "minute",
+			"signature": "minute() number"
+		},
+		{
+			"name": "weekday",
+			"signature": "weekday() number"
+		},
+		{
+			"name": "day",
+			"signature": "day() number"
+		},
+		{
+			"name": "month",
+			"signature": "month() number"
+		},
+		{
+			"name": "year",
+			"signature": "year() number"
+		},
+		{
+			"name": "today",
+			"signature": "today() string"
+		},
+		{
+			"name": "time_of_day",
+			"signature": "time_of_day() string"
+		}
+	],
+	"builtins": [
+		{
+			"name": "caller.number",
+			"type": "string"
+		},
+		{
+			"name": "caller.name",
+			"type": "string"
+		},
+		{
+			"name": "call.id",
+			"type": "string"
+		},
+		{
+			"name": "call.did",
+			"type": "string"
+		},
+		{
+			"name": "call.language",
+			"type": "string"
+		},
+		{
+			"name": "flow.id",
+			"type": "string"
+		},
+		{
+			"name": "flow.version",
+			"type": "number"
+		}
+	],
+	"providers": ["phonebook"],
+	"text_to_speech": false,
+	"speech_to_text": false,
+	"keys": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "*", "#"],
+	"default_limits": {
+		"max_steps": 200,
+		"max_seconds": 3600,
+		"max_requests": 10,
+		"max_mails": 3,
+		"max_calls": 2
+	},
+	"max_limits": {
+		"max_steps": 1000,
+		"max_seconds": 14400,
+		"max_requests": 50,
+		"max_mails": 10,
+		"max_calls": 5
+	}
+}

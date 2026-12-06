@@ -45,7 +45,7 @@ test.describe('Bridges', () => {
 		await expect(page.getByText('2 bridges')).toBeVisible();
 		const hamburg = page.getByRole('row', { name: /Hamburg office/ });
 		await expect(hamburg).toContainText('The other server registers here');
-		await expect(hamburg).toContainText('88');
+		await expect(hamburg).toContainText('95');
 		await expect(hamburg).toContainText('Reaches 200-299');
 		const munich = page.getByRole('row', { name: /Munich branch/ });
 		await expect(munich).toContainText('198.51.100.40');

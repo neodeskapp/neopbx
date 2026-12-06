@@ -78,6 +78,10 @@
 //	                                                 there and the server blocks the addresses they come from
 //	                                                 (docs/security.md). Its one user may read security events and
 //	                                                 send no command. 0 turns it off.
+//	NEOPBX_ASTERISK_LOG_FILES    off                 On makes Asterisk write messages.log and security.log into its
+//	                                                 log folder besides its output. Off, it logs to its output only,
+//	                                                 which the journal or Docker's log driver keeps within a limit:
+//	                                                 a SIP flood writes a line or two per packet (docs/install.md).
 //	NEOPBX_ASTERISK_SIMULATED    off                 On runs the call engine against an Asterisk simulated in memory
 //	                                                 (asterisk/simulated): every device and trunk is a phone that
 //	                                                 answers after a few seconds, nothing reaches the network. For
@@ -96,6 +100,13 @@
 //	                                                 on when the machine has a public IPv6 address (not a private
 //	                                                 fc00::/7 or link-local one). Asterisk then gets an IPv6
 //	                                                 transport per SIP listener; the NAT settings stay on IPv4.
+//	NEOPBX_SIP_BIND              (none)              Saved sip.bind_address. The one IP address SIP and audio listen
+//	                                                 on, for a machine with several addresses; empty for every
+//	                                                 address. It replaces the IPv6 transports. A change needs a
+//	                                                 restart of Asterisk.
+//	NEOPBX_SIP_TLS_CIPHERS       (none)              Saved sip.tls_ciphers. TLS 1.2 cipher suites of SIP over TLS in
+//	                                                 OpenSSL's names, comma separated, for desk phones that know no
+//	                                                 other; empty takes ECDHE with AEAD only, as HTTPS does.
 //	NEOPBX_RTP_PORT_START        10000               First UDP port for audio and video. Saved: rtp.port_start.
 //	NEOPBX_RTP_PORT_END          10999               Last UDP port for audio and video. Saved: rtp.port_end.
 //	NEOPBX_EXTERNAL_ADDRESS      (none)              Public IP address or host name that phones outside the local
@@ -153,6 +164,9 @@
 //	                                                 window failures count in.
 //	NEOPBX_ADDRESS_MAX_FAILURES  30                  Saved login.address_max_failures. Failed sign-ins from one address
 //	                                                 within the window that block it for every account.
+//	NEOPBX_REQUIRE_SECOND_FACTOR off                 Saved auth.require_second_factor. On makes a second factor
+//	                                                 mandatory for every local account, so an install that faces the
+//	                                                 internet can ask for it before anyone signs in.
 //	NEOPBX_PUBLIC_URL            (each request's)    Saved server.public_url. The console's address as people reach it,
 //	                                                 such as https://pbx.example.com, without a path. Links in mails
 //	                                                 use it, and passkeys are bound to its host. Without it both use

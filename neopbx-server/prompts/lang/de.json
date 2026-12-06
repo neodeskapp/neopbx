@@ -133,6 +133,8 @@
  "status.do_not_disturb": "nicht stören",
  "status.lunch": "in der Mittagspause",
  "status.business_trip": "auf Geschäftsreise",
+ "status.monitor_no_call": "Diese Nebenstelle führt kein Gespräch, bei dem Sie mithören können.",
+ "status.monitor_refused": "Bei diesem Gespräch können Sie nicht mithören.",
  "forward.enter_number": "Bitte geben Sie die Rufnummer ein, an die Ihre Anrufe weitergeleitet werden sollen, und drücken Sie danach die Rautetaste.",
  "forward.on": "Ihre Anrufe werden jetzt an {number} weitergeleitet.",
  "forward.is_on": "Ihre Anrufe werden an {number} weitergeleitet.",
@@ -405,5 +407,17 @@
  "say.duration.minutes": "Minuten",
  "say.duration.second": "Sekunde",
  "say.duration.seconds": "Sekunden",
- "say.and": "und"
+ "say.and": "und",
+ "flow.say_number": "{value}",
+ "flow.say_digits": "{value}",
+ "flow.say_phone": "{value}",
+ "flow.say_date": "{value}",
+ "flow.say_time": "{value}",
+ "flow.say_duration": "{value}",
+ "flow.enter_digits": "Bitte geben Sie die Nummer über die Tastatur ein und drücken Sie dann die Rautetaste.",
+ "flow.please_wait": "Einen Moment bitte, ich sehe nach.",
+ "flow.record_after_tone": "Bitte sprechen Sie nach dem Ton. Drücken Sie die Rautetaste, wenn Sie fertig sind.",
+ "flow.recorded": "Vielen Dank. Ihre Nachricht wurde aufgenommen.",
+ "flow.not_available": "Dieser Dienst ist im Moment nicht erreichbar. Bitte versuchen Sie es später noch einmal.",
+ "flow.order_shipped": "Ihre Bestellung wurde verschickt und ist auf dem Weg zu Ihnen."
 }

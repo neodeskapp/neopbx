@@ -20,8 +20,6 @@ func TestMediaSettingsThroughTheAPI(t *testing.T) {
 		s := newServer(t, db, nil)
 		owner := s.setup()
 		ext := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Reception"}).want(t, 201, "extension").data()
-		dev := owner.do("POST", "/api/devices", map[string]any{"extension_id": ext["id"], "name": "Desk", "kind": "desk_phone"}).
-			want(t, 201, "device").data()["id"].(string)
 
 		got := owner.do("GET", "/api/media/settings", nil).want(t, 200, "read").data()
 		kinds := got["kinds"].(map[string]any)
@@ -34,6 +32,10 @@ func TestMediaSettingsThroughTheAPI(t *testing.T) {
 			t.Fatalf("save without a step-up: %d %s", r.status, r.raw)
 		}
 		owner.stepUp(ownerPassword)
+		// Adding a device hands out a SIP login: it needs the step-up too
+		// (#372).
+		dev := owner.do("POST", "/api/devices", map[string]any{"extension_id": ext["id"], "name": "Desk", "kind": "desk_phone"}).
+			want(t, 201, "device").data()["id"].(string)
 		saved := owner.do("PATCH", "/api/media/settings", body).want(t, 200, "save").data()
 		if saved["tone_zone"] != "at" || saved["tone_zone_in_use"] != "at" || saved["stun_server"] != "stun.example.net:3478" {
 			t.Fatalf("saved %v", saved)

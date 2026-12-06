@@ -119,6 +119,8 @@ type Config struct {
 	// presence (Device.SubscribeScope).
 	SubscribeScopes []SubscribeScope
 	MusicOnHold     []MusicOnHoldClass
+	// Fax writes the dialplan helpers for fax (fax.go).
+	Fax Fax
 	// ACL is the address list every SIP request passes before anything
 	// else (pjsip_acl.conf, docs/security.md).
 	ACL ACL
@@ -162,6 +164,12 @@ type System struct {
 	// RTP port range, both ends included.
 	RTPPortStart int
 	RTPPortEnd   int
+	// MediaAddress, when set, is the one IP address every device and
+	// trunk sends and takes audio on (media_address with
+	// bind_rtp_to_media_address), for a machine that should listen on one
+	// of its addresses only (#278). The SIP listeners get the same
+	// address. Empty takes every address.
+	MediaAddress string
 	// STUNServer is an optional "host" or "host:port" that Asterisk asks
 	// for its public address for ICE.
 	STUNServer string
@@ -182,6 +190,11 @@ type System struct {
 	// networks that need no address rewriting.
 	ExternalAddress string
 	LocalNetworks   []string
+
+	// TLSCiphers are the TLS 1.2 cipher suites of the TLS transport in
+	// OpenSSL's names, comma separated; empty means DefaultTLSCiphers.
+	// TLS 1.3 has its own suites, all of them AEAD.
+	TLSCiphers string
 
 	// TLS certificate files for the TLS transport. TLSCAFile lists the
 	// certificate authorities Asterisk trusts when it connects to a server
@@ -216,6 +229,13 @@ type System struct {
 	// ToneZone is the country whose call progress tones (dial tone, busy,
 	// ringing) Asterisk plays, from tone_zones.json: "de".
 	ToneZone string
+
+	// LogFiles adds Asterisk's own log files, messages.log and
+	// security.log in its log folder, next to the console. Off, Asterisk
+	// logs to its output only, which the journal or Docker's log driver
+	// keeps within a limit: a SIP flood writes a line or two per packet,
+	// and nothing rotates the files in the Docker image.
+	LogFiles bool
 }
 
 // ICEHostCandidate maps a local address of the server to the public
@@ -351,6 +371,9 @@ type Device struct {
 	// SubscribeScope is the id of the SubscribeScope the device subscribes
 	// in for BLF and presence. Empty means HintContext.
 	SubscribeScope string
+	// T38 turns on fax relay with T.38 over UDPTL, for a fax machine
+	// behind an analogue adapter.
+	T38 bool
 }
 
 // TrunkMode says how a trunk finds the provider.

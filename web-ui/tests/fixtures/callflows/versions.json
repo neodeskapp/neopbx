@@ -1,0 +1,25 @@
+{
+	"items": [
+		{
+			"version": 3,
+			"note": "Version 1 again",
+			"published_at": "2026-12-06T07:30:39.881Z",
+			"published_by": "e2e_owner"
+		},
+		{
+			"version": 2,
+			"note": "Label of the wait",
+			"published_at": "2026-12-06T07:30:38.711Z",
+			"published_by": "e2e_owner"
+		},
+		{
+			"version": 1,
+			"note": "First version",
+			"published_at": "2026-12-06T07:25:41.575Z",
+			"published_by": "devseed"
+		}
+	],
+	"total": 3,
+	"limit": 10,
+	"offset": 0
+}

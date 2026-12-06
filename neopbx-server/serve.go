@@ -5,7 +5,10 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/neodeskapp/neopbx/neopbx-server/callflows"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/fax"
+	"github.com/neodeskapp/neopbx/neopbx-server/fax/document"
 	"io"
 	"log"
 	"net"
@@ -38,7 +41,9 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"github.com/neodeskapp/neopbx/neopbx-server/recording"
 	"github.com/neodeskapp/neopbx/neopbx-server/reload"
+	"github.com/neodeskapp/neopbx/neopbx-server/routepoints"
 	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
+	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
 	"github.com/neodeskapp/neopbx/neopbx-server/timesync"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
@@ -295,6 +300,19 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 			log.Printf("WARN: presence: %v", err)
 		}
 	})
+	// Fax: the boxes, received faxes as PDF, the queue of faxes to send.
+	// PDFs to send are drawn by pdftoppm, started through this binary,
+	// which limits what it may use (fax/document).
+	self, _ := os.Executable()
+	renderer := document.Poppler{Self: self}
+	if !renderer.Available() {
+		log.Printf("WARN: pdftoppm and pdfinfo (poppler-utils) are not installed: PDF files cannot be sent as faxes, images still can")
+	}
+	faxes := fax.New(fax.Options{DB: db, MediaDir: cfg.MediaDir, SpoolDir: cfg.AsteriskSpoolDir, I18n: bundle, Bus: bus,
+		Zone: cfg.TimeZone, DefaultLanguage: bundle.Default, Rasterizer: renderer})
+	if err := faxes.Reload(ctx); err != nil {
+		log.Printf("WARN: fax: %v", err)
+	}
 	// Parking, conference rooms and hot desking share the calling store
 	// with their routes.
 	feats, err := newCallFeatures(cfg, calls, secret, bus, mediaFolder.Library(), registry)
@@ -311,6 +329,14 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	queueService := queuestore.NewService(db, bus, serverzone.Location(),
 		queues.PromptPlayer{Library: mediaFolder.Library(), Language: cfg.DefaultLanguage})
 	registry.Add("queues", queueService.Run)
+	// The queues follow core calling's changes too: a deleted agent's
+	// extension, a cleared destination (#361).
+	queueService.Follow(calls)
+	// Listen, whisper and barge, queue supervisors and wallboards
+	// (docs/supervisor.md); the queues' live numbers go to the console.
+	sup := supervisor.New(db, mediaFolder.Library(), cfg.DefaultLanguage)
+	registry.Add("listen-in audit", sup.Run)
+	registry.Add("queue live push", func(ctx context.Context) { supervisor.PushQueues(ctx, db, bus) })
 	hub := live.NewHub(live.Options{Bus: bus, Lookup: feats.liveLookup(calls.Directory())})
 	registry.Add("live state", hub.Run)
 	// The web caller's push tells a browser without an open tab that a
@@ -331,7 +357,24 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		return exitFailed
 	}
 	registry.Add("recording", rec.Run)
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, sec, registry, mediaFolder.Library(), queueService, hub, vm, notifier, rec, feats, mediaFolder)
+	// Webhooks send events to other systems; route points hand calls to
+	// applications of the call control API (docs/webhooks.md,
+	// docs/call-control.md).
+	webhookService, err := console.NewWebhooks(db, secret, cfg)
+	if err != nil {
+		log.Printf("FATAL: webhooks: %v", err)
+		return exitFailed
+	}
+	points := routepoints.NewRuntime(db, bus, webhookService)
+	// Call flows run in the engine as the destination kind call_flow.
+	flowRuntime, flows, err := newFlowRuntime(db, secret, mediaFolder.Library(), hub)
+	if err != nil {
+		log.Printf("FATAL: call flows: %v", err)
+		return exitFailed
+	}
+	calls.OnChange(flows.Invalidate)
+	addFlowRecordingsJob(registry, cfg.AsteriskSpoolDir)
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, sec, registry, mediaFolder.Library(), queueService, hub, vm, notifier, rec, feats, mediaFolder, faxes, sup, points, flowRuntime)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
@@ -354,8 +397,8 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	var restartOnce sync.Once
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
-		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Voicemail: vm, Certs: certManager, Media: mediaFolder, Push: push, Recording: rec,
-		Security: sec, CallLimits: callLimits,
+		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Supervisor: sup, Voicemail: vm, Fax: faxes, Certs: certManager, Media: mediaFolder, Push: push, Recording: rec,
+		Security: sec, CallLimits: callLimits, Webhooks: webhookService, RoutePoints: points,
 		PhoneStore: phones, Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})
 	if err != nil {
@@ -363,6 +406,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		return exitFailed
 	}
 	notifier.SetConnected(srv.WebCaller().Connected)
+	flowRuntime.SetMailer(callflows.MailQueue{Service: srv.Deps().Mail, DB: db})
 	ln, err := net.Listen("tcp", cfg.Addr())
 	if err != nil {
 		log.Printf("FATAL: listen on %s (NEOPBX_HOST, NEOPBX_PORT): %v", cfg.Addr(), err)

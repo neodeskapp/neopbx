@@ -4,20 +4,24 @@ import (
 	"context"
 	"io/fs"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/callflows"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/branding"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/backups"
 	bridgeroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/bridges"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/callfeatures"
+	callflowroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/callflows"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/certificates"
 	clicktocallroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/clicktocall"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/departments"
+	faxroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/fax"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/identity"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/ivrmenus"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/languages"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/logs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/mailsettings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/me"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/mediasettings"
@@ -31,11 +35,13 @@ import (
 	provroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/provisioning"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/queues"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/recordings"
+	reportroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/reports"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/ringgroups"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/roles"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/settings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/shell"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/signin"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/supervision"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/system"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/tokens"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/users"
@@ -51,7 +57,7 @@ import (
 // here; its routes go into openapi/openapi.json in the same change. The
 // account groups need the sign-in service, which exists when the server
 // has a store.
-func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service, push *webpush.Service) {
+func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service, push *webpush.Service, flows *callflows.Store) {
 	system.Register(d)
 	languages.Register(d)
 	pbx.Register(d, a)
@@ -69,13 +75,16 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	bridgeroutes.Register(d, a)
 	mediasettings.Register(d, a)
 	musicroutes.Register(d, a)
-	forwarding.Register(d)
+	forwarding.Register(d, a)
 	officehours.Register(d, a)
 	ivrmenus.Register(d, a)
+	callflowroutes.Register(d, a, flows)
 	callfeatures.Register(d, a)
 	presence.Register(d, a)
+	faxroutes.Register(d, a)
 	ringgroups.Register(d, a)
 	queues.Register(d, a)
+	supervision.Register(d, a)
 	overview.Register(d)
 	phonebookroutes.Register(d)
 	webcallerroutes.Register(d, a, push)
@@ -90,6 +99,8 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	recordings.Register(d, a)
 	provroutes.Register(d, a, phones)
 	voicemail.Register(d, a)
+	reportroutes.Register(d, a)
+	logs.Register(d, a)
 }
 
 // newBranding is the console's appearance over the store, with the

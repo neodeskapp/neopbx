@@ -148,6 +148,14 @@
        {
         "created_at": "<time>",
         "department_id": "<id>",
+        "kind": "route_point",
+        "name": "Order status line",
+        "number": "266",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
         "kind": "extension",
         "name": "Mira Novak",
         "number": "300",
@@ -188,6 +196,14 @@
        {
         "created_at": "<time>",
         "department_id": "<id>",
+        "kind": "call_flow",
+        "name": "Support triage",
+        "number": "682",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
         "kind": "voicemail",
         "name": "",
         "number": "690",
@@ -212,7 +228,7 @@
       ],
       "limit": 100,
       "offset": 0,
-      "total": 8
+      "total": 10
      },
      "success": true
     }
@@ -306,6 +322,22 @@
        {
         "created_at": "<time>",
         "department_id": "<id>",
+        "kind": "route_point",
+        "name": "Hotline router",
+        "number": "265",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "route_point",
+        "name": "Order status line",
+        "number": "266",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
         "kind": "extension",
         "name": "Hot desk",
         "number": "290",
@@ -381,6 +413,30 @@
         "kind": "paging_group",
         "name": "Workshop speakers",
         "number": "650",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "call_flow",
+        "name": "Order line",
+        "number": "680",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "call_flow",
+        "name": "After hours messages",
+        "number": "681",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "call_flow",
+        "name": "Support triage",
+        "number": "682",
         "owner_id": "<id>"
        },
        {
@@ -486,11 +542,27 @@
         "name": "Customer workshop",
         "number": "852",
         "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "fax",
+        "name": "Invoices",
+        "number": "887",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "fax",
+        "name": "Office fax",
+        "number": "888",
+        "owner_id": "<id>"
        }
       ],
       "limit": 100,
       "offset": 0,
-      "total": 30
+      "total": 37
      },
      "success": true
     }

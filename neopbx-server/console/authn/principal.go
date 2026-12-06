@@ -251,8 +251,11 @@ func (s *Service) Access(next http.Handler) http.Handler {
 			if !t.Full {
 				limit = t.Permissions
 			}
-			// A read-only token only reads, but may revoke itself
+			// A read-only token only reads, but may revoke itself and use
+			// the MCP endpoint, whose tools come back through this step
+			// as requests of the same token
 			self := r.Method == http.MethodDelete && r.URL.Path == "/api/tokens/"+t.ID
+			mcp := r.Method == http.MethodPost && r.URL.Path == "/api/mcp"
 			// A token made for one purpose holds no permission and reaches
 			// only its purpose's routes
 			if t.Purpose != "" {
@@ -263,7 +266,7 @@ func (s *Service) Access(next http.Handler) http.Handler {
 				limit = []string{}
 			}
 			g.Restrict(limit, t.ReadOnly)
-			if t.ReadOnly && !self && r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions {
+			if t.ReadOnly && !self && !mcp && r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions {
 				kit.FailCode(w, r, http.StatusForbidden, kit.T(r, "api_errors.token_read_only", nil), "token_read_only")
 				return
 			}

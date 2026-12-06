@@ -3,6 +3,7 @@ package queuestore
 import (
 	"context"
 	"strconv"
+	"sync/atomic"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
@@ -15,7 +16,8 @@ import (
 
 // EventQueueChanged is the bus event with a queue's live numbers. Its data:
 // queue_id, waiting, longest_waiting_since (RFC 3339, "" when nobody
-// waits) and agents_<state> for each agent state.
+// waits) and agents_<state> for each agent state; its Payload is the
+// queues.LiveSummary with each agent's state.
 const EventQueueChanged events.Type = "queue_changed"
 
 // Service ties the store to the engine's queue Manager: it loads the
@@ -30,6 +32,8 @@ type Service struct {
 
 	wake    chan struct{}
 	changes chan queues.AgentChange
+	// loads counts the readings, for tests.
+	loads atomic.Int64
 }
 
 // NewService makes the store and the Manager. location is the server's
@@ -49,6 +53,13 @@ func NewService(db *store.DB, bus *events.Bus, location *time.Location, announce
 	s.Store.OnChange(s.Reload)
 	return s
 }
+
+// Follow reads the queues again after every change of core calling (an
+// OnChange of calling.Store): a deleted extension takes its queue_agents
+// rows and the destinations that pointed at it, and the running engine
+// must not keep offering the old agent or send callers to the old
+// destination (#361).
+func (s *Service) Follow(c interface{ OnChange(func()) }) { c.OnChange(s.Reload) }
 
 // Reload asks for the queues to be read again; Run does it.
 func (s *Service) Reload() {
@@ -75,6 +86,7 @@ func (s *Service) Run(ctx context.Context) {
 }
 
 func (s *Service) load(ctx context.Context) {
+	s.loads.Add(1)
 	snap, err := s.Store.Snapshot(ctx)
 	if err != nil {
 		logging.Logf("queues", "WARN: could not read the queues: %v", err)
@@ -152,5 +164,5 @@ func (s *Service) publish(l queues.LiveSummary) {
 	for st, n := range l.Agents {
 		data["agents_"+string(st)] = strconv.Itoa(n)
 	}
-	s.bus.Publish(events.Event{Type: EventQueueChanged, Data: data})
+	s.bus.Publish(events.Event{Type: EventQueueChanged, Data: data, Payload: l})
 }

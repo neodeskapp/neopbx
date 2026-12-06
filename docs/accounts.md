@@ -31,7 +31,7 @@ routes under `console/routes/{signin,shell,users,departments,roles,tokens,me}`.
 | `manager` | department | 40 | Accounts, call handling, recordings, reports and listening in, in the department. |
 | `group_admin` | department | 30 | Accounts and call handling configuration in the department, no recordings or listening in. |
 | `receptionist` | department | 20 | Presence, call control, status of others, office hours override. |
-| `user` | department | 10 | Presence, phonebook, chat, meetings. Their own calls, voicemail and profile need no permission. |
+| `user` | department | 10 | Presence, phonebook, chat, meetings. Their own calls, voicemail, fax boxes (reading and sending) and profile need no permission. |
 
 The defaults are in `auth/roles.go`. Each role also has a **ceiling**: the permissions it may ever
 hold. `role_permissions` holds overrides (granted or taken away) of a role's defaults; an override
@@ -137,7 +137,8 @@ add new ones to the list, a role's defaults and this table in the same change.
 | `voicemail.view` | voicemail | department | Listen to the voicemail of others and shared boxes. |
 | `voicemail.edit` | voicemail | department | Change voicemail boxes and greetings of others. |
 | `fax.view` | fax | department | See received and sent faxes of others. |
-| `fax.send` | fax | department | Send faxes from the console. |
+| `fax.send` | fax | department | Send faxes from the boxes `fax.view` reaches; from a box one reads oneself no permission is needed. |
+| `fax.edit` | fax | department | Change fax boxes of a department. |
 | `report.view` | reports | department | Run call, queue and chat reports. |
 | `report.schedule` | reports | department | Schedule reports by mail. |
 | `chat.view` | chat | department | See shared chats and conversations of the department. |
@@ -232,7 +233,7 @@ The console reads it from the bootstrap; the sign-in and setup pages from `GET /
 | `login.max_failures` | `NEOPBX_LOGIN_MAX_FAILURES` | 10 |
 | `login.lockout_seconds` | `NEOPBX_LOGIN_LOCKOUT_SECONDS` | 900 |
 | `login.address_max_failures` | `NEOPBX_ADDRESS_MAX_FAILURES` | 30 |
-| `auth.require_second_factor` | (none) | off |
+| `auth.require_second_factor` | `NEOPBX_REQUIRE_SECOND_FACTOR` (#301; a saved on or off wins) | off |
 | `auth.passkey_sign_in` | (none) | on |
 | `server.public_url` | `NEOPBX_PUBLIC_URL` | empty |
 | `console.allow_from` | (none) | empty |

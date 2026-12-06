@@ -1,0 +1,2765 @@
+{
+ "id": "GET /api/reports",
+ "request": {
+  "method": "GET",
+  "path": "/api/reports"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist",
+    "group_admin",
+    "system_admin"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission report.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "columns": [
+         {
+          "key": "direction",
+          "label": "Direction",
+          "type": "word"
+         },
+         {
+          "key": "calls",
+          "label": "Calls",
+          "type": "count"
+         },
+         {
+          "key": "answered",
+          "label": "Answered",
+          "type": "count"
+         },
+         {
+          "key": "missed",
+          "label": "Missed",
+          "type": "count"
+         },
+         {
+          "key": "abandoned",
+          "label": "Abandoned",
+          "type": "count"
+         },
+         {
+          "key": "failed",
+          "label": "Failed",
+          "type": "count"
+         },
+         {
+          "key": "answered_percent",
+          "label": "Answered %",
+          "type": "percent"
+         },
+         {
+          "key": "ring_ms_avg",
+          "label": "Average ring time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms",
+          "label": "Talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms_avg",
+          "label": "Average talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms_max",
+          "label": "Longest call",
+          "type": "duration_ms"
+         }
+        ],
+        "group": "calls",
+        "group_name": "Calls",
+        "id": "<id>",
+        "list": false,
+        "name": "Calls by direction",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Extension",
+          "name": "extension_id"
+         },
+         {
+          "choices": [],
+          "label": "Trunk",
+          "name": "trunk_id"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "department_id",
+          "label": "Department",
+          "type": "text"
+         },
+         {
+          "key": "department",
+          "label": "Department",
+          "type": "text"
+         },
+         {
+          "key": "inbound",
+          "label": "Inbound",
+          "type": "count"
+         },
+         {
+          "key": "outbound",
+          "label": "Outbound",
+          "type": "count"
+         },
+         {
+          "key": "internal",
+          "label": "Internal",
+          "type": "count"
+         },
+         {
+          "key": "emergency",
+          "label": "Emergency",
+          "type": "count"
+         },
+         {
+          "key": "calls",
+          "label": "Calls",
+          "type": "count"
+         },
+         {
+          "key": "answered",
+          "label": "Answered",
+          "type": "count"
+         },
+         {
+          "key": "missed",
+          "label": "Missed",
+          "type": "count"
+         },
+         {
+          "key": "abandoned",
+          "label": "Abandoned",
+          "type": "count"
+         },
+         {
+          "key": "failed",
+          "label": "Failed",
+          "type": "count"
+         },
+         {
+          "key": "answered_percent",
+          "label": "Answered %",
+          "type": "percent"
+         },
+         {
+          "key": "ring_ms_avg",
+          "label": "Average ring time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms",
+          "label": "Talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms_avg",
+          "label": "Average talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms_max",
+          "label": "Longest call",
+          "type": "duration_ms"
+         }
+        ],
+        "group": "calls",
+        "group_name": "Calls",
+        "id": "<id>",
+        "list": false,
+        "name": "Calls by department",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Trunk",
+          "name": "trunk_id"
+         },
+         {
+          "choices": [
+           {
+            "label": "Internal",
+            "value": "internal"
+           },
+           {
+            "label": "Inbound",
+            "value": "inbound"
+           },
+           {
+            "label": "Outbound",
+            "value": "outbound"
+           },
+           {
+            "label": "Emergency",
+            "value": "emergency"
+           }
+          ],
+          "label": "Direction",
+          "name": "direction"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "extension_id",
+          "label": "Extension",
+          "type": "text"
+         },
+         {
+          "key": "extension",
+          "label": "Extension",
+          "type": "text"
+         },
+         {
+          "key": "name",
+          "label": "Name",
+          "type": "text"
+         },
+         {
+          "key": "department",
+          "label": "Department",
+          "type": "text"
+         },
+         {
+          "key": "received",
+          "label": "Received",
+          "type": "count"
+         },
+         {
+          "key": "answered",
+          "label": "Answered",
+          "type": "count"
+         },
+         {
+          "key": "missed",
+          "label": "Missed",
+          "type": "count"
+         },
+         {
+          "key": "answered_percent",
+          "label": "Answered %",
+          "type": "percent"
+         },
+         {
+          "key": "made",
+          "label": "Made",
+          "type": "count"
+         },
+         {
+          "key": "made_answered",
+          "label": "Made and answered",
+          "type": "count"
+         },
+         {
+          "key": "ring_ms_avg",
+          "label": "Average ring time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms",
+          "label": "Talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms_avg",
+          "label": "Average talk time",
+          "type": "duration_ms"
+         }
+        ],
+        "group": "calls",
+        "group_name": "Calls",
+        "id": "<id>",
+        "list": false,
+        "name": "Calls by extension",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Extension",
+          "name": "extension_id"
+         },
+         {
+          "choices": [
+           {
+            "label": "Internal",
+            "value": "internal"
+           },
+           {
+            "label": "Inbound",
+            "value": "inbound"
+           },
+           {
+            "label": "Outbound",
+            "value": "outbound"
+           },
+           {
+            "label": "Emergency",
+            "value": "emergency"
+           }
+          ],
+          "label": "Direction",
+          "name": "direction"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "hour",
+          "label": "Hour",
+          "type": "hour"
+         },
+         {
+          "key": "inbound",
+          "label": "Inbound",
+          "type": "count"
+         },
+         {
+          "key": "outbound",
+          "label": "Outbound",
+          "type": "count"
+         },
+         {
+          "key": "internal",
+          "label": "Internal",
+          "type": "count"
+         },
+         {
+          "key": "emergency",
+          "label": "Emergency",
+          "type": "count"
+         },
+         {
+          "key": "calls",
+          "label": "Calls",
+          "type": "count"
+         },
+         {
+          "key": "answered",
+          "label": "Answered",
+          "type": "count"
+         },
+         {
+          "key": "missed",
+          "label": "Missed",
+          "type": "count"
+         },
+         {
+          "key": "abandoned",
+          "label": "Abandoned",
+          "type": "count"
+         },
+         {
+          "key": "failed",
+          "label": "Failed",
+          "type": "count"
+         },
+         {
+          "key": "answered_percent",
+          "label": "Answered %",
+          "type": "percent"
+         },
+         {
+          "key": "ring_ms_avg",
+          "label": "Average ring time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms",
+          "label": "Talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms_avg",
+          "label": "Average talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms_max",
+          "label": "Longest call",
+          "type": "duration_ms"
+         }
+        ],
+        "group": "calls",
+        "group_name": "Calls",
+        "id": "<id>",
+        "list": false,
+        "name": "Calls by hour of the day",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Extension",
+          "name": "extension_id"
+         },
+         {
+          "choices": [],
+          "label": "Trunk",
+          "name": "trunk_id"
+         },
+         {
+          "choices": [
+           {
+            "label": "Internal",
+            "value": "internal"
+           },
+           {
+            "label": "Inbound",
+            "value": "inbound"
+           },
+           {
+            "label": "Outbound",
+            "value": "outbound"
+           },
+           {
+            "label": "Emergency",
+            "value": "emergency"
+           }
+          ],
+          "label": "Direction",
+          "name": "direction"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "weekday",
+          "label": "Weekday",
+          "type": "weekday"
+         },
+         {
+          "key": "inbound",
+          "label": "Inbound",
+          "type": "count"
+         },
+         {
+          "key": "outbound",
+          "label": "Outbound",
+          "type": "count"
+         },
+         {
+          "key": "internal",
+          "label": "Internal",
+          "type": "count"
+         },
+         {
+          "key": "emergency",
+          "label": "Emergency",
+          "type": "count"
+         },
+         {
+          "key": "calls",
+          "label": "Calls",
+          "type": "count"
+         },
+         {
+          "key": "answered",
+          "label": "Answered",
+          "type": "count"
+         },
+         {
+          "key": "missed",
+          "label": "Missed",
+          "type": "count"
+         },
+         {
+          "key": "abandoned",
+          "label": "Abandoned",
+          "type": "count"
+         },
+         {
+          "key": "failed",
+          "label": "Failed",
+          "type": "count"
+         },
+         {
+          "key": "answered_percent",
+          "label": "Answered %",
+          "type": "percent"
+         },
+         {
+          "key": "ring_ms_avg",
+          "label": "Average ring time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms",
+          "label": "Talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms_avg",
+          "label": "Average talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms_max",
+          "label": "Longest call",
+          "type": "duration_ms"
+         }
+        ],
+        "group": "calls",
+        "group_name": "Calls",
+        "id": "<id>",
+        "list": false,
+        "name": "Calls by weekday",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Extension",
+          "name": "extension_id"
+         },
+         {
+          "choices": [],
+          "label": "Trunk",
+          "name": "trunk_id"
+         },
+         {
+          "choices": [
+           {
+            "label": "Internal",
+            "value": "internal"
+           },
+           {
+            "label": "Inbound",
+            "value": "inbound"
+           },
+           {
+            "label": "Outbound",
+            "value": "outbound"
+           },
+           {
+            "label": "Emergency",
+            "value": "emergency"
+           }
+          ],
+          "label": "Direction",
+          "name": "direction"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "period",
+          "label": "Period",
+          "type": "period"
+         },
+         {
+          "key": "inbound",
+          "label": "Inbound",
+          "type": "count"
+         },
+         {
+          "key": "outbound",
+          "label": "Outbound",
+          "type": "count"
+         },
+         {
+          "key": "internal",
+          "label": "Internal",
+          "type": "count"
+         },
+         {
+          "key": "emergency",
+          "label": "Emergency",
+          "type": "count"
+         },
+         {
+          "key": "calls",
+          "label": "Calls",
+          "type": "count"
+         },
+         {
+          "key": "answered",
+          "label": "Answered",
+          "type": "count"
+         },
+         {
+          "key": "missed",
+          "label": "Missed",
+          "type": "count"
+         },
+         {
+          "key": "abandoned",
+          "label": "Abandoned",
+          "type": "count"
+         },
+         {
+          "key": "failed",
+          "label": "Failed",
+          "type": "count"
+         },
+         {
+          "key": "answered_percent",
+          "label": "Answered %",
+          "type": "percent"
+         },
+         {
+          "key": "ring_ms_avg",
+          "label": "Average ring time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms",
+          "label": "Talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms_avg",
+          "label": "Average talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms_max",
+          "label": "Longest call",
+          "type": "duration_ms"
+         }
+        ],
+        "group": "calls",
+        "group_name": "Calls",
+        "id": "<id>",
+        "list": false,
+        "name": "Call distribution",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Extension",
+          "name": "extension_id"
+         },
+         {
+          "choices": [],
+          "label": "Trunk",
+          "name": "trunk_id"
+         },
+         {
+          "choices": [
+           {
+            "label": "Internal",
+            "value": "internal"
+           },
+           {
+            "label": "Inbound",
+            "value": "inbound"
+           },
+           {
+            "label": "Outbound",
+            "value": "outbound"
+           },
+           {
+            "label": "Emergency",
+            "value": "emergency"
+           }
+          ],
+          "label": "Direction",
+          "name": "direction"
+         },
+         {
+          "choices": [
+           {
+            "label": "Day",
+            "value": "day"
+           },
+           {
+            "label": "Week",
+            "value": "week"
+           },
+           {
+            "label": "Month",
+            "value": "month"
+           },
+           {
+            "label": "Hour",
+            "value": "hour"
+           }
+          ],
+          "label": "Group by",
+          "name": "group_by"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "direction",
+          "label": "Direction",
+          "type": "word"
+         },
+         {
+          "key": "answered",
+          "label": "Answered",
+          "type": "count"
+         },
+         {
+          "key": "ring_ms_avg",
+          "label": "Average ring time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "ring_ms_max",
+          "label": "Longest ring time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms",
+          "label": "Talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms_avg",
+          "label": "Average talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms_max",
+          "label": "Longest call",
+          "type": "duration_ms"
+         }
+        ],
+        "group": "calls",
+        "group_name": "Calls",
+        "id": "<id>",
+        "list": false,
+        "name": "Ring and talk times",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Extension",
+          "name": "extension_id"
+         },
+         {
+          "choices": [],
+          "label": "Trunk",
+          "name": "trunk_id"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "call_id",
+          "label": "Call",
+          "type": "text"
+         },
+         {
+          "key": "started_at",
+          "label": "Started",
+          "type": "time"
+         },
+         {
+          "key": "direction",
+          "label": "Direction",
+          "type": "word"
+         },
+         {
+          "key": "from_number",
+          "label": "Caller",
+          "type": "phone_number"
+         },
+         {
+          "key": "from_name",
+          "label": "Caller's name",
+          "type": "text"
+         },
+         {
+          "key": "to_number",
+          "label": "Called number",
+          "type": "phone_number"
+         },
+         {
+          "key": "to_name",
+          "label": "Called name",
+          "type": "text"
+         },
+         {
+          "key": "department",
+          "label": "Department",
+          "type": "text"
+         },
+         {
+          "key": "wait_ms",
+          "label": "Waited",
+          "type": "duration_ms"
+         }
+        ],
+        "group": "calls",
+        "group_name": "Calls",
+        "id": "<id>",
+        "list": true,
+        "name": "Abandoned calls",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Extension",
+          "name": "extension_id"
+         },
+         {
+          "choices": [],
+          "label": "Trunk",
+          "name": "trunk_id"
+         },
+         {
+          "choices": [
+           {
+            "label": "Internal",
+            "value": "internal"
+           },
+           {
+            "label": "Inbound",
+            "value": "inbound"
+           },
+           {
+            "label": "Outbound",
+            "value": "outbound"
+           },
+           {
+            "label": "Emergency",
+            "value": "emergency"
+           }
+          ],
+          "label": "Direction",
+          "name": "direction"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "period",
+          "label": "Period",
+          "type": "period"
+         },
+         {
+          "key": "extension_id",
+          "label": "Extension",
+          "type": "text"
+         },
+         {
+          "key": "extension",
+          "label": "Extension",
+          "type": "text"
+         },
+         {
+          "key": "name",
+          "label": "Name",
+          "type": "text"
+         },
+         {
+          "key": "received",
+          "label": "Received",
+          "type": "count"
+         },
+         {
+          "key": "answered",
+          "label": "Answered",
+          "type": "count"
+         },
+         {
+          "key": "unanswered",
+          "label": "Not answered",
+          "type": "count"
+         },
+         {
+          "key": "made",
+          "label": "Made",
+          "type": "count"
+         },
+         {
+          "key": "talk_ms",
+          "label": "Talk time",
+          "type": "duration_ms"
+         }
+        ],
+        "group": "calls",
+        "group_name": "Calls",
+        "id": "<id>",
+        "list": false,
+        "name": "User activity",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Extension",
+          "name": "extension_id"
+         },
+         {
+          "choices": [
+           {
+            "label": "Internal",
+            "value": "internal"
+           },
+           {
+            "label": "Inbound",
+            "value": "inbound"
+           },
+           {
+            "label": "Outbound",
+            "value": "outbound"
+           },
+           {
+            "label": "Emergency",
+            "value": "emergency"
+           }
+          ],
+          "label": "Direction",
+          "name": "direction"
+         },
+         {
+          "choices": [
+           {
+            "label": "Day",
+            "value": "day"
+           },
+           {
+            "label": "Week",
+            "value": "week"
+           },
+           {
+            "label": "Month",
+            "value": "month"
+           }
+          ],
+          "label": "Group by",
+          "name": "group_by"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "class",
+          "label": "Destination",
+          "type": "word"
+         },
+         {
+          "key": "extension",
+          "label": "Extension",
+          "type": "text"
+         },
+         {
+          "key": "name",
+          "label": "Name",
+          "type": "text"
+         },
+         {
+          "key": "department",
+          "label": "Department",
+          "type": "text"
+         },
+         {
+          "key": "calls",
+          "label": "Calls",
+          "type": "count"
+         },
+         {
+          "key": "answered",
+          "label": "Answered",
+          "type": "count"
+         },
+         {
+          "key": "talk_ms",
+          "label": "Talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "billed_minutes",
+          "label": "Started minutes",
+          "type": "minutes"
+         }
+        ],
+        "group": "calls",
+        "group_name": "Calls",
+        "id": "<id>",
+        "list": false,
+        "name": "Call minutes by destination",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Extension",
+          "name": "extension_id"
+         },
+         {
+          "choices": [],
+          "label": "Trunk",
+          "name": "trunk_id"
+         },
+         {
+          "choices": [
+           {
+            "label": "Destination",
+            "value": "class"
+           },
+           {
+            "label": "Extension",
+            "value": "extension"
+           },
+           {
+            "label": "Department",
+            "value": "department"
+           }
+          ],
+          "label": "Group by",
+          "name": "group_by"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "queue_id",
+          "label": "Queue",
+          "type": "text"
+         },
+         {
+          "key": "queue",
+          "label": "Queue",
+          "type": "text"
+         },
+         {
+          "key": "name",
+          "label": "Name",
+          "type": "text"
+         },
+         {
+          "key": "received",
+          "label": "Received",
+          "type": "count"
+         },
+         {
+          "key": "handled",
+          "label": "Handled",
+          "type": "count"
+         },
+         {
+          "key": "not_handled",
+          "label": "Not handled",
+          "type": "count"
+         },
+         {
+          "key": "handled_percent",
+          "label": "Handled %",
+          "type": "percent"
+         },
+         {
+          "key": "abandoned",
+          "label": "Abandoned",
+          "type": "count"
+         },
+         {
+          "key": "timed_out",
+          "label": "Timed out",
+          "type": "count"
+         },
+         {
+          "key": "turned_away",
+          "label": "Queue full",
+          "type": "count"
+         },
+         {
+          "key": "no_agents",
+          "label": "No agents",
+          "type": "count"
+         },
+         {
+          "key": "callbacks_booked",
+          "label": "Callbacks booked",
+          "type": "count"
+         }
+        ],
+        "group": "queues",
+        "group_name": "Queues",
+        "id": "<id>",
+        "list": false,
+        "name": "Queue performance",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Queue",
+          "name": "queue_id"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "queue_id",
+          "label": "Queue",
+          "type": "text"
+         },
+         {
+          "key": "queue",
+          "label": "Queue",
+          "type": "text"
+         },
+         {
+          "key": "name",
+          "label": "Name",
+          "type": "text"
+         },
+         {
+          "key": "calls",
+          "label": "Calls",
+          "type": "count"
+         },
+         {
+          "key": "answered",
+          "label": "Answered",
+          "type": "count"
+         },
+         {
+          "key": "abandoned",
+          "label": "Abandoned",
+          "type": "count"
+         },
+         {
+          "key": "serviced_percent",
+          "label": "Serviced %",
+          "type": "percent"
+         },
+         {
+          "key": "wait_ms_avg",
+          "label": "Average wait",
+          "type": "duration_ms"
+         },
+         {
+          "key": "wait_ms_max",
+          "label": "Longest wait",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms",
+          "label": "Talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms_avg",
+          "label": "Average talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "callbacks_booked",
+          "label": "Callbacks booked",
+          "type": "count"
+         },
+         {
+          "key": "callbacks_answered",
+          "label": "Callbacks answered",
+          "type": "count"
+         },
+         {
+          "key": "callbacks_failed",
+          "label": "Callbacks failed",
+          "type": "count"
+         }
+        ],
+        "group": "queues",
+        "group_name": "Queues",
+        "id": "<id>",
+        "list": false,
+        "name": "Queue details",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Queue",
+          "name": "queue_id"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "queue_id",
+          "label": "Queue",
+          "type": "text"
+         },
+         {
+          "key": "queue",
+          "label": "Queue",
+          "type": "text"
+         },
+         {
+          "key": "name",
+          "label": "Name",
+          "type": "text"
+         },
+         {
+          "key": "agents",
+          "label": "Agents",
+          "type": "count"
+         },
+         {
+          "key": "logged_in",
+          "label": "Logged in now",
+          "type": "count"
+         },
+         {
+          "key": "agents_answering",
+          "label": "Agents who answered",
+          "type": "count"
+         },
+         {
+          "key": "answered",
+          "label": "Answered",
+          "type": "count"
+         },
+         {
+          "key": "answered_per_agent",
+          "label": "Answered per agent",
+          "type": "count"
+         },
+         {
+          "key": "talk_ms",
+          "label": "Talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms_avg",
+          "label": "Average talk time",
+          "type": "duration_ms"
+         }
+        ],
+        "group": "queues",
+        "group_name": "Queues",
+        "id": "<id>",
+        "list": false,
+        "name": "Queue teams",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Queue",
+          "name": "queue_id"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "queue_id",
+          "label": "Queue",
+          "type": "text"
+         },
+         {
+          "key": "queue",
+          "label": "Queue",
+          "type": "text"
+         },
+         {
+          "key": "name",
+          "label": "Name",
+          "type": "text"
+         },
+         {
+          "key": "answered",
+          "label": "Answered",
+          "type": "count"
+         },
+         {
+          "key": "wait_0_10",
+          "label": "Up to 10 s",
+          "type": "count"
+         },
+         {
+          "key": "wait_10_20",
+          "label": "10 to 20 s",
+          "type": "count"
+         },
+         {
+          "key": "wait_20_30",
+          "label": "20 to 30 s",
+          "type": "count"
+         },
+         {
+          "key": "wait_30_60",
+          "label": "30 to 60 s",
+          "type": "count"
+         },
+         {
+          "key": "wait_60_120",
+          "label": "1 to 2 min",
+          "type": "count"
+         },
+         {
+          "key": "wait_120_300",
+          "label": "2 to 5 min",
+          "type": "count"
+         },
+         {
+          "key": "wait_300_plus",
+          "label": "Over 5 min",
+          "type": "count"
+         }
+        ],
+        "group": "queues",
+        "group_name": "Queues",
+        "id": "<id>",
+        "list": false,
+        "name": "Answered by waiting time",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Queue",
+          "name": "queue_id"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "queue_id",
+          "label": "Queue",
+          "type": "text"
+         },
+         {
+          "key": "queue",
+          "label": "Queue",
+          "type": "text"
+         },
+         {
+          "key": "name",
+          "label": "Name",
+          "type": "text"
+         },
+         {
+          "key": "sla_seconds",
+          "label": "SLA time (s)",
+          "type": "seconds"
+         },
+         {
+          "key": "calls",
+          "label": "Calls",
+          "type": "count"
+         },
+         {
+          "key": "short_abandoned",
+          "label": "Short abandons",
+          "type": "count"
+         },
+         {
+          "key": "counted",
+          "label": "Counted",
+          "type": "count"
+         },
+         {
+          "key": "answered_in_sla",
+          "label": "Answered within SLA",
+          "type": "count"
+         },
+         {
+          "key": "answered_after_sla",
+          "label": "Answered after SLA",
+          "type": "count"
+         },
+         {
+          "key": "unanswered",
+          "label": "Not answered",
+          "type": "count"
+         },
+         {
+          "key": "missed_sla",
+          "label": "Missed SLA",
+          "type": "count"
+         },
+         {
+          "key": "sla_percent",
+          "label": "SLA %",
+          "type": "percent"
+         }
+        ],
+        "group": "queues",
+        "group_name": "Queues",
+        "id": "<id>",
+        "list": false,
+        "name": "SLA",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Queue",
+          "name": "queue_id"
+         },
+         {
+          "choices": [],
+          "label": "SLA time (s)",
+          "name": "sla_seconds"
+         },
+         {
+          "choices": [],
+          "label": "Leave out callers who hung up within (s)",
+          "name": "short_abandon_seconds"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "call_id",
+          "label": "Call",
+          "type": "text"
+         },
+         {
+          "key": "entered_at",
+          "label": "Came in",
+          "type": "time"
+         },
+         {
+          "key": "queue",
+          "label": "Queue",
+          "type": "text"
+         },
+         {
+          "key": "name",
+          "label": "Name",
+          "type": "text"
+         },
+         {
+          "key": "from_number",
+          "label": "Caller",
+          "type": "phone_number"
+         },
+         {
+          "key": "from_name",
+          "label": "Caller's name",
+          "type": "text"
+         },
+         {
+          "key": "wait_ms",
+          "label": "Waited",
+          "type": "duration_ms"
+         },
+         {
+          "key": "sla_seconds",
+          "label": "SLA time (s)",
+          "type": "seconds"
+         },
+         {
+          "key": "outcome",
+          "label": "How it ended",
+          "type": "word"
+         },
+         {
+          "key": "agent",
+          "label": "Agent",
+          "type": "text"
+         }
+        ],
+        "group": "queues",
+        "group_name": "Queues",
+        "id": "<id>",
+        "list": true,
+        "name": "SLA breaches",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Queue",
+          "name": "queue_id"
+         },
+         {
+          "choices": [],
+          "label": "SLA time (s)",
+          "name": "sla_seconds"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "call_id",
+          "label": "Call",
+          "type": "text"
+         },
+         {
+          "key": "entered_at",
+          "label": "Came in",
+          "type": "time"
+         },
+         {
+          "key": "queue",
+          "label": "Queue",
+          "type": "text"
+         },
+         {
+          "key": "name",
+          "label": "Name",
+          "type": "text"
+         },
+         {
+          "key": "from_number",
+          "label": "Caller",
+          "type": "phone_number"
+         },
+         {
+          "key": "from_name",
+          "label": "Caller's name",
+          "type": "text"
+         },
+         {
+          "key": "wait_ms",
+          "label": "Waited",
+          "type": "duration_ms"
+         },
+         {
+          "key": "agents_polled",
+          "label": "Agents rung",
+          "type": "count"
+         }
+        ],
+        "group": "queues",
+        "group_name": "Queues",
+        "id": "<id>",
+        "list": true,
+        "name": "Abandoned queue calls",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Queue",
+          "name": "queue_id"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "queue_id",
+          "label": "Queue",
+          "type": "text"
+         },
+         {
+          "key": "queue",
+          "label": "Queue",
+          "type": "text"
+         },
+         {
+          "key": "name",
+          "label": "Name",
+          "type": "text"
+         },
+         {
+          "key": "callbacks_booked",
+          "label": "Callbacks booked",
+          "type": "count"
+         },
+         {
+          "key": "callbacks_placed",
+          "label": "Callbacks placed",
+          "type": "count"
+         },
+         {
+          "key": "callbacks_answered",
+          "label": "Callbacks answered",
+          "type": "count"
+         },
+         {
+          "key": "callbacks_failed",
+          "label": "Callbacks failed",
+          "type": "count"
+         },
+         {
+          "key": "callbacks_not_taken",
+          "label": "Callbacks not taken",
+          "type": "count"
+         }
+        ],
+        "group": "queues",
+        "group_name": "Queues",
+        "id": "<id>",
+        "list": false,
+        "name": "Queue callbacks",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Queue",
+          "name": "queue_id"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "call_id",
+          "label": "Call",
+          "type": "text"
+         },
+         {
+          "key": "placed_at",
+          "label": "Placed",
+          "type": "time"
+         },
+         {
+          "key": "queue",
+          "label": "Queue",
+          "type": "text"
+         },
+         {
+          "key": "name",
+          "label": "Name",
+          "type": "text"
+         },
+         {
+          "key": "agent",
+          "label": "Agent",
+          "type": "text"
+         },
+         {
+          "key": "agent_name",
+          "label": "Agent's name",
+          "type": "text"
+         },
+         {
+          "key": "number",
+          "label": "Number called",
+          "type": "phone_number"
+         }
+        ],
+        "group": "queues",
+        "group_name": "Queues",
+        "id": "<id>",
+        "list": true,
+        "name": "Failed callbacks",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Extension",
+          "name": "extension_id"
+         },
+         {
+          "choices": [],
+          "label": "Queue",
+          "name": "queue_id"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "queue_id",
+          "label": "Queue",
+          "type": "text"
+         },
+         {
+          "key": "queue",
+          "label": "Queue",
+          "type": "text"
+         },
+         {
+          "key": "queue_name",
+          "label": "Queue name",
+          "type": "text"
+         },
+         {
+          "key": "extension_id",
+          "label": "Extension",
+          "type": "text"
+         },
+         {
+          "key": "extension",
+          "label": "Extension",
+          "type": "text"
+         },
+         {
+          "key": "name",
+          "label": "Name",
+          "type": "text"
+         },
+         {
+          "key": "offered",
+          "label": "Offered",
+          "type": "count"
+         },
+         {
+          "key": "answered",
+          "label": "Answered",
+          "type": "count"
+         },
+         {
+          "key": "missed",
+          "label": "Missed",
+          "type": "count"
+         },
+         {
+          "key": "answered_percent",
+          "label": "Answered %",
+          "type": "percent"
+         },
+         {
+          "key": "talk_ms",
+          "label": "Talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms_avg",
+          "label": "Average talk time",
+          "type": "duration_ms"
+         }
+        ],
+        "group": "agents",
+        "group_name": "Agents",
+        "id": "<id>",
+        "list": false,
+        "name": "Agents in queues",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Extension",
+          "name": "extension_id"
+         },
+         {
+          "choices": [],
+          "label": "Queue",
+          "name": "queue_id"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "queue_id",
+          "label": "Queue",
+          "type": "text"
+         },
+         {
+          "key": "queue",
+          "label": "Queue",
+          "type": "text"
+         },
+         {
+          "key": "queue_name",
+          "label": "Queue name",
+          "type": "text"
+         },
+         {
+          "key": "extension_id",
+          "label": "Extension",
+          "type": "text"
+         },
+         {
+          "key": "extension",
+          "label": "Extension",
+          "type": "text"
+         },
+         {
+          "key": "name",
+          "label": "Name",
+          "type": "text"
+         },
+         {
+          "key": "logged_in_ms",
+          "label": "Logged in",
+          "type": "duration_ms"
+         },
+         {
+          "key": "available_ms",
+          "label": "Available",
+          "type": "duration_ms"
+         },
+         {
+          "key": "ringing_ms",
+          "label": "Ringing",
+          "type": "duration_ms"
+         },
+         {
+          "key": "busy_ms",
+          "label": "On a call",
+          "type": "duration_ms"
+         },
+         {
+          "key": "wrap_up_ms",
+          "label": "Wrap-up",
+          "type": "duration_ms"
+         },
+         {
+          "key": "on_break_ms",
+          "label": "On a break",
+          "type": "duration_ms"
+         }
+        ],
+        "group": "agents",
+        "group_name": "Agents",
+        "id": "<id>",
+        "list": false,
+        "name": "Agent time by state",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Extension",
+          "name": "extension_id"
+         },
+         {
+          "choices": [],
+          "label": "Queue",
+          "name": "queue_id"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "at",
+          "label": "Time",
+          "type": "time"
+         },
+         {
+          "key": "action",
+          "label": "Action",
+          "type": "word"
+         },
+         {
+          "key": "extension",
+          "label": "Extension",
+          "type": "text"
+         },
+         {
+          "key": "name",
+          "label": "Name",
+          "type": "text"
+         },
+         {
+          "key": "queue",
+          "label": "Queue",
+          "type": "text"
+         },
+         {
+          "key": "queue_name",
+          "label": "Queue name",
+          "type": "text"
+         },
+         {
+          "key": "reason",
+          "label": "Why",
+          "type": "word"
+         },
+         {
+          "key": "actor",
+          "label": "By",
+          "type": "text"
+         }
+        ],
+        "group": "agents",
+        "group_name": "Agents",
+        "id": "<id>",
+        "list": true,
+        "name": "Agent logins",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Extension",
+          "name": "extension_id"
+         },
+         {
+          "choices": [],
+          "label": "Queue",
+          "name": "queue_id"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "ring_group_id",
+          "label": "Ring group",
+          "type": "text"
+         },
+         {
+          "key": "ring_group",
+          "label": "Ring group",
+          "type": "text"
+         },
+         {
+          "key": "name",
+          "label": "Name",
+          "type": "text"
+         },
+         {
+          "key": "calls",
+          "label": "Calls",
+          "type": "count"
+         },
+         {
+          "key": "answered",
+          "label": "Answered",
+          "type": "count"
+         },
+         {
+          "key": "abandoned",
+          "label": "Abandoned",
+          "type": "count"
+         },
+         {
+          "key": "not_answered",
+          "label": "Not answered",
+          "type": "count"
+         },
+         {
+          "key": "answered_percent",
+          "label": "Answered %",
+          "type": "percent"
+         },
+         {
+          "key": "wait_ms_avg",
+          "label": "Average wait",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms",
+          "label": "Talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms_avg",
+          "label": "Average talk time",
+          "type": "duration_ms"
+         }
+        ],
+        "group": "groups",
+        "group_name": "Groups and receptionists",
+        "id": "<id>",
+        "list": false,
+        "name": "Ring groups",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Ring group",
+          "name": "ring_group_id"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "ring_group_id",
+          "label": "Ring group",
+          "type": "text"
+         },
+         {
+          "key": "ring_group",
+          "label": "Ring group",
+          "type": "text"
+         },
+         {
+          "key": "ring_group_name",
+          "label": "Ring group name",
+          "type": "text"
+         },
+         {
+          "key": "extension_id",
+          "label": "Extension",
+          "type": "text"
+         },
+         {
+          "key": "extension",
+          "label": "Extension",
+          "type": "text"
+         },
+         {
+          "key": "name",
+          "label": "Name",
+          "type": "text"
+         },
+         {
+          "key": "rung",
+          "label": "Rung",
+          "type": "count"
+         },
+         {
+          "key": "answered",
+          "label": "Answered",
+          "type": "count"
+         },
+         {
+          "key": "missed",
+          "label": "Missed",
+          "type": "count"
+         },
+         {
+          "key": "skipped",
+          "label": "Left out",
+          "type": "count"
+         },
+         {
+          "key": "answered_percent",
+          "label": "Answered %",
+          "type": "percent"
+         }
+        ],
+        "group": "groups",
+        "group_name": "Groups and receptionists",
+        "id": "<id>",
+        "list": false,
+        "name": "Ring group members",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Extension",
+          "name": "extension_id"
+         },
+         {
+          "choices": [],
+          "label": "Ring group",
+          "name": "ring_group_id"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "ivr_menu_id",
+          "label": "Receptionist",
+          "type": "text"
+         },
+         {
+          "key": "ivr_menu",
+          "label": "Receptionist",
+          "type": "text"
+         },
+         {
+          "key": "name",
+          "label": "Name",
+          "type": "text"
+         },
+         {
+          "key": "result",
+          "label": "Result",
+          "type": "word"
+         },
+         {
+          "key": "keys",
+          "label": "Keys pressed",
+          "type": "text"
+         },
+         {
+          "key": "calls",
+          "label": "Calls",
+          "type": "count"
+         },
+         {
+          "key": "duration_ms_avg",
+          "label": "Average time",
+          "type": "duration_ms"
+         }
+        ],
+        "group": "groups",
+        "group_name": "Groups and receptionists",
+        "id": "<id>",
+        "list": false,
+        "name": "Digital receptionist paths",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Receptionist",
+          "name": "ivr_menu_id"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "trunk_id",
+          "label": "Trunk",
+          "type": "text"
+         },
+         {
+          "key": "trunk",
+          "label": "Trunk",
+          "type": "text"
+         },
+         {
+          "key": "inbound",
+          "label": "Inbound",
+          "type": "count"
+         },
+         {
+          "key": "inbound_answered",
+          "label": "Inbound answered",
+          "type": "count"
+         },
+         {
+          "key": "outbound",
+          "label": "Outbound",
+          "type": "count"
+         },
+         {
+          "key": "outbound_answered",
+          "label": "Outbound answered",
+          "type": "count"
+         },
+         {
+          "key": "emergency",
+          "label": "Emergency",
+          "type": "count"
+         },
+         {
+          "key": "calls",
+          "label": "Calls",
+          "type": "count"
+         },
+         {
+          "key": "talk_ms",
+          "label": "Talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "billed_minutes",
+          "label": "Started minutes",
+          "type": "minutes"
+         }
+        ],
+        "group": "trunks",
+        "group_name": "Trunks and numbers",
+        "id": "<id>",
+        "list": false,
+        "name": "Calls by trunk",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Trunk",
+          "name": "trunk_id"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "did",
+          "label": "Number",
+          "type": "phone_number"
+         },
+         {
+          "key": "did_name",
+          "label": "Name of the number",
+          "type": "text"
+         },
+         {
+          "key": "trunk",
+          "label": "Trunk",
+          "type": "text"
+         },
+         {
+          "key": "department",
+          "label": "Department",
+          "type": "text"
+         },
+         {
+          "key": "calls",
+          "label": "Calls",
+          "type": "count"
+         },
+         {
+          "key": "answered",
+          "label": "Answered",
+          "type": "count"
+         },
+         {
+          "key": "missed",
+          "label": "Missed",
+          "type": "count"
+         },
+         {
+          "key": "abandoned",
+          "label": "Abandoned",
+          "type": "count"
+         },
+         {
+          "key": "answered_percent",
+          "label": "Answered %",
+          "type": "percent"
+         },
+         {
+          "key": "ring_ms_avg",
+          "label": "Average ring time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms",
+          "label": "Talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms_avg",
+          "label": "Average talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "talk_ms_max",
+          "label": "Longest call",
+          "type": "duration_ms"
+         }
+        ],
+        "group": "trunks",
+        "group_name": "Trunks and numbers",
+        "id": "<id>",
+        "list": false,
+        "name": "Inbound calls by number",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Trunk",
+          "name": "trunk_id"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "rule",
+          "label": "Rule",
+          "type": "text"
+         },
+         {
+          "key": "trunk",
+          "label": "Trunk",
+          "type": "text"
+         },
+         {
+          "key": "calls",
+          "label": "Calls",
+          "type": "count"
+         },
+         {
+          "key": "answered",
+          "label": "Answered",
+          "type": "count"
+         },
+         {
+          "key": "unanswered",
+          "label": "Not answered",
+          "type": "count"
+         },
+         {
+          "key": "failed",
+          "label": "Failed",
+          "type": "count"
+         },
+         {
+          "key": "answered_percent",
+          "label": "Answered %",
+          "type": "percent"
+         },
+         {
+          "key": "talk_ms",
+          "label": "Talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "billed_minutes",
+          "label": "Started minutes",
+          "type": "minutes"
+         }
+        ],
+        "group": "trunks",
+        "group_name": "Trunks and numbers",
+        "id": "<id>",
+        "list": false,
+        "name": "Outbound calls by rule",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Extension",
+          "name": "extension_id"
+         },
+         {
+          "choices": [],
+          "label": "Trunk",
+          "name": "trunk_id"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "trunk_id",
+          "label": "Trunk",
+          "type": "text"
+         },
+         {
+          "key": "trunk",
+          "label": "Trunk",
+          "type": "text"
+         },
+         {
+          "key": "calls",
+          "label": "Calls",
+          "type": "count"
+         },
+         {
+          "key": "inbound",
+          "label": "Inbound",
+          "type": "count"
+         },
+         {
+          "key": "outbound",
+          "label": "Outbound",
+          "type": "count"
+         },
+         {
+          "key": "talk_ms",
+          "label": "Talk time",
+          "type": "duration_ms"
+         },
+         {
+          "key": "billed_minutes",
+          "label": "Started minutes",
+          "type": "minutes"
+         },
+         {
+          "key": "peak_calls",
+          "label": "Most at once",
+          "type": "count"
+         },
+         {
+          "key": "call_limit",
+          "label": "Call limit",
+          "type": "count"
+         },
+         {
+          "key": "peak_percent",
+          "label": "Peak of limit %",
+          "type": "percent"
+         }
+        ],
+        "group": "trunks",
+        "group_name": "Trunks and numbers",
+        "id": "<id>",
+        "list": false,
+        "name": "Trunk usage",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Trunk",
+          "name": "trunk_id"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "period",
+          "label": "Period",
+          "type": "period"
+         },
+         {
+          "key": "calls",
+          "label": "Calls",
+          "type": "count"
+         },
+         {
+          "key": "peak_calls",
+          "label": "Most at once",
+          "type": "count"
+         }
+        ],
+        "group": "trunks",
+        "group_name": "Trunks and numbers",
+        "id": "<id>",
+        "list": false,
+        "name": "Calls at the same time",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Trunk",
+          "name": "trunk_id"
+         },
+         {
+          "choices": [
+           {
+            "label": "Internal",
+            "value": "internal"
+           },
+           {
+            "label": "Inbound",
+            "value": "inbound"
+           },
+           {
+            "label": "Outbound",
+            "value": "outbound"
+           },
+           {
+            "label": "Emergency",
+            "value": "emergency"
+           }
+          ],
+          "label": "Direction",
+          "name": "direction"
+         },
+         {
+          "choices": [
+           {
+            "label": "Hour",
+            "value": "hour"
+           },
+           {
+            "label": "Day",
+            "value": "day"
+           }
+          ],
+          "label": "Group by",
+          "name": "group_by"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "did",
+          "label": "Number",
+          "type": "phone_number"
+         },
+         {
+          "key": "did_name",
+          "label": "Name of the number",
+          "type": "text"
+         },
+         {
+          "key": "trunk",
+          "label": "Trunk",
+          "type": "text"
+         },
+         {
+          "key": "department",
+          "label": "Department",
+          "type": "text"
+         },
+         {
+          "key": "destination_kind",
+          "label": "Kind",
+          "type": "word"
+         },
+         {
+          "key": "destination",
+          "label": "Goes to",
+          "type": "text"
+         },
+         {
+          "key": "inbound_rules",
+          "label": "Inbound rules",
+          "type": "count"
+         }
+        ],
+        "group": "system",
+        "group_name": "System",
+        "id": "<id>",
+        "list": false,
+        "name": "Where numbers go",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Trunk",
+          "name": "trunk_id"
+         }
+        ]
+       },
+       {
+        "columns": [
+         {
+          "key": "at",
+          "label": "Time",
+          "type": "time"
+         },
+         {
+          "key": "actor",
+          "label": "By",
+          "type": "text"
+         },
+         {
+          "key": "action",
+          "label": "Action",
+          "type": "text"
+         },
+         {
+          "key": "target_type",
+          "label": "Target kind",
+          "type": "text"
+         },
+         {
+          "key": "target_id",
+          "label": "Target",
+          "type": "text"
+         },
+         {
+          "key": "department",
+          "label": "Department",
+          "type": "text"
+         },
+         {
+          "key": "via",
+          "label": "Through",
+          "type": "word"
+         },
+         {
+          "key": "address",
+          "label": "Address",
+          "type": "text"
+         }
+        ],
+        "group": "system",
+        "group_name": "System",
+        "id": "<id>",
+        "list": true,
+        "name": "Audit log",
+        "params": [
+         {
+          "choices": [],
+          "label": "Department",
+          "name": "department_id"
+         },
+         {
+          "choices": [],
+          "label": "Action",
+          "name": "action"
+         }
+        ]
+       }
+      ],
+      "limit": 100,
+      "offset": 0,
+      "total": 32
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

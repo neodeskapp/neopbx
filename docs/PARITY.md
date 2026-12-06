@@ -12,8 +12,8 @@ it names exist and pass.
 
 | Status | Rows |
 |---|---:|
-| planned | 441 |
-| done | 39 |
+| planned | 419 |
+| done | 61 |
 | deferred by owner | 27 |
 | not applicable | 11 |
 | total | 518 |
@@ -23,10 +23,10 @@ it names exist and pass.
 | 0 | Foundation | 20 | 0 |
 | 1 | Core calling | 78 | 20 |
 | 2 | Web caller | 22 | 0 |
-| 3 | Groups and call centre | 73 | 18 |
+| 3 | Groups and call centre | 73 | 20 |
 | 4 | Voicemail, recording, fax | 31 | 0 |
 | 5 | Desk phones | 34 | 1 |
-| 6 | Reports and logs | 29 | 0 |
+| 6 | Reports and logs | 29 | 20 |
 | 7 | Security and system | 40 | 0 |
 | 8 | Chat and messaging | 26 | 0 |
 | 9 | Call flows and API | 31 | 0 |
@@ -106,7 +106,7 @@ it names exist and pass.
 | ROLE-11 | Role: System Owner | planned | 0 |  |  |
 | ROLE-12 | Rights matrix | planned | 0 |  |  |
 | ROLE-13 | Separate report and recording rights | planned | 0 | `go:TestRecordingsAreSeenByTheirPartiesAndTheirDepartment`<br>`go:TestRecordingRulesKeepDepartmentsApart` | recording.view, recording.delete and recording.edit are separate from the report permissions and scoped per department. |
-| ROLE-14 | Multi-company mode | planned | 0 |  |  |
+| ROLE-14 | Multi-company mode | planned | 0 | `go:TestReachesKeepsCompaniesApart`<br>`go:TestDiallingAnotherCompanysExtensionIsUnknown`<br>`go:TestAForwardNeverCrossesCompanies`<br>`go:TestARecordInUseDoesNotMoveToAnotherCompany` | Calls keep to their company at call time (engine Routing.Reaches, #365 #368); records in use do not move to another company (#384); the fax side of #493 is open. |
 
 ## Phones and devices (PHN)
 
@@ -188,7 +188,7 @@ it names exist and pass.
 | TRK-33 | Call types | planned | 1 |  |  |
 | TRK-34 | Hide caller ID per call | planned | 1 | `go:TestAnonymousCallHidesTheCallerID`<br>`go:TestAnonymousCallHidesTheNumberAtTheSimulator` | #31# from the country data, or anonymous per call through the API. |
 | TRK-35 | Number blacklist | done | 1 | `go:TestBlockedCallerNeverRings`<br>`go:TestBlockedNumberNeverReachesATrunk`<br>`e2e:blocks a number pattern and unblocks it after asking` | Blocked numbers and patterns, inbound, outbound or both, per server or department. |
-| TRK-36 | Allowed country codes | planned | 1 | `go:TestBlockedRefusedAndBarredNumbersNeverReachATrunk`<br>`go:TestTheCallGuardRefusesCountriesBeforeAnyTrunk`<br>`go:TestCallLimitsFollowTheServerAndTheDepartment`<br>`e2e:gives a department its own limit and takes it away again`<br>`go:TestCallLimitsHoldOnRealCalls` | Refused ranges (premium rate by default) and national-only barring per extension, and allowed countries per server and department in the call guard (docs/security.md); the console lists and edits refused ranges, no browser test of them yet. |
+| TRK-36 | Allowed country codes | planned | 1 | `go:TestBlockedRefusedAndBarredNumbersNeverReachATrunk`<br>`go:TestTheCallGuardRefusesCountriesBeforeAnyTrunk`<br>`go:TestCallLimitsFollowTheServerAndTheDepartment`<br>`e2e:gives a department its own limit and takes it away again`<br>`go:TestCallLimitsHoldOnRealCalls`<br>`go:TestAForwardToAnOutsideNumberMeetsTheCallLimits`<br>`go:TestCallLimitsHoldOnForwardedCalls`<br>`go:TestEveryPathCountsAgainstTheSameLimit` | Refused ranges (premium rate by default) and national-only barring per extension, and allowed countries per server and department in the call guard (docs/security.md); the console lists and edits refused ranges, no browser test of them yet. Every trunk leg meets the call guard in Call.DialTrunk: dialled, click to call, transfers, forwards, my mobile and DIDs that point outside (#461). |
 | TRK-37 | Emergency numbers | done | 1 | `go:TestEmergencyCallFromABarredExtensionTakesTheEmergencyRoute`<br>`go:TestEmergencyCallFromABarredDeviceThroughTheEngine`<br>`go:TestCountriesNameTheirEmergencyNumbers`<br>`e2e:the emergency tab names the numbers, warns that the emergency trunk is off, and tries 112`<br>`web:with every trunk off it warns that emergency calls cannot go out`<br>`go:TestFailsafeFromTheStorePlacesEmergencyCalls`<br>`go:TestPartRoutesEmergencyCallsWithoutAServerTrunk`<br>`go:TestAnEmergencyCallGoesOutWhileTheStoreHangs`<br>`go:TestACallWithoutDirectoryGoesToTheFailsafe` | Emergency calls skip every rule and limit; server and department routes, numbers from the country plan, a warning and a dry run in the console. |
 | TRK-38 | Emergency notifications | planned | 8 |  |  |
 | TRK-39 | E911 geolocation | planned | 1 |  |  |
@@ -226,7 +226,7 @@ it names exist and pass.
 | CALL-24 | Call control by dial codes from the mobile | planned | 3 |  |  |
 | CALL-25 | Echo test | planned | 1 |  |  |
 | CALL-26 | Operator extension | planned | 1 |  |  |
-| CALL-27 | Barge, listen, whisper | planned | 3 |  |  |
+| CALL-27 | Barge, listen, whisper | done | 3 | `go:TestListenHearsBothAndNobodyHearsTheSupervisor`<br>`go:TestWhisperReachesOnlyTheAgent`<br>`go:TestBargeJoinsAllThree`<br>`go:TestEmergencyCallIsNeverListenedTo`<br>`go:TestListenLetsTheSupervisorHearBothAndNobodyHearTheSupervisor`<br>`go:TestWhisperReachesTheAgentAndNotTheCaller`<br>`go:TestBargeLetsAllThreeHearEachOther`<br>`go:TestListenInNeedsTheEngineAnExtensionAndAMode`<br>`e2e:the owner listens in from the live calls, barges in and stops in the queue monitor` | Listen, whisper and barge by dial code, from the live calls and the queue monitor and through the API; never on emergency calls (docs/supervisor.md). |
 | CALL-28 | Call takeover | planned | 1 |  |  |
 | CALL-29 | Max call duration | planned | 1 | `go:TestTheCallGuardEndsAnOutsideCallAtItsMaximumDuration`<br>`go:TestCallLimitsHoldOnRealCalls` | Outside calls end after the call guard's maximum duration; internal calls open (#406). |
 | CALL-30 | Loop protection | done | 1 | `go:TestForwardLoopsEnd`<br>`go:TestForwardChainsEndAfterTheLimit`<br>`go:TestForwardRefusesLoopsAndEndsAfterMaxForwards` | Forwards refuse a destination the call was at and end after 5 (engine.MaxForwards); queues use the same count later. |
@@ -259,7 +259,7 @@ it names exist and pass.
 | QUE-20 | SLA time | done | 3 | `go:TestSLABreachIsFlaggedAndCounted`<br>`web:add the service level when the queue has one` |  |
 | QUE-21 | Queue notifications | planned | 3 |  | Open: mails to supervisors. |
 | QUE-22 | Auto logout on missed calls | done | 3 | `go:TestAgentsWhoMissCallsAreLoggedOut`<br>`go:TestTheEnginesLogoutIsStoredWithAnAuditEntry` |  |
-| QUE-23 | Queue supervisors (managers) | planned | 3 |  | Supervisors log agents in and out (queue.agents, live view); notifications and queue voicemail are open. |
+| QUE-23 | Queue supervisors (managers) | planned | 3 |  | Queue supervisors log agents in and out, start breaks, watch the queue monitor and wallboards and listen in (docs/supervisor.md); notifications and queue voicemail are open. |
 | QUE-24 | Agent login/logout | planned | 3 |  | *62 and *63 with a queue number, My queues and the live view are built; BLF and login by status or office hours are open. |
 | QUE-25 | Statistics reset schedule | done | 3 | `go:TestCountersResetAtMidnight`<br>`go:TestNextReset`<br>`go:TestManualResetClearsTheCounters` |  |
 | QUE-26 | Chat assignment | planned | 8 |  |  |
@@ -267,9 +267,9 @@ it names exist and pass.
 | QUE-28 | Web call link for queues and ring groups | planned | 11 |  |  |
 | QUE-29 | Per-queue transcription | planned | 10 |  |  |
 | QUE-30 | Abandoned calls follow-up | planned | 3 |  |  |
-| QUE-31 | Queue panel | planned | 3 |  | The live view of a queue (callers and agent states) is built; the panel of the web caller is open. |
-| QUE-32 | Wallboard | planned | 3 |  |  |
-| QUE-33 | Switchboard / receptionist view | planned | 3 |  |  |
+| QUE-31 | Queue panel | planned | 3 |  | The queue monitor (callers, agent states, listen-in sessions) is built (docs/supervisor.md); the panel of the web caller is open. |
+| QUE-32 | Wallboard | done | 3 | `go:TestWallboardsAndTheirKioskLink`<br>`go:TestQueueSupervisorRoutesKeepDepartmentsApart`<br>`web:says who waits, the longest wait, the service level and the day in sentences`<br>`e2e:lists the seeded wallboards and opens one full size`<br>`e2e:a wallboard is made, its kiosk link shows only the board, and it is deleted`<br>`e2e:the wallboard follows the queue live` | Wallboards of one or more queues with a read-only kiosk link (docs/supervisor.md). |
+| QUE-33 | Switchboard / receptionist view | planned | 3 |  | Switchboard with presence, calls, waiting calls, divert, transfer and pick up by drag and drop or keyboard (docs/supervisor.md); parking from it and setting the status of others there are open (issue). |
 | QUE-34 | Mobile queue management | planned | 12 |  |  |
 | QUE-35 | SLA alerting | planned | 3 |  | SLA breaches are flagged live and counted; alerts to supervisors are open. |
 | QUE-36 | Queue loop protection | done | 3 | `go:TestQueuesThatWouldLoopAreRefused`<br>`go:TestQueuesThatOverflowIntoEachOtherStop` |  |
@@ -294,19 +294,19 @@ it names exist and pass.
 | IVR-12 | Hours applied at destination | planned | 3 | `go:TestOutsideItsHoursTheMenuSendsTheCallOnWithoutAGreeting` | Each DID, rule and menu follows its own schedule. |
 | IVR-13 | Holidays | planned | 3 | `go:TestHolidaysOfTheScheduleAndOfPublicSetsClose`<br>`go:TestPublicHolidaySetsFollowTheirRules`<br>`e2e:new office hours get a holiday of their own and are deleted again` | Own holidays (runs, yearly) and public sets for the German states and six more countries; a holiday prompt per holiday not yet. |
 | IVR-14 | Override office hours | planned | 3 | `go:TestFeatureCodesSwitchOfficeHoursForThoseWhoMay`<br>`go:TestAnOverrideHoldsUntilItEnds`<br>`e2e:closing by hand for an hour shows it, and the schedule takes over again` | Open, closed, break or holiday by hand for a while, by API, console and feature codes *31* to *33*. |
-| IVR-15 | Holiday call script | planned | 9 |  |  |
-| IVR-16 | Visual call flow designer | planned | 9 |  |  |
-| IVR-17 | Call flow call components | planned | 9 |  |  |
-| IVR-18 | Call flow phone system components | planned | 9 |  |  |
-| IVR-19 | Call flow tool components | planned | 9 |  |  |
-| IVR-20 | Call flow logic and variables | planned | 9 |  |  |
-| IVR-21 | Call flow online speech | planned | 10 |  |  |
-| IVR-22 | Call flow dialers | planned | 9 |  |  |
-| IVR-23 | Call flow debugging | planned | 9 |  |  |
-| IVR-24 | Call processing scripts | planned | 9 |  |  |
-| IVR-25 | Library of ready-made scripts | planned | 9 |  |  |
+| IVR-15 | Holiday call script | planned | 9 |  | Not built: a holiday script is a call flow behind office hours today (date and time component plus office hours component); no 3CX-style holiday script type yet. |
+| IVR-16 | Visual call flow designer | planned | 9 | `go:TestTheNewDocumentHasNoProblems`<br>`go:TestTheJSONSchemaTakesValidDocuments`<br>`e2e:the keyboard moves between nodes, opens settings, moves a node and undoes it`<br>`e2e:a new component is connected in the panel, and the check marks what is open`<br>`web:names every node, describes its outputs and problems, and gives one tab stop` | Call flow designer page with an SVG canvas, outline, properties panel, keyboard use, live check, import and export (docs/call-flows.md); drafts with published versions and rollback. |
+| IVR-17 | Call flow call components | planned | 9 | `go:TestAMenuKeyFollowsItsPortAndKeepsTheKey`<br>`go:TestInputTakesDigitsUntilTheStopKeyAndChecksThem`<br>`go:TestARecordingRunsAfterThePromptAndCanBePlayedBack`<br>`go:TestATransferByNumberReachesAnExtensionOrAnOutsideNumber`<br>`go:TestCallFlowAsksTheShopAndTransfersTheCaller` | Play, menu, input, record, transfer, disconnect and speech input; speech input needs a speech engine, which is not built (it takes its error output). |
+| IVR-18 | Call flow phone system components | planned | 9 | `go:TestOfficeHoursTakeThePortOfTheirState`<br>`go:TestMakeCallPlacesACallNowOrAfterTheCaller`<br>`go:TestExtensionStatusGoesIntoAVariable` | Office hours, make a call and extension status; queue status and agent login components are open. |
+| IVR-19 | Call flow tool components | planned | 9 | `go:TestAnHTTPRequestFillsVariablesAndKeepsItsSecretOutOfTheTrace`<br>`go:TestRequestsGoThroughTheGuard`<br>`go:TestALookupFindsTheCallerInThePhonebook`<br>`go:TestAMailGoesThroughTheMailerWithinItsLimit` | HTTP requests through the SSRF guard with sealed secrets, phonebook lookup, mail through the mail queue and log; mail attachments and database queries are open. |
+| IVR-20 | Call flow logic and variables | planned | 9 | `go:TestConditionsTakeTheFirstTrueBranch`<br>`go:TestSetAndLoopCountRounds`<br>`go:TestEvaluation`<br>`go:TestCanonicalFormParsesToTheSameTree` | Typed variables and a safe expression language with its own parser, fuzzed; conditions, date and time, set and loop components. |
+| IVR-21 | Call flow online speech | planned | 10 | `go:TestSpeechGoesThroughTheSpeechSeam`<br>`go:TestSpeechInputWithoutAnEngineTakesTheErrorPort` | The interpreter has a speech seam for text to speech and recognition; no engine is wired, so text is not spoken and speech input fails over. |
+| IVR-22 | Call flow dialers | planned | 9 |  | Not built: make a call places one call now or after the caller; power and predictive dialers are open. |
+| IVR-23 | Call flow debugging | planned | 9 | `go:TestATestRunFollowsTheScriptedCaller`<br>`go:TestATestRunUsesTheScriptedHoursAndTime`<br>`e2e:a test run follows the scripted caller and draws its path` | Test runs against a simulated phone system with scripted keys, answers, hours and time; trace, path on the canvas, variables and mails it would send. |
+| IVR-24 | Call processing scripts | planned | 9 |  | Not built: call flows run as a destination with a number; scripts that run on every call of a trunk or extension are open. |
+| IVR-25 | Library of ready-made scripts | planned | 9 | `go:TestReadyMadeFlowsCheckCleanButForTheirSecret`<br>`e2e:a new flow from the ready-made menu opens in the designer and is deleted` | Ready-made flows: short welcome, menu, order status and messages after hours. |
 | IVR-26 | AI call scripts | planned | 10 |  |  |
-| IVR-27 | Route points | planned | 9 |  |  |
+| IVR-27 | Route points | planned | 9 |  | Not built: a call flow has a number in the number space, but route points that hold calls for an outside application are open. |
 | IVR-28 | Prompt sets | planned | 7 | `go:TestPromptsFromInstalledPacks`<br>`go:TestMediaResolvesInOneLanguageWithCustomRecordingsFirst`<br>`go:TestPromptReachesThePhone` | Sound packs per language (English, German) and prompt sets with recordings are in the API and command line (docs/prompts.md); console page and per-department choice open. |
 | IVR-29 | Custom prompts library | planned | 3 | `go:TestPromptSetsAndRecordings` | Each prompt set keeps its uploaded recordings with the originals (docs/prompts.md); a library of free prompts outside the catalogue is open. |
 | IVR-30 | Exchange Unified Messaging voice menu | deferred by owner | none |  | Voicemail menus are built without a Microsoft Exchange link. |
@@ -335,12 +335,12 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| FAX-01 | Fax server | planned | 4 |  |  |
-| FAX-02 | Fax extension 888 | planned | 4 |  |  |
-| FAX-03 | G.711 to T.38 fallback | planned | 4 |  |  |
-| FAX-04 | Fax retention | planned | 4 |  |  |
-| FAX-05 | Fax machines on ATA | planned | 4 |  |  |
-| FAX-06 | Fax list | planned | 4 |  |  |
+| FAX-01 | Fax server | planned | 4 | `go:TestAFaxFromOutsideArrivesIntactOverT38`<br>`go:TestAFaxToOutsideArrivesIntactOverT38`<br>`go:TestAReceivedFaxBecomesAPDFAndGoesOutByMail`<br>`go:TestASubmittedFaxIsQueuedSentAndReported`<br>`e2e:a fax to another box of the server arrives there with its cover page` | Built: receive and send over T.38 and G.711 with ECM, PDF in the console and by mail, queue with retries, cover page (docs/fax.md) |
+| FAX-02 | Fax extension 888 | planned | 4 | `go:TestBoxesKeepTheirNumberAndWhoReadsThem`<br>`go:TestAFaxToAnInternalBoxArrivesAtOnce`<br>`go:TestAFaxDIDReceivesThroughTheHelper` | Built: fax boxes take an internal number (888 in the seed); DIDs, inbound rules and trunks point at them as destination kind fax |
+| FAX-03 | G.711 to T.38 fallback | planned | 4 | `go:TestAFaxFromOutsideArrivesIntactAsAudio`<br>`go:TestAFaxToOutsideArrivesIntactAsAudio`<br>`go:TestFaxDetectionTakesAFaxOnAVoiceNumber`<br>`e2e:a voice number starts and stops listening for fax machines` | Built: T.38 with fallback to audio both ways, and fax detection (CNG) per DID |
+| FAX-04 | Fax retention | planned | 4 | `go:TestRetentionDeletesOldFaxesWithTheirFiles`<br>`e2e:the fax settings send only what changed, and it stays` | Built: retention days in Settings › Fax (default 365, 0 keeps faxes), cleaned up hourly; remote storage is #440 |
+| FAX-05 | Fax machines on ATA | planned | 4 | `go:TestThePartTurnsOnT38ForAdapters` | Built: T.38 on the endpoints of analogue adapters; no call test with an adapter in T.38 gateway mode yet (#441) |
+| FAX-06 | Fax list | planned | 4 | `go:TestFaxBoxesFaxesAndTheirRules`<br>`web:only failed or cancelled sent faxes go again, only queued ones can be cancelled`<br>`e2e:lists the received faxes of the boxes, unread first in tone, and axe finds nothing`<br>`e2e:sees the faxes of the own box only and cannot change boxes` | Built: received and sent lists per box and department with PDF link, filters, retry, cancel and delete |
 
 ## Clients and apps (CLI)
 
@@ -468,42 +468,42 @@ it names exist and pass.
 | INT-21 | Hotel module | deferred by owner | none |  | The hotel and PMS module is left out for now. |
 | INT-22 | PMS protocols | deferred by owner | none |  | The hotel and PMS module is left out for now. |
 | INT-23 | Amazon S3 storage | planned | 7 |  |  |
-| INT-24 | Outgoing webhooks | planned | 9 |  |  |
+| INT-24 | Outgoing webhooks | planned | 9 | `go:TestADeliveryIsSignedAndLogged`<br>`go:TestFailedDeliveriesAreRetriedWithBackoff`<br>`go:TestAWebhookIsPausedAfterRepeatedFailures`<br>`go:TestWebhookRoutes`<br>`web:a webhook says whether it runs, why the server paused it, or that it is off` | Webhooks with department scope, signed deliveries, retries, a delivery log and pausing (docs/webhooks.md); voicemail, fax and recording events come with their parts. |
 
 ## Reporting and logs (REP)
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
 | REP-01 | Call log | planned | 6 | `go:TestJournalWritesInBatchesAndKeepsTheNewestVersion`<br>`go:TestTheJournalFiltersByDepartmentAndHowACallEnded`<br>`go:TestTheSampleWeekHasEveryKindOfCallWithItsLegs`<br>`web:puts the ringing and the talk on one scale from the start`<br>`e2e:the call log filters by direction and shows a call with its timeline` | The call log page with filters, call details and the timeline of legs and segments, and its CSV export are built (calls.md); recordings, transcripts, summaries, quality and cost come with their parts. |
-| REP-02 | Inbound calls | planned | 6 |  |  |
-| REP-03 | Outbound calls | planned | 6 |  |  |
+| REP-02 | Inbound calls | planned | 6 | `go:TestReportsMatchTheScriptedMorning` | Inbound calls by number and calls by trunk and direction are reports (docs/reports.md); the journal does not keep the inbound rule a call took, and AI summaries come with the AI part. |
+| REP-03 | Outbound calls | planned | 6 | `go:TestReportsMatchTheScriptedMorning` | Outbound calls by rule and calls by trunk, answered and not, are reports (docs/reports.md); costs wait for call prices (REP-27). |
 | REP-04 | Chat log | planned | 8 |  |  |
-| REP-05 | Audit log | planned | 6 |  |  |
-| REP-06 | Inbound rules report | planned | 6 |  |  |
-| REP-07 | Abandoned queue calls | planned | 6 |  |  |
-| REP-08 | Answered by waiting time | planned | 6 |  |  |
-| REP-09 | Queue callbacks | planned | 6 |  |  |
-| REP-10 | Queue failed callbacks | planned | 6 |  |  |
-| REP-11 | SLA statistics | planned | 6 |  |  |
-| REP-12 | SLA breaches | planned | 6 |  |  |
-| REP-13 | Queue performance overview | planned | 6 |  |  |
-| REP-14 | Detailed queue statistics | planned | 6 |  |  |
-| REP-15 | Team queue statistics | planned | 6 |  |  |
-| REP-16 | Agent in queue statistics | planned | 6 |  |  |
-| REP-17 | Agent login history | planned | 6 |  |  |
-| REP-18 | Extension statistics | planned | 6 |  |  |
-| REP-19 | Extensions by ring group | planned | 6 |  |  |
-| REP-20 | Ring group report | planned | 6 |  |  |
-| REP-21 | User activity | planned | 6 |  |  |
-| REP-22 | Call distribution | planned | 6 |  |  |
-| REP-23 | Call cost by extension/department | planned | 6 |  |  |
+| REP-05 | Audit log | done | 6 | `go:TestReportsOverCallbacksMenusAndTheAuditLogCountWhatWasWritten`<br>`go:TestReportsNeedThePermissionAndCheckTheirParameters` | The audit log is a report with the action and department filters, for holders of audit.view, next to the audit page. |
+| REP-06 | Inbound rules report | done | 6 | `go:TestReportsMatchTheScriptedMorning`<br>`go:TestReportsReadOnlyTheDepartmentsOfTheReader` | The report "Where numbers go" lists each number with its trunk, department, destination and inbound rules. |
+| REP-07 | Abandoned queue calls | done | 6 | `go:TestReportsMatchTheScriptedMorning`<br>`go:TestEveryReportAnswersInASecondOverAMillionCalls` | Abandoned queue calls with the wait and the agents polled. |
+| REP-08 | Answered by waiting time | done | 6 | `go:TestReportsMatchTheScriptedMorning` | Answered queue calls in wait bands; sentiment comes with the AI part. |
+| REP-09 | Queue callbacks | done | 6 | `go:TestReportsOverCallbacksMenusAndTheAuditLogCountWhatWasWritten` | Callbacks booked, placed, answered, failed and not taken per queue. |
+| REP-10 | Queue failed callbacks | done | 6 | `go:TestReportsOverCallbacksMenusAndTheAuditLogCountWhatWasWritten` | Each callback an agent placed that nobody answered. |
+| REP-11 | SLA statistics | done | 6 | `go:TestReportsMatchTheScriptedMorning`<br>`e2e:a report shows its rows with the totals and follows its period and filters` | Calls in and out of the SLA per queue, with the SLA time and the short abandons left out as filters. |
+| REP-12 | SLA breaches | done | 6 | `go:TestReportsMatchTheScriptedMorning` | Each queue call that waited longer than the SLA. |
+| REP-13 | Queue performance overview | done | 6 | `go:TestReportsMatchTheScriptedMorning`<br>`e2e:a report shows its rows with the totals and follows its period and filters`<br>`e2e:the export downloads the report as a CSV file with the column names` | Received, handled and not handled per queue and per agent (Agents in queues). |
+| REP-14 | Detailed queue statistics | done | 6 | `go:TestReportsMatchTheScriptedMorning` | Answered, abandoned, serviced percent, talk and wait times and callbacks per queue. |
+| REP-15 | Team queue statistics | done | 6 | `go:TestReportsMatchTheScriptedMorning` | Each queue with its agent count, agents logged in and calls. |
+| REP-16 | Agent in queue statistics | done | 6 | `go:TestReportsMatchTheScriptedMorning`<br>`go:TestTheQueueSaysAnAgentIsFreeOnceTheCallIsOver` | Per agent and queue: offered, answered, talk time, and the time per state from the recorded agent states. |
+| REP-17 | Agent login history | done | 6 | `go:TestReportsOverCallbacksMenusAndTheAuditLogCountWhatWasWritten` | Queue logins, logouts and breaks from the audit log, with who did it and why. |
+| REP-18 | Extension statistics | done | 6 | `go:TestReportsMatchTheScriptedMorning`<br>`e2e:sees the extensions of her department only` | Calls, answered and talk time per extension; sentiment comes with the AI part. |
+| REP-19 | Extensions by ring group | done | 6 | `go:TestReportsMatchTheScriptedMorning` | Ring group calls per member: rung, answered and ring times. |
+| REP-20 | Ring group report | done | 6 | `go:TestReportsMatchTheScriptedMorning` | Received, answered, abandoned, talk and ring times per ring group. |
+| REP-21 | User activity | done | 6 | `go:TestReportsMatchTheScriptedMorning` | Answered and unanswered calls per extension and day. |
+| REP-22 | Call distribution | done | 6 | `go:TestReportsMatchTheScriptedMorning`<br>`e2e:a report of calls by hour has every hour of the day` | Inbound, outbound and internal calls per hour, weekday, day, week or month in the reader's time zone. |
+| REP-23 | Call cost by extension/department | planned | 6 | `go:TestReportsMatchTheScriptedMorning` | Call minutes by destination class are a report; prices from a rate table are missing (REP-27). |
 | REP-24 | Chat reports | planned | 8 |  |  |
-| REP-25 | Scheduled reports | planned | 6 |  |  |
-| REP-26 | Export | planned | 6 | `go:TestTheExportHoldsWhatTheListShowsAndIsAudited`<br>`e2e:the export writes the filtered calls into a CSV file and says how many` | The call log's CSV export (GET /api/calls/export, neopbx calls export) is built; report exports come with the reports. |
-| REP-27 | Call cost rates | planned | 6 |  |  |
-| REP-28 | Call record output | planned | 6 |  |  |
-| REP-29 | Event log | planned | 6 |  |  |
-| REP-30 | Activity log | planned | 6 |  |  |
+| REP-25 | Scheduled reports | done | 6 | `go:TestSchedulesRunAtTheirHourAndCoverThePeriodBefore`<br>`go:TestDueSchedulesRunOnceAndMoveOn`<br>`go:TestAScheduledReportIsMailedInTheRecipientsLanguageWithTheFile`<br>`go:TestScheduledReportsStayInTheirDepartmentAndKeepARunHistory`<br>`e2e:a scheduled report shows its runs, goes out now and is made and deleted` | Any report daily, weekly or monthly as CSV or PDF with a link, in each recipient's language and time zone, with a run history; hourly is not offered. |
+| REP-26 | Export | done | 6 | `go:TestTheExportHoldsWhatTheListShowsAndIsAudited`<br>`e2e:the export writes the filtered calls into a CSV file and says how many`<br>`go:TestReportExportsAreFilesInTheReadersLanguageAndAudited`<br>`e2e:the export downloads the report as a CSV file with the column names`<br>`go:TestTableRepeatsItsHeadersOnEveryPage` | Every report exports as CSV or PDF (GET /api/reports/{id}/export, neopbx reports export), audited; the call log has its CSV export. |
+| REP-27 | Call cost rates | planned | 6 |  | Not built; the reports count started minutes in the meantime. |
+| REP-28 | Call record output | planned | 6 |  | Not built. |
+| REP-29 | Event log | planned | 6 | `go:TestTheWatcherWritesLinkAndTrunkChangesOnce`<br>`go:TestTheWatcherWritesTheStartAndTheStop`<br>`go:TestTheEventLogIsForSystemRolesAndItsPurgeNeedsAStepUp`<br>`e2e:the event log filters by level and source and searches the values` | The event log with levels, codes, filters, CSV download, purge and retention is built (docs/reports.md); mail alerts on events are missing. |
+| REP-30 | Activity log | planned | 6 |  | Not built; the call log's timeline shows a call's legs and segments. |
 | REP-31 | Recordings management | planned | 6 | `go:TestRecordingsAreSeenByTheirPartiesAndTheirDepartment`<br>`e2e:filters by direction and searches by number, kept in the address`<br>`e2e:deletes the failed recording after asking` | List with filters, ranged play, download and delete, each audited, are built; bulk actions and transcribing on demand are missing. |
 
 ## AI features (AI)
@@ -530,7 +530,7 @@ it names exist and pass.
 | AI-18 | Sentiment | planned | 10 |  |  |
 | AI-19 | Diarization | planned | 10 |  |  |
 | AI-20 | Separate AI server | planned | 10 |  | Local speech engines as an optional download. |
-| AI-21 | MCP server | planned | 9 |  |  |
+| AI-21 | MCP server | planned | 9 | `go:TestMCPOverHTTP` | The MCP server runs on stdio (neopbx mcp) and over HTTP (POST /api/mcp). |
 | AI-22 | AI call scripts | planned | 10 |  |  |
 | AI-23 | Programmable extensions | planned | 10 |  |  |
 | AI-24 | Voicemail transcription in every installation | planned | 10 |  | No edition gates. |
@@ -539,16 +539,16 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| SEC-01 | IP blocklist | planned | 7 | `go:TestRepeatedWrongSIPPasswordsBlockTheAddress`<br>`go:TestASIPScannerIsBlockedAndARealPhoneKeepsCalling`<br>`go:TestTheAddressListCannotLockTheAdminOut`<br>`web:sends the block with its reason and end, and checks the address first`<br>`e2e:blocks a network with an end and removes it again` | Address list for SIP (Asterisk ACL) and the console, automatic blocks from security events and sign-ins; bulk delete open (#410). |
+| SEC-01 | IP blocklist | planned | 7 | `go:TestRepeatedWrongSIPPasswordsBlockTheAddress`<br>`go:TestASIPScannerIsBlockedAndARealPhoneKeepsCalling`<br>`go:TestTheAddressListCannotLockTheAdminOut`<br>`web:sends the block with its reason and end, and checks the address first`<br>`e2e:blocks a network with an end and removes it again`<br>`go:TestAnAutomaticBlockDoesNotReadTheListAgain`<br>`go:TestALargeListIsCheckedByPrefix` | Address list for SIP (Asterisk ACL) and the console, automatic blocks from security events and sign-ins; bulk delete open (#410). |
 | SEC-02 | Anti-hacking tuning | planned | 7 | `go:TestFailuresSpreadWiderThanTheWindowDoNotBlock`<br>`go:TestFailedSignInsBlockAnAddressForTheWholeConsole`<br>`web:shows the thresholds in minutes and saves the change in seconds`<br>`e2e:saves a threshold and puts it back` | Thresholds, windows and block times for SIP and the web (Security › Automatic blocks); request rate barriers open (#409). |
 | SEC-03 | Shared list of attacker addresses | planned | 7 | `go:TestAFeedBlocksItsAddressesButNeverAKnownOrTheCreatorsOne`<br>`e2e:adds a feed that is off and removes it` | Generic form: address feeds fetched from an https address the admin names (3CX's shared list is its own service). |
 | SEC-04 | Console restrictions | planned | 7 | `go:TestTheAllowListLocksTheConsole`<br>`go:TestConsoleAllowFromClear` | The console allow list of Settings › Sign-in with its lock-out guard; the address list also refuses blocked addresses before sign-in. |
-| SEC-05 | 2FA | planned | 0 | `e2e:a passkey is added on Your account and then signs in alone, after the password and at a step-up`<br>`go:TestPasskeySignsInWithAndWithoutAPassword`<br>`go:TestTheMandatorySecondFactorCountsAPasskey` | TOTP and passkeys are built: second factor, sign-in without a password, step-up; the docs page is open. |
+| SEC-05 | 2FA | planned | 0 | `e2e:a passkey is added on Your account and then signs in alone, after the password and at a step-up`<br>`go:TestPasskeySignsInWithAndWithoutAPassword`<br>`go:TestTheMandatorySecondFactorCountsAPasskey`<br>`go:TestTheEnvironmentCanRequireASecondFactor` | TOTP and passkeys are built: second factor, sign-in without a password, step-up; the docs page is open. |
 | SEC-06 | SSO | planned | 0 |  | Sign-in through any OIDC provider. |
 | SEC-07 | Password policy | planned | 7 | `go:TestThePasswordRulesApplyToNewPasswords`<br>`go:TestPasswordPolicyNamesEveryBrokenRule`<br>`go:TestWeakPasswordsAreFlaggedUntilThePasswordChanges`<br>`e2e:shows the password rules and the call limits of each department` | Password rules on every path that sets a local password, weak passwords flagged at sign-in; hints on the password pages open (#408). |
 | SEC-08 | Credential reset | planned | 7 |  |  |
 | SEC-09 | Certificates | planned | 1 |  |  |
-| SEC-10 | Secure SIP | planned | 1 | `go:TestApplyDeviceFollowsTheProfileOrHoldsTheDevice`<br>`go:TestDeviceHeldToEmergencyCallsStillReachesTheEmergencySink` | TLS for trunks and phones exists in core calling; TLS off, optional or required per device kind and trunk is built (docs/media.md), and a device that cannot meet it keeps emergency calls only. |
+| SEC-10 | Secure SIP | planned | 1 | `go:TestApplyDeviceFollowsTheProfileOrHoldsTheDevice`<br>`go:TestDeviceHeldToEmergencyCallsStillReachesTheEmergencySink`<br>`go:TestTheTLSTransportTakesOnlyAEADSuites` | TLS for trunks and phones exists in core calling; TLS off, optional or required per device kind and trunk is built (docs/media.md), and a device that cannot meet it keeps emergency calls only. |
 | SEC-11 | SRTP | planned | 1 | `go:TestApplyDeviceFollowsTheProfileOrHoldsTheDevice`<br>`go:TestProfilesThatNoDeviceCouldFollowAreRefused` | SDES SRTP off, optional or required per device kind, trunk and device is built (docs/media.md); the three 3CX modes are open (#436). |
 | SEC-12 | Encrypted tunnel | planned | 14 |  |  |
 | SEC-13 | Session tokens | planned | 0 |  |  |
@@ -605,19 +605,19 @@ it names exist and pass.
 |---|---|---|---|---|---|
 | API-01 | Configuration API | planned | 9 |  |  |
 | API-02 | Configuration API sign-in | planned | 9 |  |  |
-| API-03 | Configuration API coverage | planned | 9 |  |  |
+| API-03 | Configuration API coverage | planned | 9 | `go:TestEveryConsoleActionHasARouteAndACommand` | TestEveryConsoleActionHasARouteAndACommand checks that every console action has a route in openapi.json and a command or a reason. |
 | API-04 | Configuration API bulk operations | planned | 9 |  |  |
 | API-05 | Configuration API report functions | planned | 9 |  |  |
 | API-06 | Multi-company provisioning by API | planned | 9 |  |  |
-| API-07 | Call Control API | planned | 9 | `go:TestConsoleEventsSocketFollowsThePermissions`<br>`go:TestTwoHundredCallsMakeABoundedStream` | The live state of calls, registrations, trunks and presence is pushed over the console's events socket (live-events.md); the call control API is phase 9. |
-| API-08 | Call state reads | planned | 9 |  |  |
+| API-07 | Call Control API | planned | 9 | `go:TestConsoleEventsSocketFollowsThePermissions`<br>`go:TestTwoHundredCallsMakeABoundedStream`<br>`go:TestAPIEventsSocketFollowsTheToken`<br>`go:TestAnApplicationRoutesAWaitingCall` | Call control API with route points, DTMF, the live state and the token events socket /ws/api-events (docs/call-control.md); park, record, pickup and listen through the API are open. |
+| API-08 | Call state reads | planned | 9 | `go:TestRoutePointRoutes` | GET /api/call-control/state and GET /api/calls/live answer calls, devices and extensions as the token may see them. |
 | API-09 | Make call | planned | 9 |  |  |
-| API-10 | Participant actions | planned | 9 |  |  |
+| API-10 | Participant actions | planned | 9 | `go:TestAnApplicationRoutesAWaitingCall`<br>`go:TestACallNobodyRoutesGoesToTheFallback`<br>`go:TestAnApplicationRejectsAWaitingCall`<br>`go:TestDTMFThroughTheAPIReachesTheOtherParty` | Route points route and reject waiting calls with a fallback after a timeout; hold, transfer, merge, DTMF and hangup act on calls; answer and divert of a ringing call are open. |
 | API-11 | Audio streaming | planned | 9 |  |  |
-| API-12 | WebSocket events | planned | 9 |  |  |
+| API-12 | WebSocket events | planned | 9 | `go:TestAPIEventsSocketFollowsTheToken`<br>`go:TestFramesAreEventsWithTheirAudience` | /ws/api-events sends the live events and route point offers to API tokens, scoped like the token; requests over the socket are open. |
 | API-13 | Click-to-call API | planned | 9 |  |  |
 | API-14 | DN properties | planned | 9 |  |  |
-| API-15 | MCP server in the API | planned | 9 | `go:TestMCPModernRequestsWithoutAHandshake`<br>`go:TestMCPLegacyHandshake`<br>`go:TestMCPModernClientsAskThePerson` | neopbx mcp serves the command table over stdio; an MCP endpoint over HTTP in the server is still open. |
+| API-15 | MCP server in the API | planned | 9 | `go:TestMCPModernRequestsWithoutAHandshake`<br>`go:TestMCPLegacyHandshake`<br>`go:TestMCPModernClientsAskThePerson`<br>`go:TestMCPOverHTTP` | neopbx mcp on stdio and POST /api/mcp over HTTP serve the same tools (docs/cli.md). |
 | API-16 | APIs in every installation | planned | 9 |  | No edition gates. |
 
 ## Hosting and operations (HOST)

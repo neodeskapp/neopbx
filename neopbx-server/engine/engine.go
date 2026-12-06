@@ -114,6 +114,9 @@ type Config struct {
 	// Features gives the settings for hold and transfer. Nil means
 	// DefaultFeatures.
 	Features FeatureSource
+	// Announcements resolves the prompts a refused call plays to its
+	// caller before it ends (Call.Refuse). Nil refuses calls without one.
+	Announcements Announcements
 	// Parking sets up shared parking slots (park.go); nil turns it off.
 	Parking *Parking
 	// Conferences sets up conference rooms (conference.go); nil turns
@@ -530,7 +533,7 @@ func (e *Engine) dispatch(leg *Leg, ev asterisk.Event) {
 	if !c.ended {
 		c.companionEvent(leg, ev)
 	}
-	if !c.ended && !c.precall && c.caller.Gone {
+	if !c.ended && !c.precall && !c.keepOpen && c.caller.Gone {
 		// The application did not end the call although the caller is
 		// gone: end it here so nothing is left behind.
 		outcome := OutcomeCancelled

@@ -414,6 +414,9 @@
 	}
 </script>
 
+{#snippet content(col: Column<T>, row: T)}{#if col.cell}{@render col.cell(row)}{:else}{col.text?.(row) ??
+			''}{/if}{/snippet}
+
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
 	bind:this={box}
@@ -549,13 +552,13 @@
 							{#if col.primary}
 								<th scope="row" class={cellClass(col)}>
 									{#if onrowclick}
-										<button type="button" class="row-open">{@render col.cell(row)}</button>
+										<button type="button" class="row-open">{@render content(col, row)}</button>
 									{:else}
-										{@render col.cell(row)}
+										{@render content(col, row)}
 									{/if}
 								</th>
 							{:else}
-								<td class={cellClass(col)}>{@render col.cell(row)}</td>
+								<td class={cellClass(col)}>{@render content(col, row)}</td>
 							{/if}
 						{/each}
 					</tr>

@@ -59,4 +59,4 @@ Every change is a pull request against `main`. "CI passed" is the check a merge 
 
 ## Licence
 
-AGPL-3.0, see [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
+AGPL-3.0, see [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md). Enterprise features that need a licence key are in this repository under the same licence; the name and logo are covered by the [trademark policy](TRADEMARKS.md). Contributors sign a [Contributor License Agreement](CONTRIBUTING.md#contributor-license-agreement).

@@ -1,0 +1,348 @@
+package webhooks
+
+import (
+	"context"
+	"crypto/rand"
+	"database/sql"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"net/netip"
+	"slices"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/ssrfguard"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+// The refusals of the store; the routes map them to codes.
+var (
+	ErrNotFound  = errors.New("webhooks: no such webhook")
+	ErrName      = errors.New("webhooks: the name must be 1 to 80 characters")
+	ErrURL       = errors.New("webhooks: the address must be an http or https URL")
+	ErrEvents    = errors.New("webhooks: pick at least one event type the catalogue has")
+	ErrNetworks  = errors.New("webhooks: an allowed network does not read")
+	ErrDept      = errors.New("webhooks: the department does not exist")
+	ErrNoSealer  = errors.New("webhooks: secrets cannot be stored without a sealer")
+	ErrNoDeliver = errors.New("webhooks: no such delivery")
+)
+
+// SecretPrefix starts every signing secret.
+const SecretPrefix = "whsec_"
+
+// Webhook is a webhook as the API answers it. The secret is never part
+// of it.
+type Webhook struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	URL  string `json:"url"`
+	// Events are the event types it gets.
+	Events []string `json:"events"`
+	// DepartmentID is the department whose events it gets, "" for all.
+	DepartmentID string `json:"department_id"`
+	// AllowedNetworks are private networks it may reach.
+	AllowedNetworks []string `json:"allowed_networks"`
+	Enabled         bool     `json:"enabled"`
+	// PausedReason says why the server paused it ("failures", "gone"),
+	// "" when it runs or a person switched it off.
+	PausedReason  string      `json:"paused_reason"`
+	Failures      int         `json:"failures"`
+	FailingSince  *httpx.Time `json:"failing_since"`
+	LastSuccessAt *httpx.Time `json:"last_success_at"`
+	LastFailureAt *httpx.Time `json:"last_failure_at"`
+	CreatedAt     httpx.Time  `json:"created_at"`
+	UpdatedAt     httpx.Time  `json:"updated_at"`
+
+	departmentID int64
+	sealed       string
+	networks     []netip.Prefix
+}
+
+func (w Webhook) id() int64 {
+	n, _ := strconv.ParseInt(w.ID, 10, 64)
+	return n
+}
+
+// Department is the webhook's department, 0 for all.
+func (w Webhook) Department() int64 { return w.departmentID }
+
+// Wants reports whether the webhook subscribed to a type.
+func (w Webhook) Wants(typ string) bool { return slices.Contains(w.Events, typ) }
+
+// Input is what a person sets on a webhook.
+type Input struct {
+	Name            string
+	URL             string
+	Events          []string
+	DepartmentID    int64
+	AllowedNetworks []string
+	Enabled         bool
+}
+
+// check cleans and checks an input.
+func (in *Input) check(ctx context.Context, q store.Querier) error {
+	in.Name = strings.TrimSpace(in.Name)
+	if in.Name == "" || utf8.RuneCountInString(in.Name) > 80 {
+		return ErrName
+	}
+	u, err := ssrfguard.CheckURL(in.URL, true)
+	if err != nil || len(in.URL) > 2000 {
+		return ErrURL
+	}
+	in.URL = u.String()
+	seen := map[string]bool{}
+	clean := []string{}
+	for _, e := range in.Events {
+		if !Subscribable(e) {
+			return ErrEvents
+		}
+		if !seen[e] {
+			seen[e] = true
+			clean = append(clean, e)
+		}
+	}
+	if len(clean) == 0 {
+		return ErrEvents
+	}
+	in.Events = clean
+	nets, err := ssrfguard.ParseNetworks(in.AllowedNetworks)
+	if err != nil || len(in.AllowedNetworks) > 20 {
+		return ErrNetworks
+	}
+	in.AllowedNetworks = ssrfguard.FormatNetworks(nets)
+	if in.DepartmentID != 0 {
+		_, found, err := access.GetDepartment(ctx, q, in.DepartmentID)
+		if err != nil {
+			return err
+		}
+		if !found {
+			return ErrDept
+		}
+	}
+	return nil
+}
+
+// NewSecret makes a signing secret: the prefix and 32 random bytes.
+func NewSecret() string {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		panic(err)
+	}
+	return SecretPrefix + base64.RawURLEncoding.EncodeToString(b)
+}
+
+const webhookColumns = `id, name, url, events, department_id, allowed_networks, enabled, secret_sealed, failures, failing_since,
+	last_success_at, last_failure_at, disabled_reason, created_at, updated_at`
+
+func scanWebhook(sc interface{ Scan(...any) error }) (Webhook, error) {
+	var w Webhook
+	var id int64
+	var dept sql.NullInt64
+	var events, nets string
+	var enabled int
+	var failing, success, failure httpx.Time
+	if err := sc.Scan(&id, &w.Name, &w.URL, &events, &dept, &nets, &enabled, &w.sealed, &w.Failures, &failing,
+		&success, &failure, &w.PausedReason, &w.CreatedAt, &w.UpdatedAt); err != nil {
+		return w, err
+	}
+	w.ID = strconv.FormatInt(id, 10)
+	w.Enabled = enabled != 0
+	if dept.Valid {
+		w.departmentID = dept.Int64
+		w.DepartmentID = strconv.FormatInt(dept.Int64, 10)
+	}
+	w.Events, w.AllowedNetworks = []string{}, []string{}
+	_ = json.Unmarshal([]byte(events), &w.Events)
+	_ = json.Unmarshal([]byte(nets), &w.AllowedNetworks)
+	w.networks, _ = ssrfguard.ParseNetworks(w.AllowedNetworks)
+	w.FailingSince, w.LastSuccessAt, w.LastFailureAt = timePtr(failing), timePtr(success), timePtr(failure)
+	return w, nil
+}
+
+func timePtr(t httpx.Time) *httpx.Time {
+	if t.IsZero() {
+		return nil
+	}
+	return &t
+}
+
+func jsonText(v any) string {
+	b, _ := json.Marshal(v)
+	return string(b)
+}
+
+func nullID(id int64) any {
+	if id == 0 {
+		return nil
+	}
+	return id
+}
+
+// ParseID reads an id of the API; ok is false for one that does not read.
+func ParseID(s string) (int64, bool) {
+	n, err := strconv.ParseInt(s, 10, 64)
+	return n, err == nil && n > 0
+}
+
+// List lists the webhooks by name.
+func List(ctx context.Context, q store.Querier, limit, offset int) ([]Webhook, int, error) {
+	var total int
+	if err := q.QueryRow(ctx, `SELECT COUNT(*) FROM webhooks`).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	rows, err := q.Query(ctx, `SELECT `+webhookColumns+` FROM webhooks ORDER BY lower(name), id LIMIT ? OFFSET ?`, limit, offset)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	out := []Webhook{}
+	for rows.Next() {
+		w, err := scanWebhook(rows)
+		if err != nil {
+			return nil, 0, err
+		}
+		out = append(out, w)
+	}
+	return out, total, rows.Err()
+}
+
+// Get reads one webhook.
+func Get(ctx context.Context, q store.Querier, id int64) (Webhook, error) {
+	w, err := scanWebhook(q.QueryRow(ctx, `SELECT `+webhookColumns+` FROM webhooks WHERE id = ?`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return w, ErrNotFound
+	}
+	return w, err
+}
+
+func enabledRows(ctx context.Context, q store.Querier) ([]Webhook, error) {
+	rows, err := q.Query(ctx, `SELECT `+webhookColumns+` FROM webhooks WHERE enabled = 1`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Webhook
+	for rows.Next() {
+		w, err := scanWebhook(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, w)
+	}
+	return out, rows.Err()
+}
+
+// Delivery is one event for one webhook, with the last attempt's request
+// and answer.
+type Delivery struct {
+	ID        string `json:"id"`
+	WebhookID string `json:"webhook_id"`
+	EventID   string `json:"event_id"`
+	EventType string `json:"event_type"`
+	// Status is pending, succeeded, failed or cancelled.
+	Status        string            `json:"status"`
+	Test          bool              `json:"test"`
+	Attempts      int               `json:"attempts"`
+	NextAttemptAt *httpx.Time       `json:"next_attempt_at"`
+	Request       DeliveryRequest   `json:"request"`
+	Response      *DeliveryResponse `json:"response"`
+	Error         string            `json:"error"`
+	DurationMS    int64             `json:"duration_ms"`
+	CreatedAt     httpx.Time        `json:"created_at"`
+	UpdatedAt     httpx.Time        `json:"updated_at"`
+}
+
+// DeliveryRequest is what the last attempt sent.
+type DeliveryRequest struct {
+	URL     string            `json:"url"`
+	Headers map[string]string `json:"headers"`
+	Body    string            `json:"body"`
+}
+
+// DeliveryResponse is what the receiver answered to the last attempt, nil
+// when it did not answer.
+type DeliveryResponse struct {
+	Status  int               `json:"status"`
+	Headers map[string]string `json:"headers"`
+	// Body is the start of the answer, at most ExcerptBytes.
+	Body string `json:"body"`
+}
+
+// The states of a delivery.
+const (
+	StatusPending   = "pending"
+	StatusSucceeded = "succeeded"
+	StatusFailed    = "failed"
+	StatusCancelled = "cancelled"
+)
+
+const deliveryColumns = `d.id, d.webhook_id, d.event_id, d.event_type, d.status, d.test, d.attempts, d.next_attempt_at,
+	d.request_headers, d.request_body, d.response_status, d.response_headers, d.response_body, d.error, d.duration_ms,
+	d.created_at, d.updated_at, w.url`
+
+func scanDelivery(sc interface{ Scan(...any) error }) (Delivery, error) {
+	var d Delivery
+	var id, webhook, event int64
+	var test, status int
+	var next httpx.Time
+	var reqHeaders, respHeaders, respBody string
+	if err := sc.Scan(&id, &webhook, &event, &d.EventType, &d.Status, &test, &d.Attempts, &next, &reqHeaders, &d.Request.Body,
+		&status, &respHeaders, &respBody, &d.Error, &d.DurationMS, &d.CreatedAt, &d.UpdatedAt, &d.Request.URL); err != nil {
+		return d, err
+	}
+	d.ID, d.WebhookID, d.EventID = strconv.FormatInt(id, 10), strconv.FormatInt(webhook, 10), strconv.FormatInt(event, 10)
+	d.Test = test != 0
+	if d.Status == StatusPending {
+		d.NextAttemptAt = &next
+	}
+	d.Request.Headers = map[string]string{}
+	_ = json.Unmarshal([]byte(reqHeaders), &d.Request.Headers)
+	if status != 0 {
+		d.Response = &DeliveryResponse{Status: status, Headers: map[string]string{}, Body: respBody}
+		_ = json.Unmarshal([]byte(respHeaders), &d.Response.Headers)
+	}
+	return d, nil
+}
+
+// Deliveries lists a webhook's deliveries, newest first. status narrows
+// them to one state when set.
+func Deliveries(ctx context.Context, q store.Querier, webhookID int64, status string, limit, offset int) ([]Delivery, int, error) {
+	cond, args := `d.webhook_id = ?`, []any{webhookID}
+	if status != "" {
+		cond += ` AND d.status = ?`
+		args = append(args, status)
+	}
+	var total int
+	if err := q.QueryRow(ctx, `SELECT COUNT(*) FROM webhook_deliveries d WHERE `+cond, args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	rows, err := q.Query(ctx, `SELECT `+deliveryColumns+` FROM webhook_deliveries d JOIN webhooks w ON w.id = d.webhook_id
+		WHERE `+cond+` ORDER BY d.id DESC LIMIT ? OFFSET ?`, append(args, limit, offset)...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	out := []Delivery{}
+	for rows.Next() {
+		d, err := scanDelivery(rows)
+		if err != nil {
+			return nil, 0, err
+		}
+		out = append(out, d)
+	}
+	return out, total, rows.Err()
+}
+
+// GetDelivery reads one delivery of a webhook.
+func GetDelivery(ctx context.Context, q store.Querier, webhookID, id int64) (Delivery, error) {
+	d, err := scanDelivery(q.QueryRow(ctx, `SELECT `+deliveryColumns+` FROM webhook_deliveries d JOIN webhooks w ON w.id = d.webhook_id
+		WHERE d.id = ? AND d.webhook_id = ?`, id, webhookID))
+	if errors.Is(err, sql.ErrNoRows) {
+		return d, ErrNoDeliver
+	}
+	return d, err
+}

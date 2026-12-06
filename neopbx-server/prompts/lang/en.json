@@ -133,6 +133,8 @@
  "status.do_not_disturb": "do not disturb",
  "status.lunch": "out to lunch",
  "status.business_trip": "on a business trip",
+ "status.monitor_no_call": "This extension has no call to listen to.",
+ "status.monitor_refused": "You cannot listen to this call.",
  "forward.enter_number": "Please enter the number to forward your calls to, then press the hash key.",
  "forward.on": "Your calls are now forwarded to {number}.",
  "forward.is_on": "Your calls are forwarded to {number}.",
@@ -378,5 +380,17 @@
  "say.duration.minutes": "minutes",
  "say.duration.second": "second",
  "say.duration.seconds": "seconds",
- "say.and": "and"
+ "say.and": "and",
+ "flow.say_number": "{value}",
+ "flow.say_digits": "{value}",
+ "flow.say_phone": "{value}",
+ "flow.say_date": "{value}",
+ "flow.say_time": "{value}",
+ "flow.say_duration": "{value}",
+ "flow.enter_digits": "Please enter the number on your keypad, then press the hash key.",
+ "flow.please_wait": "One moment, please. I am looking that up.",
+ "flow.record_after_tone": "Please speak after the tone. Press the hash key when you are done.",
+ "flow.recorded": "Thank you. Your message has been recorded.",
+ "flow.not_available": "This service is not available at the moment. Please try again later.",
+ "flow.order_shipped": "Your order has been shipped and is on its way to you."
 }
