@@ -40,6 +40,7 @@
 	$effect(() => draft.track());
 
 	let loaded = $state(false);
+	let automaticLocalNetworks = $state.raw<string[]>([]);
 	let error = $state<string | null>(null);
 	/** The link's state: whether a restart is owed, whether Asterisk runs here at all */
 	let pbx = $state.raw<PBXStatus | null>(null);
@@ -56,7 +57,9 @@
 
 	async function load() {
 		try {
-			draft.load(networkValues(await getNetworkSettings()));
+			const settings = await getNetworkSettings();
+			automaticLocalNetworks = settings.automatic_local_networks;
+			draft.load(networkValues(settings));
 			loaded = true;
 			error = null;
 		} catch (err) {
@@ -80,6 +83,7 @@
 				)
 			);
 			applied = saved.apply;
+			automaticLocalNetworks = saved.settings.automatic_local_networks;
 			draft.load(networkValues(saved.settings));
 			await loadStatus();
 		});
@@ -236,6 +240,14 @@
 					/>
 				{/snippet}
 			</SettingRow>
+			{#if automaticLocalNetworks.length}
+				<Notice
+					tone="info"
+					message={t('settings.network.automatic_local_networks', {
+						networks: automaticLocalNetworks.join(', ')
+					})}
+				/>
+			{/if}
 		</SettingsGroup>
 		{#snippet bar()}<ChangesBar {draft} onsave={save} />{/snippet}
 	</SettingsBody>

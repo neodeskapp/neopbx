@@ -10,6 +10,8 @@
 				"issuer_url": "https://login.fernhill.example/realms/fernhill",
 				"client_id": "neopbx-test-stack",
 				"client_secret_set": true,
+				"icon_set": false,
+				"icon_url": "",
 				"scopes": "openid profile email",
 				"use_pkce": true,
 				"authorization_url": "",

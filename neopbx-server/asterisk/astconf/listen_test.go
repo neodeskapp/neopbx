@@ -39,6 +39,10 @@ func TestAMediaAddressBindsSIPAndAudioToOneAddress(t *testing.T) {
 	}{
 		{func(c *Config) { c.System.MediaAddress = "pbx.example.com" }, "system.media_address"},
 		{func(c *Config) { c.System.MediaAddress = "0.0.0.0" }, "system.media_address"},
+		{func(c *Config) { c.System.ExternalAddress = "2001:db8::8" }, "system.external_address"},
+		{func(c *Config) {
+			c.System.MediaAddress, c.System.ExternalAddress = "fd00::8", "203.0.113.10"
+		}, "system.media_address"},
 		{func(c *Config) { c.System.MediaAddress, c.System.IPv6Address = "192.0.2.20", "::" }, "system.ipv6_address"},
 		{func(c *Config) { c.System.TLSCiphers = "AES128-SHA; rm -rf" }, "system.tls_ciphers"},
 	} {

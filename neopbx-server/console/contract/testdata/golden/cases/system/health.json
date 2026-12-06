@@ -37,6 +37,7 @@
     "json": {
      "data": {
       "asterisk": "off",
+      "product": "neopbx",
       "status": "ok",
       "store_reachable": true,
       "version": "<version>"

@@ -362,13 +362,13 @@ it names exist and pass.
 | CLI-14 | Notifications | planned | 2 | `go:TestARingingCallIsPushedOnceWithoutTheCallerUnlessTheSettingSaysSo`<br>`web:a call push names no caller unless the server sent one, and opens the call` | Incoming calls as browser notifications in a hidden tab, and Web Push when no tab is open (docs/web-push.md). |
 | CLI-15 | Banner and branding | planned | 2 |  |  |
 | CLI-16 | Interaction history | planned | 8 |  |  |
-| CLI-17 | Click to call browser extension | planned | 12 |  |  |
-| CLI-18 | Desktop app | planned | 12 |  |  |
-| CLI-19 | Desktop app hot keys and themes | planned | 12 |  |  |
-| CLI-20 | Desktop app opens a page with the caller's number | planned | 12 |  |  |
-| CLI-21 | Desktop app deployment | planned | 12 |  |  |
-| CLI-22 | Desktop app setup through single sign-on | planned | 12 |  |  |
-| CLI-23 | Set up the phone apps from the desktop app | planned | 12 |  |  |
+| CLI-17 | Click to call browser extension | planned | 12 | `e2e:pairs with the server through the code the person approves`<br>`e2e:turns numbers on a page into links, and a click calls from the extension`<br>`e2e:the popup shows the account and the last calls, and calls a typed number`<br>`e2e:unpairing ends the token on the server`<br>`go:TestClickToCallPairingGivesATokenThatOnlyCalls`<br>`go:TestClickToCallTokenPlacesACallFromItsOwnExtension`<br>`web:international numbers with a plus`<br>`e2e:pairs a browser with the code it shows, and the extension gets a token that places calls` | Browser extension for Chromium and Firefox (apps/browser-extension, docs/apps.md): links on pages, Call the selected number, popup with last calls, pairing with a calling-only token; store publishing open (#526). |
+| CLI-18 | Desktop app | planned | 12 | `e2e:the first start checks the address and opens the server’s web caller`<br>`e2e:the incoming call window answers through the bridge`<br>`e2e:the server gets the microphone and not the camera`<br>`e2e:other sites open in the browser, never in the app`<br>`web:dials at once for the shortcut and fills the field for a phone link` | Electron app around the web caller (apps/desktop, docs/apps.md): tray, one instance, tel: and callto:, incoming call window; signed installers and updates open (#525). |
+| CLI-19 | Desktop app hot keys and themes | planned | 12 | `web:needs a modifier and one key` | Desktop app: a configurable shortcut calls the selected number; the theme follows the system and the web caller. |
+| CLI-20 | Desktop app opens a page with the caller's number | planned | 12 | `web:is a web address that holds {number} once` | Desktop app: a web address with {number} opens in the browser when a call rings; on answer only is open (#528). |
+| CLI-21 | Desktop app deployment | planned | 12 | `e2e:a tel: link puts its number into the dial field` | Desktop app: --server, --hidden and --profile on the command line; an MSI for group policies is open (#529). |
+| CLI-22 | Desktop app setup through single sign-on | planned | 12 | `web:lets a sign-in through an identity provider leave the server for a while` | Desktop app: the person signs in in the window, also through an identity provider; the server's address is typed once. |
+| CLI-23 | Set up the phone apps from the desktop app | planned | 12 |  | Desktop app: waits for the web caller's QR sign-in for the phone apps (#530, #397). |
 | CLI-24 | iOS app | planned | 12 |  |  |
 | CLI-25 | Android app | planned | 12 |  |  |
 | CLI-26 | QR and file provisioning | planned | 2 |  | QR and file setup of the phone apps is open (#397). |
@@ -389,15 +389,15 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| CHAT-01 | Internal chat | planned | 8 |  |  |
-| CHAT-02 | Unified inbox | planned | 8 |  |  |
-| CHAT-03 | Routing to queue or user | planned | 8 |  |  |
-| CHAT-04 | Take ownership | planned | 8 |  |  |
-| CHAT-05 | Chat transfer | planned | 8 |  |  |
-| CHAT-06 | Dealt with and archive | planned | 8 |  |  |
-| CHAT-07 | Quick reply templates | planned | 8 |  |  |
-| CHAT-08 | Unknown contact handling | planned | 8 |  |  |
-| CHAT-09 | Files and images | planned | 8 |  |  |
+| CHAT-01 | Internal chat | planned | 8 | `go:TestTeamConversationsArePrivateToTheirMembers`<br>`go:TestGroupRolesDecideWhoManagesTheGroup`<br>`go:TestChatRoutesThroughThePipeline`<br>`web:Enter sends the text and empties the field; Shift+Enter does not send`<br>`e2e:two people chat through the server and see each other type and write` | Direct, group and department conversations with roles, replies, mentions, edits, read marks and search; docs/chat.md. Texts English outside de until translated. |
+| CHAT-02 | Unified inbox | planned | 8 | `go:TestAnSMSWaitsForTheRingGroupAndTheFirstAnswerTakesIt`<br>`e2e:an SMS comes in live, Ben takes it and answers through the provider` | Team and SMS conversations share one list with filters; live chat comes with the widget part, WhatsApp, Facebook and RCS are deferred. |
+| CHAT-03 | Routing to queue or user | planned | 8 | `go:TestAnSMSBelongsToTheDepartmentThatAnswersIt` | SMS numbers route to an extension, ring group or queue; following department hours is open. |
+| CHAT-04 | Take ownership | planned | 8 | `go:TestAReaderWhoLostAConversationIsToldItIsGone` | The first answer or Take gives an agent the conversation; the others lose it at once. |
+| CHAT-05 | Chat transfer | planned | 8 |  | Hand on to an agent or back to a destination (POST .../transfer, Hand on in the console). |
+| CHAT-06 | Dealt with and archive | planned | 8 | `go:TestCloseIdleClosesOnlyQuietExternalConversations` | Close, reopen, delete; the next message of the person opens a new conversation; transcript by mail. |
+| CHAT-07 | Quick reply templates | planned | 8 | `go:TestQuickRepliesFollowChatEditInTheirDepartment` | By category and language, per department or for all; picked in the composer. |
+| CHAT-08 | Unknown contact handling | planned | 8 |  | Contacts are named through the API and opt-outs lifted under Chat settings; adding to the phonebook from the chat is open. |
+| CHAT-09 | Files and images | planned | 8 | `go:TestTypeOfTakesOnlyFilesWhoseContentMatchesTheirName`<br>`go:TestUploadsAreCheckedKeptAndOnlyTheirReadersOpenThem`<br>`go:TestClamdSpeaksINSTREAM` | PDF, Office, OpenDocument, text, CSV and pictures checked by content, with an optional clamd. |
 | CHAT-10 | Block and end session | planned | 8 |  |  |
 | CHAT-11 | Website chat widget | planned | 8 |  |  |
 | CHAT-12 | Widget styling | planned | 8 |  |  |
@@ -407,9 +407,9 @@ it names exist and pass.
 | CHAT-16 | WordPress plugin and embed code | planned | 8 |  |  |
 | CHAT-17 | WhatsApp messaging | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
 | CHAT-18 | Facebook Messenger | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
-| CHAT-19 | SMS/MMS | planned | 8 |  |  |
-| CHAT-20 | Chat retention | planned | 8 |  |  |
-| CHAT-21 | Chat notifications | planned | 8 |  |  |
+| CHAT-19 | SMS/MMS | planned | 8 | `go:TestSevenSendsTheFormAndReadsTheMessageID`<br>`go:TestSevenWebhooksAreSignedFreshAndOnce`<br>`go:TestStopEndsTheMessagesToAContactUntilStart`<br>`go:TestChatRoutesThroughThePipeline` | Two-way SMS through seven.io (untested with an account) or the test provider; STOP and START; MMS is open. |
+| CHAT-20 | Chat retention | planned | 8 |  | Retention by days and closing quiet conversations; a remote archive is open. |
+| CHAT-21 | Chat notifications | planned | 8 | `go:TestNotificationsGoToReadersWithoutATabUnlessTheyMuted`<br>`go:TestAChatMessageIsPushedWithItsConversationAndNoText`<br>`go:TestDigestsMailUnreadMessagesOnceAfterTheWait`<br>`web:a message of another conversation counts as unread and tells the reader` | Toast, sound and browser notification in the app, Web Push without a tab, mail digests. |
 | CHAT-22 | RCS channel | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
 
 ## Video meetings (MEET)

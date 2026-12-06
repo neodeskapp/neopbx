@@ -26,6 +26,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.automatic_local_networks"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -59,6 +62,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.automatic_local_networks"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -90,10 +96,14 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.automatic_local_networks"
+   ],
    "body": {
     "kind": "json",
     "json": {
      "data": {
+      "automatic_local_networks": [],
       "external_address": "203.0.113.10",
       "local_networks": [
        "192.168.10.0/24",

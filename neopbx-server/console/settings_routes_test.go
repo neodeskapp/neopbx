@@ -9,6 +9,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -161,7 +162,7 @@ func TestNetworkSettings(t *testing.T) {
 		owner := s.setup()
 		owner.stepUp(ownerPassword)
 		n := owner.do("GET", "/api/settings/network", nil).want(t, 200, "network").data()
-		if n["sip_port"] != 5060.0 || n["rtp_port_start"] != 10000.0 || n["external_address"] != "" || len(n["local_networks"].([]any)) != 0 {
+		if n["sip_port"] != 5060.0 || n["rtp_port_start"] != 10000.0 || n["external_address"] != "" || len(n["local_networks"].([]any)) != 0 || len(toStrings(n["automatic_local_networks"])) != 0 {
 			t.Fatalf("defaults %v", n)
 		}
 		for _, tc := range []struct {
@@ -179,6 +180,7 @@ func TestNetworkSettings(t *testing.T) {
 			{map[string]any{"rtp_port_start": 5000, "rtp_port_end": 6000}, "port_in_rtp_range"},
 			{map[string]any{"external_address": "pbx..example"}, "external_address_invalid"},
 			{map[string]any{"external_address": "-a.example"}, "external_address_invalid"},
+			{map[string]any{"external_address": "2001:db8::9"}, "external_address_requires_ipv4"},
 			{map[string]any{"local_networks": []string{"192.168.1.0/24", "office"}}, "local_network_invalid"},
 		} {
 			if a := owner.do("PATCH", "/api/settings/network", tc.body); a.status != 400 || a.code() != tc.code {
@@ -197,6 +199,10 @@ func TestNetworkSettings(t *testing.T) {
 		if a["apply"] != nil {
 			t.Errorf("apply without Asterisk: %v", a["apply"])
 		}
+		if got := strings.Join(toStrings(set["automatic_local_networks"]), ","); !strings.Contains(got, "127.0.0.1/32") {
+			t.Errorf("automatic local networks after save: %s", got)
+		}
+
 		ctx := context.Background()
 		for k, want := range map[string]string{"sip.port": "5070", "rtp.port_start": "12000", "nat.external_address": "203.0.113.10", "nat.local_networks": "192.168.10.0/24,10.0.0.0/8"} {
 			if v, _, _ := db.GetConfig(ctx, k); v != want {
@@ -206,13 +212,24 @@ func TestNetworkSettings(t *testing.T) {
 		if _, ok, _ := db.GetConfig(ctx, "sip.tls_port"); ok {
 			t.Error("an unchanged port was saved")
 		}
-		if got := owner.do("GET", "/api/settings/network", nil).data(); got["sip_port"] != 5070.0 {
+		if got := owner.do("GET", "/api/settings/network", nil).data(); got["sip_port"] != 5070.0 || !reflect.DeepEqual(got["automatic_local_networks"], set["automatic_local_networks"]) {
 			t.Errorf("read back %v", got)
 		}
 		if e := auditActions(t, owner, "settings.network_changed"); len(e) != 1 {
 			t.Errorf("audit %v", e)
 		}
 	})
+}
+
+func TestNetworkSettingsRequireIPv4BindForNAT(t *testing.T) {
+	t.Setenv("NEOPBX_SIP_BIND", "2001:db8::8")
+	owner := newServer(t, storetest.Migrated(t), nil).setup()
+	owner.stepUp(ownerPassword)
+	a := owner.do("PATCH", "/api/settings/network", map[string]any{"external_address": "203.0.113.10"})
+	if a.status != 400 || a.code() != "external_address_requires_ipv4" {
+		t.Fatalf("IPv6 bind with NAT: %d %s", a.status, a.raw)
+	}
+	owner.do("PATCH", "/api/settings/network", map[string]any{"local_networks": []string{"fd00::/8"}}).want(t, 200, "IPv6 without NAT")
 }
 
 func toStrings(v any) []string {

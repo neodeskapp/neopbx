@@ -1,0 +1,331 @@
+{
+ "id": "clicktocall/calls",
+ "request": {
+  "method": "GET",
+  "path": "/api/clicktocall/calls?limit=2",
+  "notes": [
+   "header Authorization: Bearer {secret:ctc_token}",
+   "no cookies"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "user"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Mira Novak",
+        "number": "300",
+        "outcome": "busy",
+        "started_at": "<time>",
+        "talk_ms": 0
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Mira Novak",
+        "number": "300",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 18000
+       }
+      ],
+      "limit": 2,
+      "offset": 0,
+      "total": 9
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "receptionist"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Hausverwaltung Kranich",
+        "number": "+493023125994",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 26000
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Caller from Berlin",
+        "number": "+493023125990",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 192500
+       }
+      ],
+      "limit": 2,
+      "offset": 0,
+      "total": 50
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Spreeblick GmbH",
+        "number": "+493023125993",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 41000
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "",
+        "number": "+493023125991",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 423000
+       }
+      ],
+      "limit": 2,
+      "offset": 0,
+      "total": 7
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "",
+        "number": "+493023125995",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 12000
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Ben Schulz",
+        "number": "",
+        "outcome": "busy",
+        "started_at": "<time>",
+        "talk_ms": 0
+       }
+      ],
+      "limit": 2,
+      "offset": 0,
+      "total": 20
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Clara Fernhill",
+        "number": "",
+        "outcome": "no_answer",
+        "started_at": "<time>",
+        "talk_ms": 0
+       },
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Clara Fernhill",
+        "number": "200",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 44000
+       }
+      ],
+      "limit": 2,
+      "offset": 0,
+      "total": 7
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "direction": "outgoing",
+        "id": "<id>",
+        "name": "Jonas Weber",
+        "number": "201",
+        "outcome": "no_answer",
+        "started_at": "<time>",
+        "talk_ms": 0
+       },
+       {
+        "direction": "incoming",
+        "id": "<id>",
+        "name": "Jonas Weber",
+        "number": "",
+        "outcome": "answered",
+        "started_at": "<time>",
+        "talk_ms": 44000
+       }
+      ],
+      "limit": 2,
+      "offset": 0,
+      "total": 16
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

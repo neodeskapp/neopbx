@@ -563,6 +563,12 @@ func (c *checker) system(s System) {
 	}
 	if s.ExternalAddress != "" {
 		c.host("system.external_address", s.ExternalAddress, true)
+		if ip, err := netip.ParseAddr(s.ExternalAddress); err == nil && !ip.Is4() {
+			c.add("system.external_address", "must be an IPv4 address or a host name with an IPv4 address")
+		}
+		if ip, err := netip.ParseAddr(s.MediaAddress); err == nil && ip.Is6() {
+			c.add("system.media_address", "must be IPv4 when an external address is set")
+		}
 	}
 	for i, n := range s.LocalNetworks {
 		if _, err := netip.ParsePrefix(n); err != nil {

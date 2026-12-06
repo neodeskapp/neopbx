@@ -14,6 +14,13 @@ var matrixSkips = []Exclusion{
 	{"POST /api/backups", "starts a backup in the background, which the next role's request would race (409 or 202); cases/backups covers its checks"},
 }
 
+// matrixHeadInCases lists routes with a HEAD case that checks the binary
+// response headers. They leave the matrix's HEAD sample unchanged.
+var matrixHeadInCases = map[string]bool{
+	"GET /api/auth/oidc/{id}/icon":               true,
+	"GET /api/settings/oidc/providers/{id}/icon": true,
+}
+
 // caseExclusions are the routes no case covers, each with its reason. The
 // matrix still sends to them.
 var caseExclusions = []Exclusion{}
@@ -28,6 +35,9 @@ var matrixQueries = map[string]string{}
 // matrixVolatile are marks set by hand for a matrix route (jsonpath.go),
 // each with its reason.
 var matrixVolatile = map[string][]string{
+	// The server lists addresses from the runner's network namespace.
+	"GET /api/settings/network":   {"data.automatic_local_networks"},
+	"PATCH /api/settings/network": {"data.settings.automatic_local_networks"},
 	// The whole description: a golden of it would only repeat openapi.json
 	"GET /api/openapi.json": {"$"},
 	// The texts of the console, in English for a language it does not
@@ -37,6 +47,8 @@ var matrixVolatile = map[string][]string{
 	"GET /metrics": {"$"},
 	// The CSV holds the seed's times, which move with the day of the seed
 	"GET /api/calls/export": {"$"},
+	// The webhook's address holds a token each server makes for itself
+	"GET /api/chat/sms": {"data.webhook_path", "data.webhook_url"},
 	// The server writes events of its own start into the event log
 	"GET /api/event-log":        {"data.items", "data.total"},
 	"GET /api/event-log/export": {"$"},

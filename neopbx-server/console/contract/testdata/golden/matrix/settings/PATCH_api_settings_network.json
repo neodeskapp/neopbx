@@ -27,6 +27,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.settings.automatic_local_networks"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -60,6 +63,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.settings.automatic_local_networks"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -91,6 +97,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.settings.automatic_local_networks"
+   ],
    "body": {
     "kind": "json",
     "json": {

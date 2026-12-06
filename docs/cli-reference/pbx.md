@@ -60,7 +60,7 @@ neopbx pbx restart --when idle --yes
 
 Show the link to Asterisk: whether it is up, the applied configuration and whether Asterisk needs a restart.
 
-Also shows Asterisk's version and start, the last failed apply, and how many devices are registered and how many calls are up. On a server that runs without Asterisk only enabled is false.
+Also shows Asterisk's version and start, the last failed apply, NAT media warnings, and how many devices are registered and how many calls are up. On a server that runs without Asterisk only enabled is false.
 
 ```sh
 neopbx pbx status [flags]

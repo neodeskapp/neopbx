@@ -9,3 +9,5 @@ Copied from neodeskapp/neodesk `neodesk-server/console/admintoken/admintoken.go`
   use, last used, expiry of at most a year, revoke, 50 per account.
 - Gone: the address allow list per token, the hand-over and admission logic, and what tokens made
   that outlives them (guest links, device tokens), which NeoPBX does not have.
+- Added in NeoPBX: a token's purpose. A token made for one purpose (`click_to_call`, the browser
+  extension's) holds no permissions and reaches only its purpose's routes (console/authn).

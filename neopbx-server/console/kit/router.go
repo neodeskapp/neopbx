@@ -28,6 +28,10 @@ type Route struct {
 	// takes (TakesUpload, and multipart/form-data for Upload); the
 	// pipeline lets them past its JSON rule.
 	Uploads []string
+	// Machine marks a route another server calls without a browser (a
+	// provider's webhook, MachineCall): the pipeline's CSRF gate lets a
+	// request without cookies through.
+	Machine bool
 }
 
 // Router is the server's route table, on http.ServeMux: patterns match
@@ -83,6 +87,7 @@ func (rt *Router) Handle(method, pattern string, h http.Handler, mw ...Middlewar
 		panic(fmt.Sprintf("kit: route %q must start with /", pattern))
 	}
 	var needs, uploads []string
+	machine := false
 	for i := len(mw) - 1; i >= 0; i-- {
 		h = mw[i](h)
 		switch g := h.(type) {
@@ -92,6 +97,8 @@ func (rt *Router) Handle(method, pattern string, h http.Handler, mw ...Middlewar
 			uploads = append(uploads, g.types...)
 		case *uploadGuard:
 			uploads = append(uploads, "multipart/form-data")
+		case *machineMark:
+			machine = true
 		}
 	}
 	full := method + " " + pattern
@@ -99,7 +106,7 @@ func (rt *Router) Handle(method, pattern string, h http.Handler, mw ...Middlewar
 		metrics.SetRoute(r.Context(), pattern)
 		h.ServeHTTP(w, r)
 	}))
-	rt.routes = append(rt.routes, Route{Method: method, Path: pattern, Permissions: needs, Uploads: uploads})
+	rt.routes = append(rt.routes, Route{Method: method, Path: pattern, Permissions: needs, Uploads: uploads, Machine: machine})
 }
 
 // Routes lists the routes, sorted by path and method.
@@ -179,11 +186,30 @@ type uploadMark struct {
 
 // TakesUpload marks a route that takes a file as its body in one of the
 // media types (application/x-tar), which the pipeline's JSON rule then
-// lets through. The route reads the body itself, under its own limit.
+// lets through. Use "*/*" when the route checks the content itself. The
+// route reads the body under its own limit.
 func TakesUpload(mediaTypes ...string) Middleware {
 	return func(next http.Handler) http.Handler {
 		return &uploadMark{Handler: next, types: mediaTypes}
 	}
+}
+
+// machineMark is what MachineCall puts in front of a route.
+type machineMark struct{ http.Handler }
+
+// MachineCall marks a route that another server calls with a write and
+// no browser: an SMS provider's webhook. Such a request carries no
+// cookies, so a forged request from a browser could do nothing a server
+// could not do anyway; the route proves its caller by itself (a token in
+// the address, a signature). A request with cookies still needs the CSRF
+// token.
+func MachineCall(next http.Handler) http.Handler { return &machineMark{Handler: next} }
+
+// MachineCallOf reports whether the route that answers r is a
+// MachineCall.
+func (rt *Router) MachineCallOf(r *http.Request) bool {
+	route, ok := rt.Find(r)
+	return ok && route.Machine
 }
 
 // TakesUploadOf reports whether the route that answers r takes a body of
@@ -192,6 +218,9 @@ func (rt *Router) TakesUploadOf(r *http.Request) bool {
 	route, ok := rt.Find(r)
 	if !ok || len(route.Uploads) == 0 {
 		return false
+	}
+	if slices.Contains(route.Uploads, "*/*") {
+		return true
 	}
 	mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if err != nil {
