@@ -147,7 +147,7 @@
         "peer_name": "",
         "peer_server_id": "",
         "port": 0,
-        "prefix": "79",
+        "prefix": "76",
         "send_prepend": "",
         "srtp": "off",
         "transport": "udp",

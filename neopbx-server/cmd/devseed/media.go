@@ -32,7 +32,7 @@ func seedBridges(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 		return "", fmt.Errorf("hamburg: %w", err)
 	}
 	sales := s.departments["Sales"]
-	munich := bridges.Bridge{Name: "Munich branch", Mode: bridges.ModeAddress, Host: "198.51.100.40", Prefix: "79",
+	munich := bridges.Bridge{Name: "Munich branch", Mode: bridges.ModeAddress, Host: "198.51.100.40", Prefix: "76",
 		Enabled: false, Inbound: true, Outbound: true, DepartmentID: &sales}
 	if _, err := bridges.Create(ctx, tx, s.calling, munich, ""); err != nil {
 		return "", fmt.Errorf("munich: %w", err)
