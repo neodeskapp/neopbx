@@ -13,6 +13,7 @@ import (
 // The live chat page and its screenshots have a widget that calls, one
 // in another department with its own look, and visitors in every state.
 func TestTheSeedHasLiveChatWidgetsAndVisitors(t *testing.T) {
+	t.Parallel()
 	db := storetest.SQLite(t)
 	migrated(t, db)
 	ctx := context.Background()

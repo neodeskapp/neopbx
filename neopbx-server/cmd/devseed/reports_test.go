@@ -17,6 +17,7 @@ import (
 // over the last week, the ring group, the menu, the agents' states, the
 // server's events and the scheduled reports.
 func TestTheReportsSampleWeekFillsTheReports(t *testing.T) {
+	t.Parallel()
 	db := storetest.SQLite(t)
 	migrated(t, db)
 	ctx := context.Background()
