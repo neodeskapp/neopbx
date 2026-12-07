@@ -1,0 +1,154 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:neopbx/core/api/generated/neopbx_api.g.dart';
+import 'package:neopbx/features/chat/chat_cache.dart';
+import 'package:neopbx/features/chat/chat_models.dart';
+
+ChatConversation _sampleConversation(String id, String title) => ChatConversation(
+  id: id,
+  kind: 'direct',
+  title: title,
+  state: 'open',
+  channel: '',
+  channelAddress: '',
+  destinationName: '',
+  memberCount: 2,
+  role: '',
+  muted: false,
+  unreadCount: 2,
+  lastReadId: '1',
+  can: const ChatAbilities(
+    write: true,
+    manage: false,
+    take: false,
+    transfer: false,
+    close: false,
+    reopen: false,
+    delete: false,
+    leave: false,
+  ),
+  createdAt: '2026-12-07T08:00:00.000Z',
+  updatedAt: '2026-12-07T09:00:00.000Z',
+);
+
+ChatMessage _sampleMessage(String id, String body) => ChatMessage(
+  id: id,
+  conversationId: '1',
+  author: const ChatParty(kind: 'account', id: '2', name: 'Jonas Weber'),
+  body: body,
+  attachments: const [],
+  mentions: const [],
+  clientId: '',
+  direction: '',
+  delivery: '',
+  deliveryError: '',
+  createdAt: '2026-12-07T09:00:00.000Z',
+  deleted: false,
+);
+
+void main() {
+  late Directory tempDir;
+  late FileChatCacheStore cache;
+
+  setUp(() {
+    tempDir = Directory.systemTemp.createTempSync('neopbx-chat-cache-test-');
+    cache = FileChatCacheStore(() async => tempDir);
+  });
+
+  tearDown(() {
+    if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+  });
+
+  test('persists snapshot, messages, drafts, outbox and files per phone system', () async {
+    final snapshot = ChatSystemSnapshot(
+      conversations: [_sampleConversation('1', 'Jonas Weber')],
+      unread: const ChatUnread(conversations: 1, messages: 2, waiting: 0),
+      viewer: const ChatViewer(accountId: '1', username: 'clara', displayName: 'Clara Fernhill'),
+      cachedAt: '2026-12-07T09:05:00.000Z',
+    );
+    await cache.writeSnapshot('fernhill', snapshot);
+    await cache.writeMessages('fernhill', '1', [_sampleMessage('10', 'Morning Clara')]);
+    await cache.writeDraft('fernhill', '1', 'Almost ready');
+    await cache.writeOutbox('fernhill', [
+      const OutboxMessage(
+        clientId: 'c-1',
+        conversationId: '1',
+        body: 'Queued text',
+        createdAt: '2026-12-07T09:06:00.000Z',
+        status: OutboxStatus.queued,
+      ),
+    ]);
+    final savedFile = await cache.writeFile('fernhill', '55', 'invoice.pdf', Uint8List.fromList([1, 2, 3, 4]));
+
+    // Reading through a brand new instance proves data actually persisted to disk.
+    final fresh = FileChatCacheStore(() async => tempDir);
+    final loadedSnap = await fresh.readSnapshot('fernhill');
+    expect(loadedSnap?.conversations.single.title, 'Jonas Weber');
+    expect(loadedSnap?.unread.messages, 2);
+    expect((await fresh.readMessages('fernhill', '1')).single.body, 'Morning Clara');
+    expect(await fresh.readDrafts('fernhill'), {'1': 'Almost ready'});
+    expect((await fresh.readOutbox('fernhill')).single.clientId, 'c-1');
+    expect(await fresh.cachedFilePath('fernhill', '55', 'invoice.pdf'), savedFile);
+    expect(File(savedFile).readAsBytesSync(), [1, 2, 3, 4]);
+  });
+
+  test('two phone systems are strictly isolated and clearing one never affects the other', () async {
+    await cache.writeSnapshot(
+      'fernhill',
+      ChatSystemSnapshot(
+        conversations: [_sampleConversation('1', 'Jonas Weber')],
+        unread: const ChatUnread(conversations: 1, messages: 1, waiting: 0),
+        viewer: const ChatViewer(accountId: '1', username: 'clara', displayName: 'Clara'),
+      ),
+    );
+    await cache.writeMessages('fernhill', '1', [_sampleMessage('1', 'From Fernhill')]);
+    await cache.writeDraft('fernhill', '1', 'Fernhill draft');
+
+    await cache.writeSnapshot(
+      'kanzlei',
+      ChatSystemSnapshot(
+        conversations: [_sampleConversation('1', 'Henrik Voss')],
+        unread: const ChatUnread(conversations: 1, messages: 3, waiting: 0),
+        viewer: const ChatViewer(accountId: '9', username: 'clara_k', displayName: 'Clara'),
+      ),
+    );
+    await cache.writeMessages('kanzlei', '1', [_sampleMessage('1', 'From Kanzlei')]);
+    await cache.writeDraft('kanzlei', '1', 'Kanzlei draft');
+
+    expect((await cache.readSnapshot('fernhill'))!.conversations.single.title, 'Jonas Weber');
+    expect((await cache.readSnapshot('kanzlei'))!.conversations.single.title, 'Henrik Voss');
+    expect((await cache.readMessages('fernhill', '1')).single.body, 'From Fernhill');
+    expect((await cache.readMessages('kanzlei', '1')).single.body, 'From Kanzlei');
+    expect((await cache.cachedSystemIds()).toSet(), {'fernhill', 'kanzlei'});
+
+    // Sign out of fernhill: every file of fernhill disappears, kanzlei stays intact.
+    await cache.clearSystem('fernhill');
+    expect(await cache.readSnapshot('fernhill'), isNull);
+    expect(await cache.readMessages('fernhill', '1'), isEmpty);
+    expect(await cache.readDrafts('fernhill'), isEmpty);
+    expect(await cache.readOutbox('fernhill'), isEmpty);
+    expect(await cache.cachedSystemIds(), ['kanzlei']);
+
+    expect((await cache.readSnapshot('kanzlei'))!.conversations.single.title, 'Henrik Voss');
+    expect((await cache.readMessages('kanzlei', '1')).single.body, 'From Kanzlei');
+    expect(await cache.readDrafts('kanzlei'), {'1': 'Kanzlei draft'});
+  });
+
+  test('caps cached messages per conversation to the newest 100', () async {
+    final many = [for (var i = 1; i <= 140; i++) _sampleMessage('$i', 'Message $i')];
+    await cache.writeMessages('fernhill', '1', many);
+    final loaded = await cache.readMessages('fernhill', '1');
+    expect(loaded, hasLength(maxCachedMessagesPerConversation));
+    expect(loaded.first.id, '41');
+    expect(loaded.last.id, '140');
+  });
+
+  test('clearing a draft removes its entry', () async {
+    await cache.writeDraft('fernhill', '1', 'Hello');
+    expect(await cache.readDrafts('fernhill'), {'1': 'Hello'});
+    await cache.writeDraft('fernhill', '1', '');
+    expect(await cache.readDrafts('fernhill'), isEmpty);
+  });
+}
