@@ -3057,7 +3057,6 @@
     "settings_call_page_invalid": "Nhập địa chỉ web bắt đầu bằng https:// và chứa {number} đúng một lần.",
     "settings_call_page_label": "Mở trang này khi có cuộc gọi đổ chuông",
     "settings_call_page_title": "Trang cho cuộc gọi đến",
-    "settings_change_server": "Đổi máy chủ…",
     "settings_hotkey": "Phím tắt",
     "settings_hotkey_hint_copy": "Sao chép một số trong bất kỳ chương trình nào rồi nhấn phím tắt. Để trống nếu không muốn dùng phím tắt.",
     "settings_hotkey_hint_select": "Chọn một số trong bất kỳ chương trình nào rồi nhấn phím tắt. Để trống nếu không muốn dùng phím tắt.",
