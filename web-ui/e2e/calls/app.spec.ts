@@ -3,11 +3,13 @@ import { expectNoAxeViolations } from '../fixtures.ts';
 import {
 	BROWSER_TONE,
 	browserHearsOnly,
+	cutSockets,
 	deviceState,
 	expectCallState,
 	logConsole,
 	newestCallId,
 	phone,
+	shot,
 	signIn,
 	waitIdle,
 	type PhoneCall
@@ -209,4 +211,38 @@ test.fixme('Ask first calls the target while the first call waits, then Complete
 	await expectCallState(page, id, 'ended');
 	await toCleo.do('hangup');
 	await far.do('wait-ended');
+});
+
+test('the call screen shows how good the connection is, and how long a call has been reconnecting', async ({
+	page
+}) => {
+	await openApp(page);
+	const { id, far, farTone } = await dialFromPad(page, '202', 'b1');
+	const quality = page.getByTestId('call-quality');
+	await expect(quality).toHaveAttribute('data-level', 'good', { timeout: 15_000 });
+	await expect(quality).toHaveText('Good connection');
+	await shot(page, 'phone-call-good');
+
+	// The far end's audio drops in bursts: the connection turns poor
+	await far.do('loss-start');
+	await expect(quality).toHaveAttribute('data-level', 'poor', { timeout: 15_000 });
+	await expect(quality).toHaveText('Poor connection: high packet loss');
+	await shot(page, 'phone-call-poor');
+	await far.do('loss-stop');
+	await expect(quality).toHaveAttribute('data-level', 'good', { timeout: 15_000 });
+
+	expect(await cutSockets(8)).toBe(1);
+	const recovering = page.getByTestId('call-recovering');
+	await expect(recovering).toHaveText(/^Trying again for 0:0\d$/);
+	await expect(page.getByText('Reconnecting', { exact: true }).first()).toBeVisible();
+	await expect(quality).toHaveCount(0);
+	await expectNoAxeViolations(page);
+	await shot(page, 'phone-call-recovering');
+
+	await expect(recovering).toHaveCount(0, { timeout: 20_000 });
+	await expectCallState(page, id, 'active');
+	await expect(quality).toBeVisible({ timeout: 10_000 });
+	await browserHearsOnly(page, id, farTone);
+	await far.do('hangup');
+	await expectCallState(page, id, 'ended');
 });

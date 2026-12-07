@@ -65,6 +65,7 @@
     "kind": "json",
     "json": {
      "data": {
+      "expires_at": null,
       "ice_servers": [
        {
         "urls": [

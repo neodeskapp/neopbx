@@ -315,6 +315,16 @@ func removeRun(dc *docker.Client, run, network string) {
 	if err := dc.RemoveNetwork(ctx, network); err != nil {
 		fmt.Fprintln(os.Stderr, "sandbox:", err)
 	}
+	// The run's other networks (Sandbox.ExtraNetwork)
+	others, err := dc.Networks(ctx, LabelRun+"="+run)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "sandbox: list networks:", err)
+	}
+	for _, n := range others {
+		if err := dc.RemoveNetwork(ctx, n.Name); err != nil {
+			fmt.Fprintln(os.Stderr, "sandbox:", err)
+		}
+	}
 }
 
 // Sandbox is the network the tests run in, seen from inside.
@@ -413,6 +423,40 @@ func (s *Sandbox) Name(role string) string {
 	s.seq++
 	return fmt.Sprintf("%s%s-%s-%d", Prefix, s.Run, role, s.seq)
 }
+
+// Self is the name of the test process's own container.
+func (s *Sandbox) Self() string { return Prefix + s.Run + "-tests" }
+
+// ExtraNetwork makes another internal network of the run, for a test
+// that needs a second segment: a browser that reaches Asterisk only
+// through a TURN relay standing in both. Like the run's network it has no
+// route out; the run removes it at the end. The sandbox's Docker client
+// may use it from then on. It returns the network's name and its range.
+func (s *Sandbox) ExtraNetwork(ctx context.Context, role string) (string, string, error) {
+	name := s.Name(role)
+	if err := createNetwork(ctx, s.Docker, name, map[string]string{LabelRun: s.Run}); err != nil {
+		return "", "", err
+	}
+	n, err := s.Docker.InspectNetwork(ctx, name)
+	if err != nil {
+		return "", "", err
+	}
+	if !n.Internal {
+		_ = s.Docker.RemoveNetwork(ctx, name)
+		return "", "", fmt.Errorf("sandbox: network %s is not internal", name)
+	}
+	if len(n.IPAM.Config) == 0 || n.IPAM.Config[0].Subnet == "" {
+		return "", "", fmt.Errorf("sandbox: network %s has no subnet", name)
+	}
+	s.mu.Lock()
+	s.Docker = s.Docker.AlsoNetwork(name)
+	s.mu.Unlock()
+	return name, n.IPAM.Config[0].Subnet, nil
+}
+
+// FixedIP returns the n-th address from the top of a range, as NewIP does
+// on the run's network, for a container on another network of the run.
+func FixedIP(cidr string, n int) (string, error) { return fixedIP(cidr, n) }
 
 // Subnet returns the network's address range in CIDR form.
 func (s *Sandbox) Subnet(ctx context.Context) (string, error) {

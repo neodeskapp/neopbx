@@ -8087,6 +8087,94 @@
         }
       }
     },
+    "/api/webcaller/quality": {
+      "post": {
+        "operationId": "reportCallQuality",
+        "tags": [
+          "webcaller"
+        ],
+        "summary": "Send the quality summary of a call",
+        "description": "A web caller or a phone app sends this when one of its calls ends. The server finds the device's answered leg in the call journal whose talk time is closest to `duration_ms` (within five seconds and a tenth), among legs of the last hour without a summary, and stores the summary on it; the call log's detail shows it on the leg. The device's clock plays no part. A device that is not the person's own web or app device answers 404 like a call the journal does not have. The call journal may write a call a moment after it ended, so a 404 is worth trying again after two seconds. Writes no audit entry: it is call data like the journal's. Needs no permission.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CallQualityReport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Stored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallQuality"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A number out of its range or an unknown word (`call_quality_invalid`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "No answered leg of the device fits, or it is not your device (`call_quality_no_call`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/pbx/restart": {
       "post": {
         "operationId": "restartAsterisk",
@@ -37043,6 +37131,16 @@
                     "writeOnly": true,
                     "description": "The TURN server's shared secret; empty removes it."
                   },
+                  "turn_transports": {
+                    "type": "array",
+                    "items": { "enum": ["udp", "tcp", "tls"] },
+                    "minItems": 1,
+                    "description": "How web callers and apps reach the TURN server, each once."
+                  },
+                  "turn_tls_server": {
+                    "type": "string",
+                    "description": "host:port of the TURN server's TLS listener; empty for the TURN server's host on port 5349."
+                  },
                   "ice_host_candidates": {
                     "type": "array",
                     "items": {
@@ -59816,7 +59914,8 @@
           "answered_at",
           "ended_at",
           "result",
-          "cause"
+          "cause",
+          "quality"
         ],
         "additionalProperties": false,
         "properties": {
@@ -59847,8 +59946,477 @@
             "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
           },
           "result": { "type": "string" },
-          "cause": { "type": "integer" }
+          "cause": { "type": "integer" },
+          "quality": {
+            "anyOf": [
+              { "$ref": "#/components/schemas/CallQuality" },
+              { "type": "null" }
+            ],
+            "description": "What a web or app device measured on this leg and sent when the call ended (POST /api/webcaller/quality); null for other legs."
+          }
         }
+      },
+      "CallQuality": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "device_id",
+          "reported_at",
+          "duration_ms",
+          "samples",
+          "codec",
+          "mos",
+          "level",
+          "reason",
+          "average",
+          "worst",
+          "levels_percent",
+          "recoveries",
+          "relayed"
+        ],
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "description": "The device that measured it."
+          },
+          "reported_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the server got it, RFC 3339 in UTC with milliseconds."
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How long the call was answered on the device."
+          },
+          "samples": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "How many two-second stretches were measured."
+          },
+          "codec": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The codec of the audio the device received, such as opus."
+          },
+          "mos": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 4.5,
+            "description": "Mean score of the call on the MOS scale, from the E-model estimate in docs/call-quality.md."
+          },
+          "level": {
+            "enum": [
+              "good",
+              "fair",
+              "poor"
+            ],
+            "description": "good from MOS 4.0, fair from 3.6, poor below."
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "packet_loss",
+                  "latency",
+                  "jitter",
+                  "no_audio"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The main reason when not good: packet_loss (packets lost or audio the browser had to fill in), latency, jitter, no_audio; null when good."
+          },
+          "average": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "packets_lost_percent",
+              "jitter_ms",
+              "rtt_ms",
+              "bitrate_kbps",
+              "concealed_percent"
+            ],
+            "properties": {
+              "packets_lost_percent": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Audio packets lost."
+              },
+              "jitter_ms": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Jitter of the received audio."
+              },
+              "rtt_ms": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Round trip to the phone system."
+              },
+              "bitrate_kbps": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Bitrate of the received audio."
+              },
+              "concealed_percent": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Audio the device had to fill in."
+              }
+            },
+            "description": "Means over the call; null where the device had no number."
+          },
+          "worst": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "offset_ms",
+              "duration_ms",
+              "mos",
+              "reason",
+              "packets_lost_percent",
+              "jitter_ms",
+              "rtt_ms"
+            ],
+            "properties": {
+              "offset_ms": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Where the stretch starts, from the answer."
+              },
+              "duration_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "mos": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 4.5
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "packet_loss",
+                      "latency",
+                      "jitter",
+                      "no_audio"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The main reason when not good: packet_loss (packets lost or audio the browser had to fill in), latency, jitter, no_audio; null when good."
+              },
+              "packets_lost_percent": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Audio packets lost."
+              },
+              "jitter_ms": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Jitter."
+              },
+              "rtt_ms": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Round trip."
+              }
+            },
+            "description": "The worst ten seconds of the call."
+          },
+          "levels_percent": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "good",
+              "fair",
+              "poor"
+            ],
+            "properties": {
+              "good": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "fair": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "poor": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "description": "Share of the measured stretches at each level."
+          },
+          "recoveries": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How often the audio stopped and the device restarted ICE."
+          },
+          "relayed": {
+            "type": "boolean",
+            "description": "The audio ran through a TURN relay at some point."
+          }
+        },
+        "description": "What a web or app device measured on its leg of a call: numbers only, no audio and no addresses (docs/call-quality.md)."
+      },
+      "CallQualityReport": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "device_id",
+          "direction",
+          "duration_ms",
+          "samples",
+          "codec",
+          "mos",
+          "level",
+          "reason",
+          "average",
+          "worst",
+          "levels_percent",
+          "recoveries",
+          "relayed"
+        ],
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "description": "Your own web or app device."
+          },
+          "direction": {
+            "enum": [
+              "incoming",
+              "outgoing"
+            ],
+            "description": "The call's direction as the device saw it."
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How long the call was answered on the device."
+          },
+          "samples": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "How many two-second stretches were measured."
+          },
+          "codec": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The codec of the audio the device received, such as opus."
+          },
+          "mos": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 4.5,
+            "description": "Mean score of the call on the MOS scale, from the E-model estimate in docs/call-quality.md."
+          },
+          "level": {
+            "enum": [
+              "good",
+              "fair",
+              "poor"
+            ],
+            "description": "good from MOS 4.0, fair from 3.6, poor below."
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "packet_loss",
+                  "latency",
+                  "jitter",
+                  "no_audio"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The main reason when not good: packet_loss (packets lost or audio the browser had to fill in), latency, jitter, no_audio; null when good."
+          },
+          "average": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "packets_lost_percent",
+              "jitter_ms",
+              "rtt_ms",
+              "bitrate_kbps",
+              "concealed_percent"
+            ],
+            "properties": {
+              "packets_lost_percent": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Audio packets lost."
+              },
+              "jitter_ms": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Jitter of the received audio."
+              },
+              "rtt_ms": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Round trip to the phone system."
+              },
+              "bitrate_kbps": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Bitrate of the received audio."
+              },
+              "concealed_percent": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Audio the device had to fill in."
+              }
+            },
+            "description": "Means over the call; null where the device had no number."
+          },
+          "worst": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "offset_ms",
+              "duration_ms",
+              "mos",
+              "reason",
+              "packets_lost_percent",
+              "jitter_ms",
+              "rtt_ms"
+            ],
+            "properties": {
+              "offset_ms": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Where the stretch starts, from the answer."
+              },
+              "duration_ms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "mos": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 4.5
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "packet_loss",
+                      "latency",
+                      "jitter",
+                      "no_audio"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The main reason when not good: packet_loss (packets lost or audio the browser had to fill in), latency, jitter, no_audio; null when good."
+              },
+              "packets_lost_percent": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Audio packets lost."
+              },
+              "jitter_ms": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Jitter."
+              },
+              "rtt_ms": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Round trip."
+              }
+            },
+            "description": "The worst ten seconds of the call."
+          },
+          "levels_percent": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "good",
+              "fair",
+              "poor"
+            ],
+            "properties": {
+              "good": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "fair": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "poor": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "description": "Share of the measured stretches at each level."
+          },
+          "recoveries": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How often the audio stopped and the device restarted ICE."
+          },
+          "relayed": {
+            "type": "boolean",
+            "description": "The audio ran through a TURN relay at some point."
+          }
+        },
+        "description": "A device's quality summary of a call that ended."
       },
       "CallSegment": {
         "type": "object",
@@ -66487,6 +67055,8 @@
           "turn_username",
           "has_turn_password",
           "has_turn_secret",
+          "turn_transports",
+          "turn_tls_server",
           "ice_host_candidates",
           "tone_zone",
           "tone_zone_in_use",
@@ -66591,7 +67161,16 @@
           },
           "has_turn_secret": {
             "type": "boolean",
-            "description": "Whether web callers get TURN credentials from the shared secret."
+            "description": "Whether web callers and apps get TURN credentials from the shared secret."
+          },
+          "turn_transports": {
+            "type": "array",
+            "items": { "enum": ["udp", "tcp", "tls"] },
+            "description": "How web callers and apps reach the TURN server; udp and tcp unless saved otherwise."
+          },
+          "turn_tls_server": {
+            "type": "string",
+            "description": "host:port of the TURN server's TLS listener; empty means the TURN server's host on port 5349."
           },
           "ice_host_candidates": {
             "type": "array",
@@ -66736,7 +67315,8 @@
       "ICEServers": {
         "type": "object",
         "required": [
-          "ice_servers"
+          "ice_servers",
+          "expires_at"
         ],
         "additionalProperties": false,
         "properties": {
@@ -66764,9 +67344,14 @@
               },
               "description": "An entry of RTCConfiguration.iceServers."
             }
+          },
+          "expires_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When the TURN credentials in `ice_servers` stop working, RFC 3339 in UTC with milliseconds; null without TURN. Ask again before then."
           }
         },
-        "description": "What a web caller puts into its RTCConfiguration."
+        "description": "What a web caller or a phone app puts into its RTCConfiguration: STUN, and TURN with credentials of the account's own for each way to reach the relay (`turn:` over UDP and TCP, `turns:` over TLS)."
       },
       "MusicClass": {
         "type": "object",
@@ -69570,1096 +70155,6 @@
           }
         },
         "description": "The receptionist's view."
-      },
-      "Bridge": {
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "mode",
-          "prefix",
-          "send_prepend",
-          "exposed",
-          "host",
-          "port",
-          "transport",
-          "username",
-          "has_password",
-          "peer_server_id",
-          "peer_name",
-          "codecs",
-          "srtp",
-          "call_limit",
-          "max_hops",
-          "department_id",
-          "enabled",
-          "inbound",
-          "outbound",
-          "created_at",
-          "updated_at"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "An id: digits as text."
-          },
-          "name": {
-            "type": "string"
-          },
-          "mode": {
-            "type": "string",
-            "enum": [
-              "accept",
-              "register",
-              "address"
-            ],
-            "description": "accept: the other server registers here; register: this server registers there; address: both know each other by address."
-          },
-          "prefix": {
-            "type": "string",
-            "description": "What people here dial before a number of the other side; empty for a bridge nobody dials out on."
-          },
-          "send_prepend": {
-            "type": "string",
-            "description": "Digits put before the number that goes across."
-          },
-          "exposed": {
-            "type": "string",
-            "description": "The internal numbers calls from the other side may reach, as 200-299,301; empty for every one."
-          },
-          "host": {
-            "type": "string",
-            "description": "The other server's address; empty in accept mode."
-          },
-          "port": {
-            "type": "integer",
-            "description": "The other server's SIP port; 0 for the transport's default."
-          },
-          "transport": {
-            "type": "string",
-            "enum": [
-              "udp",
-              "tcp",
-              "tls"
-            ]
-          },
-          "username": {
-            "type": "string",
-            "description": "The user the other server registers with (accept), or this server registers with (register)."
-          },
-          "has_password": {
-            "type": "boolean"
-          },
-          "peer_server_id": {
-            "type": "string",
-            "description": "The other server's id, from its pairing code."
-          },
-          "peer_name": {
-            "type": "string",
-            "description": "The bridge's name on the other server, from its pairing code."
-          },
-          "codecs": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Codecs in order."
-          },
-          "srtp": {
-            "type": "string",
-            "enum": [
-              "off",
-              "optional",
-              "required"
-            ]
-          },
-          "call_limit": {
-            "type": "integer",
-            "description": "Calls at once, both ways; 0 for no limit."
-          },
-          "max_hops": {
-            "type": "integer",
-            "description": "How many servers a call may have passed before it is refused; 0 for the default of 4."
-          },
-          "department_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The department whose people may use the bridge and whose extensions it reaches; null for every department."
-          },
-          "enabled": {
-            "type": "boolean"
-          },
-          "inbound": {
-            "type": "boolean"
-          },
-          "outbound": {
-            "type": "boolean"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "RFC 3339 in UTC with milliseconds."
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "RFC 3339 in UTC with milliseconds."
-          }
-        },
-        "description": "A bridge to another phone system. Its password is never answered."
-      },
-      "BridgePage": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/Page"
-          }
-        ],
-        "type": "object",
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/Bridge"
-            }
-          }
-        },
-        "unevaluatedProperties": false
-      },
-      "BridgeWithCode": {
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "mode",
-          "prefix",
-          "send_prepend",
-          "exposed",
-          "host",
-          "port",
-          "transport",
-          "username",
-          "has_password",
-          "peer_server_id",
-          "peer_name",
-          "codecs",
-          "srtp",
-          "call_limit",
-          "max_hops",
-          "department_id",
-          "enabled",
-          "inbound",
-          "outbound",
-          "created_at",
-          "updated_at",
-          "pairing_code"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "An id: digits as text."
-          },
-          "name": {
-            "type": "string"
-          },
-          "mode": {
-            "type": "string",
-            "enum": [
-              "accept",
-              "register",
-              "address"
-            ],
-            "description": "accept: the other server registers here; register: this server registers there; address: both know each other by address."
-          },
-          "prefix": {
-            "type": "string",
-            "description": "What people here dial before a number of the other side; empty for a bridge nobody dials out on."
-          },
-          "send_prepend": {
-            "type": "string",
-            "description": "Digits put before the number that goes across."
-          },
-          "exposed": {
-            "type": "string",
-            "description": "The internal numbers calls from the other side may reach, as 200-299,301; empty for every one."
-          },
-          "host": {
-            "type": "string",
-            "description": "The other server's address; empty in accept mode."
-          },
-          "port": {
-            "type": "integer",
-            "description": "The other server's SIP port; 0 for the transport's default."
-          },
-          "transport": {
-            "type": "string",
-            "enum": [
-              "udp",
-              "tcp",
-              "tls"
-            ]
-          },
-          "username": {
-            "type": "string",
-            "description": "The user the other server registers with (accept), or this server registers with (register)."
-          },
-          "has_password": {
-            "type": "boolean"
-          },
-          "peer_server_id": {
-            "type": "string",
-            "description": "The other server's id, from its pairing code."
-          },
-          "peer_name": {
-            "type": "string",
-            "description": "The bridge's name on the other server, from its pairing code."
-          },
-          "codecs": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Codecs in order."
-          },
-          "srtp": {
-            "type": "string",
-            "enum": [
-              "off",
-              "optional",
-              "required"
-            ]
-          },
-          "call_limit": {
-            "type": "integer",
-            "description": "Calls at once, both ways; 0 for no limit."
-          },
-          "max_hops": {
-            "type": "integer",
-            "description": "How many servers a call may have passed before it is refused; 0 for the default of 4."
-          },
-          "department_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The department whose people may use the bridge and whose extensions it reaches; null for every department."
-          },
-          "enabled": {
-            "type": "boolean"
-          },
-          "inbound": {
-            "type": "boolean"
-          },
-          "outbound": {
-            "type": "boolean"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "RFC 3339 in UTC with milliseconds."
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "RFC 3339 in UTC with milliseconds."
-          },
-          "pairing_code": {
-            "type": "string",
-            "description": "The code the other server's admin pastes; empty while this server has no public address. It carries the password."
-          }
-        },
-        "description": "A bridge with its pairing code."
-      },
-      "BridgeStatus": {
-        "type": "object",
-        "required": [
-          "bridge_id",
-          "enabled",
-          "asterisk",
-          "link",
-          "calls_up",
-          "last_error",
-          "last_error_at"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "bridge_id": {
-            "type": "string",
-            "description": "An id: digits as text."
-          },
-          "enabled": {
-            "type": "boolean"
-          },
-          "asterisk": {
-            "type": "string",
-            "enum": [
-              "connected",
-              "disconnected",
-              "off"
-            ]
-          },
-          "link": {
-            "type": "string",
-            "enum": [
-              "up",
-              "down",
-              "unknown"
-            ],
-            "description": "up: registered, or the other server registered here; unknown for an address bridge."
-          },
-          "calls_up": {
-            "type": "integer"
-          },
-          "last_error": {
-            "type": "string",
-            "description": "Why the bridge last could not take a call: loop, call_limit and the like."
-          },
-          "last_error_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
-          }
-        },
-        "description": "A bridge's state."
-      },
-      "MediaProfile": {
-        "type": "object",
-        "required": [
-          "codecs",
-          "srtp",
-          "tls",
-          "dtmf",
-          "nat"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "codecs": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Codecs in order of preference; empty takes the next level's."
-          },
-          "srtp": {
-            "type": "string",
-            "enum": [
-              "",
-              "off",
-              "optional",
-              "required"
-            ],
-            "description": "off, optional or required; empty takes the next level's value."
-          },
-          "tls": {
-            "type": "string",
-            "enum": [
-              "",
-              "off",
-              "optional",
-              "required"
-            ],
-            "description": "off, optional or required; empty takes the next level's value."
-          },
-          "dtmf": {
-            "type": "string",
-            "enum": [
-              "",
-              "rfc4733",
-              "inband",
-              "info",
-              "auto",
-              "auto_info"
-            ]
-          },
-          "nat": {
-            "type": "string",
-            "enum": [
-              "",
-              "auto",
-              "off",
-              "ice"
-            ],
-            "description": "auto: NAT helpers on; off: none, for the local network or a VPN; ice: helpers and ICE."
-          }
-        },
-        "description": "The media settings of one level: a device kind, trunks, one device or one trunk."
-      },
-      "MediaCodec": {
-        "type": "object",
-        "required": [
-          "name",
-          "transcoded",
-          "browsers",
-          "wideband"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "transcoded": {
-            "type": "boolean",
-            "description": "Asterisk converts it to and from the other codecs."
-          },
-          "browsers": {
-            "type": "boolean",
-            "description": "Web callers offer it."
-          },
-          "wideband": {
-            "type": "boolean"
-          }
-        },
-        "description": "A codec of the Asterisk build."
-      },
-      "ICEHostCandidate": {
-        "type": "object",
-        "required": [
-          "local",
-          "public",
-          "keep_local"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "local": {
-            "type": "string",
-            "description": "A local IPv4 address of the server."
-          },
-          "public": {
-            "type": "string",
-            "description": "The public IPv4 address its ICE candidates name instead."
-          },
-          "keep_local": {
-            "type": "boolean",
-            "description": "Offer the local address too."
-          }
-        },
-        "description": "A local address mapped to a public one in Asterisk's ICE candidates."
-      },
-      "ToneZone": {
-        "type": "object",
-        "required": [
-          "zone",
-          "description",
-          "dial",
-          "ring",
-          "busy"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "zone": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "dial": {
-            "type": "string"
-          },
-          "ring": {
-            "type": "string"
-          },
-          "busy": {
-            "type": "string"
-          }
-        },
-        "description": "A tone zone with its dial, ringing and busy tones in indications.conf's form."
-      },
-      "MediaWarning": {
-        "type": "object",
-        "required": [
-          "target",
-          "code",
-          "message"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "target": {
-            "type": "string"
-          },
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string",
-            "description": "A sentence for people."
-          }
-        },
-        "description": "A combination devices or trunks of a target often cannot do."
-      },
-      "MediaHeld": {
-        "type": "object",
-        "required": [
-          "target",
-          "id",
-          "name",
-          "reason",
-          "message"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "target": {
-            "type": "string",
-            "enum": [
-              "device",
-              "trunk"
-            ]
-          },
-          "id": {
-            "type": "string",
-            "description": "An id: digits as text."
-          },
-          "name": {
-            "type": "string"
-          },
-          "reason": {
-            "type": "string",
-            "enum": [
-              "tls_required",
-              "tls_off",
-              "srtp_needs_tls",
-              "no_common_codec"
-            ]
-          },
-          "message": {
-            "type": "string",
-            "description": "A sentence for people."
-          }
-        },
-        "description": "A device or trunk that cannot meet a required setting and takes emergency calls only."
-      },
-      "MediaSettings": {
-        "type": "object",
-        "required": [
-          "kinds",
-          "defaults",
-          "codecs",
-          "dtmf_modes",
-          "stun_server",
-          "turn_server",
-          "turn_username",
-          "has_turn_password",
-          "has_turn_secret",
-          "ice_host_candidates",
-          "tone_zone",
-          "tone_zone_in_use",
-          "tone_zones",
-          "warnings",
-          "held"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "kinds": {
-            "type": "object",
-            "required": [
-              "desk_phone",
-              "web",
-              "app",
-              "adapter",
-              "sip",
-              "trunk"
-            ],
-            "additionalProperties": false,
-            "properties": {
-              "desk_phone": {
-                "$ref": "#/components/schemas/MediaProfile"
-              },
-              "web": {
-                "$ref": "#/components/schemas/MediaProfile"
-              },
-              "app": {
-                "$ref": "#/components/schemas/MediaProfile"
-              },
-              "adapter": {
-                "$ref": "#/components/schemas/MediaProfile"
-              },
-              "sip": {
-                "$ref": "#/components/schemas/MediaProfile"
-              },
-              "trunk": {
-                "$ref": "#/components/schemas/MediaProfile"
-              }
-            },
-            "description": "A profile per target: the device kinds and trunks."
-          },
-          "defaults": {
-            "type": "object",
-            "required": [
-              "desk_phone",
-              "web",
-              "app",
-              "adapter",
-              "sip",
-              "trunk"
-            ],
-            "additionalProperties": false,
-            "properties": {
-              "desk_phone": {
-                "$ref": "#/components/schemas/MediaProfile"
-              },
-              "web": {
-                "$ref": "#/components/schemas/MediaProfile"
-              },
-              "app": {
-                "$ref": "#/components/schemas/MediaProfile"
-              },
-              "adapter": {
-                "$ref": "#/components/schemas/MediaProfile"
-              },
-              "sip": {
-                "$ref": "#/components/schemas/MediaProfile"
-              },
-              "trunk": {
-                "$ref": "#/components/schemas/MediaProfile"
-              }
-            },
-            "description": "A profile per target: the device kinds and trunks."
-          },
-          "codecs": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MediaCodec"
-            }
-          },
-          "dtmf_modes": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "stun_server": {
-            "type": "string",
-            "description": "host or host:port; empty for none."
-          },
-          "turn_server": {
-            "type": "string",
-            "description": "host or host:port; empty for none."
-          },
-          "turn_username": {
-            "type": "string",
-            "description": "Asterisk's own TURN account."
-          },
-          "has_turn_password": {
-            "type": "boolean"
-          },
-          "has_turn_secret": {
-            "type": "boolean",
-            "description": "Whether web callers get TURN credentials from the shared secret."
-          },
-          "ice_host_candidates": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ICEHostCandidate"
-            }
-          },
-          "tone_zone": {
-            "type": "string",
-            "description": "The chosen zone; empty while it follows the server's country."
-          },
-          "tone_zone_in_use": {
-            "type": "string"
-          },
-          "tone_zones": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ToneZone"
-            }
-          },
-          "warnings": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MediaWarning"
-            }
-          },
-          "held": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MediaHeld"
-            }
-          }
-        },
-        "description": "The server's media settings."
-      },
-      "MediaOverride": {
-        "type": "object",
-        "additionalProperties": false,
-        "description": "A device's or trunk's own media settings.",
-        "required": [
-          "target",
-          "id",
-          "name",
-          "kind",
-          "codecs",
-          "srtp",
-          "tls",
-          "dtmf",
-          "nat",
-          "updated_at"
-        ],
-        "properties": {
-          "target": {
-            "type": "string",
-            "enum": [
-              "device",
-              "trunk"
-            ]
-          },
-          "id": {
-            "type": "string",
-            "description": "An id: digits as text."
-          },
-          "name": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string",
-            "description": "The device's kind, or trunk."
-          },
-          "codecs": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Codecs in order of preference; empty takes the next level's."
-          },
-          "srtp": {
-            "type": "string",
-            "enum": [
-              "",
-              "off",
-              "optional",
-              "required"
-            ],
-            "description": "off, optional or required; empty takes the next level's value."
-          },
-          "tls": {
-            "type": "string",
-            "enum": [
-              "",
-              "off",
-              "optional",
-              "required"
-            ],
-            "description": "off, optional or required; empty takes the next level's value."
-          },
-          "dtmf": {
-            "type": "string",
-            "enum": [
-              "",
-              "rfc4733",
-              "inband",
-              "info",
-              "auto",
-              "auto_info"
-            ]
-          },
-          "nat": {
-            "type": "string",
-            "enum": [
-              "",
-              "auto",
-              "off",
-              "ice"
-            ],
-            "description": "auto: NAT helpers on; off: none, for the local network or a VPN; ice: helpers and ICE."
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "RFC 3339 in UTC with milliseconds."
-          }
-        }
-      },
-      "MediaOverridePage": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/Page"
-          }
-        ],
-        "type": "object",
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/MediaOverride"
-            }
-          }
-        },
-        "unevaluatedProperties": false
-      },
-      "ICEServers": {
-        "type": "object",
-        "required": [
-          "ice_servers"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "ice_servers": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": [
-                "urls"
-              ],
-              "additionalProperties": false,
-              "properties": {
-                "urls": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
-                },
-                "username": {
-                  "type": "string"
-                },
-                "credential": {
-                  "type": "string"
-                }
-              },
-              "description": "An entry of RTCConfiguration.iceServers."
-            }
-          }
-        },
-        "description": "What a web caller puts into its RTCConfiguration."
-      },
-      "MusicClass": {
-        "type": "object",
-        "required": [
-          "name",
-          "source",
-          "sort",
-          "files",
-          "duration_ms",
-          "pack",
-          "in_use",
-          "created_at",
-          "updated_at"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "source": {
-            "type": "string",
-            "enum": [
-              "pack",
-              "upload"
-            ]
-          },
-          "sort": {
-            "type": "string",
-            "enum": [
-              "random",
-              "alpha"
-            ],
-            "description": "random: shuffled; alpha: in the order of the files."
-          },
-          "files": {
-            "type": "integer"
-          },
-          "duration_ms": {
-            "type": "integer"
-          },
-          "pack": {
-            "type": "string",
-            "description": "The music pack of a pack's class; empty for an uploaded one."
-          },
-          "in_use": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "What plays the class: default, department:<id>, and the places other parts register."
-          },
-          "created_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "description": "RFC 3339 in UTC with milliseconds; null for a pack's class."
-          },
-          "updated_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "description": "RFC 3339 in UTC with milliseconds; null for a pack's class."
-          }
-        },
-        "description": "A music on hold class."
-      },
-      "MusicClassPage": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/Page"
-          }
-        ],
-        "type": "object",
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/MusicClass"
-            }
-          }
-        },
-        "unevaluatedProperties": false
-      },
-      "MusicFile": {
-        "type": "object",
-        "required": [
-          "id",
-          "position",
-          "title",
-          "duration_ms",
-          "size_bytes",
-          "created_at"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "An id: digits as text."
-          },
-          "position": {
-            "type": "integer"
-          },
-          "title": {
-            "type": "string"
-          },
-          "duration_ms": {
-            "type": "integer"
-          },
-          "size_bytes": {
-            "type": "integer"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "RFC 3339 in UTC with milliseconds."
-          }
-        },
-        "description": "A file of an uploaded class."
-      },
-      "MusicClassWithFiles": {
-        "type": "object",
-        "required": [
-          "name",
-          "source",
-          "sort",
-          "files",
-          "duration_ms",
-          "pack",
-          "in_use",
-          "created_at",
-          "updated_at",
-          "file_list"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "source": {
-            "type": "string",
-            "enum": [
-              "pack",
-              "upload"
-            ]
-          },
-          "sort": {
-            "type": "string",
-            "enum": [
-              "random",
-              "alpha"
-            ],
-            "description": "random: shuffled; alpha: in the order of the files."
-          },
-          "files": {
-            "type": "integer"
-          },
-          "duration_ms": {
-            "type": "integer"
-          },
-          "pack": {
-            "type": "string",
-            "description": "The music pack of a pack's class; empty for an uploaded one."
-          },
-          "in_use": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "What plays the class: default, department:<id>, and the places other parts register."
-          },
-          "created_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "description": "RFC 3339 in UTC with milliseconds; null for a pack's class."
-          },
-          "updated_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "description": "RFC 3339 in UTC with milliseconds; null for a pack's class."
-          },
-          "file_list": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MusicFile"
-            }
-          }
-        },
-        "description": "A class with its files."
-      },
-      "MusicDepartment": {
-        "type": "object",
-        "required": [
-          "department_id",
-          "name",
-          "class"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "department_id": {
-            "type": "string",
-            "description": "An id: digits as text."
-          },
-          "name": {
-            "type": "string"
-          },
-          "class": {
-            "type": "string",
-            "description": "Empty for the server's default class."
-          }
-        },
-        "description": "A department with the class its extensions play."
-      },
-      "MusicDepartmentPage": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/Page"
-          }
-        ],
-        "type": "object",
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/MusicDepartment"
-            }
-          }
-        },
-        "unevaluatedProperties": false
       },
       "ReportColumn": {
         "type": "object",
