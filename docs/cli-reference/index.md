@@ -60,6 +60,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [webcaller](webcaller.md) | The web caller: what it offers you, the browsers that get your calls by push, and the push settings. | 7 |
 | [recordings](recordings.md) | Call recordings: list, play, download and delete them, and the recording settings. | 7 |
 | [recording-rules](recording-rules.md) | Recording rules: which calls are recorded, with announcement, control and retention. | 5 |
+| [speech](speech.md) | Transcripts, summaries and the speech engines: the local engine and an OpenAI-compatible service. | 15 |
 | [voicemail](voicemail.md) | Voicemail: boxes, messages, greetings and the settings. | 23 |
 | [meetings](meetings.md) | Video meetings: your meetings and personal room, their participants, recordings and settings. | 19 |
 | [webhooks](webhooks.md) | Webhooks: signed HTTP deliveries of events to other systems, and their delivery log. | 10 |
@@ -70,6 +71,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [wallboards](wallboards.md) | Wallboards of queues and their kiosk links. | 8 |
 | [switchboard](switchboard.md) | The receptionist's view: extensions, their calls and the calls that wait. | 1 |
 | [bridges](bridges.md) | Bridges to other phone systems: pairing codes, the prefix to dial, what calls from there reach, their state. | 9 |
+| [sites](sites.md) | Remote sites whose phones reach the server through a gateway: pairing codes, devices, the tunnel's state. | 12 |
 | [media](media.md) | Media settings: codecs, SRTP, TLS, DTMF and NAT per device kind, for trunks and per device or trunk; STUN, TURN and the tone zone. | 8 |
 | [music](music.md) | Music on hold: classes, their files, how they play, and the class of each department. | 11 |
 | [fax](fax.md) | Fax: boxes, faxes received and sent, fax detection and the settings. | 20 |
@@ -77,6 +79,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [report-schedules](report-schedules.md) | Reports mailed on a schedule as CSV or PDF, and their runs. | 7 |
 | [event-log](event-log.md) | The server's event log and how long the logs are kept. | 5 |
 | [chat](chat.md) | Team chat, conversations with people outside the company, SMS numbers, quick replies and the chat settings. | 40 |
+| [live-chat](live-chat.md) | The live chat widget on websites: widgets, their embed code and the visitors. | 12 |
 | [updates](updates.md) | Updates of the server: what is available, installing a signed release, the channel. | 6 |
 | [storage](storage.md) | What the server keeps on disk, how long, and how full the disks are. | 4 |
 | [alerts](alerts.md) | System notifications: which events of the event log are mailed to the admins. | 3 |

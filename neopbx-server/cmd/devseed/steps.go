@@ -86,11 +86,14 @@ var steps = []step{
 	{"chat", "team conversations, a group, quick replies, and SMS conversations through the test provider on the support hotline", seedChat},
 	{"parking-conferences", "parking slots, conference rooms with PINs and moderators, and two shared desk phones with one person logged in", seedParkingConferences},
 	{"bridges", "a bridge the Hamburg office registers at and one by address to a Munich branch, off", seedBridges},
+	{"sites", "remote sites: the Potsdam warehouse with a paired gateway, two devices and phones seen there, and the Leipzig office of Sales, not paired", seedSites},
 	{"media", "desk phones that offer SRTP over TLS, a STUN server and one desk phone with DTMF over SIP INFO", seedMedia},
 	{"music", "two music on hold classes with sample files, and Sales playing its own", seedMusic},
 	{"webhooks", "two webhooks with deliveries that worked, failed and wait, one paused, and two route points", seedWebhooks},
+	{"speech", "speech settings with the local engine, transcripts of three messages and two recordings, summaries for Support", seedSpeech},
 	{"system", "system notifications with an extra address and every topic off, a German change of the system alert mail, and disk events", seedSystem},
 	{"click-to-call", "a browser extension e2e_user paired a week ago, with its click to call token", seedClickToCall},
+	{"live-chat", "a live chat widget for the website and one for the shop, with a visitor on the site, a rated chat and an offline message", seedLiveChat},
 }
 
 // seeder is what the steps share.

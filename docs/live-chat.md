@@ -1,0 +1,227 @@
+# Live chat on websites
+
+A live chat widget puts a chat button on a company's website. Visitors chat with the agents of an
+extension, a ring group or a queue, leave a message when nobody is there, and can call the same
+team from the browser. This page is for people who work on the server and the console, and the
+source of the docs page on neopbx.org.
+
+| Package | What it is |
+|---|---|
+| `neopbx-server/widget` | Widgets, visitor sessions, messages, limits, the challenge, call grants, the scripts (`assets/`) |
+| `neopbx-server/console/routes/livechat` | The console's routes, the public routes the script talks to, the mails |
+| `neopbx-server/console/sipws` (`guest.go`) | The guest socket a visitor's call runs over |
+| `neopbx-server/engine` (`guest.go`) | Guest calls in the call engine |
+| `neopbx-server/asterisk/astconf` (`guests.go`) | The guest endpoints and their dialplan context |
+| `web-ui/src/routes/(console)/live-chat`, `src/lib/livechat` | The console's Live chat page |
+
+## Widgets
+
+A widget belongs to a department. Several widgets per server and per department are fine: each has
+its own sites, look, texts, hours and destinations (a shop and a support site, a department per
+country). What one holds:
+
+| Member | Meaning |
+|---|---|
+| `allowed_origins` | The sites the widget answers, up to 20, as origins (`https://www.example.com`, a port if not 443). https only; http only for `localhost`, `127.0.0.1` and `[::1]`. No wildcards: each site is listed. |
+| `destination` | Where chats go: `{kind, id}` of an extension, a ring group or a queue of the department. None: the widget shows only the form for a message. |
+| `call_enabled`, `call_destination` | The call button and the one destination its calls reach. |
+| `schedule_id` | Office hours ([office-hours.md](office-hours.md)). Outside them the widget shows the form for a message and offers no call. Empty is always open. |
+| `language` | A fixed language, or empty for the visitor's browser language. |
+| `look` | Colour, side of the page (`end` or `start`, mirrored on right-to-left pages), `bubble` or `bar`, theme `auto`, `light` or `dark`, on phones or not, and the agent's own name or one name for everyone (inventory CHAT-12, CHAT-14). |
+| `texts` | Title, greetings while agents are there and when nobody is, and a privacy notice, per language. Empty fields take the widget's own texts in the visitor's language (CHAT-13). |
+| `prechat` | Name, mail address and phone number before a chat: each `off`, `optional` or `required`. |
+| `offline_form`, `offline_mail_to` | The form for a message when nobody is there; its messages go into the chat and, with an address, by mail. |
+| `ratings_enabled`, `transcript_enabled` | Ask for a rating at the end; let the visitor have the chat mailed once, after an agent answered. |
+| `challenge` | `proof_of_work` (default) or `off`; see below. |
+| `limits` | New chats per address and hour (1 to 120), messages per chat and minute (1 to 60), calls per address and hour (1 to 30), calls at once (1 to 50), the longest call (60 to 14400 seconds). |
+
+`public_key` names the widget on the website. Giving it a new key (`POST .../key`) stops the old
+embed code at once.
+
+### Permissions
+
+`chat.edit` in the widget's department lists, adds, changes and deletes widgets, shows the embed
+code and blocks a visitor's address. `chat.view` there lets an agent see the widget's visitors and
+end a visitor's chat. A widget the permission does not reach answers 404, and in multi-company mode
+nothing crosses companies. Every change writes an audit entry (`live_chat.widget_created`,
+`live_chat.widget_updated`, `live_chat.widget_deleted`, `live_chat.widget_key_changed`,
+`live_chat.visitor_ended`, `live_chat.visitor_blocked`).
+
+## The script
+
+The website embeds one tag, which the Embed code dialog shows with a copy button:
+
+```html
+<script src="https://pbx.example.com/widget/v1/widget.js" data-neopbx-widget="KEY" async></script>
+```
+
+- `widget.js` is one file without dependencies, at most 12 KB gzipped; `call.js` (the call) loads
+  only when a visitor presses Call, at most 5 KB. A test in `widget/assets_test.go` holds both
+  budgets and refuses `eval`, `new Function`, `document.write`, markup from strings, cookies and
+  `localStorage` in them.
+- It draws itself in a closed shadow root, so the page's styles cannot reach it and its own cannot
+  reach the page.
+- It sets no cookie. The visitor's token lives in `sessionStorage` of the tab, so a reload keeps
+  the chat and closing the tab ends what the browser remembers.
+- Texts come from `/widget/v1/lang/<code>`, its own small files in all 26 languages
+  (`widget/assets/lang`); Arabic is right to left.
+- Everything people write is shown with `textContent`. Links are not made clickable.
+- Keyboard: the button, the panel and every control are reachable with Tab, Escape closes the
+  panel, new messages are announced to screen readers, and targets are 44 px.
+
+### A plugin for WordPress and other systems
+
+The tag works on any site that lets an editor add HTML to every page (WordPress, Joomla, TYPO3,
+Shopify, Wix and others with a "custom code" or "footer scripts" setting). A WordPress plugin
+(inventory CHAT-16) would add a settings page for the server address and the widget key, print the
+tag in the footer with `wp_enqueue_script` (`async`, the key as `data-neopbx-widget`), and offer to
+hide the widget on chosen pages. It would not proxy anything: the browser still talks to NeoPBX,
+which checks the page's origin. The plugin is not built yet (issue in the report).
+
+## The public routes
+
+The script talks to `/widget/v1/` on the console's address. These routes face anyone on the
+internet:
+
+| Route | What it does |
+|---|---|
+| `GET widget.js`, `GET call.js`, `GET lang/{code}` | The scripts and texts, the same for every widget, with an ETag |
+| `GET w/{key}/config` | The widget's look and texts in the visitor's language, whether agents are there and whether calls are offered |
+| `POST w/{key}/challenge` | A challenge before a new chat or an offline message |
+| `POST w/{key}/sessions` | A new chat with the pre-chat fields and the answer to the challenge; answers the token |
+| `POST w/{key}/poll` | Messages after an id; waits up to 25 seconds for one, and keeps the visitor's page and title |
+| `POST w/{key}/messages` | A message of the visitor |
+| `POST w/{key}/end`, `rating`, `transcript` | End the chat, rate it, have it mailed |
+| `POST w/{key}/offline` | A message of the offline form, with the answer to a challenge |
+| `POST w/{key}/call` | A grant for a call (below) |
+
+What they hold to:
+
+- **Origins.** Every route of a widget answers only an `Origin` the widget lists, and sends
+  `Access-Control-Allow-Origin` only for it. A request without `Origin` is refused. A script
+  outside a browser can fake the header; it then meets the limits and the challenge like everyone
+  else, and gets only what a visitor gets.
+- **No preflight, no cookies.** Writes are `POST` with a JSON body as `text/plain` (or
+  `application/json`) and no custom header. No route reads or sets a cookie: the token travels in
+  the body. A request that carries the console's session cookie needs its CSRF token like every
+  other write, so a page cannot use a signed-in agent's session.
+- **Sessions.** A token is 256 random bits; the store keeps only its SHA-256, and the token says
+  nothing else. A wrong or ended token answers 404 for every route, and each guess counts
+  against the address's requests a minute.
+- **Sizes and kinds.** Bodies are at most 16 KB of JSON without unknown members. Messages are text
+  up to 2000 characters, names up to 80, phone numbers up to 30 of digits and `+ -()/`, mail
+  addresses up to 254. Control characters and the Unicode direction overrides are taken out, so a
+  visitor cannot turn around what an agent reads. The widget sends no files yet.
+- **Limits.** Every address may make 240 public requests a minute in all, hold 20 polls open, start
+  the widget's new chats per hour, send its messages per minute and start its calls per hour. A
+  refusal is 429 with `Retry-After`.
+- **Blocks.** The attack protection's address list (docs/security.md) runs in front of every
+  route. An agent with `chat.edit` blocks a visitor's address for an hour, a day, a week or 30 days
+  from the visitor's sheet; the address then reaches neither the widgets nor the console nor SIP.
+- **No markup anywhere.** The server stores and hands on text. The console shows visitor input
+  with Svelte's text binding, and the visitor's page is a link only when it lies on one of the
+  widget's sites (`page_on_site`). Mails escape it in their HTML part.
+
+### The challenge
+
+`widget.Challenger` is the seam for anything a visitor's browser must do before a new chat or an
+offline message:
+
+```go
+type Challenger interface {
+	Kind() string
+	Issue(widgetID int64) (Challenge, error)
+	Verify(widgetID int64, token, answer string) error
+}
+```
+
+The built-in one is a proof of work: the browser finds a number whose SHA-256 together with a
+signed token starts with 18 zero bits, about a quarter of a million hashes, under a second in the
+widget's own hash function. The server keeps no state until the answer comes and takes each token
+once. A script that wants a thousand chats does the work a thousand times, on top of the limits.
+
+Google's reCAPTCHA (inventory INT-11) is not built in. It loads Google's script into the company's
+page and sends the visitor's address and browser data to Google, which a company in the EU must ask
+the visitor about first, and it needs an account there. A server that wants it, or hCaptcha,
+Friendly Captcha or a self-hosted service, adds a `Challenger` with that service's check.
+
+## Chats in the agents' chat
+
+The widget hands each visitor message to an `Inbox`, the chat's message channel "web":
+
+```go
+type Inbox interface {
+	Deliver(ctx context.Context, d Delivery) (conversationID int64, err error)
+	Ended(ctx context.Context, conversationID, sessionID int64) error
+}
+```
+
+The first message of a session opens an external conversation in the widget's department that
+waits for the widget's destination by the rules of [chat.md](chat.md): an extension's account gets
+it at once, the members of a ring group or the logged-in agents of a queue are offered it, and the
+first who answers takes it. `Service.Reply` carries an agent's answer back to the visitor, and
+`Service.AgentEnded` ends the visitor's side when the agent closes the conversation. On a server
+without an inbox the widget counts as offline: it shows its offline form, a new chat with a message
+is refused with `widget_offline` before a session is kept, and offline messages and calls still
+work.
+
+`GET /api/live-chat/conversations/{id}/visitor` gives the agent's chat what it shows next to a
+visitor's conversation: the name, mail address and phone the visitor gave, the page they are on
+and where they came from, their browser and address, and the rating. The Live chat page shows the
+same in a visitor's sheet.
+
+## Calls from the browser
+
+A visitor's call is audio only and can reach exactly one destination, the widget's
+`call_destination`:
+
+1. The widget asks for a grant (`POST w/{key}/call`). The server checks that calls are on and the
+   office hours open, the address's calls per hour and the widget's calls at once, and that a guest
+   slot of the widget is free. It answers a one-time token and the slot's SIP user. A grant waits
+   a minute for its socket.
+2. The browser opens the guest socket `/ws/widget-sip?grant=<token>`. The socket takes the token
+   once and checks the page's `Origin` against the widget's list. It has no session and passes only
+   what one outgoing call needs: an INVITE to `call`, and ACK, BYE, CANCEL, UPDATE and PRACK inside
+   that call, with `From` naming its slot and no credentials. It ends with the call, 30 seconds
+   after it opened without an INVITE, and at the widget's longest call plus two minutes of ringing.
+3. The socket passes SIP to Asterisk's WebSocket transport on the loopback address. A guest
+   endpoint (`gst-w<widget>-<n>`) has no password and no aor, takes only loopback addresses, and
+   enters the dialplan context `neopbx-guests`, which knows only the extension `call`.
+4. The call engine asks the widget service for the slot's grant, once. Without one the call is
+   refused. With one it sends the call to the grant's destination, names the caller with the
+   visitor's name, and ends it after the longest call. The number the browser dialled chooses
+   nothing.
+
+A grant needs a visitor session, which the pre-chat form opens with the visitor's first message
+(the form asks for a message every time). So the visitor presses Call in the running chat, right
+after that first message or later (elevation from chat to call). The agent sees the call as an
+inbound call from the visitor's name.
+
+## Command line
+
+`neopbx live-chat` lists, shows, adds, changes and deletes widgets, prints the embed code, makes a
+new key, and lists, ends and blocks visitors ([cli-reference/live-chat.md](cli-reference/live-chat.md)).
+The public routes are left out of the command line on purpose.
+
+## Tests
+
+```sh
+cd neopbx-server
+go test ./widget/ ./engine/ ./console/sipws/ ./asterisk/astconf/
+go test ./console/ -run 'TestLiveChat|TestEveryLiveChatRefusalHasAText'
+cd ../web-ui && npx vitest run tests/unit/livechat tests/unit/widget
+```
+
+- `console/livechat_routes_test.go`: origins faked without a browser, floods of sessions and
+  messages, oversized and wrong-typed bodies, HTML and script in messages, guessed tokens, the
+  offline form and office hours, blocks through the address list, departments kept apart, and call
+  grants that reach only the destination.
+- `console/sipws/guest_test.go`: the guest socket opens once for its origin, passes only one call
+  and ends with it.
+- `engine/guest_test.go`: a guest call reaches only its grant's destination; without a grant or
+  without a source it is refused.
+- `asterisk/astconf/guests_test.go`: guest endpoints reach only `call` and only from loopback.
+- `widget/assets_test.go`: the size budgets, no markup from strings, the texts in every language.
+- `web-ui/tests/unit/widget`: the script in a page: shadow root, languages, right to left, the
+  offline form, the proof of work and the SIP parser of the call script.
+- `web-ui/tests/unit/livechat`: the console page's logic and parts.

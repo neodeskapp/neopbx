@@ -190,6 +190,21 @@ func (u *Upgrade) CheckOrigin() bool {
 	return true
 }
 
+// CheckOriginWith refuses an upgrade whose Origin allow does not take,
+// with 403, in place of the server's policy. It is for a socket that pages
+// of other sites open, each with its own list (the live chat widget's
+// calls); an upgrade without an Origin is refused too.
+func (u *Upgrade) CheckOriginWith(allow func(origin string) bool) bool {
+	origin := u.R.Header.Get("Origin")
+	if origin == "" || !allow(origin) {
+		logging.Logf("ws", "WARN: refused an upgrade to %s from %s: origin %q", u.R.URL.Path, u.R.RemoteAddr, origin)
+		u.Refuse(http.StatusForbidden)
+		return false
+	}
+	u.originChecked = true
+	return true
+}
+
 // Subject is who is signed in on the upgrade, "" for nobody.
 func (u *Upgrade) Subject() string {
 	if u.reg.opts.Subject == nil {

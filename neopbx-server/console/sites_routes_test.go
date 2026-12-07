@@ -1,0 +1,195 @@
+package console
+
+import (
+	"encoding/json"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/productversion"
+	"github.com/neodeskapp/neopbx/neopbx-server/sbc"
+	"github.com/neodeskapp/neopbx/neopbx-server/sbc/gateway"
+	"github.com/neodeskapp/neopbx/neopbx-server/sites"
+)
+
+// A site from its creation to its deletion through the API: the devices,
+// a pairing code behind a step-up, the gateway's redemption without a
+// sign-in, forgetting the gateway, and the audit entries on the way.
+func TestSitePairsAGatewayThroughTheAPI(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		site := owner.do("POST", "/api/sites", map[string]any{"name": "Hamburg office", "settings": map[string]any{"pnp": true}}).
+			want(t, 201, "create").data()
+		id := site["id"].(string)
+		settings := site["settings"].(map[string]any)
+		if site["state"] != "not_paired" || site["paired"] != false || settings["sip_port"] != float64(5060) || settings["pnp"] != true ||
+			settings["media_ports"] != "20000-20999" {
+			t.Fatalf("site %v", site)
+		}
+		if r := owner.do("POST", "/api/sites", map[string]any{"name": "hamburg office"}); r.status != 409 || r.code() != "site_name_taken" {
+			t.Fatalf("a second site with the name: %d %s", r.status, r.raw)
+		}
+		if r := owner.do("PATCH", "/api/sites/"+id, map[string]any{"settings": map[string]any{"sip_port": 70000}}); r.status != 400 ||
+			r.code() != "site_settings_invalid" {
+			t.Fatalf("a bad port: %d %s", r.status, r.raw)
+		}
+
+		if r := owner.do("POST", "/api/sites/"+id+"/code", nil); r.status != 403 || r.code() != "step_up_required" {
+			t.Fatalf("a code without a step-up: %d %s", r.status, r.raw)
+		}
+		owner.stepUp(ownerPassword)
+
+		ext := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Anna"}).want(t, 201, "extension").data()
+		desk := owner.do("POST", "/api/devices", map[string]any{"extension_id": ext["id"], "name": "Desk", "kind": "desk_phone"}).
+			want(t, 201, "device").data()["id"].(string)
+		web := owner.do("POST", "/api/devices", map[string]any{"extension_id": ext["id"], "name": "Browser", "kind": "web"}).
+			want(t, 201, "device").data()["id"].(string)
+		if r := owner.do("PUT", "/api/sites/"+id+"/devices", map[string]any{"device_ids": []string{web}}); r.status != 400 ||
+			r.code() != "site_device_kind" {
+			t.Fatalf("a web caller: %d %s", r.status, r.raw)
+		}
+		list := owner.do("PUT", "/api/sites/"+id+"/devices", map[string]any{"device_ids": []string{desk}}).want(t, 200, "devices").data()
+		if items := list["items"].([]any); len(items) != 1 || items[0].(map[string]any)["extension_number"] != "201" {
+			t.Fatalf("devices %v", list)
+		}
+
+		code := owner.do("POST", "/api/sites/"+id+"/code", nil).want(t, 200, "code").data()
+		c := code["code"].(string)
+		if len(c) != 24 || !strings.Contains(code["install_command"].(string), "--code "+c) ||
+			!strings.Contains(code["install_command"].(string), "sh -s -- --version "+productversion.Product()+" --server https://") ||
+			!strings.HasPrefix(code["server"].(string), "https://") {
+			t.Fatalf("code %v", code)
+		}
+
+		gw := s.client("192.0.2.80")
+		if r := gw.do("POST", "/api/sites/pair", map[string]any{"code": "AAAA-BBBB-CCCC-DDDD-EEEE"}); r.status != 400 ||
+			r.code() != "site_code_invalid" {
+			t.Fatalf("a wrong code: %d %s", r.status, r.raw)
+		}
+		// The gateway's own pairing against the console over HTTPS, as
+		// neopbx-sbc pair runs it: no session, no API token.
+		console := httptest.NewTLSServer(s.srv)
+		t.Cleanup(console.Close)
+		state, err := gateway.Pair(t.Context(), gateway.PairOptions{Server: console.URL, Code: strings.ToLower(c), Version: "0.0.9",
+			Pin: "sha256:" + sbc.PinOf(console.Certificate())})
+		if err != nil {
+			t.Fatalf("neopbx-sbc pair: %v", err)
+		}
+		secret := state.Secret
+		if state.SiteID != id || len(secret) < 40 || !state.Settings.PnP {
+			t.Fatalf("pair answer %+v", state)
+		}
+		if _, err := gateway.Pair(t.Context(), gateway.PairOptions{Server: console.URL, Code: c,
+			Pin: "sha256:" + sbc.PinOf(console.Certificate())}); err == nil {
+			t.Fatal("a code worked twice")
+		}
+		host, _ := os.Hostname()
+		got := owner.do("GET", "/api/sites/"+id, nil).want(t, 200, "get").data()
+		if got["paired"] != true || got["state"] != "disconnected" || got["gateway_host"] != host || got["gateway_arch"] != runtime.GOARCH ||
+			got["gateway_version"] != "0.0.9" {
+			t.Fatalf("paired site %v", got)
+		}
+		st := owner.do("GET", "/api/sites/"+id+"/status", nil).want(t, 200, "status").data()
+		if st["connected"] != false || st["last_refusal"] != nil {
+			t.Fatalf("status %v", st)
+		}
+
+		audit := string(owner.do("GET", "/api/audit-log?limit=50", nil).want(t, 200, "audit").raw)
+		for _, action := range []string{"site.created", "site.devices_changed", "site.code_made", "site.paired"} {
+			if !strings.Contains(audit, `"`+action+`"`) {
+				t.Errorf("no audit entry %s", action)
+			}
+		}
+		if strings.Contains(audit, c) || strings.Contains(audit, secret) {
+			t.Error("the audit log holds the code or the secret")
+		}
+		for _, path := range []string{"/api/sites", "/api/sites/" + id} {
+			if raw := string(owner.do("GET", path, nil).want(t, 200, path).raw); strings.Contains(raw, secret) {
+				t.Errorf("%s shows the secret", path)
+			}
+		}
+
+		owner.do("POST", "/api/sites/"+id+"/unpair", nil).want(t, 200, "unpair")
+		if _, err := sites.BySecret(t.Context(), db, secret); err == nil {
+			t.Fatal("a forgotten gateway still gets in")
+		}
+		owner.do("DELETE", "/api/sites/"+id, nil).want(t, 200, "delete")
+		if r := owner.do("GET", "/api/sites/"+id, nil); r.status != 404 || r.code() != "site_not_found" {
+			t.Fatalf("after delete: %d %s", r.status, r.raw)
+		}
+		audit = string(owner.do("GET", "/api/audit-log?limit=50", nil).want(t, 200, "audit").raw)
+		if !strings.Contains(audit, `"site.unpaired"`) || !strings.Contains(audit, `"site.deleted"`) {
+			t.Error("no audit entries for unpair and delete")
+		}
+	})
+}
+
+func TestSitesBelongToTheWholeServer(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		sales := s.department(owner, "Sales")
+		s.addUser(owner, "gina", sales, "group_admin")
+		gina := s.login("gina", "gina-password", "192.0.2.171")
+		if r := gina.do("POST", "/api/sites", map[string]any{"name": "Own"}); r.status != 403 {
+			t.Fatalf("a department role made a site: %d %s", r.status, r.raw)
+		}
+		main := defaultDepartment(t, owner)
+		head := owner.do("POST", "/api/sites", map[string]any{"name": "Head office", "department_id": main}).want(t, 201, "create").data()["id"].(string)
+		shared := owner.do("POST", "/api/sites", map[string]any{"name": "Shared"}).want(t, 201, "create").data()["id"].(string)
+		if r := gina.do("GET", "/api/sites/"+head, nil); r.status != 404 && r.status != 403 {
+			t.Fatalf("another department's site: %d %s", r.status, r.raw)
+		}
+		if r := gina.do("GET", "/api/sites/"+shared, nil); r.status != 200 && r.status != 403 {
+			t.Fatalf("a site of every department: %d %s", r.status, r.raw)
+		}
+		if r := gina.do("PATCH", "/api/sites/"+shared, map[string]any{"name": "Mine"}); r.status != 403 && r.status != 404 {
+			t.Fatalf("a department role changed a site: %d %s", r.status, r.raw)
+		}
+		// A device of Sales does not go into a site of the main department.
+		owner.stepUp(ownerPassword)
+		ext := owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Gina", "department_id": sales}).
+			want(t, 201, "extension").data()
+		dev := owner.do("POST", "/api/devices", map[string]any{"extension_id": ext["id"], "name": "Desk", "kind": "desk_phone"}).
+			want(t, 201, "device").data()["id"].(string)
+		if r := owner.do("PUT", "/api/sites/"+head+"/devices", map[string]any{"device_ids": []string{dev}}); r.status != 400 ||
+			r.code() != "site_device_department" {
+			t.Fatalf("a device of another department: %d %s", r.status, r.raw)
+		}
+	})
+}
+
+// Every refusal of the sites has a text in every language file.
+func TestEverySiteRefusalIsInEveryLanguage(t *testing.T) {
+	files, err := filepath.Glob(filepath.Join("static", "files", "lang", "*.json"))
+	if err != nil || len(files) != 26 {
+		t.Fatalf("language files %v %v", files, err)
+	}
+	for _, f := range files {
+		raw, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var doc struct {
+			APIErrors map[string]string `json:"api_errors"`
+		}
+		if err := json.Unmarshal(raw, &doc); err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range sites.Refusals {
+			p, ok := calling.AsProblem(e)
+			if !ok {
+				t.Fatalf("%v is no problem", e)
+			}
+			if strings.TrimSpace(doc.APIErrors[p.Code]) == "" {
+				t.Errorf("%s has no text for %s", filepath.Base(f), p.Code)
+			}
+		}
+	}
+}

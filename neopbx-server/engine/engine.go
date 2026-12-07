@@ -130,6 +130,9 @@ type Config struct {
 	// out of native RTP bridging, which would carry the digits past
 	// Asterisk's core unseen.
 	BridgeDTMF bool
+	// Guests admits the calls of website visitors (guest.go); nil
+	// refuses them.
+	Guests GuestSource
 }
 
 // Engine is the call engine. Make one with New and start it with Run.

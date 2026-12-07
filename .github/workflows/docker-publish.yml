@@ -16,6 +16,10 @@
 # is the binary's SHA-256). Then Native pins writes the digests into
 # install/neopbx.sh.
 #
+# The remote site gateway goes out the same way, built for amd64, arm64
+# and armv7 by install/sbc/build.sh, as
+# ghcr.io/neodeskapp/neopbx:<version>-sbc-linux-<arch>.
+#
 # Version Bump dispatches this workflow on main after it pushed the bump
 # commit, so the image carries the version of the commit it was built from.
 # A push to main starts nothing here: the feature commit would carry the
@@ -239,6 +243,36 @@ jobs:
               exit 1
             fi
             echo "Published $IMAGE:$version-linux-$arch ($want)" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      # The remote site gateway for install/sbc/install.sh, which the
+      # console's install line runs with the server's version
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - name: Publish the remote site gateway
+        run: |
+          version=$(tr -d '[:space:]' < VERSION)
+          install/sbc/build.sh "$RUNNER_TEMP/sbc"
+          cd "$RUNNER_TEMP/sbc"
+          for arch in amd64 arm64 armv7; do
+            f=neopbx-sbc-$version-linux-$arch
+            oras push "$IMAGE:$version-sbc-linux-$arch" \
+              --artifact-type application/vnd.neopbx.sbc.binary.v1 \
+              --annotation "org.opencontainers.image.source=https://github.com/neodeskapp/neopbx" \
+              --annotation "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --annotation "org.opencontainers.image.version=$version" \
+              --annotation "org.opencontainers.image.description=The NeoPBX remote site gateway $version for linux/$arch" \
+              "$f:application/octet-stream"
+            got=$(oras manifest fetch "$IMAGE:$version-sbc-linux-$arch" | jq -r '[.layers[] | .digest] | join(" ")')
+            want=sha256:$(cut -d' ' -f1 "$f.sha256")
+            if [ "$got" != "$want" ]; then
+              echo "$IMAGE:$version-sbc-linux-$arch holds $got, the binary is $want"
+              exit 1
+            fi
+            echo "Published $IMAGE:$version-sbc-linux-$arch ($want)" >> "$GITHUB_STEP_SUMMARY"
           done
 
       - name: Pin the new build in install/neopbx.sh

@@ -1187,3 +1187,21 @@ func (h *handlers) warnQuota(ctx context.Context, q store.Querier, used, quota i
 	}
 	return nil
 }
+
+// ReadableMessage reads a message whose box the request's person may
+// listen to, by the same rules as the voicemail routes; it reports false
+// for a message they may not reach or that does not exist. The speech
+// routes use it, so a transcript follows its message's rights.
+func ReadableMessage(d *kit.Deps, r *http.Request, id int64) (vm.Message, vm.Box, bool) {
+	h := &handlers{d: d}
+	m, err := vm.GetMessage(r.Context(), d.Store, id)
+	if err != nil {
+		return m, vm.Box{}, false
+	}
+	b, err := vm.GetBox(r.Context(), d.Store, m.BoxID)
+	if err != nil || (b.ExtensionID == nil && b.Kind != vm.BoxShared) {
+		return m, b, false
+	}
+	got, _ := h.reach(r, b)
+	return m, b, got >= reachListen
+}

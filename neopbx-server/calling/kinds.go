@@ -24,6 +24,12 @@ func init() {
 	RegisterDestinationColumns(DestinationColumns{Table: "route_points",
 		KindColumn: "fallback_destination_kind", IDColumn: "fallback_destination_id", OnRelease: ReleaseClear,
 		Department: "department_id"})
+	// A live chat widget whose chat or call destination goes shows its
+	// offline form and offers no call (package widget).
+	for _, c := range []string{"destination", "call_destination"} {
+		RegisterDestinationColumns(DestinationColumns{Table: "chat_widgets", KindColumn: c + "_kind", IDColumn: c + "_id",
+			OnRelease: ReleaseClear, Department: "department_id"})
+	}
 	// The chat's SMS numbers and the external conversations that wait for
 	// a destination (package chat): a destination that goes clears them,
 	// and their messages reach the chat's supervisors only.

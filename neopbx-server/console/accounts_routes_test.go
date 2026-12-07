@@ -48,10 +48,28 @@ var publicRoutes = map[string]bool{
 	// certificate, not a sign-in (docs/provisioning.md)
 	"GET /provisioning/{id}/{token}/{file}": true,
 	"GET /provisioning/mac/{file}":          true,
+	// A remote site's gateway redeems its one-time code (docs/sbc.md)
+	"POST /api/sites/pair": true,
 	// The browser extension starts and polls its pairing with its own
 	// poll secret before it has a token (docs/apps.md)
 	"POST /api/clicktocall/pairings":            true,
 	"POST /api/clicktocall/pairings/{id}/token": true,
+	// The live chat widget on a website: its scripts and texts, and the
+	// routes a visitor's browser calls with the widget's key, its origin
+	// and the visitor's token (docs/live-chat.md)
+	"GET /widget/v1/widget.js":           true,
+	"GET /widget/v1/call.js":             true,
+	"GET /widget/v1/lang/{code}":         true,
+	"GET /widget/v1/w/{key}/config":      true,
+	"POST /widget/v1/w/{key}/challenge":  true,
+	"POST /widget/v1/w/{key}/sessions":   true,
+	"POST /widget/v1/w/{key}/poll":       true,
+	"POST /widget/v1/w/{key}/messages":   true,
+	"POST /widget/v1/w/{key}/end":        true,
+	"POST /widget/v1/w/{key}/rating":     true,
+	"POST /widget/v1/w/{key}/transcript": true,
+	"POST /widget/v1/w/{key}/offline":    true,
+	"POST /widget/v1/w/{key}/call":       true,
 	// SMS providers prove themselves with the token in the address and
 	// their signature (docs/chat.md)
 	"POST /api/chat/sms/webhook/{token}": true,

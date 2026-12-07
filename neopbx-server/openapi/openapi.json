@@ -142,6 +142,7 @@
     {"name": "phonebook", "x-displayName": "Phonebook", "description": "The personal and the company phonebooks: people and companies outside the phone system, their import and export, and the name of a caller's number."},
     {"name": "recordings", "x-displayName": "Recordings", "description": "Call recording: the rules that say which calls are recorded, the recordings with their audio, and the recording settings with storage, retention, archive and encryption."},
     {"name": "voicemail", "x-displayName": "Voicemail", "description": "Voicemail boxes, messages, greetings and the settings."},
+    {"name": "speech", "x-displayName": "Speech", "description": "Transcripts and summaries of voicemail and recordings, the search over them, and the speech engines: the local whisper.cpp engine and an OpenAI-compatible service."},
     {"name": "meetings", "x-displayName": "Video meetings", "description": "Video meetings through the SFU next to the server: personal rooms, scheduled and ad hoc meetings, the lobby, roles, chat, recordings, dial-in and dial-out by phone. The meeting page uses /api/meet/{link} with the participant's key and connects to the SFU through the socket /sfu/rtc on the console's origin. docs/meetings.md describes them."},
     {
       "name": "webhooks",
@@ -164,6 +165,7 @@
       "description": "Listen, whisper and barge, queue supervisors and their live monitor, wallboards with kiosk links, and the switchboard."
     },
     {"name": "bridges", "x-displayName": "Bridges", "description": "Trunks to other phone systems, most often a second NeoPBX server: pairing codes, the prefix, what calls from there reach."},
+    {"name": "sites", "x-displayName": "Remote sites", "description": "Offices whose phones reach the server through a gateway (neopbx-sbc): the sites, pairing codes, their devices, the tunnel's state."},
     {"name": "media", "x-displayName": "Media", "description": "Codecs, SRTP, TLS, DTMF and NAT per device kind, for trunks and per device or trunk; STUN, TURN and ICE; tone zones."},
     {"name": "music", "x-displayName": "Music on hold", "description": "Music on hold classes, their files and the class of each department."},
     {"name": "reports", "x-displayName": "Reports", "description": "Every built-in report over the call journal, the queues, the agents, the groups, the trunks and the audit log, as JSON, CSV and PDF, and reports mailed on a schedule."},
@@ -178,6 +180,11 @@
       "name": "chat",
       "x-displayName": "Chat",
       "description": "Team chat between people, conversations with people outside the company through message channels, SMS with its numbers and provider, quick replies and the chat settings."
+    },
+    {
+      "name": "live_chat",
+      "x-displayName": "Live chat",
+      "description": "The live chat widget on a company's website: widgets with their look, texts, office hours, destinations and allowed sites, the embed code, what agents see of a visitor, blocking a visitor's address, and the public routes the widget's script calls."
     },
     {"name": "system", "x-displayName": "System", "description": "The server's own administration: updates, storage and retention, system notifications, the texts of the mails, the advanced settings and the standby server."}
   ],
@@ -26775,6 +26782,1230 @@
         }
       }
     },
+    "/api/speech/settings": {
+      "get": {
+        "operationId": "getSpeechSettings",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Read the speech settings",
+        "description": "The engines of the three roles, what gets transcripts and summaries, the local engine's limits and the service. The key is never answered.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "saveSpeechSettings",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Change the speech settings",
+        "description": "Members left out keep their value, the members of local and service too; the key only when it changes. A browser session needs a step-up; an API token with the permission does not. Writes speech.settings_updated, and speech.service_enabled or speech.service_disabled for each role that starts or stops sending audio or text to the service. 400 speech_setting_invalid names the setting; 400 speech_key_required when the service's address changes and the key does not come with it.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "transcription": {
+                    "type": "string",
+                    "enum": [
+                      "off",
+                      "local",
+                      "openai"
+                    ],
+                    "description": "The engine of speech to text."
+                  },
+                  "transcribe_voicemail": {
+                    "type": "boolean"
+                  },
+                  "transcribe_recordings": {
+                    "type": "boolean"
+                  },
+                  "language": {
+                    "type": "string",
+                    "description": "Empty takes the box's or the server's language, auto lets the engine detect it, or a language code."
+                  },
+                  "text_generation": {
+                    "type": "string",
+                    "enum": [
+                      "off",
+                      "openai"
+                    ],
+                    "description": "The engine of summaries."
+                  },
+                  "summarize_voicemail": {
+                    "type": "boolean"
+                  },
+                  "summarize_recordings": {
+                    "type": "boolean"
+                  },
+                  "summary_department_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The departments that get summaries; none by default."
+                  },
+                  "summary_prompt": {
+                    "type": "string",
+                    "maxLength": 8000,
+                    "description": "Instructions for a summary; empty takes the built-in ones."
+                  },
+                  "text_to_speech": {
+                    "type": "string",
+                    "enum": [
+                      "off",
+                      "openai"
+                    ],
+                    "description": "The engine that speaks texts at run time."
+                  },
+                  "local": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "description": "Members left out keep their value.",
+                    "properties": {
+                      "model": {
+                        "type": "string",
+                        "description": "The model to use: tiny, base, small, medium-q5_0 or large-v3-turbo-q5_0."
+                      },
+                      "threads": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 64,
+                        "description": "CPU threads of one job; 0 takes half the server's cores, at most eight."
+                      },
+                      "nice": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 19,
+                        "description": "The helper's nice level; higher leaves more CPU to calls."
+                      },
+                      "max_jobs": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 4,
+                        "description": "Jobs that run at once."
+                      },
+                      "time_budget_seconds": {
+                        "type": "integer",
+                        "minimum": 30,
+                        "maximum": 21600,
+                        "description": "The longest a job may run; it is stopped after it."
+                      },
+                      "max_audio_seconds": {
+                        "type": "integer",
+                        "minimum": 10,
+                        "maximum": 14400,
+                        "description": "Longer audio gets no transcript."
+                      }
+                    }
+                  },
+                  "service": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "description": "Members left out keep their value.",
+                    "properties": {
+                      "base_url": {
+                        "type": "string",
+                        "description": "The API's address with its version, such as https://api.openai.com/v1. http only with allow_private."
+                      },
+                      "speech_to_text_model": {
+                        "type": "string"
+                      },
+                      "text_model": {
+                        "type": "string"
+                      },
+                      "text_to_speech_model": {
+                        "type": "string"
+                      },
+                      "voice": {
+                        "type": "string",
+                        "description": "The service's voice for text to speech."
+                      },
+                      "allow_private": {
+                        "type": "boolean",
+                        "description": "Lets the server reach an address of a private network or this host, for a model server of the admin's own."
+                      },
+                      "timeout_seconds": {
+                        "type": "integer",
+                        "minimum": 5,
+                        "maximum": 1800
+                      },
+                      "max_upload_bytes": {
+                        "type": "integer",
+                        "minimum": 1048576,
+                        "maximum": 1073741824,
+                        "description": "The largest audio sent in one request."
+                      },
+                      "retries": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 5,
+                        "description": "How often a request that failed with a timeout, 429 or a 5xx is sent again."
+                      }
+                    }
+                  },
+                  "api_key": {
+                    "type": "string",
+                    "description": "The service's key: left out keeps the stored one, empty removes it."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/speech/status": {
+      "get": {
+        "operationId": "getSpeechStatus",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Read the state of the speech engines",
+        "description": "Whether each role can run, what the local engine has installed, the last install, the CPU time the local engine took on this server, the queue and the last jobs.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/speech/models": {
+      "get": {
+        "operationId": "listSpeechModels",
+        "tags": [
+          "speech"
+        ],
+        "summary": "List the models of the local engine",
+        "description": "Every model an admin can install, with its size, checksum, memory, speed class, licence and whether it is installed.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SpeechModel"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/speech/models/{name}/install": {
+      "post": {
+        "operationId": "installSpeechModel",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Install the local engine and a model",
+        "description": "Fetches the local engine when it is not installed, then the model, in the background, each checked against its pinned SHA-256. The status shows the progress. A browser session needs a step-up. Writes speech.model_installed when it ends. 404 speech_model_not_found, 409 speech_install_running or speech_cpu_unsupported.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The model's name, such as base."
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechInstall"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/speech/models/{name}": {
+      "delete": {
+        "operationId": "removeSpeechModel",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Remove a model of the local engine",
+        "description": "A browser session needs a step-up. Writes speech.model_removed. 404 speech_model_not_found, 409 speech_install_running.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The model's name, such as base."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechLocalStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/speech/check": {
+      "post": {
+        "operationId": "checkSpeechService",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Check the connection to the service",
+        "description": "Asks the configured service for its model list, to see that the address and the key work. Nothing else is sent. 409 speech_service_not_set, 502 speech_service_failed with the service's status.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "models": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "models"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/speech/speak": {
+      "post": {
+        "operationId": "speakSpeechText",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Speak a text with the text-to-speech engine",
+        "description": "Answers the text spoken as a mono 16 kHz WAV file, to try the engine. 400 speech_text_invalid (1 to 1000 characters), 409 speech_engine_not_ready, 502 speech_service_failed.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  "language": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The audio.",
+            "content": {
+              "audio/wav": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/speech/search": {
+      "get": {
+        "operationId": "searchTranscripts",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Search the transcripts",
+        "description": "Messages and recordings whose transcript or summary holds the text, newest first. Only what the account may listen to: its own box and the shared boxes it is a member of, its own extension's recordings, and the departments voicemail.view, voicemail.edit and recording.view reach. 400 speech_query_invalid (2 to 200 characters), 400 filter_invalid.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The text, 2 to 200 characters, any case."
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "voicemail",
+                "recording"
+              ]
+            },
+            "description": "Only one kind."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechHitPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/speech/voicemail/{id}": {
+      "get": {
+        "operationId": "getVoicemailTranscript",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Read the transcript of a message",
+        "description": "Whoever may listen to the message reads it; a message the account does not reach answers 404 voicemail_message_not_found. Reading a transcript with text writes speech.transcript_read, as playing does.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The message's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/speech/voicemail/{id}/transcribe": {
+      "post": {
+        "operationId": "transcribeVoicemail",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Make the transcript of a message again",
+        "description": "Queues a new transcript; answers the current state. Writes speech.transcript_requested. 409 speech_engine_not_ready, 503 speech_queue_full.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The message's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/speech/voicemail/{id}/summarize": {
+      "post": {
+        "operationId": "summarizeVoicemail",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Summarise a message",
+        "description": "Queues a summary through text generation, for a message with a transcript in a department that gets summaries. Writes speech.summary_requested. 409 speech_engine_not_ready, speech_summaries_off or speech_no_transcript, 503 speech_queue_full.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The message's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/speech/recordings/{id}": {
+      "get": {
+        "operationId": "getRecordingTranscript",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Read the transcript of a recording",
+        "description": "Whoever may play the recording reads it; a recording the account does not reach answers 404 recording_not_found. Reading a transcript with text writes speech.transcript_read, as playing does.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The recording's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/speech/recordings/{id}/transcribe": {
+      "post": {
+        "operationId": "transcribeRecording",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Make the transcript of a recording again",
+        "description": "Queues a new transcript; answers the current state. Writes speech.transcript_requested. 409 speech_engine_not_ready, speech_not_playable, 503 speech_queue_full.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The recording's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/speech/recordings/{id}/summarize": {
+      "post": {
+        "operationId": "summarizeRecording",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Summarise a recording",
+        "description": "Queues a summary through text generation, for a recording with a transcript in a department that gets summaries. Writes speech.summary_requested. 409 speech_engine_not_ready, speech_summaries_off or speech_no_transcript, 503 speech_queue_full.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The recording's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/security/status": {
       "get": {
         "operationId": "getSecurityStatus",
@@ -42016,6 +43247,1033 @@
         }
       }
     },
+    "/api/sites": {
+      "get": {
+        "operationId": "listSites",
+        "tags": [
+          "sites"
+        ],
+        "summary": "List remote sites",
+        "description": "The sites the account's trunk.view reaches, by name, with their gateway's state.",
+        "x-permission": "trunk.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SitePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createSite",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Add a remote site",
+        "description": "From a system role. A gateway pairs with it through a code (createSiteCode).",
+        "x-permission": "trunk.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "The site's name, unique."
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "The department whose devices the site may carry; empty for every department. Required in multi-company mode."
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "false refuses the site's gateway."
+                  },
+                  "settings": {
+                    "$ref": "#/components/schemas/SiteSettings"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Site"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/sites/pair": {
+      "post": {
+        "operationId": "pairSiteGateway",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Pair a gateway with its code",
+        "description": "The gateway (neopbx-sbc pair) redeems a one-time code here. Needs no sign-in: the code is the proof, and the sign-in rate limit counts the attempts. The answer carries the gateway's secret once.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "description": "The code from the console, with or without hyphens."
+                  },
+                  "version": {
+                    "type": "string",
+                    "description": "The gateway's version."
+                  },
+                  "host": {
+                    "type": "string",
+                    "description": "The gateway machine's host name."
+                  },
+                  "arch": {
+                    "type": "string",
+                    "description": "The gateway's architecture, as Go names it (arm64, arm, amd64)."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SitePairAnswer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/sites/{id}": {
+      "get": {
+        "operationId": "getSite",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Show a remote site",
+        "description": "One site with its gateway's state.",
+        "x-permission": "trunk.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Site"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateSite",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Change a remote site",
+        "description": "From a system role. A connected gateway gets new settings at once; a site switched off drops its gateway.",
+        "x-permission": "trunk.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "The site's name, unique."
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "The department whose devices the site may carry; empty for every department. Required in multi-company mode."
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "false refuses the site's gateway."
+                  },
+                  "settings": {
+                    "$ref": "#/components/schemas/SiteSettings"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Site"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteSite",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Delete a remote site",
+        "description": "From a system role. Its gateway is cut off and its devices are free again.",
+        "x-permission": "trunk.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/sites/{id}/code": {
+      "post": {
+        "operationId": "createSiteCode",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Make a pairing code for a site's gateway",
+        "description": "From a system role. A browser session needs a step-up; an API token does not. The code works once, for 24 hours; a new one replaces an open one. The answer has the lines that pair or install the gateway.",
+        "x-permission": "trunk.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SiteCode"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/sites/{id}/unpair": {
+      "post": {
+        "operationId": "unpairSite",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Forget a site's gateway",
+        "description": "From a system role. Its secret and any open code stop working, and its tunnel ends.",
+        "x-permission": "trunk.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Site"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/sites/{id}/status": {
+      "get": {
+        "operationId": "getSiteStatus",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Show the state of a site's tunnel",
+        "description": "Connected or not, the transport, the round trip, the gateway's counters and the last request the server refused.",
+        "x-permission": "trunk.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SiteStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/sites/{id}/devices": {
+      "get": {
+        "operationId": "listSiteDevices",
+        "tags": [
+          "sites"
+        ],
+        "summary": "List the devices of a site",
+        "description": "The devices that may come through the site's gateway, by extension number.",
+        "x-permission": "trunk.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SiteDevicePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "setSiteDevices",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Set the devices of a site",
+        "description": "From a system role, with device.edit in the department of every device that comes or goes. Desk phones, adapters and SIP devices only; a device belongs to one site.",
+        "x-permission": "trunk.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "device_ids"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "device_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Every device of the site; an empty list frees them all."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SiteDevicePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/sites/{id}/phones": {
+      "get": {
+        "operationId": "listSitePhones",
+        "tags": [
+          "sites"
+        ],
+        "summary": "List the phones seen at a site",
+        "description": "Devices that registered through the site's gateway, newest first.",
+        "x-permission": "trunk.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SitePhonePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/sites/{id}/discovered": {
+      "get": {
+        "operationId": "listSiteDiscovered",
+        "tags": [
+          "sites"
+        ],
+        "summary": "List the phones found at a site",
+        "description": "Phones that asked for their provisioning server over SIP plug and play on the site's LAN, newest first.",
+        "x-permission": "trunk.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SiteDiscoveredPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/chat/conversations": {
       "get": {
         "operationId": "listChatConversations",
@@ -46395,6 +48653,1978 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/live-chat/widgets": {
+      "get": {
+        "operationId": "listLiveChatWidgets",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "List live chat widgets",
+        "description": "The widgets of the departments chat.view reaches, by name.",
+        "x-permission": "chat.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only widgets whose name holds this."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this department's."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatWidgetPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createLiveChatWidget",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Add a live chat widget",
+        "description": "A new widget with a new public key. Destinations must be ones the account can see; in multi-company mode they lie in the widget's department. Audit: live_chat.widget_created.",
+        "x-permission": "chat.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveChatWidgetInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatWidget"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/live-chat/widgets/{id}": {
+      "get": {
+        "operationId": "getLiveChatWidget",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Read a live chat widget",
+        "description": "One widget.",
+        "x-permission": "chat.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatWidget"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateLiveChatWidget",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Change a live chat widget",
+        "description": "Members left out keep their value. Audit: live_chat.widget_updated with the names of the changed members.",
+        "x-permission": "chat.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveChatWidgetInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatWidget"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteLiveChatWidget",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Delete a live chat widget",
+        "description": "Its sessions go with it, the embed code stops working. Audit: live_chat.widget_deleted.",
+        "x-permission": "chat.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/live-chat/widgets/{id}/key": {
+      "post": {
+        "operationId": "renewLiveChatWidgetKey",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Give a widget a new public key",
+        "description": "The old embed code stops working at once. Audit: live_chat.widget_key_changed.",
+        "x-permission": "chat.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatWidget"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/live-chat/widgets/{id}/embed": {
+      "get": {
+        "operationId": "getLiveChatWidgetEmbed",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Read a widget's embed code",
+        "description": "The script tag for the website, built from the console's address.",
+        "x-permission": "chat.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatEmbed"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/live-chat/visitors": {
+      "get": {
+        "operationId": "listLiveChatVisitors",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "List website visitors",
+        "description": "Needs a sign-in. The visitors of the widgets of the departments where the account has chat.view, the last seen first.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "widget_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this widget's."
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "description": "true: only sessions that did not end and were seen within a minute."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatVisitorPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/live-chat/visitors/{id}": {
+      "get": {
+        "operationId": "getLiveChatVisitor",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Read a website visitor",
+        "description": "Needs a sign-in and chat.view in the widget's department; a visitor it does not reach is 404.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatVisitor"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/live-chat/visitors/{id}/end": {
+      "post": {
+        "operationId": "endLiveChatVisitor",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "End a visitor's chat",
+        "description": "The widget tells the visitor that the chat ended. Audit: live_chat.visitor_ended.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatVisitor"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/live-chat/visitors/{id}/block": {
+      "post": {
+        "operationId": "blockLiveChatVisitor",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Block a visitor's address",
+        "description": "Puts the visitor's address on the attack protection's address list for some hours: it reaches neither the widgets nor the console nor SIP. Ends the session. Refuses the account's own address (security_locks_you_out). Audit: live_chat.visitor_blocked.",
+        "x-permission": "chat.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "description": "At most 200 characters."
+                  },
+                  "hours": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 720,
+                    "description": "24 when left out."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatBlock"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/live-chat/conversations/{id}/visitor": {
+      "get": {
+        "operationId": "getLiveChatConversationVisitor",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Read the visitor of a conversation",
+        "description": "The website visitor behind a chat conversation, for the agent's side panel.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The conversation's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatVisitor"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/widget.js": {
+      "get": {
+        "operationId": "getWidgetScript",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "The widget's script",
+        "description": "The script a website embeds with one tag. The same for every widget; any site may load it.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The script.",
+            "content": {
+              "text/javascript": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not changed."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/call.js": {
+      "get": {
+        "operationId": "getWidgetCallScript",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "The widget's call script",
+        "description": "Loaded by the widget when a visitor calls: a small SIP client for one call over the guest socket.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The script.",
+            "content": {
+              "text/javascript": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not changed."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/lang/{code}": {
+      "get": {
+        "operationId": "getWidgetTexts",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "The widget's texts in one language",
+        "description": "code is a language code and .json, such as de.json. The answer is the texts without the envelope.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A language code with .json."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The texts by key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not changed."
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/w/{key}/config": {
+      "get": {
+        "operationId": "getWidgetConfig",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "A widget's public configuration",
+        "description": "Its look, texts in the visitor's language, whether agents are there, what the visitor may do. Needs no sign-in. Answers only a request whose Origin is one of the widget's allowed origins (403 widget_origin_refused), with Access-Control-Allow-Origin for it; a widget that is off or not there is 404 widget_not_found.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The widget's public key."
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The browser's language; the widget's fixed language wins."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WidgetConfig"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/w/{key}/challenge": {
+      "post": {
+        "operationId": "getWidgetChallenge",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "A challenge for a new session",
+        "description": "The browser answers it in the next new session or offline message; each answer counts once. Needs no sign-in. Answers only a request whose Origin is one of the widget's allowed origins (403 widget_origin_refused), with Access-Control-Allow-Origin for it; a widget that is off or not there is 404 widget_not_found.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The widget's public key."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WidgetChallenge"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/w/{key}/sessions": {
+      "post": {
+        "operationId": "startWidgetSession",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Start a visitor's session",
+        "description": "Checks the challenge, the pre-chat fields and the limits per address and widget. With text the first message goes to the agents. Needs no sign-in. Answers only a request whose Origin is one of the widget's allowed origins (403 widget_origin_refused), with Access-Control-Allow-Origin for it; a widget that is off or not there is 404 widget_not_found.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The widget's public key."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "$ref": "#/components/schemas/WidgetStartInput"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WidgetStartInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Started.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WidgetSession"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/w/{key}/poll": {
+      "post": {
+        "operationId": "pollWidgetSession",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Wait for news of a session",
+        "description": "Answers the messages after after_id, or waits up to 25 seconds for one. Keeps the page the visitor is on. Needs no sign-in. Answers only a request whose Origin is one of the widget's allowed origins (403 widget_origin_refused), with Access-Control-Allow-Origin for it; a widget that is off or not there is 404 widget_not_found.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The widget's public key."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "after_id": {
+                    "type": "string"
+                  },
+                  "page_url": {
+                    "type": "string"
+                  },
+                  "page_title": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "after_id": {
+                    "type": "string"
+                  },
+                  "page_url": {
+                    "type": "string"
+                  },
+                  "page_title": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WidgetPoll"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/w/{key}/messages": {
+      "post": {
+        "operationId": "sendWidgetMessage",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Send a visitor's message",
+        "description": "At most 2000 characters of text; it goes to the agents as text. Needs no sign-in. Answers only a request whose Origin is one of the widget's allowed origins (403 widget_origin_refused), with Access-Control-Allow-Origin for it; a widget that is off or not there is 404 widget_not_found.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The widget's public key."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token",
+                  "text"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token",
+                  "text"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Sent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WidgetMessage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/w/{key}/end": {
+      "post": {
+        "operationId": "endWidgetSession",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "End a visitor's session",
+        "description": "The agents see that the visitor left. Needs no sign-in. Answers only a request whose Origin is one of the widget's allowed origins (403 widget_origin_refused), with Access-Control-Allow-Origin for it; a widget that is off or not there is 404 widget_not_found.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The widget's public key."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WidgetDone"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/w/{key}/rating": {
+      "post": {
+        "operationId": "rateWidgetSession",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Rate a chat",
+        "description": "good or bad, with a comment of at most 500 characters. Needs no sign-in. Answers only a request whose Origin is one of the widget's allowed origins (403 widget_origin_refused), with Access-Control-Allow-Origin for it; a widget that is off or not there is 404 widget_not_found.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The widget's public key."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token",
+                  "rating"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "rating": {
+                    "type": "string",
+                    "enum": [
+                      "good",
+                      "bad"
+                    ]
+                  },
+                  "comment": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token",
+                  "rating"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "rating": {
+                    "type": "string",
+                    "enum": [
+                      "good",
+                      "bad"
+                    ]
+                  },
+                  "comment": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WidgetDone"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/w/{key}/transcript": {
+      "post": {
+        "operationId": "mailWidgetTranscript",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Mail the chat to the visitor",
+        "description": "Only once per session, only after an agent answered, five per address and hour. Needs no sign-in. Answers only a request whose Origin is one of the widget's allowed origins (403 widget_origin_refused), with Access-Control-Allow-Origin for it; a widget that is off or not there is 404 widget_not_found.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The widget's public key."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token",
+                  "email"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "language": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token",
+                  "email"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "language": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WidgetDone"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/w/{key}/offline": {
+      "post": {
+        "operationId": "sendWidgetOfflineMessage",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Leave a message while nobody is there",
+        "description": "Needs name, email and text, and the challenge. The agents find it in the chat; the widget's address gets a mail. Needs no sign-in. Answers only a request whose Origin is one of the widget's allowed origins (403 widget_origin_refused), with Access-Control-Allow-Origin for it; a widget that is off or not there is 404 widget_not_found.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The widget's public key."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "$ref": "#/components/schemas/WidgetStartInput"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WidgetStartInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Taken.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WidgetDone"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/w/{key}/call": {
+      "post": {
+        "operationId": "startWidgetCall",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Call from the browser",
+        "description": "A one-time grant for one audio call to the widget's call destination, through the guest socket /ws/widget-sip. Refused while the widget offers no call (widget_calls_off), when every guest slot is taken (widget_busy) or over the visitor's limit. Needs no sign-in. Answers only a request whose Origin is one of the widget's allowed origins (403 widget_origin_refused), with Access-Control-Allow-Origin for it; a widget that is off or not there is 404 widget_not_found.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The widget's public key."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Granted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WidgetCallGrant"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -67063,6 +71293,583 @@
           }
         }
       },
+      "SiteSettings": {
+        "type": "object",
+        "required": [
+          "sip_port",
+          "media_ports",
+          "provisioning_port",
+          "provisioning_http_port",
+          "pnp",
+          "log_level"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "sip_port": {
+            "type": "integer",
+            "description": "UDP port phones register at on the LAN; 0 for 5060."
+          },
+          "media_ports": {
+            "type": "string",
+            "description": "Ports of the audio on the LAN, as 20000-20999; empty for that range."
+          },
+          "provisioning_port": {
+            "type": "integer",
+            "description": "TCP port phones fetch their files from over HTTPS, passed to the server unread; 0 for none."
+          },
+          "provisioning_http_port": {
+            "type": "integer",
+            "description": "TCP port for plain HTTP probes of phones; 0 for none."
+          },
+          "pnp": {
+            "type": "boolean",
+            "description": "Answer SIP plug and play on the LAN with the gateway's provisioning address."
+          },
+          "log_level": {
+            "type": "string",
+            "enum": [
+              "",
+              "error",
+              "info",
+              "debug"
+            ],
+            "description": "How much the gateway logs; empty for info."
+          }
+        },
+        "description": "A gateway's settings, pushed to it over the tunnel."
+      },
+      "Site": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "department_id",
+          "enabled",
+          "settings",
+          "paired",
+          "gateway_host",
+          "gateway_version",
+          "gateway_arch",
+          "paired_at",
+          "last_seen_at",
+          "last_address",
+          "code_expires_at",
+          "device_count",
+          "phone_count",
+          "state",
+          "transport",
+          "connected_since",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The department whose devices the site may carry; null for every department."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/SiteSettings"
+          },
+          "paired": {
+            "type": "boolean",
+            "description": "Whether a gateway paired with the site."
+          },
+          "gateway_host": {
+            "type": "string",
+            "description": "The gateway machine's host name."
+          },
+          "gateway_version": {
+            "type": "string"
+          },
+          "gateway_arch": {
+            "type": "string"
+          },
+          "paired_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "last_seen_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "last_address": {
+            "type": "string",
+            "description": "The address the gateway last connected from."
+          },
+          "code_expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the open pairing code stops working; null for none."
+          },
+          "device_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "phone_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "disconnected",
+              "not_paired",
+              "off"
+            ]
+          },
+          "transport": {
+            "type": "string",
+            "enum": [
+              "",
+              "quic",
+              "websocket"
+            ],
+            "description": "The tunnel's transport while connected."
+          },
+          "connected_since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "A remote site and its gateway (docs/sbc.md)."
+      },
+      "SitePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Site"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "SiteCode": {
+        "type": "object",
+        "required": [
+          "site_id",
+          "code",
+          "expires_at",
+          "server",
+          "pin",
+          "pair_command",
+          "install_command"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "site_id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "The one-time code, 20 characters in groups of four."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "server": {
+            "type": "string",
+            "description": "The console's address the gateway pairs with."
+          },
+          "pin": {
+            "type": "string",
+            "description": "sha256: and the hex SHA-256 of the server certificate's key; empty without a certificate."
+          },
+          "pair_command": {
+            "type": "string",
+            "description": "The line that pairs an installed gateway."
+          },
+          "install_command": {
+            "type": "string",
+            "description": "The line that installs and pairs the gateway on Debian, Ubuntu or Raspberry Pi OS."
+          }
+        },
+        "description": "A new pairing code. It works once."
+      },
+      "SitePairAnswer": {
+        "type": "object",
+        "required": [
+          "site_id",
+          "site_name",
+          "secret",
+          "tunnel_port",
+          "pins",
+          "settings"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "site_id": {
+            "type": "string"
+          },
+          "site_name": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "string",
+            "description": "The gateway's secret. The server keeps only its hash."
+          },
+          "tunnel_port": {
+            "type": "integer",
+            "description": "The server's UDP port for QUIC; 0 when the gateway must use the WebSocket."
+          },
+          "pins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Pins of the server certificate's key."
+          },
+          "settings": {
+            "$ref": "#/components/schemas/SiteSettings"
+          }
+        },
+        "description": "What a gateway gets for its code."
+      },
+      "SiteStatus": {
+        "type": "object",
+        "required": [
+          "site_id",
+          "state",
+          "connected",
+          "transport",
+          "connected_since",
+          "remote_address",
+          "rtt_ms",
+          "phones",
+          "media_sessions",
+          "packets_in",
+          "packets_out",
+          "bytes_in",
+          "bytes_out",
+          "refusals",
+          "last_refusal"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "site_id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "disconnected",
+              "not_paired",
+              "off"
+            ]
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "transport": {
+            "type": "string",
+            "enum": [
+              "",
+              "quic",
+              "websocket"
+            ]
+          },
+          "connected_since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "remote_address": {
+            "type": "string",
+            "description": "Where the tunnel comes from."
+          },
+          "rtt_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The round trip the gateway measured."
+          },
+          "phones": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Phones that sent SIP to the gateway in the last 10 minutes."
+          },
+          "media_sessions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "packets_in": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Media packets the gateway sent to its phones."
+          },
+          "packets_out": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Media packets the gateway sent to the server."
+          },
+          "bytes_in": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bytes_out": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "refusals": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Requests refused since the tunnel came up, because they spoke for a device that is not the site's."
+          },
+          "last_refusal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SiteRefusal"
+              }
+            ]
+          }
+        },
+        "description": "The tunnel of a site, from the server's memory."
+      },
+      "SiteRefusal": {
+        "type": "object",
+        "required": [
+          "at",
+          "address",
+          "user",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "address": {
+            "type": "string",
+            "description": "The phone's address on the site's LAN."
+          },
+          "user": {
+            "type": "string",
+            "description": "The SIP user the request named."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "device_not_of_site",
+              "no_device",
+              "auth_user_mismatch",
+              "device_disabled",
+              "malformed"
+            ]
+          }
+        }
+      },
+      "SiteDevice": {
+        "type": "object",
+        "required": [
+          "device_id",
+          "name",
+          "kind",
+          "extension_id",
+          "extension_number",
+          "extension_name",
+          "department_id",
+          "enabled"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "device_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "desk_phone",
+              "web",
+              "app",
+              "adapter",
+              "sip"
+            ]
+          },
+          "extension_id": {
+            "type": "string"
+          },
+          "extension_number": {
+            "type": "string"
+          },
+          "extension_name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "description": "A device that may come through a site's gateway."
+      },
+      "SiteDevicePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SiteDevice"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "SitePhone": {
+        "type": "object",
+        "required": [
+          "device_id",
+          "name",
+          "extension_number",
+          "lan_address",
+          "user_agent",
+          "last_seen_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "device_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "extension_number": {
+            "type": "string"
+          },
+          "lan_address": {
+            "type": "string",
+            "description": "The address and port on the site's LAN it registered from."
+          },
+          "user_agent": {
+            "type": "string"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "A device that registered through a site's gateway."
+      },
+      "SitePhonePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SitePhone"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "SiteDiscovered": {
+        "type": "object",
+        "required": [
+          "mac",
+          "vendor",
+          "model",
+          "firmware",
+          "lan_address",
+          "last_seen_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "mac": {
+            "type": "string"
+          },
+          "vendor": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "firmware": {
+            "type": "string"
+          },
+          "lan_address": {
+            "type": "string"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "A phone that asked over SIP plug and play on a site's LAN."
+      },
+      "SiteDiscoveredPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SiteDiscovered"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
       "ChatParty": {
         "type": "object",
         "description": "Who wrote a message.",
@@ -68694,6 +73501,1697 @@
           "items": {
             "items": {
               "$ref": "#/components/schemas/ClickToCallCall"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "LiveChatLook": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "color",
+          "position",
+          "style",
+          "theme",
+          "show_on_mobile",
+          "agent_display",
+          "agent_name"
+        ],
+        "description": "How the widget shows on the page.",
+        "properties": {
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "description": "The main colour, #rrggbb."
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "end",
+              "start"
+            ],
+            "description": "The side of the page: end is the right in a left-to-right page."
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "bubble",
+              "bar"
+            ],
+            "description": "A round button, or a tab with the title."
+          },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark",
+              "auto"
+            ],
+            "description": "auto follows the visitor's setting."
+          },
+          "show_on_mobile": {
+            "type": "boolean",
+            "description": "Show the widget on narrow screens."
+          },
+          "agent_display": {
+            "type": "string",
+            "enum": [
+              "real",
+              "default"
+            ],
+            "description": "real shows the agent's name, default shows agent_name."
+          },
+          "agent_name": {
+            "type": "string",
+            "description": "The name visitors see with agent_display default."
+          }
+        }
+      },
+      "LiveChatTexts": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "greeting_online",
+          "greeting_offline",
+          "privacy_notice"
+        ],
+        "description": "A widget's own texts in one language; empty fields take the built-in ones.",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "The header, at most 80 characters."
+          },
+          "greeting_online": {
+            "type": "string",
+            "description": "The first line while agents are there, at most 500 characters."
+          },
+          "greeting_offline": {
+            "type": "string",
+            "description": "The first line of the offline form, at most 500 characters."
+          },
+          "privacy_notice": {
+            "type": "string",
+            "description": "A notice the visitor reads before a chat, at most 500 characters."
+          }
+        }
+      },
+      "LiveChatPrechat": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "email",
+          "phone"
+        ],
+        "description": "What the widget asks before a chat.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "off",
+              "optional",
+              "required"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "enum": [
+              "off",
+              "optional",
+              "required"
+            ]
+          },
+          "phone": {
+            "type": "string",
+            "enum": [
+              "off",
+              "optional",
+              "required"
+            ]
+          }
+        }
+      },
+      "LiveChatLimits": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sessions_per_hour",
+          "messages_per_minute",
+          "calls_per_hour",
+          "calls_at_once",
+          "max_call_seconds"
+        ],
+        "description": "What one address or the widget may do.",
+        "properties": {
+          "sessions_per_hour": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 120,
+            "description": "New sessions per address and hour."
+          },
+          "messages_per_minute": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60,
+            "description": "Messages per session and minute."
+          },
+          "calls_per_hour": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30,
+            "description": "Calls per address and hour."
+          },
+          "calls_at_once": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Visitor calls of the widget at the same time; each is a guest slot in Asterisk."
+          },
+          "max_call_seconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 14400,
+            "description": "A visitor's call ends after this long."
+          }
+        }
+      },
+      "LiveChatWidget": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "department_id",
+          "name",
+          "public_key",
+          "enabled",
+          "destination",
+          "call_enabled",
+          "call_destination",
+          "schedule_id",
+          "language",
+          "allowed_origins",
+          "look",
+          "texts",
+          "prechat",
+          "offline_form",
+          "offline_mail_to",
+          "ratings_enabled",
+          "transcript_enabled",
+          "challenge",
+          "limits",
+          "created_at",
+          "updated_at"
+        ],
+        "description": "A live chat widget for a company's website.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string",
+            "description": "At most 80 characters."
+          },
+          "public_key": {
+            "type": "string",
+            "description": "The key the embed code carries. Not a secret, but not guessable."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Off: the widget answers no visitor."
+          },
+          "destination": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where chats go: an extension, a ring group or a queue. null shows the offline form."
+          },
+          "call_enabled": {
+            "type": "boolean",
+            "description": "Offer a call from the browser."
+          },
+          "call_destination": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where visitor calls go: an extension, a ring group or a queue."
+          },
+          "schedule_id": {
+            "type": "string",
+            "description": "The office hours the widget follows; empty is always open."
+          },
+          "language": {
+            "type": "string",
+            "description": "A fixed language of the widget; empty follows the visitor's browser."
+          },
+          "allowed_origins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The sites the widget answers, as https://host[:port]; http only for localhost."
+          },
+          "look": {
+            "$ref": "#/components/schemas/LiveChatLook"
+          },
+          "texts": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LiveChatTexts"
+            },
+            "description": "The widget's own texts by language code."
+          },
+          "prechat": {
+            "$ref": "#/components/schemas/LiveChatPrechat"
+          },
+          "offline_form": {
+            "type": "boolean",
+            "description": "Show a form for a message when nobody is there."
+          },
+          "offline_mail_to": {
+            "type": "string",
+            "description": "Where messages of the offline form are mailed; empty mails none."
+          },
+          "ratings_enabled": {
+            "type": "boolean",
+            "description": "Ask the visitor to rate the chat."
+          },
+          "transcript_enabled": {
+            "type": "boolean",
+            "description": "The visitor may have the chat mailed."
+          },
+          "challenge": {
+            "type": "string",
+            "enum": [
+              "proof_of_work",
+              "off"
+            ],
+            "description": "What a browser must do before a session."
+          },
+          "limits": {
+            "$ref": "#/components/schemas/LiveChatLimits"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "LiveChatWidgetPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LiveChatWidget"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "LiveChatWidgetInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "department_id": {
+            "type": "string",
+            "description": "Empty or missing: the default department."
+          },
+          "name": {
+            "type": "string",
+            "description": "At most 80 characters."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Off: the widget answers no visitor."
+          },
+          "destination": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where chats go: an extension, a ring group or a queue. null shows the offline form."
+          },
+          "call_enabled": {
+            "type": "boolean",
+            "description": "Offer a call from the browser."
+          },
+          "call_destination": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where visitor calls go: an extension, a ring group or a queue."
+          },
+          "schedule_id": {
+            "type": "string",
+            "description": "The office hours the widget follows; empty is always open."
+          },
+          "language": {
+            "type": "string",
+            "description": "A fixed language of the widget; empty follows the visitor's browser."
+          },
+          "allowed_origins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The sites the widget answers, as https://host[:port]; http only for localhost."
+          },
+          "look": {
+            "$ref": "#/components/schemas/LiveChatLook"
+          },
+          "texts": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LiveChatTexts"
+            },
+            "description": "The widget's own texts by language code."
+          },
+          "prechat": {
+            "$ref": "#/components/schemas/LiveChatPrechat"
+          },
+          "offline_form": {
+            "type": "boolean",
+            "description": "Show a form for a message when nobody is there."
+          },
+          "offline_mail_to": {
+            "type": "string",
+            "description": "Where messages of the offline form are mailed; empty mails none."
+          },
+          "ratings_enabled": {
+            "type": "boolean",
+            "description": "Ask the visitor to rate the chat."
+          },
+          "transcript_enabled": {
+            "type": "boolean",
+            "description": "The visitor may have the chat mailed."
+          },
+          "challenge": {
+            "type": "string",
+            "enum": [
+              "proof_of_work",
+              "off"
+            ],
+            "description": "What a browser must do before a session."
+          },
+          "limits": {
+            "$ref": "#/components/schemas/LiveChatLimits"
+          }
+        },
+        "description": "The members of a widget to set; a member left out keeps its value (on create: the default)."
+      },
+      "LiveChatEmbed": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "script_url",
+          "snippet",
+          "public_key"
+        ],
+        "description": "The embed code of a widget.",
+        "properties": {
+          "script_url": {
+            "type": "string",
+            "description": "The widget's script on this server."
+          },
+          "snippet": {
+            "type": "string",
+            "description": "The script tag a website puts into its pages."
+          },
+          "public_key": {
+            "type": "string"
+          }
+        }
+      },
+      "LiveChatVisitor": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "widget_id",
+          "address",
+          "user_agent",
+          "page_url",
+          "page_title",
+          "referrer",
+          "language",
+          "name",
+          "email",
+          "phone",
+          "conversation_id",
+          "rating",
+          "rating_comment",
+          "offline",
+          "created_at",
+          "last_seen_at",
+          "ended_at",
+          "ended_by",
+          "widget_name",
+          "page_on_site",
+          "active"
+        ],
+        "description": "What an agent sees of a visitor. Everything except the address and times comes from the visitor and is shown as text.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "widget_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "address": {
+            "type": "string",
+            "description": "The visitor's network address."
+          },
+          "user_agent": {
+            "type": "string",
+            "description": "The browser as it named itself."
+          },
+          "page_url": {
+            "type": "string",
+            "description": "The page the visitor was on last; text, not checked."
+          },
+          "page_title": {
+            "type": "string"
+          },
+          "referrer": {
+            "type": "string",
+            "description": "Where the visitor came from, as the browser said."
+          },
+          "language": {
+            "type": "string",
+            "description": "The language the widget showed."
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "conversation_id": {
+            "type": "string",
+            "description": "The chat conversation; empty before the first message."
+          },
+          "rating": {
+            "type": "string",
+            "enum": [
+              "",
+              "good",
+              "bad"
+            ]
+          },
+          "rating_comment": {
+            "type": "string"
+          },
+          "offline": {
+            "type": "boolean",
+            "description": "A message of the offline form."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "ended_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "RFC 3339 in UTC with milliseconds."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ended_by": {
+            "type": "string",
+            "enum": [
+              "",
+              "visitor",
+              "agent"
+            ]
+          },
+          "widget_name": {
+            "type": "string"
+          },
+          "page_on_site": {
+            "type": "boolean",
+            "description": "The page lies on one of the widget's sites, so the console links it."
+          },
+          "active": {
+            "type": "boolean",
+            "description": "The session did not end and the widget was seen within a minute."
+          }
+        }
+      },
+      "LiveChatVisitorPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LiveChatVisitor"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "LiveChatBlock": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entry_id",
+          "address",
+          "expires_at"
+        ],
+        "description": "The entry the block put on the attack protection's address list.",
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "address": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "WidgetConfig": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "language",
+          "online",
+          "call_online",
+          "texts",
+          "look",
+          "prechat",
+          "offline_form",
+          "ratings_enabled",
+          "transcript_enabled",
+          "challenge",
+          "max_message_runes"
+        ],
+        "description": "What the widget's script reads before it shows anything.",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "description": "The language the widget speaks."
+          },
+          "online": {
+            "type": "boolean",
+            "description": "Agents take chats now."
+          },
+          "call_online": {
+            "type": "boolean",
+            "description": "A call can be made now."
+          },
+          "texts": {
+            "$ref": "#/components/schemas/LiveChatTexts"
+          },
+          "look": {
+            "$ref": "#/components/schemas/LiveChatLook"
+          },
+          "prechat": {
+            "$ref": "#/components/schemas/LiveChatPrechat"
+          },
+          "offline_form": {
+            "type": "boolean"
+          },
+          "ratings_enabled": {
+            "type": "boolean"
+          },
+          "transcript_enabled": {
+            "type": "boolean"
+          },
+          "challenge": {
+            "type": "string",
+            "enum": [
+              "proof_of_work",
+              "off"
+            ]
+          },
+          "max_message_runes": {
+            "type": "integer"
+          }
+        }
+      },
+      "WidgetChallenge": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "token",
+          "bits"
+        ],
+        "description": "A challenge: for proof_of_work, a number n such that SHA-256 of \"<token>:<n>\" starts with bits zero bits.",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "proof_of_work",
+              "off"
+            ]
+          },
+          "token": {
+            "type": "string"
+          },
+          "bits": {
+            "type": "integer"
+          }
+        }
+      },
+      "WidgetStartInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A new session, or a message of the offline form.",
+        "properties": {
+          "challenge": {
+            "type": "string"
+          },
+          "answer": {
+            "type": "string",
+            "description": "The answer to the challenge."
+          },
+          "page_url": {
+            "type": "string"
+          },
+          "page_title": {
+            "type": "string"
+          },
+          "referrer": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "description": "The first message, at most 2000 characters."
+          }
+        }
+      },
+      "WidgetSession": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "token",
+          "waiting"
+        ],
+        "description": "A new session.",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "npv_ and 43 characters: the only thing the widget keeps."
+          },
+          "waiting": {
+            "type": "boolean",
+            "description": "The first message went to the agents."
+          }
+        }
+      },
+      "WidgetMessage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "direction",
+          "author",
+          "text",
+          "code",
+          "created_at"
+        ],
+        "description": "A line of the conversation as the visitor sees it.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out",
+              "system"
+            ]
+          },
+          "author": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "For a system line: ended_by_visitor, ended_by_agent, call_started."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "WidgetPoll": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "messages",
+          "ended",
+          "waiting"
+        ],
+        "description": "The news of a session.",
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WidgetMessage"
+            }
+          },
+          "ended": {
+            "type": "boolean"
+          },
+          "waiting": {
+            "type": "boolean",
+            "description": "No agent answered yet."
+          }
+        }
+      },
+      "WidgetDone": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "done"
+        ],
+        "properties": {
+          "done": {
+            "const": true
+          }
+        },
+        "description": "The route did what it was asked."
+      },
+      "WidgetCallGrant": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "token",
+          "user",
+          "target",
+          "socket_path",
+          "expires_at"
+        ],
+        "description": "A one-time grant for one call to the widget's call destination.",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Opens the guest socket once (?grant=)."
+          },
+          "user": {
+            "type": "string",
+            "description": "The SIP user the call comes from."
+          },
+          "target": {
+            "type": "string",
+            "description": "The SIP user the call goes to: always call."
+          },
+          "socket_path": {
+            "type": "string",
+            "description": "The guest socket on this server: /ws/widget-sip."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "SpeechLocalSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The local engine (whisper.cpp) and its limits.",
+        "properties": {
+          "model": {
+            "type": "string",
+            "description": "The model to use: tiny, base, small, medium-q5_0 or large-v3-turbo-q5_0."
+          },
+          "threads": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 64,
+            "description": "CPU threads of one job; 0 takes half the server's cores, at most eight."
+          },
+          "nice": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 19,
+            "description": "The helper's nice level; higher leaves more CPU to calls."
+          },
+          "max_jobs": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4,
+            "description": "Jobs that run at once."
+          },
+          "time_budget_seconds": {
+            "type": "integer",
+            "minimum": 30,
+            "maximum": 21600,
+            "description": "The longest a job may run; it is stopped after it."
+          },
+          "max_audio_seconds": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 14400,
+            "description": "Longer audio gets no transcript."
+          }
+        },
+        "required": [
+          "model",
+          "threads",
+          "nice",
+          "max_jobs",
+          "time_budget_seconds",
+          "max_audio_seconds"
+        ]
+      },
+      "SpeechServiceSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A service that speaks the OpenAI API: OpenAI, another provider, or a model server in the admin's own network. The key is never answered.",
+        "properties": {
+          "base_url": {
+            "type": "string",
+            "description": "The API's address with its version, such as https://api.openai.com/v1. http only with allow_private."
+          },
+          "speech_to_text_model": {
+            "type": "string"
+          },
+          "text_model": {
+            "type": "string"
+          },
+          "text_to_speech_model": {
+            "type": "string"
+          },
+          "voice": {
+            "type": "string",
+            "description": "The service's voice for text to speech."
+          },
+          "allow_private": {
+            "type": "boolean",
+            "description": "Lets the server reach an address of a private network or this host, for a model server of the admin's own."
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 1800
+          },
+          "max_upload_bytes": {
+            "type": "integer",
+            "minimum": 1048576,
+            "maximum": 1073741824,
+            "description": "The largest audio sent in one request."
+          },
+          "retries": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5,
+            "description": "How often a request that failed with a timeout, 429 or a 5xx is sent again."
+          }
+        },
+        "required": [
+          "base_url",
+          "speech_to_text_model",
+          "text_model",
+          "text_to_speech_model",
+          "voice",
+          "allow_private",
+          "timeout_seconds",
+          "max_upload_bytes",
+          "retries"
+        ]
+      },
+      "SpeechSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The speech settings.",
+        "properties": {
+          "transcription": {
+            "type": "string",
+            "enum": [
+              "off",
+              "local",
+              "openai"
+            ],
+            "description": "The engine of speech to text."
+          },
+          "transcribe_voicemail": {
+            "type": "boolean"
+          },
+          "transcribe_recordings": {
+            "type": "boolean"
+          },
+          "language": {
+            "type": "string",
+            "description": "Empty takes the box's or the server's language, auto lets the engine detect it, or a language code."
+          },
+          "text_generation": {
+            "type": "string",
+            "enum": [
+              "off",
+              "openai"
+            ],
+            "description": "The engine of summaries."
+          },
+          "summarize_voicemail": {
+            "type": "boolean"
+          },
+          "summarize_recordings": {
+            "type": "boolean"
+          },
+          "summary_department_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The departments that get summaries; none by default."
+          },
+          "summary_prompt": {
+            "type": "string",
+            "maxLength": 8000,
+            "description": "Instructions for a summary; empty takes the built-in ones."
+          },
+          "text_to_speech": {
+            "type": "string",
+            "enum": [
+              "off",
+              "openai"
+            ],
+            "description": "The engine that speaks texts at run time."
+          },
+          "local": {
+            "$ref": "#/components/schemas/SpeechLocalSettings"
+          },
+          "service": {
+            "$ref": "#/components/schemas/SpeechServiceSettings"
+          },
+          "api_key_set": {
+            "type": "boolean",
+            "description": "Whether a key for the service is stored."
+          },
+          "leaving": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "speech_to_text",
+                "text_generation",
+                "text_to_speech"
+              ]
+            },
+            "description": "The roles whose audio or text goes to the service."
+          }
+        },
+        "required": [
+          "transcription",
+          "transcribe_voicemail",
+          "transcribe_recordings",
+          "language",
+          "text_generation",
+          "summarize_voicemail",
+          "summarize_recordings",
+          "summary_department_ids",
+          "summary_prompt",
+          "text_to_speech",
+          "local",
+          "service",
+          "api_key_set",
+          "leaving"
+        ]
+      },
+      "SpeechModel": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A model of the local engine.",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "memory_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "About what a job takes in memory."
+          },
+          "speed": {
+            "type": "string",
+            "enum": [
+              "fast",
+              "medium",
+              "slow",
+              "slowest"
+            ]
+          },
+          "installed": {
+            "type": "boolean"
+          },
+          "licence": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "description": "The pinned address the model is fetched from."
+          }
+        },
+        "required": [
+          "name",
+          "file",
+          "size_bytes",
+          "sha256",
+          "memory_bytes",
+          "speed",
+          "installed",
+          "licence",
+          "source"
+        ]
+      },
+      "SpeechLocalStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "What the local engine has installed.",
+        "properties": {
+          "engine_installed": {
+            "type": "boolean"
+          },
+          "engine_version": {
+            "type": "string"
+          },
+          "arch": {
+            "type": "string"
+          },
+          "cpu_supported": {
+            "type": "boolean"
+          },
+          "build_published": {
+            "type": "boolean",
+            "description": "Whether a build of the engine for this architecture can be fetched."
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "engine_installed",
+          "engine_version",
+          "arch",
+          "cpu_supported",
+          "build_published",
+          "models"
+        ]
+      },
+      "SpeechInstall": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The last install of the local engine.",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "running",
+              "done",
+              "failed"
+            ]
+          },
+          "model": {
+            "type": "string"
+          },
+          "step": {
+            "type": "string",
+            "description": "engine or model, while it runs."
+          },
+          "done_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "error": {
+            "type": "string",
+            "description": "no_build, checksum, archive, timeout or download."
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "state",
+          "model",
+          "step",
+          "done_bytes",
+          "total_bytes",
+          "error",
+          "started_at",
+          "finished_at"
+        ]
+      },
+      "SpeechQueueItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "transcript",
+              "summary"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "voicemail",
+              "recording"
+            ]
+          },
+          "source_id": {
+            "type": "string"
+          },
+          "running": {
+            "type": "boolean"
+          },
+          "queued_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "kind",
+          "source",
+          "source_id",
+          "running",
+          "queued_at",
+          "started_at"
+        ]
+      },
+      "SpeechJobDone": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "transcript",
+              "summary"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "voicemail",
+              "recording"
+            ]
+          },
+          "source_id": {
+            "type": "string"
+          },
+          "engine": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "required": [
+          "kind",
+          "source",
+          "source_id",
+          "engine",
+          "ok",
+          "error",
+          "duration_ms",
+          "finished_at"
+        ]
+      },
+      "SpeechStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The state of the engines and the queue.",
+        "properties": {
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "speech_to_text",
+                    "text_generation",
+                    "text_to_speech"
+                  ]
+                },
+                "engine": {
+                  "type": "string"
+                },
+                "ready": {
+                  "type": "boolean"
+                },
+                "reason": {
+                  "type": "string",
+                  "description": "off or not_ready when it cannot run."
+                },
+                "model": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "role",
+                "engine",
+                "ready",
+                "reason",
+                "model"
+              ]
+            }
+          },
+          "local": {
+            "$ref": "#/components/schemas/SpeechLocalStatus"
+          },
+          "install": {
+            "$ref": "#/components/schemas/SpeechInstall"
+          },
+          "speed_percent": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "CPU time the local engine took on this server per audio length over its last jobs; 0 before the first."
+          },
+          "speed_jobs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "queue": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpeechQueueItem"
+            }
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpeechJobDone"
+            }
+          },
+          "default_threads": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "roles",
+          "local",
+          "install",
+          "speed_percent",
+          "speed_jobs",
+          "queue",
+          "recent",
+          "default_threads"
+        ]
+      },
+      "SpeechSegment": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A stretch of speech with its time.",
+        "properties": {
+          "channel": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "1 or 2 for a party of a stereo recording, 0 for mixed audio."
+          },
+          "start_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "end_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "text": {
+            "type": "string"
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "start_ms": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "end_ms": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "text",
+                "start_ms",
+                "end_ms"
+              ]
+            }
+          }
+        },
+        "required": [
+          "channel",
+          "start_ms",
+          "end_ms",
+          "text",
+          "words"
+        ]
+      },
+      "SpeechResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The transcript and summary of a message or a recording.",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "voicemail",
+              "recording"
+            ]
+          },
+          "source_id": {
+            "type": "string"
+          },
+          "transcript_state": {
+            "type": "string",
+            "description": "The message's or the recording's own state: empty or none, pending, done, failed."
+          },
+          "text": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpeechSegment"
+            }
+          },
+          "speakers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "channel": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "number": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "channel",
+                "name",
+                "number"
+              ]
+            },
+            "description": "The parties of a stereo recording by channel."
+          },
+          "engine": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string",
+            "description": "Why the last transcript failed: time_budget, too_long, too_large, audio, engine_not_ready, service_refused, timeout or engine_failed."
+          },
+          "transcribed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "processing_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "audio_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "summary": {
+            "type": "string"
+          },
+          "summary_state": {
+            "type": "string",
+            "enum": [
+              "none",
+              "pending",
+              "done",
+              "failed"
+            ]
+          },
+          "summary_engine": {
+            "type": "string"
+          },
+          "summary_model": {
+            "type": "string"
+          },
+          "summary_error": {
+            "type": "string"
+          },
+          "summarized_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "department_id": {
+            "type": "string"
+          },
+          "summary_available": {
+            "type": "boolean",
+            "description": "Whether a summary can be asked for: text generation is on and the department gets summaries."
+          }
+        },
+        "required": [
+          "source",
+          "source_id",
+          "transcript_state",
+          "text",
+          "language",
+          "segments",
+          "speakers",
+          "engine",
+          "model",
+          "error",
+          "transcribed_at",
+          "processing_ms",
+          "audio_ms",
+          "summary",
+          "summary_state",
+          "summary_engine",
+          "summary_model",
+          "summary_error",
+          "summarized_at",
+          "department_id",
+          "summary_available"
+        ]
+      },
+      "SpeechHit": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A message or recording whose transcript or summary holds the text.",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "voicemail",
+              "recording"
+            ]
+          },
+          "source_id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "from_number": {
+            "type": "string"
+          },
+          "from_name": {
+            "type": "string"
+          },
+          "to_number": {
+            "type": "string",
+            "description": "The called party of a recording, the box's number of a message."
+          },
+          "to_name": {
+            "type": "string"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "snippet": {
+            "type": "string",
+            "description": "The text around the first match."
+          },
+          "box_id": {
+            "type": "string",
+            "description": "The box of a message; empty for a recording."
+          }
+        },
+        "required": [
+          "source",
+          "source_id",
+          "at",
+          "from_number",
+          "from_name",
+          "to_number",
+          "to_name",
+          "duration_ms",
+          "snippet",
+          "box_id"
+        ]
+      },
+      "SpeechHitPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SpeechHit"
             }
           }
         },

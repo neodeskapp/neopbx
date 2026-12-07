@@ -10,6 +10,19 @@ A browser subscribes itself with the keys of its push service; only the web call
 
 - `POST /api/webcaller/push/subscriptions`
 
+A route of the widget on a website, for a visitor's browser on a site the widget lists; nobody calls it from a shell.
+
+- `GET /widget/v1/w/{key}/config`
+- `POST /widget/v1/w/{key}/call`
+- `POST /widget/v1/w/{key}/challenge`
+- `POST /widget/v1/w/{key}/end`
+- `POST /widget/v1/w/{key}/messages`
+- `POST /widget/v1/w/{key}/offline`
+- `POST /widget/v1/w/{key}/poll`
+- `POST /widget/v1/w/{key}/rating`
+- `POST /widget/v1/w/{key}/sessions`
+- `POST /widget/v1/w/{key}/transcript`
+
 A script of the web console: open the console in a browser.
 
 - `GET /console-boot.js`
@@ -134,6 +147,10 @@ The console's texts in one language, which the web app loads for itself. Transla
 
 - `GET /api/i18n/strings/{code}`
 
+The gateway calls it with its one-time code (neopbx-sbc pair); people make codes with neopbx sites code.
+
+- `POST /api/sites/pair`
+
 The identity provider calls it during a browser sign-in; nobody calls it by hand.
 
 - `GET /api/auth/oidc/callback`
@@ -173,6 +190,18 @@ The sign-in page's state and its CSRF token, for a browser before it signs in.
 The web caller's own SIP login, for browser sessions only: the socket that uses it needs the session cookie, and an API token is refused.
 
 - `POST /api/webcaller/credentials`
+
+The widget's call script, which the widget loads when a visitor calls.
+
+- `GET /widget/v1/call.js`
+
+The widget's own texts, which the widget loads in the visitor's language.
+
+- `GET /widget/v1/lang/{code}`
+
+The widget's script, which a website's pages load.
+
+- `GET /widget/v1/widget.js`
 
 Turning another account's second factor off needs a step-up in the browser; API tokens cannot use it. On the server: neopbx local reset-password USERNAME --remove-second-factor.
 

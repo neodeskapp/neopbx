@@ -1,0 +1,91 @@
+{
+ "id": "live-chat/texts",
+ "request": {
+  "method": "GET",
+  "path": "/widget/v1/lang/de.json",
+  "notes": [
+   "no CSRF token",
+   "no session cookie",
+   "no cookies"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "access-control-allow-origin": "*",
+    "cache-control": "public, max-age=300",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "cross-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "240",
+    "ratelimit-policy": "240;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "agent": "Mitarbeiter",
+     "call": "Ruf uns an",
+     "call_connected": "Verbunden",
+     "call_ended": "Der Anruf ist beendet.",
+     "call_failed": "Der Anruf kam nicht zustande.",
+     "call_ringing": "Es klingelt…",
+     "call_started": "Du hast einen Anruf gestartet.",
+     "calling": "Anruf wird aufgebaut…",
+     "checking": "Dein Browser wird geprüft…",
+     "close": "Chat schließen",
+     "comment": "Kommentar",
+     "email": "Mail",
+     "end_chat": "Chat beenden",
+     "ended_by_agent": "Der Mitarbeiter hat den Chat beendet.",
+     "ended_by_visitor": "Du hast den Chat beendet.",
+     "error_busy": "Alle Leitungen sind belegt. Versuch es gleich noch einmal.",
+     "error_ended": "Dieser Chat ist beendet. Starte einen neuen.",
+     "error_generic": "Etwas ist schiefgegangen. Versuch es noch einmal.",
+     "error_offline": "Gerade ist niemand erreichbar. Hinterlass stattdessen eine Nachricht.",
+     "error_rate": "Zu viele Nachrichten. Warte einen Moment.",
+     "greeting_offline": "Wir sind gerade nicht erreichbar. Hinterlass uns eine Nachricht, wir melden uns bei dir.",
+     "greeting_online": "Hallo! Wie können wir dir helfen?",
+     "hang_up": "Auflegen",
+     "message": "Nachricht",
+     "message_placeholder": "Schreib eine Nachricht",
+     "messages": "Nachrichten",
+     "mic_denied": "Der Browser hat das Mikrofon nicht freigegeben.",
+     "mute": "Stumm schalten",
+     "name": "Name",
+     "new_chat": "Neuen Chat starten",
+     "offer_call": "Noch hat niemand geantwortet. Du kannst uns stattdessen anrufen.",
+     "offline_send": "Nachricht senden",
+     "offline_sent": "Danke. Wir melden uns bei dir.",
+     "open": "Chatte mit uns",
+     "optional": "freiwillig",
+     "phone": "Telefon",
+     "rate_bad": "Nicht gut",
+     "rate_good": "Gut",
+     "rate_question": "Wie war der Chat?",
+     "rate_send": "Bewertung senden",
+     "rate_thanks": "Danke für deine Bewertung.",
+     "send": "Senden",
+     "start": "Chat starten",
+     "title": "Chat",
+     "transcript": "Chat per Mail schicken",
+     "transcript_email": "Deine Mailadresse",
+     "transcript_sent": "Der Chat ist per Mail unterwegs zu dir.",
+     "unmute": "Stummschaltung aufheben",
+     "you": "Du"
+    }
+   }
+  }
+ ]
+}

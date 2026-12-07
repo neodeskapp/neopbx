@@ -285,9 +285,9 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
-        "name": "System script",
+        "name": "Site script",
         "permissions": [
-         "server.config"
+         "trunk.edit"
         ],
         "purpose": "",
         "read_only": false,
@@ -485,6 +485,23 @@
     "json": {
      "data": {
       "items": [
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
+        "name": "Speech script",
+        "permissions": [
+         "server.config"
+        ],
+        "purpose": "",
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_owner"
+       },
        {
         "created_at": "<time>",
         "expires_at": null,
@@ -734,7 +751,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 14
+      "total": 15
      },
      "success": true
     }

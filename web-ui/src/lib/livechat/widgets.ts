@@ -1,0 +1,249 @@
+/**
+ * What the live chat pages decide without a browser: the sites a widget
+ * answers as text and back, the widget sheet's form and the changes it
+ * sends, the words of a visitor's state, and a short name of a visitor's
+ * browser. docs/live-chat.md describes the widget.
+ */
+
+import type {
+	Destination,
+	FieldState,
+	Limits,
+	Look,
+	Prechat,
+	Texts,
+	Visitor,
+	Widget,
+	WidgetFields
+} from '#lib/api/livechat.ts';
+
+/** The sites of a widget from the text people type: one per line, or separated by commas or spaces */
+export function originsFromText(text: string): string[] {
+	const out: string[] = [];
+	for (const part of text.split(/[\s,]+/)) {
+		const o = part.trim().replace(/\/+$/, '');
+		if (o && !out.includes(o)) out.push(o);
+	}
+	return out;
+}
+
+export function originsText(list: readonly string[]): string {
+	return list.join('\n');
+}
+
+/** Whether a typed site has the form the server takes, so the sheet can say so before saving */
+export function originLooksRight(o: string): boolean {
+	const m = /^(https?):\/\/([^/:?#@*\s]+)(:\d{1,5})?$/i.exec(o);
+	if (!m) return false;
+	const local = /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(m[2] ?? '');
+	return (m[1] ?? '').toLowerCase() === 'https' || local;
+}
+
+export const EMPTY_TEXTS: Texts = {
+	title: '',
+	greeting_online: '',
+	greeting_offline: '',
+	privacy_notice: ''
+};
+
+export const DEFAULT_LOOK: Look = {
+	color: '#1f5fbf',
+	position: 'end',
+	style: 'bubble',
+	theme: 'auto',
+	show_on_mobile: true,
+	agent_display: 'real',
+	agent_name: ''
+};
+
+export const DEFAULT_LIMITS: Limits = {
+	sessions_per_hour: 10,
+	messages_per_minute: 20,
+	calls_per_hour: 3,
+	calls_at_once: 5,
+	max_call_seconds: 1800
+};
+
+/** The bounds of each limit, as the server checks them */
+export const LIMIT_BOUNDS: Record<keyof Limits, [number, number]> = {
+	sessions_per_hour: [1, 120],
+	messages_per_minute: [1, 60],
+	calls_per_hour: [1, 30],
+	calls_at_once: [1, 50],
+	max_call_seconds: [60, 14400]
+};
+
+export const LIMIT_KEYS = Object.keys(LIMIT_BOUNDS) as (keyof Limits)[];
+
+export interface WidgetForm {
+	name: string;
+	department_id: string;
+	enabled: boolean;
+	destination: Destination | null;
+	call_enabled: boolean;
+	call_destination: Destination | null;
+	schedule_id: string;
+	language: string;
+	origins: string;
+	look: Look;
+	/** The language whose texts the sheet edits */
+	texts_language: string;
+	texts: Record<string, Texts>;
+	prechat: Prechat;
+	offline_form: boolean;
+	offline_mail_to: string;
+	ratings_enabled: boolean;
+	transcript_enabled: boolean;
+	challenge: Widget['challenge'];
+	limits: Record<keyof Limits, string>;
+}
+
+export function formFromWidget(w: Widget | null, department: string, language: string): WidgetForm {
+	const limits = w?.limits ?? DEFAULT_LIMITS;
+	const texts: Record<string, Texts> = {};
+	for (const [lang, x] of Object.entries(w?.texts ?? {})) texts[lang] = { ...x };
+	return {
+		name: w?.name ?? '',
+		department_id: w?.department_id ?? department,
+		enabled: w?.enabled ?? true,
+		destination: w?.destination ?? null,
+		call_enabled: w?.call_enabled ?? false,
+		call_destination: w?.call_destination ?? null,
+		schedule_id: w?.schedule_id ?? '',
+		language: w?.language ?? '',
+		origins: originsText(w?.allowed_origins ?? []),
+		look: { ...(w?.look ?? DEFAULT_LOOK) },
+		texts_language: w?.language || language,
+		texts,
+		prechat: { ...(w?.prechat ?? { name: 'optional', email: 'optional', phone: 'off' }) },
+		offline_form: w?.offline_form ?? true,
+		offline_mail_to: w?.offline_mail_to ?? '',
+		ratings_enabled: w?.ratings_enabled ?? true,
+		transcript_enabled: w?.transcript_enabled ?? true,
+		challenge: w?.challenge ?? 'proof_of_work',
+		limits: Object.fromEntries(LIMIT_KEYS.map((k) => [k, String(limits[k])])) as Record<keyof Limits, string>
+	};
+}
+
+/** A limit as a number within its bounds, or null */
+export function limitValue(key: keyof Limits, text: string): number | null {
+	const t = text.trim();
+	if (!/^\d+$/.test(t)) return null;
+	const n = Number(t);
+	const [min, max] = LIMIT_BOUNDS[key];
+	return n >= min && n <= max ? n : null;
+}
+
+/** The texts without the languages whose texts are all empty */
+export function cleanTexts(texts: Record<string, Texts>): Record<string, Texts> {
+	const out: Record<string, Texts> = {};
+	for (const [lang, x] of Object.entries(texts)) {
+		const clean = {
+			title: x.title.trim(),
+			greeting_online: x.greeting_online.trim(),
+			greeting_offline: x.greeting_offline.trim(),
+			privacy_notice: x.privacy_notice.trim()
+		};
+		if (Object.values(clean).some(Boolean)) out[lang] = clean;
+	}
+	return out;
+}
+
+/** What the form sets, as the API's members */
+export function bodyOf(f: WidgetForm): WidgetFields & { name: string } {
+	const limits = Object.fromEntries(LIMIT_KEYS.map((k) => [k, limitValue(k, f.limits[k]) ?? 0])) as Limits;
+	return {
+		name: f.name.trim(),
+		department_id: f.department_id,
+		enabled: f.enabled,
+		destination: f.destination,
+		call_enabled: f.call_enabled,
+		call_destination: f.call_destination,
+		schedule_id: f.schedule_id,
+		language: f.language,
+		allowed_origins: originsFromText(f.origins),
+		look: { ...f.look, agent_name: f.look.agent_name.trim() },
+		texts: cleanTexts(f.texts),
+		prechat: f.prechat,
+		offline_form: f.offline_form,
+		offline_mail_to: f.offline_mail_to.trim(),
+		ratings_enabled: f.ratings_enabled,
+		transcript_enabled: f.transcript_enabled,
+		challenge: f.challenge,
+		limits
+	};
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** The members of a change: only what differs from the widget */
+export function changesOf(w: Widget, f: WidgetForm): WidgetFields {
+	const body = bodyOf(f);
+	const out: Record<string, unknown> = {};
+	for (const [k, value] of Object.entries(body)) {
+		if (!same(value, (w as Record<string, unknown>)[k])) out[k] = value;
+	}
+	return out as WidgetFields;
+}
+
+/** The fields of the pre-chat form, in their order */
+export const PRECHAT_FIELDS = ['name', 'email', 'phone'] as const;
+
+export const FIELD_STATE_KEY: Record<FieldState, string> = {
+	off: 'live_chat.field_off',
+	optional: 'live_chat.field_optional',
+	required: 'live_chat.field_required'
+};
+
+export type VisitorState = 'active' | 'away' | 'ended' | 'offline';
+
+/** Where a visitor stands: on the site now, gone without ending, ended, or a message of the offline form */
+export function visitorState(v: Visitor): VisitorState {
+	if (v.offline) return 'offline';
+	if (v.ended_at) return 'ended';
+	return v.active ? 'active' : 'away';
+}
+
+export const VISITOR_STATE_KEY: Record<VisitorState, string> = {
+	active: 'live_chat.state_active',
+	away: 'live_chat.state_away',
+	ended: 'live_chat.state_ended',
+	offline: 'live_chat.state_offline'
+};
+
+export const VISITOR_STATE_TONE: Record<VisitorState, 'good' | 'neutral' | 'waiting'> = {
+	active: 'good',
+	away: 'waiting',
+	ended: 'neutral',
+	offline: 'waiting'
+};
+
+/** A short name of a browser from its user agent ("Firefox, Windows"); empty when it is not one of the common ones */
+export function browserName(ua: string): string {
+	const browser = /Edg\//.test(ua)
+		? 'Edge'
+		: /OPR\//.test(ua)
+			? 'Opera'
+			: /Firefox\//.test(ua)
+				? 'Firefox'
+				: /Chrome\//.test(ua)
+					? 'Chrome'
+					: /Safari\//.test(ua)
+						? 'Safari'
+						: '';
+	const os = /Android/.test(ua)
+		? 'Android'
+		: /iPhone|iPad/.test(ua)
+			? 'iOS'
+			: /Windows/.test(ua)
+				? 'Windows'
+				: /Mac OS X/.test(ua)
+					? 'macOS'
+					: /Linux/.test(ua)
+						? 'Linux'
+						: '';
+	return [browser, os].filter(Boolean).join(', ');
+}
+
+/** The hours a block lasts, as the block dialog offers them */
+export const BLOCK_HOURS = [1, 24, 168, 720] as const;

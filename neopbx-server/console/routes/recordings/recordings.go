@@ -726,3 +726,11 @@ func (h *handlers) control(w http.ResponseWriter, r *http.Request) {
 	}
 	kit.OK(w, r, st)
 }
+
+// Visible reads a recording the request's person may see, by the same
+// rules as the recordings routes; one they may not see is
+// recording.ErrRecordingNotFound. The speech routes use it, so a
+// transcript follows its recording's rights.
+func Visible(d *kit.Deps, r *http.Request, id string) (recording.Row, error) {
+	return (&handlers{d: d}).visible(r, id)
+}
