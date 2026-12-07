@@ -3,10 +3,16 @@ package pbx
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
+	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 )
 
 // commandControl answers each command from a table.
@@ -19,7 +25,18 @@ func (c *commandControl) Command(ctx context.Context, command string) (string, e
 	if _, err := c.testControl.Command(ctx, command); err != nil {
 		return "", err
 	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	return c.answers[command], nil
+}
+
+func (c *commandControl) setAnswer(command, answer string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.answers == nil {
+		c.answers = map[string]string{}
+	}
+	c.answers[command] = answer
 }
 
 const contactsOutput = `  Contact:  <Aor/ContactUri..............................> <Hash....> <Status> <RTT(ms)..>
@@ -59,5 +76,163 @@ func TestATrunkWithoutQualifyIsNotUnreachable(t *testing.T) {
 	}
 	if r := regs["trk-2"]; r.Reachable == nil || *r.Reachable {
 		t.Errorf("the qualified trunk that is offline: %+v", r)
+	}
+}
+
+// When watchRegistrations polled a new trunk while Asterisk had not yet
+// sent its first REGISTER, TrunkRegistrations observing "Registered" must
+// update the engine's cached state at once so outbound calls do not stay
+// skipped until the next 15-second poll.
+func TestTrunkRegistrationsUpdatesTheEngineCache(t *testing.T) {
+	clk := clock.NewManual(testStart)
+	link := newTestLink(clk)
+	ctrl := &commandControl{answers: map[string]string{
+		"pjsip show registrations": " trk-1/sip:sip.example.net   trk-1   Unregistered\n",
+	}}
+	dir := t.TempDir()
+	src := NewSettingsSource(func(context.Context) (*config.Config, error) {
+		cfg := defaultSettings(t)
+		cfg.AsteriskConfigDir = dir
+		return cfg, nil
+	}, testPassword)
+	src.Add(part{})
+	plan, err := numbering.Get("DE")
+	if err != nil {
+		t.Fatal(err)
+	}
+	routing := &engine.Routing{
+		Plan: plan,
+		Trunks: map[string]engine.Trunk{
+			"1": {
+				ID: "1", Name: "Provider", Enabled: true, Inbound: true, Outbound: true,
+				MainNumber: "+493023125000", Numbers: []string{"+493023125000"}, Domain: "sip.example.net",
+				NetworkHeader: "pai", CallerIDFormat: numbering.FormatE164, DialFormat: numbering.FormatE164,
+				InboundFormat: numbering.FormatE164, InboundSource: "request_uri",
+			},
+		},
+		Outbound: []engine.OutboundRule{{ID: "r1", TrunkIDs: []string{"1"}}},
+	}
+	journal := engine.NewMemoryJournal()
+	liveRec := &liveRecorder{devices: map[string]bool{}, trunks: map[string]live.Registration{}}
+	mc := metrics.New(metrics.Settings{Asterisk: true})
+	svc, err := New(Options{
+		ConfigDir: dir, Source: src, Link: link, Control: ctrl,
+		Routing: engine.StaticRouting{R: routing}, Journal: journal, Live: liveRec,
+		Metrics: mc.Asterisk(), Clock: clk,
+		Debounce: 500 * time.Millisecond, MaxDelay: 2 * time.Second,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := &harness{t: t, svc: svc, link: link, clk: clk, dir: dir, mc: mc}
+	alice := link.AddPhone("dev-alice1", asterisk.Party{Name: "Alice", Number: "201"}, fake.Behaviour{})
+	trunk := link.AddPhone("trk-1", asterisk.Party{Name: "Provider"}, fake.Behaviour{AnswerAfter: 50 * time.Millisecond})
+	h.start()
+	h.connect(time.Now())
+
+	// The periodic poll sees the trunk before Asterisk's first REGISTER.
+	clk.Advance(registrationPoll)
+	h.eventually("the unregistered poll", func() bool { return svc.trunkDown("1") })
+
+	// While cached as Unregistered, an outbound call skips the trunk.
+	alice.Dial("03023125999")
+	h.eventually("the skipped call to end", func() bool {
+		all := journal.All()
+		return len(all) == 1 && all[0].Ended()
+	})
+	if got := journal.All()[0].Outcome; got != engine.OutcomeTrunksFailed {
+		t.Fatalf("call while unregistered ended with %s, want %s", got, engine.OutcomeTrunksFailed)
+	}
+	if got := trunk.Dials(); len(got) != 0 {
+		t.Fatalf("the unregistered trunk was dialled: %+v", got)
+	}
+
+	// Asterisk finishes registering; a status check sees Registered before
+	// the next 15-second poll tick.
+	ctrl.setAnswer("pjsip show registrations", " trk-1/sip:sip.example.net   trk-1   Registered   (exp. 543s)\n")
+	regs, err := svc.TrunkRegistrations(context.Background(), []string{"trk-1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if regs["trk-1"].Status != "Registered" {
+		t.Fatalf("status check saw %+v", regs["trk-1"])
+	}
+	if got, ok := liveRec.trunk("trk-1"); !ok || got.Status != "Registered" {
+		t.Errorf("live listener saw %+v (ok=%v), want Registered", got, ok)
+	}
+
+	// Without advancing the poll ticker, the very next outbound call must
+	// use the trunk instead of skipping it as not_registered.
+	alice.Dial("03023125999")
+	h.eventually("the trunk to be dialled", func() bool { return len(trunk.Dials()) == 1 })
+	clk.Advance(100 * time.Millisecond)
+	h.eventually("alice to talk to the trunk", func() bool { return alice.TalksTo(trunk) })
+	alice.HangUp()
+	h.eventually("the call to end", func() bool {
+		all := journal.All()
+		return len(all) == 2 && all[1].Ended()
+	})
+}
+
+type queuedRegControl struct {
+	testControl
+	entered chan struct{}
+	release chan struct{}
+	calls   int
+}
+
+func (c *queuedRegControl) Command(ctx context.Context, command string) (string, error) {
+	if command != "pjsip show registrations" {
+		return "", nil
+	}
+	c.mu.Lock()
+	c.calls++
+	n := c.calls
+	c.mu.Unlock()
+	if n == 1 {
+		close(c.entered)
+		<-c.release
+		return " trk-1/sip:sip.example.net   trk-1   Unregistered\n", nil
+	}
+	return " trk-1/sip:sip.example.net   trk-1   Registered   (exp. 543s)\n", nil
+}
+
+// A slower background poll that started while a trunk was unregistered
+// cannot finish later and overwrite a fresher status check.
+func TestSlowRegistrationPollCannotOverwriteStatusCheck(t *testing.T) {
+	link := newTestLink(clock.NewManual(testStart))
+	link.AddPhone("trk-1", asterisk.Party{}, fake.Behaviour{})
+	ctrl := &queuedRegControl{entered: make(chan struct{}), release: make(chan struct{})}
+	s := &Service{o: Options{Link: link, Control: ctrl}}
+
+	pollDone := make(chan struct{})
+	go func() {
+		defer close(pollDone)
+		_, _ = s.pollRegistrations(context.Background())
+	}()
+	<-ctrl.entered
+
+	statusDone := make(chan map[string]Registration, 1)
+	go func() {
+		regs, err := s.TrunkRegistrations(context.Background(), []string{"trk-1"})
+		if err != nil {
+			t.Errorf("TrunkRegistrations: %v", err)
+		}
+		statusDone <- regs
+	}()
+
+	select {
+	case <-statusDone:
+		t.Fatal("TrunkRegistrations ran concurrently with an older registration poll")
+	case <-time.After(20 * time.Millisecond):
+	}
+	close(ctrl.release)
+	<-pollDone
+	regs := <-statusDone
+	if regs["trk-1"].Status != "Registered" {
+		t.Fatalf("status check saw %+v, want Registered", regs["trk-1"])
+	}
+	if s.trunkDown("1") {
+		t.Fatal("the slower poll overwrote the Registered state with Unregistered")
 	}
 }
