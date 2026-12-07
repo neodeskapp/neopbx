@@ -245,3 +245,63 @@ export function getFaxSettings(signal?: AbortSignal): Promise<FaxSettings> {
 export function saveFaxSettings(body: Partial<FaxSettings>): Promise<FaxSettings> {
 	return api(wrapped(FaxSettings), '/api/fax/settings', { method: 'PATCH', body });
 }
+
+export const FaxMailSettings = v.object({
+	enabled: v.boolean(),
+	host: v.string(),
+	port: v.number(),
+	security: v.picklist(['tls', 'starttls']),
+	username: v.string(),
+	password_set: v.boolean(),
+	folder: v.string(),
+	address: v.string(),
+	number_in: v.picklist(['address', 'subject']),
+	authserv_id: v.string(),
+	secrets: v.boolean(),
+	cover: v.boolean(),
+	max_per_hour: v.number(),
+	poll_seconds: v.number(),
+	delete: v.boolean(),
+	last_poll_at: v.nullable(v.string()),
+	last_error: v.string()
+});
+export type FaxMailSettings = v.InferOutput<typeof FaxMailSettings>;
+
+/** The body of PATCH /api/fax/mail-to-fax: the fields that change */
+export type FaxMailChange = Partial<
+	Omit<FaxMailSettings, 'password_set' | 'last_poll_at' | 'last_error'> & { password: string }
+>;
+
+export const FaxMailMe = v.object({
+	enabled: v.boolean(),
+	can_send: v.boolean(),
+	address: v.string(),
+	personal_address: v.string(),
+	number_in: v.picklist(['address', 'subject']),
+	box_name: v.string(),
+	fax_number: v.string()
+});
+export type FaxMailMe = v.InferOutput<typeof FaxMailMe>;
+
+const MailboxChecked = v.object({ ok: v.literal(true) });
+
+export function getFaxMail(signal?: AbortSignal): Promise<FaxMailSettings> {
+	return api(wrapped(FaxMailSettings), '/api/fax/mail-to-fax', { signal });
+}
+
+export function saveFaxMail(body: FaxMailChange): Promise<FaxMailSettings> {
+	return api(wrapped(FaxMailSettings), '/api/fax/mail-to-fax', { method: 'PATCH', body });
+}
+
+/** Signs in to the stored mailbox; a refusal throws with its code */
+export function checkFaxMailbox(): Promise<unknown> {
+	return api(wrapped(MailboxChecked), '/api/fax/mail-to-fax/check', { method: 'POST', body: {} });
+}
+
+export function getMyFaxMail(signal?: AbortSignal): Promise<FaxMailMe> {
+	return api(wrapped(FaxMailMe), '/api/fax/mail-to-fax/me', { signal });
+}
+
+export function renewMyFaxMailSecret(): Promise<FaxMailMe> {
+	return api(wrapped(FaxMailMe), '/api/fax/mail-to-fax/me/secret', { method: 'POST', body: {} });
+}

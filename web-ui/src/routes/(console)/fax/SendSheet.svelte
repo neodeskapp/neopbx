@@ -5,10 +5,22 @@
   turns the file into fax pages before it stores anything and answers a
   refused file at once; the fax then waits in the queue, or arrives at once
   in another box of the server.
+
+  With mail to fax on, the sheet also shows the address the person writes
+  to instead (GET /api/fax/mail-to-fax/me), with their secret, and makes a
+  new secret on request.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { sendFax, type Fax, type FaxBox, type FaxLimits } from '#lib/api/fax.ts';
+	import {
+		getMyFaxMail,
+		renewMyFaxMailSecret,
+		sendFax,
+		type Fax,
+		type FaxBox,
+		type FaxLimits,
+		type FaxMailMe
+	} from '#lib/api/fax.ts';
 	import { fileAccept, fileProblem } from '#lib/fax/fax.ts';
 	import { formatBytes, formatNumber } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
@@ -36,6 +48,30 @@
 	}
 
 	let { boxes, box, limits, onclose, onsent }: Props = $props();
+
+	// Mail to fax: the person's address, when they may send by mail.
+	let byMail = $state.raw<FaxMailMe | null>(null);
+	let renewing = $state(false);
+	$effect(() => {
+		untrack(() => {
+			getMyFaxMail()
+				.then((m) => (byMail = m.enabled && m.can_send ? m : null))
+				.catch(() => (byMail = null));
+		});
+	});
+
+	async function renewAddress() {
+		if (renewing) return;
+		renewing = true;
+		try {
+			byMail = await renewMyFaxMailSecret();
+			toast.success(t('fax.mail_renewed'));
+		} catch {
+			toast.error(t('fax.action_failed'));
+		} finally {
+			renewing = false;
+		}
+	}
 
 	let files = $state<FileList | null>(null);
 	const file = $derived(files?.[0] ?? null);
@@ -175,6 +211,29 @@
 				</Field>
 			</ShowWhen>
 		</FormSection>
+		{#if byMail}
+			<FormSection title={t('fax.mail_title')}>
+				<Field
+					label={t('fax.mail_address')}
+					hint={t(byMail.number_in === 'subject' ? 'fax.mail_hint_subject' : 'fax.mail_hint_address', {
+						box: byMail.box_name
+					})}
+				>
+					{#snippet children(f)}<Input
+							{...f}
+							class="fax-mail-address"
+							readonly
+							spellcheck={false}
+							value={byMail?.personal_address ?? ''}
+						/>{/snippet}
+				</Field>
+				<div>
+					<Button class="fax-mail-renew" busy={renewing} onclick={() => void renewAddress()}
+						>{t('fax.mail_renew')}</Button
+					>
+				</div>
+			</FormSection>
+		{/if}
 	</form>
 	{#snippet footer()}
 		<Button class="sheet-footer-start" onclick={onclose}>{t('common.cancel')}</Button>

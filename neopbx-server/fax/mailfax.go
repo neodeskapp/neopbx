@@ -763,6 +763,15 @@ func (s *Service) refuse(ctx context.Context, set MailSettings, t taken) error {
 	return err
 }
 
+// MailAnswered are the refusals a proven sender hears about, with the
+// codes of a number the routing refuses (engine.DecisionKind).
+var MailAnswered = []string{MailUnknownSender, MailNotAllowed, MailTooMany, MailTooLarge, MailNumberMissing, MailNoDocument,
+	MailUnsupported, MailTooManyPages, MailCorrupt, MailPDFOff, MailRecipient, "barred", "blocked", "refused", "no_route", "unknown_number"}
+
+// MailErrors are the refusals of the routes of mail to fax.
+var MailErrors = []*Problem{ErrMailSettingsInvalid, ErrMailProofRequired, ErrMailPasswordRequired, ErrMailOff, ErrMailConnect,
+	ErrMailLogin, ErrMailFolder}
+
 // MailReasonKey is the language key of a refusal's reason.
 func MailReasonKey(code string) string {
 	switch code {

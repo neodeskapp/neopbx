@@ -1,10 +1,11 @@
 /**
  * Settings › Fax as the page edits it (no DOM, unit tested): the values of
- * GET /api/fax/settings with the largest file in MB, and the change PATCH
+ * GET /api/fax/settings with the largest file in MB, and those of GET
+ * /api/fax/mail-to-fax with the prefix mail_, and the change each PATCH
  * takes for the fields that changed.
  */
 
-import type { FaxSettings } from '#lib/api/fax.ts';
+import type { FaxMailChange, FaxMailSettings, FaxSettings } from '#lib/api/fax.ts';
 
 export const FAX_RATES = [2400, 4800, 7200, 9600, 12000, 14400] as const;
 
@@ -25,10 +26,29 @@ export interface FaxValues {
 	cover_template: string;
 	detect_seconds: number;
 	retention_days: number;
+	mail_enabled: boolean;
+	mail_host: string;
+	mail_port: number;
+	mail_security: 'tls' | 'starttls';
+	mail_username: string;
+	/** Empty keeps the stored password */
+	mail_password: string;
+	mail_folder: string;
+	mail_address: string;
+	mail_number_in: 'address' | 'subject';
+	mail_authserv_id: string;
+	mail_secrets: boolean;
+	mail_cover: boolean;
+	mail_max_per_hour: number;
+	mail_poll_seconds: number;
+	mail_delete: boolean;
 }
 
+/** The default port of a security of the mailbox */
+export const MAIL_PORT = { tls: 993, starttls: 143 } as const;
+
 /** The page's values from the settings; null gives the server's defaults */
-export function faxValues(s: FaxSettings | null): FaxValues {
+export function faxValues(s: FaxSettings | null, m: FaxMailSettings | null = null): FaxValues {
 	return {
 		ecm: s?.ecm ?? true,
 		t38: s?.t38 ?? true,
@@ -42,16 +62,67 @@ export function faxValues(s: FaxSettings | null): FaxValues {
 		max_pages: s?.max_pages ?? 50,
 		cover_template: s?.cover_template ?? '',
 		detect_seconds: s?.detect_seconds ?? 5,
-		retention_days: s?.retention_days ?? 365
+		retention_days: s?.retention_days ?? 365,
+		mail_enabled: m?.enabled ?? false,
+		mail_host: m?.host ?? '',
+		mail_port: m?.port ?? 993,
+		mail_security: m?.security ?? 'tls',
+		mail_username: m?.username ?? '',
+		mail_password: '',
+		mail_folder: m?.folder ?? 'INBOX',
+		mail_address: m?.address ?? '',
+		mail_number_in: m?.number_in ?? 'address',
+		mail_authserv_id: m?.authserv_id ?? '',
+		mail_secrets: m?.secrets ?? true,
+		mail_cover: m?.cover ?? true,
+		mail_max_per_hour: m?.max_per_hour ?? 20,
+		mail_poll_seconds: m?.poll_seconds ?? 60,
+		mail_delete: m?.delete ?? true
 	};
+}
+
+/** Whether a field belongs to mail to fax */
+export function isMailField(field: string): boolean {
+	return field.startsWith('mail_');
 }
 
 /** The body of PATCH /api/fax/settings for the fields that changed */
 export function faxChange(v: FaxValues, fields: readonly (keyof FaxValues)[]): Partial<FaxSettings> {
 	const out: Partial<FaxSettings> = {};
 	for (const f of fields) {
+		if (isMailField(String(f))) continue;
 		if (f === 'max_upload_mb') out.max_upload_bytes = Math.round(v.max_upload_mb) * MB;
 		else (out as Record<string, unknown>)[f] = v[f];
 	}
 	return out;
+}
+
+/**
+ * The body of PATCH /api/fax/mail-to-fax for the fields that changed. An
+ * empty password is left out, so the stored one stays.
+ */
+export function mailChange(v: FaxValues, fields: readonly (keyof FaxValues)[]): FaxMailChange {
+	const out: Record<string, unknown> = {};
+	for (const f of fields) {
+		const name = String(f);
+		if (!isMailField(name)) continue;
+		if (name === 'mail_password' && v.mail_password === '') continue;
+		out[name.slice('mail_'.length)] = v[f];
+	}
+	return out as FaxMailChange;
+}
+
+/**
+ * Whether a save needs the password typed again: the stored one goes only
+ * to the server it was typed for, so a new host, port, security or user
+ * name needs it.
+ */
+export function mailNeedsPassword(v: FaxValues, saved: FaxMailSettings | null): boolean {
+	if (!saved?.password_set || v.mail_password !== '') return false;
+	return (
+		v.mail_host.trim().toLowerCase() !== saved.host ||
+		Number(v.mail_port) !== saved.port ||
+		v.mail_security !== saved.security ||
+		v.mail_username.trim() !== saved.username
+	);
 }
