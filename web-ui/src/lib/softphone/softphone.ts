@@ -190,6 +190,7 @@ export class Softphone {
 	private micId = '';
 	private speakerId = '';
 	private ringerId = '';
+	private ringMuted = false;
 	private microphones: AudioDevice[] = [];
 	private speakers: AudioDevice[] = [];
 	private listeners = new Set<(s: Snapshot) => void>();
@@ -530,6 +531,36 @@ export class Softphone {
 		}
 	}
 
+	/**
+	 * Drops and re-establishes signalling after OS sleep/wake or a network
+	 * change reported by the desktop app, even when idle so a dead half-open
+	 * socket recovers at once.
+	 */
+	recoverConnection(): void {
+		if (!this.wanted) return;
+		if (this.ua && this.everConnected) {
+			this.log('network_changed');
+			this.forceReconnect();
+		} else if (!this.ua && this.registration === 'reconnecting') {
+			if (this.refreshTimer) clearTimeout(this.refreshTimer);
+			this.refreshTimer = null;
+			void this.connect();
+		}
+	}
+
+	/**
+	 * Silences the local ringtone while OS Do Not Disturb / Focus is active;
+	 * incoming calls still appear and can be answered.
+	 */
+	setRingMuted(muted: boolean): void {
+		this.ringMuted = muted;
+		for (const c of this.calls.values()) {
+			if (c.state !== 'ringing_in') continue;
+			if (muted) this.stopTone(c);
+			else if (!c.tone) c.tone = this.deps.media.tone('ring', this.ringerId);
+		}
+	}
+
 	private networkChanged() {
 		if (!this.ua || !this.everConnected) return;
 		// A socket over the old network may look open for a long time, and
@@ -828,7 +859,7 @@ export class Softphone {
 				return;
 			}
 		}
-		c.tone = this.deps.media.tone('ring', this.ringerId);
+		if (!this.ringMuted) c.tone = this.deps.media.tone('ring', this.ringerId);
 		this.emit();
 	}
 

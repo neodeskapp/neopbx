@@ -1754,7 +1754,9 @@
     "system": {
       "button": "Telefonsystem: {name}",
       "detail": "{name}, anknytning {number}",
-      "title": "Telefonsystem"
+      "manage": "Hantera telefonsystem",
+      "title": "Telefonsystem",
+      "unread": "{count} olästa"
     },
     "tabs": {
       "chat": "Chatt",

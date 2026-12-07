@@ -596,6 +596,144 @@ test.describe('on a desktop', () => {
 		await expect(page.getByText('Paula Fernhill')).toBeVisible();
 		await expectNoAxeViolations(page);
 	});
+
+	test('desktop bridge wires multi-system switcher, extended state reports and call actions', async ({
+		page
+	}) => {
+		await page.addInitScript(() => {
+			const state = {
+				reports: [] as unknown[],
+				switched: [] as string[],
+				managed: 0,
+				callAction: null as ((a: { action: string; call_id: string }) => void) | null,
+				statusChange: null as ((s: string) => void) | null,
+				systemEvent: null as ((e: Record<string, unknown>) => void) | null
+			};
+			(window as unknown as { __desktopMock?: typeof state }).__desktopMock = state;
+			(window as unknown as { neopbxDesktop?: unknown }).neopbxDesktop = {
+				version: 1,
+				deviceName: 'clara-laptop',
+				onDial: () => () => undefined,
+				onCallAction: (fn: (a: { action: string; call_id: string }) => void) => {
+					state.callAction = fn;
+					return () => (state.callAction = null);
+				},
+				reportState: (s: unknown) => {
+					state.reports.push(s);
+				},
+				getSystems: () =>
+					Promise.resolve({
+						activeId: 'sys_1',
+						systems: [
+							{
+								id: 'sys_1',
+								name: 'Fernhill IT',
+								active: true,
+								status: 'ready',
+								in_call: false,
+								ringing_count: 0,
+								unread_count: 0
+							},
+							{
+								id: 'sys_2',
+								name: 'Nordlicht',
+								active: false,
+								status: 'unread',
+								in_call: false,
+								ringing_count: 0,
+								unread_count: 3
+							}
+						]
+					}),
+				onSystemsChange: () => () => undefined,
+				switchSystem: (id: string) => {
+					state.switched.push(id);
+					return Promise.resolve(true);
+				},
+				openSystemsManager: () => {
+					state.managed++;
+				},
+				onStatusChange: (fn: (s: string) => void) => {
+					state.statusChange = fn;
+					return () => (state.statusChange = null);
+				},
+				onSystemEvent: (fn: (e: Record<string, unknown>) => void) => {
+					state.systemEvent = fn;
+					return () => (state.systemEvent = null);
+				},
+				getSystemQuiet: () => Promise.resolve(false)
+			};
+		});
+
+		await openDemo(page, 'active');
+		// Top bar shows active desktop system name + opens multi-system sheet
+		const sysBtn = page.getByRole('button', { name: 'Phone system: Fernhill IT' });
+		await expect(sysBtn).toBeVisible();
+		await sysBtn.click();
+		const sheet = dialog(page, 'Phone system');
+		await expect(sheet.getByRole('radio', { name: /Fernhill IT/ })).toHaveAttribute('aria-checked', 'true');
+		await expect(sheet.getByRole('radio', { name: /Nordlicht/ })).toContainText('3 unread');
+		await expectNoAxeViolations(page);
+		await sheet.getByRole('radio', { name: /Nordlicht/ }).click();
+		await expect
+			.poll(() =>
+				page.evaluate(
+					() => (window as unknown as { __desktopMock: { switched: string[] } }).__desktopMock.switched
+				)
+			)
+			.toEqual(['sys_2']);
+
+		// Manage phone systems button triggers openSystemsManager
+		await sysBtn.click();
+		await dialog(page, 'Phone system').getByRole('button', { name: 'Manage phone systems' }).click();
+		await expect
+			.poll(() =>
+				page.evaluate(
+					() => (window as unknown as { __desktopMock: { managed: number } }).__desktopMock.managed
+				)
+			)
+			.toBe(1);
+
+		// Extended state reports include active_calls and recent_numbers
+		await expect
+			.poll(() =>
+				page.evaluate(() => {
+					const reports = (
+						window as unknown as {
+							__desktopMock: {
+								reports: { in_call: boolean; active_calls?: unknown[]; recent_numbers?: unknown[] }[];
+							};
+						}
+					).__desktopMock.reports;
+					return reports.some((r) => r.in_call && (r.active_calls?.length ?? 0) === 1);
+				})
+			)
+			.toBe(true);
+
+		// Desktop hold and hangup actions control the active call
+		await page.evaluate(() => {
+			(
+				window as unknown as {
+					__desktopMock: { callAction: (a: { action: string; call_id: string }) => void };
+				}
+			).__desktopMock.callAction({ action: 'hold', call_id: '' });
+		});
+		await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
+		await page.evaluate(() => {
+			(
+				window as unknown as {
+					__desktopMock: { callAction: (a: { action: string; call_id: string }) => void };
+				}
+			).__desktopMock.callAction({ action: 'hangup', call_id: '' });
+		});
+		await expect(page.getByRole('button', { name: 'Hang up' })).toHaveCount(0);
+
+		// Settings page lists all desktop phone systems + Manage phone systems
+		await page.getByRole('link', { name: 'Settings' }).click();
+		await expect(page.getByRole('radio', { name: /Nordlicht/ })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Manage phone systems' })).toBeVisible();
+		await expectNoAxeViolations(page);
+	});
 });
 
 test.describe('in dark, in German and in Arabic', () => {

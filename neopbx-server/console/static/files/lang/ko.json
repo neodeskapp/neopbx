@@ -1754,7 +1754,9 @@
     "system": {
       "button": "전화 시스템: {name}",
       "detail": "{name}, 내선 {number}",
-      "title": "전화 시스템"
+      "manage": "전화 시스템 관리",
+      "title": "전화 시스템",
+      "unread": "읽지 않음 {count}개"
     },
     "tabs": {
       "chat": "채팅",

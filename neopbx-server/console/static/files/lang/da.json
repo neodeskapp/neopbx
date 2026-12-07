@@ -1754,7 +1754,9 @@
     "system": {
       "button": "Telefonsystem: {name}",
       "detail": "{name}, lokalnummer {number}",
-      "title": "Telefonsystem"
+      "manage": "Administrer telefonsystemer",
+      "title": "Telefonsystem",
+      "unread": "{count} ulæste"
     },
     "tabs": {
       "chat": "Chat",

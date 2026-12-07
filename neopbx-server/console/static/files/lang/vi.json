@@ -1754,7 +1754,9 @@
     "system": {
       "button": "Tổng đài: {name}",
       "detail": "{name}, số máy lẻ {number}",
-      "title": "Tổng đài"
+      "manage": "Quản lý hệ thống điện thoại",
+      "title": "Tổng đài",
+      "unread": "{count} chưa đọc"
     },
     "tabs": {
       "chat": "Trò chuyện",

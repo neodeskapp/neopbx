@@ -1754,7 +1754,9 @@
     "system": {
       "button": "Telefon sistemi: {name}",
       "detail": "{name}, dahili {number}",
-      "title": "Telefon sistemi"
+      "manage": "Telefon sistemlerini yönet",
+      "title": "Telefon sistemi",
+      "unread": "{count} okunmamış"
     },
     "tabs": {
       "chat": "Sohbet",

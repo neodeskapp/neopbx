@@ -353,9 +353,12 @@ One owner across tabs stays the core's: a second tab says that the phone is open
 and offers "Use the phone here" (`takeOver()`).
 
 `/phone?dial=<number>` puts a number on the dial pad, ready to call with Enter. In the desktop
-app the web caller connects to the app's bridge (`lib/desktop/bridge.ts`): phone links and the
-shortcut dial through it, the incoming call window answers through it, and the web caller reports
-its state to the tray ([apps.md](apps.md)).
+app the web caller connects to the app's bridge (`lib/desktop/bridge.ts` and
+`lib/desktop/systems.svelte.ts`): phone links and shortcuts dial, hold and hang up through it, the
+incoming call window answers and declines through it, the web caller reports its registration, live
+calls, status, unread counts and recent numbers to the tray, silences local ringtones while OS Do
+Not Disturb is on, recovers signalling after sleep or network changes, and lists all configured
+phone systems in the phone system switcher and settings ([apps.md](apps.md)).
 
 Accessibility: every control is a button with a name, toggles carry `aria-pressed`, the call timer
 is a `timer`, touch targets are at least 44 px (the keys 72 px), presence marks have their word

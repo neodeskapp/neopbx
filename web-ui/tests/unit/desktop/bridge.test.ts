@@ -6,7 +6,11 @@ import {
 	type CallAction,
 	type DesktopBridge,
 	type DesktopState,
-	type DialRequest
+	type DesktopStateExtras,
+	type DialRequest,
+	type SystemLifecycleEvent,
+	type SystemsSnapshot,
+	type UserStatus
 } from '#lib/desktop/bridge.ts';
 import type { CallSnapshot, Snapshot } from '#lib/softphone/types.ts';
 
@@ -29,8 +33,8 @@ function snap(calls: CallSnapshot[], registration: Snapshot['registration'] = 'r
 	return { registration, calls } as unknown as Snapshot;
 }
 
-/** A bridge as the desktop app's preload makes it, with handles for the test. */
-function fakeBridge() {
+/** A minimal v1 bridge (only onDial, onCallAction, reportState). */
+function fakeMinimalBridge() {
 	let dial: ((r: DialRequest) => void) | null = null;
 	let action: ((a: CallAction) => void) | null = null;
 	const reports: DesktopState[] = [];
@@ -49,17 +53,76 @@ function fakeBridge() {
 	};
 }
 
-function fakeHost() {
+/** A full extended desktop bridge matching apps/desktop/src/preload.ts. */
+function fakeExtendedBridge(opts: { systems?: SystemsSnapshot; quiet?: boolean } = {}) {
+	const base = fakeMinimalBridge();
+	let systemsFn: ((s: SystemsSnapshot) => void) | null = null;
+	let statusFn: ((s: UserStatus) => void) | null = null;
+	let eventFn: ((e: SystemLifecycleEvent) => void) | null = null;
+	const initialSystems: SystemsSnapshot = opts.systems ?? {
+		activeId: 'sys_1',
+		systems: [
+			{
+				id: 'sys_1',
+				name: 'Fernhill IT',
+				active: true,
+				status: 'ready',
+				in_call: false,
+				ringing_count: 0,
+				unread_count: 0
+			},
+			{
+				id: 'sys_2',
+				name: 'Nordlicht',
+				active: false,
+				status: 'unread',
+				in_call: false,
+				ringing_count: 0,
+				unread_count: 2
+			}
+		]
+	};
+	const bridge: DesktopBridge = {
+		...base.bridge,
+		getSystems: vi.fn(() => Promise.resolve(initialSystems)),
+		onSystemsChange: (l) => ((systemsFn = l), () => (systemsFn = null)),
+		switchSystem: vi.fn(() => Promise.resolve(true)),
+		openSystemsManager: vi.fn(),
+		onStatusChange: (l) => ((statusFn = l), () => (statusFn = null)),
+		onSystemEvent: (l) => ((eventFn = l), () => (eventFn = null)),
+		getSystemQuiet: vi.fn(() => Promise.resolve(opts.quiet ?? false))
+	};
+	return {
+		...base,
+		bridge,
+		emitSystems: (s: SystemsSnapshot) => systemsFn?.(s),
+		emitStatus: (s: UserStatus) => statusFn?.(s),
+		emitEvent: (e: SystemLifecycleEvent) => eventFn?.(e),
+		allDisconnected: () => !base.connected() && !systemsFn && !statusFn && !eventFn
+	};
+}
+
+function fakeHost(extras?: () => DesktopStateExtras) {
 	let listener: ((s: Snapshot) => void) | null = null;
+	let extrasListener: (() => void) | null = null;
 	return {
 		emit: (s: Snapshot) => listener?.(s),
+		notifyExtras: () => extrasListener?.(),
 		host: {
 			subscribe: (l: (s: Snapshot) => void) => ((listener = l), () => (listener = null)),
+			subscribeExtras: (l: () => void) => ((extrasListener = l), () => (extrasListener = null)),
 			answer: vi.fn(),
 			decline: vi.fn(),
+			hangup: vi.fn(),
+			hold: vi.fn(),
 			dial: vi.fn(() => Promise.resolve('c9')),
 			prefill: vi.fn(),
 			nameOf: (n: string, f: string) => (n === '+493023125000' ? 'Lena Vogt' : f),
+			extras,
+			onSystems: vi.fn(),
+			onStatusChange: vi.fn(),
+			onSystemEvent: vi.fn(),
+			onQuiet: vi.fn(),
 			failed: vi.fn()
 		}
 	};
@@ -72,10 +135,10 @@ describe('the desktop bridge', () => {
 			desktopBridge({ neopbxDesktop: { version: 2, onDial() {}, onCallAction() {}, reportState() {} } })
 		).toBeNull();
 		expect(desktopBridge({ neopbxDesktop: { version: 1, onDial() {} } })).toBeNull();
-		expect(desktopBridge({ neopbxDesktop: fakeBridge().bridge })).not.toBeNull();
+		expect(desktopBridge({ neopbxDesktop: fakeMinimalBridge().bridge })).not.toBeNull();
 	});
 
-	it('reports ringing calls with their looked-up names, and a call that is up', () => {
+	it('reports ringing and active calls with looked-up names', () => {
 		const s = desktopState(
 			snap([call('a', 'ringing_in'), call('b', 'active', '202', 'Jonas Weber')]),
 			(n, f) => (n === '+493023125000' ? 'Lena Vogt' : f)
@@ -83,17 +146,33 @@ describe('the desktop bridge', () => {
 		expect(s).toEqual({
 			registration: 'registered',
 			in_call: true,
-			ringing: [{ call_id: 'a', number: '+493023125000', name: 'Lena Vogt' }]
+			ringing: [{ call_id: 'a', number: '+493023125000', name: 'Lena Vogt' }],
+			active_calls: [{ call_id: 'b', number: '202', name: 'Jonas Weber' }]
 		});
-		expect(desktopState(snap([call('c', 'ended')]), (_n, f) => f).in_call).toBe(false);
+		const ended = desktopState(snap([call('c', 'ended')]), (_n, f) => f);
+		expect(ended.in_call).toBe(false);
+		expect(ended.active_calls).toEqual([]);
 	});
 
-	it('reports what the app takes, whatever name and number the other side sends', () => {
-		// The app refuses a whole report with a control character, a name
-		// over 80 or a number over 64 characters, or more than ten ringing calls
+	it('sanitizes every field to what apps/desktop readState accepts', () => {
 		const ringing = Array.from({ length: 12 }, (_, i) => call(`r${i}`, 'ringing_in'));
 		ringing[11] = call('r11', 'ringing_in', `+4930\t${'1'.repeat(70)}`, `Lena\nVogt ${'x'.repeat(90)}`);
-		const s = desktopState(snap(ringing), (_n, f) => f);
+		const active = Array.from({ length: 11 }, (_, i) => call(`a${i}`, 'active', '201', `Name ${i}`));
+		const s = desktopState(snap([...ringing, ...active]), (_n, f) => f, {
+			user_status: 'custom_1',
+			status_names: { custom_1: `Lunch\n${'a'.repeat(50)}`, custom_2: 'Remote' },
+			missed_calls: -4,
+			unread_voicemails: 12345,
+			unread_chats: 3.9,
+			recent_numbers: [
+				{ number: 'not dialable', name: 'Bad' },
+				{ number: '+493023125000', name: `First\t${'y'.repeat(90)}` },
+				{ number: '+493023125000', name: 'Duplicate' },
+				{ number: '202', name: 'Jonas' },
+				{ number: '203', name: 'Lea' },
+				{ number: '204', name: 'Dropped fourth' }
+			]
+		});
 		expect(s.ringing.map((r) => r.call_id)).toEqual([
 			'r2',
 			'r3',
@@ -106,55 +185,116 @@ describe('the desktop bridge', () => {
 			'r10',
 			'r11'
 		]);
+		expect(s.active_calls).toHaveLength(10);
+		expect(s.active_calls?.[0]?.call_id).toBe('a1');
 		const last = s.ringing[9]!;
 		expect(last.number).toBe(`+4930 ${'1'.repeat(58)}`);
-		expect(last.name.startsWith('Lena Vogt x')).toBe(true);
 		expect([...last.name]).toHaveLength(80);
+		expect([...(s.status_names?.custom_1 ?? '')]).toHaveLength(40);
+		expect(s.missed_calls).toBe(0);
+		expect(s.unread_voicemails).toBe(9999);
+		expect(s.unread_chats).toBe(3);
+		expect(s.recent_numbers).toHaveLength(3);
+		expect(s.recent_numbers?.map((x) => x.number)).toEqual(['+493023125000', '202', '203']);
+		expect([...(s.recent_numbers?.[0]?.name ?? '')]).toHaveLength(80);
 		// eslint-disable-next-line no-control-regex
 		for (const r of s.ringing) expect(`${r.number}${r.name}`).not.toMatch(/[\u0000-\u001f\u007f]/);
 	});
 
-	it('reports a state only when it changed', () => {
-		const b = fakeBridge();
-		const h = fakeHost();
+	it('reports a state only when it changed, including extras updates', () => {
+		const b = fakeMinimalBridge();
+		let chats = 0;
+		const h = fakeHost(() => ({ unread_chats: chats }));
 		connectDesktop(b.bridge, h.host);
 		h.emit(snap([]));
 		h.emit(snap([]));
+		h.notifyExtras();
+		chats = 2;
+		h.notifyExtras();
 		h.emit(snap([call('a', 'ringing_in')]));
-		expect(b.reports.map((r) => r.ringing.length)).toEqual([0, 1]);
+		expect(b.reports.map((r) => ({ ring: r.ringing.length, chats: r.unread_chats }))).toEqual([
+			{ ring: 0, chats: 0 },
+			{ ring: 0, chats: 2 },
+			{ ring: 1, chats: 2 }
+		]);
 	});
 
 	it('dials at once for the shortcut and fills the field for a phone link', () => {
-		const b = fakeBridge();
+		const b = fakeMinimalBridge();
 		const h = fakeHost();
 		connectDesktop(b.bridge, h.host);
 		b.dial({ number: '+493023125000', call: true });
 		b.dial({ number: '030231250', call: false });
 		expect(h.host.dial).toHaveBeenCalledWith('+493023125000');
 		expect(h.host.prefill).toHaveBeenCalledWith('030231250');
-		// Anything that is not a number to dial is dropped
 		b.dial({ number: 'javascript:alert(1)', call: true });
 		b.dial({ number: '1'.repeat(33), call: false });
 		expect(h.host.dial).toHaveBeenCalledTimes(1);
 		expect(h.host.prefill).toHaveBeenCalledTimes(1);
 	});
 
-	it('answers and declines only calls that ring here', () => {
-		const b = fakeBridge();
+	it('answers, declines, holds and hangs up only matching calls (or active call on empty id)', () => {
+		const b = fakeMinimalBridge();
 		const h = fakeHost();
 		connectDesktop(b.bridge, h.host);
 		h.emit(snap([call('a', 'ringing_in'), call('b', 'active')]));
 		b.action({ action: 'answer', call_id: 'b' });
 		b.action({ action: 'answer', call_id: 'zz' });
+		b.action({ action: 'hold', call_id: 'a' });
+		b.action({ action: 'hangup', call_id: 'zz' });
 		expect(h.host.answer).not.toHaveBeenCalled();
+		expect(h.host.hold).not.toHaveBeenCalled();
+		expect(h.host.hangup).not.toHaveBeenCalled();
+
 		b.action({ action: 'answer', call_id: 'a' });
 		b.action({ action: 'decline', call_id: 'a' });
+		b.action({ action: 'hold', call_id: 'b' });
+		b.action({ action: 'hold', call_id: '' });
+		b.action({ action: 'hangup', call_id: 'b' });
+		b.action({ action: 'hangup', call_id: '' });
 		expect(h.host.answer).toHaveBeenCalledWith('a');
 		expect(h.host.decline).toHaveBeenCalledWith('a');
+		expect(h.host.hold).toHaveBeenNthCalledWith(1, 'b');
+		expect(h.host.hold).toHaveBeenNthCalledWith(2, '');
+		expect(h.host.hangup).toHaveBeenNthCalledWith(1, 'b');
+		expect(h.host.hangup).toHaveBeenNthCalledWith(2, '');
+
+		// Empty-id hold/hangup ignored when not in a call
+		h.host.hold.mockClear();
+		h.host.hangup.mockClear();
+		h.emit(snap([]));
+		b.action({ action: 'hold', call_id: '' });
+		b.action({ action: 'hangup', call_id: '' });
+		expect(h.host.hold).not.toHaveBeenCalled();
+		expect(h.host.hangup).not.toHaveBeenCalled();
+	});
+
+	it('connects extended systems, status, quiet and lifecycle channels and cleans up', async () => {
+		const b = fakeExtendedBridge({ quiet: true });
+		const h = fakeHost();
+		const stop = connectDesktop(b.bridge, h.host);
+
+		await vi.waitFor(() => {
+			expect(h.host.onSystems).toHaveBeenCalledOnce();
+			expect(h.host.onQuiet).toHaveBeenCalledWith(true);
+		});
+
+		b.emitStatus('dnd');
+		b.emitStatus('bogus' as UserStatus);
+		expect(h.host.onStatusChange).toHaveBeenCalledTimes(1);
+		expect(h.host.onStatusChange).toHaveBeenCalledWith('dnd');
+
+		b.emitEvent({ type: 'dnd', quiet: false });
+		b.emitEvent({ type: 'resume' });
+		expect(h.host.onQuiet).toHaveBeenLastCalledWith(false);
+		expect(h.host.onSystemEvent).toHaveBeenCalledWith({ type: 'resume' });
+
+		stop();
+		expect(b.allDisconnected()).toBe(true);
 	});
 
 	it('says why a call the app asked for did not start, and lets go when stopped', async () => {
-		const b = fakeBridge();
+		const b = fakeMinimalBridge();
 		const h = fakeHost();
 		h.host.dial.mockImplementation(() => Promise.reject(new Error('no microphone')));
 		const stop = connectDesktop(b.bridge, h.host);

@@ -1754,7 +1754,9 @@
     "system": {
       "button": "Telefonrendszer: {name}",
       "detail": "{name}, mellék {number}",
-      "title": "Telefonrendszer"
+      "manage": "Telefonrendszerek kezelése",
+      "title": "Telefonrendszer",
+      "unread": "{count} olvasatlan"
     },
     "tabs": {
       "chat": "Csevegés",

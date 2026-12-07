@@ -1754,7 +1754,9 @@
     "system": {
       "button": "電話系統：{name}",
       "detail": "{name}，分機 {number}",
-      "title": "電話系統"
+      "manage": "管理電話系統",
+      "title": "電話系統",
+      "unread": "{count} 則未讀"
     },
     "tabs": {
       "chat": "聊天",

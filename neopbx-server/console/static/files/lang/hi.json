@@ -1754,7 +1754,9 @@
     "system": {
       "button": "फ़ोन सिस्टम: {name}",
       "detail": "{name}, एक्सटेंशन {number}",
-      "title": "फ़ोन सिस्टम"
+      "manage": "फ़ोन सिस्टम प्रबंधित करें",
+      "title": "फ़ोन सिस्टम",
+      "unread": "{count} अपठित"
     },
     "tabs": {
       "chat": "चैट",

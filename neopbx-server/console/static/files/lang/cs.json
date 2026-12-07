@@ -1754,7 +1754,9 @@
     "system": {
       "button": "Ústředna: {name}",
       "detail": "{name}, linka {number}",
-      "title": "Ústředna"
+      "manage": "Spravovat telefonní systémy",
+      "title": "Ústředna",
+      "unread": "{count} nepřečtených"
     },
     "tabs": {
       "chat": "Chat",

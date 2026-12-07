@@ -1754,7 +1754,9 @@
     "system": {
       "button": "Centralita: {name}",
       "detail": "{name}, extensión {number}",
-      "title": "Centralita"
+      "manage": "Gestionar sistemas telefónicos",
+      "title": "Centralita",
+      "unread": "{count} sin leer"
     },
     "tabs": {
       "chat": "Chat",

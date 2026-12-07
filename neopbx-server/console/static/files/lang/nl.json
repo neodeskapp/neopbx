@@ -1754,7 +1754,9 @@
     "system": {
       "button": "Telefooncentrale: {name}",
       "detail": "{name}, toestel {number}",
-      "title": "Telefooncentrale"
+      "manage": "Telefoonsystemen beheren",
+      "title": "Telefooncentrale",
+      "unread": "{count} ongelezen"
     },
     "tabs": {
       "chat": "Chat",

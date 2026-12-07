@@ -1754,7 +1754,9 @@
     "system": {
       "button": "Telefonsystem: {name}",
       "detail": "{name}, internnummer {number}",
-      "title": "Telefonsystem"
+      "manage": "Administrer telefonsystemer",
+      "title": "Telefonsystem",
+      "unread": "{count} uleste"
     },
     "tabs": {
       "chat": "Chat",

@@ -1754,7 +1754,9 @@
     "system": {
       "button": "Telefonanlage: {name}",
       "detail": "{name}, Durchwahl {number}",
-      "title": "Telefonanlage"
+      "manage": "Telefonanlagen verwalten",
+      "title": "Telefonanlage",
+      "unread": "{count} ungelesen"
     },
     "tabs": {
       "chat": "Chat",

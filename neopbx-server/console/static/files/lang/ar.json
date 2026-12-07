@@ -1754,7 +1754,9 @@
     "system": {
       "button": "نظام الهاتف: {name}",
       "detail": "{name}، التحويلة {number}",
-      "title": "نظام الهاتف"
+      "manage": "إدارة أنظمة الهاتف",
+      "title": "نظام الهاتف",
+      "unread": "{count} غير مقروءة"
     },
     "tabs": {
       "chat": "الدردشة",

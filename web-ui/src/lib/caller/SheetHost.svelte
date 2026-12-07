@@ -7,6 +7,7 @@
 -->
 <script lang="ts">
 	import { STATUSES } from '#lib/api/forwarding.ts';
+	import { desktopSystems } from '#lib/desktop/systems.svelte.ts';
 	import { formatNumber, formatPhone } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
@@ -140,19 +141,39 @@
 		</Rows>
 		<LineRow label={t('webcaller.status.forwarding')} glyph="transfer" href={link('/status')} />
 	{:else if kind === 'system'}
+		{@const activeDetail = caller.profile?.extension
+			? t('caller.system.detail', {
+					name: session.raw?.user.display_name ?? '',
+					number: caller.profile.extension.number
+				})
+			: ''}
 		<Rows role="radiogroup" name={t('caller.system.title')}>
-			<Option
-				title={session.appName}
-				detail={caller.profile?.extension
-					? t('caller.system.detail', {
-							name: session.raw?.user.display_name ?? '',
-							number: caller.profile.extension.number
-						})
-					: ''}
-				checked
-				onpick={() => ui.closeSheet()}
-			/>
+			{#if desktopSystems.list.length > 0}
+				{#each desktopSystems.list as s (s.id)}
+					<Option
+						title={s.name}
+						detail={s.active ? activeDetail : desktopSystems.detail(s)}
+						checked={s.active}
+						onpick={() => {
+							ui.closeSheet();
+							if (!s.active) void desktopSystems.switchTo(s.id);
+						}}
+					/>
+				{/each}
+			{:else}
+				<Option title={session.appName} detail={activeDetail} checked onpick={() => ui.closeSheet()} />
+			{/if}
 		</Rows>
+		{#if desktopSystems.canManage}
+			<LineRow
+				label={t('caller.system.manage')}
+				glyph="settings"
+				onclick={() => {
+					ui.closeSheet();
+					desktopSystems.manage();
+				}}
+			/>
+		{/if}
 	{:else if kind === 'audio' && snap && phone}
 		{#if snap.can_choose_speaker}
 			<Rows label={t('webcaller.settings.speaker')} role="radiogroup">

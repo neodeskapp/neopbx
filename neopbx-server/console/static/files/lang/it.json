@@ -1754,7 +1754,9 @@
     "system": {
       "button": "Centralino: {name}",
       "detail": "{name}, interno {number}",
-      "title": "Centralino"
+      "manage": "Gestisci i sistemi telefonici",
+      "title": "Centralino",
+      "unread": "{count} non letti"
     },
     "tabs": {
       "chat": "Chat",

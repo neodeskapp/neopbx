@@ -599,4 +599,27 @@ describe('own devices', () => {
 		s.emit('ended', { by: 'remote', status: 0, cause: 'bye' });
 		expect(phone.snapshot().calls[0]).toMatchObject({ end: 'remote' });
 	});
+
+	test('setRingMuted silences ringtones while keeping incoming calls visible, and recoverConnection reconnects when idle', async () => {
+		await registered();
+		phone.setRingMuted(true);
+		const s = r.ua().ring();
+		await settle();
+		expect(phone.snapshot().calls[0]).toMatchObject({ id: s.id, state: 'ringing_in' });
+		expect(r.media.tones.filter((t) => t.kind === 'ring')).toHaveLength(0);
+
+		// Turning quiet mode off while still ringing starts the ringtone; turning back on stops it
+		phone.setRingMuted(false);
+		expect(r.media.tones.filter((t) => t.kind === 'ring')).toHaveLength(1);
+		expect(r.media.tones[0]?.stopped).toBe(false);
+		phone.setRingMuted(true);
+		expect(r.media.tones[0]?.stopped).toBe(true);
+		phone.hangup(s.id);
+
+		// Idle wake-from-sleep forces socket recovery even with no live calls
+		const before = r.ua().reconnects;
+		phone.recoverConnection();
+		expect(r.ua().reconnects).toBe(before + 1);
+		expect(phone.snapshot().registration).toBe('reconnecting');
+	});
 });

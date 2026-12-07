@@ -1754,7 +1754,9 @@
     "system": {
       "button": "電話システム: {name}",
       "detail": "{name}、内線 {number}",
-      "title": "電話システム"
+      "manage": "電話システムを管理",
+      "title": "電話システム",
+      "unread": "未読 {count}件"
     },
     "tabs": {
       "chat": "チャット",

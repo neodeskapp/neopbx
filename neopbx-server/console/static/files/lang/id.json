@@ -1754,7 +1754,9 @@
     "system": {
       "button": "Sistem telepon: {name}",
       "detail": "{name}, ekstensi {number}",
-      "title": "Sistem telepon"
+      "manage": "Kelola sistem telepon",
+      "title": "Sistem telepon",
+      "unread": "{count} belum dibaca"
     },
     "tabs": {
       "chat": "Obrolan",

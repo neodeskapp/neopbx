@@ -1754,7 +1754,9 @@
     "system": {
       "button": "Système téléphonique : {name}",
       "detail": "{name}, poste {number}",
-      "title": "Système téléphonique"
+      "manage": "Gérer les systèmes téléphoniques",
+      "title": "Système téléphonique",
+      "unread": "{count} non lus"
     },
     "tabs": {
       "chat": "Chat",
