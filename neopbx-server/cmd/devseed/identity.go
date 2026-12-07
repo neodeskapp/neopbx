@@ -16,6 +16,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/identity"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/fakeldap"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/fakeneodesk"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/fakeoidc"
 )
 
@@ -66,7 +67,7 @@ const ldapBase = "ou=people,dc=fernhill,dc=example"
 // fakeIdP runs a fake OpenID Connect provider and a fake LDAP directory
 // with the people above until it is stopped. It writes the client secret,
 // the directory password and its certificate into the secrets folder.
-func fakeIdP(secrets, idpAddr, ldapAddr string) error {
+func fakeIdP(secrets, idpAddr, ldapAddr, neodeskAddr string) error {
 	if err := os.MkdirAll(secrets, 0o700); err != nil {
 		return err
 	}
@@ -106,6 +107,18 @@ func fakeIdP(secrets, idpAddr, ldapAddr string) error {
 	defer d.Close()
 	if err := os.WriteFile(filepath.Join(secrets, LDAPCAFile), []byte(d.CertificatePEM), 0o600); err != nil {
 		return err
+	}
+	if neodeskAddr != "" {
+		token, err := readOrMake(filepath.Join(secrets, FakeNeoDeskTokenFile))
+		if err != nil {
+			return err
+		}
+		nd, err := fakeneodesk.StartOn(neodeskAddr, token, fakeneodesk.People...)
+		if err != nil {
+			return err
+		}
+		defer nd.Close()
+		fmt.Printf("devseed: fake NeoDesk at %s\n", nd.URL)
 	}
 	fmt.Printf("devseed: fake identity provider at %s, fake directory at %s\n", p.URL, ldapAddr)
 	stop := make(chan os.Signal, 1)

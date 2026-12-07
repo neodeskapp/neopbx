@@ -16,11 +16,15 @@
 	import ListRow from '#lib/ui/ListRow.svelte';
 	import RowList from '#lib/ui/RowList.svelte';
 	import Status from '#lib/ui/Status.svelte';
+	import type { LookupContact } from '#lib/api/lookup.ts';
+	import ContactPanel from './ContactPanel.svelte';
+	import { hasDetails } from './contact.ts';
 	import DialPad from './DialPad.svelte';
 
 	let {
 		phone,
 		nameOf,
+		contactOf,
 		canMerge,
 		onrecord,
 		recording = false,
@@ -34,6 +38,8 @@
 	}: {
 		phone: SoftphoneState;
 		nameOf: (call: CallSnapshot) => string;
+		/** What a lookup provider knows about the other side, such as a NeoDesk contact with their computers */
+		contactOf?: (call: CallSnapshot) => LookupContact | null;
 		canMerge: boolean;
 		/** Starts or stops recording; left out when the server cannot record on demand */
 		onrecord?: (call: CallSnapshot) => void;
@@ -57,6 +63,7 @@
 		call ? ['active', 'held', 'remote_held', 'recovering'].includes(call.state) : false
 	);
 	const held = $derived(call?.state === 'held');
+	const contact = $derived(call && contactOf ? contactOf(call) : null);
 
 	let keypad = $state(false);
 	let now = $state(Date.now());
@@ -153,6 +160,8 @@
 		{/if}
 
 		{#if message}<FormStatus {message} tone={messageTone} />{/if}
+
+		{#if contact && hasDetails(contact)}<ContactPanel {contact} />{/if}
 
 		{#if others.length}
 			<RowList label={t('webcaller.call.other_calls')}>

@@ -22,7 +22,4 @@ class _SkipComparator extends LocalFileComparator {
     markTestSkipped('golden $golden is compared on Linux only');
     return true;
   }
-
-  @override
-  Future<void> update(Uri golden, Uint8List imageBytes) => super.update(golden, imageBytes);
 }

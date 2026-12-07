@@ -79,7 +79,7 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
   Future<void> add(PhoneSystem system, CookieJar cookies) async {
     final now = await _current();
     final same = now.systems.where((s) => s.id == system.id || s.address == system.address).firstOrNull;
-    final stored = same == null ? system : PhoneSystem.fromJson({...system.toJson(), 'id': same.id})!;
+    final stored = same == null ? system : system.withId(same.id);
     await _repo.saveSession(stored, cookies);
     final list = [
       for (final s in now.systems)
@@ -154,8 +154,11 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
     final system = now.byId(id);
     if (system == null) return;
     try {
-      final connection = await ref.read(connectionProvider(id).future);
-      await connection?.api.signOut();
+      // Its own connection: the shared one depends on this controller.
+      final cookies = await _repo.session(system);
+      if (cookies.hasSession) {
+        await ref.read(connectionFactoryProvider).connect(system.address, cookies).api.signOut();
+      }
     } on Object {
       // Signed out here anyway: the session is forgotten below.
     }

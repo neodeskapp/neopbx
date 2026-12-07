@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,7 +26,19 @@ class NeoPbxApp extends ConsumerWidget {
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       routerConfig: ref.watch(routerProvider),
-      builder: (context, child) => AppLockGate(child: child ?? const SizedBox.shrink()),
+      // The system bars take the page's background and readable icons.
+      builder: (context, child) {
+        final c = context.neo;
+        final dark = c.brightness == Brightness.dark;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+            statusBarColor: c.bg,
+            systemNavigationBarColor: c.bg,
+            systemNavigationBarDividerColor: c.line,
+          ),
+          child: AppLockGate(child: child ?? const SizedBox.shrink()),
+        );
+      },
     );
   }
 }

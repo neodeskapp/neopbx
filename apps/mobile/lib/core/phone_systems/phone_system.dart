@@ -78,6 +78,19 @@ class PhoneSystem {
     signedIn: signedIn ?? this.signedIn,
   );
 
+  /// The same phone system under another id (signing in again to one the
+  /// app has).
+  PhoneSystem withId(String newId) => PhoneSystem(
+    id: newId,
+    address: address,
+    name: name,
+    version: version,
+    username: username,
+    displayName: displayName,
+    extension: extension,
+    signedIn: signedIn,
+  );
+
   Map<String, Object?> toJson() => {
     'id': id,
     'address': address.origin,
