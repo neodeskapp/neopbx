@@ -155,7 +155,25 @@
     "retry": "Ponów",
     "show_value": "Pokaż"
   },
+  "app_sign_in": {
+    "setup": "Skonfiguruj aplikację na telefonie",
+    "scan": "Zeskanuj ten kod w aplikacji NeoPBX. Link działa raz i wygasa po pięciu minutach.",
+    "qr": "Kod QR do konfiguracji aplikacji na telefonie",
+    "link": "Link do konfiguracji aplikacji na telefonie",
+    "copy": "Skopiuj link",
+    "file": "Pobierz plik konfiguracji",
+    "show": "Pokaż kod QR",
+    "expired": "Link konfiguracyjny wygasł.",
+    "sessions": "Sesje aplikacji"
+  },
   "api_errors": {
+    "app_update_required": "Zaktualizuj aplikację, aby się zalogować.",
+    "app_https_required": "Użyj adresu HTTPS, aby zalogować się do aplikacji.",
+    "app_install_invalid": "Sprawdź nazwę aplikacji i typ urządzenia.",
+    "app_settings_invalid": "Sprawdź identyfikatory aplikacji, odciski certyfikatów i adresy powrotu.",
+    "app_provider_invalid": "Sprawdź dane logowania dostawcy tożsamości.",
+    "app_return_invalid": "Ten adres powrotu aplikacji nie jest zarejestrowany.",
+    "login_rate_limited": "Za dużo prób logowania. Spróbuj ponownie później.",
     "accessibility_invalid": "Prześlij wszystkie sześć ustawień dostępności z dozwolonymi wartościami.",
     "account_disabled": "To konto jest wyłączone. Zapytaj administratora.",
     "account_disabled_target": "To konto jest wyłączone.",
@@ -1019,6 +1037,7 @@
     "server_hint": "Adres twojej konsoli NeoPBX, na przykład https://pbx.example.com"
   },
   "audit": {
+    "via_app": "Aplikacja",
     "address": "Adres",
     "area": "Obszar",
     "area_account": "Konta",

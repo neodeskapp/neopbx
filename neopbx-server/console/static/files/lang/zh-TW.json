@@ -155,7 +155,25 @@
     "retry": "重試",
     "show_value": "顯示"
   },
+  "app_sign_in": {
+    "setup": "設定手機應用程式",
+    "scan": "在 NeoPBX 應用程式中掃描此條碼。連結只能使用一次，五分鐘後失效。",
+    "qr": "手機應用程式設定 QR 碼",
+    "link": "手機應用程式設定連結",
+    "copy": "複製連結",
+    "file": "下載設定檔",
+    "show": "顯示 QR 碼",
+    "expired": "設定連結已失效。",
+    "sessions": "應用程式工作階段"
+  },
   "api_errors": {
+    "app_update_required": "請更新應用程式後再登入。",
+    "app_https_required": "請使用 HTTPS 位址登入應用程式。",
+    "app_install_invalid": "請檢查應用程式名稱和裝置類型。",
+    "app_settings_invalid": "請檢查應用程式識別碼、憑證指紋和返回位址。",
+    "app_provider_invalid": "請檢查身分提供者的登入資料。",
+    "app_return_invalid": "此應用程式的返回位址尚未註冊。",
+    "login_rate_limited": "嘗試登入的次數過多。請稍後再試。",
     "accessibility_invalid": "請送出全部六項無障礙設定，並為每項填入允許的值。",
     "account_disabled": "此帳號已停用。請聯絡管理員。",
     "account_disabled_target": "此帳號已停用。",
@@ -1019,6 +1037,7 @@
     "server_hint": "你的 NeoPBX 主控台位址，例如 https://pbx.example.com"
   },
   "audit": {
+    "via_app": "應用程式",
     "address": "地址",
     "area": "領域",
     "area_account": "帳戶",

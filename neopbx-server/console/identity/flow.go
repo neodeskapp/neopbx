@@ -20,8 +20,9 @@ import (
 
 // The purposes of a sign-in through a provider.
 const (
-	PurposeSignIn = "sign_in"
-	PurposeStepUp = "step_up"
+	PurposeSignIn    = "sign_in"
+	PurposeAppSignIn = "app_sign_in"
+	PurposeStepUp    = "step_up"
 )
 
 // SignInLifetime is how long a sign-in waits for the provider's answer.
@@ -116,7 +117,7 @@ func (s *Service) Start(ctx context.Context, r StartRequest) (authURL, state str
 	}
 	state, nonce := oidc.RandomText(32), oidc.RandomText(32)
 	verifier := ""
-	if p.UsePKCE {
+	if p.UsePKCE || r.Purpose == PurposeAppSignIn {
 		verifier = oidc.RandomText(48)
 	}
 	now := s.now()

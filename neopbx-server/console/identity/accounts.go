@@ -10,6 +10,7 @@ import (
 
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
@@ -264,6 +265,9 @@ func Account(ctx context.Context, tx *store.Tx, p Person, rules Rules, actor aud
 		if len(ids) == 1 {
 			if _, err := tx.Exec(ctx, `UPDATE accounts SET identity_source = 'oidc', identity_provider_id = ?, external_id = ?,
 				password_hash = '', updated_at = ? WHERE id = ?`, p.ProviderID, p.ExternalID, store.TimeValue(now), ids[0]); err != nil {
+				return authn.Account{}, out, err
+			}
+			if err := appsession.EndAccount(ctx, tx, ids[0]); err != nil {
 				return authn.Account{}, out, err
 			}
 			if _, err := tx.Exec(ctx, `DELETE FROM password_links WHERE account_id = ?`, ids[0]); err != nil {

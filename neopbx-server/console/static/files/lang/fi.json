@@ -155,7 +155,25 @@
     "retry": "Yritä uudelleen",
     "show_value": "Näytä"
   },
+  "app_sign_in": {
+    "setup": "Ota puhelinsovellus käyttöön",
+    "scan": "Skannaa tämä koodi NeoPBX-sovelluksessa. Linkki toimii kerran ja vanhenee viidessä minuutissa.",
+    "qr": "Puhelinsovelluksen käyttöönoton QR-koodi",
+    "link": "Puhelinsovelluksen käyttöönottolinkki",
+    "copy": "Kopioi linkki",
+    "file": "Lataa asetustiedosto",
+    "show": "Näytä QR-koodi",
+    "expired": "Käyttöönottolinkki on vanhentunut.",
+    "sessions": "Sovellusistunnot"
+  },
   "api_errors": {
+    "app_update_required": "Päivitä sovellus, jotta voit kirjautua sisään.",
+    "app_https_required": "Kirjaudu sovellukseen HTTPS-osoitteella.",
+    "app_install_invalid": "Tarkista sovelluksen nimi ja laitteen tyyppi.",
+    "app_settings_invalid": "Tarkista sovellustunnisteet, sormenjäljet ja paluuosoitteet.",
+    "app_provider_invalid": "Tarkista palveluntarjoajan kirjautumistiedot.",
+    "app_return_invalid": "Sovelluksen paluuosoitetta ei ole rekisteröity.",
+    "login_rate_limited": "Liian monta kirjautumisyritystä. Yritä myöhemmin uudelleen.",
     "accessibility_invalid": "Lähetä kaikki kuusi esteettömyysasetusta sallituilla arvoilla.",
     "account_disabled": "Tämä tili on poistettu käytöstä. Kysy ylläpitäjältä.",
     "account_disabled_target": "Tämä tili on poistettu käytöstä.",
@@ -1019,6 +1037,7 @@
     "server_hint": "NeoPBX-konsolisi osoite, esimerkiksi https://pbx.example.com"
   },
   "audit": {
+    "via_app": "Sovellus",
     "address": "Osoite",
     "area": "Alue",
     "area_account": "Tilit",

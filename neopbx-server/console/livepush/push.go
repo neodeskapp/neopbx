@@ -26,6 +26,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"slices"
+	"strconv"
 	"sync"
 	"time"
 
@@ -242,7 +243,7 @@ func (s *Service) serve(u *ws.Upgrade) {
 		u.Refuse(http.StatusServiceUnavailable)
 		return
 	}
-	conn, ok := u.Accept(ws.AcceptOptions{Kind: "console-events"})
+	conn, ok := u.Accept(ws.AcceptOptions{Kind: "console-events", Subject: "account:" + strconv.FormatInt(cs.AccountID, 10)})
 	if !ok {
 		return
 	}

@@ -155,7 +155,25 @@
     "retry": "Erneut versuchen",
     "show_value": "Anzeigen"
   },
+  "app_sign_in": {
+    "setup": "Handy-App einrichten",
+    "scan": "Scanne diesen Code in der NeoPBX-App. Der Link funktioniert einmal und läuft nach fünf Minuten ab.",
+    "qr": "QR-Code zum Einrichten der Handy-App",
+    "link": "Link zum Einrichten der Handy-App",
+    "copy": "Link kopieren",
+    "file": "Einrichtungsdatei herunterladen",
+    "show": "QR-Code anzeigen",
+    "expired": "Der Einrichtungslink ist abgelaufen.",
+    "sessions": "App-Sitzungen"
+  },
   "api_errors": {
+    "app_update_required": "Aktualisiere die App, um dich anzumelden.",
+    "app_https_required": "Verwende zur Anmeldung in der App eine HTTPS-Adresse.",
+    "app_install_invalid": "Prüfe den App-Namen und den Gerätetyp.",
+    "app_settings_invalid": "Prüfe die App-Kennungen, Fingerabdrücke und Rücksprungadressen.",
+    "app_provider_invalid": "Prüfe die Angaben zur Anmeldung beim Anbieter.",
+    "app_return_invalid": "Diese Rücksprungadresse der App ist nicht registriert.",
+    "login_rate_limited": "Zu viele Anmeldeversuche. Versuche es später erneut.",
     "accessibility_invalid": "Sende alle sechs Einstellungen zur Barrierefreiheit mit erlaubten Werten.",
     "account_disabled": "Dieses Konto ist deaktiviert. Wende dich an die Administration.",
     "account_disabled_target": "Dieses Konto ist deaktiviert.",
@@ -1019,6 +1037,7 @@
     "server_hint": "Die Adresse deiner NeoPBX-Konsole, zum Beispiel https://pbx.example.com"
   },
   "audit": {
+    "via_app": "App",
     "address": "Adresse",
     "area": "Bereich",
     "area_account": "Konten",

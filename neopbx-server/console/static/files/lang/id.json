@@ -155,7 +155,25 @@
     "retry": "Coba lagi",
     "show_value": "Tampilkan"
   },
+  "app_sign_in": {
+    "setup": "Siapkan aplikasi di ponsel",
+    "scan": "Pindai kode ini di aplikasi NeoPBX. Tautan berlaku sekali dan kedaluwarsa dalam lima menit.",
+    "qr": "Kode QR penyiapan aplikasi ponsel",
+    "link": "Tautan penyiapan aplikasi ponsel",
+    "copy": "Salin tautan",
+    "file": "Unduh berkas penyiapan",
+    "show": "Tampilkan kode QR",
+    "expired": "Tautan penyiapan telah kedaluwarsa.",
+    "sessions": "Sesi aplikasi"
+  },
   "api_errors": {
+    "app_update_required": "Perbarui aplikasi untuk masuk.",
+    "app_https_required": "Gunakan alamat HTTPS untuk masuk ke aplikasi.",
+    "app_install_invalid": "Periksa nama aplikasi dan jenis perangkat.",
+    "app_settings_invalid": "Periksa ID aplikasi, sidik jari, dan alamat kembali.",
+    "app_provider_invalid": "Periksa detail masuk melalui penyedia identitas.",
+    "app_return_invalid": "Alamat kembali aplikasi ini belum terdaftar.",
+    "login_rate_limited": "Terlalu banyak percobaan masuk. Coba lagi nanti.",
     "accessibility_invalid": "Kirim keenam pengaturan aksesibilitas dengan nilai yang diizinkan.",
     "account_disabled": "Akun ini dinonaktifkan. Tanyakan kepada administrator.",
     "account_disabled_target": "Akun ini dinonaktifkan.",
@@ -1019,6 +1037,7 @@
     "server_hint": "Alamat konsol NeoPBX Anda, misalnya https://pbx.example.com"
   },
   "audit": {
+    "via_app": "Aplikasi",
     "address": "Alamat",
     "area": "Kategori",
     "area_account": "Akun",

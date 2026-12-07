@@ -1,0 +1,133 @@
+package appsignin
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/url"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+)
+
+type enrolmentData struct {
+	Name string `json:"name"`
+}
+
+func (h *handlers) issueEnrolment(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Name     string `json:"name"`
+		Password string `json:"password"`
+		Code     string `json:"code"`
+	}
+	if !kit.BindOptional(w, r, &in) {
+		return
+	}
+	p := authn.From(r)
+	if p.Impersonator != nil {
+		fail(w, r, http.StatusForbidden, "not_while_impersonating")
+		return
+	}
+	switch {
+	case p.Token != nil:
+		if !p.Token.Full || p.Token.ReadOnly {
+			fail(w, r, http.StatusForbidden, "token_not_allowed")
+			return
+		}
+		ok, err := h.confirmPassword(r, p, in.Password, in.Code)
+		if !ok || err != nil {
+			fail(w, r, http.StatusForbidden, "step_up_failed")
+			return
+		}
+	case p.App != nil && !h.a.SessionSteppedUp(r):
+		fail(w, r, http.StatusForbidden, "step_up_required")
+		return
+	}
+	if p.Session != nil && p.Session.MustEnrol && p.Account.SecondFactor == "" {
+		fail(w, r, http.StatusForbidden, "second_factor_enrolment_required")
+		return
+	}
+	name, ok := appsession.CleanName(in.Name)
+	if !ok {
+		fail(w, r, http.StatusBadRequest, "app_install_invalid")
+		return
+	}
+	set, err := h.a.Settings(r.Context())
+	if err != nil {
+		routeutil.Internal(w, r, "sign-in settings", err)
+		return
+	}
+	origin, ok := appsession.SecureOrigin(routeutil.BaseURL(r, set.PublicURL))
+	if !ok {
+		fail(w, r, http.StatusBadRequest, "app_https_required")
+		return
+	}
+	data, _ := json.Marshal(enrolmentData{Name: name})
+	expires := h.a.Now().Add(appsession.EnrolLifetime)
+	secret, err := h.s.Issue(r.Context(), appsession.Grant{AccountID: p.Account.ID, AuthVersion: p.Account.AppAuthVersion,
+		Purpose: appsession.Enrolment, Data: data, ExpiresAt: expires}, authn.Actor(r))
+	if errors.Is(err, appsession.ErrInvalid) {
+		fail(w, r, http.StatusUnauthorized, "token_invalid")
+		return
+	}
+	if err != nil {
+		routeutil.Internal(w, r, "issue enrolment", err)
+		return
+	}
+	params := url.Values{"v": {"1"}, "server": {origin}, "secret": {secret}}
+	link := "neopbx://enrol#" + params.Encode()
+	kit.Created(w, r, struct {
+		Link      string     `json:"link"`
+		ExpiresAt httpx.Time `json:"expires_at"`
+	}{link, httpx.TimeOf(expires)})
+}
+
+func (h *handlers) enrol(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Secret  string             `json:"secret"`
+		Install appsession.Install `json:"install"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	install, ok := in.Install.Clean()
+	if !ok {
+		fail(w, r, http.StatusBadRequest, "app_install_invalid")
+		return
+	}
+	key, ok := h.proof(w, r)
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	set, err := h.a.Settings(ctx)
+	if err != nil {
+		routeutil.Internal(w, r, "sign-in settings", err)
+		return
+	}
+	pair, err := h.s.Redeem(ctx, in.Secret, appsession.Enrolment,
+		appsession.SignIn{Install: install, Thumbprint: key, Method: "enrolment", IP: kit.ClientIP(r)},
+		func(g appsession.Grant, signIn *appsession.SignIn) error {
+			var data enrolmentData
+			if err := json.Unmarshal(g.Data, &data); err != nil {
+				return err
+			}
+			if set.RequireSecondFactor {
+				a, found, err := authn.GetAccount(ctx, h.d.Store, g.AccountID)
+				if err != nil {
+					return err
+				}
+				if !found || a.IdentitySource != authn.SourceOIDC && a.SecondFactor == "" {
+					return appsession.ErrInvalid
+				}
+			}
+			if data.Name != "" {
+				signIn.Install.Name = data.Name
+			}
+			return nil
+		})
+	h.answerPair(w, r, pair, err, "enrolment")
+}

@@ -11,6 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/i18n"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
@@ -46,6 +47,7 @@ type Account struct {
 	SystemRole         string
 	PasswordHash       string
 	PasswordChangedAt  httpx.Time
+	AppAuthVersion     int64
 	SecondFactor       string
 	TOTPSecret         string
 	TOTPPending        string
@@ -73,7 +75,7 @@ func (a Account) DisplayName() string {
 const accountColumns = `id, username, email, first_name, last_name, language, time_zone, formats, clock, status,
 	identity_source, external_id, system_role, password_hash, password_changed_at, second_factor, totp_secret,
 	totp_pending_secret, totp_last_step, recovery_codes, accessibility, theme, last_sign_in_at, last_sign_in_ip,
-	disabled_at, created_at, updated_at, identity_provider_id`
+	disabled_at, created_at, updated_at, identity_provider_id, app_auth_version`
 
 func scanAccount(s interface{ Scan(...any) error }) (Account, error) {
 	var a Account
@@ -81,7 +83,7 @@ func scanAccount(s interface{ Scan(...any) error }) (Account, error) {
 	err := s.Scan(&a.ID, &a.Username, &a.Email, &a.FirstName, &a.LastName, &a.Language, &a.TimeZone, &a.Formats,
 		&a.Clock, &a.Status, &a.IdentitySource, &a.ExternalID, &a.SystemRole, &a.PasswordHash, &a.PasswordChangedAt,
 		&a.SecondFactor, &a.TOTPSecret, &a.TOTPPending, &a.TOTPLastStep, &a.RecoveryCodes, &a.Accessibility, &a.Theme,
-		&a.LastSignInAt, &a.LastSignInIP, &a.DisabledAt, &a.CreatedAt, &a.UpdatedAt, &provider)
+		&a.LastSignInAt, &a.LastSignInIP, &a.DisabledAt, &a.CreatedAt, &a.UpdatedAt, &provider, &a.AppAuthVersion)
 	a.IdentityProviderID = provider.Int64
 	return a, err
 }
@@ -237,10 +239,12 @@ func UpdateProfile(ctx context.Context, tx *store.Tx, id int64, p Profile, now t
 }
 
 // SetPassword stores a new password hash.
-func SetPassword(ctx context.Context, q store.Querier, id int64, hash string, now time.Time) error {
-	_, err := q.Exec(ctx, `UPDATE accounts SET password_hash = ?, password_changed_at = ?, updated_at = ? WHERE id = ?`,
-		hash, store.TimeValue(now), store.TimeValue(now), id)
-	return err
+func SetPassword(ctx context.Context, tx *store.Tx, id int64, hash string, now time.Time) error {
+	if _, err := tx.Exec(ctx, `UPDATE accounts SET password_hash = ?, password_changed_at = ?, updated_at = ? WHERE id = ?`,
+		hash, store.TimeValue(now), store.TimeValue(now), id); err != nil {
+		return err
+	}
+	return appsession.EndAccount(ctx, tx, id)
 }
 
 // ProfileOf is the account's profile.

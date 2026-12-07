@@ -159,6 +159,13 @@ func (s *Store) RevealPassword(d Device) (string, error) {
 
 // DeleteDevice removes a device.
 func (s *Store) DeleteDevice(ctx context.Context, tx *store.Tx, id int64) error {
+	ended, err := tx.Exec(ctx, `DELETE FROM app_sessions WHERE id = (SELECT app_session_id FROM devices WHERE id = ?)`, id)
+	if err != nil {
+		return err
+	}
+	if n, _ := ended.RowsAffected(); n > 0 {
+		return nil
+	}
 	res, err := tx.Exec(ctx, `DELETE FROM devices WHERE id = ?`, id)
 	if err != nil {
 		return err

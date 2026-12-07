@@ -7,6 +7,7 @@ import (
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/allowfrom"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/session"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
@@ -23,6 +24,7 @@ type ConsoleSocket struct {
 	AccountID int64
 	// SessionID is the session it belongs to.
 	SessionID int64
+	App       *appsession.Session
 	// Restricted is set while the session must enrol a second factor
 	// first: the socket stays open but holds no permission.
 	Restricted bool
@@ -54,6 +56,14 @@ func (s *Service) socketIP(r *http.Request) string {
 // an active account. reason is one of the SocketRefused words when ok is
 // false.
 func (s *Service) OpenConsoleSocket(r *http.Request) (cs ConsoleSocket, reason string, ok bool) {
+	if token, app := appsession.AccessToken(r); app {
+		ip := s.socketIP(r)
+		p, reason := s.openAppSocket(r, token, ip)
+		if p == nil {
+			return cs, reason, false
+		}
+		return ConsoleSocket{AccountID: p.Account.ID, App: p.App, ip: ip}, "", true
+	}
 	cookie := session.FromRequest(r)
 	if cookie == "" {
 		return cs, SocketRefusedSignedOut, false
@@ -96,6 +106,19 @@ func (s *Service) checkConsoleSocket(ctx context.Context, cs *ConsoleSocket, ope
 	}
 	if !allowfrom.Allowed(set.AllowFrom, cs.ip) {
 		return SocketRefusedAddress, false
+	}
+	if cs.App != nil {
+		if !s.now().Before(cs.App.AccessExpiresAt.Time) {
+			return SocketRefusedSignedOut, false
+		}
+		active, err := s.apps.Active(ctx, *cs.App)
+		if err != nil {
+			return SocketRefusedNoAnswer, false
+		}
+		if !active {
+			return SocketRefusedSignedOut, false
+		}
+		return "", true
 	}
 	var sess session.Session
 	if open {

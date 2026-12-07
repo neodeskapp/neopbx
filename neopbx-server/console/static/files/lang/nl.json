@@ -155,7 +155,25 @@
     "retry": "Opnieuw",
     "show_value": "Tonen"
   },
+  "app_sign_in": {
+    "setup": "De telefoonapp instellen",
+    "scan": "Scan deze code in de NeoPBX-app. De link werkt één keer en verloopt na vijf minuten.",
+    "qr": "QR-code voor het instellen van de telefoonapp",
+    "link": "Instellink voor de telefoonapp",
+    "copy": "Link kopiëren",
+    "file": "Installatiebestand downloaden",
+    "show": "QR-code tonen",
+    "expired": "De instellink is verlopen.",
+    "sessions": "Appsessies"
+  },
   "api_errors": {
+    "app_update_required": "Werk de app bij om in te loggen.",
+    "app_https_required": "Gebruik een HTTPS-adres om in de app in te loggen.",
+    "app_install_invalid": "Controleer de appnaam en het apparaattype.",
+    "app_settings_invalid": "Controleer de app-ID’s, vingerafdrukken en retouradressen.",
+    "app_provider_invalid": "Controleer de inloggegevens van de identiteitsprovider.",
+    "app_return_invalid": "Dit retouradres van de app is niet geregistreerd.",
+    "login_rate_limited": "Te veel inlogpogingen. Probeer het later opnieuw.",
     "accessibility_invalid": "Stuur alle zes toegankelijkheidsinstellingen met geldige waarden mee.",
     "account_disabled": "Dit account is uitgeschakeld. Vraag het een beheerder.",
     "account_disabled_target": "Dit account is uitgeschakeld.",
@@ -1019,6 +1037,7 @@
     "server_hint": "Het adres van je NeoPBX-console, bijvoorbeeld https://pbx.example.com"
   },
   "audit": {
+    "via_app": "App",
     "address": "Adres",
     "area": "Gebied",
     "area_account": "Accounts",

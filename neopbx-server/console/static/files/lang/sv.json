@@ -155,7 +155,25 @@
     "retry": "Försök igen",
     "show_value": "Visa"
   },
+  "app_sign_in": {
+    "setup": "Konfigurera telefonappen",
+    "scan": "Skanna koden i NeoPBX-appen. Länken fungerar en gång och upphör att gälla efter fem minuter.",
+    "qr": "QR-kod för att konfigurera telefonappen",
+    "link": "Länk för att konfigurera telefonappen",
+    "copy": "Kopiera länk",
+    "file": "Hämta konfigurationsfil",
+    "show": "Visa QR-kod",
+    "expired": "Konfigurationslänken har upphört att gälla.",
+    "sessions": "Appsessioner"
+  },
   "api_errors": {
+    "app_update_required": "Uppdatera appen för att logga in.",
+    "app_https_required": "Använd en HTTPS-adress för att logga in i appen.",
+    "app_install_invalid": "Kontrollera appens namn och enhetstypen.",
+    "app_settings_invalid": "Kontrollera apparnas id:n, fingeravtryck och returadresser.",
+    "app_provider_invalid": "Kontrollera uppgifterna för inloggning hos identitetsleverantören.",
+    "app_return_invalid": "Appens returadress är inte registrerad.",
+    "login_rate_limited": "För många inloggningsförsök. Försök igen senare.",
     "accessibility_invalid": "Skicka alla sex tillgänglighetsinställningar med tillåtna värden.",
     "account_disabled": "Det här kontot är inaktiverat. Fråga en administratör.",
     "account_disabled_target": "Det här kontot är inaktiverat.",
@@ -1019,6 +1037,7 @@
     "server_hint": "Adressen till din NeoPBX-konsol, till exempel https://pbx.example.com"
   },
   "audit": {
+    "via_app": "App",
     "address": "Adress",
     "area": "Område",
     "area_account": "Konton",

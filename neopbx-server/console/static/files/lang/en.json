@@ -155,7 +155,25 @@
     "retry": "Retry",
     "show_value": "Show"
   },
+  "app_sign_in": {
+    "setup": "Set up the phone app",
+    "scan": "Scan this code in the NeoPBX app. The link works once and expires in five minutes.",
+    "qr": "Phone app setup QR code",
+    "link": "Phone app setup link",
+    "copy": "Copy link",
+    "file": "Download setup file",
+    "show": "Show QR code",
+    "expired": "The setup link has expired.",
+    "sessions": "App sessions"
+  },
   "api_errors": {
+    "app_update_required": "Update the app to sign in.",
+    "app_https_required": "Use an HTTPS address for app sign-in.",
+    "app_install_invalid": "Check the app name and device type.",
+    "app_settings_invalid": "Check the app identifiers, fingerprints and return addresses.",
+    "app_provider_invalid": "Check the provider sign-in details.",
+    "app_return_invalid": "This app return address is not registered.",
+    "login_rate_limited": "Too many sign-in attempts. Try again later.",
     "accessibility_invalid": "Send all six accessibility settings with allowed values.",
     "account_disabled": "This account is disabled. Ask an administrator.",
     "account_disabled_target": "This account is disabled.",
@@ -1019,6 +1037,7 @@
     "server_hint": "The address of your NeoPBX console, such as https://pbx.example.com"
   },
   "audit": {
+    "via_app": "App",
     "address": "Address",
     "area": "Area",
     "area_account": "Accounts",

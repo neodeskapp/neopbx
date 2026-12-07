@@ -12,6 +12,7 @@ import (
 
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
@@ -657,6 +658,9 @@ func (h *handlers) endSessions(w http.ResponseWriter, r *http.Request) {
 	var n int64
 	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
 		var err error
+		if err := appsession.EndAccount(ctx, tx, a.ID); err != nil {
+			return err
+		}
 		if n, err = h.a.Sessions().DeleteAccount(ctx, tx, a.ID, 0); err != nil {
 			return err
 		}

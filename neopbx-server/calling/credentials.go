@@ -2,12 +2,15 @@ package calling
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 )
@@ -116,30 +119,38 @@ func (s *Store) IssueWebCredential(ctx context.Context, accountID int64, audit f
 		if !d.Enabled {
 			return ErrWebDeviceDisabled
 		}
-		c = WebCredential{DeviceID: idText(d.ID), Username: d.Username, Extension: x.Number, DisplayName: x.Name}
-		now := s.now()
-		if !created && d.CredentialExpiresAt != nil && d.CredentialExpiresAt.Sub(now) > ReuseAbove {
-			if c.Password, err = s.RevealPassword(d); err != nil {
-				return err
-			}
-			c.ExpiresAt = d.CredentialExpiresAt.Time
-			return nil
-		}
-		password := newPassword()
-		sealed, err := s.sealer.Seal(password)
-		if err != nil {
-			return err
-		}
-		c.Password, c.ExpiresAt, c.Issued = password, now.Add(CredentialTTL).UTC(), true
-		if _, err := tx.Exec(ctx, `UPDATE devices SET sip_password = ?, credential_expires_at = ?, updated_at = ? WHERE id = ?`,
-			sealed, store.TimeValue(c.ExpiresAt), store.TimeValue(now), d.ID); err != nil {
-			return err
-		}
-		if audit != nil {
-			return audit(tx, c)
-		}
-		return nil
+		c, err = s.issueCredential(ctx, tx, x, d, created, audit)
+		return err
 	})
+	return s.applyCredential(ctx, c, err)
+}
+
+func (s *Store) issueCredential(ctx context.Context, tx *store.Tx, x Extension, d Device, created bool,
+	audit func(*store.Tx, WebCredential) error) (WebCredential, error) {
+	c := WebCredential{DeviceID: idText(d.ID), Username: d.Username, Extension: x.Number, DisplayName: x.Name}
+	now := s.now()
+	if !created && d.CredentialExpiresAt != nil && d.CredentialExpiresAt.Sub(now) > ReuseAbove {
+		password, err := s.RevealPassword(d)
+		c.Password, c.ExpiresAt = password, d.CredentialExpiresAt.Time
+		return c, err
+	}
+	password := newPassword()
+	sealed, err := s.sealer.Seal(password)
+	if err != nil {
+		return WebCredential{}, err
+	}
+	c.Password, c.ExpiresAt, c.Issued = password, now.Add(CredentialTTL).UTC(), true
+	if _, err := tx.Exec(ctx, `UPDATE devices SET sip_password = ?, credential_expires_at = ?, updated_at = ? WHERE id = ?`,
+		sealed, store.TimeValue(c.ExpiresAt), store.TimeValue(now), d.ID); err != nil {
+		return WebCredential{}, err
+	}
+	if audit != nil {
+		err = audit(tx, c)
+	}
+	return c, err
+}
+
+func (s *Store) applyCredential(ctx context.Context, c WebCredential, err error) (WebCredential, error) {
 	if err != nil {
 		return WebCredential{}, err
 	}
@@ -152,6 +163,88 @@ func (s *Store) IssueWebCredential(ctx context.Context, accountID int64, audit f
 		}
 	}
 	return c, nil
+}
+
+// IssueAppCredential uses a calling device linked to the app install.
+// It creates the device on the first request from an account that has an extension.
+func (s *Store) IssueAppCredential(ctx context.Context, sess appsession.Session, audit func(*store.Tx, WebCredential) error) (WebCredential, error) {
+	var c WebCredential
+	err := s.db.InTx(ctx, func(tx *store.Tx) error {
+		var name string
+		err := tx.QueryRow(ctx, `SELECT name FROM app_sessions WHERE id = ? AND account_id = ? AND created_at = ? AND expires_at > ?`+
+			tx.Pick("", " FOR UPDATE"), sess.ID, sess.AccountID, store.TimeValue(sess.CreatedAt.Time), store.TimeValue(s.now())).Scan(&name)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotYourWebDevice
+		}
+		if err != nil {
+			return err
+		}
+		x, found, err := ExtensionOfAccount(ctx, tx, sess.AccountID)
+		if err != nil {
+			return err
+		}
+		if !found {
+			return ErrNoExtension
+		}
+		if !x.Enabled {
+			return ErrWebDeviceDisabled
+		}
+		var id, extensionID int64
+		err = tx.QueryRow(ctx, `SELECT id, extension_id FROM devices WHERE app_session_id = ?`, sess.ID).Scan(&id, &extensionID)
+		created := errors.Is(err, sql.ErrNoRows)
+		if created {
+			id, _, err = s.CreateDevice(ctx, tx, Device{ExtensionID: x.ID, Name: name, Kind: DeviceApp,
+				Transport: string(astconf.TransportWS), Enabled: true})
+			if err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE devices SET app_session_id = ? WHERE id = ?`, sess.ID, id); err != nil {
+				return err
+			}
+		} else if err != nil {
+			return err
+		} else if extensionID != x.ID {
+			return ErrNotYourWebDevice
+		}
+		d, err := GetDevice(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if !d.Enabled || d.Kind != DeviceApp {
+			return ErrWebDeviceDisabled
+		}
+		c, err = s.issueCredential(ctx, tx, x, d, created, audit)
+		return err
+	})
+	return s.applyCredential(ctx, c, err)
+}
+
+// AppDevice checks that this device belongs to the install that opens SIP.
+func (s *Store) AppDevice(ctx context.Context, sess appsession.Session, deviceID string) (WebDevice, error) {
+	id, ok := parseID(deviceID)
+	if !ok {
+		return WebDevice{}, ErrNotYourWebDevice
+	}
+	var d WebDevice
+	var deviceEnabled, extensionEnabled int
+	var expires httpx.Time
+	err := s.db.QueryRow(ctx, `SELECT d.enabled, e.enabled, d.credential_expires_at FROM devices d
+		JOIN extensions e ON e.id = d.extension_id JOIN app_sessions s ON s.id = d.app_session_id
+		WHERE d.id = ? AND s.id = ? AND e.account_id = ? AND s.account_id = ? AND d.kind = ?`,
+		id, sess.ID, sess.AccountID, sess.AccountID, DeviceApp).Scan(&deviceEnabled, &extensionEnabled, &expires)
+	if errors.Is(err, sql.ErrNoRows) {
+		return d, ErrNotYourWebDevice
+	}
+	if err != nil {
+		return d, err
+	}
+	if deviceEnabled == 0 || extensionEnabled == 0 {
+		return d, ErrWebDeviceDisabled
+	}
+	if !s.now().Before(expires.Time) {
+		return d, ErrCredentialExpired
+	}
+	return WebDevice{ID: deviceID, AccountID: sess.AccountID, Username: "dev-" + deviceID, ExpiresAt: expires.Time}, nil
 }
 
 // WebDevice checks a web device for the web caller's socket: it must be a

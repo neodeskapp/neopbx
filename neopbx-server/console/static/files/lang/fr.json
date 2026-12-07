@@ -155,7 +155,25 @@
     "retry": "Réessayer",
     "show_value": "Afficher"
   },
+  "app_sign_in": {
+    "setup": "Configurer l’application pour téléphone",
+    "scan": "Scannez ce code dans l’application NeoPBX. Le lien fonctionne une fois et expire au bout de cinq minutes.",
+    "qr": "Code QR de configuration de l’application",
+    "link": "Lien de configuration de l’application",
+    "copy": "Copier le lien",
+    "file": "Télécharger le fichier de configuration",
+    "show": "Afficher le code QR",
+    "expired": "Le lien de configuration a expiré.",
+    "sessions": "Sessions des applications"
+  },
   "api_errors": {
+    "app_update_required": "Mettez l’application à jour pour vous connecter.",
+    "app_https_required": "Utilisez une adresse HTTPS pour vous connecter à l’application.",
+    "app_install_invalid": "Vérifiez le nom de l’application et le type d’appareil.",
+    "app_settings_invalid": "Vérifiez les identifiants, les empreintes et les adresses de retour des applications.",
+    "app_provider_invalid": "Vérifiez les détails de connexion au fournisseur d’identité.",
+    "app_return_invalid": "Cette adresse de retour de l’application n’est pas enregistrée.",
+    "login_rate_limited": "Trop de tentatives de connexion. Réessayez plus tard.",
     "accessibility_invalid": "Envoyez les six paramètres d’accessibilité avec des valeurs autorisées.",
     "account_disabled": "Ce compte est désactivé. Demandez à un administrateur.",
     "account_disabled_target": "Ce compte est désactivé.",
@@ -1019,6 +1037,7 @@
     "server_hint": "L'adresse de votre console NeoPBX, par exemple https://pbx.example.com"
   },
   "audit": {
+    "via_app": "Application",
     "address": "Adresse",
     "area": "Domaine",
     "area_account": "Comptes",

@@ -2,6 +2,26 @@
 
 Accounts: create, change, disable, delete, and their system role.
 
+### neopbx users app-sessions
+
+List an account’s app sessions.
+
+```sh
+neopbx users app-sessions <id> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the id |
+
+| Flag | What it is |
+|---|---|
+| `--limit N` | how many rows one page holds (the server has a default and a maximum) |
+| `--offset N` | how many rows to skip |
+| `--all` | read every page from --offset on and show all rows |
+
+Needs the permission account.sessions; only reads. Calls `GET /api/users/{id}/app-sessions`.
+
 ### neopbx users avatar
 
 Download an account's profile picture (use --output).
@@ -170,6 +190,21 @@ Needs the permission account.edit; changes something, so the token needs read an
 neopbx users password-link 15 --value url
 neopbx users password-link 15 --send-mail
 ```
+
+### neopbx users remove-app-session
+
+Remove one of an account’s app sessions.
+
+```sh
+neopbx users remove-app-session <id> <session_id> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the id |
+| `<session_id>` | the session id |
+
+Needs the permission account.sessions; changes something, so the token needs read and write access; deletes or ends something for good, so it asks first unless --yes is given; changes who may do what. Calls `DELETE /api/users/{id}/app-sessions/{session_id}`.
 
 ### neopbx users show
 

@@ -14,7 +14,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 
 | Group | What it is for | Commands |
 |---|---|---|
-| [account](account.md) | You: the account the token acts as. | 1 |
+| [account](account.md) | You: the account the token acts as. | 4 |
 | [api-tokens](api-tokens.md) | API tokens for scripts, this command line and AI agents. | 3 |
 | [audit](audit.md) | The audit log: who changed what, when and from where. | 1 |
 | [call-flows](call-flows.md) | Call flows: voice applications built from components, with drafts, versions and test runs. | 21 |
@@ -26,10 +26,10 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [panel-access](panel-access.md) | Which console sections a role or an account may read or change. | 4 |
 | [pbx](pbx.md) | Asterisk under the server: the link's state, writing its configuration and restarting it. | 4 |
 | [roles](roles.md) | Built-in and custom roles with their permissions. | 7 |
-| [server](server.md) | The server itself: whether it runs, its version, its API description, its languages and its metrics. | 5 |
+| [server](server.md) | The server itself: whether it runs, its version, its API description, its languages and its metrics. | 7 |
 | [sessions](sessions.md) | Console sign-ins: the browsers an account is signed in on. | 3 |
 | [settings](settings.md) | Server settings: general, network for calls, appearance, sign-in. | 15 |
-| [users](users.md) | Accounts: create, change, disable, delete, and their system role. | 11 |
+| [users](users.md) | Accounts: create, change, disable, delete, and their system role. | 13 |
 | [backups](backups.md) | Backups of the whole server: make, download, restore and delete them, their schedule and the targets they are copied to. | 15 |
 | [phones](phones.md) | Desk phones: provisioning, keys, resync and reboot, the fetch log, models and vendors. | 22 |
 | [prompt-sets](prompt-sets.md) | Prompt sets: recordings admins upload that take the place of the sound packs' prompts. | 5 |

@@ -155,7 +155,25 @@
     "retry": "Újra",
     "show_value": "Megjelenítés"
   },
+  "app_sign_in": {
+    "setup": "A telefonos alkalmazás beállítása",
+    "scan": "Olvasd be ezt a kódot a NeoPBX alkalmazásban. A hivatkozás egyszer használható, és öt perc után lejár.",
+    "qr": "A telefonos alkalmazás beállítási QR-kódja",
+    "link": "A telefonos alkalmazás beállítási hivatkozása",
+    "copy": "Hivatkozás másolása",
+    "file": "Beállítási fájl letöltése",
+    "show": "QR-kód megjelenítése",
+    "expired": "A beállítási hivatkozás lejárt.",
+    "sessions": "Alkalmazás-munkamenetek"
+  },
   "api_errors": {
+    "app_update_required": "Frissítsd az alkalmazást a bejelentkezéshez.",
+    "app_https_required": "Az alkalmazásba HTTPS-címen jelentkezz be.",
+    "app_install_invalid": "Ellenőrizd az alkalmazás nevét és az eszköz típusát.",
+    "app_settings_invalid": "Ellenőrizd az alkalmazásazonosítókat, az ujjlenyomatokat és a visszatérési címeket.",
+    "app_provider_invalid": "Ellenőrizd a szolgáltatónál használt bejelentkezési adatokat.",
+    "app_return_invalid": "Az alkalmazás visszatérési címe nincs regisztrálva.",
+    "login_rate_limited": "Túl sok bejelentkezési kísérlet. Próbáld újra később.",
     "accessibility_invalid": "Küldd el mind a hat akadálymentességi beállítást érvényes értékekkel.",
     "account_disabled": "Ez a fiók le van tiltva. Kérdezz meg egy rendszergazdát.",
     "account_disabled_target": "Ez a fiók le van tiltva.",
@@ -1019,6 +1037,7 @@
     "server_hint": "A NeoPBX-konzolod címe, például https://pbx.example.com"
   },
   "audit": {
+    "via_app": "Alkalmazás",
     "address": "Cím",
     "area": "Terület",
     "area_account": "Fiókok",

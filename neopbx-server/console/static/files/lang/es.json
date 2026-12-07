@@ -155,7 +155,25 @@
     "retry": "Reintentar",
     "show_value": "Mostrar"
   },
+  "app_sign_in": {
+    "setup": "Configurar la aplicación del teléfono",
+    "scan": "Escanea este código en la aplicación NeoPBX. El enlace funciona una sola vez y caduca a los cinco minutos.",
+    "qr": "Código QR para configurar la aplicación",
+    "link": "Enlace de configuración de la aplicación",
+    "copy": "Copiar enlace",
+    "file": "Descargar archivo de configuración",
+    "show": "Mostrar código QR",
+    "expired": "El enlace de configuración ha caducado.",
+    "sessions": "Sesiones de aplicaciones"
+  },
   "api_errors": {
+    "app_update_required": "Actualiza la aplicación para iniciar sesión.",
+    "app_https_required": "Usa una dirección HTTPS para iniciar sesión en la aplicación.",
+    "app_install_invalid": "Comprueba el nombre de la aplicación y el tipo de dispositivo.",
+    "app_settings_invalid": "Comprueba los identificadores, las huellas y las direcciones de retorno de las aplicaciones.",
+    "app_provider_invalid": "Comprueba los datos de inicio de sesión del proveedor.",
+    "app_return_invalid": "La dirección de retorno de esta aplicación no está registrada.",
+    "login_rate_limited": "Demasiados intentos de inicio de sesión. Inténtalo más tarde.",
     "accessibility_invalid": "Envía los seis ajustes de accesibilidad con valores admitidos.",
     "account_disabled": "Esta cuenta está desactivada. Pregunta a un administrador.",
     "account_disabled_target": "Esta cuenta está desactivada.",
@@ -1019,6 +1037,7 @@
     "server_hint": "La dirección de tu consola NeoPBX, por ejemplo https://pbx.example.com"
   },
   "audit": {
+    "via_app": "Aplicación",
     "address": "Dirección",
     "area": "Área",
     "area_account": "Cuentas",

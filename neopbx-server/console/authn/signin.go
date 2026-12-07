@@ -197,7 +197,7 @@ func (s *Service) CheckPassword(ctx context.Context, username, password, ip stri
 	}
 	if auth.NeedsRehash(a.PasswordHash) {
 		if h, err := auth.HashPassword(password); err == nil {
-			_ = SetPassword(ctx, s.db, a.ID, h, s.now())
+			_, _ = s.db.Exec(ctx, `UPDATE accounts SET password_hash = ? WHERE id = ? AND password_hash = ?`, h, a.ID, a.PasswordHash)
 		}
 	}
 	return a, nil
@@ -227,6 +227,12 @@ type Outcome struct {
 // for an account with a second factor, else a session (the caller starts
 // it), which may only enrol a factor while one is required.
 func (s *Service) SignIn(ctx context.Context, username, password, ip string, remember bool) (Outcome, error) {
+	return s.SignInBound(ctx, username, password, ip, remember, "")
+}
+
+// SignInBound checks the password and binds any second-factor challenge
+// to one app install. The browser's challenges have an empty binding.
+func (s *Service) SignInBound(ctx context.Context, username, password, ip string, remember bool, binding string) (Outcome, error) {
 	a, err := s.CheckPassword(ctx, username, password, ip)
 	if err != nil {
 		return Outcome{}, err
@@ -237,9 +243,15 @@ func (s *Service) SignIn(ctx context.Context, username, password, ip string, rem
 			return Outcome{}, err
 		}
 		now := s.now()
-		if _, err := s.db.Exec(ctx, `INSERT INTO sign_in_challenges (token_hash, account_id, remember, created_at, expires_at) VALUES (?, ?, ?, ?, ?)`,
-			auth.HashToken(token), a.ID, boolInt(remember), store.TimeValue(now), store.TimeValue(now.Add(ChallengeLifetime))); err != nil {
+		res, err := s.db.Exec(ctx, `INSERT INTO sign_in_challenges
+			(token_hash, account_id, remember, created_at, expires_at, app_binding, app_auth_version)
+			SELECT ?, id, ?, ?, ?, ?, app_auth_version FROM accounts WHERE id = ? AND app_auth_version = ? AND status = 'active'`,
+			auth.HashToken(token), boolInt(remember), store.TimeValue(now), store.TimeValue(now.Add(ChallengeLifetime)), binding, a.ID, a.AppAuthVersion)
+		if err != nil {
 			return Outcome{}, err
+		}
+		if n, _ := res.RowsAffected(); n != 1 {
+			return Outcome{}, ErrChallenge
 		}
 		methods, err := s.MethodsOf(ctx, s.db, a)
 		if err != nil {
@@ -278,7 +290,7 @@ func (s *Service) ChallengeAccount(ctx context.Context, token string) (Account, 
 	var accountID int64
 	var attempts int
 	var expires httpx.Time
-	err := s.db.QueryRow(ctx, `SELECT account_id, attempts, expires_at FROM sign_in_challenges WHERE token_hash = ?`,
+	err := s.db.QueryRow(ctx, `SELECT account_id, attempts, expires_at FROM sign_in_challenges WHERE token_hash = ? AND app_binding = ''`,
 		auth.HashToken(token)).Scan(&accountID, &attempts, &expires)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Account{}, ErrChallenge
@@ -304,14 +316,20 @@ func (s *Service) ChallengeAccount(ctx context.Context, token string) (Account, 
 // code, a passkey's answer). A proof that does not fit counts as a failed
 // sign-in.
 func (s *Service) AnswerChallengeWith(ctx context.Context, token, ip string, check func(Account) (bool, error)) (Account, bool, error) {
+	return s.AnswerChallengeBound(ctx, token, ip, "", check)
+}
+
+// AnswerChallengeBound accepts a second factor only for the install that
+// gave the password, or the browser when the binding is empty.
+func (s *Service) AnswerChallengeBound(ctx context.Context, token, ip, binding string, check func(Account) (bool, error)) (Account, bool, error) {
 	if len(token) != 64 {
 		return Account{}, false, ErrChallenge
 	}
-	var id, accountID int64
+	var id, accountID, version int64
 	var remember, attempts int
 	var expires httpx.Time
-	err := s.db.QueryRow(ctx, `SELECT id, account_id, remember, attempts, expires_at FROM sign_in_challenges WHERE token_hash = ?`,
-		auth.HashToken(token)).Scan(&id, &accountID, &remember, &attempts, &expires)
+	err := s.db.QueryRow(ctx, `SELECT id, account_id, remember, attempts, expires_at, app_auth_version FROM sign_in_challenges WHERE token_hash = ? AND app_binding = ?`,
+		auth.HashToken(token), binding).Scan(&id, &accountID, &remember, &attempts, &expires, &version)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Account{}, false, ErrChallenge
 	}
@@ -334,7 +352,7 @@ func (s *Service) AnswerChallengeWith(ctx context.Context, token, ip string, che
 	if err != nil {
 		return Account{}, false, err
 	}
-	if !found || a.Status != "active" {
+	if !found || a.Status != "active" || binding != "" && a.AppAuthVersion != version {
 		return Account{}, false, ErrChallenge
 	}
 	set, err := s.Settings(ctx)
@@ -353,10 +371,14 @@ func (s *Service) AnswerChallengeWith(ctx context.Context, token, ip string, che
 		s.record(ctx, a.Username, addr, false)
 		return Account{}, false, ErrCode
 	}
-	s.record(ctx, a.Username, addr, true)
-	if _, err := s.db.Exec(ctx, `DELETE FROM sign_in_challenges WHERE id = ?`, id); err != nil {
+	res, err = s.db.Exec(ctx, `DELETE FROM sign_in_challenges WHERE id = ?`, id)
+	if err != nil {
 		return Account{}, false, err
 	}
+	if n, _ := res.RowsAffected(); n != 1 {
+		return Account{}, false, ErrChallenge
+	}
+	s.record(ctx, a.Username, addr, true)
 	return a, remember == 1, nil
 }
 

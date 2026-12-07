@@ -155,7 +155,25 @@
     "retry": "Reîncearcă",
     "show_value": "Afișează"
   },
+  "app_sign_in": {
+    "setup": "Configurează aplicația pe telefon",
+    "scan": "Scanează acest cod în aplicația NeoPBX. Linkul funcționează o singură dată și expiră după cinci minute.",
+    "qr": "Cod QR pentru configurarea aplicației",
+    "link": "Link pentru configurarea aplicației",
+    "copy": "Copiază linkul",
+    "file": "Descarcă fișierul de configurare",
+    "show": "Afișează codul QR",
+    "expired": "Linkul de configurare a expirat.",
+    "sessions": "Sesiuni ale aplicațiilor"
+  },
   "api_errors": {
+    "app_update_required": "Actualizează aplicația pentru a te autentifica.",
+    "app_https_required": "Folosește o adresă HTTPS pentru autentificarea în aplicație.",
+    "app_install_invalid": "Verifică numele aplicației și tipul dispozitivului.",
+    "app_settings_invalid": "Verifică identificatorii, amprentele și adresele de întoarcere ale aplicațiilor.",
+    "app_provider_invalid": "Verifică datele de autentificare la furnizorul de identitate.",
+    "app_return_invalid": "Această adresă de întoarcere a aplicației nu este înregistrată.",
+    "login_rate_limited": "Prea multe încercări de autentificare. Încearcă din nou mai târziu.",
     "accessibility_invalid": "Trimite toate cele șase setări de accesibilitate cu valori acceptate.",
     "account_disabled": "Acest cont este dezactivat. Întreabă un administrator.",
     "account_disabled_target": "Acest cont este dezactivat.",
@@ -1019,6 +1037,7 @@
     "server_hint": "Adresa consolei tale NeoPBX, de exemplu https://pbx.example.com"
   },
   "audit": {
+    "via_app": "Aplicație",
     "address": "Adresă",
     "area": "Zonă",
     "area_account": "Conturi",

@@ -155,7 +155,25 @@
     "retry": "Thử lại",
     "show_value": "Hiện"
   },
+  "app_sign_in": {
+    "setup": "Thiết lập ứng dụng trên điện thoại",
+    "scan": "Quét mã này trong ứng dụng NeoPBX. Liên kết chỉ dùng một lần và hết hạn sau năm phút.",
+    "qr": "Mã QR thiết lập ứng dụng điện thoại",
+    "link": "Liên kết thiết lập ứng dụng điện thoại",
+    "copy": "Sao chép liên kết",
+    "file": "Tải tệp thiết lập",
+    "show": "Hiện mã QR",
+    "expired": "Liên kết thiết lập đã hết hạn.",
+    "sessions": "Phiên ứng dụng"
+  },
   "api_errors": {
+    "app_update_required": "Cập nhật ứng dụng để đăng nhập.",
+    "app_https_required": "Dùng địa chỉ HTTPS để đăng nhập vào ứng dụng.",
+    "app_install_invalid": "Kiểm tra tên ứng dụng và loại thiết bị.",
+    "app_settings_invalid": "Kiểm tra mã định danh, dấu vân tay và địa chỉ trả về của ứng dụng.",
+    "app_provider_invalid": "Kiểm tra thông tin đăng nhập qua nhà cung cấp danh tính.",
+    "app_return_invalid": "Địa chỉ trả về của ứng dụng này chưa được đăng ký.",
+    "login_rate_limited": "Có quá nhiều lần thử đăng nhập. Hãy thử lại sau.",
     "accessibility_invalid": "Gửi đủ sáu tùy chọn hỗ trợ tiếp cận với các giá trị hợp lệ.",
     "account_disabled": "Tài khoản này đã bị tắt. Hãy hỏi quản trị viên.",
     "account_disabled_target": "Tài khoản này đã bị tắt.",
@@ -1019,6 +1037,7 @@
     "server_hint": "Địa chỉ bảng điều khiển NeoPBX của bạn, ví dụ https://pbx.example.com"
   },
   "audit": {
+    "via_app": "Ứng dụng",
     "address": "Địa chỉ",
     "area": "Khu vực",
     "area_account": "Tài khoản",

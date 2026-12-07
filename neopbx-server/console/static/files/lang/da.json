@@ -155,7 +155,25 @@
     "retry": "Prøv igen",
     "show_value": "Vis"
   },
+  "app_sign_in": {
+    "setup": "Konfigurer telefonappen",
+    "scan": "Scan koden i NeoPBX-appen. Linket virker én gang og udløber efter fem minutter.",
+    "qr": "QR-kode til opsætning af telefonappen",
+    "link": "Link til opsætning af telefonappen",
+    "copy": "Kopiér link",
+    "file": "Download opsætningsfil",
+    "show": "Vis QR-kode",
+    "expired": "Opsætningslinket er udløbet.",
+    "sessions": "Appsessioner"
+  },
   "api_errors": {
+    "app_update_required": "Opdater appen for at logge ind.",
+    "app_https_required": "Brug en HTTPS-adresse til login i appen.",
+    "app_install_invalid": "Kontrollér appens navn og enhedstypen.",
+    "app_settings_invalid": "Kontrollér app-id’er, fingeraftryk og returadresser.",
+    "app_provider_invalid": "Kontrollér oplysningerne til login hos udbyderen.",
+    "app_return_invalid": "Appens returadresse er ikke registreret.",
+    "login_rate_limited": "For mange loginforsøg. Prøv igen senere.",
     "accessibility_invalid": "Send alle seks tilgængelighedsindstillinger med tilladte værdier.",
     "account_disabled": "Denne konto er deaktiveret. Spørg en administrator.",
     "account_disabled_target": "Denne konto er deaktiveret.",
@@ -1019,6 +1037,7 @@
     "server_hint": "Adressen på din NeoPBX-konsol, for eksempel https://pbx.example.com"
   },
   "audit": {
+    "via_app": "App",
     "address": "Adresse",
     "area": "Område",
     "area_account": "Konti",

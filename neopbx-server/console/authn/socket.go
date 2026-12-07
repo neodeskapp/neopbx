@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/allowfrom"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/session"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
@@ -16,6 +17,8 @@ import (
 type SocketSession struct {
 	AccountID int64
 	SessionID int64
+	App       *appsession.Session
+	ip        string
 	// cookie is the session's token, to look the session up again.
 	cookie string
 }
@@ -36,6 +39,14 @@ const (
 // one of the Socket* words when ok is false.
 func (s *Service) SessionOfSocket(r *http.Request) (ss SocketSession, reason string, ok bool) {
 	ctx := r.Context()
+	if token, app := appsession.AccessToken(r); app {
+		ip := s.socketIP(r)
+		p, reason := s.openAppSocket(r, token, ip)
+		if p == nil {
+			return ss, reason, false
+		}
+		return SocketSession{AccountID: p.Account.ID, App: p.App, ip: ip}, "", true
+	}
 	cookie := session.FromRequest(r)
 	if cookie == "" {
 		return SocketSession{}, SocketSignedOut, false
@@ -85,6 +96,13 @@ func (s *Service) SessionOfSocket(r *http.Request) (ss SocketSession, reason str
 // A store that does not answer counts as active; the next check decides.
 func (s *Service) SocketSessionActive(ctx context.Context, ss SocketSession) bool {
 	set, err := s.Settings(ctx)
+	if ss.App != nil {
+		if err != nil || !allowfrom.Allowed(set.AllowFrom, ss.ip) {
+			return false
+		}
+		active, err := s.apps.Active(ctx, *ss.App)
+		return err == nil && active
+	}
 	if err != nil {
 		return true
 	}

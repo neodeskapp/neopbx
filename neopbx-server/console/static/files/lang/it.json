@@ -155,7 +155,25 @@
     "retry": "Riprova",
     "show_value": "Mostra"
   },
+  "app_sign_in": {
+    "setup": "Configura l’app sul telefono",
+    "scan": "Scansiona questo codice nell’app NeoPBX. Il link funziona una sola volta e scade dopo cinque minuti.",
+    "qr": "Codice QR per configurare l’app",
+    "link": "Link di configurazione dell’app",
+    "copy": "Copia link",
+    "file": "Scarica il file di configurazione",
+    "show": "Mostra il codice QR",
+    "expired": "Il link di configurazione è scaduto.",
+    "sessions": "Sessioni delle app"
+  },
   "api_errors": {
+    "app_update_required": "Aggiorna l’app per accedere.",
+    "app_https_required": "Usa un indirizzo HTTPS per accedere all’app.",
+    "app_install_invalid": "Controlla il nome dell’app e il tipo di dispositivo.",
+    "app_settings_invalid": "Controlla gli identificativi delle app, le impronte e gli indirizzi di ritorno.",
+    "app_provider_invalid": "Controlla i dati di accesso del fornitore di identità.",
+    "app_return_invalid": "Questo indirizzo di ritorno dell’app non è registrato.",
+    "login_rate_limited": "Troppi tentativi di accesso. Riprova più tardi.",
     "accessibility_invalid": "Invia tutte e sei le impostazioni di accessibilità con valori ammessi.",
     "account_disabled": "Questo account è disattivato. Chiedi a un amministratore.",
     "account_disabled_target": "Questo account è disattivato.",
@@ -1019,6 +1037,7 @@
     "server_hint": "L'indirizzo della tua console NeoPBX, per esempio https://pbx.example.com"
   },
   "audit": {
+    "via_app": "App",
     "address": "Indirizzo",
     "area": "Ambito",
     "area_account": "Account",

@@ -155,7 +155,25 @@
     "retry": "重试",
     "show_value": "显示"
   },
+  "app_sign_in": {
+    "setup": "设置手机应用",
+    "scan": "在 NeoPBX 应用中扫描此二维码。链接只能使用一次，五分钟后失效。",
+    "qr": "手机应用设置二维码",
+    "link": "手机应用设置链接",
+    "copy": "复制链接",
+    "file": "下载设置文件",
+    "show": "显示二维码",
+    "expired": "设置链接已失效。",
+    "sessions": "应用会话"
+  },
   "api_errors": {
+    "app_update_required": "请更新应用后再登录。",
+    "app_https_required": "请使用 HTTPS 地址登录应用。",
+    "app_install_invalid": "请检查应用名称和设备类型。",
+    "app_settings_invalid": "请检查应用标识符、证书指纹和返回地址。",
+    "app_provider_invalid": "请检查身份提供商的登录信息。",
+    "app_return_invalid": "此应用的返回地址尚未注册。",
+    "login_rate_limited": "登录尝试次数过多。请稍后再试。",
     "accessibility_invalid": "请提交全部六项无障碍设置，并为每项填写允许的值。",
     "account_disabled": "此账户已停用。请联系管理员。",
     "account_disabled_target": "此账户已停用。",
@@ -1019,6 +1037,7 @@
     "server_hint": "你的 NeoPBX 控制台地址，例如 https://pbx.example.com"
   },
   "audit": {
+    "via_app": "应用",
     "address": "地址",
     "area": "领域",
     "area_account": "账户",

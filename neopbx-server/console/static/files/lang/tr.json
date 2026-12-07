@@ -155,7 +155,25 @@
     "retry": "Yeniden dene",
     "show_value": "Göster"
   },
+  "app_sign_in": {
+    "setup": "Telefon uygulamasını kur",
+    "scan": "Bu kodu NeoPBX uygulamasında tara. Bağlantı bir kez kullanılır ve beş dakika sonra süresi dolar.",
+    "qr": "Telefon uygulaması kurulum QR kodu",
+    "link": "Telefon uygulaması kurulum bağlantısı",
+    "copy": "Bağlantıyı kopyala",
+    "file": "Kurulum dosyasını indir",
+    "show": "QR kodunu göster",
+    "expired": "Kurulum bağlantısının süresi doldu.",
+    "sessions": "Uygulama oturumları"
+  },
   "api_errors": {
+    "app_update_required": "Oturum açmak için uygulamayı güncelle.",
+    "app_https_required": "Uygulamada oturum açmak için HTTPS adresi kullan.",
+    "app_install_invalid": "Uygulama adını ve cihaz türünü kontrol et.",
+    "app_settings_invalid": "Uygulama kimliklerini, parmak izlerini ve dönüş adreslerini kontrol et.",
+    "app_provider_invalid": "Kimlik sağlayıcısının oturum açma bilgilerini kontrol et.",
+    "app_return_invalid": "Bu uygulamanın dönüş adresi kayıtlı değil.",
+    "login_rate_limited": "Çok fazla oturum açma denemesi. Daha sonra tekrar dene.",
     "accessibility_invalid": "Altı erişilebilirlik ayarının tamamını geçerli değerlerle gönder.",
     "account_disabled": "Bu hesap devre dışı. Bir yöneticiye sor.",
     "account_disabled_target": "Bu hesap devre dışı.",
@@ -1019,6 +1037,7 @@
     "server_hint": "NeoPBX konsolunun adresi, örneğin https://pbx.example.com"
   },
   "audit": {
+    "via_app": "Uygulama",
     "address": "Adres",
     "area": "Alan",
     "area_account": "Hesaplar",
