@@ -77,6 +77,90 @@ class AppLocalizationsId extends AppLocalizations {
   String get callControls => 'Kontrol panggilan';
 
   @override
+  String callElsewhereOnDevice(String device) {
+    return 'Dalam panggilan di $device Anda';
+  }
+
+  @override
+  String callElsewhereTakeFailed(String device) {
+    return 'Panggilan tidak dapat diambil. Panggilan tetap di $device.';
+  }
+
+  @override
+  String get callElsewhereTakeHere => 'Ambil di sini';
+
+  @override
+  String get callElsewhereTaking => 'Mengambil panggilan…';
+
+  @override
+  String get callEmergencyOpen => 'Buka aplikasi telepon';
+
+  @override
+  String get callEmergencyText =>
+      'Nomor darurat selalu dihubungi melalui aplikasi telepon perangkat, tidak pernah melalui NeoPBX.';
+
+  @override
+  String get callEmergencyTitle => 'Panggilan darurat';
+
+  @override
+  String get callEndAnsweredElsewhere => 'Dijawab di perangkat lain.';
+
+  @override
+  String get callEndBusy => 'Saluran sedang sibuk.';
+
+  @override
+  String get callEndDeclined => 'Panggilan ditolak.';
+
+  @override
+  String get callEndFailed => 'Panggilan gagal.';
+
+  @override
+  String get callEndLocal => 'Anda mengakhiri panggilan.';
+
+  @override
+  String get callEndMicrophone => 'Panggilan memerlukan mikrofon.';
+
+  @override
+  String get callEndMoved => 'Dipindahkan ke perangkat lain';
+
+  @override
+  String get callEndNetwork => 'Koneksi terputus.';
+
+  @override
+  String get callEndNoAnswer => 'Tidak ada yang menjawab.';
+
+  @override
+  String get callEndNotFound => 'Nomor ini tidak ada.';
+
+  @override
+  String get callEndRemote => 'Pihak lain menutup telepon.';
+
+  @override
+  String get callEndTransferred => 'Panggilan dialihkan.';
+
+  @override
+  String get callEndUnavailable => 'Tidak ada yang bisa dihubungi.';
+
+  @override
+  String get callErrorDeviceDisabled => 'Telepon web Anda dimatikan. Minta administrator untuk menyalakannya.';
+
+  @override
+  String get callErrorDeviceLimit =>
+      'Anda sudah memakai perangkat sebanyak yang diizinkan. Hapus satu di Perangkat Anda pada pengaturan.';
+
+  @override
+  String get callErrorNetwork => 'Server tidak dapat dihubungi.';
+
+  @override
+  String get callErrorNoExtension => 'Akun Anda belum memiliki ekstensi. Minta satu kepada administrator.';
+
+  @override
+  String get callErrorRegistrationRefused => 'Sistem telepon menolak proses masuk.';
+
+  @override
+  String get callErrorSignedOut => 'Anda telah keluar. Masuk lagi untuk menerima panggilan.';
+
+  @override
   String get callFindColleague => 'Cari rekan';
 
   @override
@@ -129,6 +213,50 @@ class AppLocalizationsId extends AppLocalizations {
   String get callMoveCall => 'Pindahkan panggilan';
 
   @override
+  String callMoveDone(String device) {
+    return 'Panggilan pindah ke $device.';
+  }
+
+  @override
+  String get callMoveFailed => 'Panggilan tidak dapat dipindahkan. Panggilan tetap di sini.';
+
+  @override
+  String callMoveFailedBusy(String device) {
+    return '$device sibuk. Panggilan tetap di sini.';
+  }
+
+  @override
+  String callMoveFailedDeclined(String device) {
+    return '$device menolak. Panggilan tetap di sini.';
+  }
+
+  @override
+  String callMoveFailedNoAnswer(String device) {
+    return '$device tidak menjawab. Panggilan tetap di sini.';
+  }
+
+  @override
+  String callMoveFailedNotConfirmed(String device) {
+    return 'Tidak ada yang menekan 1 di $device. Panggilan tetap di sini.';
+  }
+
+  @override
+  String callMoveFailedUnavailable(String device) {
+    return '$device tidak dapat dihubungi. Panggilan tetap di sini.';
+  }
+
+  @override
+  String get callMoveMobile => 'Ponsel saya';
+
+  @override
+  String get callMoveNone => 'Tidak ada perangkat Anda yang lain yang terhubung.';
+
+  @override
+  String callMoveRinging(String device) {
+    return 'Berdering di $device…';
+  }
+
+  @override
   String get callNoise => 'Peredam bising';
 
   @override
@@ -145,6 +273,43 @@ class AppLocalizationsId extends AppLocalizations {
   String callOnLineFrom(String line, String number) {
     return 'Di $line dari $number';
   }
+
+  @override
+  String get callPermAllow => 'Izinkan';
+
+  @override
+  String get callPermBluetoothReason =>
+      'NeoPBX memerlukan akses Bluetooth untuk mengarahkan panggilan ke headset Anda.';
+
+  @override
+  String get callPermMicReason => 'NeoPBX memerlukan mikrofon agar lawan bicara dapat mendengar Anda.';
+
+  @override
+  String get callPermNotificationsReason =>
+      'NeoPBX memerlukan notifikasi untuk menampilkan panggilan masuk saat layar terkunci.';
+
+  @override
+  String get callQualityFair => 'Koneksi cukup';
+
+  @override
+  String callQualityLine(String level, String reason) {
+    return '$level: $reason';
+  }
+
+  @override
+  String get callQualityPoor => 'Koneksi buruk';
+
+  @override
+  String get callQualityReasonJitter => 'jeda tidak stabil (jitter)';
+
+  @override
+  String get callQualityReasonLatency => 'jeda panjang';
+
+  @override
+  String get callQualityReasonNoAudio => 'tidak ada audio yang masuk';
+
+  @override
+  String get callQualityReasonPacketLoss => 'banyak paket hilang';
 
   @override
   String callReconnecting(String seconds) {
@@ -178,6 +343,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get callResume => 'Lanjutkan';
 
   @override
+  String get callRouteCar => 'Audio mobil';
+
+  @override
+  String get callRouteWired => 'Headset kabel';
+
+  @override
   String get callSecondCall => 'Panggilan kedua';
 
   @override
@@ -187,6 +358,18 @@ class AppLocalizationsId extends AppLocalizations {
   String get callSendVoicemail => 'Kirim ke pesan suara';
 
   @override
+  String get callStateConnecting => 'Menghubungkan';
+
+  @override
+  String get callStateDialing => 'Memanggil';
+
+  @override
+  String get callStateRemoteHeld => 'Ditahan oleh pihak lain';
+
+  @override
+  String get callStateRingingOut => 'Berdering';
+
+  @override
   String get callSwap => 'Tukar';
 
   @override
@@ -194,6 +377,16 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get callTransfer => 'Alihkan';
+
+  @override
+  String callTransferDone(String name, String target) {
+    return '$name sekarang bersama $target';
+  }
+
+  @override
+  String callTransferSent(String name, String target) {
+    return 'Mengalihkan $name ke $target';
+  }
 
   @override
   String callTransferTitle(String name) {

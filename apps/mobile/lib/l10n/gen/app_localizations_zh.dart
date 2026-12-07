@@ -77,6 +77,88 @@ class AppLocalizationsZh extends AppLocalizations {
   String get callControls => '通话控制';
 
   @override
+  String callElsewhereOnDevice(String device) {
+    return '正在你的 $device 上通话';
+  }
+
+  @override
+  String callElsewhereTakeFailed(String device) {
+    return '无法接过通话。通话仍在 $device 上。';
+  }
+
+  @override
+  String get callElsewhereTakeHere => '在这里接听';
+
+  @override
+  String get callElsewhereTaking => '正在接过通话…';
+
+  @override
+  String get callEmergencyOpen => '打开电话应用';
+
+  @override
+  String get callEmergencyText => '紧急号码始终通过手机自带的拨号应用拨打，不会通过 NeoPBX。';
+
+  @override
+  String get callEmergencyTitle => '紧急呼叫';
+
+  @override
+  String get callEndAnsweredElsewhere => '已在其他设备上接听。';
+
+  @override
+  String get callEndBusy => '线路忙。';
+
+  @override
+  String get callEndDeclined => '通话被拒绝。';
+
+  @override
+  String get callEndFailed => '通话失败。';
+
+  @override
+  String get callEndLocal => '你结束了通话。';
+
+  @override
+  String get callEndMicrophone => '通话需要麦克风。';
+
+  @override
+  String get callEndMoved => '已转到另一台设备';
+
+  @override
+  String get callEndNetwork => '连接已中断。';
+
+  @override
+  String get callEndNoAnswer => '无人接听。';
+
+  @override
+  String get callEndNotFound => '此号码不存在。';
+
+  @override
+  String get callEndRemote => '对方已挂断。';
+
+  @override
+  String get callEndTransferred => '通话已转接。';
+
+  @override
+  String get callEndUnavailable => '无法联系到任何人。';
+
+  @override
+  String get callErrorDeviceDisabled => '你的网页电话已关闭。请让管理员将其开启。';
+
+  @override
+  String get callErrorDeviceLimit => '你使用的设备已达上限。请在设置的“你的设备”中移除一台。';
+
+  @override
+  String get callErrorNetwork => '无法连接到服务器。';
+
+  @override
+  String get callErrorNoExtension => '你的账户还没有分机号。请向管理员申请一个。';
+
+  @override
+  String get callErrorRegistrationRefused => '电话系统拒绝了登录。';
+
+  @override
+  String get callErrorSignedOut => '你已退出登录。请重新登录以接听来电。';
+
+  @override
   String get callFindColleague => '查找同事';
 
   @override
@@ -128,6 +210,50 @@ class AppLocalizationsZh extends AppLocalizations {
   String get callMoveCall => '转移通话';
 
   @override
+  String callMoveDone(String device) {
+    return '通话已转到 $device。';
+  }
+
+  @override
+  String get callMoveFailed => '无法转移通话。通话仍在这里。';
+
+  @override
+  String callMoveFailedBusy(String device) {
+    return '$device 忙。通话仍在这里。';
+  }
+
+  @override
+  String callMoveFailedDeclined(String device) {
+    return '$device 拒接了。通话仍在这里。';
+  }
+
+  @override
+  String callMoveFailedNoAnswer(String device) {
+    return '$device 未接听。通话仍在这里。';
+  }
+
+  @override
+  String callMoveFailedNotConfirmed(String device) {
+    return '$device 上没有人按 1。通话仍在这里。';
+  }
+
+  @override
+  String callMoveFailedUnavailable(String device) {
+    return '无法联系 $device。通话仍在这里。';
+  }
+
+  @override
+  String get callMoveMobile => '我的手机';
+
+  @override
+  String get callMoveNone => '你的其他设备都未连接。';
+
+  @override
+  String callMoveRinging(String device) {
+    return '正在 $device 上响铃…';
+  }
+
+  @override
   String get callNoise => '降噪';
 
   @override
@@ -144,6 +270,41 @@ class AppLocalizationsZh extends AppLocalizations {
   String callOnLineFrom(String line, String number) {
     return '在 $line，来自 $number';
   }
+
+  @override
+  String get callPermAllow => '允许';
+
+  @override
+  String get callPermBluetoothReason => 'NeoPBX 需要蓝牙权限以将通话音频路由到你的耳机。';
+
+  @override
+  String get callPermMicReason => 'NeoPBX 需要麦克风权限，以便对方听到你的声音。';
+
+  @override
+  String get callPermNotificationsReason => 'NeoPBX 需要通知权限，以便在锁屏时显示来电。';
+
+  @override
+  String get callQualityFair => '连接一般';
+
+  @override
+  String callQualityLine(String level, String reason) {
+    return '$level：$reason';
+  }
+
+  @override
+  String get callQualityPoor => '连接较差';
+
+  @override
+  String get callQualityReasonJitter => '延迟不稳定（抖动）';
+
+  @override
+  String get callQualityReasonLatency => '延迟较长';
+
+  @override
+  String get callQualityReasonNoAudio => '收不到声音';
+
+  @override
+  String get callQualityReasonPacketLoss => '丢包严重';
 
   @override
   String callReconnecting(String seconds) {
@@ -177,6 +338,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get callResume => '恢复';
 
   @override
+  String get callRouteCar => '车载音频';
+
+  @override
+  String get callRouteWired => '有线耳机';
+
+  @override
   String get callSecondCall => '第二个来电';
 
   @override
@@ -186,6 +353,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get callSendVoicemail => '转到语音信箱';
 
   @override
+  String get callStateConnecting => '正在连接';
+
+  @override
+  String get callStateDialing => '正在呼叫';
+
+  @override
+  String get callStateRemoteHeld => '对方已保持通话';
+
+  @override
+  String get callStateRingingOut => '正在振铃';
+
+  @override
   String get callSwap => '切换';
 
   @override
@@ -193,6 +372,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get callTransfer => '转接';
+
+  @override
+  String callTransferDone(String name, String target) {
+    return '$name 现在与 $target 通话';
+  }
+
+  @override
+  String callTransferSent(String name, String target) {
+    return '正在将 $name 转接给 $target';
+  }
 
   @override
   String callTransferTitle(String name) {
@@ -2651,6 +2840,88 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get callControls => '通話控制';
 
   @override
+  String callElsewhereOnDevice(String device) {
+    return '正在你的 $device 上通話';
+  }
+
+  @override
+  String callElsewhereTakeFailed(String device) {
+    return '無法接手通話。通話仍在 $device 上。';
+  }
+
+  @override
+  String get callElsewhereTakeHere => '在這裡接聽';
+
+  @override
+  String get callElsewhereTaking => '正在接手通話…';
+
+  @override
+  String get callEmergencyOpen => '開啟電話應用程式';
+
+  @override
+  String get callEmergencyText => '緊急號碼一律透過手機內建的撥號程式撥打，不會透過 NeoPBX。';
+
+  @override
+  String get callEmergencyTitle => '緊急通話';
+
+  @override
+  String get callEndAnsweredElsewhere => '已在其他裝置上接聽。';
+
+  @override
+  String get callEndBusy => '線路忙碌。';
+
+  @override
+  String get callEndDeclined => '通話遭到拒絕。';
+
+  @override
+  String get callEndFailed => '通話失敗。';
+
+  @override
+  String get callEndLocal => '你結束了通話。';
+
+  @override
+  String get callEndMicrophone => '通話需要麥克風。';
+
+  @override
+  String get callEndMoved => '已轉到另一台裝置';
+
+  @override
+  String get callEndNetwork => '連線已中斷。';
+
+  @override
+  String get callEndNoAnswer => '無人接聽。';
+
+  @override
+  String get callEndNotFound => '此號碼不存在。';
+
+  @override
+  String get callEndRemote => '對方已掛斷。';
+
+  @override
+  String get callEndTransferred => '通話已轉接。';
+
+  @override
+  String get callEndUnavailable => '無法聯絡到任何人。';
+
+  @override
+  String get callErrorDeviceDisabled => '你的網頁電話已關閉。請管理員將它開啟。';
+
+  @override
+  String get callErrorDeviceLimit => '你使用的裝置已達上限。請在設定的「你的裝置」中移除一台。';
+
+  @override
+  String get callErrorNetwork => '無法連線到伺服器。';
+
+  @override
+  String get callErrorNoExtension => '你的帳戶還沒有分機號碼。請向管理員申請一個。';
+
+  @override
+  String get callErrorRegistrationRefused => '電話系統拒絕了登入。';
+
+  @override
+  String get callErrorSignedOut => '你已登出。請重新登入以接聽來電。';
+
+  @override
   String get callFindColleague => '尋找同事';
 
   @override
@@ -2702,6 +2973,50 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get callMoveCall => '移動通話';
 
   @override
+  String callMoveDone(String device) {
+    return '通話已轉到 $device。';
+  }
+
+  @override
+  String get callMoveFailed => '無法轉移通話。通話仍在這裡。';
+
+  @override
+  String callMoveFailedBusy(String device) {
+    return '$device 忙線中。通話仍在這裡。';
+  }
+
+  @override
+  String callMoveFailedDeclined(String device) {
+    return '$device 拒接了。通話仍在這裡。';
+  }
+
+  @override
+  String callMoveFailedNoAnswer(String device) {
+    return '$device 未接聽。通話仍在這裡。';
+  }
+
+  @override
+  String callMoveFailedNotConfirmed(String device) {
+    return '$device 上沒有人按 1。通話仍在這裡。';
+  }
+
+  @override
+  String callMoveFailedUnavailable(String device) {
+    return '無法聯絡 $device。通話仍在這裡。';
+  }
+
+  @override
+  String get callMoveMobile => '我的手機';
+
+  @override
+  String get callMoveNone => '你的其他裝置都未連線。';
+
+  @override
+  String callMoveRinging(String device) {
+    return '正在 $device 上響鈴…';
+  }
+
+  @override
   String get callNoise => '降噪';
 
   @override
@@ -2718,6 +3033,41 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String callOnLineFrom(String line, String number) {
     return '在 $line，來自 $number';
   }
+
+  @override
+  String get callPermAllow => '允許';
+
+  @override
+  String get callPermBluetoothReason => 'NeoPBX 需要藍牙權限以將通話音訊路由至你的耳機。';
+
+  @override
+  String get callPermMicReason => 'NeoPBX 需要麥克風權限，讓對方能聽見你的聲音。';
+
+  @override
+  String get callPermNotificationsReason => 'NeoPBX 需要通知權限，以便在鎖定螢幕時顯示來電。';
+
+  @override
+  String get callQualityFair => '連線普通';
+
+  @override
+  String callQualityLine(String level, String reason) {
+    return '$level：$reason';
+  }
+
+  @override
+  String get callQualityPoor => '連線不佳';
+
+  @override
+  String get callQualityReasonJitter => '延遲不穩定（抖動）';
+
+  @override
+  String get callQualityReasonLatency => '延遲較長';
+
+  @override
+  String get callQualityReasonNoAudio => '收不到聲音';
+
+  @override
+  String get callQualityReasonPacketLoss => '封包遺失嚴重';
 
   @override
   String callReconnecting(String seconds) {
@@ -2751,6 +3101,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get callResume => '繼續通話';
 
   @override
+  String get callRouteCar => '車用音訊';
+
+  @override
+  String get callRouteWired => '有線耳機';
+
+  @override
   String get callSecondCall => '第二通來電';
 
   @override
@@ -2760,6 +3116,18 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get callSendVoicemail => '轉到語音信箱';
 
   @override
+  String get callStateConnecting => '正在連線';
+
+  @override
+  String get callStateDialing => '正在撥號';
+
+  @override
+  String get callStateRemoteHeld => '對方已保留通話';
+
+  @override
+  String get callStateRingingOut => '正在響鈴';
+
+  @override
   String get callSwap => '切換';
 
   @override
@@ -2767,6 +3135,16 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get callTransfer => '轉接';
+
+  @override
+  String callTransferDone(String name, String target) {
+    return '$name 現在與 $target 通話';
+  }
+
+  @override
+  String callTransferSent(String name, String target) {
+    return '正在將 $name 轉接給 $target';
+  }
 
   @override
   String callTransferTitle(String name) {

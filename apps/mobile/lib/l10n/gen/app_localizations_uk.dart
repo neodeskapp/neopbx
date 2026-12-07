@@ -77,6 +77,91 @@ class AppLocalizationsUk extends AppLocalizations {
   String get callControls => 'Керування викликом';
 
   @override
+  String callElsewhereOnDevice(String device) {
+    return 'Виклик на пристрої $device';
+  }
+
+  @override
+  String callElsewhereTakeFailed(String device) {
+    return 'Не вдалося перейняти дзвінок. Він залишається на $device.';
+  }
+
+  @override
+  String get callElsewhereTakeHere => 'Прийняти тут';
+
+  @override
+  String get callElsewhereTaking => 'Дзвінок переймається…';
+
+  @override
+  String get callEmergencyOpen => 'Відкрити телефон';
+
+  @override
+  String get callEmergencyText =>
+      'Екстрені номери завжди набираються через стандартний телефон пристрою, ніколи через NeoPBX.';
+
+  @override
+  String get callEmergencyTitle => 'Екстрений виклик';
+
+  @override
+  String get callEndAnsweredElsewhere => 'Прийнято на іншому пристрої.';
+
+  @override
+  String get callEndBusy => 'Лінія була зайнята.';
+
+  @override
+  String get callEndDeclined => 'Дзвінок відхилено.';
+
+  @override
+  String get callEndFailed => 'Дзвінок не вдався.';
+
+  @override
+  String get callEndLocal => 'Ти завершив дзвінок.';
+
+  @override
+  String get callEndMicrophone => 'Для дзвінка потрібен мікрофон.';
+
+  @override
+  String get callEndMoved => 'Перенесено на інший пристрій';
+
+  @override
+  String get callEndNetwork => 'З\'єднання втрачено.';
+
+  @override
+  String get callEndNoAnswer => 'Ніхто не відповів.';
+
+  @override
+  String get callEndNotFound => 'Такого номера не існує.';
+
+  @override
+  String get callEndRemote => 'Інша сторона поклала слухавку.';
+
+  @override
+  String get callEndTransferred => 'Дзвінок переадресовано.';
+
+  @override
+  String get callEndUnavailable => 'Нікого не вдалося застати.';
+
+  @override
+  String get callErrorDeviceDisabled => 'Твій вебтелефон вимкнено. Попроси адміністратора увімкнути його.';
+
+  @override
+  String get callErrorDeviceLimit =>
+      'Ви вже використовуєте стільки пристроїв, скільки дозволено. Вилучіть один у розділі Ваші пристрої в налаштуваннях.';
+
+  @override
+  String get callErrorNetwork => 'Сервер недоступний.';
+
+  @override
+  String get callErrorNoExtension =>
+      'Твій обліковий запис ще не має внутрішнього номера. Попроси адміністратора про нього.';
+
+  @override
+  String get callErrorRegistrationRefused => 'Телефонна станція відхилила вхід.';
+
+  @override
+  String get callErrorSignedOut => 'Тебе виведено з облікового запису. Увійди знову, щоб приймати дзвінки.';
+
+  @override
   String get callFindColleague => 'Знайти колегу';
 
   @override
@@ -129,6 +214,50 @@ class AppLocalizationsUk extends AppLocalizations {
   String get callMoveCall => 'Перенести дзвінок';
 
   @override
+  String callMoveDone(String device) {
+    return 'Дзвінок перейшов на $device.';
+  }
+
+  @override
+  String get callMoveFailed => 'Не вдалося перенести дзвінок. Він залишається тут.';
+
+  @override
+  String callMoveFailedBusy(String device) {
+    return '$device зайнятий. Дзвінок залишається тут.';
+  }
+
+  @override
+  String callMoveFailedDeclined(String device) {
+    return '$device відхилив. Дзвінок залишається тут.';
+  }
+
+  @override
+  String callMoveFailedNoAnswer(String device) {
+    return '$device не відповів. Дзвінок залишається тут.';
+  }
+
+  @override
+  String callMoveFailedNotConfirmed(String device) {
+    return 'На $device ніхто не натиснув 1. Дзвінок залишається тут.';
+  }
+
+  @override
+  String callMoveFailedUnavailable(String device) {
+    return '$device недоступний. Дзвінок залишається тут.';
+  }
+
+  @override
+  String get callMoveMobile => 'Мій мобільний';
+
+  @override
+  String get callMoveNone => 'Жоден з інших ваших пристроїв не підключено.';
+
+  @override
+  String callMoveRinging(String device) {
+    return 'Дзвонить на $device…';
+  }
+
+  @override
   String get callNoise => 'Шумозаглушення';
 
   @override
@@ -145,6 +274,42 @@ class AppLocalizationsUk extends AppLocalizations {
   String callOnLineFrom(String line, String number) {
     return 'На $line з $number';
   }
+
+  @override
+  String get callPermAllow => 'Дозволити';
+
+  @override
+  String get callPermBluetoothReason => 'NeoPBX потрібен доступ до Bluetooth, щоб перенаправляти дзвінки на гарнітуру.';
+
+  @override
+  String get callPermMicReason => 'NeoPBX потрібен мікрофон, щоб співрозмовник міг вас чути.';
+
+  @override
+  String get callPermNotificationsReason =>
+      'NeoPBX потрібні сповіщення, щоб показувати вхідні дзвінки на заблокованому екрані.';
+
+  @override
+  String get callQualityFair => 'Посереднє з\'єднання';
+
+  @override
+  String callQualityLine(String level, String reason) {
+    return '$level: $reason';
+  }
+
+  @override
+  String get callQualityPoor => 'Погане з\'єднання';
+
+  @override
+  String get callQualityReasonJitter => 'нерівна затримка (джитер)';
+
+  @override
+  String get callQualityReasonLatency => 'велика затримка';
+
+  @override
+  String get callQualityReasonNoAudio => 'звук не надходить';
+
+  @override
+  String get callQualityReasonPacketLoss => 'велика втрата пакетів';
 
   @override
   String callReconnecting(String seconds) {
@@ -178,6 +343,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String get callResume => 'Продовжити';
 
   @override
+  String get callRouteCar => 'Аудіо в авто';
+
+  @override
+  String get callRouteWired => 'Дротова гарнітура';
+
+  @override
   String get callSecondCall => 'Другий дзвінок';
 
   @override
@@ -187,6 +358,18 @@ class AppLocalizationsUk extends AppLocalizations {
   String get callSendVoicemail => 'На голосову пошту';
 
   @override
+  String get callStateConnecting => 'Під\'єднання';
+
+  @override
+  String get callStateDialing => 'Виклик';
+
+  @override
+  String get callStateRemoteHeld => 'Утримується іншою стороною';
+
+  @override
+  String get callStateRingingOut => 'Дзвонить';
+
+  @override
   String get callSwap => 'Перемкнути';
 
   @override
@@ -194,6 +377,16 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get callTransfer => 'Переадресувати';
+
+  @override
+  String callTransferDone(String name, String target) {
+    return '$name тепер розмовляє з $target';
+  }
+
+  @override
+  String callTransferSent(String name, String target) {
+    return 'Переадресація $name до $target';
+  }
 
   @override
   String callTransferTitle(String name) {

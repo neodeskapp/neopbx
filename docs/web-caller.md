@@ -55,7 +55,8 @@ console's port. It answers only an upgrade that:
   someone else and not one that must set up a second factor first, from an address the console's
   allow list takes;
 - asks for the subprotocol `sip` (RFC 7118);
-- names a web device of that account that is switched on and whose credentials have not run out.
+- names a web or client app device of that account on the WebSocket transport that is switched on
+  and whose credentials have not run out.
 
 It then opens a WebSocket with the subprotocol `sip` to Asterisk's WebSocket transport on the
 address of `NEOPBX_ASTERISK_ARI_URL` (path `/ws`, loopback only) and passes each message on in
@@ -72,7 +73,7 @@ What the socket holds a browser to:
 | What the browser sends | a CRLF keep-alive, a SIP response, or a request of a method a web caller uses (REGISTER, INVITE, ACK, BYE, CANCEL, OPTIONS, INFO, UPDATE, REFER, NOTIFY, SUBSCRIBE, MESSAGE, PRACK); its header lines end in CRLF and carry From and To once; a request outside a dialog names the device's own user in From, and credentials name the device's user | close 1008 |
 | Sockets per device | one; a newer one closes the older (each browser has a device of its own, so this is the same browser after a reload) | close 4000 |
 | The session | checked again every 5 seconds; a sign-out, a disabled account or the start of signing in as someone else closes the socket | close 4401 |
-| The device | checked again every 5 seconds; disabled or gone closes the socket | close 4403 |
+| The device | checked again every 5 seconds and at once when the device changes; disabled, switched off `ws` or gone closes the socket | close 4403 |
 | Asterisk | its side closing or failing closes the browser's | close 1013 |
 
 Credentials that run out do not close an open socket: calls go on, and the next REGISTER needs
@@ -90,13 +91,14 @@ names a socket's device when it opens and closes, and why; it never logs a messa
 
 ## Credentials of a web device
 
-`POST /api/webcaller/credentials` (browser sessions only, no permission: a person calls from
-their own extension) answers the device's SIP user `dev-<device_id>`, its password, the
+`POST /api/webcaller/credentials` (browser and phone app sessions, no permission: a person calls
+from their own extension) answers the device's SIP user `dev-<device_id>`, its password, the
 extension, the display name, the device's name and its client's kind, the host for SIP URIs and
-when the password stops working. Every browser and desktop app install is a device of its own: the
-softphone sends its kept client id (`client_id`, `client_kind`, the desktop app's computer name in
-`client_name`), and the server finds that client's device or makes one, up to
-`NEOPBX_OWN_DEVICES_MAX` per person ([own-devices.md](own-devices.md)). While
+when the password stops working. Every browser, desktop app and phone app install is a device of
+its own: the client sends its kept client id (`client_id`, `client_kind` as `web`, `desktop` or
+`mobile`, and the computer or phone model in `client_name`), and the server finds that client's
+device or makes one (`kind = web` for browsers and desktop, `kind = app` for phone apps, both on
+`transport = ws`), up to `NEOPBX_OWN_DEVICES_MAX` per person ([own-devices.md](own-devices.md)). While
 more than half of the password's time (12 hours) is left the same password comes back; otherwise
 the server makes a new one, writes the audit entry `webcaller.credentials_issued` and the old one
 stops working. The softphone asks again when 40 % of the time is left.
@@ -114,10 +116,11 @@ configuration themselves. What the store does (#214):
   `ErrDisabled` when the device or the extension is switched off.
 - Return only once Asterisk has the new password: apply the configuration through
   `pbx.Service` and wait for the reload, so the browser's REGISTER right after the answer works.
-- `Device(ctx, accountID, deviceID)`: `ErrNotYours` unless it is a web device of the account's
-  own extension, `ErrDisabled`, `ErrExpired` after `credential_expires_at`.
-- A job gives every web device whose credentials ran out a new random password nobody receives,
-  and applies the configuration.
+- `Device(ctx, accountID, deviceID)`: `ErrNotYours` unless it is a web device or a client-owned app
+  device on the WebSocket transport of the account's own extension, `ErrDisabled`, `ErrExpired`
+  after `credential_expires_at`.
+- A job gives every web and client app device whose credentials ran out a new random password
+  nobody receives, and applies the configuration.
 
 ## Asterisk's side
 

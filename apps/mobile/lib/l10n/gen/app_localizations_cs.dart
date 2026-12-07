@@ -77,6 +77,89 @@ class AppLocalizationsCs extends AppLocalizations {
   String get callControls => 'Ovládání hovoru';
 
   @override
+  String callElsewhereOnDevice(String device) {
+    return 'Hovor na zařízení $device';
+  }
+
+  @override
+  String callElsewhereTakeFailed(String device) {
+    return 'Hovor se nepodařilo převzít. Zůstává na $device.';
+  }
+
+  @override
+  String get callElsewhereTakeHere => 'Převzít tady';
+
+  @override
+  String get callElsewhereTaking => 'Přebírání hovoru…';
+
+  @override
+  String get callEmergencyOpen => 'Otevřít aplikaci Telefon';
+
+  @override
+  String get callEmergencyText => 'Tísňová čísla volá přímo telefon, nikdy NeoPBX.';
+
+  @override
+  String get callEmergencyTitle => 'Tísňové volání';
+
+  @override
+  String get callEndAnsweredElsewhere => 'Přijato na jiném zařízení.';
+
+  @override
+  String get callEndBusy => 'Linka byla obsazená.';
+
+  @override
+  String get callEndDeclined => 'Hovor byl odmítnut.';
+
+  @override
+  String get callEndFailed => 'Hovor se nezdařil.';
+
+  @override
+  String get callEndLocal => 'Ukončil jsi hovor.';
+
+  @override
+  String get callEndMicrophone => 'Hovor potřebuje mikrofon.';
+
+  @override
+  String get callEndMoved => 'Přesunuto na jiné zařízení';
+
+  @override
+  String get callEndNetwork => 'Spojení se přerušilo.';
+
+  @override
+  String get callEndNoAnswer => 'Nikdo to nevzal.';
+
+  @override
+  String get callEndNotFound => 'Toto číslo neexistuje.';
+
+  @override
+  String get callEndRemote => 'Druhá strana zavěsila.';
+
+  @override
+  String get callEndTransferred => 'Hovor byl přepojen.';
+
+  @override
+  String get callEndUnavailable => 'Nikoho se nepodařilo zastihnout.';
+
+  @override
+  String get callErrorDeviceDisabled => 'Tvůj webový telefon je vypnutý. Požádej správce, aby ho zapnul.';
+
+  @override
+  String get callErrorDeviceLimit =>
+      'Už používáte tolik zařízení, kolik smíte. Odeberte jedno v nastavení v části Vaše zařízení.';
+
+  @override
+  String get callErrorNetwork => 'Server není dostupný.';
+
+  @override
+  String get callErrorNoExtension => 'Tvůj účet zatím nemá linku. Požádej správce, aby ti ji přidělil.';
+
+  @override
+  String get callErrorRegistrationRefused => 'Telefonní ústředna přihlášení odmítla.';
+
+  @override
+  String get callErrorSignedOut => 'Byl jsi odhlášen. Přihlas se znovu, abys mohl přijímat hovory.';
+
+  @override
   String get callFindColleague => 'Najít kolegu';
 
   @override
@@ -129,6 +212,50 @@ class AppLocalizationsCs extends AppLocalizations {
   String get callMoveCall => 'Přesunout hovor';
 
   @override
+  String callMoveDone(String device) {
+    return 'Hovor přešel na $device.';
+  }
+
+  @override
+  String get callMoveFailed => 'Hovor se nepodařilo přesunout. Zůstává zde.';
+
+  @override
+  String callMoveFailedBusy(String device) {
+    return '$device je obsazené. Hovor zůstává zde.';
+  }
+
+  @override
+  String callMoveFailedDeclined(String device) {
+    return '$device odmítlo. Hovor zůstává zde.';
+  }
+
+  @override
+  String callMoveFailedNoAnswer(String device) {
+    return '$device nepřijalo. Hovor zůstává zde.';
+  }
+
+  @override
+  String callMoveFailedNotConfirmed(String device) {
+    return 'Na $device nikdo nestiskl 1. Hovor zůstává zde.';
+  }
+
+  @override
+  String callMoveFailedUnavailable(String device) {
+    return '$device není dostupné. Hovor zůstává zde.';
+  }
+
+  @override
+  String get callMoveMobile => 'Můj mobil';
+
+  @override
+  String get callMoveNone => 'Žádné z vašich dalších zařízení není připojené.';
+
+  @override
+  String callMoveRinging(String device) {
+    return 'Zvoní na $device…';
+  }
+
+  @override
   String get callNoise => 'Potlačení šumu';
 
   @override
@@ -145,6 +272,42 @@ class AppLocalizationsCs extends AppLocalizations {
   String callOnLineFrom(String line, String number) {
     return 'Na $line z $number';
   }
+
+  @override
+  String get callPermAllow => 'Povolit';
+
+  @override
+  String get callPermBluetoothReason => 'NeoPBX potřebuje Bluetooth k přesměrování hovorů do sluchátek.';
+
+  @override
+  String get callPermMicReason => 'NeoPBX potřebuje mikrofon, aby tě druhá strana slyšela.';
+
+  @override
+  String get callPermNotificationsReason =>
+      'NeoPBX potřebuje oznámení pro zobrazení příchozích hovorů na zamčené obrazovce.';
+
+  @override
+  String get callQualityFair => 'Průměrné spojení';
+
+  @override
+  String callQualityLine(String level, String reason) {
+    return '$level: $reason';
+  }
+
+  @override
+  String get callQualityPoor => 'Špatné spojení';
+
+  @override
+  String get callQualityReasonJitter => 'kolísavé zpoždění (jitter)';
+
+  @override
+  String get callQualityReasonLatency => 'dlouhé zpoždění';
+
+  @override
+  String get callQualityReasonNoAudio => 'nepřichází žádný zvuk';
+
+  @override
+  String get callQualityReasonPacketLoss => 'velká ztráta paketů';
 
   @override
   String callReconnecting(String seconds) {
@@ -178,6 +341,12 @@ class AppLocalizationsCs extends AppLocalizations {
   String get callResume => 'Pokračovat';
 
   @override
+  String get callRouteCar => 'Audio v autě';
+
+  @override
+  String get callRouteWired => 'Drátová sluchátka';
+
+  @override
   String get callSecondCall => 'Druhý hovor';
 
   @override
@@ -187,6 +356,18 @@ class AppLocalizationsCs extends AppLocalizations {
   String get callSendVoicemail => 'Poslat do hlasové schránky';
 
   @override
+  String get callStateConnecting => 'Připojování';
+
+  @override
+  String get callStateDialing => 'Volá se';
+
+  @override
+  String get callStateRemoteHeld => 'Přidrženo druhou stranou';
+
+  @override
+  String get callStateRingingOut => 'Vyzvání';
+
+  @override
   String get callSwap => 'Přepnout';
 
   @override
@@ -194,6 +375,16 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get callTransfer => 'Přepojit';
+
+  @override
+  String callTransferDone(String name, String target) {
+    return '$name je teď s $target';
+  }
+
+  @override
+  String callTransferSent(String name, String target) {
+    return 'Přepojuje se $name na $target';
+  }
 
   @override
   String callTransferTitle(String name) {

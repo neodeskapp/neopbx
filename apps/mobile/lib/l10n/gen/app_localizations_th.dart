@@ -77,6 +77,89 @@ class AppLocalizationsTh extends AppLocalizations {
   String get callControls => 'ปุ่มควบคุมการโทร';
 
   @override
+  String callElsewhereOnDevice(String device) {
+    return 'กำลังคุยบน $device ของคุณ';
+  }
+
+  @override
+  String callElsewhereTakeFailed(String device) {
+    return 'รับสายต่อไม่ได้ สายยังอยู่บน $device';
+  }
+
+  @override
+  String get callElsewhereTakeHere => 'รับที่นี่';
+
+  @override
+  String get callElsewhereTaking => 'กำลังรับสายต่อ…';
+
+  @override
+  String get callEmergencyOpen => 'เปิดแอปโทรศัพท์';
+
+  @override
+  String get callEmergencyText => 'หมายเลขฉุกเฉินจะโทรผ่านแอปโทรศัพท์ของเครื่องเสมอ ไม่ผ่าน NeoPBX';
+
+  @override
+  String get callEmergencyTitle => 'การโทรฉุกเฉิน';
+
+  @override
+  String get callEndAnsweredElsewhere => 'รับสายบนอุปกรณ์อื่นแล้ว';
+
+  @override
+  String get callEndBusy => 'สายไม่ว่าง';
+
+  @override
+  String get callEndDeclined => 'สายถูกปฏิเสธ';
+
+  @override
+  String get callEndFailed => 'การโทรล้มเหลว';
+
+  @override
+  String get callEndLocal => 'คุณวางสายแล้ว';
+
+  @override
+  String get callEndMicrophone => 'การโทรต้องใช้ไมโครโฟน';
+
+  @override
+  String get callEndMoved => 'ย้ายไปอุปกรณ์อื่นแล้ว';
+
+  @override
+  String get callEndNetwork => 'การเชื่อมต่อขาด';
+
+  @override
+  String get callEndNoAnswer => 'ไม่มีผู้รับสาย';
+
+  @override
+  String get callEndNotFound => 'ไม่มีหมายเลขนี้';
+
+  @override
+  String get callEndRemote => 'อีกฝ่ายวางสายแล้ว';
+
+  @override
+  String get callEndTransferred => 'โอนสายแล้ว';
+
+  @override
+  String get callEndUnavailable => 'ติดต่อใครไม่ได้เลย';
+
+  @override
+  String get callErrorDeviceDisabled => 'โทรศัพท์บนเว็บของคุณปิดอยู่ โปรดขอให้ผู้ดูแลระบบเปิดให้';
+
+  @override
+  String get callErrorDeviceLimit =>
+      'คุณใช้อุปกรณ์ครบจำนวนที่อนุญาตแล้ว โปรดนำออกหนึ่งเครื่องในอุปกรณ์ของคุณในการตั้งค่า';
+
+  @override
+  String get callErrorNetwork => 'ติดต่อเซิร์ฟเวอร์ไม่ได้';
+
+  @override
+  String get callErrorNoExtension => 'บัญชีของคุณยังไม่มีหมายเลขภายใน โปรดขอจากผู้ดูแลระบบ';
+
+  @override
+  String get callErrorRegistrationRefused => 'ระบบโทรศัพท์ปฏิเสธการเข้าสู่ระบบ';
+
+  @override
+  String get callErrorSignedOut => 'คุณออกจากระบบแล้ว โปรดเข้าสู่ระบบอีกครั้งเพื่อรับสาย';
+
+  @override
   String get callFindColleague => 'ค้นหาเพื่อนร่วมงาน';
 
   @override
@@ -129,6 +212,50 @@ class AppLocalizationsTh extends AppLocalizations {
   String get callMoveCall => 'ย้ายสาย';
 
   @override
+  String callMoveDone(String device) {
+    return 'ย้ายสายไปที่ $device แล้ว';
+  }
+
+  @override
+  String get callMoveFailed => 'ย้ายสายไม่ได้ สายยังอยู่ที่นี่';
+
+  @override
+  String callMoveFailedBusy(String device) {
+    return '$device ไม่ว่าง สายยังอยู่ที่นี่';
+  }
+
+  @override
+  String callMoveFailedDeclined(String device) {
+    return '$device ปฏิเสธ สายยังอยู่ที่นี่';
+  }
+
+  @override
+  String callMoveFailedNoAnswer(String device) {
+    return '$device ไม่รับสาย สายยังอยู่ที่นี่';
+  }
+
+  @override
+  String callMoveFailedNotConfirmed(String device) {
+    return 'ไม่มีใครกด 1 บน $device สายยังอยู่ที่นี่';
+  }
+
+  @override
+  String callMoveFailedUnavailable(String device) {
+    return 'ติดต่อ $device ไม่ได้ สายยังอยู่ที่นี่';
+  }
+
+  @override
+  String get callMoveMobile => 'มือถือของฉัน';
+
+  @override
+  String get callMoveNone => 'ไม่มีอุปกรณ์อื่นของคุณที่เชื่อมต่ออยู่';
+
+  @override
+  String callMoveRinging(String device) {
+    return 'กำลังดังบน $device…';
+  }
+
+  @override
   String get callNoise => 'ลดเสียงรบกวน';
 
   @override
@@ -145,6 +272,41 @@ class AppLocalizationsTh extends AppLocalizations {
   String callOnLineFrom(String line, String number) {
     return 'ทาง $line จาก $number';
   }
+
+  @override
+  String get callPermAllow => 'อนุญาต';
+
+  @override
+  String get callPermBluetoothReason => 'NeoPBX ต้องการสิทธิ์บลูทูธเพื่อส่งเสียงสายไปยังชุดหูฟังของคุณ';
+
+  @override
+  String get callPermMicReason => 'NeoPBX ต้องการไมโครโฟนเพื่อให้อีกฝ่ายได้ยินเสียงของคุณ';
+
+  @override
+  String get callPermNotificationsReason => 'NeoPBX ต้องการการแจ้งเตือนเพื่อแสดงสายเรียกเข้าเมื่อหน้าจอล็อกอยู่';
+
+  @override
+  String get callQualityFair => 'การเชื่อมต่อพอใช้';
+
+  @override
+  String callQualityLine(String level, String reason) {
+    return '$level: $reason';
+  }
+
+  @override
+  String get callQualityPoor => 'การเชื่อมต่อไม่ดี';
+
+  @override
+  String get callQualityReasonJitter => 'ความหน่วงไม่สม่ำเสมอ (จิตเตอร์)';
+
+  @override
+  String get callQualityReasonLatency => 'ความหน่วงสูง';
+
+  @override
+  String get callQualityReasonNoAudio => 'ไม่มีเสียงเข้ามา';
+
+  @override
+  String get callQualityReasonPacketLoss => 'แพ็กเก็ตสูญหายมาก';
 
   @override
   String callReconnecting(String seconds) {
@@ -178,6 +340,12 @@ class AppLocalizationsTh extends AppLocalizations {
   String get callResume => 'กลับมาคุย';
 
   @override
+  String get callRouteCar => 'เสียงในรถยนต์';
+
+  @override
+  String get callRouteWired => 'ชุดหูฟังแบบมีสาย';
+
+  @override
   String get callSecondCall => 'สายที่สอง';
 
   @override
@@ -187,6 +355,18 @@ class AppLocalizationsTh extends AppLocalizations {
   String get callSendVoicemail => 'ส่งไปที่ข้อความเสียง';
 
   @override
+  String get callStateConnecting => 'กำลังเชื่อมต่อ';
+
+  @override
+  String get callStateDialing => 'กำลังโทร';
+
+  @override
+  String get callStateRemoteHeld => 'อีกฝ่ายพักสายไว้';
+
+  @override
+  String get callStateRingingOut => 'กำลังดังสาย';
+
+  @override
   String get callSwap => 'สลับ';
 
   @override
@@ -194,6 +374,16 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get callTransfer => 'โอนสาย';
+
+  @override
+  String callTransferDone(String name, String target) {
+    return '$name อยู่กับ $target แล้ว';
+  }
+
+  @override
+  String callTransferSent(String name, String target) {
+    return 'กำลังโอน $name ไปที่ $target';
+  }
 
   @override
   String callTransferTitle(String name) {

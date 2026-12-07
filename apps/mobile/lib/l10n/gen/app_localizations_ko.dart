@@ -77,6 +77,88 @@ class AppLocalizationsKo extends AppLocalizations {
   String get callControls => '통화 조작';
 
   @override
+  String callElsewhereOnDevice(String device) {
+    return '$device에서 통화 중';
+  }
+
+  @override
+  String callElsewhereTakeFailed(String device) {
+    return '통화를 넘겨받지 못했습니다. $device에 그대로 있습니다.';
+  }
+
+  @override
+  String get callElsewhereTakeHere => '여기서 받기';
+
+  @override
+  String get callElsewhereTaking => '통화를 넘겨받는 중…';
+
+  @override
+  String get callEmergencyOpen => '전화 앱 열기';
+
+  @override
+  String get callEmergencyText => '긴급 전화번호는 NeoPBX가 아니라 휴대전화의 기본 전화 앱으로 연결됩니다.';
+
+  @override
+  String get callEmergencyTitle => '긴급 통화';
+
+  @override
+  String get callEndAnsweredElsewhere => '다른 기기에서 받았습니다.';
+
+  @override
+  String get callEndBusy => '통화 중이었습니다.';
+
+  @override
+  String get callEndDeclined => '통화가 거절되었습니다.';
+
+  @override
+  String get callEndFailed => '통화에 실패했습니다.';
+
+  @override
+  String get callEndLocal => '통화를 종료했습니다.';
+
+  @override
+  String get callEndMicrophone => '통화하려면 마이크가 필요합니다.';
+
+  @override
+  String get callEndMoved => '다른 기기로 옮김';
+
+  @override
+  String get callEndNetwork => '연결이 끊어졌습니다.';
+
+  @override
+  String get callEndNoAnswer => '아무도 받지 않았습니다.';
+
+  @override
+  String get callEndNotFound => '없는 번호입니다.';
+
+  @override
+  String get callEndRemote => '상대방이 전화를 끊었습니다.';
+
+  @override
+  String get callEndTransferred => '통화가 돌려졌습니다.';
+
+  @override
+  String get callEndUnavailable => '아무에게도 연결되지 않았습니다.';
+
+  @override
+  String get callErrorDeviceDisabled => '웹 전화가 꺼져 있습니다. 관리자에게 켜 달라고 요청하세요.';
+
+  @override
+  String get callErrorDeviceLimit => '허용된 만큼의 기기를 이미 사용하고 있습니다. 설정의 내 기기에서 하나를 제거하세요.';
+
+  @override
+  String get callErrorNetwork => '서버에 연결할 수 없습니다.';
+
+  @override
+  String get callErrorNoExtension => '계정에 아직 내선 번호가 없습니다. 관리자에게 요청하세요.';
+
+  @override
+  String get callErrorRegistrationRefused => '전화 시스템이 로그인을 거부했습니다.';
+
+  @override
+  String get callErrorSignedOut => '로그아웃되었습니다. 전화를 받으려면 다시 로그인하세요.';
+
+  @override
   String get callFindColleague => '동료 찾기';
 
   @override
@@ -128,6 +210,50 @@ class AppLocalizationsKo extends AppLocalizations {
   String get callMoveCall => '통화 옮기기';
 
   @override
+  String callMoveDone(String device) {
+    return '통화를 $device(으)로 옮겼습니다.';
+  }
+
+  @override
+  String get callMoveFailed => '통화를 옮기지 못했습니다. 여기에 그대로 있습니다.';
+
+  @override
+  String callMoveFailedBusy(String device) {
+    return '$device이(가) 통화 중입니다. 통화는 여기에 있습니다.';
+  }
+
+  @override
+  String callMoveFailedDeclined(String device) {
+    return '$device에서 거절했습니다. 통화는 여기에 있습니다.';
+  }
+
+  @override
+  String callMoveFailedNoAnswer(String device) {
+    return '$device에서 받지 않았습니다. 통화는 여기에 있습니다.';
+  }
+
+  @override
+  String callMoveFailedNotConfirmed(String device) {
+    return '$device에서 아무도 1을 누르지 않았습니다. 통화는 여기에 있습니다.';
+  }
+
+  @override
+  String callMoveFailedUnavailable(String device) {
+    return '$device에 연결할 수 없습니다. 통화는 여기에 있습니다.';
+  }
+
+  @override
+  String get callMoveMobile => '내 휴대폰';
+
+  @override
+  String get callMoveNone => '연결된 다른 기기가 없습니다.';
+
+  @override
+  String callMoveRinging(String device) {
+    return '$device에서 벨이 울리는 중…';
+  }
+
+  @override
   String get callNoise => '소음 억제';
 
   @override
@@ -144,6 +270,41 @@ class AppLocalizationsKo extends AppLocalizations {
   String callOnLineFrom(String line, String number) {
     return '$line에서 $number';
   }
+
+  @override
+  String get callPermAllow => '허용';
+
+  @override
+  String get callPermBluetoothReason => '헤드셋으로 통화 오디오를 연결하려면 NeoPBX에 Bluetooth 권한이 필요합니다.';
+
+  @override
+  String get callPermMicReason => '상대방이 내 목소리를 들을 수 있도록 NeoPBX에 마이크 권한이 필요합니다.';
+
+  @override
+  String get callPermNotificationsReason => '잠금 화면에서 수신 전화를 표시하려면 NeoPBX에 알림 권한이 필요합니다.';
+
+  @override
+  String get callQualityFair => '연결 보통';
+
+  @override
+  String callQualityLine(String level, String reason) {
+    return '$level: $reason';
+  }
+
+  @override
+  String get callQualityPoor => '연결 나쁨';
+
+  @override
+  String get callQualityReasonJitter => '고르지 않은 지연 (지터)';
+
+  @override
+  String get callQualityReasonLatency => '지연 김';
+
+  @override
+  String get callQualityReasonNoAudio => '오디오가 들어오지 않음';
+
+  @override
+  String get callQualityReasonPacketLoss => '패킷 손실 많음';
 
   @override
   String callReconnecting(String seconds) {
@@ -177,6 +338,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get callResume => '재개';
 
   @override
+  String get callRouteCar => '차량 오디오';
+
+  @override
+  String get callRouteWired => '유선 헤드셋';
+
+  @override
   String get callSecondCall => '두 번째 전화';
 
   @override
@@ -186,6 +353,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get callSendVoicemail => '음성 사서함으로 보내기';
 
   @override
+  String get callStateConnecting => '연결 중';
+
+  @override
+  String get callStateDialing => '거는 중';
+
+  @override
+  String get callStateRemoteHeld => '상대방이 보류함';
+
+  @override
+  String get callStateRingingOut => '신호 가는 중';
+
+  @override
   String get callSwap => '전환';
 
   @override
@@ -193,6 +372,16 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get callTransfer => '돌려주기';
+
+  @override
+  String callTransferDone(String name, String target) {
+    return '$name님이 이제 $target님과 연결되었습니다';
+  }
+
+  @override
+  String callTransferSent(String name, String target) {
+    return '$name님을 $target님에게 돌려주는 중';
+  }
 
   @override
   String callTransferTitle(String name) {

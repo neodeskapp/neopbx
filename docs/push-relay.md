@@ -71,12 +71,13 @@ device. Pending items expire after seven days. The phone can also use
 `DELETE /api/me/devices/{id}/push` with its session and SIP password to remove its registrations.
 
 The call engine offers a sleeping device when the person's routing or queue offer actually rings
-that device. A connected SIP device rings through SIP. A sleeping phone can register and take the
-ringing call using the directed pickup code for its extension while the ring attempt lasts. If
-several calls ring there at once, directed pickup takes the oldest. Taking the selected call is
-tracked in [#654](https://github.com/neodeskapp/neopbx/issues/654). Each mobile device gets one
-incoming wake per call. Delivery runs through bounded queues outside the
-call engine. The device reports a missed call via its pending list if nobody answered it.
+that device. A connected SIP device rings through SIP. A waking phone app registers and calls
+`POST /api/me/calls/{id}/answer` with its `device_id` to take the exact ringing call it showed; the
+engine rings only that device with `X-NeoPBX-Take: <call id>` and leaves any other simultaneous
+ringing call untouched ([own-devices.md](own-devices.md)). Desk phones and the web caller keep
+directed pickup as before. Each mobile device gets one incoming wake per call. Delivery runs
+through bounded queues outside the call engine. The device reports a missed call via its pending
+list if nobody answered it.
 
 ### Device integration
 

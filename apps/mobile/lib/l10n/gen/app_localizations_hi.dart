@@ -77,6 +77,89 @@ class AppLocalizationsHi extends AppLocalizations {
   String get callControls => 'कॉल नियंत्रण';
 
   @override
+  String callElsewhereOnDevice(String device) {
+    return 'आपके $device पर कॉल चल रही है';
+  }
+
+  @override
+  String callElsewhereTakeFailed(String device) {
+    return 'कॉल नहीं ली जा सकी। यह $device पर रहेगी।';
+  }
+
+  @override
+  String get callElsewhereTakeHere => 'यहाँ लें';
+
+  @override
+  String get callElsewhereTaking => 'कॉल ली जा रही है…';
+
+  @override
+  String get callEmergencyOpen => 'फ़ोन डायलर खोलें';
+
+  @override
+  String get callEmergencyText => 'आपातकालीन नंबर हमेशा फ़ोन के अपने डायलर से लगाए जाते हैं, कभी NeoPBX से नहीं।';
+
+  @override
+  String get callEmergencyTitle => 'आपातकालीन कॉल';
+
+  @override
+  String get callEndAnsweredElsewhere => 'किसी दूसरे डिवाइस पर उठाई गई।';
+
+  @override
+  String get callEndBusy => 'लाइन व्यस्त थी।';
+
+  @override
+  String get callEndDeclined => 'कॉल अस्वीकार कर दी गई।';
+
+  @override
+  String get callEndFailed => 'कॉल विफल रही।';
+
+  @override
+  String get callEndLocal => 'आपने कॉल समाप्त की।';
+
+  @override
+  String get callEndMicrophone => 'कॉल के लिए माइक्रोफ़ोन चाहिए।';
+
+  @override
+  String get callEndMoved => 'दूसरे डिवाइस पर भेजी गई';
+
+  @override
+  String get callEndNetwork => 'कनेक्शन टूट गया।';
+
+  @override
+  String get callEndNoAnswer => 'किसी ने जवाब नहीं दिया।';
+
+  @override
+  String get callEndNotFound => 'यह नंबर मौजूद नहीं है।';
+
+  @override
+  String get callEndRemote => 'दूसरी तरफ़ ने फ़ोन रख दिया।';
+
+  @override
+  String get callEndTransferred => 'कॉल ट्रांसफ़र कर दी गई।';
+
+  @override
+  String get callEndUnavailable => 'किसी से संपर्क नहीं हो सका।';
+
+  @override
+  String get callErrorDeviceDisabled => 'आपका वेब फ़ोन बंद है। किसी व्यवस्थापक से इसे चालू करने को कहें।';
+
+  @override
+  String get callErrorDeviceLimit =>
+      'आप पहले से उतने डिवाइस इस्तेमाल कर रहे हैं जितने की अनुमति है। सेटिंग में आपके डिवाइस से एक हटाएं।';
+
+  @override
+  String get callErrorNetwork => 'सर्वर तक नहीं पहुँचा जा सकता।';
+
+  @override
+  String get callErrorNoExtension => 'आपके खाते का अभी कोई एक्सटेंशन नहीं है। किसी व्यवस्थापक से माँगें।';
+
+  @override
+  String get callErrorRegistrationRefused => 'फ़ोन सिस्टम ने साइन-इन अस्वीकार कर दिया।';
+
+  @override
+  String get callErrorSignedOut => 'आप साइन आउट हो गए। कॉल लेने के लिए फिर से साइन इन करें।';
+
+  @override
   String get callFindColleague => 'सहकर्मी खोजें';
 
   @override
@@ -129,6 +212,50 @@ class AppLocalizationsHi extends AppLocalizations {
   String get callMoveCall => 'कॉल ले जाएँ';
 
   @override
+  String callMoveDone(String device) {
+    return 'कॉल $device पर चली गई।';
+  }
+
+  @override
+  String get callMoveFailed => 'कॉल नहीं भेजी जा सकी। यह यहीं रहेगी।';
+
+  @override
+  String callMoveFailedBusy(String device) {
+    return '$device व्यस्त है। कॉल यहीं रहेगी।';
+  }
+
+  @override
+  String callMoveFailedDeclined(String device) {
+    return '$device ने अस्वीकार किया। कॉल यहीं रहेगी।';
+  }
+
+  @override
+  String callMoveFailedNoAnswer(String device) {
+    return '$device ने नहीं उठाया। कॉल यहीं रहेगी।';
+  }
+
+  @override
+  String callMoveFailedNotConfirmed(String device) {
+    return '$device पर किसी ने 1 नहीं दबाया। कॉल यहीं रहेगी।';
+  }
+
+  @override
+  String callMoveFailedUnavailable(String device) {
+    return '$device तक नहीं पहुंचा जा सकता। कॉल यहीं रहेगी।';
+  }
+
+  @override
+  String get callMoveMobile => 'मेरा मोबाइल';
+
+  @override
+  String get callMoveNone => 'आपका कोई दूसरा डिवाइस कनेक्ट नहीं है।';
+
+  @override
+  String callMoveRinging(String device) {
+    return '$device पर बज रहा है…';
+  }
+
+  @override
   String get callNoise => 'शोर कम करना';
 
   @override
@@ -145,6 +272,42 @@ class AppLocalizationsHi extends AppLocalizations {
   String callOnLineFrom(String line, String number) {
     return '$line पर $number से';
   }
+
+  @override
+  String get callPermAllow => 'अनुमति दें';
+
+  @override
+  String get callPermBluetoothReason => 'आपके हेडसेट पर कॉल ऑडियो भेजने के लिए NeoPBX को ब्लूटूथ की अनुमति चाहिए।';
+
+  @override
+  String get callPermMicReason => 'दूसरा व्यक्ति आपको सुन सके, इसके लिए NeoPBX को माइक्रोफ़ोन चाहिए।';
+
+  @override
+  String get callPermNotificationsReason =>
+      'स्क्रीन लॉक होने पर आने वाली कॉल दिखाने के लिए NeoPBX को सूचनाओं की अनुमति चाहिए।';
+
+  @override
+  String get callQualityFair => 'ठीक-ठाक कनेक्शन';
+
+  @override
+  String callQualityLine(String level, String reason) {
+    return '$level: $reason';
+  }
+
+  @override
+  String get callQualityPoor => 'खराब कनेक्शन';
+
+  @override
+  String get callQualityReasonJitter => 'असमान देरी (जिटर)';
+
+  @override
+  String get callQualityReasonLatency => 'लंबी देरी';
+
+  @override
+  String get callQualityReasonNoAudio => 'कोई ऑडियो नहीं आ रहा';
+
+  @override
+  String get callQualityReasonPacketLoss => 'बहुत अधिक पैकेट लॉस';
 
   @override
   String callReconnecting(String seconds) {
@@ -178,6 +341,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String get callResume => 'फिर शुरू करें';
 
   @override
+  String get callRouteCar => 'कार ऑडियो';
+
+  @override
+  String get callRouteWired => 'वायर्ड हेडसेट';
+
+  @override
   String get callSecondCall => 'दूसरी कॉल';
 
   @override
@@ -187,6 +356,18 @@ class AppLocalizationsHi extends AppLocalizations {
   String get callSendVoicemail => 'वॉइसमेल पर भेजें';
 
   @override
+  String get callStateConnecting => 'कनेक्ट हो रहा है';
+
+  @override
+  String get callStateDialing => 'कॉल हो रही है';
+
+  @override
+  String get callStateRemoteHeld => 'दूसरी तरफ़ ने होल्ड किया';
+
+  @override
+  String get callStateRingingOut => 'घंटी बज रही है';
+
+  @override
   String get callSwap => 'बदलें';
 
   @override
@@ -194,6 +375,16 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get callTransfer => 'ट्रांसफ़र करें';
+
+  @override
+  String callTransferDone(String name, String target) {
+    return '$name अब $target के साथ हैं';
+  }
+
+  @override
+  String callTransferSent(String name, String target) {
+    return '$name को $target पर ट्रांसफ़र किया जा रहा है';
+  }
 
   @override
   String callTransferTitle(String name) {

@@ -77,6 +77,91 @@ class AppLocalizationsHu extends AppLocalizations {
   String get callControls => 'Hívásvezérlők';
 
   @override
+  String callElsewhereOnDevice(String device) {
+    return 'Hívásban ezen: $device';
+  }
+
+  @override
+  String callElsewhereTakeFailed(String device) {
+    return 'A hívást nem sikerült átvenni. Marad itt: $device.';
+  }
+
+  @override
+  String get callElsewhereTakeHere => 'Átvétel ide';
+
+  @override
+  String get callElsewhereTaking => 'Hívás átvétele…';
+
+  @override
+  String get callEmergencyOpen => 'Telefon alkalmazás megnyitása';
+
+  @override
+  String get callEmergencyText =>
+      'A segélyhívó számok mindig a telefon saját tárcsázóján keresztül indulnak, soha nem a NeoPBX-en.';
+
+  @override
+  String get callEmergencyTitle => 'Segélyhívás';
+
+  @override
+  String get callEndAnsweredElsewhere => 'Egy másik eszközön fogadták.';
+
+  @override
+  String get callEndBusy => 'A vonal foglalt volt.';
+
+  @override
+  String get callEndDeclined => 'A hívást elutasították.';
+
+  @override
+  String get callEndFailed => 'A hívás sikertelen.';
+
+  @override
+  String get callEndLocal => 'Befejezted a hívást.';
+
+  @override
+  String get callEndMicrophone => 'A híváshoz mikrofon kell.';
+
+  @override
+  String get callEndMoved => 'Másik eszközre áthelyezve';
+
+  @override
+  String get callEndNetwork => 'A kapcsolat megszakadt.';
+
+  @override
+  String get callEndNoAnswer => 'Senki sem vette fel.';
+
+  @override
+  String get callEndNotFound => 'Ez a szám nem létezik.';
+
+  @override
+  String get callEndRemote => 'A másik fél letette.';
+
+  @override
+  String get callEndTransferred => 'A hívást átadták.';
+
+  @override
+  String get callEndUnavailable => 'Senkit sem lehetett elérni.';
+
+  @override
+  String get callErrorDeviceDisabled =>
+      'A webes telefonod ki van kapcsolva. Kérd meg egy rendszergazdát, hogy kapcsolja be.';
+
+  @override
+  String get callErrorDeviceLimit =>
+      'Már annyi eszközt használsz, amennyit szabad. Távolíts el egyet a beállítások Saját eszközök részében.';
+
+  @override
+  String get callErrorNetwork => 'A szerver nem érhető el.';
+
+  @override
+  String get callErrorNoExtension => 'A fiókodhoz még nem tartozik mellék. Kérj egyet egy rendszergazdától.';
+
+  @override
+  String get callErrorRegistrationRefused => 'A telefonközpont elutasította a bejelentkezést.';
+
+  @override
+  String get callErrorSignedOut => 'Kijelentkeztettünk. Jelentkezz be újra a hívások fogadásához.';
+
+  @override
   String get callFindColleague => 'Kolléga keresése';
 
   @override
@@ -129,6 +214,50 @@ class AppLocalizationsHu extends AppLocalizations {
   String get callMoveCall => 'Hívás áthelyezése';
 
   @override
+  String callMoveDone(String device) {
+    return 'A hívás átkerült ide: $device.';
+  }
+
+  @override
+  String get callMoveFailed => 'A hívást nem sikerült áthelyezni. Itt marad.';
+
+  @override
+  String callMoveFailedBusy(String device) {
+    return '$device foglalt. A hívás itt marad.';
+  }
+
+  @override
+  String callMoveFailedDeclined(String device) {
+    return '$device elutasította. A hívás itt marad.';
+  }
+
+  @override
+  String callMoveFailedNoAnswer(String device) {
+    return '$device nem vette fel. A hívás itt marad.';
+  }
+
+  @override
+  String callMoveFailedNotConfirmed(String device) {
+    return 'Senki nem nyomta meg az 1-et ezen: $device. A hívás itt marad.';
+  }
+
+  @override
+  String callMoveFailedUnavailable(String device) {
+    return '$device nem érhető el. A hívás itt marad.';
+  }
+
+  @override
+  String get callMoveMobile => 'Saját mobil';
+
+  @override
+  String get callMoveNone => 'Egyik másik eszközöd sincs csatlakozva.';
+
+  @override
+  String callMoveRinging(String device) {
+    return 'Csörög ezen: $device…';
+  }
+
+  @override
   String get callNoise => 'Zajszűrés';
 
   @override
@@ -145,6 +274,42 @@ class AppLocalizationsHu extends AppLocalizations {
   String callOnLineFrom(String line, String number) {
     return 'Itt: $line, innen: $number';
   }
+
+  @override
+  String get callPermAllow => 'Engedélyezés';
+
+  @override
+  String get callPermBluetoothReason => 'A NeoPBX Bluetooth-hozzáférést igényel a hívások fejhallgatóra irányításához.';
+
+  @override
+  String get callPermMicReason => 'A NeoPBX mikrofonhozzáférést igényel, hogy a másik fél halljon téged.';
+
+  @override
+  String get callPermNotificationsReason =>
+      'A NeoPBX értesítéseket igényel a bejövő hívások megjelenítéséhez zárolt képernyőn.';
+
+  @override
+  String get callQualityFair => 'Közepes kapcsolat';
+
+  @override
+  String callQualityLine(String level, String reason) {
+    return '$level: $reason';
+  }
+
+  @override
+  String get callQualityPoor => 'Gyenge kapcsolat';
+
+  @override
+  String get callQualityReasonJitter => 'ingadozó késleltetés (jitter)';
+
+  @override
+  String get callQualityReasonLatency => 'nagy késleltetés';
+
+  @override
+  String get callQualityReasonNoAudio => 'nem érkezik hang';
+
+  @override
+  String get callQualityReasonPacketLoss => 'nagy csomagvesztés';
 
   @override
   String callReconnecting(String seconds) {
@@ -178,6 +343,12 @@ class AppLocalizationsHu extends AppLocalizations {
   String get callResume => 'Folytatás';
 
   @override
+  String get callRouteCar => 'Autós hang';
+
+  @override
+  String get callRouteWired => 'Vezetékes fejhallgató';
+
+  @override
   String get callSecondCall => 'Második hívás';
 
   @override
@@ -187,6 +358,18 @@ class AppLocalizationsHu extends AppLocalizations {
   String get callSendVoicemail => 'Küldés hangpostára';
 
   @override
+  String get callStateConnecting => 'Kapcsolódás';
+
+  @override
+  String get callStateDialing => 'Hívás';
+
+  @override
+  String get callStateRemoteHeld => 'A másik fél tartásba tette';
+
+  @override
+  String get callStateRingingOut => 'Kicseng';
+
+  @override
   String get callSwap => 'Váltás';
 
   @override
@@ -194,6 +377,16 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get callTransfer => 'Átadás';
+
+  @override
+  String callTransferDone(String name, String target) {
+    return '$name most ővele beszél: $target';
+  }
+
+  @override
+  String callTransferSent(String name, String target) {
+    return '$name átkapcsolása ide: $target';
+  }
 
   @override
   String callTransferTitle(String name) {

@@ -54,6 +54,21 @@ func init() {
 			Name: "take-unknown-call", Method: "POST", Path: "/api/me/calls/0000000000000000/take",
 			Body: map[string]any{"device_id": "{own_device}"}, Roles: contract.Roles("owner"),
 		},
+		contract.Case{
+			Name: "answer-unknown-call", Method: "POST", Path: "/api/me/calls/0000000000000000/answer",
+			Body: map[string]any{"device_id": "{own_device}"},
+		},
+		contract.Case{
+			Name: "answer-no-target", Method: "POST", Path: "/api/me/calls/0000000000000000/answer",
+			Body: map[string]any{}, BadBody: "device_id is required", Roles: contract.Roles("owner"),
+		},
+		contract.Case{
+			Name: "credentials-mobile", Method: "POST", Path: "/api/webcaller/credentials",
+			Body:     map[string]any{"client_id": "contract-mobile-0000001", "client_kind": "mobile", "client_name": "Pixel 8"},
+			Capture:  map[string]string{"app_device": "data.device_id"},
+			Volatile: []string{"?data.password", "?data.username", "?data.expires_at"},
+		},
+		contract.Case{Name: "remove-mobile", Method: "DELETE", Path: "/api/me/devices/{app_device}"},
 		contract.Case{Name: "remove", Method: "DELETE", Path: "/api/me/devices/{own_device}"},
 		contract.Case{Name: "remove-again", Method: "DELETE", Path: "/api/me/devices/{own_device}", Roles: contract.Roles("owner")},
 	)

@@ -77,6 +77,90 @@ class AppLocalizationsTr extends AppLocalizations {
   String get callControls => 'Arama denetimleri';
 
   @override
+  String callElsewhereOnDevice(String device) {
+    return '$device üzerinde aramada';
+  }
+
+  @override
+  String callElsewhereTakeFailed(String device) {
+    return 'Çağrı devralınamadı. $device üzerinde kalıyor.';
+  }
+
+  @override
+  String get callElsewhereTakeHere => 'Burada devral';
+
+  @override
+  String get callElsewhereTaking => 'Çağrı devralınıyor…';
+
+  @override
+  String get callEmergencyOpen => 'Telefon uygulamasını aç';
+
+  @override
+  String get callEmergencyText =>
+      'Acil numaralar her zaman telefonun kendi arama uygulamasından aranır, asla NeoPBX üzerinden aranmaz.';
+
+  @override
+  String get callEmergencyTitle => 'Acil arama';
+
+  @override
+  String get callEndAnsweredElsewhere => 'Başka bir cihazda yanıtlandı.';
+
+  @override
+  String get callEndBusy => 'Hat meşguldü.';
+
+  @override
+  String get callEndDeclined => 'Arama reddedildi.';
+
+  @override
+  String get callEndFailed => 'Arama başarısız oldu.';
+
+  @override
+  String get callEndLocal => 'Aramayı siz sonlandırdınız.';
+
+  @override
+  String get callEndMicrophone => 'Arama için mikrofon gerekiyor.';
+
+  @override
+  String get callEndMoved => 'Başka bir cihaza taşındı';
+
+  @override
+  String get callEndNetwork => 'Bağlantı koptu.';
+
+  @override
+  String get callEndNoAnswer => 'Kimse yanıt vermedi.';
+
+  @override
+  String get callEndNotFound => 'Bu numara mevcut değil.';
+
+  @override
+  String get callEndRemote => 'Karşı taraf kapattı.';
+
+  @override
+  String get callEndTransferred => 'Arama aktarıldı.';
+
+  @override
+  String get callEndUnavailable => 'Kimseye ulaşılamadı.';
+
+  @override
+  String get callErrorDeviceDisabled => 'Web telefonunuz kapalı. Bir yöneticiden açmasını isteyin.';
+
+  @override
+  String get callErrorDeviceLimit =>
+      'İzin verilen sayıda cihazı zaten kullanıyorsun. Ayarlardaki Cihazların bölümünden birini kaldır.';
+
+  @override
+  String get callErrorNetwork => 'Sunucuya ulaşılamıyor.';
+
+  @override
+  String get callErrorNoExtension => 'Hesabınızın henüz dahili numarası yok. Bir yöneticiden isteyin.';
+
+  @override
+  String get callErrorRegistrationRefused => 'Santral girişi reddetti.';
+
+  @override
+  String get callErrorSignedOut => 'Oturumunuz kapatıldı. Arama almak için yeniden giriş yapın.';
+
+  @override
   String get callFindColleague => 'İş arkadaşı bul';
 
   @override
@@ -129,6 +213,50 @@ class AppLocalizationsTr extends AppLocalizations {
   String get callMoveCall => 'Aramayı taşı';
 
   @override
+  String callMoveDone(String device) {
+    return 'Çağrı $device cihazına geçti.';
+  }
+
+  @override
+  String get callMoveFailed => 'Çağrı taşınamadı. Burada kalıyor.';
+
+  @override
+  String callMoveFailedBusy(String device) {
+    return '$device meşgul. Çağrı burada kalıyor.';
+  }
+
+  @override
+  String callMoveFailedDeclined(String device) {
+    return '$device reddetti. Çağrı burada kalıyor.';
+  }
+
+  @override
+  String callMoveFailedNoAnswer(String device) {
+    return '$device cevap vermedi. Çağrı burada kalıyor.';
+  }
+
+  @override
+  String callMoveFailedNotConfirmed(String device) {
+    return '$device üzerinde kimse 1\'e basmadı. Çağrı burada kalıyor.';
+  }
+
+  @override
+  String callMoveFailedUnavailable(String device) {
+    return '$device cihazına ulaşılamıyor. Çağrı burada kalıyor.';
+  }
+
+  @override
+  String get callMoveMobile => 'Cep telefonum';
+
+  @override
+  String get callMoveNone => 'Diğer cihazlarının hiçbiri bağlı değil.';
+
+  @override
+  String callMoveRinging(String device) {
+    return '$device üzerinde çalıyor…';
+  }
+
+  @override
   String get callNoise => 'Gürültü bastırma';
 
   @override
@@ -145,6 +273,43 @@ class AppLocalizationsTr extends AppLocalizations {
   String callOnLineFrom(String line, String number) {
     return '$line üzerinden, $number numarasından';
   }
+
+  @override
+  String get callPermAllow => 'İzin ver';
+
+  @override
+  String get callPermBluetoothReason =>
+      'NeoPBX, aramaları kulaklığına yönlendirmek için Bluetooth erişimine ihtiyaç duyar.';
+
+  @override
+  String get callPermMicReason => 'NeoPBX, karşı tarafın seni duyabilmesi için mikrofona ihtiyaç duyar.';
+
+  @override
+  String get callPermNotificationsReason =>
+      'NeoPBX, ekran kilitliyken gelen aramaları göstermek için bildirimlere ihtiyaç duyar.';
+
+  @override
+  String get callQualityFair => 'Bağlantı orta';
+
+  @override
+  String callQualityLine(String level, String reason) {
+    return '$level: $reason';
+  }
+
+  @override
+  String get callQualityPoor => 'Bağlantı zayıf';
+
+  @override
+  String get callQualityReasonJitter => 'dengesiz gecikme (jitter)';
+
+  @override
+  String get callQualityReasonLatency => 'uzun gecikme';
+
+  @override
+  String get callQualityReasonNoAudio => 'ses gelmiyor';
+
+  @override
+  String get callQualityReasonPacketLoss => 'yüksek paket kaybı';
 
   @override
   String callReconnecting(String seconds) {
@@ -178,6 +343,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get callResume => 'Devam et';
 
   @override
+  String get callRouteCar => 'Araç sesi';
+
+  @override
+  String get callRouteWired => 'Kablolu kulaklık';
+
+  @override
   String get callSecondCall => 'İkinci arama';
 
   @override
@@ -187,6 +358,18 @@ class AppLocalizationsTr extends AppLocalizations {
   String get callSendVoicemail => 'Sesli mesaja gönder';
 
   @override
+  String get callStateConnecting => 'Bağlanıyor';
+
+  @override
+  String get callStateDialing => 'Aranıyor';
+
+  @override
+  String get callStateRemoteHeld => 'Karşı taraf beklemeye aldı';
+
+  @override
+  String get callStateRingingOut => 'Çalıyor';
+
+  @override
   String get callSwap => 'Değiştir';
 
   @override
@@ -194,6 +377,16 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get callTransfer => 'Aktar';
+
+  @override
+  String callTransferDone(String name, String target) {
+    return '$name şimdi $target ile görüşüyor';
+  }
+
+  @override
+  String callTransferSent(String name, String target) {
+    return '$name, $target kişisine aktarılıyor';
+  }
 
   @override
   String callTransferTitle(String name) {
