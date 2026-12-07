@@ -1,0 +1,348 @@
+// Package mobilepush owns phone push registrations and pending items.
+package mobilepush
+
+import (
+	"context"
+	"crypto/sha256"
+	"crypto/subtle"
+	"database/sql"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"net/http"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/relay/protocol"
+)
+
+var (
+	ErrDevice      = errors.New("mobile device not found")
+	ErrCredential  = errors.New("mobile device credential invalid")
+	ErrToken       = errors.New("mobile push registration invalid")
+	appIDPattern   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$`)
+	versionPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.+_-]{0,63}$`)
+)
+
+const retention = 7 * 24 * time.Hour
+
+type Options struct {
+	DB         *store.DB
+	Secret     string
+	HTTP       *http.Client
+	Now        func() time.Time
+	Registered func(string) bool
+}
+
+type Service struct {
+	db               *store.DB
+	sealer           *auth.Sealer
+	now              func() time.Time
+	registered       func(string) bool
+	http             *http.Client
+	bootID           string
+	settingsMu       sync.Mutex
+	nextRegistration time.Time
+	clientMu         sync.Mutex
+	relayClient      *protocol.Client
+	refreshMu        sync.Mutex
+	wakeable         atomic.Pointer[map[string]bool]
+	events           chan notification
+	deliveries       [16]chan delivery
+	active           map[string]map[int64]waitingCall
+	statusMu         sync.Mutex
+	status           Status
+}
+
+func New(o Options) (*Service, error) {
+	seal, err := newSealer(o.Secret)
+	if err != nil {
+		return nil, err
+	}
+	if o.Now == nil {
+		o.Now = time.Now
+	}
+	if o.Registered == nil {
+		o.Registered = func(string) bool { return false }
+	}
+	s := &Service{db: o.DB, sealer: seal, now: o.Now, http: clientWithNoRedirect(o.HTTP), registered: o.Registered, bootID: protocol.Handle(),
+		events: make(chan notification, 1024), active: make(map[string]map[int64]waitingCall)}
+	for i := range s.deliveries {
+		s.deliveries[i] = make(chan delivery, 64)
+	}
+	return s, nil
+}
+
+type Registration struct {
+	Platform         protocol.Platform `json:"platform"`
+	Kind             string            `json:"kind"`
+	Token            string            `json:"token"`
+	AppVersion       string            `json:"app_version"`
+	AppID            string            `json:"app_id"`
+	DeviceCredential string            `json:"device_credential"`
+}
+
+func (r Registration) valid() bool {
+	if !protocol.ValidToken(r.Platform, r.Token) || !appIDPattern.MatchString(r.AppID) || !versionPattern.MatchString(r.AppVersion) || !validCredential(r.DeviceCredential) {
+		return false
+	}
+	if r.Platform == protocol.IOSVoIP {
+		return r.Kind == "voip"
+	}
+	return r.Kind == "alert"
+}
+
+func validCredential(value string) bool {
+	return len(value) == 44 && protocol.ValidHandle(value[:22]) && protocol.ValidHandle(value[22:])
+}
+
+func digest(value string) string {
+	hash := sha256.Sum256([]byte(value))
+	return hex.EncodeToString(hash[:])
+}
+
+func verifyDevice(ctx context.Context, q store.Querier, calls *calling.Store, account, device int64, password string, now time.Time) error {
+	d, err := calling.GetDevice(ctx, q, device)
+	if errors.Is(err, calling.ErrDeviceNotFound) {
+		return ErrDevice
+	}
+	if err != nil {
+		return err
+	}
+	x, found, err := calling.ExtensionOfAccount(ctx, q, account)
+	if err != nil {
+		return err
+	}
+	if !found || x.ID != d.ExtensionID || !x.Enabled || !d.Enabled || d.Kind != calling.DeviceApp {
+		return ErrDevice
+	}
+	if d.CredentialExpiresAt != nil && !d.CredentialExpiresAt.Time.After(now) {
+		return ErrCredential
+	}
+	clear, err := calls.RevealPassword(d)
+	if err != nil {
+		return err
+	}
+	if password == "" || subtle.ConstantTimeCompare([]byte(clear), []byte(password)) != 1 {
+		return ErrCredential
+	}
+	return nil
+}
+
+// Register checks the existing device's SIP credential and ties the new
+// push credential to the sign-in that installed it. The app supplies the
+// same random push credential for both iOS registrations.
+func (s *Service) Register(ctx context.Context, calls *calling.Store, account, session, device int64, sipPassword string, in Registration, audit func(*store.Tx) error) error {
+	if !in.valid() {
+		return ErrToken
+	}
+	if in.Platform != protocol.Android {
+		in.Token = strings.ToLower(in.Token)
+	}
+	tokenHash := digest(in.Token)
+	sealed, err := s.sealer.Seal(in.Token)
+	if err != nil {
+		return err
+	}
+	err = s.db.InTx(ctx, func(tx *store.Tx) error {
+		if err := verifyDevice(ctx, tx, calls, account, device, sipPassword, s.now()); err != nil {
+			return err
+		}
+		// A new sign-in must never inherit the previous sign-in's pending items.
+		if _, err := tx.Exec(ctx, `DELETE FROM mobile_push_devices WHERE device_id = ? AND session_id <> ?`, device, session); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO mobile_push_devices (device_id, session_id, credential_hash) VALUES (?, ?, ?)
+			ON CONFLICT (device_id) DO UPDATE SET session_id = excluded.session_id, credential_hash = excluded.credential_hash`, device, session, digest(in.DeviceCredential)); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM mobile_push_tokens WHERE platform = ? AND token_hash = ? AND device_id <> ?`, in.Platform, tokenHash, device); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO mobile_push_tokens (device_id, platform, kind, app_version, app_id, sealed_token, token_hash)
+			VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (device_id, platform) DO UPDATE SET kind = excluded.kind,
+			app_version = excluded.app_version, app_id = excluded.app_id, sealed_token = excluded.sealed_token, token_hash = excluded.token_hash`,
+			device, in.Platform, in.Kind, in.AppVersion, in.AppID, sealed, tokenHash); err != nil {
+			return err
+		}
+		if audit != nil {
+			return audit(tx)
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	return s.Refresh(ctx)
+}
+
+func (s *Service) Remove(ctx context.Context, calls *calling.Store, account, device int64, sipPassword string, audit func(*store.Tx) error) error {
+	err := s.db.InTx(ctx, func(tx *store.Tx) error {
+		if err := verifyDevice(ctx, tx, calls, account, device, sipPassword, s.now()); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM mobile_push_devices WHERE device_id = ?`, device); err != nil {
+			return err
+		}
+		if audit != nil {
+			return audit(tx)
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	return s.Refresh(ctx)
+}
+
+const deviceJoins = ` FROM mobile_push_devices p
+	JOIN devices d ON d.id = p.device_id
+	JOIN extensions e ON e.id = d.extension_id
+	JOIN accounts a ON a.id = e.account_id
+	JOIN sessions s ON s.id = p.session_id AND s.account_id = a.id `
+const deviceActive = ` d.kind = 'app' AND d.enabled = 1 AND e.enabled = 1 AND a.status = 'active'
+	AND s.must_enrol = 0 AND s.impersonating_id IS NULL AND s.expires_at > ? `
+
+// Refresh synchronizes the engine's eligibility snapshot without letting the
+// engine wait for the store or the network.
+func (s *Service) Refresh(ctx context.Context) error {
+	s.refreshMu.Lock()
+	defer s.refreshMu.Unlock()
+	st, err := read(ctx, s.db)
+	if err != nil {
+		return err
+	}
+	devices := make(map[string]bool)
+	if st.Mode != Off && st.ServerID != "" {
+		rows, err := s.db.Query(ctx, `SELECT p.device_id`+deviceJoins+`JOIN mobile_push_tokens t ON t.device_id = p.device_id
+			WHERE `+deviceActive+` AND t.platform IN ('ios_voip', 'android')`, store.TimeValue(s.now()))
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var id int64
+			if err := rows.Scan(&id); err != nil {
+				return err
+			}
+			devices[strconv.FormatInt(id, 10)] = true
+		}
+		if err := rows.Err(); err != nil {
+			return err
+		}
+	}
+	s.wakeable.Store(&devices)
+	return nil
+}
+
+func (s *Service) Wakeable(id string) bool {
+	return s != nil && s.hasWake(id) && !s.registered(id)
+}
+
+func (s *Service) hasWake(id string) bool {
+	v := s.wakeable.Load()
+	return v != nil && (*v)[id]
+}
+
+type Item struct {
+	Handle     string        `json:"handle"`
+	Kind       protocol.Kind `json:"kind"`
+	ItemID     string        `json:"item_id"`
+	State      string        `json:"state"`
+	FromName   string        `json:"from_name"`
+	FromNumber string        `json:"from_number"`
+	At         httpx.Time    `json:"at"`
+}
+
+func (s *Service) Pending(ctx context.Context, device int64, credential, handle string, limit, offset int) (out []Item, total int, err error) {
+	if !validCredential(credential) {
+		return nil, 0, ErrCredential
+	}
+	if handle != "" && !protocol.ValidHandle(handle) {
+		return nil, 0, ErrToken
+	}
+	err = s.db.InSnapshot(ctx, func(q *store.Tx) error {
+		var session int64
+		err := q.QueryRow(ctx, `SELECT p.session_id`+deviceJoins+`WHERE `+deviceActive+` AND p.device_id = ? AND p.credential_hash = ?`,
+			store.TimeValue(s.now()), device, digest(credential)).Scan(&session)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrCredential
+		}
+		if err != nil {
+			return err
+		}
+		cond := ` FROM mobile_push_pending WHERE device_id = ? AND session_id = ? AND created_at >= ? AND (state IN ('new', 'missed') OR (state = 'ringing' AND boot_id = ?))`
+		args := []any{device, session, store.TimeValue(s.now().Add(-retention)), s.bootID}
+		if handle != "" {
+			cond += ` AND handle = ?`
+			args = append(args, handle)
+		}
+		if err := q.QueryRow(ctx, `SELECT COUNT(*)`+cond, args...).Scan(&total); err != nil {
+			return err
+		}
+		rows, err := q.Query(ctx, `SELECT handle, kind, item_id, state, from_name, from_number, created_at`+cond+` ORDER BY created_at DESC, handle LIMIT ? OFFSET ?`, append(args, limit, offset)...)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		out = []Item{}
+		for rows.Next() {
+			var i Item
+			if err := rows.Scan(&i.Handle, &i.Kind, &i.ItemID, &i.State, &i.FromName, &i.FromNumber, &i.At); err != nil {
+				return err
+			}
+			out = append(out, i)
+		}
+		return rows.Err()
+	})
+	return out, total, err
+}
+
+type token struct {
+	device   int64
+	session  int64
+	platform protocol.Platform
+	sealed   string
+	hash     string
+}
+
+func (s *Service) tokens(ctx context.Context, column string, ids []any, kind protocol.Kind) ([]token, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	cond := ` t.platform IN ('ios_alert', 'android')`
+	if kind == protocol.IncomingCall {
+		cond = ` t.platform IN ('ios_voip', 'android')`
+	}
+	query := `SELECT p.device_id, p.session_id, t.platform, t.sealed_token, t.token_hash` + deviceJoins + `JOIN mobile_push_tokens t ON t.device_id = p.device_id WHERE ` + deviceActive +
+		` AND ` + cond + ` AND ` + column + ` IN (` + strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",") + `) ORDER BY p.device_id, t.platform`
+	rows, err := s.db.Query(ctx, query, append([]any{store.TimeValue(s.now())}, ids...)...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []token
+	for rows.Next() {
+		var t token
+		if err := rows.Scan(&t.device, &t.session, &t.platform, &t.sealed, &t.hash); err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}
+
+func (s *Service) discardToken(ctx context.Context, t token) error {
+	if _, err := s.db.Exec(ctx, `DELETE FROM mobile_push_tokens WHERE device_id = ? AND platform = ? AND token_hash = ? AND sealed_token = ?`, t.device, t.platform, t.hash, t.sealed); err != nil {
+		return fmt.Errorf("remove expired push registration: %w", err)
+	}
+	return s.Refresh(ctx)
+}

@@ -219,6 +219,7 @@ type Call struct {
 
 	e           *Engine
 	state       CallState
+	wakeDevices map[string]Device
 	caller      *Leg
 	legs        []*Leg
 	bridge      asterisk.BridgeID
@@ -576,6 +577,25 @@ func (c *Call) Dial(dev Device, timeout time.Duration) (*Leg, error) {
 	return c.DialWith(dev, timeout, nil)
 }
 
+// shownCaller is the caller identity the device receives on a SIP leg.
+func (c *Call) shownCaller(dev Device) asterisk.Party {
+	from := c.rec.From
+	shown := asterisk.Party{Name: from.Name, Number: from.Extension}
+	if shown.Number == "" || (c.precall && from.ExtensionID == dev.ExtensionID) {
+		// A call from outside shows the caller's number; a call the API
+		// makes for an extension shows its own devices the number it is
+		// for.
+		shown.Number = c.shownNumber
+	}
+	if shown.Number == "" {
+		shown.Number = from.Number
+	}
+	if c.shown != nil {
+		shown = *c.shown
+	}
+	return shown
+}
+
 // DialWith is Dial with channel variables set before the dial, such as
 // the SIP headers that ask a phone to answer by itself
 // (PJSIP_HEADER(add,Call-Info)).
@@ -596,20 +616,7 @@ func (c *Call) DialWith(dev Device, timeout time.Duration, vars map[string]strin
 		StartedAt: now,
 	}
 	c.addLeg(l)
-	from := c.rec.From
-	shown := asterisk.Party{Name: from.Name, Number: from.Extension}
-	if shown.Number == "" || (c.precall && from.ExtensionID == dev.ExtensionID) {
-		// A call from outside shows the caller's number; a call the API
-		// makes for an extension shows its own devices the number it is
-		// for.
-		shown.Number = c.shownNumber
-	}
-	if shown.Number == "" {
-		shown.Number = from.Number
-	}
-	if c.shown != nil {
-		shown = *c.shown
-	}
+	shown := c.shownCaller(dev)
 	backstop := time.Duration(0)
 	if timeout > 0 {
 		backstop = timeout + 5*time.Second
@@ -778,6 +785,7 @@ func (c *Call) Enter(app Application) {
 		old.Leave(c)
 	}
 	c.cancelTimers()
+	c.clearWake()
 	c.app = app
 	app.Enter(c)
 	if !c.ended && c.dirty {
@@ -1147,7 +1155,10 @@ func (c *Call) snapshot() CallSnapshot {
 		ID: c.ID, State: c.state, From: c.rec.From, To: c.rec.To, Direction: c.rec.Direction,
 		DepartmentID: c.rec.DepartmentID, TrunkID: c.rec.TrunkID, Emergency: c.rec.Emergency,
 		StartedAt: c.rec.StartedAt, AnsweredAt: c.rec.AnsweredAt, EndedAt: c.rec.EndedAt, Outcome: c.rec.Outcome,
-		EndedBy: c.rec.EndedBy, Monitor: c.MonitorOf(),
+		EndedBy: c.rec.EndedBy, Monitor: c.MonitorOf(), WakeDevices: c.wakeSnapshot(),
+	}
+	if len(s.WakeDevices) > 0 {
+		s.WakeCaller = c.shownCaller(Device{})
 	}
 	if c.rec.AnsweredBy != nil {
 		p := *c.rec.AnsweredBy

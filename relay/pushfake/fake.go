@@ -203,7 +203,7 @@ func Google(t testing.TB, now func() time.Time) (*Fake, relay.Delivery) {
 		var data map[string]any
 		var android map[string]string
 		if json.Unmarshal(msg["token"], &token) != nil || json.Unmarshal(msg["data"], &data) != nil || json.Unmarshal(msg["android"], &android) != nil ||
-			!protocol.ValidToken(protocol.Android, token) || len(msg["data"]) > 4096 || len(data) != 3 || !validFields(data) || len(android) != 2 || android["priority"] != "high" {
+			!protocol.ValidToken(protocol.Android, token) || len(msg["data"]) > 4096 || len(data) != 3 || !validFields(data) || len(android) != 3 || android["priority"] != "high" || android["restricted_package_name"] != bundle {
 			http.Error(w, "FCM payload", 400)
 			return
 		}

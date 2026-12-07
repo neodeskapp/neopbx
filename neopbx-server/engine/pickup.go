@@ -82,6 +82,13 @@ func (e *Engine) pickup(c *Call, from Extension, dialled, rest string) {
 // extension userID, leaving out calls the picker made itself.
 func (e *Engine) ringingAt(userID, pickerID string) *Call {
 	for _, t := range e.order {
+		if userID == pickerID && !t.ended && !t.precall && t.app != nil && t.rec.From.ExtensionID != pickerID {
+			for _, device := range t.wakeDevices {
+				if device.ExtensionID == userID {
+					return t
+				}
+			}
+		}
 		if !pickable(t, pickerID) {
 			continue
 		}

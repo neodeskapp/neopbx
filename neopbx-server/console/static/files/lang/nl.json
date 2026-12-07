@@ -534,6 +534,11 @@
     "members_invalid": "Een lid is geen toestel dat je kunt zien, staat er twee keer in of hoort bij een ander bedrijf.",
     "membership_not_found": "Dit account is geen lid van deze afdeling.",
     "method_not_allowed": "Dit adres ondersteunt de opgegeven methode niet.",
+    "mobile_push_credential_invalid": "De apparaatgegevens zijn ongeldig of verlopen.",
+    "mobile_push_device_not_found": "Dit apparaat bestaat niet.",
+    "mobile_push_input_invalid": "Controleer de pushregistratie of de activeringscode.",
+    "mobile_push_register_failed": "Deze server kon niet bij de relay worden geregistreerd.",
+    "mobile_push_settings_invalid": "Controleer de modus en het HTTPS-adres van de relay.",
     "model_not_found": "Dit telefoonmodel bestaat niet.",
     "monitor_emergency": "Bij noodoproepen wordt nooit meegeluisterd.",
     "monitor_mode_invalid": "De modus moet listen, whisper of barge zijn.",
@@ -4795,6 +4800,23 @@
   "mobile_nav": {
     "label": "Hoofdnavigatie",
     "more": "Meer"
+  },
+  "mobile_push": {
+    "default": "NeoPBX-relay",
+    "description": "Activeer de telefoonapp bij oproepen, berichten en voicemail.",
+    "failed": "Mislukte of verwijderde activeringen",
+    "key": "Registratiesleutel (optioneel)",
+    "last_failure": "Laatste bezorgfout",
+    "own": "Eigen relay",
+    "register": "Deze server registreren",
+    "registered": "Geregistreerd",
+    "relay": "Pushrelay",
+    "save": "Mobiele push opslaan",
+    "saved": "Instellingen voor mobiele push zijn opgeslagen.",
+    "sent": "Verzonden activeringen",
+    "title": "Mobiele pushmeldingen",
+    "unregistered": "Wacht op registratie",
+    "url": "Adres van de relay"
   },
   "music": {
     "action_failed": "Dat lukte niet. Probeer het opnieuw.",

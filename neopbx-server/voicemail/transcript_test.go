@@ -147,3 +147,26 @@ func TestWithoutATranscriberTheMailGoesAtOnce(t *testing.T) {
 		t.Fatalf("state %q, %d mails, %d queued", m.TranscriptStatus, len(mailer.mails()), len(tr.queued))
 	}
 }
+
+func TestNewVoicemailNotifiesAfterCommit(t *testing.T) {
+	h := newHarness(t)
+	type notice struct{ box, message int64 }
+	got := make(chan notice, 1)
+	h.svc.SetPush(func(box, message int64, _ time.Time) {
+		if _, err := GetMessage(h.ctx, h.db, message); err != nil {
+			t.Errorf("notified before message commit: %v", err)
+		}
+		got <- notice{box, message}
+	})
+	_, caller := h.extension("201", "Caller Example", "a1", fake.Behaviour{})
+	callee, _ := h.extension("202", "Callee Example", "b1", fake.Behaviour{})
+	m := h.leaveMessage(callee, caller)
+	select {
+	case got := <-got:
+		if got.message != m.ID || got.box != m.BoxID {
+			t.Fatalf("wrong voicemail notification: %+v", got)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("voicemail push notification never ran")
+	}
+}

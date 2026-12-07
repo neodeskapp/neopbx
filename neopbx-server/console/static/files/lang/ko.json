@@ -534,6 +534,11 @@
     "members_invalid": "멤버 중에 볼 수 없는 내선, 두 번 나온 내선 또는 다른 회사의 내선이 있습니다.",
     "membership_not_found": "이 계정은 해당 부서에 속하지 않습니다.",
     "method_not_allowed": "이 주소에서는 지정된 메서드를 사용할 수 없습니다.",
+    "mobile_push_credential_invalid": "기기 인증 정보가 잘못되었거나 만료되었습니다.",
+    "mobile_push_device_not_found": "이 장치가 없습니다.",
+    "mobile_push_input_invalid": "푸시 등록 또는 깨우기 식별자를 확인하세요.",
+    "mobile_push_register_failed": "이 서버를 릴레이에 등록하지 못했습니다.",
+    "mobile_push_settings_invalid": "모드와 릴레이의 HTTPS 주소를 확인하세요.",
     "model_not_found": "이 전화기 모델은 없습니다.",
     "monitor_emergency": "긴급 전화는 청취할 수 없습니다.",
     "monitor_mode_invalid": "모드는 listen, whisper 또는 barge여야 합니다.",
@@ -4795,6 +4800,23 @@
   "mobile_nav": {
     "label": "주요 탐색",
     "more": "더보기"
+  },
+  "mobile_push": {
+    "default": "NeoPBX 릴레이",
+    "description": "전화, 메시지 또는 음성 사서함 메시지가 오면 전화 앱을 깨웁니다.",
+    "failed": "실패하거나 폐기한 깨우기 요청",
+    "key": "등록 키(선택 사항)",
+    "last_failure": "마지막 전송 실패",
+    "own": "자체 릴레이",
+    "register": "이 서버 등록",
+    "registered": "등록됨",
+    "relay": "푸시 릴레이",
+    "save": "모바일 알림 저장",
+    "saved": "모바일 알림 설정을 저장했습니다.",
+    "sent": "보낸 깨우기 요청",
+    "title": "모바일 알림",
+    "unregistered": "등록 대기 중",
+    "url": "릴레이 주소"
   },
   "music": {
     "action_failed": "실패했습니다. 다시 시도하세요.",

@@ -117,6 +117,7 @@ type Service struct {
 	dests       *engine.Destinations
 	mailer      Mailer
 	transcriber Transcriber
+	push        func(box, message int64, at time.Time)
 	audit       func(ctx context.Context, q store.Querier, action string, box Box, details map[string]any) error
 	pushed      map[int64][2]int
 	greetings   map[string]greetingRequest
@@ -191,6 +192,13 @@ func (s *Service) SetCalls(c CallPlacer) {
 	s.mu.Lock()
 	s.calls = c
 	s.mu.Unlock()
+}
+
+// SetPush sends a notice after a new message commits to the store.
+func (s *Service) SetPush(fn func(box, message int64, at time.Time)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.push = fn
 }
 
 // SetTranscriber sets what makes transcripts of new messages.

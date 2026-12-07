@@ -534,6 +534,11 @@
     "members_invalid": "Un membru nu este o extensie pe care o poți vedea, apare de două ori sau aparține altei firme.",
     "membership_not_found": "Acest cont nu este membru al departamentului.",
     "method_not_allowed": "Această adresă nu acceptă metoda specificată.",
+    "mobile_push_credential_invalid": "Datele de autentificare ale dispozitivului sunt nevalide sau au expirat.",
+    "mobile_push_device_not_found": "Acest dispozitiv nu există.",
+    "mobile_push_input_invalid": "Verifică înregistrarea notificărilor sau identificatorul de trezire.",
+    "mobile_push_register_failed": "Serverul nu a putut fi înregistrat la releu.",
+    "mobile_push_settings_invalid": "Verifică modul și adresa HTTPS a releului.",
     "model_not_found": "Acest model de telefon nu există.",
     "monitor_emergency": "Apelurile de urgență nu pot fi ascultate niciodată.",
     "monitor_mode_invalid": "Modul trebuie să fie listen, whisper sau barge.",
@@ -4795,6 +4800,23 @@
   "mobile_nav": {
     "label": "Navigare principală",
     "more": "Mai mult"
+  },
+  "mobile_push": {
+    "default": "Releu NeoPBX",
+    "description": "Trezește aplicația de telefon la apeluri, mesaje și mesaje vocale.",
+    "failed": "Semnale eșuate sau eliminate",
+    "key": "Cheie de înregistrare (opțională)",
+    "last_failure": "Ultima eroare de livrare",
+    "own": "Releu propriu",
+    "register": "Înregistrează acest server",
+    "registered": "Înregistrat",
+    "relay": "Releu de notificări",
+    "save": "Salvează notificările mobile",
+    "saved": "Setările notificărilor mobile au fost salvate.",
+    "sent": "Semnale de trezire trimise",
+    "title": "Notificări mobile",
+    "unregistered": "În așteptarea înregistrării",
+    "url": "Adresa releului"
   },
   "music": {
     "action_failed": "Nu a mers. Încearcă din nou.",

@@ -534,6 +534,11 @@
     "members_invalid": "Một thành viên không phải là máy nhánh bạn thấy được, bị liệt kê hai lần hoặc thuộc công ty khác.",
     "membership_not_found": "Tài khoản này không thuộc phòng ban này.",
     "method_not_allowed": "Địa chỉ này không hỗ trợ phương thức được chỉ định.",
+    "mobile_push_credential_invalid": "Thông tin xác thực của thiết bị không hợp lệ hoặc đã hết hạn.",
+    "mobile_push_device_not_found": "Thiết bị này không tồn tại.",
+    "mobile_push_input_invalid": "Kiểm tra đăng ký thông báo hoặc mã đánh thức.",
+    "mobile_push_register_failed": "Không đăng ký được máy chủ này với trạm chuyển tiếp.",
+    "mobile_push_settings_invalid": "Kiểm tra chế độ và địa chỉ HTTPS của trạm chuyển tiếp.",
     "model_not_found": "Mẫu điện thoại này không tồn tại.",
     "monitor_emergency": "Không bao giờ được nghe các cuộc gọi khẩn cấp.",
     "monitor_mode_invalid": "Chế độ phải là listen, whisper hoặc barge.",
@@ -4795,6 +4800,23 @@
   "mobile_nav": {
     "label": "Điều hướng chính",
     "more": "Thêm"
+  },
+  "mobile_push": {
+    "default": "Trạm chuyển tiếp NeoPBX",
+    "description": "Đánh thức ứng dụng điện thoại khi có cuộc gọi, tin nhắn hoặc thư thoại.",
+    "failed": "Yêu cầu đánh thức thất bại hoặc bị bỏ qua",
+    "key": "Khóa đăng ký (không bắt buộc)",
+    "last_failure": "Lỗi gửi gần nhất",
+    "own": "Trạm chuyển tiếp riêng",
+    "register": "Đăng ký máy chủ này",
+    "registered": "Đã đăng ký",
+    "relay": "Trạm chuyển tiếp thông báo",
+    "save": "Lưu thông báo di động",
+    "saved": "Đã lưu cài đặt thông báo di động.",
+    "sent": "Yêu cầu đánh thức đã gửi",
+    "title": "Thông báo di động",
+    "unregistered": "Đang chờ đăng ký",
+    "url": "Địa chỉ trạm chuyển tiếp"
   },
   "music": {
     "action_failed": "Không thực hiện được. Hãy thử lại.",

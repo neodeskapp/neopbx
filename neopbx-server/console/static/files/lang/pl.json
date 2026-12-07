@@ -534,6 +534,11 @@
     "members_invalid": "Członek nie jest numerem wewnętrznym, który widzisz, występuje dwa razy lub należy do innej firmy.",
     "membership_not_found": "To konto nie należy do tego działu.",
     "method_not_allowed": "Ten adres nie obsługuje wskazanej metody.",
+    "mobile_push_credential_invalid": "Poświadczenie urządzenia jest nieprawidłowe lub wygasło.",
+    "mobile_push_device_not_found": "To urządzenie nie istnieje.",
+    "mobile_push_input_invalid": "Sprawdź rejestrację powiadomień lub identyfikator wybudzenia.",
+    "mobile_push_register_failed": "Nie można zarejestrować tego serwera w przekaźniku.",
+    "mobile_push_settings_invalid": "Sprawdź tryb i adres HTTPS przekaźnika.",
     "model_not_found": "Ten model telefonu nie istnieje.",
     "monitor_emergency": "Połączeń alarmowych nigdy nie można podsłuchiwać.",
     "monitor_mode_invalid": "Tryb musi być listen, whisper albo barge.",
@@ -4795,6 +4800,23 @@
   "mobile_nav": {
     "label": "Nawigacja główna",
     "more": "Więcej"
+  },
+  "mobile_push": {
+    "default": "Przekaźnik NeoPBX",
+    "description": "Wybudza aplikację telefonu po nadejściu połączeń, wiadomości i poczty głosowej.",
+    "failed": "Nieudane lub odrzucone wybudzenia",
+    "key": "Klucz rejestracji (opcjonalny)",
+    "last_failure": "Ostatni błąd dostarczenia",
+    "own": "Własny przekaźnik",
+    "register": "Zarejestruj ten serwer",
+    "registered": "Zarejestrowano",
+    "relay": "Przekaźnik powiadomień",
+    "save": "Zapisz powiadomienia mobilne",
+    "saved": "Zapisano ustawienia powiadomień mobilnych.",
+    "sent": "Wysłane wybudzenia",
+    "title": "Powiadomienia mobilne",
+    "unregistered": "Oczekuje na rejestrację",
+    "url": "Adres przekaźnika"
   },
   "music": {
     "action_failed": "Nie udało się. Spróbuj ponownie.",

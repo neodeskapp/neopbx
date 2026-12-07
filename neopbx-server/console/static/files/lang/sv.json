@@ -534,6 +534,11 @@
     "members_invalid": "En medlem är ingen anknytning du kan se, står två gånger eller hör till ett annat företag.",
     "membership_not_found": "Det här kontot är inte medlem i avdelningen.",
     "method_not_allowed": "Den här adressen stöder inte den angivna metoden.",
+    "mobile_push_credential_invalid": "Enhetsuppgiften är ogiltig eller har gått ut.",
+    "mobile_push_device_not_found": "Enheten finns inte.",
+    "mobile_push_input_invalid": "Kontrollera pushregistreringen eller väckningens id.",
+    "mobile_push_register_failed": "Det gick inte att registrera servern hos reläet.",
+    "mobile_push_settings_invalid": "Kontrollera läget och reläets HTTPS-adress.",
     "model_not_found": "Den här telefonmodellen finns inte.",
     "monitor_emergency": "Nödsamtal kan aldrig medlyssnas.",
     "monitor_mode_invalid": "Läget måste vara listen, whisper eller barge.",
@@ -4795,6 +4800,23 @@
   "mobile_nav": {
     "label": "Huvudnavigering",
     "more": "Mer"
+  },
+  "mobile_push": {
+    "default": "NeoPBX-relä",
+    "description": "Väck telefonappen vid samtal, meddelanden och röstmeddelanden.",
+    "failed": "Misslyckade eller kasserade väckningar",
+    "key": "Registreringsnyckel (valfri)",
+    "last_failure": "Senaste leveransfelet",
+    "own": "Eget relä",
+    "register": "Registrera den här servern",
+    "registered": "Registrerad",
+    "relay": "Pushrelä",
+    "save": "Spara mobilnotiser",
+    "saved": "Inställningarna för mobilnotiser har sparats.",
+    "sent": "Skickade väckningar",
+    "title": "Mobilnotiser",
+    "unregistered": "Väntar på registrering",
+    "url": "Reläets adress"
   },
   "music": {
     "action_failed": "Det fungerade inte. Försök igen.",

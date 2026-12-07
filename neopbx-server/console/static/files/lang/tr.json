@@ -534,6 +534,11 @@
     "members_invalid": "Bir üye görebildiğiniz bir dahili değil, iki kez listelenmiş ya da başka bir şirkete ait.",
     "membership_not_found": "Bu hesap departmanın üyesi değil.",
     "method_not_allowed": "Bu adres belirtilen yöntemi desteklemiyor.",
+    "mobile_push_credential_invalid": "Cihaz kimlik bilgisi geçersiz veya süresi dolmuş.",
+    "mobile_push_device_not_found": "Bu cihaz yok.",
+    "mobile_push_input_invalid": "Bildirim kaydını veya uyandırma kimliğini kontrol et.",
+    "mobile_push_register_failed": "Bu sunucu aktarıcıya kaydedilemedi.",
+    "mobile_push_settings_invalid": "Modu ve aktarıcının HTTPS adresini kontrol et.",
     "model_not_found": "Bu telefon modeli yok.",
     "monitor_emergency": "Acil durum aramaları asla dinlenemez.",
     "monitor_mode_invalid": "Mod listen, whisper veya barge olmalıdır.",
@@ -4795,6 +4800,23 @@
   "mobile_nav": {
     "label": "Ana gezinme",
     "more": "Daha fazla"
+  },
+  "mobile_push": {
+    "default": "NeoPBX aktarıcısı",
+    "description": "Aramalar, mesajlar ve sesli mesajlar için telefon uygulamasını uyandırır.",
+    "failed": "Başarısız veya atlanan uyandırma istekleri",
+    "key": "Kayıt anahtarı (isteğe bağlı)",
+    "last_failure": "Son teslimat hatası",
+    "own": "Kendi aktarıcın",
+    "register": "Bu sunucuyu kaydet",
+    "registered": "Kayıtlı",
+    "relay": "Bildirim aktarıcısı",
+    "save": "Mobil bildirimleri kaydet",
+    "saved": "Mobil bildirim ayarları kaydedildi.",
+    "sent": "Gönderilen uyandırma istekleri",
+    "title": "Mobil bildirimler",
+    "unregistered": "Kayıt bekleniyor",
+    "url": "Aktarıcı adresi"
   },
   "music": {
     "action_failed": "Bu olmadı. Yeniden dene.",

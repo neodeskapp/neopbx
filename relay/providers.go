@@ -284,6 +284,7 @@ type FCMOptions struct {
 	Endpoint       string
 	TokenEndpoint  string
 	ServiceAccount []byte
+	PackageID      string
 	Now            func() time.Time
 }
 
@@ -311,6 +312,9 @@ func NewFCM(o FCMOptions) (Delivery, error) {
 	}
 	if o.Endpoint == "" {
 		o.Endpoint = FCMEndpoint
+	}
+	if o.PackageID == "" {
+		o.PackageID = "org.neopbx.app"
 	}
 	if o.TokenEndpoint == "" {
 		o.TokenEndpoint = GoogleTokenEndpoint
@@ -362,7 +366,7 @@ func NewFCM(o FCMOptions) (Delivery, error) {
 		if err != nil {
 			return attempt{result: protocol.Unavailable}
 		}
-		body := androidPayload(w, server)
+		body := androidPayload(w, server, o.PackageID)
 		endpoint := o.Endpoint + "/v1/projects/" + url.PathEscape(account.Project) + "/messages:send"
 		req, err := request(ctx, endpoint, "application/json", body)
 		if err != nil {
@@ -387,7 +391,7 @@ func NewFCM(o FCMOptions) (Delivery, error) {
 	}}, nil
 }
 
-func androidPayload(w protocol.Wake, server string) []byte {
+func androidPayload(w protocol.Wake, server, packageID string) []byte {
 	ttl := alertTTL
 	if w.Kind == protocol.IncomingCall || w.Kind == protocol.EndedElsewhere {
 		ttl = callTTL
@@ -395,7 +399,7 @@ func androidPayload(w protocol.Wake, server string) []byte {
 	body, _ := json.Marshal(map[string]any{"message": map[string]any{
 		"token":   w.Token,
 		"data":    map[string]any{"handle": w.Handle, "server_id": server, "kind": w.Kind},
-		"android": map[string]string{"priority": "high", "ttl": strconv.FormatInt(int64(ttl/time.Second), 10) + "s"},
+		"android": map[string]string{"priority": "high", "restricted_package_name": packageID, "ttl": strconv.FormatInt(int64(ttl/time.Second), 10) + "s"},
 	}})
 	return body
 }

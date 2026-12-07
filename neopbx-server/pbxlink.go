@@ -31,6 +31,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/meetings"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/music"
+	"github.com/neodeskapp/neopbx/neopbx-server/notifications"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
@@ -43,7 +44,6 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/sites"
 	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
-	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 	"github.com/neodeskapp/neopbx/neopbx-server/widget"
 )
 
@@ -54,7 +54,7 @@ import (
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
 	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, pres *presence.Service, sec *security.Service, registry *jobs.Registry,
-	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub, vm *voicemail.Service, push *webpush.Notifier, rec *recording.Service,
+	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub, vm *voicemail.Service, push *notifications.Notifier, rec *recording.Service,
 	feats *callFeatures, folder *media.Service, faxes *fax.Service, sup *supervisor.Service, points *routepoints.Runtime,
 	flows *callflows.Runtime, mt *meetings.Service, widgets *widget.Service) (*pbx.Service, error) {
 	if !cfg.Asterisk {
@@ -233,6 +233,7 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		// the live chat widgets.
 		Tune: func(c *engine.Config) {
 			feats.tune(c)
+			c.Wakeable = push.Wakeable
 			if widgets != nil {
 				widgets.Tune(c)
 			}

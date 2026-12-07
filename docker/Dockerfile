@@ -37,6 +37,8 @@ ARG TARGETARCH
 ENV GOTOOLCHAIN=local CGO_ENABLED=0
 WORKDIR /src/neopbx-server
 COPY neopbx-server/go.mod neopbx-server/go.sum ./
+COPY relay/go.mod /src/relay/go.mod
+COPY relay/protocol/ /src/relay/protocol/
 RUN go mod download
 COPY neopbx-server/ ./
 COPY --from=web /src/web-ui/build /src/web-ui/build

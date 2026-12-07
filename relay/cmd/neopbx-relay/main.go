@@ -4,11 +4,12 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -46,14 +47,18 @@ func run(ctx context.Context, log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	svc, err := relay.New(relay.Options{MasterKey: master,
+	trusted, err := parseProxies(os.Getenv("NEOPBX_RELAY_TRUSTED_PROXIES"))
+	if err != nil {
+		return err
+	}
+	svc, err := relay.New(relay.Options{MasterKey: master, TrustedProxies: trusted,
 		RegistrationKey: os.Getenv("NEOPBX_RELAY_REGISTRATION_KEY"), APNS: apns, FCM: fcm, Log: log})
 	if err != nil {
 		return err
 	}
 	addr := os.Getenv("NEOPBX_RELAY_LISTEN")
 	if addr == "" {
-		addr = "127.0.0.1:3377"
+		addr = "127.0.0.1:3379"
 	}
 	s := &http.Server{Addr: addr, Handler: svc.Handler(), ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second,
 		WriteTimeout: 12 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
@@ -80,6 +85,21 @@ func run(ctx context.Context, log *slog.Logger) error {
 	}
 }
 
+func parseProxies(value string) ([]netip.Prefix, error) {
+	if strings.TrimSpace(value) == "" {
+		return nil, nil
+	}
+	var out []netip.Prefix
+	for _, entry := range strings.Split(value, ",") {
+		prefix, err := netip.ParsePrefix(strings.TrimSpace(entry))
+		if err != nil || prefix.Bits() == 0 {
+			return nil, errors.New("invalid trusted proxy network")
+		}
+		out = append(out, prefix.Masked())
+	}
+	return out, nil
+}
+
 func apple() (relay.Delivery, error) {
 	file := os.Getenv("NEOPBX_RELAY_APNS_KEY_FILE")
 	if file == "" {
@@ -96,7 +116,7 @@ func apple() (relay.Delivery, error) {
 	case "sandbox":
 		endpoint = relay.APNSSandbox
 	default:
-		return nil, fmt.Errorf("invalid APNs environment")
+		return nil, errors.New("invalid APNs environment")
 	}
 	bundle := os.Getenv("NEOPBX_RELAY_APNS_BUNDLE_ID")
 	if bundle == "" {
@@ -115,5 +135,5 @@ func google() (relay.Delivery, error) {
 	if err != nil {
 		return nil, errors.New("cannot read FCM account file")
 	}
-	return relay.NewFCM(relay.FCMOptions{ServiceAccount: key})
+	return relay.NewFCM(relay.FCMOptions{ServiceAccount: key, PackageID: os.Getenv("NEOPBX_RELAY_FCM_PACKAGE_ID")})
 }

@@ -66,6 +66,7 @@ migration, a setting or an environment variable.
 | `recording`, `console/routes/recordings` | Call recording: rules, the recorder that runs next to each answered call, files, storage, retention, archive, encryption ([recording.md](recording.md)) |
 | `phonebook`, `console/routes/phonebook` | The personal and company phonebooks, CSV and vCard, the lookup of a caller ([phonebook.md](phonebook.md)) |
 | `webpush`, `console/routes/webcaller` | Web Push for incoming calls: VAPID keys, encryption, subscriptions, the notifier; the web caller app's profile ([web-push.md](web-push.md)) |
+| `notifications`, `mobilepush`, `console/routes/mobilepush` | Call, chat and voicemail notifications, device push registrations and relay settings ([push-relay.md](push-relay.md)) |
 | `security`, `asterisk/ami`, `console/routes/security` | Attack protection: the address list in the console's pipeline and Asterisk's SIP ACL, automatic blocks from Asterisk's security events and failed sign-ins, feeds, password rules, limits of outside calls ([security.md](security.md)) |
 | `presence`, `console/routes/presence` | BLF and presence: what each extension is doing, who may see whom, hints and subscribe scopes, pickup rules, device keys, message lamps ([presence.md](presence.md)) |
 | `queues`, `queues/queuestore`, `console/routes/queues` | Call queues: the state machine inside the call engine, the tables and the API ([queues.md](queues.md)) |

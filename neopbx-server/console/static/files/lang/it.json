@@ -534,6 +534,11 @@
     "members_invalid": "Un membro non è un interno che puoi vedere, compare due volte o appartiene a un'altra azienda.",
     "membership_not_found": "Questo account non appartiene al reparto.",
     "method_not_allowed": "Questo indirizzo non accetta il metodo richiesto.",
+    "mobile_push_credential_invalid": "La credenziale del dispositivo non è valida o è scaduta.",
+    "mobile_push_device_not_found": "Questo dispositivo non esiste.",
+    "mobile_push_input_invalid": "Verifica la registrazione delle notifiche o l’identificativo di attivazione.",
+    "mobile_push_register_failed": "Impossibile registrare il server presso il relay.",
+    "mobile_push_settings_invalid": "Verifica la modalità e l’indirizzo HTTPS del relay.",
     "model_not_found": "Questo modello di telefono non esiste.",
     "monitor_emergency": "Le chiamate di emergenza non si ascoltano mai.",
     "monitor_mode_invalid": "La modalità deve essere listen, whisper o barge.",
@@ -4795,6 +4800,23 @@
   "mobile_nav": {
     "label": "Navigazione principale",
     "more": "Altro"
+  },
+  "mobile_push": {
+    "default": "Relay NeoPBX",
+    "description": "Riattiva l’app del telefono per chiamate, messaggi e messaggi vocali.",
+    "failed": "Attivazioni non riuscite o scartate",
+    "key": "Chiave di registrazione (facoltativa)",
+    "last_failure": "Ultimo errore di consegna",
+    "own": "Relay proprio",
+    "register": "Registra questo server",
+    "registered": "Registrato",
+    "relay": "Relay delle notifiche",
+    "save": "Salva le notifiche mobili",
+    "saved": "Impostazioni delle notifiche mobili salvate.",
+    "sent": "Attivazioni inviate",
+    "title": "Notifiche mobili",
+    "unregistered": "In attesa di registrazione",
+    "url": "Indirizzo del relay"
   },
   "music": {
     "action_failed": "Non ha funzionato. Riprova.",

@@ -51,6 +51,8 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/livechat"
 	secroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/security"
+	"github.com/neodeskapp/neopbx/neopbx-server/mobilepush"
+	"github.com/neodeskapp/neopbx/neopbx-server/notifications"
 	"github.com/neodeskapp/neopbx/neopbx-server/recording"
 	"github.com/neodeskapp/neopbx/neopbx-server/sites"
 	"github.com/neodeskapp/neopbx/neopbx-server/transcripts"
@@ -149,7 +151,9 @@ type Options struct {
 
 	// Push sends the web caller's Web Push messages; nil makes one on
 	// Store (webpush).
-	Push *webpush.Service
+	Push       *webpush.Service
+	MobilePush *mobilepush.Service
+	Notifier   *notifications.Notifier
 	// Meetings is the video meetings service; nil makes one over the
 	// store with meetings off (docs/meetings.md).
 	Meetings *meetings.Service
@@ -463,7 +467,22 @@ func New(o Options) (*Server, error) {
 			return nil, err
 		}
 	}
-	chat := registerRoutes(d, auth, phones, o.Push, flows)
+	if auth != nil && o.MobilePush == nil {
+		o.MobilePush, err = mobilepush.New(mobilepush.Options{DB: o.Store, Secret: o.Secret, Now: o.Now, Registered: o.Live.Registered})
+		if err != nil {
+			return nil, err
+		}
+	}
+	if auth != nil && o.Notifier == nil {
+		o.Notifier = notifications.New(o.Push, o.MobilePush)
+		if o.Jobs != nil {
+			o.Jobs.Add("push notifications", o.Notifier.Run)
+		}
+		if o.Voicemail != nil {
+			o.Voicemail.SetPush(o.Notifier.Voicemail)
+		}
+	}
+	chat := registerRoutes(d, auth, phones, o.Push, o.MobilePush, o.Notifier, flows)
 	meetingroutes.Register(d, auth, o.Meetings)
 	bindMCP, err := startWebhooks(d, auth, &o)
 	if err != nil {

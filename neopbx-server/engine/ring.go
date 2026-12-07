@@ -18,6 +18,7 @@ type RingExtension struct {
 	Timeout   time.Duration
 
 	legs   []*Leg
+	wake   bool
 	winner *Leg
 	// leaveResult is what the legs that still ring get when the
 	// application leaves without a winner.
@@ -68,11 +69,12 @@ func (r *RingExtension) Enter(c *Call) {
 			// Not registered: Asterisk has no contact to dial. Such a
 			// device never rang, so the record does not list it.
 			c.dropLeg(leg)
+			r.wake = c.OfferWake(dev) || r.wake
 			continue
 		}
 		r.legs = append(r.legs, leg)
 	}
-	if r.alive() == 0 {
+	if r.alive() == 0 && !r.wake {
 		c.GiveUp(OutcomeUnavailable, asterisk.CauseSubscriberAbsent)
 		return
 	}
@@ -164,7 +166,7 @@ func (r *RingExtension) Event(c *Call, leg *Leg, ev asterisk.Event) {
 
 // check gives up when no device rings any more.
 func (r *RingExtension) check(c *Call) {
-	if r.alive() > 0 || r.winner != nil {
+	if r.alive() > 0 || r.winner != nil || r.wake {
 		return
 	}
 	busy, noAnswer := false, false

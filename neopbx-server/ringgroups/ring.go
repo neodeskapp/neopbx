@@ -3,6 +3,7 @@ package ringgroups
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -73,11 +74,15 @@ const (
 type memberRing struct {
 	id     string
 	legs   []*engine.Leg
+	wake   []string
 	start  time.Time
 	closed bool
 }
 
 func (m *memberRing) alive() bool {
+	if len(m.wake) != 0 {
+		return true
+	}
 	for _, l := range m.legs {
 		if !l.Gone {
 			return true
@@ -214,6 +219,11 @@ func (a *ringGroupApp) ring(c *engine.Call, id string, timeout time.Duration) bo
 		return false
 	}
 	m := &memberRing{id: id, start: c.Now()}
+	for _, dev := range all {
+		if !slices.Contains(online, dev) && c.OfferWake(dev) {
+			m.wake = append(m.wake, dev.ID)
+		}
+	}
 	for _, dev := range online {
 		leg, _ := c.Dial(dev, timeout)
 		m.legs = append(m.legs, leg)
@@ -334,6 +344,9 @@ func (a *ringGroupApp) Timer(c *engine.Call, name string) {
 		a.noAnswer(c)
 	case "member":
 		a.stop(c, resultNoAnswer, engine.LegNoAnswer, asterisk.CauseNormal)
+		for _, m := range a.rings {
+			c.EndWake(m.wake)
+		}
 		a.advance(c)
 	}
 }

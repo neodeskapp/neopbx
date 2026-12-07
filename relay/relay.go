@@ -13,6 +13,8 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -28,6 +30,7 @@ const (
 type Options struct {
 	MasterKey       []byte
 	RegistrationKey string
+	TrustedProxies  []netip.Prefix
 	APNS            Delivery
 	FCM             Delivery
 	Now             func() time.Time
@@ -51,6 +54,7 @@ func New(o Options) (*Service, error) {
 		return nil, errors.New("relay requires a 32-byte master key")
 	}
 	o.MasterKey = bytes.Clone(o.MasterKey)
+	o.TrustedProxies = slices.Clone(o.TrustedProxies)
 	if o.Now == nil {
 		o.Now = time.Now
 	}
@@ -91,12 +95,38 @@ func (s *Service) key(id string) string {
 	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
 }
 
+func (s *Service) registrationAddress(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	addr, err := netip.ParseAddr(host)
+	if err != nil {
+		return "unknown"
+	}
+	from := addr.Unmap()
+	if len(s.o.TrustedProxies) > 0 {
+		forwarded := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
+		for i := len(forwarded) - 1; i >= 0; i-- {
+			if !slices.ContainsFunc(s.o.TrustedProxies, func(prefix netip.Prefix) bool { return prefix.Contains(from) }) {
+				break
+			}
+			hop, err := netip.ParseAddr(strings.TrimSpace(forwarded[i]))
+			if err != nil || hop.Zone() != "" {
+				break
+			}
+			from = hop.Unmap()
+		}
+	}
+	if from.Is6() {
+		return netip.PrefixFrom(from, 64).Masked().String()
+	}
+	return from.String()
+}
+
 func (s *Service) register(w http.ResponseWriter, r *http.Request) {
 	now := s.o.Now()
-	ip, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		ip = r.RemoteAddr
-	}
+	ip := s.registrationAddress(r)
 	if !s.registerGlobal.allow("", now) || !s.registerIP.allow(ip, now) {
 		s.reject(w, "register", http.StatusTooManyRequests, protocol.Limited)
 		return

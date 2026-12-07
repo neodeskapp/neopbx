@@ -534,6 +534,11 @@
     "members_invalid": "Um membro não é um ramal que você pode ver, aparece duas vezes ou pertence a outra empresa.",
     "membership_not_found": "Esta conta não pertence ao departamento.",
     "method_not_allowed": "Este endereço não aceita o método indicado.",
+    "mobile_push_credential_invalid": "A credencial do dispositivo é inválida ou expirou.",
+    "mobile_push_device_not_found": "Este dispositivo não existe.",
+    "mobile_push_input_invalid": "Verifica o registo de notificações ou o identificador da ativação.",
+    "mobile_push_register_failed": "Não foi possível registar este servidor no retransmissor.",
+    "mobile_push_settings_invalid": "Verifica o modo e o endereço HTTPS do retransmissor.",
     "model_not_found": "Este modelo de telefone não existe.",
     "monitor_emergency": "As chamadas de emergência nunca são ouvidas.",
     "monitor_mode_invalid": "O modo tem de ser listen, whisper ou barge.",
@@ -4795,6 +4800,23 @@
   "mobile_nav": {
     "label": "Navegação principal",
     "more": "Mais"
+  },
+  "mobile_push": {
+    "default": "Retransmissor NeoPBX",
+    "description": "Ativa a aplicação do telefone quando chegam chamadas, mensagens ou correio de voz.",
+    "failed": "Ativações falhadas ou descartadas",
+    "key": "Chave de registo (opcional)",
+    "last_failure": "Última falha de entrega",
+    "own": "Retransmissor próprio",
+    "register": "Registar este servidor",
+    "registered": "Registado",
+    "relay": "Retransmissor de notificações",
+    "save": "Guardar notificações móveis",
+    "saved": "As definições das notificações móveis foram guardadas.",
+    "sent": "Ativações enviadas",
+    "title": "Notificações móveis",
+    "unregistered": "A aguardar registo",
+    "url": "Endereço do retransmissor"
   },
   "music": {
     "action_failed": "Não funcionou. Tente de novo.",

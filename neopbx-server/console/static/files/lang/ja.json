@@ -534,6 +534,11 @@
     "members_invalid": "メンバーに、表示できない内線、重複した内線、または別の会社の内線があります。",
     "membership_not_found": "このアカウントはこの部署に所属していません。",
     "method_not_allowed": "このアドレスでは指定されたメソッドを使用できません。",
+    "mobile_push_credential_invalid": "端末の認証情報が無効か、期限切れです。",
+    "mobile_push_device_not_found": "このデバイスはありません。",
+    "mobile_push_input_invalid": "プッシュ登録または起動通知の識別子を確認してください。",
+    "mobile_push_register_failed": "このサーバーを中継先に登録できませんでした。",
+    "mobile_push_settings_invalid": "モードと中継先の HTTPS アドレスを確認してください。",
     "model_not_found": "この電話機のモデルはありません。",
     "monitor_emergency": "緊急通報はモニターできません。",
     "monitor_mode_invalid": "モードは listen、whisper、barge のいずれかです。",
@@ -4795,6 +4800,23 @@
   "mobile_nav": {
     "label": "メインナビゲーション",
     "more": "その他"
+  },
+  "mobile_push": {
+    "default": "NeoPBX の中継",
+    "description": "着信やメッセージ、留守番電話があると電話アプリを起動します。",
+    "failed": "失敗または破棄された起動通知",
+    "key": "登録キー（任意）",
+    "last_failure": "最後の配信エラー",
+    "own": "独自の中継",
+    "register": "このサーバーを登録",
+    "registered": "登録済み",
+    "relay": "プッシュ中継",
+    "save": "モバイル通知を保存",
+    "saved": "モバイル通知の設定を保存しました。",
+    "sent": "送信した起動通知",
+    "title": "モバイル通知",
+    "unregistered": "登録待ち",
+    "url": "中継先アドレス"
   },
   "music": {
     "action_failed": "うまくいきませんでした。もう一度お試しください。",

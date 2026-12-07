@@ -534,6 +534,11 @@
     "members_invalid": "Egy tag nem olyan mellék, amelyet látsz, kétszer szerepel, vagy másik céghez tartozik.",
     "membership_not_found": "Ez a fiók nem tagja a részlegnek.",
     "method_not_allowed": "Ez a cím nem támogatja a megadott metódust.",
+    "mobile_push_credential_invalid": "Az eszköz hitelesítő adata érvénytelen vagy lejárt.",
+    "mobile_push_device_not_found": "Ez az eszköz nem létezik.",
+    "mobile_push_input_invalid": "Ellenőrizze az értesítési regisztrációt vagy az ébresztés azonosítóját.",
+    "mobile_push_register_failed": "Nem sikerült regisztrálni a kiszolgálót az átjátszónál.",
+    "mobile_push_settings_invalid": "Ellenőrizze a módot és az átjátszó HTTPS-címét.",
     "model_not_found": "Ez a telefonmodell nem létezik.",
     "monitor_emergency": "Segélyhívásokba soha nem lehet belehallgatni.",
     "monitor_mode_invalid": "A mód csak listen, whisper vagy barge lehet.",
@@ -4795,6 +4800,23 @@
   "mobile_nav": {
     "label": "Fő navigáció",
     "more": "Több"
+  },
+  "mobile_push": {
+    "default": "NeoPBX-átjátszó",
+    "description": "A telefonos alkalmazás felébresztése hívás, üzenet vagy hangposta érkezésekor.",
+    "failed": "Sikertelen vagy eldobott ébresztések",
+    "key": "Regisztrációs kulcs (nem kötelező)",
+    "last_failure": "Utolsó kézbesítési hiba",
+    "own": "Saját átjátszó",
+    "register": "A kiszolgáló regisztrálása",
+    "registered": "Regisztrálva",
+    "relay": "Értesítési átjátszó",
+    "save": "Mobilértesítések mentése",
+    "saved": "A mobilértesítések beállításai mentve.",
+    "sent": "Elküldött ébresztések",
+    "title": "Mobilértesítések",
+    "unregistered": "Regisztrációra vár",
+    "url": "Az átjátszó címe"
   },
   "music": {
     "action_failed": "Ez nem sikerült. Próbáld újra.",

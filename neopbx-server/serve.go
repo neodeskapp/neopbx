@@ -36,6 +36,8 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
+	"github.com/neodeskapp/neopbx/neopbx-server/mobilepush"
+	"github.com/neodeskapp/neopbx/neopbx-server/notifications"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 	"github.com/neodeskapp/neopbx/neopbx-server/provisioning/dbstore"
@@ -49,7 +51,6 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/timesync"
 	"github.com/neodeskapp/neopbx/neopbx-server/updater"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
-	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 	"github.com/neodeskapp/neopbx/neopbx-server/widget"
 )
 
@@ -366,8 +367,14 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		log.Printf("FATAL: web push: %v", err)
 		return exitFailed
 	}
-	notifier := webpush.NewNotifier(push)
-	registry.Add("web push", notifier.Run)
+	mobile, err := mobilepush.New(mobilepush.Options{DB: db, Secret: secret, Registered: hub.Registered})
+	if err != nil {
+		log.Printf("FATAL: mobile push: %v", err)
+		return exitFailed
+	}
+	notifier := notifications.New(push, mobile)
+	registry.Add("push notifications", notifier.Run)
+	vm.SetPush(notifier.Voicemail)
 	// Call recording gives every answered call a recorder and turns
 	// Asterisk's recordings into files of the media folder.
 	rec, err := recording.New(recording.Options{Store: db, MediaDir: cfg.MediaDir, Secret: secret,
@@ -435,7 +442,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	var restartOnce sync.Once
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
-		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Supervisor: sup, Voicemail: vm, Fax: faxes, Certs: certManager, Media: mediaFolder, Push: push, Recording: rec,
+		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Supervisor: sup, Voicemail: vm, Fax: faxes, Certs: certManager, Media: mediaFolder, Push: push, MobilePush: mobile, Notifier: notifier, Recording: rec,
 		Security: sec, CallLimits: callLimits, Webhooks: webhookService, RoutePoints: points, Sites: siteSrv.svc, Widgets: widgets,
 		PhoneStore: phones, Meetings: meetingService, Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})

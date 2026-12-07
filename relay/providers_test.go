@@ -3,6 +3,8 @@ package relay
 import (
 	"context"
 	"encoding/json"
+	"net/http/httptest"
+	"net/netip"
 	"testing"
 	"time"
 
@@ -79,5 +81,19 @@ func TestProviderRetriesAndBreaksCircuit(t *testing.T) {
 	p.Send(t.Context(), protocol.Wake{}, "")
 	if requests != 9 {
 		t.Fatalf("retry after circuit closed: sent %d requests", requests)
+	}
+}
+
+func TestRegistrationOnlyTrustsForwardingFromConfiguredProxies(t *testing.T) {
+	s := &Service{o: Options{TrustedProxies: []netip.Prefix{netip.MustParsePrefix("127.0.0.0/8")}}}
+	r := httptest.NewRequest("POST", protocol.RegisterPath, nil)
+	r.Header.Set("X-Forwarded-For", "192.0.2.1, 198.51.100.5, 127.0.0.3")
+	r.RemoteAddr = "203.0.113.1:1234"
+	if got := s.registrationAddress(r); got != "203.0.113.1" {
+		t.Fatalf("untrusted proxy gave %s", got)
+	}
+	r.RemoteAddr = "127.0.0.1:1234"
+	if got := s.registrationAddress(r); got != "198.51.100.5" {
+		t.Fatalf("trusted proxy gave %s", got)
 	}
 }

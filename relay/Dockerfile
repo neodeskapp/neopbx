@@ -18,7 +18,7 @@ LABEL org.opencontainers.image.title="neopbx-relay" \
     org.opencontainers.image.source="https://github.com/neodeskapp/neopbx" \
     org.opencontainers.image.licenses="AGPL-3.0-or-later"
 USER relay
-ENV NEOPBX_RELAY_LISTEN=0.0.0.0:3377
-EXPOSE 3377/tcp
-HEALTHCHECK --interval=10s --timeout=3s CMD wget -q -O /dev/null http://127.0.0.1:3377/health || exit 1
+ENV NEOPBX_RELAY_LISTEN=0.0.0.0:3379
+EXPOSE 3379/tcp
+HEALTHCHECK --interval=10s --timeout=3s CMD wget -q -O /dev/null http://127.0.0.1:3379/health || exit 1
 ENTRYPOINT ["/usr/local/bin/neopbx-relay"]
