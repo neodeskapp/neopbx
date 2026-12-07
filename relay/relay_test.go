@@ -200,3 +200,61 @@ func TestOffWithoutProviderKeys(t *testing.T) {
 		t.Fatalf("keyless wake: %s %v", result, err)
 	}
 }
+
+func TestProvidersMapFakeErrorsAndRetry(t *testing.T) {
+	apnf, apn := pushfake.Apple(t, nil)
+	fcmf, fcm := pushfake.Google(t, nil)
+	h := start(t, relay.Options{APNS: apn, FCM: fcm})
+	c := &protocol.Client{URL: h.URL, HTTP: h.Client()}
+	cred, err := c.Register(t.Context(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	iosToken := strings.Repeat("0b", 32)
+	androidToken := strings.Repeat("b", 64)
+	send := func(platform protocol.Platform, kind protocol.Kind, token string) (protocol.Result, error) {
+		return c.Send(t.Context(), cred, protocol.Wake{Token: token, Platform: platform, Kind: kind, Handle: protocol.Handle()}, time.Now())
+	}
+
+	apnf.Respond(
+		pushfake.Response{Status: 410, Body: `{"reason":"Unregistered"}`},
+		pushfake.Response{Status: 410, Body: `{"reason":"ExpiredToken"}`},
+		pushfake.Response{Status: 400, Body: `{"reason":"DeviceTokenNotForTopic"}`},
+		pushfake.Response{Status: 429, Body: `{"reason":"TooManyRequests"}`},
+		pushfake.Response{Status: 200},
+		pushfake.Response{Status: 503, Body: `{"reason":"ServiceUnavailable"}`},
+	)
+	for _, want := range []protocol.Result{protocol.Gone, protocol.Gone, protocol.Refused, protocol.Sent, protocol.Unavailable} {
+		got, _ := send(protocol.IOSVoIP, protocol.IncomingCall, iosToken)
+		if got != want {
+			t.Fatalf("APNs fake result %s, want %s", got, want)
+		}
+	}
+	// 503 must not retry per Apple's guidance: 6 total requests for 5 sends (only 429 retried once).
+	if n := len(apnf.Requests()); n != 6 {
+		t.Fatalf("APNs received %d requests, want 6", n)
+	}
+
+	fcmf.Respond(
+		pushfake.Response{Status: 404, Body: `{"error":{"details":[{"@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError","errorCode":"UNREGISTERED"}]}}`},
+		pushfake.Response{Status: 400, Body: `{"error":{"details":[{"@type":"type.googleapis.com/google.rpc.BadRequest","fieldViolations":[{"field":"message.token"}]}]}}`},
+		pushfake.Response{Status: 403, Body: `{"error":{"details":[{"@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError","errorCode":"SENDER_ID_MISMATCH"}]}}`},
+		pushfake.Response{Status: 503, Body: `{}`},
+		pushfake.Response{Status: 200, Body: `{"name":"projects/example-project/messages/2"}`},
+		pushfake.Response{Status: 401, Body: `{}`},
+		pushfake.Response{Status: 200, Body: `{"name":"projects/example-project/messages/3"}`},
+	)
+	for _, want := range []protocol.Result{protocol.Gone, protocol.Gone, protocol.Refused, protocol.Sent, protocol.Sent} {
+		got, _ := send(protocol.Android, protocol.IncomingCall, androidToken)
+		if got != want {
+			t.Fatalf("FCM fake result %s, want %s", got, want)
+		}
+	}
+	reqs := fcmf.Requests()
+	if len(reqs) != 7 {
+		t.Fatalf("FCM received %d requests, want 7", len(reqs))
+	}
+	if reqs[5].Headers.Get("Authorization") == reqs[6].Headers.Get("Authorization") {
+		t.Fatal("FCM 401 retry did not mint a fresh OAuth token")
+	}
+}

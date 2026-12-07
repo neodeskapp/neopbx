@@ -433,7 +433,7 @@ func googleResult(status int, reply googleReply, after time.Duration) attempt {
 	case status >= 500:
 		return attempt{result: protocol.Unavailable, retry: true, after: after}
 	case status == http.StatusUnauthorized:
-		return attempt{result: protocol.Unavailable}
+		return attempt{result: protocol.Unavailable, retry: true}
 	default:
 		return attempt{result: protocol.Refused}
 	}
