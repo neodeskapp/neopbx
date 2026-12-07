@@ -404,15 +404,27 @@ class CallEngine {
     }
   }
 
-  /// Declines a ringing incoming call with SIP `603 Decline`.
-  Future<void> decline(String callId) async {
+  /// Declines a ringing incoming call with SIP [statusCode] (default `603 Decline`).
+  ///
+  /// Pass `statusCode: 486, reasonPhrase: 'Busy Here'` when rejecting a second
+  /// incoming call locally (call waiting off) so other devices stay ringing.
+  Future<void> decline(
+    String callId, {
+    int statusCode = 603,
+    String reasonPhrase = 'Decline',
+  }) async {
     _ensureNotDisposed();
     final call = _requireLiveCall(callId);
     if (call.state != CallState.ringingIn) {
       return;
     }
-    await _finishCall(call, CallEndReason.declined, sipStatusCode: 603);
-    await call.session.hangup(rejectStatusCode: 603, rejectReason: 'Decline');
+    final endReason =
+        statusCode == 486 ? CallEndReason.busy : CallEndReason.declined;
+    await _finishCall(call, endReason, sipStatusCode: statusCode);
+    await call.session.hangup(
+      rejectStatusCode: statusCode,
+      rejectReason: reasonPhrase,
+    );
   }
 
   /// Cancels a dialling/ringing outgoing call, declines an incoming call, or hangs up.
@@ -1008,11 +1020,51 @@ class CallEngine {
 
   // ---- Connectivity & ICE restart recovery ---------------------------------
 
+  /// Forces an immediate reconnect or retries startup after connectivity returns
+  /// or the app resumes from background.
+  Future<void> reconnectNow() async {
+    if (_disposed || !_started) {
+      return;
+    }
+    final ua = _ua;
+    if (ua == null) {
+      if (_registration == RegistrationState.reconnecting ||
+          _registration == RegistrationState.off) {
+        _credentialRetryTimer?.cancel();
+        _credentialRetryTimer = null;
+        await _connect();
+      }
+      return;
+    }
+    if (_liveCalls().isNotEmpty) {
+      for (final call in _liveCalls()) {
+        if (call.isEstablished || call.state == CallState.connecting) {
+          _markCallReconnecting(call);
+        }
+      }
+    }
+    ua.reconnectNow();
+  }
+
   void _handleNetworkChange(NetworkStatus next) {
     final previous = _lastNetwork;
     _lastNetwork = next;
     final ua = _ua;
-    if (ua == null || !_everConnected) {
+    if (ua == null) {
+      if (!previous.connected &&
+          next.connected &&
+          _started &&
+          _registration == RegistrationState.reconnecting) {
+        _credentialRetryTimer?.cancel();
+        _credentialRetryTimer = null;
+        unawaited(_connect());
+      }
+      return;
+    }
+    if (!_everConnected) {
+      if (!previous.connected && next.connected) {
+        ua.reconnectNow();
+      }
       return;
     }
 
@@ -1803,6 +1855,7 @@ class _ManagedCall {
       remoteHold: remoteHold,
       transferring: transferring,
       merged: merged,
+      takeCallId: session.takeCallId,
       statistics: statistics,
     );
   }

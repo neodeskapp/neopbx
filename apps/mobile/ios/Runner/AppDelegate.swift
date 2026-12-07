@@ -2,6 +2,7 @@ import AVFoundation
 import AuthenticationServices
 import Contacts
 import Flutter
+import Network
 import PhotosUI
 import UIKit
 import UniformTypeIdentifiers
@@ -49,6 +50,9 @@ final class AppSecurityState {
     }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ChatNotifications") {
       ChatNotificationsPlugin.register(with: registrar)
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PhonePlatform") {
+      PhonePlatformPlugin.register(with: registrar)
     }
   }
 }
@@ -938,5 +942,89 @@ class DiagnosticsPlugin: NSObject, FlutterPlugin {
     } catch {
       result(FlutterError(code: "export_failed", message: error.localizedDescription, details: nil))
     }
+  }
+}
+
+/// Channels `org.neopbx.app/phone` and `org.neopbx.app/connectivity`:
+/// emergency dialer handoff, country ISO code, device model and NWPathMonitor
+/// network updates for SIP/ICE recovery.
+class PhonePlatformPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
+  private var monitor: NWPathMonitor?
+  private let queue = DispatchQueue(label: "org.neopbx.app.connectivity")
+  private var eventSink: FlutterEventSink?
+  private var latestStatus = "unknown"
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let instance = PhonePlatformPlugin()
+    let method = FlutterMethodChannel(name: "org.neopbx.app/phone", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(instance, channel: method)
+    let events = FlutterEventChannel(name: "org.neopbx.app/connectivity", binaryMessenger: registrar.messenger())
+    events.setStreamHandler(instance)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "openDialer":
+      guard let args = call.arguments as? [String: Any],
+            let raw = args["number"] as? String
+      else {
+        result(false)
+        return
+      }
+      let cleaned = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+      let allowed = CharacterSet(charactersIn: "+0123456789*#")
+      let encoded = cleaned.addingPercentEncoding(withAllowedCharacters: allowed) ?? cleaned
+      guard !encoded.isEmpty, let url = URL(string: "tel:\(encoded)") else {
+        result(false)
+        return
+      }
+      DispatchQueue.main.async {
+        UIApplication.shared.open(url, options: [:]) { ok in
+          result(ok)
+        }
+      }
+    case "countryIso":
+      if #available(iOS 16.0, *) {
+        result(Locale.current.region?.identifier.uppercased())
+      } else {
+        result(Locale.current.regionCode?.uppercased())
+      }
+    case "deviceModel":
+      result(UIDevice.current.model)
+    case "networkStatus":
+      result(latestStatus)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
+    eventSink = events
+    let pathMonitor = NWPathMonitor()
+    pathMonitor.pathUpdateHandler = { [weak self] path in
+      let status = Self.classify(path: path)
+      self?.latestStatus = status
+      DispatchQueue.main.async {
+        self?.eventSink?(status)
+      }
+    }
+    pathMonitor.start(queue: queue)
+    monitor = pathMonitor
+    return nil
+  }
+
+  func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    monitor?.cancel()
+    monitor = nil
+    eventSink = nil
+    return nil
+  }
+
+  private static func classify(path: NWPath) -> String {
+    guard path.status == .satisfied else { return "none" }
+    if path.usesInterfaceType(.wifi) { return "wifi" }
+    if path.usesInterfaceType(.cellular) { return "cellular" }
+    if path.usesInterfaceType(.wiredEthernet) { return "ethernet" }
+    return "unknown"
   }
 }

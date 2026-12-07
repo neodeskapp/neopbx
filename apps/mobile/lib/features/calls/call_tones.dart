@@ -1,0 +1,294 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:just_audio/just_audio.dart';
+
+import '../settings/call_audio_service.dart';
+
+/// Synthesizes PCM16 WAV tones for ringback, ringtones and speaker test without
+/// shipping binary audio assets.
+class CallToneGenerator {
+  const CallToneGenerator._();
+
+  static const int sampleRate = 16000;
+
+  /// German standard ringback tone: 425 Hz, 1.0 s on, 4.0 s off (loops cleanly).
+  static Uint8List ringbackWav() {
+    const totalMs = 5000;
+    return _buildWav(totalMs, (t) {
+      if (t >= 1.0) return 0.0;
+      final env = _edgeEnvelope(t, 1.0, fade: 0.015);
+      return 0.28 * env * math.sin(2 * math.pi * 425.0 * t);
+    });
+  }
+
+  /// Speaker test tone: pleasant two-note chime (523.25 Hz -> 659.25 Hz).
+  static Uint8List testToneWav() {
+    const totalMs = 900;
+    return _buildWav(totalMs, (t) {
+      if (t < 0.35) {
+        final env = _edgeEnvelope(t, 0.35, fade: 0.02);
+        return 0.32 * env * math.sin(2 * math.pi * 523.25 * t);
+      }
+      if (t >= 0.40 && t < 0.85) {
+        final local = t - 0.40;
+        final env = _edgeEnvelope(local, 0.45, fade: 0.02);
+        return 0.32 * env * math.sin(2 * math.pi * 659.25 * local);
+      }
+      return 0.0;
+    });
+  }
+
+  /// Synthesizes one of NeoPBX's ring tones (`chord`, `classic`, `bright`, `soft`,
+  /// or a gentle fallback for `system`).
+  static Uint8List ringToneWav(RingToneChoice choice) => switch (choice) {
+    RingToneChoice.chord => _buildWav(2600, (t) {
+      if (t >= 1.1) return 0.0;
+      final env = _edgeEnvelope(t, 1.1, fade: 0.03) * math.exp(-t * 1.4);
+      final s =
+          math.sin(2 * math.pi * 523.25 * t) +
+          0.7 * math.sin(2 * math.pi * 659.25 * t) +
+          0.6 * math.sin(2 * math.pi * 783.99 * t);
+      return 0.18 * env * s;
+    }),
+    RingToneChoice.classic => _buildWav(3000, (t) {
+      final inFirst = t < 0.4;
+      final inSecond = t >= 0.6 && t < 1.0;
+      if (!inFirst && !inSecond) return 0.0;
+      final local = inFirst ? t : t - 0.6;
+      final env = _edgeEnvelope(local, 0.4, fade: 0.01);
+      final mod = 0.5 + 0.5 * math.sin(2 * math.pi * 20.0 * local);
+      return 0.28 * env * mod * (math.sin(2 * math.pi * 440.0 * t) + math.sin(2 * math.pi * 480.0 * t)) * 0.5;
+    }),
+    RingToneChoice.bright => _buildWav(2400, (t) {
+      const notes = [659.25, 783.99, 987.77, 1318.51];
+      const step = 0.16;
+      final idx = (t / step).floor();
+      if (idx >= notes.length) return 0.0;
+      final local = t - idx * step;
+      final env = _edgeEnvelope(local, step, fade: 0.015) * math.exp(-local * 4.0);
+      return 0.28 * env * math.sin(2 * math.pi * notes[idx] * local);
+    }),
+    RingToneChoice.soft => _buildWav(3000, (t) {
+      if (t >= 1.2) return 0.0;
+      final env = _edgeEnvelope(t, 1.2, fade: 0.08);
+      final s = math.sin(2 * math.pi * 392.0 * t) + 0.5 * math.sin(2 * math.pi * 587.33 * t);
+      return 0.18 * env * s;
+    }),
+    RingToneChoice.system => ringToneWav(RingToneChoice.chord),
+  };
+
+  static double _edgeEnvelope(double t, double duration, {double fade = 0.01}) {
+    if (t < 0 || t > duration) return 0.0;
+    if (t < fade) return t / fade;
+    if (t > duration - fade) return (duration - t) / fade;
+    return 1.0;
+  }
+
+  static Uint8List _buildWav(int durationMs, double Function(double seconds) sampleAt) {
+    final frames = (sampleRate * durationMs) ~/ 1000;
+    final dataBytes = frames * 2;
+    final bytes = ByteData(44 + dataBytes);
+
+    void writeAscii(int offset, String s) {
+      for (var i = 0; i < s.length; i++) {
+        bytes.setUint8(offset + i, s.codeUnitAt(i));
+      }
+    }
+
+    writeAscii(0, 'RIFF');
+    bytes.setUint32(4, 36 + dataBytes, Endian.little);
+    writeAscii(8, 'WAVE');
+    writeAscii(12, 'fmt ');
+    bytes.setUint32(16, 16, Endian.little);
+    bytes.setUint16(20, 1, Endian.little); // PCM
+    bytes.setUint16(22, 1, Endian.little); // mono
+    bytes.setUint32(24, sampleRate, Endian.little);
+    bytes.setUint32(28, sampleRate * 2, Endian.little);
+    bytes.setUint16(32, 2, Endian.little);
+    bytes.setUint16(34, 16, Endian.little);
+    writeAscii(36, 'data');
+    bytes.setUint32(40, dataBytes, Endian.little);
+
+    for (var i = 0; i < frames; i++) {
+      final v = sampleAt(i / sampleRate).clamp(-1.0, 1.0);
+      bytes.setInt16(44 + i * 2, (v * 32767).round(), Endian.little);
+    }
+    return bytes.buffer.asUint8List();
+  }
+}
+
+/// Plays ringback, in-app ringtone and speaker test tones.
+abstract interface class CallTonePlayer {
+  Future<void> playRingback();
+  Future<void> stopRingback();
+  Future<void> playRingtone(RingToneChoice tone, {bool loop = true});
+  Future<void> stopRingtone();
+  Future<void> playTestTone();
+  Future<void> stopTestTone();
+  Future<void> dispose();
+}
+
+/// Production [CallTonePlayer] backed by `just_audio` playing synthesized WAVs.
+class JustAudioCallTonePlayer implements CallTonePlayer {
+  JustAudioCallTonePlayer({AudioPlayer Function()? createPlayer}) : _createPlayer = createPlayer ?? AudioPlayer.new;
+
+  final AudioPlayer Function() _createPlayer;
+  AudioPlayer? _ringbackPlayer;
+  AudioPlayer? _ringtonePlayer;
+  AudioPlayer? _testPlayer;
+  final Map<String, File> _tempFiles = <String, File>{};
+  bool _disposed = false;
+
+  Future<File> _wavFile(String key, Uint8List Function() build) async {
+    final existing = _tempFiles[key];
+    if (existing != null && existing.existsSync()) return existing;
+    final dir = await Directory.systemTemp.createTemp('neopbx-tone-');
+    final file = File('${dir.path}/$key.wav');
+    await file.writeAsBytes(build(), flush: true);
+    _tempFiles[key] = file;
+    return file;
+  }
+
+  @override
+  Future<void> playRingback() async {
+    if (_disposed) return;
+    try {
+      final player = _ringbackPlayer ??= _createPlayer();
+      final file = await _wavFile('ringback', CallToneGenerator.ringbackWav);
+      await player.setFilePath(file.path);
+      await player.setLoopMode(LoopMode.one);
+      unawaited(player.play());
+    } on Object {
+      // Non-audio test hosts ignore playback errors.
+    }
+  }
+
+  @override
+  Future<void> stopRingback() async {
+    try {
+      await _ringbackPlayer?.stop();
+    } on Object {
+      // Ignore stop errors.
+    }
+  }
+
+  @override
+  Future<void> playRingtone(RingToneChoice tone, {bool loop = true}) async {
+    if (_disposed) return;
+    try {
+      final player = _ringtonePlayer ??= _createPlayer();
+      final file = await _wavFile('ring_${tone.name}', () => CallToneGenerator.ringToneWav(tone));
+      await player.setFilePath(file.path);
+      await player.setLoopMode(loop ? LoopMode.one : LoopMode.off);
+      unawaited(player.play());
+    } on Object {
+      // Non-audio hosts ignore playback errors.
+    }
+  }
+
+  @override
+  Future<void> stopRingtone() async {
+    try {
+      await _ringtonePlayer?.stop();
+    } on Object {
+      // Ignore stop errors.
+    }
+  }
+
+  @override
+  Future<void> playTestTone() async {
+    if (_disposed) return;
+    try {
+      final player = _testPlayer ??= _createPlayer();
+      final file = await _wavFile('test_tone', CallToneGenerator.testToneWav);
+      await player.setFilePath(file.path);
+      await player.setLoopMode(LoopMode.off);
+      unawaited(player.play());
+    } on Object {
+      // Non-audio hosts ignore playback errors.
+    }
+  }
+
+  @override
+  Future<void> stopTestTone() async {
+    try {
+      await _testPlayer?.stop();
+    } on Object {
+      // Ignore stop errors.
+    }
+  }
+
+  @override
+  Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
+    await _ringbackPlayer?.dispose();
+    await _ringtonePlayer?.dispose();
+    await _testPlayer?.dispose();
+    _ringbackPlayer = null;
+    _ringtonePlayer = null;
+    _testPlayer = null;
+    for (final f in _tempFiles.values) {
+      try {
+        final parent = f.parent;
+        if (parent.existsSync()) await parent.delete(recursive: true);
+      } on Object {
+        // Best-effort temp cleanup.
+      }
+    }
+    _tempFiles.clear();
+  }
+}
+
+/// Deterministic [CallTonePlayer] fake for unit and widget tests.
+class FakeCallTonePlayer implements CallTonePlayer {
+  bool ringbackPlaying = false;
+  RingToneChoice? ringtonePlaying;
+  bool testTonePlaying = false;
+  int ringbackStarts = 0;
+  int ringtoneStarts = 0;
+  int testToneStarts = 0;
+
+  @override
+  Future<void> playRingback() async {
+    ringbackPlaying = true;
+    ringbackStarts++;
+  }
+
+  @override
+  Future<void> stopRingback() async {
+    ringbackPlaying = false;
+  }
+
+  @override
+  Future<void> playRingtone(RingToneChoice tone, {bool loop = true}) async {
+    ringtonePlaying = tone;
+    ringtoneStarts++;
+  }
+
+  @override
+  Future<void> stopRingtone() async {
+    ringtonePlaying = null;
+  }
+
+  @override
+  Future<void> playTestTone() async {
+    testTonePlaying = true;
+    testToneStarts++;
+  }
+
+  @override
+  Future<void> stopTestTone() async {
+    testTonePlaying = false;
+  }
+
+  @override
+  Future<void> dispose() async {
+    ringbackPlaying = false;
+    ringtonePlaying = null;
+    testTonePlaying = false;
+  }
+}

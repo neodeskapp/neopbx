@@ -4,4 +4,5 @@ enum AudioRoute {
   speaker,
   bluetooth,
   wired,
+  car,
 }

@@ -1,0 +1,2160 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:call_engine/call_engine.dart' as ce;
+import 'package:call_engine/flutter_webrtc.dart';
+import 'package:telecom/telecom.dart' as tc;
+
+import '../../core/api/api_caller.dart';
+import '../../core/api/generated/neopbx_api.g.dart' as api;
+import '../../core/api/server_address.dart';
+import '../../core/events/live_events.dart';
+import '../../core/phone_systems/connection.dart';
+import '../../core/phone_systems/phone_system.dart';
+import '../../core/platform/app_permissions.dart';
+import '../../core/platform/phone_platform.dart';
+import '../../core/storage/stores.dart';
+import '../settings/call_audio_service.dart';
+import '../settings/settings_providers.dart';
+import 'call_providers.dart';
+import 'call_quality.dart';
+import 'call_state.dart';
+import 'call_tones.dart';
+import 'emergency_numbers.dart';
+import 'telecom_audio_bridge.dart';
+
+typedef CallEngineBuilder = ce.CallEngine Function(String systemId, ce.CallEngineConfig config);
+
+typedef PermissionPrompt = Future<bool> Function(CallPermissionKind kind);
+
+/// Permission requested lazily with a one-sentence reason before calling or
+/// routing audio.
+enum CallPermissionKind { microphone, bluetooth, notifications }
+
+/// Result returned by [MobileCallService.handleWake] for push-woken calls.
+class WakeAnswerResult {
+  const WakeAnswerResult({required this.accepted, this.callId, this.errorCode});
+
+  final bool accepted;
+  final String? callId;
+  final String? errorCode;
+}
+
+/// One cohesive service owning [ce.CallEngine] instances (one per signed-in
+/// phone system) and the [tc.Telecom] bridge (CallKit / ConnectionService).
+///
+/// Implements [CallStateSource], [CallActions] and [CallStarter]. All added
+/// signed-in phone systems remain registered for incoming calls; outgoing calls
+/// use the active system.
+class MobileCallService implements CallStateSource, CallActions, CallStarter {
+  MobileCallService({
+    required tc.Telecom telecom,
+    required this._permissions,
+    required this._phoneDialer,
+    required this._preferences,
+    required this._connectivity,
+    required this._tonePlayer,
+    CallEngineBuilder? engineBuilder,
+    DateTime Function()? clock,
+    this.onMissedCall,
+    this.onReplyMessage,
+    this.onOpenMicrophoneSettings,
+    this.onSignedOut,
+    this.onRequestPermission,
+    this.qualityRetryDelay = const Duration(seconds: 2),
+    this.tickInterval = const Duration(seconds: 1),
+    this.wakeRegistrationTimeout = const Duration(seconds: 10),
+  }) : _telecom = telecom,
+       _audioBridge = TelecomAudioRouteBridge(telecom),
+       _engineBuilder = engineBuilder ?? _defaultEngineBuilder,
+       _clock = clock ?? DateTime.now {
+    _telecomSub = _telecom.events.listen(_onTelecomEvent);
+    _routeSub = _audioBridge.telecomRoutesChanged.listen((_) => _rebuildAndEmit());
+    unawaited(_initPlatformMeta());
+  }
+
+  static const clientIdPrefKey = 'call_client_id';
+  static const _clientIdAlphabet = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+
+  final tc.Telecom _telecom;
+  final AppPermissions _permissions;
+  final PhoneDialer _phoneDialer;
+  final PreferencesStore _preferences;
+  final ce.ConnectivityMonitor _connectivity;
+  final CallTonePlayer _tonePlayer;
+  final TelecomAudioRouteBridge _audioBridge;
+  final CallEngineBuilder _engineBuilder;
+  final DateTime Function() _clock;
+  final Duration qualityRetryDelay;
+  final Duration tickInterval;
+  final Duration wakeRegistrationTimeout;
+
+  /// Invoked when an incoming call goes unanswered (never on answeredElsewhere or decline).
+  final Future<void> Function(String systemId, CallParty party)? onMissedCall;
+
+  /// Invoked when the user declines an incoming call with a reply message.
+  final Future<bool> Function(String systemId, CallParty party, String text)? onReplyMessage;
+
+  /// Invoked from "Open phone settings" on the blocked microphone screen.
+  final Future<void> Function()? onOpenMicrophoneSettings;
+
+  /// Invoked if SIP credentials or `/ws/sip` report the session ended.
+  final Future<void> Function(String systemId)? onSignedOut;
+
+  /// Optional UI hook showing a one-sentence reason before requesting a system
+  /// permission. Returns true to continue with the OS request.
+  PermissionPrompt? onRequestPermission;
+
+  final StreamController<CallViewState?> _viewChanges = StreamController<CallViewState?>.broadcast();
+  final StreamController<ElsewhereCall?> _elsewhereChanges = StreamController<ElsewhereCall?>.broadcast();
+  final StreamController<CallNotice> _notices = StreamController<CallNotice>.broadcast();
+
+  final Map<String, _SystemSlot> _slots = <String, _SystemSlot>{};
+  final Map<String, _CallMeta> _callMeta = <String, _CallMeta>{};
+  final Map<String, String> _telecomToKey = <String, String>{};
+  final Map<String, String> _keyToTelecom = <String, String>{};
+
+  StreamSubscription<tc.TelecomEvent>? _telecomSub;
+  StreamSubscription<List<tc.AudioRoute>>? _routeSub;
+  Timer? _ticker;
+  Timer? _expectedTakeTimer;
+  Timer? _movedClearTimer;
+  Timer? _noticeTimer;
+
+  String? _activeSystemId;
+  String? _clientId;
+  String? _countryIso;
+  String _deviceModel = 'Phone';
+  CallSettings _settings = const CallSettings();
+  bool _telecomConfigured = false;
+  bool _microphoneAllowed = true;
+  bool _disposed = false;
+
+  CallViewState? _currentView;
+  ElsewhereCall? _elsewhereCall;
+  String? _inlineNotice;
+
+  // Expected incoming X-NeoPBX-Take call id (from Take it here or push wake).
+  String? _expectedTakeCallId;
+  String? _expectedTakeProvisionalTelecomId;
+
+  // Retained briefly after moving a call to another device so the UI shows
+  // "Now on <device>" and "Move back to this phone".
+  _MovedCallState? _movedCall;
+
+  // Consultation flag for "Ask first" transfer.
+  bool _consulting = false;
+
+  // Cached lookup names by normalized number.
+  final Map<String, CallParty> _resolvedParties = <String, CallParty>{};
+
+  static ce.CallEngine _defaultEngineBuilder(String _, ce.CallEngineConfig config) => ce.CallEngine(config);
+
+  /// Stream of calls active on another of the person's devices ("Take it here").
+  Stream<ElsewhereCall?> get elsewhereChanges => _elsewhereChanges.stream;
+
+  /// Latest call on another device, or null.
+  ElsewhereCall? get elsewhereCall => _elsewhereCall;
+
+  /// Stream of transient notices (emergency handoff, errors, move outcomes).
+  Stream<CallNotice> get notices => _notices.stream;
+
+  /// Audio route controller backed by `telecom` (exposed for testing & inspection).
+  TelecomAudioRouteBridge get audioBridge => _audioBridge;
+
+  /// Registration state of a phone system's SIP engine, or null if not attached.
+  ce.RegistrationState? registrationStateOf(String systemId) => _slots[systemId]?.engine.state.registration;
+
+  /// Current app device id issued by the server for [systemId], if known.
+  String? deviceIdOf(String systemId) => _slots[systemId]?.deviceId;
+
+  @override
+  CallViewState? get current => _currentView;
+
+  @override
+  Stream<CallViewState?> get changes => _viewChanges.stream;
+
+  @override
+  CallActions get actions => this;
+
+  @override
+  bool get microphoneAllowed => _microphoneAllowed;
+
+  Future<void> _initPlatformMeta() async {
+    try {
+      _countryIso = await _phoneDialer.countryIso();
+      _deviceModel = await _phoneDialer.deviceModel();
+      final mic = await _permissions.microphoneStatus();
+      _microphoneAllowed = mic != PermissionState.denied;
+    } on Object {
+      // Safe fallback in bare unit tests.
+    }
+    await _configureTelecom();
+  }
+
+  Future<String> _ensureClientId() async {
+    if (_clientId != null && _clientId!.isNotEmpty) return _clientId!;
+    final stored = await _preferences.getString(clientIdPrefKey);
+    if (stored != null && stored.length >= 16) {
+      _clientId = stored;
+      return stored;
+    }
+    final rnd = Random.secure();
+    final generated = List<String>.generate(32, (_) => _clientIdAlphabet[rnd.nextInt(_clientIdAlphabet.length)]).join();
+    _clientId = generated;
+    await _preferences.setString(clientIdPrefKey, generated);
+    return generated;
+  }
+
+  Future<void> _configureTelecom() async {
+    if (_disposed) return;
+    _telecomConfigured = true;
+    try {
+      await _telecom.configure(
+        tc.TelecomConfig(
+          appName: 'NeoPBX',
+          maxCallGroups: 2,
+          maxCallsPerCallGroup: 2,
+          supportsVideo: false,
+          includesCallsInRecents: _settings.showInPhoneCallList,
+          ringtoneSound: _settings.ringTone == RingToneChoice.system ? null : _settings.ringTone.name,
+        ),
+      );
+    } on Object {
+      // Ignore on desktop or test hosts without telecom plugin.
+    }
+  }
+
+  /// Applies updated call settings from [callSettingsProvider] to `telecom`
+  /// and all live [ce.CallEngine] instances.
+  Future<void> applySettings(CallSettings settings) async {
+    if (_disposed) return;
+    final previous = _settings;
+    _settings = settings;
+    if (!_telecomConfigured ||
+        previous.showInPhoneCallList != settings.showInPhoneCallList ||
+        previous.ringTone != settings.ringTone) {
+      await _configureTelecom();
+    }
+    if (previous.noiseSuppressionDefault != settings.noiseSuppressionDefault) {
+      for (final slot in _slots.values) {
+        if (slot.engine.state.calls.every((c) => c.isEnded)) {
+          try {
+            await slot.engine.setNoiseSuppression(enabled: settings.noiseSuppressionDefault);
+          } on Object {
+            // Engine may not have started yet.
+          }
+        }
+      }
+    }
+  }
+
+  /// Synchronizes registered SIP engines with the phone's signed-in systems.
+  ///
+  /// Every signed-in phone system stays registered for incoming calls; signed-out
+  /// or removed systems are unregistered and disposed cleanly.
+  Future<void> syncSystems(
+    List<PhoneSystem> systems, {
+    required String? activeSystemId,
+    required Future<ServerConnection?> Function(String systemId) connectionFor,
+  }) async {
+    if (_disposed) return;
+    _activeSystemId = activeSystemId;
+    final wantedIds = <String>{
+      for (final s in systems)
+        if (s.signedIn) s.id,
+    };
+
+    // Unregister and tear down signed-out or removed systems.
+    for (final existingId in _slots.keys.toList(growable: false)) {
+      final sys = systems.where((s) => s.id == existingId).firstOrNull;
+      final existing = _slots[existingId]!;
+      final identityChanged =
+          sys == null ||
+          !sys.signedIn ||
+          sys.address.origin != existing.system.address.origin ||
+          sys.username != existing.system.username;
+      if (!wantedIds.contains(existingId) || identityChanged) {
+        await _removeSlot(existingId);
+      }
+    }
+
+    // Start engines for all signed-in systems.
+    for (final sys in systems) {
+      if (!sys.signedIn) continue;
+      if (_slots.containsKey(sys.id)) {
+        _slots[sys.id]!.system = sys;
+        continue;
+      }
+      final conn = await connectionFor(sys.id);
+      if (_disposed || conn == null) continue;
+      await _addSlot(sys, conn);
+    }
+
+    await refreshOwnState();
+    _rebuildAndEmit();
+  }
+
+  /// Notifies the call service of app lifecycle transitions (for example resume
+  /// from background) so SIP sockets reconnect promptly if dropped while asleep.
+  Future<void> onAppResumed() async {
+    if (_disposed) return;
+    for (final slot in _slots.values) {
+      if (slot.engine.state.registration != ce.RegistrationState.registered) {
+        unawaited(slot.engine.reconnectNow());
+      }
+    }
+    await refreshOwnState();
+  }
+
+  /// Feeds a [LiveMessage] received from `ServerConnection` / `liveEventMessagesProvider`
+  /// so own-device call state and move outcomes update in real time without
+  /// opening any extra live event socket.
+  void handleLiveMessage(String systemId, LiveMessage message) {
+    if (_disposed) return;
+    if (message.type == 'call.move') {
+      _handleMoveEvent(systemId, message);
+      return;
+    }
+    if (message.type == LiveMessage.resync || message.type.startsWith('call.') || message.type.startsWith('device.')) {
+      unawaited(_refreshSlotOwnState(systemId));
+    }
+  }
+
+  /// Push-wake seam (#654): given a woken [callId] on [systemId], ensures SIP
+  /// registration is up, sets expected `X-NeoPBX-Take`, and asks the server via
+  /// `POST /api/me/calls/{id}/answer` to ring this exact device for that exact
+  /// pending call.
+  Future<WakeAnswerResult> handleWake({
+    required String callId,
+    required String systemId,
+    String? handle,
+    String? fromName,
+    String? fromNumber,
+    String? provisionalCallId,
+  }) async {
+    if (_disposed) {
+      return const WakeAnswerResult(accepted: false, errorCode: 'disposed');
+    }
+    final slot = _slots[systemId];
+    if (slot == null) {
+      await _endProvisional(provisionalCallId, tc.TelecomEndReason.failed);
+      return const WakeAnswerResult(accepted: false, errorCode: 'unknown_system');
+    }
+
+    if (fromNumber != null && fromNumber.isNotEmpty) {
+      _resolvedParties[EmergencyNumbers.normalize(fromNumber)] = CallParty(
+        name: (fromName != null && fromName.isNotEmpty) ? fromName : fromNumber,
+        number: fromNumber,
+      );
+    }
+
+    if (provisionalCallId != null && (fromName != null || fromNumber != null)) {
+      try {
+        await _telecom.updateCall(
+          tc.CallUpdate(
+            callId: provisionalCallId,
+            displayName: (fromName != null && fromName.isNotEmpty) ? fromName : fromNumber,
+            handle: fromNumber,
+          ),
+        );
+      } on Object {
+        // Best-effort metadata update.
+      }
+    }
+
+    // Bring up SIP registration if not already registered.
+    final registered = await _waitForRegistration(slot, timeout: wakeRegistrationTimeout);
+    if (!registered || slot.deviceId == null || slot.deviceId!.isEmpty) {
+      await _endProvisional(provisionalCallId, tc.TelecomEndReason.failed);
+      return const WakeAnswerResult(accepted: false, errorCode: 'not_registered');
+    }
+
+    // Arm expected X-NeoPBX-Take before calling POST /api/me/calls/{id}/answer
+    // so a fast INVITE is auto-answered without ringing twice.
+    _armExpectedTake(callId, provisionalTelecomId: provisionalCallId);
+    try {
+      await slot.connection.api.answerMyPendingCall(
+        id: callId,
+        body: api.AnswerMyPendingCallBody(deviceId: slot.deviceId!),
+      );
+      return WakeAnswerResult(accepted: true, callId: callId);
+    } on ApiException catch (e) {
+      _clearExpectedTake(callId);
+      final reason = e.code == 'call_not_ringing' || e.status == 404
+          ? tc.TelecomEndReason.answeredElsewhere
+          : tc.TelecomEndReason.failed;
+      await _endProvisional(provisionalCallId, reason);
+      return WakeAnswerResult(accepted: false, errorCode: e.code.isNotEmpty ? e.code : 'http_${e.status}');
+    } on Object {
+      _clearExpectedTake(callId);
+      await _endProvisional(provisionalCallId, tc.TelecomEndReason.failed);
+      return const WakeAnswerResult(accepted: false, errorCode: 'network');
+    }
+  }
+
+  Future<void> _endProvisional(String? provisionalCallId, tc.TelecomEndReason reason) async {
+    if (provisionalCallId == null) return;
+    try {
+      await _telecom.endCall(provisionalCallId, reason: reason);
+    } on Object {
+      // Ignore if CallKit already dismissed it.
+    }
+  }
+
+  Future<bool> _waitForRegistration(_SystemSlot slot, {required Duration timeout}) async {
+    if (slot.engine.state.registration == ce.RegistrationState.registered && slot.deviceId != null) {
+      return true;
+    }
+    if (slot.engine.state.registration == ce.RegistrationState.off ||
+        slot.engine.state.registration == ce.RegistrationState.failed) {
+      unawaited(slot.engine.start());
+    } else {
+      unawaited(slot.engine.reconnectNow());
+    }
+    final completer = Completer<bool>();
+    late final StreamSubscription<ce.CallEngineState> sub;
+    final timer = Timer(timeout, () {
+      if (!completer.isCompleted) completer.complete(false);
+    });
+    sub = slot.engine.watchState().listen((state) {
+      if (state.registration == ce.RegistrationState.registered && slot.deviceId != null) {
+        if (!completer.isCompleted) completer.complete(true);
+      } else if (state.registration == ce.RegistrationState.failed) {
+        if (!completer.isCompleted) completer.complete(false);
+      }
+    });
+    try {
+      return await completer.future;
+    } finally {
+      timer.cancel();
+      await sub.cancel();
+    }
+  }
+
+  Future<void> _addSlot(PhoneSystem system, ServerConnection connection) async {
+    final socketBase = _wsBase(system.address);
+    late final _SystemSlot slot;
+
+    final config = ce.CallEngineConfig(
+      socketBase: socketBase,
+      credentialProvider: ce.CallbackCredentialProvider(() => _fetchCredentials(slot)),
+      iceServerProvider: ce.CallbackIceServerProvider(() => _fetchIceServers(slot)),
+      connectivityMonitor: _connectivity,
+      audioRouteController: _audioBridge,
+      noiseSuppressionController: ce.DefaultNoiseSuppressionController(
+        initialEnabled: _settings.noiseSuppressionDefault,
+      ),
+      mergeDelegate: ce.CallbackCallMergeDelegate(
+        ({required first, required second, required deviceId}) => _mergeCallsOnServer(slot, first, second, deviceId),
+      ),
+      mediaEngine: const FlutterWebRtcMediaEngine(),
+      clock: _clock,
+    );
+
+    final engine = _engineBuilder(system.id, config);
+    slot = _SystemSlot(system: system, connection: connection, engine: engine);
+    _slots[system.id] = slot;
+
+    slot.attachSubscription(engine.watchState().listen((state) => _onEngineState(slot, state)));
+
+    unawaited(_loadProfileAndEmergency(slot));
+    unawaited(engine.start());
+  }
+
+  Future<void> _removeSlot(String systemId) async {
+    final slot = _slots.remove(systemId);
+    if (slot == null) return;
+    await slot.cancelSubscription();
+    for (final call in slot.engine.state.calls) {
+      final key = _callKey(systemId, call.id);
+      final telecomId = _keyToTelecom.remove(key);
+      if (telecomId != null) {
+        _telecomToKey.remove(telecomId);
+        try {
+          await _telecom.endCall(telecomId, reason: tc.TelecomEndReason.localEnded);
+        } on Object {
+          // Best-effort cleanup.
+        }
+      }
+      _callMeta.remove(key);
+    }
+    try {
+      await slot.engine.stop();
+    } on Object {
+      // Ignore stop errors on teardown.
+    }
+    try {
+      await slot.engine.dispose();
+    } on Object {
+      // Ignore dispose errors on teardown.
+    }
+    if (_movedCall?.systemId == systemId) {
+      _movedCall = null;
+    }
+  }
+
+  Future<ce.SipCredentials> _fetchCredentials(_SystemSlot slot) async {
+    final clientId = await _ensureClientId();
+    if (_deviceModel == 'Phone') {
+      _deviceModel = await _phoneDialer.deviceModel();
+    }
+    try {
+      final res = await slot.connection.api.issueWebCallerCredentials(
+        body: api.IssueWebCallerCredentialsBody(clientId: clientId, clientKind: 'mobile', clientName: _deviceModel),
+      );
+      slot.deviceId = res.deviceId;
+      slot.deviceName = res.deviceName;
+      final headers = <String, String>{'Origin': slot.connection.address.origin};
+      final cookie = slot.connection.cookies.header;
+      if (cookie != null && cookie.isNotEmpty) {
+        headers['Cookie'] = cookie;
+      }
+      final expiresAt = DateTime.tryParse(res.expiresAt)?.toUtc() ?? _clock().toUtc().add(const Duration(hours: 12));
+      return ce.SipCredentials(
+        deviceId: res.deviceId,
+        username: res.username,
+        password: res.password,
+        extension: res.extension,
+        displayName: res.displayName,
+        domain: res.domain,
+        socketPath: res.socketPath,
+        expiresAt: expiresAt,
+        socketHeaders: headers,
+      );
+    } on ApiException catch (e) {
+      throw _mapCredentialError(e);
+    } on Object {
+      throw const ce.CallEngineException(ce.CallEngineErrorCode.network, 'Failed to fetch SIP credentials');
+    }
+  }
+
+  ce.CallEngineException _mapCredentialError(ApiException e) {
+    if (e.status == 401 || e.code == 'session_required') {
+      return const ce.CallEngineException(ce.CallEngineErrorCode.signedOut, 'Signed out');
+    }
+    return switch (e.code) {
+      'no_extension' => const ce.CallEngineException(ce.CallEngineErrorCode.noExtension, 'No extension'),
+      'device_disabled' ||
+      'web_device_disabled' ||
+      'extension_disabled' => const ce.CallEngineException(ce.CallEngineErrorCode.deviceDisabled, 'Device disabled'),
+      'device_limit' => const ce.CallEngineException(ce.CallEngineErrorCode.deviceLimit, 'Device limit reached'),
+      _ when e.status >= 400 && e.status < 500 => ce.CallEngineException(ce.CallEngineErrorCode.server, e.message),
+      _ => ce.CallEngineException(ce.CallEngineErrorCode.network, e.message),
+    };
+  }
+
+  Future<List<ce.IceServer>> _fetchIceServers(_SystemSlot slot) async {
+    try {
+      final res = await slot.connection.api.getICEServers();
+      return [
+        for (final item in res.iceServers)
+          ce.IceServer(urls: item.urls, username: item.username, credential: item.credential),
+      ];
+    } on Object {
+      return const <ce.IceServer>[];
+    }
+  }
+
+  Future<void> _loadProfileAndEmergency(_SystemSlot slot) async {
+    try {
+      final profile = await slot.connection.api.getWebCallerProfile();
+      slot.features = profile.features;
+      final extId = profile.extension?.id;
+      if (extId != null && extId.isNotEmpty) {
+        try {
+          final forwarding = await slot.connection.api.getForwarding(id: extId);
+          slot.mobileNumber = forwarding.mobileNumber.trim();
+        } on Object {
+          // Forwarding may not be enabled or readable; move to mobile simply won't list it.
+        }
+      }
+    } on Object {
+      // Defaults stay conservative until profile loads.
+    }
+    try {
+      final emergency = await slot.connection.api.getEmergency();
+      slot.emergencyNumbers = emergency.numbers;
+    } on Object {
+      // Non-admins may get 403; built-in universal + country list still protects.
+    }
+    await _refreshSlotOwnState(slot.system.id);
+    _rebuildAndEmit();
+  }
+
+  /// Refreshes own live calls (`GET /api/me/calls`) and own devices
+  /// (`GET /api/me/devices`) for the active system.
+  Future<void> refreshOwnState() async {
+    final activeId = _activeSystemId;
+    if (activeId == null) return;
+    await _refreshSlotOwnState(activeId);
+  }
+
+  Future<void> _refreshSlotOwnState(String systemId) async {
+    final slot = _slots[systemId];
+    if (slot == null || _disposed) return;
+    try {
+      final devices = await slot.connection.api.listMyDevices(limit: 50);
+      slot.devices = devices.items;
+    } on Object {
+      // Keep previous list on transient failure.
+    }
+    try {
+      final calls = await slot.connection.api.listMyLiveCalls(limit: 20);
+      slot.ownCalls = calls.items;
+    } on Object {
+      // Keep previous list on transient failure.
+    }
+    _recomputeElsewhere();
+    _rebuildAndEmit();
+  }
+
+  void _recomputeElsewhere() {
+    final slot = _activeSystemId == null ? null : _slots[_activeSystemId!];
+    if (slot == null) {
+      _setElsewhere(null);
+      return;
+    }
+    final myDeviceId = slot.deviceId;
+    final other = slot.ownCalls.where((c) {
+      if (c.state != 'answered' || !c.movable) return false;
+      if (myDeviceId != null && c.deviceId == myDeviceId) return false;
+      return c.deviceId.isNotEmpty;
+    }).firstOrNull;
+    if (other == null) {
+      _setElsewhere(null);
+      return;
+    }
+    final remoteName = other.remote.name.isNotEmpty ? other.remote.name : other.remote.number;
+    _setElsewhere(
+      ElsewhereCall(
+        id: other.id,
+        systemId: slot.system.id,
+        deviceName: other.deviceName,
+        remoteName: remoteName,
+        remoteNumber: other.remote.number,
+        taking: _expectedTakeCallId == other.id,
+      ),
+    );
+  }
+
+  void _setElsewhere(ElsewhereCall? next) {
+    if (_elsewhereCall?.id == next?.id &&
+        _elsewhereCall?.deviceName == next?.deviceName &&
+        _elsewhereCall?.taking == next?.taking &&
+        _elsewhereCall?.systemId == next?.systemId) {
+      return;
+    }
+    _elsewhereCall = next;
+    if (!_elsewhereChanges.isClosed) _elsewhereChanges.add(next);
+  }
+
+  // ---- CallStarter: placing outgoing calls ---------------------------------
+
+  @override
+  Future<void> call(String target) async {
+    if (_disposed) return;
+    final trimmed = target.trim();
+    if (trimmed.isEmpty) return;
+
+    // 1. Emergency numbers NEVER go through NeoPBX; hand directly to phone dialer.
+    final activeSlot = _activeSlot();
+    final extraEmergency = activeSlot?.emergencyNumbers ?? const <String>[];
+    if (EmergencyNumbers.isEmergency(trimmed, countryIso: _countryIso, extraNumbers: extraEmergency)) {
+      final cleaned = EmergencyNumbers.normalize(trimmed);
+      await _phoneDialer.openDialer(cleaned);
+      _emitNotice(CallNotice(kind: CallNoticeKind.emergencyHandedToDialer, number: cleaned));
+      return;
+    }
+
+    // 2. Ensure microphone permission before starting an outgoing call.
+    if (!await _ensureMicrophonePermission()) return;
+
+    // 3. Ensure active phone system is signed in and registered.
+    if (activeSlot == null) {
+      _emitNotice(const CallNotice(kind: CallNoticeKind.signedOut));
+      return;
+    }
+    if (activeSlot.engine.state.registration != ce.RegistrationState.registered) {
+      final ok = await _waitForRegistration(activeSlot, timeout: const Duration(seconds: 5));
+      if (!ok) {
+        _emitRegistrationError(activeSlot.engine.state.error);
+        return;
+      }
+    }
+
+    await _placeCallOnSlot(activeSlot, trimmed);
+  }
+
+  Future<String?> _placeCallOnSlot(_SystemSlot slot, String target) async {
+    _clearMovedCall();
+    try {
+      final engineCallId = await slot.engine.dial(target);
+      final key = _callKey(slot.system.id, engineCallId);
+      final meta = _callMeta.putIfAbsent(key, () => _CallMeta(systemId: slot.system.id, engineCallId: engineCallId));
+      final telecomId = _ensureTelecomId(key);
+      final resolved = _resolvedParties[EmergencyNumbers.normalize(target)];
+      if (resolved != null) meta.displayParty = resolved;
+      try {
+        await _telecom.startOutgoingCall(
+          tc.OutgoingCallRequest(
+            callId: telecomId,
+            handle: target,
+            displayName: resolved?.name ?? target,
+            hasVideo: false,
+            serverId: slot.system.id,
+          ),
+        );
+        meta.telecomReported = true;
+      } on Object {
+        // Telecom unavailable on desktop/test hosts; SIP call still runs.
+      }
+      unawaited(_lookupAndRefreshParty(slot, key, target));
+      return engineCallId;
+    } on ce.CallEngineException catch (e) {
+      if (e.code == ce.CallEngineErrorCode.microphoneDenied || e.code == ce.CallEngineErrorCode.microphoneUnavailable) {
+        _microphoneAllowed = false;
+        _emitNotice(const CallNotice(kind: CallNoticeKind.microphoneDenied));
+      } else {
+        _emitRegistrationError(e.code);
+      }
+      return null;
+    }
+  }
+
+  /// Takes a live call currently on another of the user's devices ("Take it here").
+  Future<void> takeElsewhereCall(ElsewhereCall call) async {
+    if (_disposed) return;
+    if (!await _ensureMicrophonePermission()) return;
+    final slot = _slots[call.systemId];
+    if (slot == null || slot.deviceId == null) {
+      _emitNotice(CallNotice(kind: CallNoticeKind.takeFailed, deviceName: call.deviceName));
+      return;
+    }
+    _armExpectedTake(call.id);
+    _recomputeElsewhere();
+    try {
+      await slot.connection.api.takeMyCall(
+        id: call.id,
+        body: api.TakeMyCallBody(deviceId: slot.deviceId!),
+      );
+    } on Object {
+      _clearExpectedTake(call.id);
+      _recomputeElsewhere();
+      _emitNotice(CallNotice(kind: CallNoticeKind.takeFailed, deviceName: call.deviceName));
+    }
+  }
+
+  Future<bool> _ensureMicrophonePermission() async {
+    var status = await _permissions.microphoneStatus();
+    if (status == PermissionState.notDetermined) {
+      final prompt = onRequestPermission;
+      if (prompt != null) {
+        final proceed = await prompt(CallPermissionKind.microphone);
+        if (!proceed) {
+          _microphoneAllowed = false;
+          _emitNotice(const CallNotice(kind: CallNoticeKind.microphoneDenied));
+          return false;
+        }
+      }
+      status = await _permissions.requestMicrophone();
+    }
+    _microphoneAllowed = status == PermissionState.granted;
+    if (!_microphoneAllowed) {
+      _emitNotice(const CallNotice(kind: CallNoticeKind.microphoneDenied));
+      return false;
+    }
+    return true;
+  }
+
+  // ---- Engine state listener & Telecom sync --------------------------------
+
+  void _onEngineState(_SystemSlot slot, ce.CallEngineState state) {
+    if (_disposed) return;
+
+    // Handle permanent registration errors (sign-out, disabled, limit, etc.).
+    final prevReg = slot.lastRegistration;
+    slot.lastRegistration = state.registration;
+    if (state.registration == ce.RegistrationState.failed && prevReg != ce.RegistrationState.failed) {
+      _emitRegistrationError(state.error);
+      if (state.error == ce.CallEngineErrorCode.signedOut) {
+        unawaited(onSignedOut?.call(slot.system.id));
+      }
+    }
+    if (state.registration == ce.RegistrationState.registered && prevReg != ce.RegistrationState.registered) {
+      unawaited(_refreshSlotOwnState(slot.system.id));
+    }
+
+    for (final snap in state.calls) {
+      _processCallSnapshot(slot, snap);
+    }
+
+    _syncRingbackTone();
+    _syncTicker();
+    _rebuildAndEmit();
+  }
+
+  void _processCallSnapshot(_SystemSlot slot, ce.CallSnapshot snap) {
+    final key = _callKey(slot.system.id, snap.id);
+    final prev = slot.lastSnapshots[snap.id];
+    slot.lastSnapshots[snap.id] = snap;
+
+    final meta = _callMeta.putIfAbsent(key, () => _CallMeta(systemId: slot.system.id, engineCallId: snap.id));
+
+    // Track remote identity changes (e.g. P-Asserted-Identity update).
+    if (prev == null || prev.remote != snap.remote) {
+      final num = snap.remote.number;
+      final resolved = _resolvedParties[EmergencyNumbers.normalize(num)];
+      if (resolved != null) {
+        meta.displayParty = resolved;
+      } else {
+        meta.displayParty = CallParty(
+          name: snap.remote.displayName.isNotEmpty ? snap.remote.displayName : num,
+          number: num,
+        );
+        if (num.isNotEmpty) {
+          unawaited(_lookupAndRefreshParty(slot, key, num));
+        }
+      }
+      final telecomId = _keyToTelecom[key];
+      if (telecomId != null && meta.telecomReported && !snap.isEnded) {
+        unawaited(_safeUpdateTelecomCall(telecomId, meta.displayParty!));
+      }
+    }
+
+    // 1. Newly arrived incoming call.
+    if (prev == null && snap.direction == ce.CallDirection.incoming && snap.state == ce.CallState.ringingIn) {
+      _handleIncomingSnapshot(slot, snap, key, meta);
+    }
+
+    // 2. Outgoing ringing / early media -> tell Telecom connecting.
+    if (snap.direction == ce.CallDirection.outgoing &&
+        (snap.state == ce.CallState.ringingOut || snap.state == ce.CallState.earlyMedia) &&
+        !meta.telecomConnectingReported) {
+      meta.telecomConnectingReported = true;
+      final telecomId = _keyToTelecom[key];
+      if (telecomId != null) {
+        unawaited(_safeReportConnecting(telecomId));
+      }
+    }
+
+    // 3. Answered transition -> tell Telecom connected, apply default route, start quality tracker.
+    if (snap.state == ce.CallState.answered && !meta.everAnswered) {
+      meta.everAnswered = true;
+      meta.answeredAt = snap.answeredAt ?? _clock().toUtc();
+      meta.qualityTracker = CallQualityTracker(startedAt: meta.answeredAt!);
+      final telecomId = _keyToTelecom[key];
+      if (telecomId != null) {
+        unawaited(_safeReportConnected(telecomId));
+      }
+      unawaited(_applyDefaultAudioRouteIfNeeded());
+      unawaited(_refreshSlotOwnState(slot.system.id));
+    }
+
+    // 4. Local hold timing + quality baseline reset on hold/resume.
+    if (snap.state == ce.CallState.heldByMe && prev?.state != ce.CallState.heldByMe) {
+      meta.heldSince = _clock();
+      meta.qualityTracker?.resetBaseline();
+    } else if (snap.state != ce.CallState.heldByMe && prev?.state == ce.CallState.heldByMe) {
+      meta.heldSince = null;
+      meta.qualityTracker?.resetBaseline();
+    }
+
+    // 5. Reconnecting timing + recovery count.
+    if (snap.state == ce.CallState.reconnecting && prev?.state != ce.CallState.reconnecting) {
+      meta.reconnectingSince = _clock();
+      meta.qualityTracker?.recordRecovery();
+    } else if (snap.state != ce.CallState.reconnecting && prev?.state == ce.CallState.reconnecting) {
+      meta.reconnectingSince = null;
+      meta.qualityTracker?.resetBaseline();
+    }
+
+    // 6. Statistics -> E-model quality score (skip while held).
+    if (snap.state == ce.CallState.answered &&
+        snap.statistics != null &&
+        snap.statistics != prev?.statistics &&
+        meta.qualityTracker != null) {
+      meta.qualityTracker!.addReading(snap.statistics!);
+    }
+
+    // 7. Call ended transition.
+    if (snap.isEnded && (prev == null || !prev.isEnded)) {
+      _handleEndedSnapshot(slot, snap, key, meta);
+    }
+  }
+
+  void _handleIncomingSnapshot(_SystemSlot slot, ce.CallSnapshot snap, String key, _CallMeta meta) {
+    // Auto-answer exact X-NeoPBX-Take call (from Take it here or push wake).
+    final takeId = snap.takeCallId;
+    if (takeId != null && takeId == _expectedTakeCallId) {
+      final provisionalId = _expectedTakeProvisionalTelecomId;
+      _clearExpectedTake(takeId);
+      meta.takenHere = true;
+      if (provisionalId != null) {
+        _bindTelecomId(key, provisionalId);
+        meta.telecomReported = true;
+      } else {
+        final telecomId = _ensureTelecomId(key);
+        meta.telecomReported = true;
+        final party = meta.displayParty;
+        unawaited(
+          _safeReportIncoming(
+            tc.IncomingCallRequest(
+              callId: telecomId,
+              handle: snap.remote.number,
+              displayName: party?.name ?? snap.remote.displayName,
+              hasVideo: false,
+              serverId: slot.system.id,
+            ),
+          ),
+        );
+      }
+      _clearMovedCall();
+      unawaited(_answerEngineCall(slot, snap.id, key));
+      return;
+    }
+
+    // Respect callWaiting setting: if disabled and already on a live call, reply 486 Busy Here
+    // (NOT 603 Decline, so the user's other devices keep ringing).
+    final hasOtherLiveCall = _allLiveCalls().any((c) => c.key != key);
+    if (!_settings.callWaiting && hasOtherLiveCall) {
+      meta.rejectedCallWaiting = true;
+      unawaited(slot.engine.decline(snap.id, statusCode: 486, reasonPhrase: 'Busy Here'));
+      return;
+    }
+
+    // Normal incoming call: report to CallKit / Android ConnectionService.
+    final telecomId = _ensureTelecomId(key);
+    final party = meta.displayParty;
+    meta.telecomReported = true;
+    unawaited(
+      _safeReportIncoming(
+        tc.IncomingCallRequest(
+          callId: telecomId,
+          handle: snap.remote.number.isNotEmpty ? snap.remote.number : 'Unknown',
+          displayName: (party?.name.isNotEmpty ?? false) ? party!.name : snap.remote.number,
+          hasVideo: false,
+          serverId: slot.system.id,
+        ),
+      ),
+    );
+  }
+
+  void _handleEndedSnapshot(_SystemSlot slot, ce.CallSnapshot snap, String key, _CallMeta meta) {
+    final wasIncomingUnanswered = snap.direction == ce.CallDirection.incoming && !meta.everAnswered;
+    final reason = snap.endReason;
+
+    // Report end to Telecom.
+    final telecomId = _keyToTelecom.remove(key);
+    if (telecomId != null) {
+      _telecomToKey.remove(telecomId);
+      if (meta.telecomReported && !meta.endedFromTelecom) {
+        unawaited(_safeEndTelecom(telecomId, _mapTelecomEndReason(reason, wasIncomingUnanswered)));
+      }
+    }
+
+    // Handle call moved to another device: show "Now on <device>" screen.
+    if (meta.movingToDeviceName != null) {
+      final targetName = meta.movingToDeviceName!;
+      final serverCallId = meta.movingServerCallId;
+      _movedCall = _MovedCallState(
+        systemId: slot.system.id,
+        serverCallId: serverCallId,
+        party: meta.displayParty ?? _partyFromSnapshot(snap),
+        deviceName: targetName,
+        elapsed: meta.answeredAt == null ? Duration.zero : _clock().toUtc().difference(meta.answeredAt!),
+        outgoing: snap.direction == ce.CallDirection.outgoing,
+      );
+      _movedClearTimer?.cancel();
+      _movedClearTimer = Timer(const Duration(seconds: 60), () {
+        _movedCall = null;
+        _rebuildAndEmit();
+      });
+    } else if (wasIncomingUnanswered &&
+        !meta.rejectedCallWaiting &&
+        (reason == ce.CallEndReason.remoteHangup || reason == ce.CallEndReason.noAnswer)) {
+      // Missed call: notify app (never for answeredElsewhere or local decline).
+      final party = meta.displayParty ?? _partyFromSnapshot(snap);
+      unawaited(onMissedCall?.call(slot.system.id, party));
+    }
+
+    // Submit call quality summary to server (POST /api/webcaller/quality) if answered.
+    if (meta.everAnswered && meta.qualityTracker != null && slot.deviceId != null) {
+      final summary = meta.qualityTracker!.buildSummary(
+        deviceId: slot.deviceId!,
+        direction: snap.direction,
+        endedAt: snap.endedAt ?? _clock().toUtc(),
+      );
+      if (summary != null) {
+        unawaited(_submitQualitySummary(slot, summary));
+      }
+    }
+
+    if (_allLiveCalls().length <= 1) {
+      _consulting = false;
+    }
+
+    _callMeta.remove(key);
+    unawaited(_refreshSlotOwnState(slot.system.id));
+  }
+
+  Future<void> _submitQualitySummary(_SystemSlot slot, api.CallQualityReport report) async {
+    // Per docs/call-quality.md: retry up to 3 times (2s apart) on 404 while
+    // the call journal finishes writing the ended leg.
+    for (var attempt = 0; attempt < 4; attempt++) {
+      if (_disposed) return;
+      try {
+        await slot.connection.api.reportCallQuality(body: report);
+        return;
+      } on ApiException catch (e) {
+        if (e.status != 404 || attempt == 3) return;
+      } on Object {
+        return;
+      }
+      if (qualityRetryDelay > Duration.zero) {
+        await Future<void>.delayed(qualityRetryDelay);
+      }
+    }
+  }
+
+  // ---- Telecom events -> CallEngine ----------------------------------------
+
+  void _onTelecomEvent(tc.TelecomEvent event) {
+    if (_disposed) return;
+    switch (event) {
+      case tc.CallAnsweredEvent(:final callId):
+        final ref = _lookupByTelecomId(callId);
+        if (ref != null) {
+          unawaited(_answerEngineCall(ref.slot, ref.engineCallId, ref.key));
+        }
+      case tc.CallEndedEvent(:final callId):
+        final ref = _lookupByTelecomId(callId);
+        if (ref != null) {
+          final meta = _callMeta[ref.key];
+          if (meta != null) meta.endedFromTelecom = true;
+          final snap = ref.slot.lastSnapshots[ref.engineCallId];
+          if (snap != null && snap.state == ce.CallState.ringingIn) {
+            unawaited(ref.slot.engine.decline(ref.engineCallId));
+          } else {
+            unawaited(ref.slot.engine.hangup(ref.engineCallId));
+          }
+        }
+      case tc.CallHeldEvent(:final callId, :final held):
+        final ref = _lookupByTelecomId(callId);
+        if (ref != null) {
+          if (held) {
+            unawaited(ref.slot.engine.hold(ref.engineCallId));
+          } else {
+            unawaited(ref.slot.engine.resume(ref.engineCallId));
+          }
+        }
+      case tc.CallMutedEvent(:final callId, :final muted):
+        final ref = _lookupByTelecomId(callId);
+        if (ref != null) {
+          unawaited(ref.slot.engine.setMuted(muted: muted));
+        }
+      case tc.CallDtmfEvent(:final callId, :final digits):
+        final ref = _lookupByTelecomId(callId);
+        if (ref != null && digits.isNotEmpty) {
+          unawaited(ref.slot.engine.sendDtmf(ref.engineCallId, digits));
+        }
+      case tc.CallsSwappedEvent():
+        swap();
+      case tc.CallsGroupedEvent():
+        join();
+      case tc.OutgoingCallStartedEvent(:final handle):
+        if (handle.isNotEmpty) unawaited(call(handle));
+      case tc.AudioRoutesChangedEvent():
+      case tc.AudioSessionStateEvent():
+      case tc.ProximityChangedEvent():
+      case tc.PushTokensChangedEvent():
+      case tc.PushWakeReceivedEvent():
+        break;
+    }
+  }
+
+  Future<void> _answerEngineCall(_SystemSlot slot, String engineCallId, String key) async {
+    if (!await _ensureMicrophonePermission()) {
+      unawaited(slot.engine.decline(engineCallId, statusCode: 480, reasonPhrase: 'Temporarily Unavailable'));
+      return;
+    }
+    try {
+      await slot.engine.answer(engineCallId);
+    } on ce.CallEngineException catch (e) {
+      if (e.code == ce.CallEngineErrorCode.microphoneDenied || e.code == ce.CallEngineErrorCode.microphoneUnavailable) {
+        _microphoneAllowed = false;
+        _emitNotice(const CallNotice(kind: CallNoticeKind.microphoneDenied));
+      }
+    }
+  }
+
+  // ---- CallActions (UI buttons -> CallEngine + Telecom + Server API) -------
+
+  @override
+  void answer() {
+    final target = _primaryIncoming() ?? _primaryCall();
+    if (target == null) return;
+    unawaited(_answerEngineCall(target.slot, target.snapshot.id, target.key));
+  }
+
+  @override
+  void decline() {
+    final incoming = _primaryIncoming();
+    if (incoming == null) return;
+    unawaited(incoming.slot.engine.decline(incoming.snapshot.id));
+  }
+
+  @override
+  void sendToVoicemail() {
+    final incoming = _primaryIncoming();
+    if (incoming == null) return;
+    unawaited(_sendIncomingToVoicemail(incoming));
+  }
+
+  Future<void> _sendIncomingToVoicemail(_LiveCallRef incoming) async {
+    // Try server-side divert if available; otherwise SIP 603 Decline hands the
+    // call to the person's busy/voicemail rule across all devices.
+    try {
+      final live = await incoming.slot.connection.api.liveCalls();
+      final matched = _matchLiveCallId(live.items, incoming.snapshot, incoming.slot.deviceId ?? '');
+      final ext = incoming.slot.system.extension;
+      if (matched != null && ext.isNotEmpty) {
+        await incoming.slot.connection.api.divertCall(
+          id: matched,
+          body: api.DivertCallBody(number: '*98$ext'),
+        );
+        return;
+      }
+    } on Object {
+      // Fall back to 603 Decline which routes to the extension's busy/voicemail rule.
+    }
+    await incoming.slot.engine.decline(incoming.snapshot.id);
+  }
+
+  @override
+  void reply(String message) {
+    final incoming = _primaryIncoming();
+    if (incoming == null) return;
+    final trimmed = message.trim();
+    if (trimmed.isEmpty) return;
+    final meta = _callMeta[incoming.key];
+    final party = meta?.displayParty ?? _partyFromSnapshot(incoming.snapshot);
+    unawaited(_replyAndDecline(incoming, party, trimmed));
+  }
+
+  Future<void> _replyAndDecline(_LiveCallRef incoming, CallParty party, String text) async {
+    try {
+      await onReplyMessage?.call(incoming.slot.system.id, party, text);
+    } on Object {
+      // Still decline even if message delivery fails.
+    }
+    await incoming.slot.engine.decline(incoming.snapshot.id);
+  }
+
+  @override
+  void hangUp() {
+    if (_movedCall != null && _allLiveCalls().isEmpty) {
+      _clearMovedCall();
+      _rebuildAndEmit();
+      return;
+    }
+    final active = _primaryCall();
+    if (active == null) return;
+    // Hang up ALWAYS works, even while reconnecting.
+    unawaited(active.slot.engine.hangup(active.snapshot.id));
+  }
+
+  @override
+  void setMuted(bool muted) {
+    final active = _primaryCall();
+    if (active == null) return;
+    unawaited(active.slot.engine.setMuted(muted: muted));
+    final telecomId = _keyToTelecom[active.key];
+    if (telecomId != null) {
+      unawaited(_safeSetTelecomMuted(telecomId, muted));
+    }
+  }
+
+  @override
+  void setHeld(bool held) {
+    final active = _primaryCall();
+    if (active == null) return;
+    if (held) {
+      unawaited(active.slot.engine.hold(active.snapshot.id));
+    } else {
+      unawaited(active.slot.engine.resume(active.snapshot.id));
+    }
+    final telecomId = _keyToTelecom[active.key];
+    if (telecomId != null) {
+      unawaited(_safeSetTelecomHeld(telecomId, held));
+    }
+  }
+
+  @override
+  void sendTone(String key) {
+    final active = _primaryCall();
+    if (active == null || key.isEmpty) return;
+    unawaited(active.slot.engine.sendDtmf(active.snapshot.id, key));
+  }
+
+  @override
+  void setRecording(bool recording) {
+    final active = _primaryCall();
+    if (active == null) return;
+    if (!(active.slot.features?.record ?? false)) return;
+    unawaited(_toggleRecording(active, recording));
+  }
+
+  Future<void> _toggleRecording(_LiveCallRef active, bool recording) async {
+    final meta = _callMeta[active.key];
+    if (meta == null) return;
+    try {
+      final serverCallId = await _resolveServerCallId(active.slot, active.snapshot);
+      if (serverCallId == null) {
+        _emitNotice(const CallNotice(kind: CallNoticeKind.recordingRefused));
+        return;
+      }
+      final state = await active.slot.connection.api.controlCallRecording(
+        id: serverCallId,
+        body: api.ControlCallRecordingBody(action: recording ? 'start' : 'stop'),
+      );
+      meta.recording = state.recording || state.announcing;
+      meta.recordingSince = meta.recording ? (meta.recordingSince ?? _clock()) : null;
+      _syncTicker();
+      _rebuildAndEmit();
+    } on ApiException catch (e) {
+      _setInlineNotice(e.message);
+      _emitNotice(CallNotice(kind: CallNoticeKind.recordingRefused, detail: e.message));
+    } on Object {
+      _emitNotice(const CallNotice(kind: CallNoticeKind.recordingRefused));
+    }
+  }
+
+  @override
+  void setVideo(bool video) {
+    // Video calling between users is not yet implemented (#396); videoAllowed stays false.
+  }
+
+  @override
+  void setNoiseSuppression(bool on) {
+    final active = _primaryCall();
+    if (active != null) {
+      unawaited(active.slot.engine.setNoiseSuppression(enabled: on));
+    } else {
+      for (final slot in _slots.values) {
+        unawaited(slot.engine.setNoiseSuppression(enabled: on));
+      }
+    }
+  }
+
+  @override
+  void setAudioRoute(String route) {
+    unawaited(_selectAudioRoute(route));
+  }
+
+  Future<void> _selectAudioRoute(String routeIdOrName) async {
+    // Match by native telecom route id first, then by display name / enum name.
+    final routes = _audioBridge.telecomRoutes;
+    final byId = routes.where((r) => r.id == routeIdOrName).firstOrNull;
+    final target =
+        byId ??
+        routes
+            .where((r) => r.name.toLowerCase() == routeIdOrName.toLowerCase() || r.type.name == routeIdOrName)
+            .firstOrNull;
+
+    if (target != null) {
+      if (target.type == tc.TelecomAudioRouteType.bluetooth) {
+        await _ensureBluetoothPermission();
+      }
+      await _audioBridge.setTelecomRouteById(target.id);
+      return;
+    }
+
+    // Fallback: match by logical AudioRoute name.
+    final logical = ce.AudioRoute.values.where((r) => r.name == routeIdOrName.toLowerCase()).firstOrNull;
+    if (logical != null) {
+      if (logical == ce.AudioRoute.bluetooth) {
+        await _ensureBluetoothPermission();
+      }
+      final active = _primaryCall();
+      if (active != null) {
+        await active.slot.engine.setAudioRoute(logical);
+      } else {
+        await _audioBridge.setRoute(logical);
+      }
+    }
+  }
+
+  Future<void> _ensureBluetoothPermission() async {
+    try {
+      final status = await _telecom.getPermissionsStatus();
+      if (status.bluetoothConnectGranted) return;
+      final prompt = onRequestPermission;
+      if (prompt != null) {
+        final ok = await prompt(CallPermissionKind.bluetooth);
+        if (!ok) return;
+      }
+      await _telecom.requestPermissions();
+    } on Object {
+      // Ignore on iOS or unsupported hosts.
+    }
+  }
+
+  @override
+  void transfer(String target, {required bool askFirst}) {
+    final active = _primaryCall();
+    if (active == null || target.trim().isEmpty) return;
+    if (!askFirst) {
+      unawaited(_blindTransfer(active, target.trim()));
+      return;
+    }
+    _consulting = true;
+    unawaited(_placeCallOnSlot(active.slot, target.trim()));
+    _rebuildAndEmit();
+  }
+
+  Future<void> _blindTransfer(_LiveCallRef active, String target) async {
+    try {
+      await active.slot.engine.blindTransfer(active.snapshot.id, target);
+      _emitNotice(CallNotice(kind: CallNoticeKind.transferSent, targetName: target));
+    } on Object {
+      // Leave call up if transfer fails.
+    }
+  }
+
+  @override
+  void completeTransfer() {
+    final pair = _twoCallPair();
+    if (pair == null) return;
+    unawaited(_runAttendedTransfer(pair.active, pair.held));
+  }
+
+  Future<void> _runAttendedTransfer(_LiveCallRef consult, _LiveCallRef original) async {
+    if (consult.slot.system.id != original.slot.system.id) return;
+    final slot = consult.slot;
+    try {
+      if (slot.features?.transfer ?? false) {
+        final live = await slot.connection.api.liveCalls();
+        final deviceId = slot.deviceId ?? '';
+        final originalServerId = _matchLiveCallId(live.items, original.snapshot, deviceId);
+        final consultServerId = _matchLiveCallId(live.items, consult.snapshot, deviceId);
+        if (originalServerId != null && consultServerId != null && originalServerId != consultServerId) {
+          await slot.connection.api.transferCall(
+            id: originalServerId,
+            body: api.TransferCallBody(callId: consultServerId),
+          );
+          _consulting = false;
+          _emitNotice(const CallNotice(kind: CallNoticeKind.transferDone));
+          _rebuildAndEmit();
+          return;
+        }
+      }
+      await slot.engine.attendedTransfer(original.snapshot.id, consult.snapshot.id);
+      _consulting = false;
+      _emitNotice(const CallNotice(kind: CallNoticeKind.transferDone));
+      _rebuildAndEmit();
+    } on Object {
+      // Leave calls intact on failure.
+    }
+  }
+
+  @override
+  void addPerson(String target) {
+    final active = _primaryCall();
+    if (active == null || target.trim().isEmpty) return;
+    _consulting = false;
+    unawaited(_placeCallOnSlot(active.slot, target.trim()));
+  }
+
+  @override
+  void moveTo(String deviceId) {
+    final active = _primaryCall();
+    if (active == null || deviceId.isEmpty) return;
+    unawaited(_moveCall(active, deviceId));
+  }
+
+  Future<void> _moveCall(_LiveCallRef active, String targetId) async {
+    final slot = active.slot;
+    final meta = _callMeta[active.key];
+    if (meta == null) return;
+
+    final isMobile = targetId == 'mobile';
+    final deviceLabel = isMobile
+        ? 'Mobile'
+        : (slot.devices.where((d) => d.id == targetId).firstOrNull?.name ?? targetId);
+
+    try {
+      final serverCallId = await _resolveServerCallId(slot, active.snapshot);
+      if (serverCallId == null) {
+        _emitNotice(CallNotice(kind: CallNoticeKind.moveFailed, deviceName: deviceLabel));
+        return;
+      }
+      meta.movingToDeviceName = deviceLabel;
+      meta.movingServerCallId = serverCallId;
+      _emitNotice(CallNotice(kind: CallNoticeKind.moveRinging, deviceName: deviceLabel));
+      await slot.connection.api.moveMyCall(
+        id: serverCallId,
+        body: isMobile ? const api.MoveMyCallBody(to: 'mobile') : api.MoveMyCallBody(deviceId: targetId),
+      );
+    } on ApiException catch (e) {
+      meta.movingToDeviceName = null;
+      meta.movingServerCallId = null;
+      _setInlineNotice(e.message);
+      _emitNotice(CallNotice(kind: CallNoticeKind.moveFailed, deviceName: deviceLabel, detail: e.message));
+    } on Object {
+      meta.movingToDeviceName = null;
+      meta.movingServerCallId = null;
+      _emitNotice(CallNotice(kind: CallNoticeKind.moveFailed, deviceName: deviceLabel));
+    }
+  }
+
+  @override
+  void moveBack() {
+    final moved = _movedCall;
+    if (moved == null) return;
+    unawaited(_moveBackToThisPhone(moved));
+  }
+
+  Future<void> _moveBackToThisPhone(_MovedCallState moved) async {
+    final slot = _slots[moved.systemId];
+    if (slot == null || slot.deviceId == null) return;
+    var serverCallId = moved.serverCallId;
+    if (serverCallId == null) {
+      await _refreshSlotOwnState(slot.system.id);
+      serverCallId = slot.ownCalls.where((c) => c.state == 'answered' && c.movable).firstOrNull?.id;
+    }
+    if (serverCallId == null) {
+      _emitNotice(CallNotice(kind: CallNoticeKind.takeFailed, deviceName: moved.deviceName));
+      return;
+    }
+    _armExpectedTake(serverCallId);
+    try {
+      await slot.connection.api.takeMyCall(
+        id: serverCallId,
+        body: api.TakeMyCallBody(deviceId: slot.deviceId!),
+      );
+    } on Object {
+      _clearExpectedTake(serverCallId);
+      _emitNotice(CallNotice(kind: CallNoticeKind.takeFailed, deviceName: moved.deviceName));
+    }
+  }
+
+  @override
+  void swap() {
+    final pair = _twoCallPair();
+    if (pair == null) return;
+    if (pair.active.slot.system.id == pair.held.slot.system.id) {
+      unawaited(pair.active.slot.engine.swap());
+    } else {
+      unawaited(pair.active.slot.engine.hold(pair.active.snapshot.id));
+      unawaited(pair.held.slot.engine.resume(pair.held.snapshot.id));
+    }
+    final activeTid = _keyToTelecom[pair.active.key];
+    final heldTid = _keyToTelecom[pair.held.key];
+    if (activeTid != null && heldTid != null) {
+      unawaited(_safeSwapTelecom(activeTid, heldTid));
+    }
+  }
+
+  @override
+  void join() {
+    final pair = _twoCallPair();
+    if (pair == null || pair.active.slot.system.id != pair.held.slot.system.id) return;
+    if (!(pair.active.slot.features?.merge ?? false)) return;
+    _consulting = false;
+    unawaited(pair.active.slot.engine.mergeCalls(pair.held.snapshot.id, pair.active.snapshot.id));
+    final activeTid = _keyToTelecom[pair.active.key];
+    final heldTid = _keyToTelecom[pair.held.key];
+    if (activeTid != null && heldTid != null) {
+      unawaited(_safeGroupTelecom(heldTid, activeTid));
+    }
+  }
+
+  @override
+  void holdAndAnswer() {
+    final waiting = _waitingIncoming();
+    if (waiting == null) return;
+    // If the waiting call is on a different system than the active call, hold
+    // the active call explicitly first.
+    final active = _primaryCall();
+    if (active != null && active.slot.system.id != waiting.slot.system.id) {
+      unawaited(active.slot.engine.hold(active.snapshot.id));
+    }
+    unawaited(_answerEngineCall(waiting.slot, waiting.snapshot.id, waiting.key));
+  }
+
+  @override
+  void openMicrophoneSettings() {
+    final cb = onOpenMicrophoneSettings;
+    if (cb != null) {
+      unawaited(cb());
+    } else {
+      unawaited(_permissions.openAppSettings());
+    }
+  }
+
+  // ---- Server call matching & merge delegate -------------------------------
+
+  Future<void> _mergeCallsOnServer(
+    _SystemSlot slot,
+    ce.CallSnapshot first,
+    ce.CallSnapshot second,
+    String deviceId,
+  ) async {
+    final live = await slot.connection.api.liveCalls();
+    final firstId = _matchLiveCallId(live.items, first, deviceId);
+    final secondId = _matchLiveCallId(live.items, second, deviceId);
+    if (firstId == null || secondId == null || firstId == secondId) {
+      throw const ce.CallEngineException(ce.CallEngineErrorCode.server, 'Could not find both live calls to merge');
+    }
+    await slot.connection.api.mergeCalls(
+      id: firstId,
+      body: api.MergeCallsBody(callId: secondId),
+    );
+  }
+
+  Future<String?> _resolveServerCallId(_SystemSlot slot, ce.CallSnapshot snap) async {
+    await _refreshSlotOwnState(slot.system.id);
+    final myDeviceId = slot.deviceId;
+    if (myDeviceId != null) {
+      final onMe = slot.ownCalls.where((c) => c.deviceId == myDeviceId && c.state == 'answered').toList();
+      if (onMe.length == 1) return onMe.first.id;
+      final norm = EmergencyNumbers.normalize(snap.remote.number);
+      final byRemote = onMe.where((c) => EmergencyNumbers.normalize(c.remote.number) == norm).firstOrNull;
+      if (byRemote != null) return byRemote.id;
+    }
+    try {
+      final live = await slot.connection.api.liveCalls();
+      return _matchLiveCallId(live.items, snap, myDeviceId ?? '');
+    } on Object {
+      return null;
+    }
+  }
+
+  String? _matchLiveCallId(List<api.LiveCall> items, ce.CallSnapshot snap, String deviceId) {
+    ce.ServerLiveParty mapParty(api.LiveParty p) =>
+        ce.ServerLiveParty(deviceId: p.deviceId, extension: p.extension, number: p.number);
+    final records = [
+      for (final c in items)
+        ce.ServerLiveCall(
+          id: c.id,
+          state: c.state,
+          from: mapParty(c.from),
+          to: mapParty(c.to),
+          answeredBy: c.answeredBy == null ? null : mapParty(c.answeredBy!),
+          parties: [for (final p in c.parties) mapParty(p)],
+        ),
+    ];
+    return ce.matchEngineCall(snap, records, deviceId);
+  }
+
+  // ---- Move live events ----------------------------------------------------
+
+  void _handleMoveEvent(String systemId, LiveMessage message) {
+    final move = message.member('move');
+    if (move == null) return;
+    final state = move['state'] as String? ?? '';
+    final reason = move['reason'] as String? ?? '';
+    final deviceName = move['target_name'] as String? ?? move['device_name'] as String? ?? '';
+    if (state == 'failed') {
+      for (final meta in _callMeta.values) {
+        if (meta.systemId == systemId) {
+          meta.movingToDeviceName = null;
+          meta.movingServerCallId = null;
+        }
+      }
+      final kind = switch (reason) {
+        'busy' => CallNoticeKind.moveBusy,
+        'declined' => CallNoticeKind.moveDeclined,
+        'no_answer' => CallNoticeKind.moveNoAnswer,
+        'not_confirmed' => CallNoticeKind.moveNotConfirmed,
+        'unavailable' => CallNoticeKind.moveUnavailable,
+        _ => CallNoticeKind.moveFailed,
+      };
+      _emitNotice(CallNotice(kind: kind, deviceName: deviceName));
+    } else if (state == 'completed') {
+      _emitNotice(CallNotice(kind: CallNoticeKind.moveDone, deviceName: deviceName));
+    }
+    unawaited(_refreshSlotOwnState(systemId));
+  }
+
+  // ---- View state projection -----------------------------------------------
+
+  void _rebuildAndEmit() {
+    if (_disposed) return;
+    final next = _buildViewState();
+    _currentView = next;
+    if (!_viewChanges.isClosed) _viewChanges.add(next);
+  }
+
+  CallViewState? _buildViewState() {
+    final live = _allLiveCalls();
+    if (live.isEmpty) {
+      final moved = _movedCall;
+      if (moved == null) return null;
+      return CallViewState(
+        party: moved.party,
+        phase: CallPhase.moved,
+        elapsed: moved.elapsed,
+        movedTo: moved.deviceName,
+        outgoing: moved.outgoing,
+        videoAllowed: false,
+        recordAllowed: false,
+      );
+    }
+
+    final primary = _primaryCall() ?? live.first;
+    final snap = primary.snapshot;
+    final slot = primary.slot;
+    final meta = _callMeta[primary.key];
+    final now = _clock();
+
+    // Determine secondary calls (held call and/or waiting incoming call).
+    _LiveCallRef? waiting;
+    _LiveCallRef? onHold;
+    for (final other in live) {
+      if (other.key == primary.key) continue;
+      if (other.snapshot.state == ce.CallState.ringingIn) {
+        waiting ??= other;
+      } else {
+        onHold ??= other;
+      }
+    }
+
+    final phase = switch (snap.state) {
+      ce.CallState.ringingIn => CallPhase.incoming,
+      ce.CallState.dialing || ce.CallState.ringingOut || ce.CallState.earlyMedia => CallPhase.outgoing,
+      ce.CallState.connecting || ce.CallState.answered || ce.CallState.heldByRemote => CallPhase.active,
+      ce.CallState.heldByMe => CallPhase.held,
+      ce.CallState.reconnecting => CallPhase.reconnecting,
+      ce.CallState.ended => CallPhase.active,
+    };
+
+    final elapsed = meta?.answeredAt == null ? Duration.zero : _nonNegative(now.toUtc().difference(meta!.answeredAt!));
+    final heldFor = meta?.heldSince == null ? Duration.zero : _nonNegative(now.difference(meta!.heldSince!));
+    final reconnectingFor = meta?.reconnectingSince == null
+        ? Duration.zero
+        : _nonNegative(now.difference(meta!.reconnectingSince!));
+    final recordingFor = (meta != null && meta.recording && meta.recordingSince != null)
+        ? _nonNegative(now.difference(meta.recordingSince!))
+        : Duration.zero;
+    final onHoldMeta = onHold == null ? null : _callMeta[onHold.key];
+    final onHoldFor = onHoldMeta?.heldSince == null
+        ? Duration.zero
+        : _nonNegative(now.difference(onHoldMeta!.heldSince!));
+
+    final sample = meta?.qualityTracker?.latest;
+    final quality = (sample != null && sample.level != QualityLevel.good) ? CallQuality.weak : CallQuality.good;
+
+    final telecomRoutes = _audioBridge.telecomRoutes;
+    final routeItems = [
+      for (final r in telecomRoutes)
+        CallAudioRouteItem(id: r.id, name: r.name, kind: _mapUiRouteKind(r.type), active: r.isCurrent),
+    ];
+    final routeLabels = [for (final r in telecomRoutes) r.name.isNotEmpty ? r.name : r.type.name];
+    final activeRouteLabel = _audioBridge.currentTelecomRoute == null
+        ? slot.engine.state.audioRoute.name
+        : (_audioBridge.currentTelecomRoute!.name.isNotEmpty
+              ? _audioBridge.currentTelecomRoute!.name
+              : _audioBridge.currentTelecomRoute!.type.name);
+
+    final moveAllowed = slot.features?.move ?? false;
+    final devices = moveAllowed ? _buildMoveDevices(slot) : const <CallDevice>[];
+
+    return CallViewState(
+      party: meta?.displayParty ?? _partyFromSnapshot(snap),
+      phase: phase,
+      line: meta?.lineName,
+      elapsed: elapsed,
+      heldFor: heldFor,
+      reconnectingFor: reconnectingFor,
+      muted: slot.engine.state.muted,
+      recording: meta?.recording ?? false,
+      recordingFor: recordingFor,
+      video: false,
+      videoAllowed: false,
+      recordAllowed: (slot.features?.record ?? false) && snap.isEstablished,
+      noiseSuppression: slot.engine.state.noiseSuppressionEnabled,
+      quality: quality,
+      qualityLevel: sample?.level,
+      qualityReason: sample?.reason,
+      remoteHeld: snap.remoteHold || snap.state == ce.CallState.heldByRemote,
+      ringingOut: snap.state == ce.CallState.ringingOut || snap.state == ce.CallState.earlyMedia,
+      joinAllowed: slot.features?.merge ?? false,
+      transferAllowed: snap.isEstablished,
+      moveAllowed: moveAllowed && snap.isEstablished,
+      onHoldCall: onHold == null ? null : (_callMeta[onHold.key]?.displayParty ?? _partyFromSnapshot(onHold.snapshot)),
+      onHoldFor: onHoldFor,
+      waiting: waiting == null ? null : (_callMeta[waiting.key]?.displayParty ?? _partyFromSnapshot(waiting.snapshot)),
+      waitingLine: waiting == null ? null : _callMeta[waiting.key]?.lineName,
+      consulting: _consulting && onHold != null,
+      outgoing: snap.direction == ce.CallDirection.outgoing,
+      devices: devices,
+      audioRoutes: routeLabels,
+      audioRoute: activeRouteLabel,
+      audioRouteItems: routeItems,
+      notice: _inlineNotice,
+    );
+  }
+
+  List<CallDevice> _buildMoveDevices(_SystemSlot slot) {
+    final out = <CallDevice>[];
+    for (final d in slot.devices) {
+      if (!d.enabled) continue;
+      final isCurrent = slot.deviceId != null && d.id == slot.deviceId;
+      if (!isCurrent && d.registered != true) continue;
+      out.add(
+        CallDevice(
+          id: d.id,
+          name: d.name,
+          detail: d.kind,
+          kind: _mapDeviceKind(d.kind, d.clientKind),
+          current: isCurrent,
+        ),
+      );
+    }
+    if (slot.mobileNumber.isNotEmpty) {
+      out.add(CallDevice(id: 'mobile', name: 'My mobile', detail: slot.mobileNumber, kind: CallDeviceKind.mobile));
+    }
+    return out;
+  }
+
+  // ---- Helper methods ------------------------------------------------------
+
+  _SystemSlot? _activeSlot() {
+    if (_activeSystemId != null && _slots.containsKey(_activeSystemId!)) {
+      return _slots[_activeSystemId!];
+    }
+    return _slots.values.firstOrNull;
+  }
+
+  List<_LiveCallRef> _allLiveCalls() {
+    final result = <_LiveCallRef>[];
+    for (final slot in _slots.values) {
+      for (final snap in slot.engine.state.calls) {
+        if (!snap.isEnded) {
+          result.add(_LiveCallRef(slot: slot, snapshot: snap, key: _callKey(slot.system.id, snap.id)));
+        }
+      }
+    }
+    return result;
+  }
+
+  _LiveCallRef? _primaryCall() {
+    final live = _allLiveCalls();
+    if (live.isEmpty) return null;
+    // Prefer an active / non-held / non-ringingIn call; then held; then incoming.
+    for (final c in live) {
+      if (c.snapshot.state == ce.CallState.answered ||
+          c.snapshot.state == ce.CallState.connecting ||
+          c.snapshot.state == ce.CallState.reconnecting ||
+          c.snapshot.state == ce.CallState.dialing ||
+          c.snapshot.state == ce.CallState.ringingOut ||
+          c.snapshot.state == ce.CallState.earlyMedia ||
+          c.snapshot.state == ce.CallState.heldByRemote) {
+        return c;
+      }
+    }
+    for (final c in live) {
+      if (c.snapshot.state == ce.CallState.heldByMe) return c;
+    }
+    return live.first;
+  }
+
+  _LiveCallRef? _primaryIncoming() {
+    final live = _allLiveCalls();
+    for (final c in live) {
+      if (c.snapshot.state == ce.CallState.ringingIn) return c;
+    }
+    return null;
+  }
+
+  _LiveCallRef? _waitingIncoming() {
+    final primary = _primaryCall();
+    if (primary == null) return null;
+    for (final c in _allLiveCalls()) {
+      if (c.key != primary.key && c.snapshot.state == ce.CallState.ringingIn) {
+        return c;
+      }
+    }
+    return null;
+  }
+
+  ({_LiveCallRef active, _LiveCallRef held})? _twoCallPair() {
+    final primary = _primaryCall();
+    if (primary == null) return null;
+    for (final c in _allLiveCalls()) {
+      if (c.key != primary.key && c.snapshot.state != ce.CallState.ringingIn) {
+        return (active: primary, held: c);
+      }
+    }
+    return null;
+  }
+
+  void _syncRingbackTone() {
+    final needsRingback = _allLiveCalls().any((c) => c.snapshot.state == ce.CallState.ringingOut);
+    if (needsRingback) {
+      unawaited(_tonePlayer.playRingback());
+    } else {
+      unawaited(_tonePlayer.stopRingback());
+    }
+  }
+
+  void _syncTicker() {
+    final needsTick = _allLiveCalls().any(
+      (c) =>
+          c.snapshot.state == ce.CallState.answered ||
+          c.snapshot.state == ce.CallState.heldByMe ||
+          c.snapshot.state == ce.CallState.heldByRemote ||
+          c.snapshot.state == ce.CallState.reconnecting,
+    );
+    if (needsTick) {
+      _ticker ??= Timer.periodic(tickInterval, (_) => _rebuildAndEmit());
+    } else {
+      _ticker?.cancel();
+      _ticker = null;
+    }
+  }
+
+  Future<void> _applyDefaultAudioRouteIfNeeded() async {
+    final desired = switch (_settings.defaultRoute) {
+      AudioRouteChoice.earpiece => ce.AudioRoute.earpiece,
+      AudioRouteChoice.speaker => ce.AudioRoute.speaker,
+      AudioRouteChoice.bluetooth => ce.AudioRoute.bluetooth,
+    };
+    if (desired == ce.AudioRoute.earpiece) return;
+    await _audioBridge.refreshRoutes();
+    final available = _audioBridge.telecomRoutes;
+    final wantedType = TelecomAudioRouteBridge.mapToTelecom(desired);
+    final match = available.where((r) => r.type == wantedType).firstOrNull;
+    if (match != null) {
+      await _audioBridge.setTelecomRouteById(match.id);
+    }
+  }
+
+  Future<void> _lookupAndRefreshParty(_SystemSlot slot, String key, String number) async {
+    final norm = EmergencyNumbers.normalize(number);
+    if (norm.isEmpty) return;
+    try {
+      final res = await slot.connection.api.lookupPhonebookNumber(number: number);
+      if (res.name.isNotEmpty) {
+        final party = CallParty(
+          name: res.name,
+          number: number,
+          detail: res.company.isNotEmpty && res.company != res.name ? res.company : null,
+        );
+        _resolvedParties[norm] = party;
+        final meta = _callMeta[key];
+        if (meta != null) {
+          meta.displayParty = party;
+          final telecomId = _keyToTelecom[key];
+          if (telecomId != null && meta.telecomReported) {
+            unawaited(_safeUpdateTelecomCall(telecomId, party));
+          }
+          _rebuildAndEmit();
+        }
+      }
+    } on Object {
+      // Best-effort caller lookup; number stays shown.
+    }
+  }
+
+  void _armExpectedTake(String callId, {String? provisionalTelecomId}) {
+    _expectedTakeCallId = callId;
+    _expectedTakeProvisionalTelecomId = provisionalTelecomId;
+    _expectedTakeTimer?.cancel();
+    _expectedTakeTimer = Timer(const Duration(seconds: 25), () {
+      if (_expectedTakeCallId == callId) {
+        _expectedTakeCallId = null;
+        _expectedTakeProvisionalTelecomId = null;
+        _recomputeElsewhere();
+      }
+    });
+  }
+
+  void _clearExpectedTake(String callId) {
+    if (_expectedTakeCallId != callId) return;
+    _expectedTakeCallId = null;
+    _expectedTakeProvisionalTelecomId = null;
+    _expectedTakeTimer?.cancel();
+    _expectedTakeTimer = null;
+  }
+
+  void _clearMovedCall() {
+    _movedCall = null;
+    _movedClearTimer?.cancel();
+    _movedClearTimer = null;
+  }
+
+  void _setInlineNotice(String text) {
+    _inlineNotice = text;
+    _noticeTimer?.cancel();
+    _noticeTimer = Timer(const Duration(seconds: 5), () {
+      _inlineNotice = null;
+      _rebuildAndEmit();
+    });
+    _rebuildAndEmit();
+  }
+
+  void _emitNotice(CallNotice notice) {
+    if (!_disposed && !_notices.isClosed) _notices.add(notice);
+  }
+
+  void _emitRegistrationError(ce.CallEngineErrorCode? code) {
+    final kind = switch (code) {
+      ce.CallEngineErrorCode.noExtension => CallNoticeKind.noExtension,
+      ce.CallEngineErrorCode.deviceDisabled => CallNoticeKind.deviceDisabled,
+      ce.CallEngineErrorCode.deviceLimit => CallNoticeKind.deviceLimit,
+      ce.CallEngineErrorCode.signedOut => CallNoticeKind.signedOut,
+      ce.CallEngineErrorCode.registrationRefused => CallNoticeKind.registrationRefused,
+      ce.CallEngineErrorCode.microphoneDenied ||
+      ce.CallEngineErrorCode.microphoneUnavailable => CallNoticeKind.microphoneDenied,
+      _ => CallNoticeKind.network,
+    };
+    _emitNotice(CallNotice(kind: kind));
+  }
+
+  String _ensureTelecomId(String key) {
+    final existing = _keyToTelecom[key];
+    if (existing != null) return existing;
+    _bindTelecomId(key, key);
+    return key;
+  }
+
+  void _bindTelecomId(String key, String telecomId) {
+    _keyToTelecom[key] = telecomId;
+    _telecomToKey[telecomId] = key;
+  }
+
+  ({_SystemSlot slot, String engineCallId, String key})? _lookupByTelecomId(String telecomId) {
+    final key = _telecomToKey[telecomId];
+    if (key == null) return null;
+    final sep = key.indexOf('::');
+    if (sep <= 0) return null;
+    final systemId = key.substring(0, sep);
+    final engineCallId = key.substring(sep + 2);
+    final slot = _slots[systemId];
+    if (slot == null) return null;
+    return (slot: slot, engineCallId: engineCallId, key: key);
+  }
+
+  Future<void> _safeReportIncoming(tc.IncomingCallRequest req) async {
+    try {
+      await _telecom.reportIncomingCall(req);
+    } on Object {
+      // Ignore on desktop/test hosts without telecom plugin.
+    }
+  }
+
+  Future<void> _safeReportConnecting(String telecomId) async {
+    try {
+      await _telecom.reportOutgoingCallConnecting(telecomId);
+    } on Object {
+      // Ignore on unsupported hosts.
+    }
+  }
+
+  Future<void> _safeReportConnected(String telecomId) async {
+    try {
+      await _telecom.reportCallConnected(telecomId);
+    } on Object {
+      // Ignore on unsupported hosts.
+    }
+  }
+
+  Future<void> _safeUpdateTelecomCall(String telecomId, CallParty party) async {
+    try {
+      await _telecom.updateCall(tc.CallUpdate(callId: telecomId, displayName: party.name, handle: party.number));
+    } on Object {
+      // Ignore on unsupported hosts.
+    }
+  }
+
+  Future<void> _safeSetTelecomHeld(String telecomId, bool held) async {
+    try {
+      await _telecom.setHeld(telecomId, held: held);
+    } on Object {
+      // Ignore on unsupported hosts.
+    }
+  }
+
+  Future<void> _safeSetTelecomMuted(String telecomId, bool muted) async {
+    try {
+      await _telecom.setMuted(telecomId, muted: muted);
+    } on Object {
+      // Ignore on unsupported hosts.
+    }
+  }
+
+  Future<void> _safeSwapTelecom(String activeId, String heldId) async {
+    try {
+      await _telecom.swapCalls(activeCallId: activeId, heldCallId: heldId);
+    } on Object {
+      // Ignore on unsupported hosts.
+    }
+  }
+
+  Future<void> _safeGroupTelecom(String firstId, String secondId) async {
+    try {
+      await _telecom.groupCalls(callId: firstId, groupWithCallId: secondId);
+    } on Object {
+      // Ignore on unsupported hosts.
+    }
+  }
+
+  Future<void> _safeEndTelecom(String telecomId, tc.TelecomEndReason reason) async {
+    try {
+      await _telecom.endCall(telecomId, reason: reason);
+    } on Object {
+      // Ignore on unsupported hosts.
+    }
+  }
+
+  /// Disposes all engines, timers, subscriptions and streams.
+  Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
+    _ticker?.cancel();
+    _ticker = null;
+    _expectedTakeTimer?.cancel();
+    _expectedTakeTimer = null;
+    _movedClearTimer?.cancel();
+    _movedClearTimer = null;
+    _noticeTimer?.cancel();
+    _noticeTimer = null;
+    await _telecomSub?.cancel();
+    _telecomSub = null;
+    await _routeSub?.cancel();
+    _routeSub = null;
+    await _tonePlayer.stopRingback();
+    await _tonePlayer.stopRingtone();
+    for (final id in _slots.keys.toList(growable: false)) {
+      await _removeSlot(id);
+    }
+    await _audioBridge.dispose();
+    await _viewChanges.close();
+    await _elsewhereChanges.close();
+    await _notices.close();
+  }
+
+  static String _callKey(String systemId, String engineCallId) => '$systemId::$engineCallId';
+
+  static Uri _wsBase(ServerAddress address) => address.uri.replace(scheme: address.secure ? 'wss' : 'ws');
+
+  static Duration _nonNegative(Duration d) => d.isNegative ? Duration.zero : d;
+
+  static CallParty _partyFromSnapshot(ce.CallSnapshot snap) => CallParty(
+    name: snap.remote.displayName.isNotEmpty ? snap.remote.displayName : snap.remote.number,
+    number: snap.remote.number,
+  );
+
+  static CallAudioRouteKind _mapUiRouteKind(tc.TelecomAudioRouteType type) => switch (type) {
+    tc.TelecomAudioRouteType.earpiece || tc.TelecomAudioRouteType.unknown => CallAudioRouteKind.earpiece,
+    tc.TelecomAudioRouteType.speaker => CallAudioRouteKind.speaker,
+    tc.TelecomAudioRouteType.bluetooth => CallAudioRouteKind.bluetooth,
+    tc.TelecomAudioRouteType.wired => CallAudioRouteKind.wired,
+    tc.TelecomAudioRouteType.car => CallAudioRouteKind.car,
+  };
+
+  static CallDeviceKind _mapDeviceKind(String kind, String clientKind) {
+    if (clientKind == 'desktop') return CallDeviceKind.desktop;
+    if (clientKind == 'web' || kind == 'web') return CallDeviceKind.web;
+    if (clientKind == 'mobile' || kind == 'app') return CallDeviceKind.mobile;
+    return CallDeviceKind.deskPhone;
+  }
+
+  static tc.TelecomEndReason _mapTelecomEndReason(ce.CallEndReason? reason, bool wasIncomingUnanswered) {
+    return switch (reason) {
+      ce.CallEndReason.localHangup || ce.CallEndReason.transferred => tc.TelecomEndReason.localEnded,
+      ce.CallEndReason.answeredElsewhere => tc.TelecomEndReason.answeredElsewhere,
+      ce.CallEndReason.declined => tc.TelecomEndReason.declined,
+      ce.CallEndReason.noAnswer => tc.TelecomEndReason.unanswered,
+      ce.CallEndReason.remoteHangup =>
+        wasIncomingUnanswered ? tc.TelecomEndReason.unanswered : tc.TelecomEndReason.remoteEnded,
+      ce.CallEndReason.busy ||
+      ce.CallEndReason.notFound ||
+      ce.CallEndReason.unavailable ||
+      ce.CallEndReason.lostNetwork ||
+      ce.CallEndReason.microphoneError ||
+      ce.CallEndReason.failed ||
+      null => tc.TelecomEndReason.failed,
+    };
+  }
+}
+
+class _SystemSlot {
+  _SystemSlot({required this.system, required this.connection, required this.engine});
+
+  PhoneSystem system;
+  final ServerConnection connection;
+  final ce.CallEngine engine;
+  StreamSubscription<ce.CallEngineState>? _stateSub;
+
+  void attachSubscription(StreamSubscription<ce.CallEngineState> sub) {
+    _stateSub = sub;
+  }
+
+  Future<void> cancelSubscription() async {
+    await _stateSub?.cancel();
+    _stateSub = null;
+  }
+
+  String? deviceId;
+  String? deviceName;
+  api.WebCallerProfileFeatures? features;
+  String mobileNumber = '';
+  List<api.OwnDevice> devices = const <api.OwnDevice>[];
+  List<api.OwnCall> ownCalls = const <api.OwnCall>[];
+  List<String> emergencyNumbers = const <String>[];
+  ce.RegistrationState lastRegistration = ce.RegistrationState.off;
+  final Map<String, ce.CallSnapshot> lastSnapshots = <String, ce.CallSnapshot>{};
+}
+
+class _CallMeta {
+  _CallMeta({required this.systemId, required this.engineCallId});
+
+  final String systemId;
+  final String engineCallId;
+  CallParty? displayParty;
+  String? lineName;
+  bool telecomReported = false;
+  bool telecomConnectingReported = false;
+  bool endedFromTelecom = false;
+  bool takenHere = false;
+  bool rejectedCallWaiting = false;
+  bool everAnswered = false;
+  DateTime? answeredAt;
+  DateTime? heldSince;
+  DateTime? reconnectingSince;
+  bool recording = false;
+  DateTime? recordingSince;
+  String? movingToDeviceName;
+  String? movingServerCallId;
+  CallQualityTracker? qualityTracker;
+}
+
+class _LiveCallRef {
+  const _LiveCallRef({required this.slot, required this.snapshot, required this.key});
+
+  final _SystemSlot slot;
+  final ce.CallSnapshot snapshot;
+  final String key;
+}
+
+class _MovedCallState {
+  const _MovedCallState({
+    required this.systemId,
+    required this.serverCallId,
+    required this.party,
+    required this.deviceName,
+    required this.elapsed,
+    required this.outgoing,
+  });
+
+  final String systemId;
+  final String? serverCallId;
+  final CallParty party;
+  final String deviceName;
+  final Duration elapsed;
+  final bool outgoing;
+}
