@@ -50,10 +50,7 @@ class _AudioTestPanelState extends ConsumerState<AudioTestPanel> {
       return;
     }
     final perms = ref.read(permissionsProvider).value;
-    if (perms?.microphone == PermissionState.notDetermined) {
-      final next = await ref.read(permissionsProvider.notifier).requestMicrophone();
-      if (next != PermissionState.granted || !mounted) return;
-    }
+    if (perms != null && perms.microphone != PermissionState.granted) return;
     final stream = ref.read(callAudioServiceProvider).microphoneLevel();
     setState(() {
       _testingMic = true;
@@ -89,6 +86,24 @@ class _AudioTestPanelState extends ConsumerState<AudioTestPanel> {
       );
     }
 
+    if (perms?.microphone == PermissionState.notDetermined) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          NoticeBox(icon: NeoIcons.mic, text: l10n.setupMicText),
+          const SizedBox(height: NeoSpace.s3),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: NeoButton(
+              label: l10n.setupMicAllow,
+              icon: NeoIcons.mic,
+              onPressed: () => unawaited(ref.read(permissionsProvider.notifier).requestMicrophone()),
+            ),
+          ),
+        ],
+      );
+    }
+
     final percent = (_level * 100).round();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -112,7 +127,7 @@ class _AudioTestPanelState extends ConsumerState<AudioTestPanel> {
                       alignment: AlignmentDirectional.centerStart,
                       child: FractionallySizedBox(
                         widthFactor: _testingMic ? _level.clamp(0.04, 1.0) : 0,
-                        child: Container(color: c.limeInk),
+                        child: Container(color: c.ink),
                       ),
                     ),
                   ),

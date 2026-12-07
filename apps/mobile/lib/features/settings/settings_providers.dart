@@ -299,10 +299,28 @@ final permissionsProvider = AsyncNotifierProvider<PermissionsController, Permiss
   PermissionsController.new,
 );
 
+class _PermissionsResumeObserver with WidgetsBindingObserver {
+  _PermissionsResumeObserver(this._onResumed);
+
+  final VoidCallback _onResumed;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _onResumed();
+  }
+}
+
 class PermissionsController extends AsyncNotifier<PermissionsSnapshot> {
   @override
   Future<PermissionsSnapshot> build() async {
     final perms = ref.watch(appPermissionsProvider);
+    try {
+      final observer = _PermissionsResumeObserver(() => unawaited(refresh()));
+      WidgetsBinding.instance.addObserver(observer);
+      ref.onDispose(() => WidgetsBinding.instance.removeObserver(observer));
+    } on FlutterError {
+      // Non-widget unit tests without a binding skip lifecycle observation.
+    }
     final mic = await perms.microphoneStatus();
     final notify = await perms.notificationsStatus();
     return PermissionsSnapshot(microphone: mic, notifications: notify);

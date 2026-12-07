@@ -127,22 +127,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(perms.openedSettingsCount, 1);
 
-    // Returning from phone settings after granting mic permission unlocks calls.
+    // Returning from phone settings directly onto the dial pad unlocks calls.
     perms.microphone = PermissionState.granted;
-    await tester.tap(find.bySemanticsLabel('Settings'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Run setup again'), 250);
-    await tester.ensureVisible(find.text('Run setup again'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Run setup again'));
-    await tester.pumpAndSettle();
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Skip'));
-    await tester.pumpAndSettle();
     expect(find.byType(NoMicrophonePermissionView), findsNothing);
     expect(find.text('Type a name or number'), findsOneWidget);
+  });
+
+  testWidgets('skipping microphone step still shows plain reason before prompting on audio test step', (tester) async {
+    final perms = FakeAppPermissions(
+      microphone: PermissionState.notDetermined,
+      notifications: PermissionState.notDetermined,
+    );
+    await pumpApp(tester, appPermissions: perms, extraPrefs: {'first_run_pending': 'true'});
+
+    // Advance past Step 1, Step 2 (without tapping Allow microphone) and Step 3.
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+    }
+    expect(perms.requestedMicrophoneCount, 0);
+    expect(perms.requestedNotificationsCount, 0);
+
+    // Step 4 shows the plain microphone reason before any OS prompt is fired.
+    expect(find.text('Step 4 of 4'), findsOneWidget);
+    expect(find.textContaining('NeoPBX needs the microphone to make and take calls'), findsOneWidget);
+    expect(find.text('Allow microphone'), findsOneWidget);
+
+    await tester.tap(find.text('Allow microphone'));
+    await tester.pumpAndSettle();
+    expect(perms.requestedMicrophoneCount, 1);
+    expect(find.text('Test the microphone'), findsOneWidget);
   });
 
   testWidgets('first run works on tablet landscape/portrait, Arabic RTL and 200% text scale', (tester) async {

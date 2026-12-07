@@ -27,28 +27,9 @@ class FirstRunScreen extends ConsumerStatefulWidget {
   ConsumerState<FirstRunScreen> createState() => _FirstRunScreenState();
 }
 
-class _FirstRunScreenState extends ConsumerState<FirstRunScreen> with WidgetsBindingObserver {
+class _FirstRunScreenState extends ConsumerState<FirstRunScreen> {
   static const _totalSteps = 4;
   late int _step = widget.initialStep.clamp(0, _totalSteps - 1);
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      unawaited(ref.read(permissionsProvider.notifier).refresh());
-    }
-  }
 
   Future<void> _finish() async {
     await ref.read(firstRunProvider.notifier).finish();
