@@ -299,12 +299,11 @@ class _LabeledFilterChips<T> extends StatelessWidget {
               builder: (context, state) {
                 final on = value == selected;
                 return Container(
-                  constraints: const BoxConstraints(minHeight: NeoSize.touch),
-                  alignment: Alignment.center,
+                  constraints: const BoxConstraints(minWidth: NeoSize.touch, minHeight: NeoSize.touch),
+                  padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Container(
-                    constraints: const BoxConstraints(minHeight: 36),
+                    constraints: const BoxConstraints(minWidth: NeoSize.touch, minHeight: 36),
                     padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s3),
-                    alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: on ? c.bg : (state.pressed ? c.pressed : null),
                       borderRadius: BorderRadius.circular(NeoRadius.round),
@@ -312,7 +311,11 @@ class _LabeledFilterChips<T> extends StatelessWidget {
                           ? Border.all(color: c.focus, width: 2)
                           : (on ? Border.all(color: c.lineStrong) : null),
                     ),
-                    child: Text(labelOf(value), style: NeoText.bodyStrong.copyWith(color: on ? c.ink : c.ink2)),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [Text(labelOf(value), style: NeoText.bodyStrong.copyWith(color: on ? c.ink : c.ink2))],
+                    ),
                   ),
                 );
               },

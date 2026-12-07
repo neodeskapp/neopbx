@@ -6,8 +6,6 @@ import android.content.ContentProviderOperation
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.ContactsContract
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
@@ -43,16 +41,14 @@ class DeviceContacts(private val activity: Activity) {
     }
 
     private fun hasReadPermission(): Boolean =
-        ContextCompat.checkSelfPermission(activity, Manifest.permission.READ_CONTACTS) ==
-            PackageManager.PERMISSION_GRANTED
+        activity.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
 
     private fun hasWritePermission(): Boolean =
-        ContextCompat.checkSelfPermission(activity, Manifest.permission.WRITE_CONTACTS) ==
-            PackageManager.PERMISSION_GRANTED
+        activity.checkSelfPermission(Manifest.permission.WRITE_CONTACTS) == PackageManager.PERMISSION_GRANTED
 
     private fun currentStatus(): String {
         if (hasReadPermission()) return "granted"
-        if (askedBefore && !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.READ_CONTACTS)) {
+        if (askedBefore && !activity.shouldShowRequestPermissionRationale(Manifest.permission.READ_CONTACTS)) {
             return "permanently_denied"
         }
         return if (askedBefore) "denied" else "unknown"
@@ -66,8 +62,7 @@ class DeviceContacts(private val activity: Activity) {
         pendingPermission?.success("denied")
         pendingPermission = result
         askedBefore = true
-        ActivityCompat.requestPermissions(
-            activity,
+        activity.requestPermissions(
             arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS),
             REQUEST_CODE,
         )
@@ -81,7 +76,7 @@ class DeviceContacts(private val activity: Activity) {
         val granted = readIndex >= 0 && grantResults.getOrNull(readIndex) == PackageManager.PERMISSION_GRANTED
         if (granted) {
             pending.success("granted")
-        } else if (!ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.READ_CONTACTS)) {
+        } else if (!activity.shouldShowRequestPermissionRationale(Manifest.permission.READ_CONTACTS)) {
             pending.success("permanently_denied")
         } else {
             pending.success("denied")

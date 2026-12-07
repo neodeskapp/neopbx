@@ -128,7 +128,7 @@ class DeviceContactsPlugin: NSObject, FlutterPlugin {
 
   private func readAll(result: @escaping FlutterResult) {
     let status = CNContactStore.authorizationStatus(for: .contacts)
-    guard status == .authorized else {
+    guard statusString(status) == "granted" else {
       result([])
       return
     }
@@ -196,7 +196,7 @@ class DeviceContactsPlugin: NSObject, FlutterPlugin {
       }
     }
     let status = CNContactStore.authorizationStatus(for: .contacts)
-    if status == .authorized {
+    if statusString(status) == "granted" {
       saveBlock()
     } else if status == .notDetermined {
       store.requestAccess(for: .contacts) { granted, _ in
