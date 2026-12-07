@@ -59,7 +59,6 @@ void main() {
     await waitFor(tester, find.byKey(const ValueKey('password')));
     await tester.enterText(find.byKey(const ValueKey('username')), username);
     await tester.enterText(find.byKey(const ValueKey('password')), password);
-    await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     if (shotPrefix != null) await shot(tester, '$shotPrefix-password');
     await tester.tap(find.text('Sign in'));
@@ -120,8 +119,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Ada Kim'), findsWidgets);
     await tester.tap(find.text('Sign out'));
-    await tester.pumpAndSettle();
+    // The server answers the sign-out over the network first.
+    await waitFor(tester, find.text('Sign in again'));
     expect(find.text('Sign in again'), findsOneWidget);
+    await shot(tester, 'settings-signed-out-dark');
     expect(find.textContaining('Signed out'), findsWidgets);
   });
 }
