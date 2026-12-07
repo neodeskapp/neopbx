@@ -3,12 +3,16 @@ import 'dart:io';
 import 'dart:math';
 
 import '../api/api_caller.dart';
+import '../api/app_api_caller.dart';
+import '../api/app_session.dart';
 import '../api/cookie_jar.dart';
+import '../api/dpop.dart';
 import '../api/generated/neopbx_api.g.dart';
 import '../api/http_api_caller.dart';
 import '../api/server_address.dart';
 import '../events/live_events.dart';
 import '../net/websocket.dart';
+import '../platform/install_key.dart';
 
 /// A reference-counted lease on a [ServerConnection]'s shared [LiveEventSocket].
 ///
@@ -28,8 +32,8 @@ class LiveEventLease {
   }
 }
 
-/// Everything the app says to one phone system: the API with the session's
-/// cookies, and one shared live event socket.
+/// Everything the app says to one phone system: the API with its session, and
+/// one shared live event socket.
 class ServerConnection {
   ServerConnection({
     required this.address,
@@ -38,8 +42,14 @@ class ServerConnection {
     required this.openLive,
     this.onClose,
     this.onSignedOut,
+    this.onLiveRefused,
+    this.onLiveOpened,
     this.liveBackoff,
     this.liveReplacedBackoff,
+    this.appSessionId,
+    this.onLiveSessionRejected,
+    this._openSip,
+    this._authHeaders,
   }) : api = NeoPbxApi(caller);
 
   final ServerAddress address;
@@ -48,8 +58,21 @@ class ServerConnection {
   final NeoPbxApi api;
   final void Function({bool force})? onClose;
   final void Function(ApiException error)? onSignedOut;
+  final void Function()? onLiveRefused;
+  final void Function()? onLiveOpened;
   final Duration Function(int attempt)? liveBackoff;
   final Duration Function(int attempt)? liveReplacedBackoff;
+
+  /// The server's app session ID for this install, or null when not an app
+  /// session.
+  final String? appSessionId;
+
+  /// Called by [liveEvents] when a DPoP socket receives 401 or close 1008 so
+  /// an expired access token can rotate before declaring the session ended.
+  final Future<bool> Function()? onLiveSessionRejected;
+
+  final Future<WebSocket> Function({required String deviceId, String path})? _openSip;
+  final Future<Map<String, String>> Function(String method, String path)? _authHeaders;
 
   /// Opens `/ws/console-events` with this connection's session.
   final LiveSocketOpener openLive;
@@ -65,11 +88,20 @@ class ServerConnection {
   LiveEventSocket liveEvents() {
     final existing = _liveSocket;
     if (existing != null) return existing;
-    final socket = LiveEventSocket(openLive, backoff: liveBackoff, replacedBackoff: liveReplacedBackoff);
+    final socket = LiveEventSocket(
+      openLive,
+      backoff: liveBackoff,
+      replacedBackoff: liveReplacedBackoff,
+      onSessionRejected: onLiveSessionRejected,
+    );
     if (!_closed) {
       _liveStateSub = socket.states.listen((conn) {
         if (conn.status == LiveStatus.signedOut) {
           onSignedOut?.call(const ApiException(ApiFailure.refused, status: 401, code: 'session_ended'));
+        } else if (conn.status == LiveStatus.refused) {
+          onLiveRefused?.call();
+        } else if (conn.status == LiveStatus.open) {
+          onLiveOpened?.call();
         }
       });
       _liveSocket = socket;
@@ -99,7 +131,37 @@ class ServerConnection {
     });
   }
 
-  /// Reads a new CSRF token (the session changed).
+  /// Opens `/ws/sip?device=<deviceId>` with subprotocol `sip` and DPoP
+  /// authentication (omitting `Origin`).
+  Future<WebSocket> openSipSocket({required String deviceId, String path = '/ws/sip'}) {
+    final opener = _openSip;
+    if (opener == null) {
+      throw StateError('this connection does not support app SIP sockets');
+    }
+    return opener(deviceId: deviceId, path: path);
+  }
+
+  /// Generates fresh `Authorization: DPoP` and `DPoP` headers for [method] and
+  /// [path] (for example when a calling stack dials `/ws/sip` directly).
+  Future<Map<String, String>> appAuthHeaders(String method, String path) {
+    final provider = _authHeaders;
+    if (provider == null) {
+      throw StateError('this connection does not hold an app session');
+    }
+    return provider(method, path);
+  }
+
+  /// Attempts to rotate the app session after a socket receives HTTP 401 or
+  /// close 1008. Returns true when a fresh access token is ready and false when
+  /// the session ended.
+  Future<bool> refreshAppSession() async {
+    final handler = onLiveSessionRejected;
+    if (handler == null) return false;
+    return handler();
+  }
+
+  /// Refreshes session state when needed (CSRF for legacy callers; no-op for
+  /// stateless DPoP app sessions).
   Future<void> refreshSession() async {
     final c = caller;
     if (c is HttpApiCaller) {
@@ -109,7 +171,7 @@ class ServerConnection {
   }
 
   /// Closes the connection's HTTP client, disposes the shared live event
-  /// socket, and forgets any cached CSRF token.
+  /// socket, and forgets any cached state.
   void close({bool force = false}) {
     _closed = true;
     _liveConsumers = 0;
@@ -122,6 +184,8 @@ class ServerConnection {
     }
     final c = caller;
     if (c is HttpApiCaller) c.resetCsrf();
+    if (c is AppApiCaller) c.sessionManager.dispose();
+    if (c is PublicAppApiCaller) c.proofBuilder?.clearCache();
     onClose?.call(force: force);
   }
 }
@@ -138,7 +202,9 @@ abstract interface class ConnectionFactory {
 }
 
 /// [ConnectionFactory] over HTTPS (or plain http to the test stack in a
-/// development build).
+/// development build). Supports both DPoP app sessions ([connectApp],
+/// [connectPublic]) and legacy cookie connections ([connect]) for existing
+/// feature tests.
 class HttpConnectionFactory implements ConnectionFactory {
   HttpConnectionFactory({this.language, HttpClient Function()? client, this.liveBackoff, this.liveReplacedBackoff})
     : _client = client ?? secureHttpClient;
@@ -173,6 +239,140 @@ class HttpConnectionFactory implements ConnectionFactory {
       onSignedOut: onSignedOut,
       liveBackoff: liveBackoff,
       liveReplacedBackoff: liveReplacedBackoff,
+    );
+  }
+
+  /// Opens a DPoP-authenticated [ServerConnection] for an active app session.
+  ServerConnection connectApp({
+    required String systemId,
+    required ServerAddress address,
+    required AppSessionCredentials session,
+    required InstallKeyStore keyStore,
+    required Future<AppSessionCredentials?> Function() readStored,
+    required Future<void> Function(AppSessionCredentials next) writeStored,
+    required Future<void> Function(AppSignOutReason reason, ApiException? error) onRevoked,
+    void Function(AppReachabilityBlock? block)? onReachabilityChanged,
+    SessionRefreshLock? lock,
+    RefreshGate? refreshGate,
+    DateTime Function()? clock,
+  }) {
+    final http = _client();
+    late final AppSessionManager manager;
+    late final AppApiCaller caller;
+    manager = AppSessionManager(
+      systemId: systemId,
+      address: address,
+      initialSession: session,
+      keyStore: keyStore,
+      readStored: readStored,
+      writeStored: writeStored,
+      onRevoked: onRevoked,
+      onReachabilityChanged: onReachabilityChanged,
+      sendRaw: (method, path, {headers, body, timeout}) =>
+          caller.sendRaw(method, path, headers: headers, body: body, timeout: timeout),
+      lock: lock,
+      refreshGate: refreshGate,
+      clock: clock,
+    );
+    caller = AppApiCaller(address: address, sessionManager: manager, client: http, language: language);
+
+    String? lastSocketAccessToken;
+
+    Future<Map<String, String>> socketAuthHeaders(String method, String path) async {
+      final (headers, creds, _) = await manager.buildAuthHeaders(method, path);
+      lastSocketAccessToken = creds.accessToken;
+      return headers;
+    }
+
+    Future<bool> handleSocketSessionRejected() async {
+      try {
+        await manager.refresh(failedAccessToken: lastSocketAccessToken);
+        return true;
+      } on AppLockRequiredException {
+        rethrow;
+      } on ApiException {
+        if (manager.isRevoked) {
+          return false;
+        }
+        rethrow;
+      }
+    }
+
+    Future<WebSocket> openSip({required String deviceId, String path = '/ws/sip'}) async {
+      Future<WebSocket> dial() => openAppSocket(
+        address,
+        path,
+        query: {'device': deviceId},
+        protocols: const ['sip'],
+        authHeaders: socketAuthHeaders,
+        client: http,
+      );
+      try {
+        return await dial();
+      } on SocketRefused catch (e) {
+        if (e.status != 401) rethrow;
+        final recovered = await handleSocketSessionRejected();
+        if (!recovered) rethrow;
+        return dial();
+      }
+    }
+
+    return ServerConnection(
+      address: address,
+      cookies: CookieJar(),
+      caller: caller,
+      appSessionId: session.sessionId,
+      openLive: () => openAppSocket(address, '/ws/console-events', authHeaders: socketAuthHeaders, client: http),
+      onLiveSessionRejected: handleSocketSessionRejected,
+      onSignedOut: (error) {
+        if (!manager.isRevoked) {
+          unawaited(onRevoked(AppSignOutReason.refreshRefused, error));
+        }
+      },
+      onLiveRefused: () {
+        if (!manager.isRevoked && manager.reachabilityBlock == null) {
+          manager.recordReachabilityBlock(
+            const AppReachabilityBlock(
+              kind: AppReachabilityKind.addressNotAllowed,
+              status: 403,
+              code: 'address_not_allowed',
+            ),
+          );
+        }
+      },
+      onLiveOpened: manager.clearReachabilityBlock,
+      liveBackoff: liveBackoff,
+      liveReplacedBackoff: liveReplacedBackoff,
+      openSip: openSip,
+      authHeaders: socketAuthHeaders,
+      onClose: ({bool force = false}) {
+        manager.dispose();
+        http.close(force: force);
+      },
+    );
+  }
+
+  /// Opens an unauthenticated [ServerConnection] for `GET /api/app/discovery`
+  /// and `/api/app/sign-in/*` routes (DPoP proof without `ath`, no cookies).
+  ServerConnection connectPublic({
+    required ServerAddress address,
+    DpopProofBuilder? proofBuilder,
+    DateTime Function()? clock,
+  }) {
+    final http = _client();
+    final caller = PublicAppApiCaller(
+      address: address,
+      proofBuilder: proofBuilder,
+      client: http,
+      language: language,
+      clock: clock,
+    );
+    return ServerConnection(
+      address: address,
+      cookies: CookieJar(),
+      caller: caller,
+      openLive: () => Future.error(StateError('cannot open live socket before sign-in')),
+      onClose: caller.close,
     );
   }
 }

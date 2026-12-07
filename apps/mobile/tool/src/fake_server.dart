@@ -2,8 +2,9 @@
 // a real server. It answers the routes the app uses with the answers the
 // real server gave in its contract tests
 // (neopbx-server/console/contract/testdata/golden/cases), and keeps just
-// enough state for sign-in: sessions, the CSRF token, second-factor
-// challenges, and the live event socket.
+// enough state for sign-in: DPoP app sessions, legacy cookie sessions,
+// second-factor challenges bound to the install key, and the live event
+// socket.
 //
 // It is plain Dart (dart:io), so it runs in `flutter test` and alone:
 //   dart run tool/fake_server.dart --port 3399
@@ -14,11 +15,12 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 
+import 'dpop_verifier.dart';
 import 'fake_chat.dart';
 
 /// An account of the sample company Fernhill IT, as the test stack seeds it.
 class FakeAccount {
-  const FakeAccount(this.username, this.displayName, this.role, {this.secondFactor = false});
+  const FakeAccount(this.username, this.displayName, this.role, {this.secondFactor = false, this.mustEnrol = false});
 
   final String username;
   final String displayName;
@@ -28,6 +30,99 @@ class FakeAccount {
 
   /// Signs in with a TOTP code after the password.
   final bool secondFactor;
+
+  /// Account must set up a second factor in the web console first.
+  final bool mustEnrol;
+}
+
+class _AppChallenge {
+  _AppChallenge({required this.account, required this.binding});
+
+  final FakeAccount account;
+  final String binding;
+}
+
+class _ProviderFlow {
+  _ProviderFlow({
+    required this.providerId,
+    required this.returnUrl,
+    required this.state,
+    required this.codeChallenge,
+    required this.thumbprint,
+    required this.installName,
+    required this.installKind,
+  });
+
+  final String providerId;
+  final String returnUrl;
+  final String state;
+  final String codeChallenge;
+  final String thumbprint;
+  final String installName;
+  final String installKind;
+}
+
+class _PasskeyCeremony {
+  _PasskeyCeremony({required this.binding, required this.challenge});
+
+  final String binding;
+  final String challenge;
+}
+
+class _EnrolmentGrant {
+  _EnrolmentGrant({required this.account, required this.expiresAt, this.name = ''});
+
+  final FakeAccount account;
+  final DateTime expiresAt;
+  final String name;
+}
+
+class _FakeAppSession {
+  _FakeAppSession({
+    required this.id,
+    required this.account,
+    required this.thumbprint,
+    required this.name,
+    required this.kind,
+    required this.accessToken,
+    required this.refreshToken,
+    required this.createdAt,
+    required this.lastUsedAt,
+    required this.accessExpiresAt,
+    required this.refreshExpiresAt,
+  });
+
+  final String id;
+  final FakeAccount account;
+  final String thumbprint;
+  final String name;
+  final String kind;
+  String accessToken;
+  String refreshToken;
+  String? graceRefreshToken;
+  DateTime? graceUntil;
+  DateTime createdAt;
+  DateTime lastUsedAt;
+  DateTime accessExpiresAt;
+  DateTime refreshExpiresAt;
+
+  Map<String, Object?> toPairJson() => {
+    'session_id': id,
+    'token_type': 'DPoP',
+    'access_token': accessToken,
+    'refresh_token': refreshToken,
+    'access_expires_at': accessExpiresAt.toUtc().toIso8601String(),
+    'refresh_expires_at': refreshExpiresAt.toUtc().toIso8601String(),
+  };
+
+  Map<String, Object?> toSummaryJson() => {
+    'id': id,
+    'name': name,
+    'kind': kind,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'last_used_at': lastUsedAt.toUtc().toIso8601String(),
+    'expires_at': refreshExpiresAt.toUtc().toIso8601String(),
+  };
 }
 
 class FakeNeoPbx {
@@ -38,7 +133,18 @@ class FakeNeoPbx {
     this.recoveryCode = 'fern-hill-code',
     this.appSignIn = false,
     this.version = '0.0.0-fake',
-  });
+    this.oldServer = false,
+    this.minimumAppVersion = 1,
+    this.passwordSignIn = true,
+    this.passkeySignIn = false,
+    this.passkeyPlatforms = const [],
+    this.providers = const [
+      {'id': '1', 'name': 'Fernhill Login', 'icon_url': ''},
+    ],
+    this.returnUrls = const ['org.neopbx.app:/sign-in'],
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now,
+       _dpop = DpopVerifier(clock: clock);
 
   /// The folder of the contract goldens' cases.
   final String goldenDir;
@@ -50,10 +156,50 @@ class FakeNeoPbx {
   final String totpCode;
   final String recoveryCode;
 
-  /// Offers the sign-in through an identity provider for apps
-  /// (`app_sign_in`, the start redirect and `/api/auth/app/exchange`).
+  /// Legacy flag kept for `tool/fake_server.dart --app-sign-in`.
   bool appSignIn;
   final String version;
+
+  /// When true, `/api/app/discovery` answers 404 to emulate an old NeoPBX.
+  bool oldServer;
+
+  /// Minimum `X-NeoPBX-App-Version` required by app sign-in routes.
+  int minimumAppVersion;
+
+  /// Whether `/api/app/discovery` offers password sign-in.
+  bool passwordSignIn;
+
+  /// Whether `/api/app/discovery` offers passkey sign-in and for which platforms.
+  bool passkeySignIn;
+  List<String> passkeyPlatforms;
+
+  /// Identity providers advertised by `/api/app/discovery`.
+  List<Map<String, String>> providers;
+
+  /// Return URLs advertised by `/api/app/discovery`.
+  List<String> returnUrls;
+
+  /// When non-null, `/api/app/sign-in/provider/browser` returns `#error=<val>&state=...`.
+  String? providerBrowserError;
+
+  /// Optional override for `browser_url` returned by `/api/app/sign-in/provider/start`.
+  String? providerBrowserUrlOverride;
+
+  /// Most recent `install.name` received on `/api/app/sign-in/provider/start`.
+  String? lastProviderInstallName;
+
+  /// When true, `/api/app/sign-in/passkey` rejects the assertion with 401.
+  bool rejectPasskeyAssertion = false;
+
+  /// Optional override for `rpId` in `/api/app/sign-in/passkey/options` (to
+  /// simulate a hostile server attempting cross-origin passkey relay).
+  String? passkeyRpIdOverride;
+
+  /// Records whether any `/api/app/*` or DPoP request ever carried a Cookie header.
+  bool sawCookieOnAppRequest = false;
+
+  /// Records whether any DPoP WebSocket upgrade ever carried an Origin header.
+  bool sawOriginOnAppSocket = false;
 
   static const accounts = [
     FakeAccount('e2e_owner', 'Clara Fernhill', 'owner'),
@@ -62,12 +208,21 @@ class FakeNeoPbx {
     FakeAccount('e2e_receptionist', 'Lea Brandt', 'receptionist'),
     FakeAccount('e2e_user', 'Ben Schulz', 'user'),
     FakeAccount('e2e_second_factor', 'Ada Kim', 'user', secondFactor: true),
+    FakeAccount('e2e_must_enrol', 'Nora Beck', 'user', mustEnrol: true),
   ];
 
+  final DateTime Function() _clock;
+  final DpopVerifier _dpop;
   late HttpServer _server;
   final _random = Random.secure();
   final _sessions = <String, FakeAccount>{};
+  final _appSessions = <String, _FakeAppSession>{};
   final _challenges = <String, FakeAccount>{};
+  final _appChallenges = <String, _AppChallenge>{};
+  final _providerTickets = <String, _ProviderFlow>{};
+  final _providerCodes = <String, _ProviderFlow>{};
+  final _passkeyCeremonies = <String, _PasskeyCeremony>{};
+  final _enrolments = <String, _EnrolmentGrant>{};
   final _appCodes = <String, String>{};
   final _sockets = <WebSocket>[];
   final _cases = <String, Map<String, Object?>>{};
@@ -103,10 +258,39 @@ class FakeNeoPbx {
   /// Ends every session; open sockets close with 1008 "session ended".
   Future<void> endSessions() async {
     _sessions.clear();
+    _appSessions.clear();
     for (final s in List.of(_sockets)) {
       await s.close(1008, 'session ended');
     }
     _sockets.clear();
+  }
+
+  /// Active app session IDs for tests to inspect.
+  List<String> get activeAppSessionIds => _appSessions.keys.toList();
+
+  /// Mints a one-time `neopbx://enrol#...` setup link for [account] (default
+  /// owner) valid for [lifetime] (or already expired when [expired] is true).
+  String mintEnrolmentLink({
+    FakeAccount? account,
+    Duration lifetime = const Duration(minutes: 5),
+    bool expired = false,
+    String? accountParam,
+    String name = '',
+  }) {
+    final secret = _token(24);
+    final now = _clock().toUtc();
+    _enrolments[secret] = _EnrolmentGrant(
+      account: account ?? accounts.first,
+      expiresAt: expired ? now.subtract(const Duration(seconds: 1)) : now.add(lifetime),
+      name: name,
+    );
+    final parts = [
+      'v=1',
+      'server=${Uri.encodeQueryComponent(address.origin)}',
+      'secret=${Uri.encodeQueryComponent(secret)}',
+      if (accountParam != null && accountParam.isNotEmpty) 'account=${Uri.encodeQueryComponent(accountParam)}',
+    ];
+    return 'neopbx://enrol#${parts.join('&')}';
   }
 
   String _token([int bytes = 32]) =>
@@ -135,7 +319,7 @@ class FakeNeoPbx {
       if (fill.containsKey(value)) return fill[value];
       if (RegExp(r'^<id>$|^\{ext\d+\}$').hasMatch(value)) return '1';
       if (value == '<version>') return version;
-      if (value == '<time>') return DateTime.now().toUtc().toIso8601String();
+      if (value == '<time>') return _clock().toUtc().toIso8601String();
       if (RegExp(r'^<[a-z_]+>$').hasMatch(value)) return 'fake';
     }
     return value;
@@ -145,6 +329,7 @@ class FakeNeoPbx {
     r.response.statusCode = status;
     r.response.headers.contentType = ContentType.json;
     r.response.headers.set(HttpHeaders.cacheControlHeader, 'no-store');
+    r.response.headers.set(HttpHeaders.dateHeader, HttpDate.format(_clock().toUtc()));
     for (final c in cookies) {
       r.response.headers.add(HttpHeaders.setCookieHeader, c);
     }
@@ -162,7 +347,96 @@ class FakeNeoPbx {
     return null;
   }
 
-  FakeAccount? _who(HttpRequest r) => _sessions[_cookie(r, 'neopbx.sid')];
+  String _targetUrl(HttpRequest r) {
+    final host = r.headers.value(HttpHeaders.hostHeader) ?? '${address.host}:${address.port}';
+    return '${address.scheme}://$host${r.uri.path}';
+  }
+
+  bool _isDpopAuth(HttpRequest r) {
+    final auth = r.headers.value(HttpHeaders.authorizationHeader) ?? '';
+    return auth.startsWith('DPoP ');
+  }
+
+  bool _checkAppVersion(HttpRequest r) {
+    final raw = r.headers.value('X-NeoPBX-App-Version');
+    final parsed = raw == null ? null : int.tryParse(raw);
+    if (parsed == null || parsed < minimumAppVersion) {
+      _fail(r, 400, 'app_update_required', 'This app is too old for the server.');
+      return false;
+    }
+    return true;
+  }
+
+  String? _verifyPublicProof(HttpRequest r, {String token = ''}) {
+    final thumbprint = _dpop.verify(
+      jwt: r.headers.value('DPoP'),
+      method: r.method,
+      target: _targetUrl(r),
+      token: token,
+    );
+    if (thumbprint == null) {
+      _fail(r, 401, 'token_invalid', 'Invalid proof.');
+      return null;
+    }
+    return thumbprint;
+  }
+
+  _FakeAppSession? _authenticateApp(HttpRequest r) {
+    final auth = r.headers.value(HttpHeaders.authorizationHeader) ?? '';
+    if (!auth.startsWith('DPoP ')) return null;
+    final accessToken = auth.substring(5).trim();
+    if (accessToken.isEmpty) return null;
+    final thumbprint = _dpop.verify(
+      jwt: r.headers.value('DPoP'),
+      method: r.method,
+      target: _targetUrl(r),
+      token: accessToken,
+    );
+    if (thumbprint == null) return null;
+    final now = _clock().toUtc();
+    for (final session in _appSessions.values) {
+      if (session.accessToken == accessToken &&
+          session.thumbprint == thumbprint &&
+          now.isBefore(session.accessExpiresAt)) {
+        session.lastUsedAt = now;
+        return session;
+      }
+    }
+    return null;
+  }
+
+  (String, String)? _parseInstall(Object? raw) {
+    if (raw is! Map<String, Object?>) return null;
+    final kind = raw['kind'];
+    if (kind != 'mobile' && kind != 'desktop') return null;
+    final name = raw['name'];
+    final cleaned = name is String && name.trim().isNotEmpty ? name.trim() : 'NeoPBX';
+    if (cleaned.length > 64) return null;
+    return (cleaned, kind as String);
+  }
+
+  _FakeAppSession _createAppSession(FakeAccount account, String thumbprint, String name, String kind) {
+    final now = _clock().toUtc();
+    final session = _FakeAppSession(
+      id: 'as_${_token(8)}',
+      account: account,
+      thumbprint: thumbprint,
+      name: name,
+      kind: kind,
+      accessToken: 'at_${_token(24)}',
+      refreshToken: 'rt_${_token(24)}',
+      createdAt: now,
+      lastUsedAt: now,
+      accessExpiresAt: now.add(const Duration(minutes: 10)),
+      refreshExpiresAt: now.add(const Duration(days: 90)),
+    );
+    _appSessions[session.id] = session;
+    return session;
+  }
+
+  static String _installBinding(String thumbprint, String name, String kind) => '$thumbprint|$kind|$name';
+
+  FakeAccount? _whoCookie(HttpRequest r) => _sessions[_cookie(r, 'neopbx.sid')];
 
   /// The CSRF cookie's token, made when missing.
   (String, String?) _csrf(HttpRequest r) {
@@ -196,14 +470,346 @@ class FakeNeoPbx {
   Future<void> _handle(HttpRequest r) async {
     final path = r.uri.path;
     requests.add('${r.method} $path');
+    final isAppRoute = path.startsWith('/api/app/');
+    final isDpop = _isDpopAuth(r);
+    if ((isAppRoute || isDpop) && r.headers.value(HttpHeaders.cookieHeader) != null) {
+      sawCookieOnAppRequest = true;
+    }
+
+    // Machine-call app routes and DPoP requests do not use CSRF cookies.
     final write = r.method != 'GET' && r.method != 'HEAD';
-    if (write && !path.startsWith('/api/auth/app/') && !_csrfOk(r)) {
+    if (write && !isAppRoute && !isDpop && !path.startsWith('/api/auth/app/') && !_csrfOk(r)) {
       await r.drain<void>();
       return _fail(r, 403, 'csrf_invalid', 'The security token is missing or expired. Reload the page and try again.');
     }
-    final who = _who(r);
+
+    final appSession = isDpop ? _authenticateApp(r) : null;
+    if (isDpop && appSession == null && path != '/ws/console-events') {
+      await r.drain<void>();
+      return _fail(r, 401, 'token_invalid', 'Invalid session.');
+    }
+    final who = appSession?.account ?? _whoCookie(r);
     final role = who?.role ?? 'signed-out';
+
     switch ((r.method, path)) {
+      case ('GET', '/api/app/discovery'):
+        if (oldServer) return _fail(r, 404, 'not_found', 'Not found.');
+        return _send(r, 200, {
+          'success': true,
+          'data': {
+            'product': 'NeoPBX',
+            'version': version,
+            'minimum_app_version': minimumAppVersion,
+            'password': passwordSignIn,
+            'passkey': passkeySignIn,
+            'passkey_platforms': passkeyPlatforms,
+            'providers': returnUrls.isEmpty ? const <Object?>[] : providers,
+            'return_urls': returnUrls,
+          },
+        });
+      case ('POST', '/api/app/sign-in/password'):
+        final body = await _jsonBody(r);
+        if (!_checkAppVersion(r)) return;
+        final thumbprint = _verifyPublicProof(r);
+        if (thumbprint == null) return;
+        if (body is! Map<String, Object?>) return _fail(r, 400, 'bad_request', 'Invalid request.');
+        final install = _parseInstall(body['install']);
+        if (install == null) return _fail(r, 400, 'app_install_invalid', 'Invalid install.');
+        final username = body['username'];
+        final account = accounts.where((a) => a.username == username).firstOrNull;
+        if (account == null || body['password'] != password) {
+          return _fail(r, 401, 'invalid_credentials', 'Wrong username or password.');
+        }
+        if (account.mustEnrol) {
+          return _fail(r, 403, 'second_factor_enrolment_required', 'Set up a second factor first.');
+        }
+        if (account.secondFactor) {
+          final challenge = _token(16);
+          _appChallenges[challenge] = _AppChallenge(
+            account: account,
+            binding: _installBinding(thumbprint, install.$1, install.$2),
+          );
+          return _send(r, 200, {
+            'success': true,
+            'data': {
+              'second_factor_required': true,
+              'challenge': challenge,
+              'methods': const ['totp', 'recovery_code'],
+            },
+          });
+        }
+        final created = _createAppSession(account, thumbprint, install.$1, install.$2);
+        return _send(r, 200, {
+          'success': true,
+          'data': {
+            'second_factor_required': false,
+            'challenge': '',
+            'methods': const <String>[],
+            'session': created.toPairJson(),
+          },
+        });
+      case ('POST', '/api/app/sign-in/second-factor'):
+        final body = await _jsonBody(r);
+        if (!_checkAppVersion(r)) return;
+        final thumbprint = _verifyPublicProof(r);
+        if (thumbprint == null) return;
+        if (body is! Map<String, Object?>) return _fail(r, 400, 'bad_request', 'Invalid request.');
+        final install = _parseInstall(body['install']);
+        if (install == null) return _fail(r, 400, 'app_install_invalid', 'Invalid install.');
+        final challenge = body['challenge'];
+        final pending = challenge is String ? _appChallenges[challenge] : null;
+        if (pending == null || pending.binding != _installBinding(thumbprint, install.$1, install.$2)) {
+          return _fail(r, 401, 'challenge_ended', 'That sign-in has expired. Sign in again.');
+        }
+        final code = body['code'];
+        if (code != totpCode && code != recoveryCode) {
+          return _fail(r, 401, 'code_invalid', 'The code is wrong or was used already.');
+        }
+        _appChallenges.remove(challenge);
+        final created = _createAppSession(pending.account, thumbprint, install.$1, install.$2);
+        return _send(r, 200, {'success': true, 'data': created.toPairJson()});
+      case ('POST', '/api/app/sign-in/provider/start'):
+        final body = await _jsonBody(r);
+        if (!_checkAppVersion(r)) return;
+        final thumbprint = _verifyPublicProof(r);
+        if (thumbprint == null) return;
+        if (body is! Map<String, Object?>) return _fail(r, 400, 'bad_request', 'Invalid request.');
+        final returnUrl = body['return_url'];
+        if (returnUrl is! String || !returnUrls.contains(returnUrl)) {
+          return _fail(r, 400, 'app_return_invalid', 'Invalid return URL.');
+        }
+        final install = _parseInstall(body['install']);
+        if (install == null) return _fail(r, 400, 'app_install_invalid', 'Invalid install.');
+        final providerId = body['provider_id'];
+        final state = body['state'];
+        final codeChallenge = body['code_challenge'];
+        final hasProvider = providers.any((p) => p['id'] == providerId);
+        if (!hasProvider) return _fail(r, 400, 'provider_unavailable', 'Provider unavailable.');
+        if (state is! String ||
+            state.length < 16 ||
+            state.length > 128 ||
+            codeChallenge is! String ||
+            codeChallenge.isEmpty) {
+          return _fail(r, 400, 'app_provider_invalid', 'Invalid provider request.');
+        }
+        final ticket = _token(16);
+        lastProviderInstallName = install.$1;
+        _providerTickets[ticket] = _ProviderFlow(
+          providerId: providerId! as String,
+          returnUrl: returnUrl,
+          state: state,
+          codeChallenge: codeChallenge,
+          thumbprint: thumbprint,
+          installName: install.$1,
+          installKind: install.$2,
+        );
+        return _send(r, 200, {
+          'success': true,
+          'data': {
+            'browser_url':
+                providerBrowserUrlOverride ?? '${address.origin}/api/app/sign-in/provider/browser?ticket=$ticket',
+          },
+        });
+      case ('GET', '/api/app/sign-in/provider/browser'):
+        final ticket = r.uri.queryParameters['ticket'];
+        final flow = ticket == null ? null : _providerTickets.remove(ticket);
+        if (flow == null) {
+          r.response
+            ..statusCode = HttpStatus.found
+            ..headers.set(HttpHeaders.locationHeader, '/login?error=provider_refused');
+          return r.response.close();
+        }
+        final err = providerBrowserError;
+        final String fragment;
+        if (err != null) {
+          fragment = 'error=${Uri.encodeQueryComponent(err)}&state=${Uri.encodeQueryComponent(flow.state)}';
+        } else {
+          final code = _token(16);
+          _providerCodes[code] = flow;
+          fragment = 'code=${Uri.encodeQueryComponent(code)}&state=${Uri.encodeQueryComponent(flow.state)}';
+        }
+        r.response
+          ..statusCode = HttpStatus.found
+          ..headers.set('Referrer-Policy', 'no-referrer')
+          ..headers.set(HttpHeaders.locationHeader, '${flow.returnUrl}#$fragment');
+        return r.response.close();
+      case ('POST', '/api/app/sign-in/provider/exchange'):
+        final body = await _jsonBody(r);
+        if (!_checkAppVersion(r)) return;
+        final thumbprint = _verifyPublicProof(r);
+        if (thumbprint == null) return;
+        if (body is! Map<String, Object?>) return _fail(r, 400, 'bad_request', 'Invalid request.');
+        final code = body['code'];
+        final verifier = body['code_verifier'];
+        final state = body['state'];
+        final returnUrl = body['return_url'];
+        if (returnUrl is! String || !returnUrls.contains(returnUrl)) {
+          return _fail(r, 400, 'app_return_invalid', 'Invalid return URL.');
+        }
+        final flow = code is String ? _providerCodes.remove(code) : null;
+        if (flow == null ||
+            verifier is! String ||
+            state is! String ||
+            flow.thumbprint != thumbprint ||
+            flow.state != state ||
+            flow.returnUrl != returnUrl ||
+            _s256(verifier) != flow.codeChallenge) {
+          return _fail(r, 401, 'invalid_credentials', 'Invalid provider exchange.');
+        }
+        final created = _createAppSession(accounts.first, thumbprint, flow.installName, flow.installKind);
+        return _send(r, 200, {'success': true, 'data': created.toPairJson()});
+      case ('POST', '/api/app/sign-in/passkey/options'):
+        final body = await _jsonBody(r);
+        if (!_checkAppVersion(r)) return;
+        final thumbprint = _verifyPublicProof(r);
+        if (thumbprint == null) return;
+        if (!passkeySignIn) return _fail(r, 403, 'passkey_sign_in_off', 'Passkey sign-in is off.');
+        if (body is! Map<String, Object?>) return _fail(r, 400, 'bad_request', 'Invalid request.');
+        final install = _parseInstall(body['install']);
+        if (install == null) return _fail(r, 400, 'app_install_invalid', 'Invalid install.');
+        final ceremony = _token(16);
+        final challenge = base64Url.encode(List<int>.generate(32, (_) => _random.nextInt(256))).replaceAll('=', '');
+        _passkeyCeremonies[ceremony] = _PasskeyCeremony(
+          binding: _installBinding(thumbprint, install.$1, install.$2),
+          challenge: challenge,
+        );
+        return _send(r, 200, {
+          'success': true,
+          'data': {
+            'ceremony': ceremony,
+            'options': {
+              'publicKey': {
+                'challenge': challenge,
+                'rpId': passkeyRpIdOverride ?? address.host,
+                'timeout': 300000,
+                'userVerification': 'required',
+              },
+            },
+          },
+        });
+      case ('POST', '/api/app/sign-in/passkey'):
+        final body = await _jsonBody(r);
+        if (!_checkAppVersion(r)) return;
+        final thumbprint = _verifyPublicProof(r);
+        if (thumbprint == null) return;
+        if (!passkeySignIn) return _fail(r, 403, 'passkey_sign_in_off', 'Passkey sign-in is off.');
+        if (body is! Map<String, Object?>) return _fail(r, 400, 'bad_request', 'Invalid request.');
+        final install = _parseInstall(body['install']);
+        if (install == null) return _fail(r, 400, 'app_install_invalid', 'Invalid install.');
+        final ceremony = body['ceremony'];
+        final credential = body['credential'];
+        final pending = ceremony is String ? _passkeyCeremonies.remove(ceremony) : null;
+        if (rejectPasskeyAssertion ||
+            pending == null ||
+            pending.binding != _installBinding(thumbprint, install.$1, install.$2) ||
+            credential is! Map<String, Object?> ||
+            credential['type'] != 'public-key' ||
+            credential['id'] is! String) {
+          return _fail(r, 401, 'invalid_credentials', 'The passkey was not accepted.');
+        }
+        final created = _createAppSession(accounts.first, thumbprint, install.$1, install.$2);
+        return _send(r, 200, {'success': true, 'data': created.toPairJson()});
+      case ('POST', '/api/me/app-enrolments'):
+        final body = await _jsonBody(r);
+        if (who == null) return _fail(r, 401, 'unauthorized', 'Sign in first.');
+        final name = body is Map<String, Object?> && body['name'] is String ? (body['name']! as String).trim() : '';
+        final expiresAt = _clock().toUtc().add(const Duration(minutes: 5));
+        final link = mintEnrolmentLink(account: who, name: name);
+        return _send(r, 201, {
+          'success': true,
+          'data': {'link': link, 'expires_at': expiresAt.toIso8601String()},
+        });
+      case ('POST', '/api/app/sign-in/enrolment'):
+        final body = await _jsonBody(r);
+        if (!_checkAppVersion(r)) return;
+        final thumbprint = _verifyPublicProof(r);
+        if (thumbprint == null) return;
+        if (body is! Map<String, Object?>) return _fail(r, 400, 'bad_request', 'Invalid request.');
+        final install = _parseInstall(body['install']);
+        if (install == null) return _fail(r, 400, 'app_install_invalid', 'Invalid install.');
+        final secret = body['secret'];
+        final grant = secret is String ? _enrolments.remove(secret) : null;
+        if (grant == null || !_clock().toUtc().isBefore(grant.expiresAt)) {
+          return _fail(r, 401, 'invalid_credentials', 'The setup link is invalid or has expired.');
+        }
+        final created = _createAppSession(
+          grant.account,
+          thumbprint,
+          grant.name.isNotEmpty ? grant.name : install.$1,
+          install.$2,
+        );
+        return _send(r, 200, {'success': true, 'data': created.toPairJson()});
+      case ('POST', '/api/app/refresh'):
+        final body = await _jsonBody(r);
+        if (!_checkAppVersion(r)) return;
+        final refreshToken = body is Map<String, Object?> ? body['refresh_token'] : null;
+        if (refreshToken is! String || refreshToken.isEmpty) {
+          return _fail(r, 401, 'token_invalid', 'Missing refresh token.');
+        }
+        final thumbprint = _verifyPublicProof(r, token: refreshToken);
+        if (thumbprint == null) return;
+        final now = _clock().toUtc();
+        _FakeAppSession? matched;
+        var inGrace = false;
+        for (final s in _appSessions.values) {
+          if (s.refreshToken == refreshToken) {
+            matched = s;
+            break;
+          }
+          if (s.graceRefreshToken == refreshToken) {
+            matched = s;
+            inGrace = s.graceUntil != null && now.isBefore(s.graceUntil!);
+            break;
+          }
+        }
+        if (matched == null || matched.thumbprint != thumbprint || !now.isBefore(matched.refreshExpiresAt)) {
+          return _fail(r, 401, 'token_invalid', 'Invalid refresh token.');
+        }
+        if (matched.graceRefreshToken == refreshToken) {
+          if (inGrace) {
+            return _send(r, 200, {'success': true, 'data': matched.toPairJson()});
+          }
+          _appSessions.remove(matched.id);
+          return _fail(r, 401, 'token_invalid', 'Refresh reuse detected.');
+        }
+        matched
+          ..graceRefreshToken = matched.refreshToken
+          ..graceUntil = now.add(const Duration(seconds: 20))
+          ..accessToken = 'at_${_token(24)}'
+          ..refreshToken = 'rt_${_token(24)}'
+          ..lastUsedAt = now
+          ..accessExpiresAt = now.add(const Duration(minutes: 10))
+          ..refreshExpiresAt = now.add(const Duration(days: 90));
+        return _send(r, 200, {'success': true, 'data': matched.toPairJson()});
+      case ('GET', '/api/me/app-sessions'):
+        if (who == null) return _fail(r, 401, 'unauthorized', 'Sign in first.');
+        final mine = _appSessions.values
+            .where((s) => s.account.username == who.username)
+            .map((s) => s.toSummaryJson())
+            .toList();
+        return _send(r, 200, {
+          'success': true,
+          'data': {'items': mine, 'total': mine.length, 'limit': 50, 'offset': 0},
+        });
+      case ('POST', '/api/app/sip-credentials'):
+        await r.drain<void>();
+        if (appSession == null) return _fail(r, 403, 'token_not_allowed', 'App session required.');
+        final deviceId = 'dev-${appSession.id}';
+        return _send(r, 200, {
+          'success': true,
+          'data': {
+            'device_id': deviceId,
+            'device_name': appSession.name,
+            'client_kind': appSession.kind,
+            'username': 'dev-$deviceId',
+            'password': 'sip-pass-${_token(8)}',
+            'extension': '200',
+            'display_name': appSession.account.displayName,
+            'domain': address.host,
+            'socket_path': '/ws/sip',
+            'expires_at': DateTime.now().toUtc().add(const Duration(hours: 12)).toIso8601String(),
+          },
+        });
       case ('GET', '/api/health'):
         final (status, body) = _answer('system/health', 'signed-out');
         return _send(r, status, body);
@@ -212,7 +818,7 @@ class FakeNeoPbx {
         final (status, body) = _answer('auth/state', role, fill: {'<token>': token});
         final data = (body! as Map<String, Object?>)['data']! as Map<String, Object?>;
         data['signed_in'] = who != null;
-        return _send(r, status, body, cookies: [?cookie]);
+        return _send(r, status, body, cookies: [if (!isDpop) ?cookie]);
       case ('GET', '/api/auth/sign-in-options'):
         final (status, body) = _answer('identity/options', 'signed-out', fill: {'<id>': '1'});
         if (appSignIn) ((body! as Map<String, Object?>)['data']! as Map<String, Object?>)['app_sign_in'] = true;
@@ -258,7 +864,15 @@ class FakeNeoPbx {
       case ('GET', '/api/console/bootstrap'):
         final (token, cookie) = _csrf(r);
         final (status, body) = _answer('console/bootstrap', role, fill: {'<token>': token});
-        return _send(r, status, body, cookies: [?cookie]);
+        if (who != null && body is Map<String, Object?> && body['data'] is Map<String, Object?>) {
+          final data = body['data']! as Map<String, Object?>;
+          final user = data['user'];
+          if (user is Map<String, Object?>) {
+            user['username'] = who.username;
+            user['display_name'] = who.displayName;
+          }
+        }
+        return _send(r, status, body, cookies: [if (!isDpop) ?cookie]);
       case ('GET', '/api/webcaller/me'):
         final (status, body) = _answer('webcallerapp/me', role);
         return _send(r, status, body);
@@ -275,8 +889,22 @@ class FakeNeoPbx {
         }
         return _send(r, 200, {'success': true}, cookies: [_startSession(accounts.first)]);
       case ('GET', '/ws/console-events'):
-        return _socket(r, who);
+        return _socket(r, who, isDpop: isDpop, appSession: appSession);
     }
+
+    final removeAppSession = RegExp(r'^/api/me/app-sessions/([^/]+)$').firstMatch(path);
+    if (r.method == 'DELETE' && removeAppSession != null) {
+      await r.drain<void>();
+      if (who == null) return _fail(r, 401, 'unauthorized', 'Sign in first.');
+      final sid = Uri.decodeComponent(removeAppSession.group(1)!);
+      final target = _appSessions[sid];
+      if (target == null || target.account.username != who.username) {
+        return _fail(r, 404, 'not_found', 'Not found.');
+      }
+      _appSessions.remove(sid);
+      return _send(r, 200, {'success': true, 'data': const <String, Object?>{}});
+    }
+
     final start = RegExp(r'^/api/auth/oidc/([^/]+)/start$').firstMatch(path);
     if (r.method == 'GET' && start != null) {
       final q = r.uri.queryParameters;
@@ -317,14 +945,24 @@ class FakeNeoPbx {
     _send(r, status, body, cookies: [_startSession(account), 'neopbx_csrf=; Path=/; Max-Age=0']);
   }
 
-  Future<void> _socket(HttpRequest r, FakeAccount? who) async {
-    if (who == null) {
-      r.response.statusCode = 401;
-      return r.response.close();
-    }
-    if (r.headers.value('Origin') != address.toString()) {
-      r.response.statusCode = 403;
-      return r.response.close();
+  Future<void> _socket(HttpRequest r, FakeAccount? who, {required bool isDpop, _FakeAppSession? appSession}) async {
+    if (isDpop) {
+      if (r.headers.value('Origin') != null) {
+        sawOriginOnAppSocket = true;
+      }
+      if (appSession == null) {
+        r.response.statusCode = 401;
+        return r.response.close();
+      }
+    } else {
+      if (who == null) {
+        r.response.statusCode = 401;
+        return r.response.close();
+      }
+      if (r.headers.value('Origin') != address.toString()) {
+        r.response.statusCode = 403;
+        return r.response.close();
+      }
     }
     final socket = await WebSocketTransformer.upgrade(r);
     _sockets.add(socket);

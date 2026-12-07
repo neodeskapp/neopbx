@@ -16,6 +16,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get addChecking => 'Osoitetta tarkistetaan';
 
   @override
+  String get addErrorAppTooOld => 'Sovellus on liian vanha puhelinjärjestelmälle. Päivitä sovellus ja yritä uudelleen.';
+
+  @override
   String get addErrorCertificate => 'Tämän osoitteen varmenne ei ole kelvollinen, joten sovellus ei muodosta yhteyttä.';
 
   @override
@@ -32,6 +35,10 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'Tässä osoitteessa ei vastaa NeoPBX.';
+
+  @override
+  String get addErrorServerTooOld =>
+      'Puhelinjärjestelmä on liian vanha sovellukselle. Pyydä ylläpitäjää päivittämään se.';
 
   @override
   String get addText => 'Kirjoita puhelinjärjestelmäsi osoite. Ylläpitäjäsi voi kertoa sen.';
@@ -1191,10 +1198,19 @@ class AppLocalizationsFi extends AppLocalizations {
   String get dialStar => 'Tähti';
 
   @override
+  String get errorAddressBlocked => 'Osoitteestasi tulevat pyynnöt on estetty.';
+
+  @override
   String get errorNetwork => 'Palvelimeen ei saatu yhteyttä. Tarkista yhteys ja yritä uudelleen.';
 
   @override
   String get errorNoPermission => 'Sinulla ei ole oikeutta tähän. Pyydä ylläpitäjää.';
+
+  @override
+  String get errorRateLimited => 'Liikaa pyyntöjä. Odota hetki ja yritä uudelleen.';
+
+  @override
+  String get errorServer => 'Palvelimella tapahtui virhe. Yritä uudelleen.';
 
   @override
   String get errorTryAgain => 'Yritä uudelleen';
@@ -1764,6 +1780,15 @@ class AppLocalizationsFi extends AppLocalizations {
   String get save => 'Tallenna';
 
   @override
+  String get sessionsAppHeading => 'Sovellusistunnot';
+
+  @override
+  String get sessionsBrowserHeading => 'Selainistunnot';
+
+  @override
+  String get sessionsBrowserWebOnly => 'Selainistuntoja voi tarkastella ja lopettaa vain verkkokonsolissa.';
+
+  @override
   String get sessionsEmpty => 'Ei istuntoja.';
 
   @override
@@ -1771,6 +1796,10 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'Istuntoa ei voitu lopettaa.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'Tämä kirjaa tämän puhelimen ulos tästä puhelinjärjestelmästä. Voit kirjautua myöhemmin uudelleen.';
 
   @override
   String sessionsLastSeen(String time) {
@@ -2136,6 +2165,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get signIn => 'Kirjaudu sisään';
 
   @override
+  String get signInAddressNotAllowed => 'Tähän puhelinjärjestelmään ei saa yhteyttä osoitteestasi.';
+
+  @override
   String get signInCode => 'Koodi';
 
   @override
@@ -2146,14 +2178,68 @@ class AppLocalizationsFi extends AppLocalizations {
   String get signInCodeTitle => 'Anna koodi';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Tili: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Varmista ennen jatkamista, että luotat tähän puhelinjärjestelmään. Puhelin kirjautuu tilille, joka loi koodin.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Salli kameran käyttö puhelimen asetuksissa skannataksesi QR-koodin, tai tuo asetustiedosto sen sijaan.';
+
+  @override
+  String get signInEnrolCameraUnavailable => 'Tässä laitteessa ei ole kameraa. Tuo asetustiedosto sen sijaan.';
+
+  @override
+  String get signInEnrolConfirm => 'Kirjaudu tähän puhelinjärjestelmään';
+
+  @override
+  String get signInEnrolExpired =>
+      'Tämä käyttöönottokoodi on vanhentunut tai jo käytetty. Luo uusi verkkokonsolissa ja yritä uudelleen.';
+
+  @override
+  String get signInEnrolInvalid => 'Käyttöönottokoodi tai tiedosto ei kelpaa.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'Tässä puhelimessa on jo tili $account tässä puhelinjärjestelmässä. Jatkaminen korvaa sen kirjautumisen.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Puhelinjärjestelmä: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Vahvista käyttöönotto';
+
+  @override
   String get signInErrorUnknown => 'Jokin meni pieleen. Yritä uudelleen.';
+
+  @override
+  String get signInImportFile => 'Tuo asetustiedosto';
 
   @override
   String get signInMustEnrol =>
       'Puhelinjärjestelmäsi vaatii ensin toisen tekijän. Ota se käyttöön verkkokonsolissa ja kirjaudu sitten tässä.';
 
   @override
+  String get signInNoMethods => 'Tämä puhelinjärjestelmä ei tarjoa tapaa kirjautua tällä sovelluksella.';
+
+  @override
   String get signInOtherAddress => 'Käytä toista osoitetta';
+
+  @override
+  String get signInPasskey => 'Kirjaudu pääsyavaimella';
+
+  @override
+  String get signInPasskeyFailed => 'Kirjautuminen pääsyavaimella ei onnistunut.';
+
+  @override
+  String get signInPasskeyNone => 'Tästä puhelimesta ei löytynyt pääsyavainta tälle puhelinjärjestelmälle.';
 
   @override
   String signInProvider(String name) {
@@ -2171,9 +2257,18 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
+  String get signInScanQr => 'Skannaa QR-koodi';
+
+  @override
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'Istuntosi päättyi palvelimella, joten sinun on kirjauduttava uudelleen.';
+
+  @override
+  String get signInSessionMigrated => 'Sovellus päivitti kirjautumistavan, joten sinun on kirjauduttava uudelleen.';
 
   @override
   String signInTitle(String name) {

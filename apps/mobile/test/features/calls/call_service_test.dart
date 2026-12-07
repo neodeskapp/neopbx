@@ -4,8 +4,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:call_engine/call_engine.dart' as ce;
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neopbx/core/api/api_caller.dart';
+import 'package:neopbx/core/api/app_session.dart';
 import 'package:neopbx/core/api/cookie_jar.dart';
 import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/events/live_events.dart';
@@ -13,7 +15,6 @@ import 'package:neopbx/core/phone_systems/connection.dart';
 import 'package:neopbx/core/phone_systems/phone_system.dart';
 import 'package:neopbx/core/platform/app_permissions.dart';
 import 'package:neopbx/core/platform/phone_platform.dart';
-import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/calls/call_quality.dart';
 import 'package:neopbx/features/calls/call_service.dart';
 import 'package:neopbx/features/calls/call_state.dart';
@@ -21,6 +22,8 @@ import 'package:neopbx/features/calls/call_tones.dart';
 import 'package:neopbx/features/calls/emergency_numbers.dart';
 import 'package:neopbx/features/settings/settings_providers.dart';
 import 'package:telecom/telecom.dart' as tc;
+
+import '../../support/memory_install_key.dart';
 
 // ---------------------------------------------------------------------------
 // Lightweight fakes for SipUserAgent, MediaEngine, Connectivity, ApiCaller
@@ -361,10 +364,18 @@ class _FakeApiCaller implements ApiCaller {
     requests.add(_RecordedRequest(method, path, body));
 
     if (method == 'POST' && path == '/api/webcaller/credentials') {
+      throw const ApiException(
+        ApiFailure.refused,
+        status: 403,
+        code: 'token_not_allowed',
+        message: 'App sessions must use POST /api/app/sip-credentials',
+      );
+    }
+    if (method == 'POST' && path == '/api/app/sip-credentials') {
       if (credentialsError != null) throw credentialsError!;
       return <String, Object?>{
         'device_id': deviceId,
-        'device_name': 'Phone app on Pixel 8',
+        'device_name': 'NeoPBX on Pixel 8',
         'client_kind': 'mobile',
         'username': 'dev-$deviceId',
         'password': sipPassword,
@@ -728,7 +739,6 @@ void main() {
     late tc.FakeTelecom telecom;
     late FakeAppPermissions permissions;
     late FakePhoneDialer dialer;
-    late MemoryPreferencesStore prefs;
     late _MutableConnectivity connectivity;
     late FakeCallTonePlayer tones;
     late _FakeMediaEngine media;
@@ -759,7 +769,6 @@ void main() {
       telecom = tc.FakeTelecom();
       permissions = FakeAppPermissions();
       dialer = FakePhoneDialer(countryIsoValue: 'DE', modelName: 'Pixel 8');
-      prefs = MemoryPreferencesStore();
       connectivity = _MutableConnectivity();
       tones = FakeCallTonePlayer();
       media = _FakeMediaEngine();
@@ -775,7 +784,6 @@ void main() {
         telecom: telecom,
         permissions: permissions,
         phoneDialer: dialer,
-        preferences: prefs,
         connectivity: connectivity,
         tonePlayer: tones,
         clock: () => now,
@@ -826,12 +834,11 @@ void main() {
 
       expect(service.registrationStateOf('fernhill'), ce.RegistrationState.registered);
       expect(service.registrationStateOf('branch'), ce.RegistrationState.registered);
-      // Persisted 32-char client_id + client_kind: mobile + model name sent to credentials.
-      final credReq = callers['fernhill']!.requests.firstWhere((r) => r.path == '/api/webcaller/credentials');
-      final credBody = credReq.body! as Map<String, Object?>;
-      expect(credBody['client_kind'], 'mobile');
-      expect(credBody['client_name'], 'Pixel 8');
-      expect((credBody['client_id']! as String).length, 32);
+      // App sessions fetch SIP credentials from POST /api/app/sip-credentials with no body or cookies.
+      final credReq = callers['fernhill']!.requests.firstWhere((r) => r.path == '/api/app/sip-credentials');
+      expect(credReq.method, 'POST');
+      expect(credReq.body, isNull);
+      expect(callers['fernhill']!.requests.any((r) => r.path == '/api/webcaller/credentials'), isFalse);
 
       // Incoming call on non-active system ('branch') still rings and reports to Telecom without leaking secrets!
       uas['branch']!.simulateIncoming(number: '305', displayName: 'Branch Reception');
@@ -916,7 +923,6 @@ void main() {
         telecom: localTelecom,
         permissions: permissions,
         phoneDialer: delayedDialer,
-        preferences: prefs,
         connectivity: connectivity,
         tonePlayer: tones,
         engineBuilder: (systemId, config) => ce.CallEngine(
@@ -1494,7 +1500,6 @@ void main() {
         telecom: telecom,
         permissions: permissions,
         phoneDialer: dialer,
-        preferences: prefs,
         connectivity: connectivity,
         tonePlayer: tones,
         clock: () => now,
@@ -1600,7 +1605,6 @@ void main() {
         telecom: raceTelecom,
         permissions: permissions,
         phoneDialer: dialer,
-        preferences: prefs,
         connectivity: connectivity,
         tonePlayer: tones,
         wakeRegistrationTimeout: const Duration(milliseconds: 200),
@@ -1856,6 +1860,533 @@ void main() {
       await _pumpMicrotasks();
     });
   });
+
+  group('MobileCallService over real DPoP app sessions (#760)', () {
+    setUp(() {
+      HttpOverrides.global = null;
+    });
+
+    test('registers via POST /api/app/sip-credentials and DPoP /ws/sip without Origin or cookies, and rotates expired access token on reconnect', () async {
+      final server = _RealDpopSipServer();
+      await server.start();
+      addTearDown(server.close);
+
+      final keys = MemoryInstallKeyStore();
+      await keys.ensureKey('key-fernhill');
+      AppSessionCredentials? stored = AppSessionCredentials(
+        sessionId: 'sess-app-1',
+        keyId: 'key-fernhill',
+        accessToken: server.currentAccessToken,
+        refreshToken: server.currentRefreshToken,
+        accessExpiresAt: DateTime.now().toUtc().add(const Duration(minutes: 10)),
+        refreshExpiresAt: DateTime.now().toUtc().add(const Duration(days: 90)),
+      );
+      final revokedReasons = <AppSignOutReason>[];
+      final reachabilityBlocks = <AppReachabilityBlock?>[];
+
+      final factory = HttpConnectionFactory(client: HttpClient.new);
+      final conn = factory.connectApp(
+        systemId: 'fernhill',
+        address: server.address,
+        session: stored,
+        keyStore: keys,
+        readStored: () async => stored,
+        writeStored: (next) async => stored = next,
+        onRevoked: (reason, _) async => revokedReasons.add(reason),
+        onReachabilityChanged: reachabilityBlocks.add,
+        lock: MemorySessionRefreshLock(),
+      );
+      addTearDown(conn.close);
+
+      final telecom = tc.FakeTelecom();
+      final tones = FakeCallTonePlayer();
+      final media = _FakeMediaEngine();
+      final signedOutSystems = <String>[];
+      final service = MobileCallService(
+        telecom: telecom,
+        permissions: FakeAppPermissions(),
+        phoneDialer: FakePhoneDialer(countryIsoValue: 'DE', modelName: 'Pixel 9'),
+        connectivity: const ce.StaticConnectivityMonitor(),
+        tonePlayer: tones,
+        tickInterval: const Duration(hours: 1),
+        onSignedOut: (id) async => signedOutSystems.add(id),
+        engineBuilder: (_, config) => ce.CallEngine(
+          ce.CallEngineConfig(
+            socketBase: config.socketBase,
+            credentialProvider: config.credentialProvider,
+            socketConnector: config.socketConnector,
+            iceServerProvider: config.iceServerProvider,
+            connectivityMonitor: config.connectivityMonitor,
+            audioRouteController: config.audioRouteController,
+            noiseSuppressionController: config.noiseSuppressionController,
+            mergeDelegate: config.mergeDelegate,
+            mediaEngine: media,
+            reconnectMin: const Duration(milliseconds: 20),
+            reconnectMax: const Duration(milliseconds: 60),
+            keepAliveInterval: Duration.zero,
+            statisticsInterval: const Duration(hours: 1),
+          ),
+        ),
+      );
+      addTearDown(() async {
+        await service.dispose();
+        await telecom.dispose();
+        await tones.dispose();
+      });
+
+      final sys = PhoneSystem(
+        id: 'fernhill',
+        address: server.address,
+        name: 'Fernhill IT',
+        version: '0.0.116',
+        username: 'e2e_owner',
+        displayName: 'Clara Fernhill',
+        extension: '200',
+        signedIn: true,
+        installKeyId: 'key-fernhill',
+      );
+
+      await service.syncSystems([sys], activeSystemId: 'fernhill', connectionFor: (_) async => conn);
+      await server.waitUntil(() => service.registrationStateOf('fernhill') == ce.RegistrationState.registered);
+
+      expect(service.deviceIdOf('fernhill'), 'dev-dpop-1');
+      expect(server.sawLegacyWebcallerCreds, isFalse);
+      expect(server.sawCookieOrOrigin, isFalse);
+      expect(server.sipCredentialCalls, 1);
+      expect(server.sipUpgrades, 1);
+      expect(server.registerCount, 1);
+
+      // Expire the 10-minute access token on the server and drop /ws/sip (1011):
+      // reconnect hits 401 on /ws/sip, refreshes via POST /api/app/refresh,
+      // persists rotated tokens, dials /ws/sip with a fresh jti and re-registers.
+      server.expireCurrentAccessToken();
+      await server.dropActiveSipSockets(1011, 'network blip');
+      await server.waitUntil(
+        () =>
+            server.refreshCalls >= 1 &&
+            server.registerCount >= 2 &&
+            service.registrationStateOf('fernhill') == ce.RegistrationState.registered,
+        describe: () =>
+            'refresh=${server.refreshCalls} regCount=${server.registerCount} upgrades=${server.sipUpgrades} state=${service.registrationStateOf("fernhill")} revoked=$revokedReasons signedOut=$signedOutSystems',
+      );
+
+      expect(stored?.accessToken, server.currentAccessToken);
+      expect(stored?.refreshToken, server.currentRefreshToken);
+      expect(server.sawCookieOrOrigin, isFalse);
+      expect(revokedReasons, isEmpty);
+      expect(signedOutSystems, isEmpty);
+    });
+
+    test('4401 on /ws/sip keeps install key and tokens on 403 address_not_allowed, recovers on resume, and signs out on 401 token_invalid', () async {
+      final server = _RealDpopSipServer();
+      await server.start();
+      addTearDown(server.close);
+
+      final keys = MemoryInstallKeyStore();
+      await keys.ensureKey('key-fernhill');
+      AppSessionCredentials? stored = AppSessionCredentials(
+        sessionId: 'sess-app-2',
+        keyId: 'key-fernhill',
+        accessToken: server.currentAccessToken,
+        refreshToken: server.currentRefreshToken,
+        accessExpiresAt: DateTime.now().toUtc().add(const Duration(minutes: 10)),
+        refreshExpiresAt: DateTime.now().toUtc().add(const Duration(days: 90)),
+      );
+      final revokedReasons = <AppSignOutReason>[];
+      final reachabilityBlocks = <AppReachabilityBlock?>[];
+
+      final factory = HttpConnectionFactory(client: HttpClient.new);
+      final conn = factory.connectApp(
+        systemId: 'fernhill',
+        address: server.address,
+        session: stored,
+        keyStore: keys,
+        readStored: () async => stored,
+        writeStored: (next) async => stored = next,
+        onRevoked: (reason, _) async => revokedReasons.add(reason),
+        onReachabilityChanged: reachabilityBlocks.add,
+        lock: MemorySessionRefreshLock(),
+      );
+      addTearDown(conn.close);
+
+      final telecom = tc.FakeTelecom();
+      final tones = FakeCallTonePlayer();
+      final media = _FakeMediaEngine();
+      final signedOutSystems = <String>[];
+      final service = MobileCallService(
+        telecom: telecom,
+        permissions: FakeAppPermissions(),
+        phoneDialer: FakePhoneDialer(countryIsoValue: 'DE', modelName: 'Pixel 9'),
+        connectivity: const ce.StaticConnectivityMonitor(),
+        tonePlayer: tones,
+        tickInterval: const Duration(hours: 1),
+        onSignedOut: (id) async => signedOutSystems.add(id),
+        engineBuilder: (_, config) => ce.CallEngine(
+          ce.CallEngineConfig(
+            socketBase: config.socketBase,
+            credentialProvider: config.credentialProvider,
+            socketConnector: config.socketConnector,
+            iceServerProvider: config.iceServerProvider,
+            connectivityMonitor: config.connectivityMonitor,
+            audioRouteController: config.audioRouteController,
+            noiseSuppressionController: config.noiseSuppressionController,
+            mergeDelegate: config.mergeDelegate,
+            mediaEngine: media,
+            reconnectMin: const Duration(milliseconds: 20),
+            reconnectMax: const Duration(milliseconds: 60),
+            keepAliveInterval: Duration.zero,
+            statisticsInterval: const Duration(hours: 1),
+          ),
+        ),
+      );
+      addTearDown(() async {
+        await service.dispose();
+        await telecom.dispose();
+        await tones.dispose();
+      });
+
+      final sys = PhoneSystem(
+        id: 'fernhill',
+        address: server.address,
+        name: 'Fernhill IT',
+        version: '0.0.116',
+        username: 'e2e_owner',
+        displayName: 'Clara Fernhill',
+        extension: '200',
+        signedIn: true,
+        installKeyId: 'key-fernhill',
+      );
+
+      await service.syncSystems([sys], activeSystemId: 'fernhill', connectionFor: (_) async => conn);
+      await server.waitUntil(() => service.registrationStateOf('fernhill') == ce.RegistrationState.registered);
+
+      // 1. Server allow-list blocks this IP and closes /ws/sip with 4401:
+      // refresh returns 403 address_not_allowed -> tokens and install key MUST survive.
+      server.ipBlocked = true;
+      await server.dropActiveSipSockets(4401, 'address not allowed');
+      await server.waitUntil(
+        () =>
+            server.refreshCalls >= 1 &&
+            service.registrationStateOf('fernhill') == ce.RegistrationState.failed &&
+            reachabilityBlocks.isNotEmpty &&
+            reachabilityBlocks.last?.kind == AppReachabilityKind.addressNotAllowed,
+        describe: () =>
+            'refresh=${server.refreshCalls} state=${service.registrationStateOf("fernhill")} blocks=$reachabilityBlocks',
+      );
+
+      expect(signedOutSystems, isEmpty);
+      expect(revokedReasons, isEmpty);
+      expect(await keys.hasKey('key-fernhill'), isTrue);
+      expect(stored?.refreshToken, server.currentRefreshToken);
+      expect(reachabilityBlocks.last?.kind, AppReachabilityKind.addressNotAllowed);
+
+      // 2. Allow-list block lifts and app resumes -> SIP registration comes right back up.
+      server.ipBlocked = false;
+      await service.onAppResumed();
+      await server.waitUntil(() => service.registrationStateOf('fernhill') == ce.RegistrationState.registered);
+      expect(reachabilityBlocks.last, isNull);
+
+      // 3. Genuine session revocation: server closes /ws/sip with 4401 and refresh returns 401 token_invalid.
+      server.refreshFailure = (401, 'token_invalid', 'Session ended.');
+      await server.dropActiveSipSockets(4401, 'session revoked');
+      await server.waitUntil(() => signedOutSystems.contains('fernhill'));
+
+      expect(revokedReasons, [AppSignOutReason.refreshRefused]);
+      expect(service.registrationStateOf('fernhill'), ce.RegistrationState.failed);
+    });
+  });
+}
+
+class _RealDpopSipServer {
+  late HttpServer _server;
+  late ServerAddress address;
+  final Set<String> _seenJti = <String>{};
+  final List<WebSocket> _sipSockets = <WebSocket>[];
+  final List<WebSocket> _liveSockets = <WebSocket>[];
+
+  int _tokenSeq = 1;
+  late String currentAccessToken = 'npa_${'1' * 64}';
+  late String currentRefreshToken = 'npr_${'a' * 64}';
+  bool _accessExpired = false;
+  bool ipBlocked = false;
+  (int, String, String)? refreshFailure;
+
+  int sipCredentialCalls = 0;
+  int sipUpgrades = 0;
+  int registerCount = 0;
+  int refreshCalls = 0;
+  bool sawLegacyWebcallerCreds = false;
+  bool sawCookieOrOrigin = false;
+
+  Future<void> start() async {
+    _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    address = ServerAddress.parse('http://127.0.0.1:${_server.port}', allowPlainHttp: true).$1!;
+    _server.listen(_handle);
+  }
+
+  void expireCurrentAccessToken() {
+    _accessExpired = true;
+  }
+
+  Future<void> dropActiveSipSockets(int code, String reason) async {
+    final active = List<WebSocket>.from(_sipSockets);
+    _sipSockets.clear();
+    for (final ws in active) {
+      await ws.close(code, reason);
+    }
+  }
+
+  Future<void> waitUntil(
+    bool Function() predicate, {
+    Duration timeout = const Duration(seconds: 5),
+    String Function()? describe,
+  }) async {
+    final deadline = DateTime.now().add(timeout);
+    while (!predicate()) {
+      if (DateTime.now().isAfter(deadline)) {
+        fail('Timed out waiting for DPoP SIP server condition${describe == null ? '' : ': ${describe()}'}');
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 15));
+    }
+  }
+
+  Future<void> close() async {
+    for (final ws in [..._sipSockets, ..._liveSockets]) {
+      await ws.close();
+    }
+    await _server.close(force: true);
+  }
+
+  bool _verifyDpop(HttpRequest req, {required bool requireAccessToken}) {
+    if (req.headers.value(HttpHeaders.cookieHeader) != null || req.headers.value('Origin') != null) {
+      sawCookieOrOrigin = true;
+      return false;
+    }
+    final dpop = req.headers.value('DPoP') ?? '';
+    final parts = dpop.split('.');
+    if (parts.length != 3) return false;
+    final header = _decodeJwtPart(parts[0]);
+    final payload = _decodeJwtPart(parts[1]);
+    if (header['typ'] != 'dpop+jwt' || header['alg'] != 'ES256') return false;
+    if (payload['htm'] != req.method) return false;
+    final expectedHtu = 'http://127.0.0.1:${_server.port}${req.uri.path}';
+    if (payload['htu'] != expectedHtu) return false;
+    final jti = payload['jti'] as String? ?? '';
+    if (jti.isEmpty || !_seenJti.add(jti)) return false;
+
+    if (requireAccessToken) {
+      final auth = req.headers.value(HttpHeaders.authorizationHeader) ?? '';
+      if (!auth.startsWith('DPoP ')) return false;
+      final token = auth.substring(5).trim();
+      if (_accessExpired || token != currentAccessToken) return false;
+      final expectedAth = base64Url.encode(sha256.convert(utf8.encode(token)).bytes).replaceAll('=', '');
+      if (payload['ath'] != expectedAth) return false;
+    }
+    return true;
+  }
+
+  Map<String, Object?> _decodeJwtPart(String b64) {
+    final padded = b64.padRight(b64.length + ((4 - b64.length % 4) % 4), '=');
+    return jsonDecode(utf8.decode(base64Url.decode(padded))) as Map<String, Object?>;
+  }
+
+  Future<void> _handle(HttpRequest req) async {
+    final path = req.uri.path;
+    if (ipBlocked) {
+      await req.drain<void>();
+      if (path.startsWith('/ws/')) {
+        req.response.statusCode = 403;
+        await req.response.close();
+        return;
+      }
+      if (req.method == 'POST' && path == '/api/app/refresh') {
+        refreshCalls++;
+      }
+      return _error(req, 403, 'address_not_allowed', 'Not allowed from this network.');
+    }
+    if (path == '/api/webcaller/credentials') {
+      sawLegacyWebcallerCreds = true;
+      await req.drain<void>();
+      return _error(req, 403, 'token_not_allowed', 'Forbidden');
+    }
+
+    if (path == '/ws/console-events') {
+      if (!_verifyDpop(req, requireAccessToken: true)) {
+        return _error(req, 401, 'token_invalid', 'Unauthorized');
+      }
+      final ws = await WebSocketTransformer.upgrade(req);
+      _liveSockets.add(ws);
+      ws.listen(null, onDone: () => _liveSockets.remove(ws));
+      return;
+    }
+
+    if (path == '/ws/sip') {
+      if (!_verifyDpop(req, requireAccessToken: true)) {
+        req.response.statusCode = 401;
+        await req.response.close();
+        return;
+      }
+      if (req.uri.queryParameters['device'] != 'dev-dpop-1') {
+        req.response.statusCode = 404;
+        await req.response.close();
+        return;
+      }
+      final offered =
+          req.headers['Sec-WebSocket-Protocol']?.expand((v) => v.split(',')).map((s) => s.trim()).toList() ?? const [];
+      if (!offered.contains('sip')) {
+        req.response.statusCode = 400;
+        await req.response.close();
+        return;
+      }
+      sipUpgrades++;
+      final ws = await WebSocketTransformer.upgrade(
+        req,
+        protocolSelector: (protocols) => protocols.contains('sip') ? 'sip' : null,
+      );
+      _sipSockets.add(ws);
+      ws.listen((dynamic data) {
+        final text = data is String ? data : utf8.decode(data as List<int>);
+        if (text.trim().isEmpty) return;
+        final parsed = ce.SipMessage.tryParse(text);
+        if (parsed is ce.SipRequest && parsed.method == 'REGISTER') {
+          registerCount++;
+          final ok = ce.SipResponse(
+            statusCode: 200,
+            reasonPhrase: 'OK',
+            headers: [
+              if (parsed.header('Via') != null) ce.SipHeader('Via', parsed.header('Via')!),
+              if (parsed.header('From') != null) ce.SipHeader('From', parsed.header('From')!),
+              if (parsed.header('To') != null) ce.SipHeader('To', '${parsed.header('To')!};tag=srv'),
+              if (parsed.header('Call-ID') != null) ce.SipHeader('Call-ID', parsed.header('Call-ID')!),
+              if (parsed.header('CSeq') != null) ce.SipHeader('CSeq', parsed.header('CSeq')!),
+              if (parsed.header('Contact') != null) ce.SipHeader('Contact', parsed.header('Contact')!),
+              const ce.SipHeader('Expires', '300'),
+            ],
+          );
+          ws.add(ok.serialize());
+        }
+      }, onDone: () => _sipSockets.remove(ws));
+      return;
+    }
+
+    final rawBody = await utf8.decodeStream(req);
+    if (req.method == 'POST' && path == '/api/app/refresh') {
+      refreshCalls++;
+      if (!_verifyDpop(req, requireAccessToken: false) || req.headers.value('X-NeoPBX-App-Version') != '1') {
+        return _error(req, 401, 'token_invalid', 'Bad proof');
+      }
+      if (refreshFailure != null) {
+        final (status, code, msg) = refreshFailure!;
+        return _error(req, status, code, msg);
+      }
+      final body = jsonDecode(rawBody) as Map<String, Object?>;
+      if (body['refresh_token'] != currentRefreshToken) {
+        return _error(req, 401, 'token_invalid', 'Wrong refresh token');
+      }
+      _tokenSeq++;
+      _accessExpired = false;
+      currentAccessToken = 'npa_${'$_tokenSeq'.padLeft(64, '0')}';
+      currentRefreshToken = 'npr_${'$_tokenSeq'.padLeft(64, 'r')}';
+      final now = DateTime.now().toUtc();
+      return _ok(req, {
+        'session_id': 'sess-app-1',
+        'token_type': 'DPoP',
+        'access_token': currentAccessToken,
+        'access_expires_at': now.add(const Duration(minutes: 10)).toIso8601String(),
+        'refresh_token': currentRefreshToken,
+        'refresh_expires_at': now.add(const Duration(days: 90)).toIso8601String(),
+      });
+    }
+
+    if (!_verifyDpop(req, requireAccessToken: true)) {
+      return _error(req, 401, 'token_invalid', 'Unauthorized');
+    }
+
+    if (req.method == 'POST' && path == '/api/app/sip-credentials') {
+      if (req.headers.value('X-NeoPBX-App-Version') != '1' || rawBody.isNotEmpty) {
+        return _error(req, 400, 'bad_request', 'Unexpected body or missing version');
+      }
+      sipCredentialCalls++;
+      return _ok(req, {
+        'device_id': 'dev-dpop-1',
+        'device_name': 'NeoPBX on Pixel 9',
+        'client_kind': 'mobile',
+        'username': 'dev-dpop-1',
+        'password': 'sip-secret-password',
+        'extension': '200',
+        'display_name': 'Clara Fernhill',
+        'domain': '127.0.0.1',
+        'socket_path': '/ws/sip',
+        'expires_at': DateTime.now().toUtc().add(const Duration(hours: 12)).toIso8601String(),
+      });
+    }
+
+    if (req.method == 'GET' && path == '/api/media/ice-servers') {
+      return _ok(req, {'ice_servers': <Object?>[]});
+    }
+    if (req.method == 'GET' && path == '/api/webcaller/me') {
+      return _ok(req, {
+        'extension': {
+          'id': 'ext-200',
+          'number': '200',
+          'name': 'Clara Fernhill',
+          'department_id': '1',
+          'enabled': true,
+        },
+        'features': {
+          'status': true,
+          'record': true,
+          'merge': true,
+          'transfer': true,
+          'move': true,
+          'voicemail': true,
+          'reply': true,
+          'pickup_code': '*8',
+        },
+        'push': {'enabled': false, 'public_key': '', 'show_caller': false},
+      });
+    }
+    if (req.method == 'GET' && path.startsWith('/api/extensions/')) {
+      return _ok(req, {
+        'extension_id': 'ext-200',
+        'mobile_number': '',
+        'mobile_confirm': false,
+        'custom_1_name': '',
+        'custom_2_name': '',
+        'profiles': <Object?>[],
+      });
+    }
+    if (req.method == 'GET' && path == '/api/emergency') {
+      return _ok(req, {
+        'country': 'DE',
+        'area_code': '030',
+        'numbers': ['110', '112'],
+        'trunk_id': '',
+        'caller_id': '',
+        'departments': <Object?>[],
+      });
+    }
+    if (req.method == 'GET' && (path == '/api/me/devices' || path == '/api/me/calls')) {
+      return _ok(req, {'items': <Object?>[], 'total': 0, 'limit': 50, 'offset': 0});
+    }
+    return _error(req, 404, 'not_found', 'Not found');
+  }
+
+  void _ok(HttpRequest req, Map<String, Object?> data) {
+    req.response
+      ..statusCode = 200
+      ..headers.contentType = ContentType.json
+      ..write(jsonEncode({'success': true, 'data': data}));
+    unawaited(req.response.close());
+  }
+
+  void _error(HttpRequest req, int status, String code, String message) {
+    req.response
+      ..statusCode = status
+      ..headers.contentType = ContentType.json
+      ..write(jsonEncode({'success': false, 'code': code, 'error': message}));
+    unawaited(req.response.close());
+  }
 }
 
 class _DelayedCountryPhoneDialer implements PhoneDialer {

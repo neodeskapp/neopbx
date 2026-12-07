@@ -1,14 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../core/api/app_session.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
+import '../shell/home_shell.dart';
 import 'sign_in_controller.dart';
 
-/// Adding a phone system and signing in to it: the address, then password
-/// and second factor or an identity provider.
+/// Adding a phone system and signing in to it: discovery first, then only the
+/// methods the phone system offers, plus QR code, deep link, and setup file
+/// enrolment.
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key, this.systemId});
 
@@ -32,8 +37,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final active = ref.read(signInActiveCountProvider.notifier);
     _signInActive = active;
     Future.microtask(active.enter);
-    final id = widget.systemId;
-    if (id != null) Future.microtask(() => ref.read(signInProvider.notifier).resume(id));
+    Future.microtask(() {
+      if (!mounted) return;
+      final pendingLink = ref.read(pendingEnrolmentLinkProvider.notifier).take();
+      if (pendingLink != null) {
+        unawaited(ref.read(signInProvider.notifier).offerEnrolmentLink(pendingLink));
+        return;
+      }
+      final id = widget.systemId;
+      if (id != null) unawaited(ref.read(signInProvider.notifier).resume(id));
+    });
   }
 
   @override
@@ -53,13 +66,29 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     SignInProblem.addressInvalid => l10n.addErrorInvalid,
     SignInProblem.plainHttp => l10n.addErrorHttp,
     SignInProblem.notNeoPbx => l10n.addErrorNotNeopbx,
+    SignInProblem.serverTooOld => l10n.addErrorServerTooOld,
+    SignInProblem.appTooOld => l10n.addErrorAppTooOld,
     SignInProblem.network => l10n.addErrorNetwork,
     SignInProblem.certificate => l10n.addErrorCertificate,
     SignInProblem.refused => s.serverMessage.isEmpty ? l10n.signInErrorUnknown : s.serverMessage,
     SignInProblem.mustEnrol => l10n.signInMustEnrol,
+    SignInProblem.passkeyNoCredential => l10n.signInPasskeyNone,
+    SignInProblem.passkeyFailed => l10n.signInPasskeyFailed,
     SignInProblem.providerUnsupported => l10n.signInProviderUnsupported(s.problemProvider),
     SignInProblem.providerFailed => l10n.signInProviderFailed(s.problemProvider),
+    SignInProblem.enrolInvalid => l10n.signInEnrolInvalid,
+    SignInProblem.enrolExpired => l10n.signInEnrolExpired,
+    SignInProblem.cameraDenied => l10n.signInEnrolCameraDenied,
+    SignInProblem.cameraUnavailable => l10n.signInEnrolCameraUnavailable,
     SignInProblem.unknown => l10n.signInErrorUnknown,
+  };
+
+  bool _isEnrolNotice(SignInProblem? problem) => switch (problem) {
+    SignInProblem.enrolInvalid ||
+    SignInProblem.enrolExpired ||
+    SignInProblem.cameraDenied ||
+    SignInProblem.cameraUnavailable => true,
+    _ => false,
   };
 
   @override
@@ -68,6 +97,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final s = ref.watch(signInProvider);
     final flow = ref.read(signInProvider.notifier);
     final hasSystems = (ref.watch(phoneSystemsProvider).value?.systems ?? const []).isNotEmpty;
+    ref.listen(pendingEnrolmentLinkProvider, (_, next) {
+      if (next != null) {
+        final taken = ref.read(pendingEnrolmentLinkProvider.notifier).take();
+        if (taken != null) unawaited(flow.offerEnrolmentLink(taken));
+      }
+    });
     ref.listen(signInProvider.select((s) => s.step), (prev, step) {
       if (prev == SignInStep.password && step != SignInStep.password) _password.clear();
       if (prev == SignInStep.secondFactor && step != SignInStep.secondFactor) _code.clear();
@@ -78,10 +113,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     });
     if (_username.text.isEmpty && s.username.isNotEmpty) _username.text = s.username;
     final problem = _problem(l10n, s);
+    final signedOutNotice = s.signedOutReason == AppSignOutReason.none
+        ? null
+        : phoneSystemSignedOutReason(l10n, s.signedOutReason);
 
     final List<Widget> body;
     switch (s.step) {
       case SignInStep.address || SignInStep.done:
+        final showEnrolBox = problem != null && _isEnrolNotice(s.problem);
         body = [
           PageTitle(l10n.systemsAdd),
           const SizedBox(height: NeoSpace.s3),
@@ -98,7 +137,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             textDirection: TextDirection.ltr,
             autofillHints: const [AutofillHints.url],
             enabled: !s.busy,
-            errorText: problem,
+            errorText: showEnrolBox ? null : problem,
             onSubmitted: flow.checkAddress,
           ),
           const SizedBox(height: NeoSpace.s5),
@@ -109,6 +148,56 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             height: 48,
             onPressed: s.busy ? null : () => flow.checkAddress(_address.text),
           ),
+          if (showEnrolBox) ...[const SizedBox(height: NeoSpace.s4), NoticeBox(text: problem, icon: NeoIcons.problem)],
+          const SizedBox(height: NeoSpace.s3),
+          NeoButton(
+            label: l10n.signInScanQr,
+            icon: NeoIcons.qrCode,
+            expand: true,
+            height: 48,
+            onPressed: s.busy ? null : flow.scanQrCode,
+          ),
+          const SizedBox(height: NeoSpace.s2),
+          NeoButton(
+            label: l10n.signInImportFile,
+            expand: true,
+            height: 48,
+            onPressed: s.busy ? null : flow.importSetupFile,
+          ),
+        ];
+      case SignInStep.enrolConfirm:
+        final enrol = s.pendingEnrolment;
+        final serverDisplay = enrol?.server.display ?? s.address?.display ?? '';
+        body = [
+          PageTitle(l10n.signInEnrolTitle),
+          const SizedBox(height: NeoSpace.s4),
+          if (serverDisplay.isNotEmpty) NoticeBox(text: l10n.signInEnrolServer(serverDisplay), icon: NeoIcons.system),
+          if (enrol?.account != null) ...[
+            const SizedBox(height: NeoSpace.s3),
+            NoticeBox(text: l10n.signInEnrolAccount(enrol!.account!), icon: NeoIcons.person),
+          ],
+          if (s.existingEnrolAccount.isNotEmpty) ...[
+            const SizedBox(height: NeoSpace.s3),
+            NoticeBox(text: l10n.signInEnrolReplaceNote(s.existingEnrolAccount), icon: NeoIcons.about),
+          ],
+          const SizedBox(height: NeoSpace.s3),
+          Text(l10n.signInEnrolAccountNote, style: NeoText.body.copyWith(color: context.neo.ink2)),
+          if (problem != null) ...[
+            const SizedBox(height: NeoSpace.s3),
+            NoticeBox(text: problem, icon: NeoIcons.problem),
+          ],
+          const SizedBox(height: NeoSpace.s5),
+          NeoButton(
+            label: l10n.signInEnrolConfirm,
+            kind: NeoButtonKind.primary,
+            expand: true,
+            height: 48,
+            onPressed: s.busy ? null : flow.confirmEnrolment,
+          ),
+          const SizedBox(height: NeoSpace.s2),
+          Center(
+            child: NeoTextButton(label: l10n.cancel, onPressed: s.busy ? null : flow.cancelEnrolment),
+          ),
         ];
       case SignInStep.password:
         final address = s.address!;
@@ -117,45 +206,67 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             l10n.signInTitle(address.display),
             subtitle: Text(l10n.signInServer(address.display, s.version), textDirection: TextDirection.ltr),
           ),
-          const SizedBox(height: NeoSpace.s5),
-          AutofillGroup(
-            child: Column(
-              children: [
-                NeoTextField(
-                  fieldKey: const ValueKey('username'),
-                  label: l10n.username,
-                  controller: _username,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.username],
-                  enabled: !s.busy,
-                ),
-                const SizedBox(height: NeoSpace.s3),
-                NeoTextField(
-                  fieldKey: const ValueKey('password'),
-                  label: l10n.password,
-                  controller: _password,
-                  obscure: true,
-                  textInputAction: TextInputAction.go,
-                  autofillHints: const [AutofillHints.password],
-                  enabled: !s.busy,
-                  onSubmitted: (_) => flow.signIn(_username.text, _password.text),
-                ),
-              ],
-            ),
-          ),
-          if (problem != null) ...[
+          if (signedOutNotice != null && problem == null) ...[
             const SizedBox(height: NeoSpace.s3),
-            NoticeBox(text: problem, icon: NeoIcons.problem),
+            NoticeBox(text: signedOutNotice, icon: NeoIcons.problem),
           ],
           const SizedBox(height: NeoSpace.s5),
-          NeoButton(
-            label: l10n.signIn,
-            kind: NeoButtonKind.primary,
-            expand: true,
-            height: 48,
-            onPressed: s.busy ? null : () => flow.signIn(_username.text, _password.text),
-          ),
-          // The mobile-sign-in workstream adds passkey and QR sign-in here.
+          if (s.passwordEnabled) ...[
+            AutofillGroup(
+              child: Column(
+                children: [
+                  NeoTextField(
+                    fieldKey: const ValueKey('username'),
+                    label: l10n.username,
+                    controller: _username,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.username],
+                    enabled: !s.busy,
+                  ),
+                  const SizedBox(height: NeoSpace.s3),
+                  NeoTextField(
+                    fieldKey: const ValueKey('password'),
+                    label: l10n.password,
+                    controller: _password,
+                    obscure: true,
+                    textInputAction: TextInputAction.go,
+                    autofillHints: const [AutofillHints.password],
+                    enabled: !s.busy,
+                    onSubmitted: (_) => flow.signIn(_username.text, _password.text),
+                  ),
+                ],
+              ),
+            ),
+            if (problem != null) ...[
+              const SizedBox(height: NeoSpace.s3),
+              NoticeBox(text: problem, icon: NeoIcons.problem),
+            ],
+            const SizedBox(height: NeoSpace.s5),
+            NeoButton(
+              label: l10n.signIn,
+              kind: NeoButtonKind.primary,
+              expand: true,
+              height: 48,
+              onPressed: s.busy ? null : () => flow.signIn(_username.text, _password.text),
+            ),
+          ] else ...[
+            if (!s.hasAnyMethod) NoticeBox(text: l10n.signInNoMethods, icon: NeoIcons.problem),
+            if (problem != null) ...[
+              if (!s.hasAnyMethod) const SizedBox(height: NeoSpace.s3),
+              NoticeBox(text: problem, icon: NeoIcons.problem),
+            ],
+          ],
+          if (s.passkeyEnabled) ...[
+            const SizedBox(height: NeoSpace.s2),
+            NeoButton(
+              label: l10n.signInPasskey,
+              icon: NeoIcons.passkey,
+              kind: s.passwordEnabled ? NeoButtonKind.outline : NeoButtonKind.primary,
+              expand: true,
+              height: 48,
+              onPressed: s.busy ? null : flow.passkey,
+            ),
+          ],
           for (final p in s.providers) ...[
             const SizedBox(height: NeoSpace.s2),
             NeoButton(

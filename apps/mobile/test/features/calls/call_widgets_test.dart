@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/core/platform/app_permissions.dart';
 import 'package:neopbx/core/platform/phone_platform.dart';
-import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/design/design.dart';
 import 'package:neopbx/features/calls/call_overlay.dart';
 import 'package:neopbx/features/calls/call_providers.dart';
@@ -178,7 +177,6 @@ void main() {
       telecom: telecom,
       permissions: permissions,
       phoneDialer: dialer,
-      preferences: MemoryPreferencesStore(),
       connectivity: ce.StaticConnectivityMonitor(),
       tonePlayer: FakeCallTonePlayer(),
       tickInterval: const Duration(hours: 1),

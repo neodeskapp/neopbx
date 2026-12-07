@@ -7,6 +7,8 @@ import io.flutter.embedding.engine.FlutterEngine
 
 class MainActivity : FlutterFragmentActivity() {
     private val browserSignIn = BrowserSignIn(this)
+    private val passkeySignIn = PasskeySignIn(this)
+    private val enrolment = Enrolment(this)
     private val permissions = Permissions(this)
     private val appSecurity = AppSecurity(this)
     private val diagnostics = Diagnostics(this)
@@ -14,6 +16,7 @@ class MainActivity : FlutterFragmentActivity() {
     private val chatNotifications = ChatNotifications(this)
     private val deviceContacts = DeviceContacts(this)
     private val recordingAudio by lazy { RecordingAudio(applicationContext) }
+    private val installKey by lazy { InstallKey(applicationContext) }
     private val phonePlatform by lazy { PhonePlatform(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -23,7 +26,13 @@ class MainActivity : FlutterFragmentActivity() {
         super.onCreate(savedInstanceState)
         // Fail closed for app-switcher snapshots before Flutter renders frame 1.
         appSecurity.applyProtection(enabled = true, blockScreenshots = false)
-        chatNotifications.handleIntent(intent)
+        browserSignIn.registerLauncher()
+        enrolment.registerLaunchers()
+        if (enrolment.handleIntent(intent)) {
+            clearConsumedIntent(intent)
+        } else {
+            chatNotifications.handleIntent(intent)
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -31,6 +40,8 @@ class MainActivity : FlutterFragmentActivity() {
         // The app's own platform channels (docs/mobile.md, "How to add a platform channel").
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         browserSignIn.attach(messenger)
+        passkeySignIn.attach(messenger)
+        enrolment.attach(messenger)
         permissions.attach(messenger)
         appSecurity.attach(messenger)
         diagnostics.attach(messenger)
@@ -38,14 +49,22 @@ class MainActivity : FlutterFragmentActivity() {
         chatNotifications.attach(messenger)
         deviceContacts.attach(messenger)
         recordingAudio.attach(messenger)
+        installKey.attach(messenger)
         phonePlatform.attach(messenger)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (!browserSignIn.handleRedirect(intent)) {
+        if (browserSignIn.handleRedirect(intent) || enrolment.handleIntent(intent)) {
+            clearConsumedIntent(intent)
+        } else {
             chatNotifications.handleIntent(intent)
         }
+    }
+
+    private fun clearConsumedIntent(consumed: Intent?) {
+        consumed?.data = null
+        setIntent(Intent(Intent.ACTION_MAIN))
     }
 
     override fun onPause() {
@@ -78,9 +97,12 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onDestroy() {
         browserSignIn.detach()
+        passkeySignIn.detach()
+        enrolment.detach()
         chatNotifications.detach()
         recordingAudio.releasePlayer()
         deviceContacts.dispose()
+        installKey.dispose()
         phonePlatform.detach()
         super.onDestroy()
     }

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../api/app_session.dart';
 import '../api/cookie_jar.dart';
 import '../storage/stores.dart';
 import 'phone_system.dart';
@@ -40,6 +41,15 @@ class PhoneSystemsRepository {
       'active': value.activeId,
     }),
   );
+
+  Future<AppSessionCredentials?> appSession(PhoneSystem system) async =>
+      AppSessionCredentials.decode(await secrets.read(system.sessionKey));
+
+  Future<bool> hasLegacyCookieSession(PhoneSystem system) async =>
+      AppSessionCredentials.isLegacyCookieSession(await secrets.read(system.sessionKey));
+
+  Future<void> saveAppSession(PhoneSystem system, AppSessionCredentials session) =>
+      secrets.write(system.sessionKey, session.encode());
 
   Future<CookieJar> session(PhoneSystem system) async => CookieJar.decode(await secrets.read(system.sessionKey));
 

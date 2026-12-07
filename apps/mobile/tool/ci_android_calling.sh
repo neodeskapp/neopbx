@@ -14,6 +14,8 @@ if [ -z "${NEOPBX_URL:-}" ] || [ -z "${NEOPBX_PORT:-}" ] || [ -z "${NEOPBX_PASSW
 fi
 
 echo "=== Configuring emulator audio and permissions ==="
+(timeout 90 adb shell am wait-for-broadcast-idle || true)
+adb reverse "tcp:${NEOPBX_PORT}" "tcp:${NEOPBX_PORT}"
 adb emu avd hostmicon || true
 adb shell settings put system sound_effects_enabled 0 || true
 adb shell settings put system dtmf_tone 0 || true
@@ -59,7 +61,7 @@ flutter build apk --debug \
   -t integration_test/calling_test.dart \
   --dart-define=NEOPBX_ALLOW_HTTP=true \
   --dart-define=NEOPBX_TEST_PURE_TONES=true \
-  --dart-define="NEOPBX_TEST_URL=http://10.0.2.2:${NEOPBX_PORT}" \
+  --dart-define="NEOPBX_TEST_URL=http://127.0.0.1:${NEOPBX_PORT}" \
   --dart-define="NEOPBX_TEST_PASSWORD=${NEOPBX_PASSWORD}" \
   --dart-define="NEOPBX_CONTROL_URL=http://10.0.2.2:${control_port}"
 
@@ -79,6 +81,9 @@ cat >"$driver_script" <<'DRIVER'
 set -euo pipefail
 cd "$MOBILE_DIR"
 
+(timeout 60 adb shell am wait-for-broadcast-idle || true)
+adb reverse "tcp:${NEOPBX_PORT}" "tcp:${NEOPBX_PORT}"
+
 echo "=== Running calling_test.dart on Android emulator ==="
 flutter drive \
   --driver=test_driver/integration_test.dart \
@@ -88,6 +93,7 @@ DRIVER
 chmod +x "$driver_script"
 
 export MOBILE_DIR="$mobile_dir"
+export NEOPBX_PORT
 export NEOPBX_SIP_ADDR="${NEOPBX_SIP_ADDR:-127.0.0.1:5060}"
 export CALL_ENGINE_CONTROL_LISTEN="0.0.0.0:${control_port}"
 export CALL_ENGINE_DRIVER_CMD="bash '$driver_script'"
