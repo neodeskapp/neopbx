@@ -456,6 +456,39 @@ test.describe('on a desktop', () => {
 		await audio.getByRole('button', { name: 'Done' }).click();
 		await expectNoAxeViolations(page);
 	});
+
+	test('on a very wide screen the recent list is capped, and the Answer focus ring fits at 1440 px', async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 2560, height: 1440 });
+		await openCaller(page, '/phone/recent');
+		const row = page.locator('.np-row').first();
+		await expect(row).toBeVisible();
+		const rowBox = await row.boundingBox();
+		const mainBox = await page.locator('.np-main').boundingBox();
+		expect(mainBox && mainBox.width <= 1600).toBe(true);
+		expect(rowBox && rowBox.width <= 900).toBe(true);
+
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await openDemo(page, 'incoming');
+		const answer = page.getByRole('button', { name: 'Answer' });
+		await expect(answer).toBeFocused();
+		const clearance = await page.evaluate(() => {
+			const col = document.querySelector('.np-live-col .col-scroll');
+			const btn = document.querySelector('.np-incoming .np-pill.lime');
+			if (!col || !btn) return null;
+			const cr = col.getBoundingClientRect();
+			const br = btn.getBoundingClientRect();
+			return {
+				rightGap: Math.min(window.innerWidth, cr.right) - br.right,
+				overflowX: col.scrollWidth > col.clientWidth
+			};
+		});
+		expect(clearance).not.toBeNull();
+		expect(clearance!.overflowX).toBe(false);
+		// 2 px focus outline + 2 px outline-offset need at least 4 px clearance (plus column padding)
+		expect(clearance!.rightGap).toBeGreaterThanOrEqual(24);
+	});
 });
 
 test.describe('in dark, in German and in Arabic', () => {

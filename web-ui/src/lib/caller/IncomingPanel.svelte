@@ -159,8 +159,13 @@
 		text-align: start;
 	}
 	.panel .actions {
+		display: flex;
+		flex-wrap: wrap;
 		gap: var(--np-space-2);
-		justify-items: stretch;
 		margin-top: var(--np-space-4);
+	}
+	.panel .actions > :global(.np-pill) {
+		flex: 1 1 0;
+		min-width: max-content;
 	}
 </style>

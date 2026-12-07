@@ -619,7 +619,19 @@
 		grid-template-columns: 312px minmax(0, 1fr);
 	}
 	.layout-wide .np-main {
-		grid-template-columns: 312px minmax(0, 1fr) 364px;
+		grid-template-columns: 312px minmax(0, 1fr) clamp(364px, 26vw, 480px);
+		width: 100%;
+		max-width: 1600px;
+		margin-inline: auto;
+	}
+	@media (min-width: 1601px) {
+		.layout-wide .np-bar {
+			padding-inline-start: calc((100% - 1600px) / 2 + var(--np-space-5));
+			padding-inline-end: calc((100% - 1600px) / 2 + var(--np-space-3));
+		}
+		.layout-wide .np-main {
+			border-inline: 1px solid var(--np-line);
+		}
 	}
 	.np-main.setup {
 		display: grid;

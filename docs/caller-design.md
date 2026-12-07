@@ -73,7 +73,7 @@ under `caller.` (or an older `webcaller.` key) in all 26 language files.
 |---|---|---|
 | phone | below 720 px | Top bar, one screen, the tab bar (Dial pad, Recent, Team, Chat, Voicemail). A live call covers the screen; looking at a tab during a call shows the "Back to the call" strip. |
 | split | 720 to 1099 px | The dial pad (312 px) beside one column with the tabs on top; a live call covers that column, tinted. |
-| wide | from 1100 px | Dial pad (312 px), the lists with their tabs, and a 364 px column with the call, the chosen item, or the team's favourites. Settings and chat take the last two columns while no call is up. Search in the top bar. |
+| wide | from 1100 px | Dial pad (312 px), the lists with their tabs, and a 364 to 480 px column with the call, the chosen item, or the team's favourites; capped at 1600 px on very wide screens. Settings and chat take the last two columns while no call is up. Search in the top bar. |
 
 Nothing overflows from 320 px to 2560 px: below 360 px the dial pad's gaps and the call controls
 shrink.
