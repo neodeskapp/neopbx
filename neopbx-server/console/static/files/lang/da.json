@@ -4936,8 +4936,32 @@
       "empty_title": "Ingen kolleger at vise"
     },
     "voicemail": {
+      "access_denied": "Du har ikke tilladelse til at se eller ændre denne telefonsvarer.",
+      "active_greeting": "Aktiv hilsen",
+      "audio_failed": "Optagelsen kunne ikke afspilles. Prøv igen.",
+      "audio_output": "Lydudgang",
+      "audio_output_current": "Lydudgang: {output}",
+      "bluetooth": "Bluetooth",
+      "chat_unavailable": "Kunne ikke åbne chat med denne kollega.",
+      "earpiece": "Ørestykke",
       "empty_text": "Beskeder til dig og de postkasser, du må lytte til, vises her.",
-      "empty_title": "Ingen beskeder"
+      "empty_title": "Ingen beskeder",
+      "headphones": "Hovedtelefoner",
+      "load_more": "Vis flere",
+      "mail_address_invalid": "Indtast en gyldig mailadresse, eller lad feltet være tomt.",
+      "mic_denied_text": "NeoPBX skal bruge mikrofonen til at optage en hilsen. Slå Mikrofon til for NeoPBX i telefonens indstillinger, og prøv igen.",
+      "new_count": "{count} nye",
+      "no_forward_targets": "Ingen anden telefonsvarer er tilgængelig at videresende til.",
+      "pause": "Pause",
+      "pin_invalid": "Indtast 4 til 12 cifre.",
+      "playback_speed": "Afspilningshastighed: {speed}",
+      "record_again": "Optag igen",
+      "record_greeting": "Optag {greeting}",
+      "recording": "Optager",
+      "scrub_position": "Position i beskeden",
+      "select_message": "Vælg en besked for at lytte og læse udskriften.",
+      "settings_saved": "Indstillinger for telefonsvareren er gemt.",
+      "tab_new_label": "Telefonsvarer, {count} nye"
     }
   },
   "mobile_nav": {

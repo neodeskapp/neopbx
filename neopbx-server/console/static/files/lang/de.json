@@ -4936,8 +4936,32 @@
       "empty_title": "Keine Kollegen da"
     },
     "voicemail": {
+      "access_denied": "Du darfst diese Mailbox nicht ansehen oder ändern.",
+      "active_greeting": "Aktive Ansage",
+      "audio_failed": "Die Aufnahme konnte nicht abgespielt werden. Versuche es erneut.",
+      "audio_output": "Audioausgabe",
+      "audio_output_current": "Audioausgabe: {output}",
+      "bluetooth": "Bluetooth",
+      "chat_unavailable": "Der Chat mit dieser Person konnte nicht geöffnet werden.",
+      "earpiece": "Hörer",
       "empty_text": "Nachrichten für dich und die Mailboxen, die du abhören darfst, erscheinen hier.",
-      "empty_title": "Keine Nachrichten"
+      "empty_title": "Keine Nachrichten",
+      "headphones": "Kopfhörer",
+      "load_more": "Mehr anzeigen",
+      "mail_address_invalid": "Gib eine gültige Mailadresse ein oder lass das Feld leer.",
+      "mic_denied_text": "NeoPBX braucht das Mikrofon, um eine Ansage aufzunehmen. Erlaube das Mikrofon für NeoPBX in den Einstellungen des Telefons und versuche es erneut.",
+      "new_count": "{count} neu",
+      "no_forward_targets": "Keine andere Mailbox zum Weiterleiten verfügbar.",
+      "pause": "Pause",
+      "pin_invalid": "Gib 4 bis 12 Ziffern ein.",
+      "playback_speed": "Wiedergabegeschwindigkeit: {speed}",
+      "record_again": "Neu aufnehmen",
+      "record_greeting": "{greeting} aufnehmen",
+      "recording": "Aufnahme läuft",
+      "scrub_position": "Position in der Nachricht",
+      "select_message": "Wähle eine Nachricht aus, um zuzuhören und die Abschrift zu lesen.",
+      "settings_saved": "Einstellungen der Mailbox gespeichert.",
+      "tab_new_label": "Mailbox, {count} neu"
     }
   },
   "mobile_nav": {

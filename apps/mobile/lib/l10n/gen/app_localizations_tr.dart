@@ -247,6 +247,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get decline => 'Reddet';
 
   @override
+  String get deleteLabel => 'Sil';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name yeniden ara, $number';
   }
@@ -303,6 +306,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get password => 'Parola';
 
   @override
+  String get readOnlyPage => 'Bu sayfayı görüntüleyebilirsiniz ama değiştiremezsiniz.';
+
+  @override
   String get recentEmptyText => 'Cihazlarından yaptığın ve aldığın aramalar burada görünür.';
 
   @override
@@ -316,6 +322,15 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get recoveryCode => 'Kurtarma kodu';
+
+  @override
+  String get refresh => 'Yenile';
+
+  @override
+  String get retry => 'Yeniden dene';
+
+  @override
+  String get save => 'Kaydet';
 
   @override
   String get settingsAbout => 'Hakkında';
@@ -421,6 +436,35 @@ class AppLocalizationsTr extends AppLocalizations {
   String get speaker => 'Hoparlör';
 
   @override
+  String get speechMakeTranscript => 'Dök';
+
+  @override
+  String get speechMakeTranscriptAgain => 'Yeniden dök';
+
+  @override
+  String get speechSummaryPending => 'Özet yazılıyor.';
+
+  @override
+  String get speechSummaryTitle => 'Özet';
+
+  @override
+  String speechTranscriptFailed(String reason) {
+    return 'Döküm yok: $reason';
+  }
+
+  @override
+  String get speechTranscriptPending => 'Döküm hazırlanıyor.';
+
+  @override
+  String get speechTranscriptSilent => 'Kimse konuşmadı.';
+
+  @override
+  String get speechTranscriptTitle => 'Döküm';
+
+  @override
+  String get statusActive => 'Etkin';
+
+  @override
   String get statusAvailable => 'Müsait';
 
   @override
@@ -445,6 +489,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get statusTitle => 'Durumun';
+
+  @override
+  String get stop => 'Durdur';
 
   @override
   String get systemsAdd => 'Telefon sistemi ekle';
@@ -488,11 +535,388 @@ class AppLocalizationsTr extends AppLocalizations {
   String get themeLight => 'Açık';
 
   @override
+  String get today => 'Bugün';
+
+  @override
+  String get undo => 'Geri al';
+
+  @override
   String get username => 'Kullanıcı adı';
+
+  @override
+  String get voicemailAccessDenied => 'Bu sesli mesaj kutusunu görüntüleme veya değiştirme izniniz yok.';
+
+  @override
+  String get voicemailActionFailed => 'Bu işe yaramadı. Tekrar dene.';
+
+  @override
+  String get voicemailActiveGreeting => 'Etkin karşılama';
+
+  @override
+  String get voicemailAudioFailed => 'Kayıt oynatılamadı. Tekrar deneyin.';
+
+  @override
+  String get voicemailAudioOutput => 'Ses çıkışı';
+
+  @override
+  String voicemailAudioOutputCurrent(String output) {
+    return 'Ses çıkışı: $output';
+  }
+
+  @override
+  String get voicemailBluetooth => 'Bluetooth';
+
+  @override
+  String get voicemailBoxOff => 'Kapalı: arayanlar mesaj bırakamaz';
+
+  @override
+  String get voicemailBoxPicker => 'Posta kutusu';
+
+  @override
+  String get voicemailCallBack => 'Geri ara';
+
+  @override
+  String get voicemailChatUnavailable => 'Bu iş arkadaşıyla sohbet açılamadı.';
+
+  @override
+  String get voicemailColCaller => 'Arayan';
+
+  @override
+  String get voicemailColLength => 'Süre';
+
+  @override
+  String get voicemailColReceived => 'Alındı';
+
+  @override
+  String get voicemailDelete => 'Mesajı sil';
+
+  @override
+  String get voicemailDeletedDone => 'Mesaj silindi.';
+
+  @override
+  String get voicemailDeliveryAttach => 'Kayıtla birlikte bir e-posta';
+
+  @override
+  String get voicemailDeliveryAttachDelete => 'Kayıtla birlikte bir e-posta, sonra kaydı sil';
+
+  @override
+  String get voicemailDeliveryNone => 'E-posta yok';
+
+  @override
+  String get voicemailDeliveryNotify => 'Bağlantılı bir e-posta';
+
+  @override
+  String get voicemailEarpiece => 'Ahize';
+
+  @override
+  String get voicemailEmptyFiltered => 'Filtreyle eşleşen mesaj yok.';
 
   @override
   String get voicemailEmptyText => 'Sana gelen mesajlar ve dinleyebildiğin kutular burada görünür.';
 
   @override
   String get voicemailEmptyTitle => 'Mesaj yok';
+
+  @override
+  String get voicemailFilterAll => 'Tümü';
+
+  @override
+  String get voicemailFilterHeard => 'Dinlenen';
+
+  @override
+  String get voicemailFilterNew => 'Yeni';
+
+  @override
+  String get voicemailForward => 'İlet';
+
+  @override
+  String get voicemailForwardHint => 'Posta kutusu bir kopya alır; bu kutu mesajı saklar.';
+
+  @override
+  String get voicemailForwardPick => 'Bir posta kutusu seç';
+
+  @override
+  String get voicemailForwardTitle => 'Mesajı ilet';
+
+  @override
+  String voicemailForwardedDone(String box) {
+    return 'Bir kopya $box kutusuna gitti.';
+  }
+
+  @override
+  String get voicemailGreetingBusy => 'Görüşmede';
+
+  @override
+  String get voicemailGreetingBusyHint => 'Başka bir görüşmedeyken çalar.';
+
+  @override
+  String get voicemailGreetingByPhone => 'Telefonla kaydedildi';
+
+  @override
+  String get voicemailGreetingDefault => 'Varsayılan anons';
+
+  @override
+  String get voicemailGreetingDelete => 'Karşılamayı sil';
+
+  @override
+  String voicemailGreetingDeleteConfirm(String greeting) {
+    return '$greeting karşılaması silinsin mi? Varsayılan anons yeniden çalar.';
+  }
+
+  @override
+  String get voicemailGreetingDeleteTitle => 'Bu karşılama silinsin mi?';
+
+  @override
+  String voicemailGreetingDeleted(String greeting) {
+    return '$greeting karşılaması silindi.';
+  }
+
+  @override
+  String get voicemailGreetingName => 'Adın';
+
+  @override
+  String get voicemailGreetingNameHint => 'Varsayılan anonsta numara yerine söylenir.';
+
+  @override
+  String get voicemailGreetingTemporary => 'Geçici';
+
+  @override
+  String get voicemailGreetingTemporaryHint => 'Açık olduğu sürece diğerlerinin yerine çalar, örneğin tatilde.';
+
+  @override
+  String get voicemailGreetingUnavailable => 'Ulaşılamıyor';
+
+  @override
+  String get voicemailGreetingUnavailableHint => 'Kimse açmadığında veya hiçbir telefon çevrimiçi olmadığında çalar.';
+
+  @override
+  String voicemailGreetingUploaded(String greeting) {
+    return '$greeting karşılaması kaydedildi.';
+  }
+
+  @override
+  String get voicemailGreetingUploadedState => 'Yüklendi';
+
+  @override
+  String get voicemailGreetingsFailed => 'Karşılamalar yüklenemedi.';
+
+  @override
+  String get voicemailGreetingsIntro =>
+      'Arayanlar sinyal sesinden önce bir karşılama duyar. Kendi karşılaman yoksa varsayılan anons çalar.';
+
+  @override
+  String get voicemailGroupAdmin => 'Posta kutusu';
+
+  @override
+  String get voicemailGroupMenu => 'Arama menüsü';
+
+  @override
+  String get voicemailGroupMenuDesc =>
+      'Bir telefonda *97\'yi tuşla veya dışarıdan ara ve posta kutusunu ve PIN\'ini gir.';
+
+  @override
+  String get voicemailGroupTemporary => 'Geçici karşılama';
+
+  @override
+  String get voicemailHeadphones => 'Kulaklık';
+
+  @override
+  String get voicemailLanguageDe => 'Almanca';
+
+  @override
+  String get voicemailLanguageDefault => 'Departman gibi';
+
+  @override
+  String get voicemailLanguageEn => 'İngilizce';
+
+  @override
+  String get voicemailListFailed => 'Mesajlar yüklenemedi.';
+
+  @override
+  String get voicemailListen => 'Dinle';
+
+  @override
+  String get voicemailLoadFailed => 'Posta kutuların yüklenemedi.';
+
+  @override
+  String get voicemailLoadMore => 'Daha fazla göster';
+
+  @override
+  String get voicemailLockedUntil => 'Yanlış PIN\'lerden sonra şu zamana kadar kilitli:';
+
+  @override
+  String get voicemailMailAddressInvalid => 'Geçerli bir e-posta adresi girin veya boş bırakın.';
+
+  @override
+  String get voicemailMarkHeard => 'Dinlendi olarak işaretle';
+
+  @override
+  String get voicemailMarkNew => 'Yeni olarak işaretle';
+
+  @override
+  String get voicemailMicDeniedText =>
+      'NeoPBX, karşılama kaydetmek için mikrofona ihtiyaç duyar. Telefon ayarlarından NeoPBX için Mikrofon iznini açın ve tekrar deneyin.';
+
+  @override
+  String voicemailNewCount(String count) {
+    return '$count yeni';
+  }
+
+  @override
+  String get voicemailNoBox => 'Hesabının dahilisi yok, bu yüzden posta kutusu da yok.';
+
+  @override
+  String get voicemailNoForwardTargets => 'Yönlendirilecek başka sesli mesaj kutusu yok.';
+
+  @override
+  String get voicemailPause => 'Duraklat';
+
+  @override
+  String get voicemailPinAgain => 'Aynı PIN bir kez daha';
+
+  @override
+  String get voicemailPinChange => 'PIN\'i değiştir…';
+
+  @override
+  String get voicemailPinChoose => 'PIN seç…';
+
+  @override
+  String get voicemailPinInvalid => '4 ile 12 arasında rakam girin.';
+
+  @override
+  String get voicemailPinMismatch => 'İki PIN aynı değil.';
+
+  @override
+  String get voicemailPinNew => 'Yeni PIN';
+
+  @override
+  String get voicemailPinRules =>
+      'Yalnızca rakam, en az dört. Tekrarlanan rakamlar, 1234 gibi diziler ve dahili numarası reddedilir.';
+
+  @override
+  String get voicemailPinSave => 'PIN\'i kaydet';
+
+  @override
+  String get voicemailPinSaved => 'PIN kaydedildi.';
+
+  @override
+  String get voicemailPinSetHelp => 'Posta kutusunun bir PIN\'i var.';
+
+  @override
+  String get voicemailPinUnsetHelp => 'PIN olmadan posta kutusu yalnızca kendi telefonlarından açılır.';
+
+  @override
+  String get voicemailPlay => 'Oynat';
+
+  @override
+  String voicemailPlaybackSpeed(String speed) {
+    return 'Oynatma hızı: $speed';
+  }
+
+  @override
+  String get voicemailRecordAgain => 'Tekrar kaydet';
+
+  @override
+  String voicemailRecordGreeting(String greeting) {
+    return '$greeting kaydet';
+  }
+
+  @override
+  String get voicemailRecording => 'Kaydediliyor';
+
+  @override
+  String get voicemailScrubPosition => 'Mesajdaki konum';
+
+  @override
+  String get voicemailSelectMessage => 'Dinlemek ve dökümü okumak için bir mesaj seçin.';
+
+  @override
+  String get voicemailSetDelivery => 'Yeni mesajlar hakkında e-posta';
+
+  @override
+  String get voicemailSetDeliveryHelp => 'Aşağıdaki adrese, yoksa hesabın adresine gider.';
+
+  @override
+  String get voicemailSetEnabled => 'Arayanlar mesaj bırakabilir';
+
+  @override
+  String get voicemailSetEnabledHelp => 'Kapalı: kimse posta kutusuna ulaşamaz ve mesaj lambası sönük kalır.';
+
+  @override
+  String get voicemailSetLanguage => 'Anonsların dili';
+
+  @override
+  String get voicemailSetLanguageHelp => 'Arayanların ve arama menüsünün duyduğu.';
+
+  @override
+  String get voicemailSetLocked => 'Kilit';
+
+  @override
+  String get voicemailSetMailAddress => 'E-posta adresi';
+
+  @override
+  String get voicemailSetMailAddressHelp => 'Boş: hesabının adresi.';
+
+  @override
+  String get voicemailSetPin => 'PIN';
+
+  @override
+  String get voicemailSetPlayCallerId => 'Mesajdan önce kimin aradığını söyle';
+
+  @override
+  String get voicemailSetPlayReceivedAt => 'Mesajın ne zaman geldiğini söyle';
+
+  @override
+  String get voicemailSetSkipPin => 'Kendi telefonlarımdan PIN yok';
+
+  @override
+  String get voicemailSetSkipPinHelp => 'Cihazlarından birinde *97 posta kutusunu hemen açar.';
+
+  @override
+  String get voicemailSetTakeUnanswered => 'Cevapsız aramaları al';
+
+  @override
+  String get voicemailSetTakeUnansweredHelp =>
+      'Hiçbir yönlendirme kuralı cevaplanmayan, meşgul olan veya telefon bulamayan bir aramayı almazsa arama burada biter.';
+
+  @override
+  String get voicemailSetTemporary => 'Geçici karşılamayı çal';
+
+  @override
+  String get voicemailSetTemporaryHelp => 'Arayanlar onu diğer karşılamaların yerine duyar.';
+
+  @override
+  String get voicemailSetTemporaryMissing => 'Önce geçici bir karşılama kaydet veya yükle.';
+
+  @override
+  String get voicemailSettingsSaved => 'Sesli mesaj kutusu ayarları kaydedildi.';
+
+  @override
+  String get voicemailStateHeard => 'Dinlendi';
+
+  @override
+  String get voicemailStateNew => 'Yeni';
+
+  @override
+  String get voicemailTabGreetings => 'Karşılamalar';
+
+  @override
+  String voicemailTabNewLabel(String count) {
+    return 'Sesli mesaj, $count yeni';
+  }
+
+  @override
+  String get voicemailTabSettings => 'Ayarlar';
+
+  @override
+  String get voicemailUnknownCaller => 'Bilinmeyen arayan';
+
+  @override
+  String get voicemailUnlock => 'Kilidi bitir';
+
+  @override
+  String get voicemailUnlocked => 'Kilit bitti.';
+
+  @override
+  String get yesterday => 'Dün';
 }

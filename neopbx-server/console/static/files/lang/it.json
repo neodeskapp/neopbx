@@ -4936,8 +4936,32 @@
       "empty_title": "Nessun collega da mostrare"
     },
     "voicemail": {
+      "access_denied": "Non hai il permesso di vedere o modificare questa segreteria.",
+      "active_greeting": "Messaggio di benvenuto attivo",
+      "audio_failed": "Impossibile riprodurre la registrazione. Riprova.",
+      "audio_output": "Uscita audio",
+      "audio_output_current": "Uscita audio: {output}",
+      "bluetooth": "Bluetooth",
+      "chat_unavailable": "Impossibile aprire la chat con questo collega.",
+      "earpiece": "Capsula auricolare",
       "empty_text": "Qui compaiono i messaggi per te e le caselle che puoi ascoltare.",
-      "empty_title": "Nessun messaggio"
+      "empty_title": "Nessun messaggio",
+      "headphones": "Cuffie",
+      "load_more": "Mostra altro",
+      "mail_address_invalid": "Inserisci un indirizzo e-mail valido o lascia il campo vuoto.",
+      "mic_denied_text": "NeoPBX ha bisogno del microfono per registrare un messaggio di benvenuto. Attiva il microfono per NeoPBX nelle impostazioni del telefono e riprova.",
+      "new_count": "{count} nuovi",
+      "no_forward_targets": "Nessun’altra segreteria disponibile per l’inoltro.",
+      "pause": "Pausa",
+      "pin_invalid": "Inserisci da 4 a 12 cifre.",
+      "playback_speed": "Velocità di riproduzione: {speed}",
+      "record_again": "Registra di nuovo",
+      "record_greeting": "Registra {greeting}",
+      "recording": "Registrazione in corso",
+      "scrub_position": "Posizione nel messaggio",
+      "select_message": "Seleziona un messaggio per ascoltarlo e leggere la trascrizione.",
+      "settings_saved": "Impostazioni della segreteria salvate.",
+      "tab_new_label": "Segreteria, {count} nuovi"
     }
   },
   "mobile_nav": {

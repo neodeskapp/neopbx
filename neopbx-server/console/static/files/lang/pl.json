@@ -4936,8 +4936,32 @@
       "empty_title": "Brak współpracowników do pokazania"
     },
     "voicemail": {
+      "access_denied": "Nie masz uprawnień do przeglądania ani zmiany tej skrzynki.",
+      "active_greeting": "Aktywne powitanie",
+      "audio_failed": "Nie udało się odtworzyć nagrania. Spróbuj ponownie.",
+      "audio_output": "Wyjście dźwięku",
+      "audio_output_current": "Wyjście dźwięku: {output}",
+      "bluetooth": "Bluetooth",
+      "chat_unavailable": "Nie udało się otworzyć czatu z tą osobą.",
+      "earpiece": "Słuchawka",
       "empty_text": "Tu pojawiają się wiadomości dla ciebie i skrzynek, których możesz słuchać.",
-      "empty_title": "Brak wiadomości"
+      "empty_title": "Brak wiadomości",
+      "headphones": "Słuchawki",
+      "load_more": "Pokaż więcej",
+      "mail_address_invalid": "Wpisz prawidłowy adres e-mail lub zostaw pole puste.",
+      "mic_denied_text": "NeoPBX potrzebuje mikrofonu, aby nagrać powitanie. Włącz mikrofon dla NeoPBX w ustawieniach telefonu i spróbuj ponownie.",
+      "new_count": "{count} nowe",
+      "no_forward_targets": "Brak innej skrzynki dostępnej do przekazania.",
+      "pause": "Wstrzymaj",
+      "pin_invalid": "Wpisz od 4 do 12 cyfr.",
+      "playback_speed": "Prędkość odtwarzania: {speed}",
+      "record_again": "Nagraj ponownie",
+      "record_greeting": "Nagraj {greeting}",
+      "recording": "Nagrywanie",
+      "scrub_position": "Pozycja w wiadomości",
+      "select_message": "Wybierz wiadomość, aby odsłuchać i przeczytać transkrypcję.",
+      "settings_saved": "Zapisano ustawienia skrzynki.",
+      "tab_new_label": "Poczta głosowa, {count} nowe"
     }
   },
   "mobile_nav": {

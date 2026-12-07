@@ -4936,8 +4936,32 @@
       "empty_title": "Inga kollegor att visa"
     },
     "voicemail": {
+      "access_denied": "Du har inte behörighet att visa eller ändra den här röstbrevlådan.",
+      "active_greeting": "Aktiv hälsning",
+      "audio_failed": "Inspelningen kunde inte spelas upp. Försök igen.",
+      "audio_output": "Ljudutgång",
+      "audio_output_current": "Ljudutgång: {output}",
+      "bluetooth": "Bluetooth",
+      "chat_unavailable": "Kunde inte öppna chatten med den här kollegan.",
+      "earpiece": "Hörlur",
       "empty_text": "Meddelanden till dig och de brevlådor du får lyssna på visas här.",
-      "empty_title": "Inga meddelanden"
+      "empty_title": "Inga meddelanden",
+      "headphones": "Hörlurar",
+      "load_more": "Visa fler",
+      "mail_address_invalid": "Ange en giltig e-postadress eller lämna fältet tomt.",
+      "mic_denied_text": "NeoPBX behöver mikrofonen för att spela in en hälsning. Slå på Mikrofon för NeoPBX i telefonens inställningar och försök igen.",
+      "new_count": "{count} nya",
+      "no_forward_targets": "Ingen annan röstbrevlåda är tillgänglig att vidarebefordra till.",
+      "pause": "Pausa",
+      "pin_invalid": "Ange 4 till 12 siffror.",
+      "playback_speed": "Uppspelningshastighet: {speed}",
+      "record_again": "Spela in igen",
+      "record_greeting": "Spela in {greeting}",
+      "recording": "Spelar in",
+      "scrub_position": "Position i meddelandet",
+      "select_message": "Välj ett meddelande för att lyssna och läsa transkriberingen.",
+      "settings_saved": "Röstbrevlådans inställningar har sparats.",
+      "tab_new_label": "Röstbrevlåda, {count} nya"
     }
   },
   "mobile_nav": {

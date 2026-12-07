@@ -4936,8 +4936,32 @@
       "empty_title": "Sem colegas para mostrar"
     },
     "voicemail": {
+      "access_denied": "Não tens permissão para ver ou alterar esta caixa de correio de voz.",
+      "active_greeting": "Saudação ativa",
+      "audio_failed": "Não foi possível reproduzir a gravação. Tenta novamente.",
+      "audio_output": "Saída de áudio",
+      "audio_output_current": "Saída de áudio: {output}",
+      "bluetooth": "Bluetooth",
+      "chat_unavailable": "Não foi possível abrir o chat com este colega.",
+      "earpiece": "Auscultador",
       "empty_text": "As mensagens para ti e as caixas que podes ouvir aparecem aqui.",
-      "empty_title": "Sem mensagens"
+      "empty_title": "Sem mensagens",
+      "headphones": "Auscultadores",
+      "load_more": "Mostrar mais",
+      "mail_address_invalid": "Introduz um endereço de e-mail válido ou deixa em branco.",
+      "mic_denied_text": "O NeoPBX precisa do microfone para gravar uma saudação. Ativa o Microfone para o NeoPBX nas definições do telefone e tenta novamente.",
+      "new_count": "{count} novas",
+      "no_forward_targets": "Não há outra caixa disponível para reencaminhar.",
+      "pause": "Pausar",
+      "pin_invalid": "Introduz entre 4 e 12 dígitos.",
+      "playback_speed": "Velocidade de reprodução: {speed}",
+      "record_again": "Gravar novamente",
+      "record_greeting": "Gravar {greeting}",
+      "recording": "A gravar",
+      "scrub_position": "Posição na mensagem",
+      "select_message": "Seleciona uma mensagem para ouvir e ler a transcrição.",
+      "settings_saved": "Definições da caixa guardadas.",
+      "tab_new_label": "Correio de voz, {count} novas"
     }
   },
   "mobile_nav": {

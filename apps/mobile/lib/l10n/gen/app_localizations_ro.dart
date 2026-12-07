@@ -247,6 +247,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get decline => 'Respinge';
 
   @override
+  String get deleteLabel => 'Șterge';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Sună din nou pe $name, $number';
   }
@@ -303,6 +306,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get password => 'Parolă';
 
   @override
+  String get readOnlyPage => 'Puteți vedea această pagină, dar nu o puteți modifica.';
+
+  @override
   String get recentEmptyText =>
       'Apelurile pe care le faci și le primești pe oricare dintre dispozitivele tale apar aici.';
 
@@ -317,6 +323,15 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get recoveryCode => 'Cod de recuperare';
+
+  @override
+  String get refresh => 'Reîmprospătează';
+
+  @override
+  String get retry => 'Reîncearcă';
+
+  @override
+  String get save => 'Salvează';
 
   @override
   String get settingsAbout => 'Despre';
@@ -423,6 +438,35 @@ class AppLocalizationsRo extends AppLocalizations {
   String get speaker => 'Difuzor';
 
   @override
+  String get speechMakeTranscript => 'Transcrie';
+
+  @override
+  String get speechMakeTranscriptAgain => 'Transcrie din nou';
+
+  @override
+  String get speechSummaryPending => 'Rezumatul se scrie acum.';
+
+  @override
+  String get speechSummaryTitle => 'Rezumat';
+
+  @override
+  String speechTranscriptFailed(String reason) {
+    return 'Nicio transcriere: $reason';
+  }
+
+  @override
+  String get speechTranscriptPending => 'Transcrierea se face acum.';
+
+  @override
+  String get speechTranscriptSilent => 'Nimeni nu a vorbit.';
+
+  @override
+  String get speechTranscriptTitle => 'Transcriere';
+
+  @override
+  String get statusActive => 'Activ';
+
+  @override
   String get statusAvailable => 'Disponibil';
 
   @override
@@ -447,6 +491,9 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get statusTitle => 'Starea ta';
+
+  @override
+  String get stop => 'Oprește';
 
   @override
   String get systemsAdd => 'Adaugă o centrală telefonică';
@@ -490,11 +537,388 @@ class AppLocalizationsRo extends AppLocalizations {
   String get themeLight => 'Luminos';
 
   @override
+  String get today => 'Azi';
+
+  @override
+  String get undo => 'Anulați';
+
+  @override
   String get username => 'Nume de utilizator';
+
+  @override
+  String get voicemailAccessDenied => 'Nu ai permisiunea să vezi sau să modifici această căsuță vocală.';
+
+  @override
+  String get voicemailActionFailed => 'Nu a mers. Încearcă din nou.';
+
+  @override
+  String get voicemailActiveGreeting => 'Mesaj de întâmpinare activ';
+
+  @override
+  String get voicemailAudioFailed => 'Înregistrarea nu a putut fi redată. Încearcă din nou.';
+
+  @override
+  String get voicemailAudioOutput => 'Ieșire audio';
+
+  @override
+  String voicemailAudioOutputCurrent(String output) {
+    return 'Ieșire audio: $output';
+  }
+
+  @override
+  String get voicemailBluetooth => 'Bluetooth';
+
+  @override
+  String get voicemailBoxOff => 'Oprită: apelanții nu pot lăsa mesaje';
+
+  @override
+  String get voicemailBoxPicker => 'Căsuță';
+
+  @override
+  String get voicemailCallBack => 'Sună înapoi';
+
+  @override
+  String get voicemailChatUnavailable => 'Nu s-a putut deschide chatul cu acest coleg.';
+
+  @override
+  String get voicemailColCaller => 'Apelant';
+
+  @override
+  String get voicemailColLength => 'Durată';
+
+  @override
+  String get voicemailColReceived => 'Primit';
+
+  @override
+  String get voicemailDelete => 'Șterge mesajul';
+
+  @override
+  String get voicemailDeletedDone => 'Mesajul a fost șters.';
+
+  @override
+  String get voicemailDeliveryAttach => 'Un e-mail cu înregistrarea';
+
+  @override
+  String get voicemailDeliveryAttachDelete => 'Un e-mail cu înregistrarea, apoi ștergerea ei';
+
+  @override
+  String get voicemailDeliveryNone => 'Fără e-mail';
+
+  @override
+  String get voicemailDeliveryNotify => 'Un e-mail cu un link';
+
+  @override
+  String get voicemailEarpiece => 'Difuzor ureche';
+
+  @override
+  String get voicemailEmptyFiltered => 'Niciun mesaj nu se potrivește filtrului.';
 
   @override
   String get voicemailEmptyText => 'Mesajele pentru tine și căsuțele pe care le poți asculta apar aici.';
 
   @override
   String get voicemailEmptyTitle => 'Niciun mesaj';
+
+  @override
+  String get voicemailFilterAll => 'Toate';
+
+  @override
+  String get voicemailFilterHeard => 'Ascultate';
+
+  @override
+  String get voicemailFilterNew => 'Noi';
+
+  @override
+  String get voicemailForward => 'Redirecționează';
+
+  @override
+  String get voicemailForwardHint => 'Căsuța primește o copie; aceasta păstrează mesajul.';
+
+  @override
+  String get voicemailForwardPick => 'Alege o căsuță';
+
+  @override
+  String get voicemailForwardTitle => 'Redirecționează mesajul';
+
+  @override
+  String voicemailForwardedDone(String box) {
+    return 'O copie a ajuns la $box.';
+  }
+
+  @override
+  String get voicemailGreetingBusy => 'În apel';
+
+  @override
+  String get voicemailGreetingBusyHint => 'Se aude cât ești într-un alt apel.';
+
+  @override
+  String get voicemailGreetingByPhone => 'Înregistrat la telefon';
+
+  @override
+  String get voicemailGreetingDefault => 'Mesaj implicit';
+
+  @override
+  String get voicemailGreetingDelete => 'Șterge salutul';
+
+  @override
+  String voicemailGreetingDeleteConfirm(String greeting) {
+    return 'Ștergi salutul $greeting? Se aude din nou mesajul implicit.';
+  }
+
+  @override
+  String get voicemailGreetingDeleteTitle => 'Ștergi acest salut?';
+
+  @override
+  String voicemailGreetingDeleted(String greeting) {
+    return 'Salutul $greeting a fost șters.';
+  }
+
+  @override
+  String get voicemailGreetingName => 'Numele tău';
+
+  @override
+  String get voicemailGreetingNameHint => 'Spus în mesajul implicit în locul numărului.';
+
+  @override
+  String get voicemailGreetingTemporary => 'Temporar';
+
+  @override
+  String get voicemailGreetingTemporaryHint => 'Se aude în locul celorlalte cât este pornit, de exemplu în concediu.';
+
+  @override
+  String get voicemailGreetingUnavailable => 'Indisponibil';
+
+  @override
+  String get voicemailGreetingUnavailableHint => 'Se aude când nimeni nu răspunde sau niciun telefon nu este online.';
+
+  @override
+  String voicemailGreetingUploaded(String greeting) {
+    return 'Salutul $greeting a fost salvat.';
+  }
+
+  @override
+  String get voicemailGreetingUploadedState => 'Încărcat';
+
+  @override
+  String get voicemailGreetingsFailed => 'Saluturile nu au putut fi încărcate.';
+
+  @override
+  String get voicemailGreetingsIntro =>
+      'Apelanții aud un salut înainte de ton. Fără unul al tău se aude mesajul implicit.';
+
+  @override
+  String get voicemailGroupAdmin => 'Căsuță';
+
+  @override
+  String get voicemailGroupMenu => 'Meniu de acces';
+
+  @override
+  String get voicemailGroupMenuDesc =>
+      'Formează *97 pe un telefon sau sună din exterior și introdu căsuța și PIN-ul ei.';
+
+  @override
+  String get voicemailGroupTemporary => 'Salut temporar';
+
+  @override
+  String get voicemailHeadphones => 'Căști';
+
+  @override
+  String get voicemailLanguageDe => 'Germană';
+
+  @override
+  String get voicemailLanguageDefault => 'Ca departamentul';
+
+  @override
+  String get voicemailLanguageEn => 'Engleză';
+
+  @override
+  String get voicemailListFailed => 'Mesajele nu au putut fi încărcate.';
+
+  @override
+  String get voicemailListen => 'Ascultă';
+
+  @override
+  String get voicemailLoadFailed => 'Căsuțele tale nu au putut fi încărcate.';
+
+  @override
+  String get voicemailLoadMore => 'Arată mai multe';
+
+  @override
+  String get voicemailLockedUntil => 'Blocată după PIN-uri greșite până la';
+
+  @override
+  String get voicemailMailAddressInvalid => 'Introdu o adresă de e-mail validă sau lasă câmpul gol.';
+
+  @override
+  String get voicemailMarkHeard => 'Marchează ca ascultat';
+
+  @override
+  String get voicemailMarkNew => 'Marchează ca nou';
+
+  @override
+  String get voicemailMicDeniedText =>
+      'NeoPBX are nevoie de microfon pentru a înregistra un mesaj de întâmpinare. Activează microfonul pentru NeoPBX în setările telefonului, apoi încearcă din nou.';
+
+  @override
+  String voicemailNewCount(String count) {
+    return '$count noi';
+  }
+
+  @override
+  String get voicemailNoBox => 'Contul tău nu are interior, deci nu are căsuță.';
+
+  @override
+  String get voicemailNoForwardTargets => 'Nu există altă căsuță vocală disponibilă pentru redirecționare.';
+
+  @override
+  String get voicemailPause => 'Pauză';
+
+  @override
+  String get voicemailPinAgain => 'Același PIN încă o dată';
+
+  @override
+  String get voicemailPinChange => 'Schimbă PIN-ul…';
+
+  @override
+  String get voicemailPinChoose => 'Alege un PIN…';
+
+  @override
+  String get voicemailPinInvalid => 'Introdu între 4 și 12 cifre.';
+
+  @override
+  String get voicemailPinMismatch => 'Cele două PIN-uri nu sunt la fel.';
+
+  @override
+  String get voicemailPinNew => 'PIN nou';
+
+  @override
+  String get voicemailPinRules =>
+      'Doar cifre, cel puțin patru. Cifrele repetate, șirurile ca 1234 și numărul interiorului sunt refuzate.';
+
+  @override
+  String get voicemailPinSave => 'Salvează PIN-ul';
+
+  @override
+  String get voicemailPinSaved => 'PIN-ul a fost salvat.';
+
+  @override
+  String get voicemailPinSetHelp => 'Căsuța are un PIN.';
+
+  @override
+  String get voicemailPinUnsetHelp => 'Fără PIN căsuța se deschide doar de pe telefoanele ei.';
+
+  @override
+  String get voicemailPlay => 'Redă';
+
+  @override
+  String voicemailPlaybackSpeed(String speed) {
+    return 'Viteză de redare: $speed';
+  }
+
+  @override
+  String get voicemailRecordAgain => 'Înregistrează din nou';
+
+  @override
+  String voicemailRecordGreeting(String greeting) {
+    return 'Înregistrează $greeting';
+  }
+
+  @override
+  String get voicemailRecording => 'Se înregistrează';
+
+  @override
+  String get voicemailScrubPosition => 'Poziție în mesaj';
+
+  @override
+  String get voicemailSelectMessage => 'Selectează un mesaj pentru a-l asculta și a citi transcrierea.';
+
+  @override
+  String get voicemailSetDelivery => 'E-mail despre mesaje noi';
+
+  @override
+  String get voicemailSetDeliveryHelp => 'Merge la adresa de mai jos, altfel la adresa contului.';
+
+  @override
+  String get voicemailSetEnabled => 'Apelanții pot lăsa mesaje';
+
+  @override
+  String get voicemailSetEnabledHelp => 'Oprit: nimeni nu ajunge la căsuță și indicatorul de mesaje rămâne stins.';
+
+  @override
+  String get voicemailSetLanguage => 'Limba mesajelor vocale';
+
+  @override
+  String get voicemailSetLanguageHelp => 'Ce aud apelanții și meniul de acces.';
+
+  @override
+  String get voicemailSetLocked => 'Blocare';
+
+  @override
+  String get voicemailSetMailAddress => 'Adresă de e-mail';
+
+  @override
+  String get voicemailSetMailAddressHelp => 'Gol: adresa contului tău.';
+
+  @override
+  String get voicemailSetPin => 'PIN';
+
+  @override
+  String get voicemailSetPlayCallerId => 'Spune cine a sunat înainte de mesaj';
+
+  @override
+  String get voicemailSetPlayReceivedAt => 'Spune când a sosit mesajul';
+
+  @override
+  String get voicemailSetSkipPin => 'Fără PIN de pe telefoanele mele';
+
+  @override
+  String get voicemailSetSkipPinHelp => '*97 pe unul dintre dispozitivele tale deschide căsuța imediat.';
+
+  @override
+  String get voicemailSetTakeUnanswered => 'Preia apelurile la care nu răspunde nimeni';
+
+  @override
+  String get voicemailSetTakeUnansweredHelp =>
+      'Când nicio regulă de redirecționare nu preia un apel nepreluat, ocupat sau fără telefon, ajunge aici.';
+
+  @override
+  String get voicemailSetTemporary => 'Redă salutul temporar';
+
+  @override
+  String get voicemailSetTemporaryHelp => 'Apelanții îl aud în locul celorlalte saluturi.';
+
+  @override
+  String get voicemailSetTemporaryMissing => 'Înregistrează sau încarcă mai întâi un salut temporar.';
+
+  @override
+  String get voicemailSettingsSaved => 'Setările căsuței vocale au fost salvate.';
+
+  @override
+  String get voicemailStateHeard => 'Ascultat';
+
+  @override
+  String get voicemailStateNew => 'Nou';
+
+  @override
+  String get voicemailTabGreetings => 'Saluturi';
+
+  @override
+  String voicemailTabNewLabel(String count) {
+    return 'Mesagerie vocală, $count noi';
+  }
+
+  @override
+  String get voicemailTabSettings => 'Setări';
+
+  @override
+  String get voicemailUnknownCaller => 'Apelant necunoscut';
+
+  @override
+  String get voicemailUnlock => 'Încheie blocarea';
+
+  @override
+  String get voicemailUnlocked => 'Blocarea s-a încheiat.';
+
+  @override
+  String get yesterday => 'Ieri';
 }

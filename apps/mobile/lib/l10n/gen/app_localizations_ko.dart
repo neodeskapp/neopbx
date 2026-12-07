@@ -246,6 +246,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get decline => '거절';
 
   @override
+  String get deleteLabel => '삭제';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name에게 다시 전화, $number';
   }
@@ -302,6 +305,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get password => '비밀번호';
 
   @override
+  String get readOnlyPage => '이 페이지를 볼 수는 있지만 변경할 수는 없습니다.';
+
+  @override
   String get recentEmptyText => '어느 기기에서든 걸고 받은 통화가 여기에 표시됩니다.';
 
   @override
@@ -315,6 +321,15 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get recoveryCode => '복구 코드';
+
+  @override
+  String get refresh => '새로고침';
+
+  @override
+  String get retry => '다시 시도';
+
+  @override
+  String get save => '저장';
 
   @override
   String get settingsAbout => '정보';
@@ -418,6 +433,35 @@ class AppLocalizationsKo extends AppLocalizations {
   String get speaker => '스피커';
 
   @override
+  String get speechMakeTranscript => '전사';
+
+  @override
+  String get speechMakeTranscriptAgain => '다시 전사';
+
+  @override
+  String get speechSummaryPending => '요약을 쓰는 중입니다.';
+
+  @override
+  String get speechSummaryTitle => '요약';
+
+  @override
+  String speechTranscriptFailed(String reason) {
+    return '전사 없음: $reason';
+  }
+
+  @override
+  String get speechTranscriptPending => '전사를 만드는 중입니다.';
+
+  @override
+  String get speechTranscriptSilent => '아무도 말하지 않았습니다.';
+
+  @override
+  String get speechTranscriptTitle => '전사';
+
+  @override
+  String get statusActive => '활성';
+
+  @override
   String get statusAvailable => '대기 중';
 
   @override
@@ -442,6 +486,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get statusTitle => '내 상태';
+
+  @override
+  String get stop => '중지';
 
   @override
   String get systemsAdd => '전화 시스템 추가';
@@ -485,11 +532,383 @@ class AppLocalizationsKo extends AppLocalizations {
   String get themeLight => '라이트';
 
   @override
+  String get today => '오늘';
+
+  @override
+  String get undo => '실행 취소';
+
+  @override
   String get username => '사용자 이름';
+
+  @override
+  String get voicemailAccessDenied => '이 음성 사서함을 보거나 변경할 권한이 없습니다.';
+
+  @override
+  String get voicemailActionFailed => '잘 되지 않았습니다. 다시 시도하세요.';
+
+  @override
+  String get voicemailActiveGreeting => '사용 중인 인사말';
+
+  @override
+  String get voicemailAudioFailed => '녹음을 재생할 수 없습니다. 다시 시도하세요.';
+
+  @override
+  String get voicemailAudioOutput => '오디오 출력';
+
+  @override
+  String voicemailAudioOutputCurrent(String output) {
+    return '오디오 출력: $output';
+  }
+
+  @override
+  String get voicemailBluetooth => '블루투스';
+
+  @override
+  String get voicemailBoxOff => '꺼짐: 발신자가 메시지를 남길 수 없습니다';
+
+  @override
+  String get voicemailBoxPicker => '음성 사서함';
+
+  @override
+  String get voicemailCallBack => '다시 걸기';
+
+  @override
+  String get voicemailChatUnavailable => '이 동료와의 채팅을 열 수 없습니다.';
+
+  @override
+  String get voicemailColCaller => '발신자';
+
+  @override
+  String get voicemailColLength => '길이';
+
+  @override
+  String get voicemailColReceived => '받은 시각';
+
+  @override
+  String get voicemailDelete => '메시지 삭제';
+
+  @override
+  String get voicemailDeletedDone => '메시지를 삭제했습니다.';
+
+  @override
+  String get voicemailDeliveryAttach => '녹음이 첨부된 메일';
+
+  @override
+  String get voicemailDeliveryAttachDelete => '녹음이 첨부된 메일, 이후 삭제';
+
+  @override
+  String get voicemailDeliveryNone => '메일 없음';
+
+  @override
+  String get voicemailDeliveryNotify => '링크가 담긴 메일';
+
+  @override
+  String get voicemailEarpiece => '수화기';
+
+  @override
+  String get voicemailEmptyFiltered => '필터와 일치하는 메시지가 없습니다.';
 
   @override
   String get voicemailEmptyText => '나에게 온 메시지와 들을 수 있는 사서함이 여기에 표시됩니다.';
 
   @override
   String get voicemailEmptyTitle => '메시지가 없습니다';
+
+  @override
+  String get voicemailFilterAll => '전체';
+
+  @override
+  String get voicemailFilterHeard => '들은 메시지';
+
+  @override
+  String get voicemailFilterNew => '새 메시지';
+
+  @override
+  String get voicemailForward => '전달';
+
+  @override
+  String get voicemailForwardHint => '대상 음성 사서함에 사본이 가고, 이 사서함에도 메시지가 남습니다.';
+
+  @override
+  String get voicemailForwardPick => '음성 사서함 선택';
+
+  @override
+  String get voicemailForwardTitle => '메시지 전달';
+
+  @override
+  String voicemailForwardedDone(String box) {
+    return '$box(으)로 사본을 보냈습니다.';
+  }
+
+  @override
+  String get voicemailGreetingBusy => '통화 중';
+
+  @override
+  String get voicemailGreetingBusyHint => '다른 통화 중일 때 재생됩니다.';
+
+  @override
+  String get voicemailGreetingByPhone => '전화로 녹음함';
+
+  @override
+  String get voicemailGreetingDefault => '기본 안내';
+
+  @override
+  String get voicemailGreetingDelete => '인사말 삭제';
+
+  @override
+  String voicemailGreetingDeleteConfirm(String greeting) {
+    return '$greeting 인사말을 삭제할까요? 기본 안내가 다시 재생됩니다.';
+  }
+
+  @override
+  String get voicemailGreetingDeleteTitle => '이 인사말을 삭제할까요?';
+
+  @override
+  String voicemailGreetingDeleted(String greeting) {
+    return '$greeting 인사말을 삭제했습니다.';
+  }
+
+  @override
+  String get voicemailGreetingName => '내 이름';
+
+  @override
+  String get voicemailGreetingNameHint => '기본 안내에서 번호 대신 말합니다.';
+
+  @override
+  String get voicemailGreetingTemporary => '임시';
+
+  @override
+  String get voicemailGreetingTemporaryHint => '켜져 있는 동안 다른 인사말 대신 재생됩니다. 휴가 때 쓰세요.';
+
+  @override
+  String get voicemailGreetingUnavailable => '부재중';
+
+  @override
+  String get voicemailGreetingUnavailableHint => '아무도 받지 않거나 온라인인 전화가 없을 때 재생됩니다.';
+
+  @override
+  String voicemailGreetingUploaded(String greeting) {
+    return '$greeting 인사말을 저장했습니다.';
+  }
+
+  @override
+  String get voicemailGreetingUploadedState => '업로드됨';
+
+  @override
+  String get voicemailGreetingsFailed => '인사말을 불러오지 못했습니다.';
+
+  @override
+  String get voicemailGreetingsIntro => '발신자는 신호음 전에 인사말을 듣습니다. 내 인사말이 없으면 기본 안내가 재생됩니다.';
+
+  @override
+  String get voicemailGroupAdmin => '음성 사서함';
+
+  @override
+  String get voicemailGroupMenu => '전화 접속 메뉴';
+
+  @override
+  String get voicemailGroupMenuDesc => '전화기에서 *97을 누르거나, 외부에서 전화해 음성 사서함과 PIN을 입력하세요.';
+
+  @override
+  String get voicemailGroupTemporary => '임시 인사말';
+
+  @override
+  String get voicemailHeadphones => '헤드폰';
+
+  @override
+  String get voicemailLanguageDe => '독일어';
+
+  @override
+  String get voicemailLanguageDefault => '부서와 같게';
+
+  @override
+  String get voicemailLanguageEn => '영어';
+
+  @override
+  String get voicemailListFailed => '메시지를 불러오지 못했습니다.';
+
+  @override
+  String get voicemailListen => '듣기';
+
+  @override
+  String get voicemailLoadFailed => '내 음성 사서함을 불러오지 못했습니다.';
+
+  @override
+  String get voicemailLoadMore => '더 보기';
+
+  @override
+  String get voicemailLockedUntil => '잘못된 PIN으로 잠김, 해제 시각:';
+
+  @override
+  String get voicemailMailAddressInvalid => '올바른 이메일 주소를 입력하거나 비워 두세요.';
+
+  @override
+  String get voicemailMarkHeard => '들은 것으로 표시';
+
+  @override
+  String get voicemailMarkNew => '새 메시지로 표시';
+
+  @override
+  String get voicemailMicDeniedText => '인사말을 녹음하려면 NeoPBX에 마이크 권한이 필요합니다. 휴대폰 설정에서 NeoPBX의 마이크를 켠 다음 다시 시도하세요.';
+
+  @override
+  String voicemailNewCount(String count) {
+    return '새 메시지 $count건';
+  }
+
+  @override
+  String get voicemailNoBox => '계정에 내선이 없어서 음성 사서함도 없습니다.';
+
+  @override
+  String get voicemailNoForwardTargets => '전달할 수 있는 다른 음성 사서함이 없습니다.';
+
+  @override
+  String get voicemailPause => '일시정지';
+
+  @override
+  String get voicemailPinAgain => '같은 PIN 다시 입력';
+
+  @override
+  String get voicemailPinChange => 'PIN 변경…';
+
+  @override
+  String get voicemailPinChoose => 'PIN 설정…';
+
+  @override
+  String get voicemailPinInvalid => '4~12자리 숫자를 입력하세요.';
+
+  @override
+  String get voicemailPinMismatch => '두 PIN이 같지 않습니다.';
+
+  @override
+  String get voicemailPinNew => '새 PIN';
+
+  @override
+  String get voicemailPinRules => '숫자만, 4자리 이상. 반복 숫자, 1234 같은 연속 숫자, 내선 번호는 거부됩니다.';
+
+  @override
+  String get voicemailPinSave => 'PIN 저장';
+
+  @override
+  String get voicemailPinSaved => 'PIN을 저장했습니다.';
+
+  @override
+  String get voicemailPinSetHelp => '이 음성 사서함에는 PIN이 있습니다.';
+
+  @override
+  String get voicemailPinUnsetHelp => 'PIN이 없으면 음성 사서함은 자기 전화기에서만 열립니다.';
+
+  @override
+  String get voicemailPlay => '재생';
+
+  @override
+  String voicemailPlaybackSpeed(String speed) {
+    return '재생 속도: $speed';
+  }
+
+  @override
+  String get voicemailRecordAgain => '다시 녹음';
+
+  @override
+  String voicemailRecordGreeting(String greeting) {
+    return '$greeting 녹음';
+  }
+
+  @override
+  String get voicemailRecording => '녹음 중';
+
+  @override
+  String get voicemailScrubPosition => '메시지 재생 위치';
+
+  @override
+  String get voicemailSelectMessage => '메시지를 선택해 듣고 텍스트 변환을 확인하세요.';
+
+  @override
+  String get voicemailSetDelivery => '새 메시지 알림 메일';
+
+  @override
+  String get voicemailSetDeliveryHelp => '아래 주소로, 없으면 계정 주소로 보냅니다.';
+
+  @override
+  String get voicemailSetEnabled => '발신자가 메시지를 남길 수 있음';
+
+  @override
+  String get voicemailSetEnabledHelp => '꺼짐: 아무도 음성 사서함에 닿지 않고 메시지 램프는 꺼진 채로 있습니다.';
+
+  @override
+  String get voicemailSetLanguage => '안내 언어';
+
+  @override
+  String get voicemailSetLanguageHelp => '발신자와 전화 접속 메뉴가 듣는 언어입니다.';
+
+  @override
+  String get voicemailSetLocked => '잠금';
+
+  @override
+  String get voicemailSetMailAddress => '메일 주소';
+
+  @override
+  String get voicemailSetMailAddressHelp => '비워 두면: 내 계정 주소.';
+
+  @override
+  String get voicemailSetPin => 'PIN';
+
+  @override
+  String get voicemailSetPlayCallerId => '메시지 전에 발신자 알려 주기';
+
+  @override
+  String get voicemailSetPlayReceivedAt => '메시지가 온 시각 알려 주기';
+
+  @override
+  String get voicemailSetSkipPin => '내 전화기에서는 PIN 없이';
+
+  @override
+  String get voicemailSetSkipPinHelp => '내 기기에서 *97을 누르면 음성 사서함이 바로 열립니다.';
+
+  @override
+  String get voicemailSetTakeUnanswered => '받지 않은 통화 받기';
+
+  @override
+  String get voicemailSetTakeUnansweredHelp => '받지 않거나 통화 중이거나 전화기를 찾지 못한 통화를 어떤 착신 전환 규칙도 받지 않으면 여기로 옵니다.';
+
+  @override
+  String get voicemailSetTemporary => '임시 인사말 재생';
+
+  @override
+  String get voicemailSetTemporaryHelp => '발신자는 다른 인사말 대신 이것을 듣습니다.';
+
+  @override
+  String get voicemailSetTemporaryMissing => '먼저 임시 인사말을 녹음하거나 업로드하세요.';
+
+  @override
+  String get voicemailSettingsSaved => '음성 사서함 설정이 저장되었습니다.';
+
+  @override
+  String get voicemailStateHeard => '들음';
+
+  @override
+  String get voicemailStateNew => '새 메시지';
+
+  @override
+  String get voicemailTabGreetings => '인사말';
+
+  @override
+  String voicemailTabNewLabel(String count) {
+    return '음성 사서함, 새 메시지 $count건';
+  }
+
+  @override
+  String get voicemailTabSettings => '설정';
+
+  @override
+  String get voicemailUnknownCaller => '알 수 없는 발신자';
+
+  @override
+  String get voicemailUnlock => '잠금 해제';
+
+  @override
+  String get voicemailUnlocked => '잠금을 해제했습니다.';
+
+  @override
+  String get yesterday => '어제';
 }

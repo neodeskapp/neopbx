@@ -247,6 +247,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get decline => 'Hylkää';
 
   @override
+  String get deleteLabel => 'Poista';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Soita uudelleen: $name, $number';
   }
@@ -303,6 +306,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get password => 'Salasana';
 
   @override
+  String get readOnlyPage => 'Voit katsoa tätä sivua, mutta et muuttaa sitä.';
+
+  @override
   String get recentEmptyText => 'Puhelut, jotka soitat ja vastaanotat millä tahansa laitteellasi, näkyvät tässä.';
 
   @override
@@ -316,6 +322,15 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get recoveryCode => 'Palautuskoodi';
+
+  @override
+  String get refresh => 'Päivitä';
+
+  @override
+  String get retry => 'Yritä uudelleen';
+
+  @override
+  String get save => 'Tallenna';
 
   @override
   String get settingsAbout => 'Tietoja';
@@ -422,6 +437,35 @@ class AppLocalizationsFi extends AppLocalizations {
   String get speaker => 'Kaiutin';
 
   @override
+  String get speechMakeTranscript => 'Litteroi';
+
+  @override
+  String get speechMakeTranscriptAgain => 'Litteroi uudelleen';
+
+  @override
+  String get speechSummaryPending => 'Tiivistelmää kirjoitetaan.';
+
+  @override
+  String get speechSummaryTitle => 'Tiivistelmä';
+
+  @override
+  String speechTranscriptFailed(String reason) {
+    return 'Ei litterointia: $reason';
+  }
+
+  @override
+  String get speechTranscriptPending => 'Litterointia tehdään.';
+
+  @override
+  String get speechTranscriptSilent => 'Siinä ei puhunut kukaan.';
+
+  @override
+  String get speechTranscriptTitle => 'Litterointi';
+
+  @override
+  String get statusActive => 'Aktiivinen';
+
+  @override
   String get statusAvailable => 'Tavoitettavissa';
 
   @override
@@ -446,6 +490,9 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get statusTitle => 'Tilasi';
+
+  @override
+  String get stop => 'Lopeta';
 
   @override
   String get systemsAdd => 'Lisää puhelinjärjestelmä';
@@ -489,11 +536,387 @@ class AppLocalizationsFi extends AppLocalizations {
   String get themeLight => 'Vaalea';
 
   @override
+  String get today => 'Tänään';
+
+  @override
+  String get undo => 'Kumoa';
+
+  @override
   String get username => 'Käyttäjätunnus';
+
+  @override
+  String get voicemailAccessDenied => 'Sinulla ei ole oikeutta nähdä tai muuttaa tätä vastaajaa.';
+
+  @override
+  String get voicemailActionFailed => 'Se ei onnistunut. Yritä uudelleen.';
+
+  @override
+  String get voicemailActiveGreeting => 'Käytössä oleva tervehdys';
+
+  @override
+  String get voicemailAudioFailed => 'Tallennetta ei voitu toistaa. Yritä uudelleen.';
+
+  @override
+  String get voicemailAudioOutput => 'Äänilähtö';
+
+  @override
+  String voicemailAudioOutputCurrent(String output) {
+    return 'Äänilähtö: $output';
+  }
+
+  @override
+  String get voicemailBluetooth => 'Bluetooth';
+
+  @override
+  String get voicemailBoxOff => 'Pois: soittajat eivät voi jättää viestejä';
+
+  @override
+  String get voicemailBoxPicker => 'Vastaaja';
+
+  @override
+  String get voicemailCallBack => 'Soita takaisin';
+
+  @override
+  String get voicemailChatUnavailable => 'Keskustelua tämän kollegan kanssa ei voitu avata.';
+
+  @override
+  String get voicemailColCaller => 'Soittaja';
+
+  @override
+  String get voicemailColLength => 'Kesto';
+
+  @override
+  String get voicemailColReceived => 'Vastaanotettu';
+
+  @override
+  String get voicemailDelete => 'Poista viesti';
+
+  @override
+  String get voicemailDeletedDone => 'Viesti poistettiin.';
+
+  @override
+  String get voicemailDeliveryAttach => 'Sähköposti, jossa tallenne';
+
+  @override
+  String get voicemailDeliveryAttachDelete => 'Sähköposti, jossa tallenne, ja sen jälkeen poisto';
+
+  @override
+  String get voicemailDeliveryNone => 'Ei sähköpostia';
+
+  @override
+  String get voicemailDeliveryNotify => 'Sähköposti, jossa linkki';
+
+  @override
+  String get voicemailEarpiece => 'Kuuloke';
+
+  @override
+  String get voicemailEmptyFiltered => 'Mikään viesti ei vastaa suodatinta.';
 
   @override
   String get voicemailEmptyText => 'Viestit sinulle ja vastaajat, joita saat kuunnella, näkyvät tässä.';
 
   @override
   String get voicemailEmptyTitle => 'Ei viestejä';
+
+  @override
+  String get voicemailFilterAll => 'Kaikki';
+
+  @override
+  String get voicemailFilterHeard => 'Kuunnellut';
+
+  @override
+  String get voicemailFilterNew => 'Uudet';
+
+  @override
+  String get voicemailForward => 'Välitä';
+
+  @override
+  String get voicemailForwardHint => 'Vastaaja saa kopion; tämä säilyttää viestin.';
+
+  @override
+  String get voicemailForwardPick => 'Valitse vastaaja';
+
+  @override
+  String get voicemailForwardTitle => 'Välitä viesti';
+
+  @override
+  String voicemailForwardedDone(String box) {
+    return 'Kopio lähti kohteeseen $box.';
+  }
+
+  @override
+  String get voicemailGreetingBusy => 'Puhelussa';
+
+  @override
+  String get voicemailGreetingBusyHint => 'Soi, kun olet toisessa puhelussa.';
+
+  @override
+  String get voicemailGreetingByPhone => 'Nauhoitettu puhelimella';
+
+  @override
+  String get voicemailGreetingDefault => 'Oletustiedote';
+
+  @override
+  String get voicemailGreetingDelete => 'Poista tervehdys';
+
+  @override
+  String voicemailGreetingDeleteConfirm(String greeting) {
+    return 'Poistetaanko tervehdys $greeting? Oletustiedote soi taas.';
+  }
+
+  @override
+  String get voicemailGreetingDeleteTitle => 'Poistetaanko tämä tervehdys?';
+
+  @override
+  String voicemailGreetingDeleted(String greeting) {
+    return 'Tervehdys $greeting poistettiin.';
+  }
+
+  @override
+  String get voicemailGreetingName => 'Nimesi';
+
+  @override
+  String get voicemailGreetingNameHint => 'Sanotaan oletustiedotteessa numeron sijaan.';
+
+  @override
+  String get voicemailGreetingTemporary => 'Tilapäinen';
+
+  @override
+  String get voicemailGreetingTemporaryHint => 'Soi muiden sijaan niin kauan kuin se on päällä, esimerkiksi lomalla.';
+
+  @override
+  String get voicemailGreetingUnavailable => 'Ei tavoitettavissa';
+
+  @override
+  String get voicemailGreetingUnavailableHint => 'Soi, kun kukaan ei vastaa tai yksikään puhelin ei ole verkossa.';
+
+  @override
+  String voicemailGreetingUploaded(String greeting) {
+    return 'Tervehdys $greeting tallennettiin.';
+  }
+
+  @override
+  String get voicemailGreetingUploadedState => 'Ladattu';
+
+  @override
+  String get voicemailGreetingsFailed => 'Tervehdyksiä ei voitu ladata.';
+
+  @override
+  String get voicemailGreetingsIntro =>
+      'Soittajat kuulevat tervehdyksen ennen äänimerkkiä. Ilman omaa tervehdystä soi oletustiedote.';
+
+  @override
+  String get voicemailGroupAdmin => 'Vastaaja';
+
+  @override
+  String get voicemailGroupMenu => 'Soittovalikko';
+
+  @override
+  String get voicemailGroupMenuDesc => 'Valitse puhelimessa *97 tai soita ulkoa ja anna vastaaja ja sen PIN-koodi.';
+
+  @override
+  String get voicemailGroupTemporary => 'Tilapäinen tervehdys';
+
+  @override
+  String get voicemailHeadphones => 'Kuulokkeet';
+
+  @override
+  String get voicemailLanguageDe => 'Saksa';
+
+  @override
+  String get voicemailLanguageDefault => 'Kuten osastolla';
+
+  @override
+  String get voicemailLanguageEn => 'Englanti';
+
+  @override
+  String get voicemailListFailed => 'Viestejä ei voitu ladata.';
+
+  @override
+  String get voicemailListen => 'Kuuntele';
+
+  @override
+  String get voicemailLoadFailed => 'Vastaajiasi ei voitu ladata.';
+
+  @override
+  String get voicemailLoadMore => 'Näytä lisää';
+
+  @override
+  String get voicemailLockedUntil => 'Lukittu väärien PIN-koodien jälkeen asti';
+
+  @override
+  String get voicemailMailAddressInvalid => 'Anna kelvollinen sähköpostiosoite tai jätä kenttä tyhjäksi.';
+
+  @override
+  String get voicemailMarkHeard => 'Merkitse kuunnelluksi';
+
+  @override
+  String get voicemailMarkNew => 'Merkitse uudeksi';
+
+  @override
+  String get voicemailMicDeniedText =>
+      'NeoPBX tarvitsee mikrofonin tervehdyksen äänittämiseen. Ota mikrofoni käyttöön NeoPBX-sovellukselle puhelimen asetuksissa ja yritä uudelleen.';
+
+  @override
+  String voicemailNewCount(String count) {
+    return '$count uutta';
+  }
+
+  @override
+  String get voicemailNoBox => 'Tililläsi ei ole alanumeroa, joten sillä ei ole vastaajaa.';
+
+  @override
+  String get voicemailNoForwardTargets => 'Muita vastaajia ei ole saatavilla edelleenlähetystä varten.';
+
+  @override
+  String get voicemailPause => 'Keskeytä';
+
+  @override
+  String get voicemailPinAgain => 'Sama PIN-koodi uudelleen';
+
+  @override
+  String get voicemailPinChange => 'Vaihda PIN-koodi…';
+
+  @override
+  String get voicemailPinChoose => 'Valitse PIN-koodi…';
+
+  @override
+  String get voicemailPinInvalid => 'Anna 4–12 numeroa.';
+
+  @override
+  String get voicemailPinMismatch => 'PIN-koodit eivät ole samat.';
+
+  @override
+  String get voicemailPinNew => 'Uusi PIN-koodi';
+
+  @override
+  String get voicemailPinRules =>
+      'Vain numeroita, vähintään neljä. Toistuvat numerot, sarjat kuten 1234 ja alanumero hylätään.';
+
+  @override
+  String get voicemailPinSave => 'Tallenna PIN-koodi';
+
+  @override
+  String get voicemailPinSaved => 'PIN-koodi tallennettiin.';
+
+  @override
+  String get voicemailPinSetHelp => 'Vastaajalla on PIN-koodi.';
+
+  @override
+  String get voicemailPinUnsetHelp => 'Ilman PIN-koodia vastaaja aukeaa vain omista puhelimistaan.';
+
+  @override
+  String get voicemailPlay => 'Toista';
+
+  @override
+  String voicemailPlaybackSpeed(String speed) {
+    return 'Toistonopeus: $speed';
+  }
+
+  @override
+  String get voicemailRecordAgain => 'Äänitä uudelleen';
+
+  @override
+  String voicemailRecordGreeting(String greeting) {
+    return 'Äänitä $greeting';
+  }
+
+  @override
+  String get voicemailRecording => 'Äänitetään';
+
+  @override
+  String get voicemailScrubPosition => 'Sijainti viestissä';
+
+  @override
+  String get voicemailSelectMessage => 'Valitse viesti kuunnellaksesi sen ja lukeaksesi tekstityksen.';
+
+  @override
+  String get voicemailSetDelivery => 'Sähköposti uusista viesteistä';
+
+  @override
+  String get voicemailSetDeliveryHelp => 'Menee alla olevaan osoitteeseen, muuten tilin osoitteeseen.';
+
+  @override
+  String get voicemailSetEnabled => 'Soittajat voivat jättää viestejä';
+
+  @override
+  String get voicemailSetEnabledHelp => 'Pois: kukaan ei tavoita vastaajaa ja viestivalo pysyy pimeänä.';
+
+  @override
+  String get voicemailSetLanguage => 'Tiedotteiden kieli';
+
+  @override
+  String get voicemailSetLanguageHelp => 'Mitä soittajat ja soittovalikko kuulevat.';
+
+  @override
+  String get voicemailSetLocked => 'Lukitus';
+
+  @override
+  String get voicemailSetMailAddress => 'Sähköpostiosoite';
+
+  @override
+  String get voicemailSetMailAddressHelp => 'Tyhjä: tilisi osoite.';
+
+  @override
+  String get voicemailSetPin => 'PIN-koodi';
+
+  @override
+  String get voicemailSetPlayCallerId => 'Kerro soittaja ennen viestiä';
+
+  @override
+  String get voicemailSetPlayReceivedAt => 'Kerro, milloin viesti tuli';
+
+  @override
+  String get voicemailSetSkipPin => 'Ei PIN-koodia omista puhelimistani';
+
+  @override
+  String get voicemailSetSkipPinHelp => '*97 jollakin laitteellasi avaa vastaajan heti.';
+
+  @override
+  String get voicemailSetTakeUnanswered => 'Ota puhelut, joihin kukaan ei vastaa';
+
+  @override
+  String get voicemailSetTakeUnansweredHelp =>
+      'Kun mikään siirtosääntö ei ota puhelua, johon ei vastata, joka on varattu tai joka ei löydä puhelinta, se päätyy tänne.';
+
+  @override
+  String get voicemailSetTemporary => 'Toista tilapäinen tervehdys';
+
+  @override
+  String get voicemailSetTemporaryHelp => 'Soittajat kuulevat sen muiden tervehdysten sijaan.';
+
+  @override
+  String get voicemailSetTemporaryMissing => 'Nauhoita tai lataa ensin tilapäinen tervehdys.';
+
+  @override
+  String get voicemailSettingsSaved => 'Vastaajan asetukset tallennettu.';
+
+  @override
+  String get voicemailStateHeard => 'Kuunneltu';
+
+  @override
+  String get voicemailStateNew => 'Uusi';
+
+  @override
+  String get voicemailTabGreetings => 'Tervehdykset';
+
+  @override
+  String voicemailTabNewLabel(String count) {
+    return 'Vastaaja, $count uutta';
+  }
+
+  @override
+  String get voicemailTabSettings => 'Asetukset';
+
+  @override
+  String get voicemailUnknownCaller => 'Tuntematon soittaja';
+
+  @override
+  String get voicemailUnlock => 'Lopeta lukitus';
+
+  @override
+  String get voicemailUnlocked => 'Lukitus lopetettiin.';
+
+  @override
+  String get yesterday => 'Eilen';
 }

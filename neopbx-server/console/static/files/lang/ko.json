@@ -4936,8 +4936,32 @@
       "empty_title": "표시할 동료가 없습니다"
     },
     "voicemail": {
+      "access_denied": "이 음성 사서함을 보거나 변경할 권한이 없습니다.",
+      "active_greeting": "사용 중인 인사말",
+      "audio_failed": "녹음을 재생할 수 없습니다. 다시 시도하세요.",
+      "audio_output": "오디오 출력",
+      "audio_output_current": "오디오 출력: {output}",
+      "bluetooth": "블루투스",
+      "chat_unavailable": "이 동료와의 채팅을 열 수 없습니다.",
+      "earpiece": "수화기",
       "empty_text": "나에게 온 메시지와 들을 수 있는 사서함이 여기에 표시됩니다.",
-      "empty_title": "메시지가 없습니다"
+      "empty_title": "메시지가 없습니다",
+      "headphones": "헤드폰",
+      "load_more": "더 보기",
+      "mail_address_invalid": "올바른 이메일 주소를 입력하거나 비워 두세요.",
+      "mic_denied_text": "인사말을 녹음하려면 NeoPBX에 마이크 권한이 필요합니다. 휴대폰 설정에서 NeoPBX의 마이크를 켠 다음 다시 시도하세요.",
+      "new_count": "새 메시지 {count}건",
+      "no_forward_targets": "전달할 수 있는 다른 음성 사서함이 없습니다.",
+      "pause": "일시정지",
+      "pin_invalid": "4~12자리 숫자를 입력하세요.",
+      "playback_speed": "재생 속도: {speed}",
+      "record_again": "다시 녹음",
+      "record_greeting": "{greeting} 녹음",
+      "recording": "녹음 중",
+      "scrub_position": "메시지 재생 위치",
+      "select_message": "메시지를 선택해 듣고 텍스트 변환을 확인하세요.",
+      "settings_saved": "음성 사서함 설정이 저장되었습니다.",
+      "tab_new_label": "음성 사서함, 새 메시지 {count}건"
     }
   },
   "mobile_nav": {

@@ -4936,8 +4936,32 @@
       "empty_title": "表示する同僚はいません"
     },
     "voicemail": {
+      "access_denied": "このボイスメールボックスを表示または変更する権限がありません。",
+      "active_greeting": "有効な応答メッセージ",
+      "audio_failed": "録音を再生できませんでした。もう一度試してください。",
+      "audio_output": "音声出力",
+      "audio_output_current": "音声出力: {output}",
+      "bluetooth": "Bluetooth",
+      "chat_unavailable": "この同僚とのチャットを開けませんでした。",
+      "earpiece": "受話口",
       "empty_text": "あなた宛てのメッセージと、聞くことができるボックスがここに表示されます。",
-      "empty_title": "メッセージはありません"
+      "empty_title": "メッセージはありません",
+      "headphones": "ヘッドホン",
+      "load_more": "さらに表示",
+      "mail_address_invalid": "有効なメールアドレスを入力するか、空のままにしてください。",
+      "mic_denied_text": "応答メッセージを録音するには NeoPBX にマイクの許可が必要です。端末の設定で NeoPBX のマイクをオンにして、もう一度試してください。",
+      "new_count": "新着 {count} 件",
+      "no_forward_targets": "転送できる他のボイスメールボックスがありません。",
+      "pause": "一時停止",
+      "pin_invalid": "4〜12桁の数字を入力してください。",
+      "playback_speed": "再生速度: {speed}",
+      "record_again": "もう一度録音",
+      "record_greeting": "{greeting}を録音",
+      "recording": "録音中",
+      "scrub_position": "メッセージ内の再生位置",
+      "select_message": "メッセージを選択すると再生と文字起こしを表示します。",
+      "settings_saved": "ボイスメールの設定を保存しました。",
+      "tab_new_label": "ボイスメール、新着 {count} 件"
     }
   },
   "mobile_nav": {

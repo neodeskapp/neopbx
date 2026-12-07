@@ -4936,8 +4936,32 @@
       "empty_title": "Không có đồng nghiệp để hiển thị"
     },
     "voicemail": {
+      "access_denied": "Bạn không có quyền xem hoặc thay đổi hộp thư thoại này.",
+      "active_greeting": "Lời chào đang dùng",
+      "audio_failed": "Không thể phát bản ghi âm. Hãy thử lại.",
+      "audio_output": "Đầu ra âm thanh",
+      "audio_output_current": "Đầu ra âm thanh: {output}",
+      "bluetooth": "Bluetooth",
+      "chat_unavailable": "Không thể mở cuộc trò chuyện với đồng nghiệp này.",
+      "earpiece": "Loa trong",
       "empty_text": "Tin nhắn cho bạn và các hộp thư bạn được nghe sẽ hiện ở đây.",
-      "empty_title": "Không có tin nhắn"
+      "empty_title": "Không có tin nhắn",
+      "headphones": "Tai nghe",
+      "load_more": "Xem thêm",
+      "mail_address_invalid": "Nhập địa chỉ email hợp lệ hoặc để trống.",
+      "mic_denied_text": "NeoPBX cần micro để ghi âm lời chào. Bật Micro cho NeoPBX trong cài đặt điện thoại rồi thử lại.",
+      "new_count": "{count} mới",
+      "no_forward_targets": "Không có hộp thư thoại nào khác để chuyển tiếp.",
+      "pause": "Tạm dừng",
+      "pin_invalid": "Nhập từ 4 đến 12 chữ số.",
+      "playback_speed": "Tốc độ phát: {speed}",
+      "record_again": "Ghi lại",
+      "record_greeting": "Ghi âm {greeting}",
+      "recording": "Đang ghi âm",
+      "scrub_position": "Vị trí trong tin nhắn",
+      "select_message": "Chọn một tin nhắn để nghe và đọc bản chép lời.",
+      "settings_saved": "Đã lưu cài đặt hộp thư thoại.",
+      "tab_new_label": "Hộp thư thoại, {count} mới"
     }
   },
   "mobile_nav": {

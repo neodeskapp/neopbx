@@ -4936,8 +4936,32 @@
       "empty_title": "Žádní kolegové k zobrazení"
     },
     "voicemail": {
+      "access_denied": "Nemáte oprávnění zobrazit nebo měnit tuto schránku.",
+      "active_greeting": "Aktivní uvítání",
+      "audio_failed": "Nahrávku se nepodařilo přehrát. Zkuste to znovu.",
+      "audio_output": "Zvukový výstup",
+      "audio_output_current": "Zvukový výstup: {output}",
+      "bluetooth": "Bluetooth",
+      "chat_unavailable": "Chat s tímto kolegou se nepodařilo otevřít.",
+      "earpiece": "Sluchátko",
       "empty_text": "Zprávy pro tebe a schránky, které smíš poslouchat, se zobrazí tady.",
-      "empty_title": "Žádné zprávy"
+      "empty_title": "Žádné zprávy",
+      "headphones": "Sluchátka",
+      "load_more": "Zobrazit další",
+      "mail_address_invalid": "Zadejte platnou e-mailovou adresu, nebo pole nechte prázdné.",
+      "mic_denied_text": "NeoPBX potřebuje mikrofon k nahrání uvítání. Povolte mikrofon pro NeoPBX v nastavení telefonu a zkuste to znovu.",
+      "new_count": "{count} nové",
+      "no_forward_targets": "K přeposlání není dostupná žádná jiná schránka.",
+      "pause": "Pozastavit",
+      "pin_invalid": "Zadejte 4 až 12 číslic.",
+      "playback_speed": "Rychlost přehrávání: {speed}",
+      "record_again": "Nahrát znovu",
+      "record_greeting": "Nahrát {greeting}",
+      "recording": "Nahrávání",
+      "scrub_position": "Pozice ve zprávě",
+      "select_message": "Vyberte zprávu pro poslech a čtení přepisu.",
+      "settings_saved": "Nastavení schránky bylo uloženo.",
+      "tab_new_label": "Hlasová schránka, {count} nové"
     }
   },
   "mobile_nav": {

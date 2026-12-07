@@ -4936,8 +4936,32 @@
       "empty_title": "Ei näytettäviä kollegoita"
     },
     "voicemail": {
+      "access_denied": "Sinulla ei ole oikeutta nähdä tai muuttaa tätä vastaajaa.",
+      "active_greeting": "Käytössä oleva tervehdys",
+      "audio_failed": "Tallennetta ei voitu toistaa. Yritä uudelleen.",
+      "audio_output": "Äänilähtö",
+      "audio_output_current": "Äänilähtö: {output}",
+      "bluetooth": "Bluetooth",
+      "chat_unavailable": "Keskustelua tämän kollegan kanssa ei voitu avata.",
+      "earpiece": "Kuuloke",
       "empty_text": "Viestit sinulle ja vastaajat, joita saat kuunnella, näkyvät tässä.",
-      "empty_title": "Ei viestejä"
+      "empty_title": "Ei viestejä",
+      "headphones": "Kuulokkeet",
+      "load_more": "Näytä lisää",
+      "mail_address_invalid": "Anna kelvollinen sähköpostiosoite tai jätä kenttä tyhjäksi.",
+      "mic_denied_text": "NeoPBX tarvitsee mikrofonin tervehdyksen äänittämiseen. Ota mikrofoni käyttöön NeoPBX-sovellukselle puhelimen asetuksissa ja yritä uudelleen.",
+      "new_count": "{count} uutta",
+      "no_forward_targets": "Muita vastaajia ei ole saatavilla edelleenlähetystä varten.",
+      "pause": "Keskeytä",
+      "pin_invalid": "Anna 4–12 numeroa.",
+      "playback_speed": "Toistonopeus: {speed}",
+      "record_again": "Äänitä uudelleen",
+      "record_greeting": "Äänitä {greeting}",
+      "recording": "Äänitetään",
+      "scrub_position": "Sijainti viestissä",
+      "select_message": "Valitse viesti kuunnellaksesi sen ja lukeaksesi tekstityksen.",
+      "settings_saved": "Vastaajan asetukset tallennettu.",
+      "tab_new_label": "Vastaaja, {count} uutta"
     }
   },
   "mobile_nav": {
