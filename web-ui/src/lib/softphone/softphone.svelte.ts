@@ -19,6 +19,8 @@ export const EMPTY_SNAPSHOT: Snapshot = {
 	muted: false,
 	extension: null,
 	display_name: null,
+	device_id: null,
+	device_name: null,
 	calls: [],
 	current: null,
 	microphones: [],

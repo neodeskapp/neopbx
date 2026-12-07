@@ -66,6 +66,7 @@ is about.
 | Type | Member | Who gets it |
 |---|---|---|
 | `call.started`, `call.ringing`, `call.answered`, `call.held`, `call.resumed`, `call.changed`, `call.transferred`, `call.ended` | `call` | `call.view` in the call's department, and the people whose extension takes part |
+| `call.move` | `move` | the person whose call moves, and `call.view` in the call's department ([own-devices.md](own-devices.md)) |
 | `device.registration` | `device` | `device.view` in the device's department, and the owner of its extension |
 | `trunk.state` | `trunk` | `trunk.view` in a department the trunk is assigned to, as `GET /api/trunks` lists it; a trunk without departments only for system roles |
 | `extension.presence` | `extension` | `presence.view` in the extension's department, and its owner |
@@ -123,6 +124,19 @@ The shape of `GET /api/calls/live` (`LiveCall` in openapi.json):
   transfer handling), so `call.ended` follows at once.
 - `call.ended` carries `outcome` (as in the call journal), `ended_by` (`caller`, `callee`,
   `system`) and `ended_at`. The call then leaves the live list; the journal has its record.
+
+### move
+
+A move of a live call to another device of the person who talks in it, or to their mobile: it
+rings there, it is done, or it failed and the call stayed where it was.
+
+```json
+{"type": "call.move", "at": "…", "move": {"call_id": "8b77f6ec61610162", "extension_id": "6", "from_device_id": "9", "to_device_id": "14", "to_mobile": false, "take": false, "state": "ringing", "reason": "", "started_at": "…", "ended_at": null}}
+```
+
+`state` is `ringing`, `moved` or `failed`; `reason` says why a move failed (`no_answer`, `busy`,
+`declined`, `unavailable`, `call_ended`, `not_confirmed`, `failed`). `take` is set when the target
+device asked for the call. A done move also changes the call's parties (`call.changed`).
 
 ### device
 
@@ -189,7 +203,8 @@ Sent when the link to Asterisk is lost or comes back. A page that shows calls lo
 
 - **Web caller and apps**: listen for the calls of the person's own extension; they come without
   a permission. The softphone's own call state stays the SIP stack's; these events tell about the
-  other devices of the extension.
+  other devices of the extension, and `GET /api/me/calls` says which device each call is on
+  ([own-devices.md](own-devices.md)).
 - **BLF panel**: `extension.presence` reaches everyone with `presence.view` in the extension's
   department, which every built-in role has. A panel across departments needs that permission
   there.

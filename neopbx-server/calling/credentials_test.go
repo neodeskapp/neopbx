@@ -24,7 +24,7 @@ func TestWebCredentialsExpireAndAreRenewed(t *testing.T) {
 		nobody := f.account("nobody", f.main)
 		issue := func(account int64) (WebCredential, int, error) {
 			audits := 0
-			c, err := f.s.IssueWebCredential(f.ctx, account, func(tx *store.Tx, c WebCredential) error {
+			c, err := f.s.IssueWebCredential(f.ctx, account, Client{}, 0, func(tx *store.Tx, c WebCredential) error {
 				audits++
 				return nil
 			})
@@ -163,7 +163,7 @@ func TestPasswordsAnAdminSetsDoNotExpire(t *testing.T) {
 		}
 		// The web caller's credentials expire; a new password from an
 		// admin takes the expiry away again.
-		c, err := f.s.IssueWebCredential(f.ctx, ben, nil)
+		c, err := f.s.IssueWebCredential(f.ctx, ben, Client{}, 0, nil)
 		if err != nil || c.DeviceID != idText(web) || !c.ExpiresAt.Equal(now.Add(CredentialTTL)) {
 			t.Fatalf("issue %+v %v", c, err)
 		}

@@ -80,6 +80,7 @@
     "kind": "json",
     "json": {
      "data": {
+      "client_kind": "",
       "created_at": "<time>",
       "credential_expires_at": null,
       "department_id": "{ext200}",
@@ -88,11 +89,12 @@
       "extension_id": "{ext}",
       "id": "{device}",
       "kind": "desk_phone",
+      "last_seen_at": null,
       "name": "Desk phone",
       "sip_password": "<volatile>",
       "sip_port": 5060,
       "sip_server": "<client-ip>",
-      "sip_username": "dev-21",
+      "sip_username": "dev-23",
       "transport": "udp",
       "updated_at": "<time>"
      },
@@ -128,6 +130,7 @@
     "kind": "json",
     "json": {
      "data": {
+      "client_kind": "",
       "created_at": "<time>",
       "credential_expires_at": null,
       "department_id": "{ext200}",
@@ -136,11 +139,12 @@
       "extension_id": "{ext}",
       "id": "{device}",
       "kind": "desk_phone",
+      "last_seen_at": null,
       "name": "Desk phone",
       "sip_password": "<volatile>",
       "sip_port": 5060,
       "sip_server": "<client-ip>",
-      "sip_username": "dev-22",
+      "sip_username": "dev-24",
       "transport": "udp",
       "updated_at": "<time>"
      },

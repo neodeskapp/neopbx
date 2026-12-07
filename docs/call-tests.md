@@ -280,7 +280,8 @@ result. The dialplan writes them as `SIMREC` lines to `carrier.log`, and `Record
 | `calls/sandbox_test.go` | the guard |
 | `calls/attack` | a SIP scanner in a container of its own blocked through Asterisk's security events and ACL while a real phone keeps calling, the block through a server stop and restart, an allow entry ([security.md](security.md)) |
 | `calls/realnet_test.go` | the real-network smoke test against the simulator's provider trunk: the trunk made with its settings and password on standard input, the probe, the smoke run, the cap and a number off the list refused, the password in no log or file ([real-network-test.md](real-network-test.md)) |
-| `calls/browsercalls` | the web caller in Chromium: calls both ways, hold, keys, mute, two tabs, a dropped socket, sign-out ([web-caller.md](web-caller.md)) |
+| `calls/move_test.go` | a person's devices: the others stop with `Reason: SIP;cause=200` when one answers or declines, and a call moves to another device with audio both ways before and after, internal, inbound and outbound over a trunk, a queue call and a recorded call whose file holds both parties before and after ([own-devices.md](own-devices.md)) |
+| `calls/browsercalls` | the web caller in Chromium: calls both ways, hold, keys, mute, two tabs, a dropped socket, sign-out, two browsers of one person, moving and taking a call ([web-caller.md](web-caller.md)) |
 | `carriersim/sim_test.go` | the simulator: tone, ringing, busy and failing numbers, number formats, the emergency sink with and without operator, phones calling each other, both trunks and every caller ID format |
 | `phonefarm/asterisk_calls_test.go` | the phone farm through Asterisk: registration, audio, hold, DTMF |
 | `asterisk/ari/integration_test.go` | the ARI client against Asterisk (tag `asterisk`) |

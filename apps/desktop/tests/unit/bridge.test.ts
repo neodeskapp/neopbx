@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readCallAction, readDial, readState } from '../../src/bridge.ts';
+import { deviceNameHint, readCallAction, readDial, readState } from '../../src/bridge.ts';
 
 describe('the bridge’s checks', () => {
 	it('take a state of the right shape', () => {
@@ -40,5 +40,15 @@ describe('the bridge’s checks', () => {
 		expect(readCallAction({ action: 'answer', call_id: 'c1' })).toEqual({ action: 'answer', call_id: 'c1' });
 		expect(readCallAction({ action: 'hangup', call_id: 'c1' })).toBeNull();
 		expect(readCallAction({ action: 'decline', call_id: '' })).toBeNull();
+	});
+});
+
+describe('the device name hint', () => {
+	it('takes the first label of the computer name and drops what a name may not hold', () => {
+		expect(deviceNameHint('clara-laptop.fernhill.example')).toBe('clara-laptop');
+		expect(deviceNameHint('CLARA_PC')).toBe('CLARA_PC');
+		expect(deviceNameHint('a<b>"c";d e')).toBe('abcde');
+		expect(deviceNameHint('x'.repeat(60))).toHaveLength(40);
+		expect(deviceNameHint('')).toBe('');
 	});
 });

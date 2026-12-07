@@ -71,6 +71,9 @@ const (
 	// (a leg without the engine's transfer handling), so call.ended
 	// follows at once.
 	LiveCallTransferred LiveEventType = "call.transferred"
+	// LiveCallMove carries a move to another device of a party
+	// (LiveEvent.Move, move.go): it rings, it is done, or it failed.
+	LiveCallMove LiveEventType = "call.move"
 	// LiveAsteriskLost and LiveAsteriskRestored carry no call.
 	LiveAsteriskLost     LiveEventType = "asterisk.lost"
 	LiveAsteriskRestored LiveEventType = "asterisk.restored"
@@ -81,6 +84,8 @@ type LiveEvent struct {
 	Type LiveEventType
 	At   time.Time
 	Call *CallSnapshot
+	// Move is set for LiveCallMove only, which has no Call.
+	Move *MoveState
 }
 
 // Sink receives live state changes, for the event bus and the browsers.
