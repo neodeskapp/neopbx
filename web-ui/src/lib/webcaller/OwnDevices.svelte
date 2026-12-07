@@ -9,7 +9,7 @@
 <script lang="ts">
 	import { ApiError } from '#lib/api/client.ts';
 	import { listMyDevices, removeMyDevice, renameMyDevice, type OwnDevice } from '#lib/api/owndevices.ts';
-	import { formatRelative } from '#lib/i18n/format.ts';
+	import { formatDateTime } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { confirm, prompt } from '#lib/ui/dialogs.svelte.ts';
 	import FormStatus from '#lib/ui/FormStatus.svelte';
@@ -126,7 +126,7 @@
 							/>
 						{/if}
 						{#if d.last_seen_at}<span
-								>{t('own_devices.last_seen', { time: formatRelative(d.last_seen_at) })}</span
+								>{t('own_devices.last_seen', { time: formatDateTime(d.last_seen_at) })}</span
 							>{/if}
 						{#if !d.own}<span>{t('own_devices.managed')}</span>{/if}
 					</span>

@@ -5,11 +5,14 @@
  *
  *   node scripts/shots.ts --url http://127.0.0.1:<port> --out /tmp/shots \
  *     --pages /login,/setup [--role owner] [--secrets <dir>] [--lang de] \
- *     [--widths 390,768,1440] [--themes light,dark] [--full]
+ *     [--widths 390,768,1440] [--themes light,dark] [--full] [--local key=value]
  *
  * --role signs that e2e account in through the API first (the password
  * from --secrets, the test stack's secrets folder); without it the pages
- * are seen signed out. Files are named <page>-<width>-<theme>[-<lang>].png.
+ * are seen signed out. --local puts a value into the pages' local storage
+ * before they load, such as the web caller's client id, so every shot is
+ * the same browser (one device, docs/own-devices.md). Files are named
+ * <page>-<width>-<theme>[-<lang>].png.
  * The pages show the seeded sample company, never real data.
  */
 import { chromium, request } from '@playwright/test';
@@ -28,7 +31,8 @@ const { values } = parseArgs({
 		lang: { type: 'string', default: '' },
 		widths: { type: 'string', default: '390,768,1440' },
 		themes: { type: 'string', default: 'light,dark' },
-		full: { type: 'boolean', default: false }
+		full: { type: 'boolean', default: false },
+		local: { type: 'string', multiple: true, default: [] }
 	}
 });
 
@@ -68,6 +72,11 @@ for (const theme of themes.split(',')) {
 			reducedMotion: 'reduce'
 		});
 		await ctx.addCookies(cookies);
+		for (const kv of values.local ?? []) {
+			const at = kv.indexOf('=');
+			const pair = { key: kv.slice(0, at), value: kv.slice(at + 1) };
+			await ctx.addInitScript((p) => window.localStorage.setItem(p.key, p.value), pair);
+		}
 		if (lang) await ctx.addCookies([{ name: 'neopbx_lang', value: lang, url: base }]);
 		const page = await ctx.newPage();
 		for (const p of pages.split(',')) {

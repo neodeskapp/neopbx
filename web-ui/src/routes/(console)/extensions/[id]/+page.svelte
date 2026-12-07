@@ -40,7 +40,7 @@
 	} from '#lib/api/extensions.ts';
 	import { DEVICE_KIND_KEY, OUTBOUND_KEY, REGISTRATION, TRANSPORT_KEY } from '#lib/extensions/labels.ts';
 	import { kindKey } from '#lib/webcaller/owndevices.ts';
-	import { formatDuration, formatRelative } from '#lib/i18n/format.ts';
+	import { formatDateTime, formatDuration } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
@@ -373,7 +373,7 @@
 		<!-- A browser or app of the person (docs/own-devices.md) -->
 		<span class="cell-sub">{t(kindKey(d))}</span>
 		{#if d.last_seen_at}<span class="cell-sub"
-				>{t('own_devices.last_seen', { time: formatRelative(d.last_seen_at) })}</span
+				>{t('own_devices.last_seen', { time: formatDateTime(d.last_seen_at) })}</span
 			>{/if}
 	{:else if d.name !== t(DEVICE_KIND_KEY[d.kind])}<span class="cell-sub">{t(DEVICE_KIND_KEY[d.kind])}</span
 		>{/if}
