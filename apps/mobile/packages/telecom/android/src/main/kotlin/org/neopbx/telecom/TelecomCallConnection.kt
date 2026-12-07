@@ -18,7 +18,7 @@ import android.telecom.VideoProfile
 class TelecomCallConnection(
     val callId: String,
     private val coordinator: TelecomCoordinator,
-    private val onDestroyed: (String) -> Unit,
+    private val onDestroyed: (String, TelecomCallConnection) -> Unit,
 ) : Connection() {
 
     init {
@@ -63,10 +63,11 @@ class TelecomCallConnection(
         }
         setDisconnected(DisconnectCause(mapDisconnectCause(reason)))
         destroy()
-        onDestroyed(callId)
+        onDestroyed(callId, this)
     }
 
     override fun onShowIncomingCallUi() {
+        TelecomConnectionService.attachAndSyncConnection(callId, this, coordinator)
         coordinator.onShowIncomingCallUi(callId)
     }
 
@@ -84,7 +85,7 @@ class TelecomCallConnection(
     override fun onReject() {
         setDisconnected(DisconnectCause(DisconnectCause.REJECTED))
         destroy()
-        onDestroyed(callId)
+        onDestroyed(callId, this)
         coordinator.onSystemDecline(callId)
     }
 
@@ -99,14 +100,14 @@ class TelecomCallConnection(
     override fun onDisconnect() {
         setDisconnected(DisconnectCause(DisconnectCause.LOCAL))
         destroy()
-        onDestroyed(callId)
+        onDestroyed(callId, this)
         coordinator.onSystemDisconnect(callId, WireEndReason.LOCAL_ENDED)
     }
 
     override fun onAbort() {
         setDisconnected(DisconnectCause(DisconnectCause.CANCELED))
         destroy()
-        onDestroyed(callId)
+        onDestroyed(callId, this)
         coordinator.onSystemDisconnect(callId, WireEndReason.FAILED)
     }
 

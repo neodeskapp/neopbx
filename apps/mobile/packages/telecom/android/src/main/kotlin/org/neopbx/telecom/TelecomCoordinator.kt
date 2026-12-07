@@ -38,6 +38,7 @@ class TelecomCoordinator(
     private val pushBackend: AndroidPushBackend,
 ) {
     private val lock = Any()
+    private val notificationSyncLock = Any()
     private val calls = LinkedHashMap<String, ManagedCall>()
     private val pushKeyToCallId = LinkedHashMap<String, String>()
     private val bufferedEvents = ArrayList<TelecomEvent>()
@@ -125,6 +126,10 @@ class TelecomCoordinator(
 
     fun getCall(callId: String): ManagedCall? = synchronized(lock) { calls[callId]?.copy() }
 
+    fun hasOtherConnectedCall(excludingCallId: String): Boolean = synchronized(lock) {
+        calls.values.any { it.callId != excludingCallId && it.isConnected }
+    }
+
     fun currentConfig(): WireTelecomConfig = synchronized(lock) { config }
 
     fun configure(newConfig: WireTelecomConfig) {
@@ -136,7 +141,6 @@ class TelecomCoordinator(
     }
 
     fun reportIncomingCall(request: WireIncomingCallRequest) {
-        val callerName: String
         synchronized(lock) {
             ensureCapacityLocked(request.callId)
             val call = ManagedCall(
@@ -149,7 +153,6 @@ class TelecomCoordinator(
                 isOutgoing = false,
             )
             calls[request.callId] = call
-            callerName = call.resolvedDisplayName(config.provisionalCallerName)
         }
         notificationPort.ensureChannels(currentConfig())
         telecomPort.addNewIncomingCall(
@@ -161,17 +164,11 @@ class TelecomCoordinator(
         )
         // Post incoming call notification immediately so locked screens and emulators show it even
         // if TelecomConnectionService delays onShowIncomingCallUi.
-        notificationPort.showIncomingCallNotification(
-            callId = request.callId,
-            callerName = callerName,
-            handle = request.handle,
-            hasVideo = request.hasVideo,
-        )
+        syncForegroundNotification(preferredCallId = request.callId)
     }
 
     fun startOutgoingCall(request: WireOutgoingCallRequest) {
         val callsToHold = mutableListOf<String>()
-        val callerName: String
         synchronized(lock) {
             ensureCapacityLocked(request.callId)
             for (existing in calls.values) {
@@ -190,7 +187,6 @@ class TelecomCoordinator(
                 isOutgoing = true,
             )
             calls[request.callId] = call
-            callerName = call.resolvedDisplayName(config.provisionalCallerName)
         }
 
         for (heldId in callsToHold) {
@@ -207,18 +203,11 @@ class TelecomCoordinator(
             displayName = request.displayName,
             hasVideo = request.hasVideo,
         )
-        notificationPort.showOngoingCallNotification(
-            callId = request.callId,
-            callerName = callerName,
-            handle = request.handle,
-            isHeld = false,
-            isMuted = false,
-        )
+        syncForegroundNotification(preferredCallId = request.callId)
     }
 
     fun updateCall(update: WireCallUpdate) {
         val snapshot: ManagedCall
-        val fallback: String
         synchronized(lock) {
             val call = calls[update.callId]
                 ?: throw TelecomError("call_not_found", "No active call with id ${update.callId}")
@@ -227,7 +216,6 @@ class TelecomCoordinator(
             update.handleType?.let { call.handleType = it }
             update.hasVideo?.let { call.hasVideo = it }
             snapshot = call.copy()
-            fallback = config.provisionalCallerName
         }
 
         telecomPort.updateConnection(
@@ -237,7 +225,7 @@ class TelecomCoordinator(
             hasVideo = snapshot.hasVideo,
             supportsHolding = update.supportsHolding,
         )
-        refreshCallNotification(snapshot, fallback)
+        syncForegroundNotification(preferredCallId = snapshot.callId)
         notifyCallStateChanged(snapshot.callId, snapshot)
     }
 
@@ -250,73 +238,44 @@ class TelecomCoordinator(
 
     fun reportCallConnected(callId: String) {
         val snapshot: ManagedCall
-        val fallback: String
         synchronized(lock) {
             val call = requireCallLocked(callId)
             call.isConnected = true
             call.isHeld = false
             snapshot = call.copy()
-            fallback = config.provisionalCallerName
         }
         acquireAudioFocusIfNeeded()
         telecomPort.markConnectionActive(callId)
-        notificationPort.showOngoingCallNotification(
-            callId = snapshot.callId,
-            callerName = snapshot.resolvedDisplayName(fallback),
-            handle = snapshot.handle,
-            isHeld = false,
-            isMuted = snapshot.isMuted,
-        )
+        syncForegroundNotification(preferredCallId = snapshot.callId)
         notifyCallStateChanged(snapshot.callId, snapshot)
     }
 
     fun setHeld(callId: String, held: Boolean) {
-        val snapshot: ManagedCall
-        val fallback: String
         synchronized(lock) {
             val call = requireCallLocked(callId)
             call.isHeld = held
-            snapshot = call.copy()
-            fallback = config.provisionalCallerName
         }
         if (!held) {
             acquireAudioFocusIfNeeded()
         }
         telecomPort.markConnectionHeld(callId, held)
-        notificationPort.showOngoingCallNotification(
-            callId = snapshot.callId,
-            callerName = snapshot.resolvedDisplayName(fallback),
-            handle = snapshot.handle,
-            isHeld = held,
-            isMuted = snapshot.isMuted,
-        )
+        syncForegroundNotification(preferredCallId = if (held) null else callId)
         emit(TelecomEvent.CallHeld(callId, held))
     }
 
     fun setMuted(callId: String, muted: Boolean) {
-        val snapshot: ManagedCall
-        val fallback: String
         synchronized(lock) {
             val call = requireCallLocked(callId)
             call.isMuted = muted
-            snapshot = call.copy()
-            fallback = config.provisionalCallerName
         }
         telecomPort.markConnectionMuted(callId, muted)
-        notificationPort.showOngoingCallNotification(
-            callId = snapshot.callId,
-            callerName = snapshot.resolvedDisplayName(fallback),
-            handle = snapshot.handle,
-            isHeld = snapshot.isHeld,
-            isMuted = muted,
-        )
+        syncForegroundNotification(preferredCallId = callId)
         emit(TelecomEvent.CallMuted(callId, muted))
     }
 
     fun swapCalls(activeCallId: String, heldCallId: String) {
         val newHeldSnapshot: ManagedCall
         val newActiveSnapshot: ManagedCall
-        val fallback: String
         synchronized(lock) {
             val active = requireCallLocked(activeCallId)
             val held = requireCallLocked(heldCallId)
@@ -325,17 +284,10 @@ class TelecomCoordinator(
             held.isConnected = true
             newHeldSnapshot = active.copy()
             newActiveSnapshot = held.copy()
-            fallback = config.provisionalCallerName
         }
         telecomPort.markConnectionHeld(activeCallId, true)
         telecomPort.markConnectionHeld(heldCallId, false)
-        notificationPort.showOngoingCallNotification(
-            callId = newActiveSnapshot.callId,
-            callerName = newActiveSnapshot.resolvedDisplayName(fallback),
-            handle = newActiveSnapshot.handle,
-            isHeld = false,
-            isMuted = newActiveSnapshot.isMuted,
-        )
+        syncForegroundNotification(preferredCallId = newActiveSnapshot.callId)
         emit(TelecomEvent.CallHeld(newHeldSnapshot.callId, true))
         emit(TelecomEvent.CallHeld(newActiveSnapshot.callId, false))
         emit(
@@ -361,20 +313,12 @@ class TelecomCoordinator(
     }
 
     fun endCall(callId: String, reason: WireEndReason) {
-        val removed: ManagedCall
-        val surviving: ManagedCall?
-        val fallback: String
-        synchronized(lock) {
-            removed = removeCallLocked(callId) ?: return
-            surviving = pickSurvivingCallLocked()
-            fallback = config.provisionalCallerName
-        }
+        val removed = synchronized(lock) {
+            removeCallLocked(callId)
+        } ?: return
 
         telecomPort.disconnectConnection(removed.callId, reason)
-        if (surviving != null) {
-            refreshCallNotification(surviving, fallback)
-        }
-        notificationPort.cancelCallNotification(removed.callId)
+        syncForegroundNotification(cancelledCallId = removed.callId)
         notifyCallStateChanged(removed.callId, null)
         cleanupIfIdle()
     }
@@ -382,25 +326,27 @@ class TelecomCoordinator(
     // --- System / ConnectionService / Notification Action Callbacks ---
 
     fun onShowIncomingCallUi(callId: String) {
-        val snapshot: ManagedCall
-        val fallback: String
-        synchronized(lock) {
-            val call = calls[callId] ?: return
-            snapshot = call.copy()
-            fallback = config.provisionalCallerName
+        synchronized(notificationSyncLock) {
+            val snapshot: ManagedCall
+            val fallback: String
+            synchronized(lock) {
+                val call = calls[callId] ?: return
+                if (call.isConnected || call.isOutgoing) return
+                snapshot = call.copy()
+                fallback = config.provisionalCallerName
+            }
+            notificationPort.showIncomingCallNotification(
+                callId = snapshot.callId,
+                callerName = snapshot.resolvedDisplayName(fallback),
+                handle = snapshot.handle,
+                hasVideo = snapshot.hasVideo,
+            )
         }
-        notificationPort.showIncomingCallNotification(
-            callId = snapshot.callId,
-            callerName = snapshot.resolvedDisplayName(fallback),
-            handle = snapshot.handle,
-            hasVideo = snapshot.hasVideo,
-        )
     }
 
     fun onSystemAnswer(callId: String) {
         val callsToHold = mutableListOf<String>()
         val snapshot: ManagedCall
-        val fallback: String
         synchronized(lock) {
             val call = calls[callId] ?: return
             for (other in calls.values) {
@@ -412,7 +358,6 @@ class TelecomCoordinator(
             call.isConnected = true
             call.isHeld = false
             snapshot = call.copy()
-            fallback = config.provisionalCallerName
         }
 
         for (heldId in callsToHold) {
@@ -422,13 +367,7 @@ class TelecomCoordinator(
 
         acquireAudioFocusIfNeeded()
         telecomPort.markConnectionActive(callId)
-        notificationPort.showOngoingCallNotification(
-            callId = snapshot.callId,
-            callerName = snapshot.resolvedDisplayName(fallback),
-            handle = snapshot.handle,
-            isHeld = false,
-            isMuted = snapshot.isMuted,
-        )
+        syncForegroundNotification(preferredCallId = snapshot.callId)
         notifyCallStateChanged(callId, snapshot)
         emit(TelecomEvent.CallAnswered(callId))
         if (callsToHold.size == 1) {
@@ -437,65 +376,40 @@ class TelecomCoordinator(
     }
 
     fun onSystemDecline(callId: String) {
-        val removed: ManagedCall
-        val surviving: ManagedCall?
-        val fallback: String
-        synchronized(lock) {
-            removed = removeCallLocked(callId) ?: return
-            surviving = pickSurvivingCallLocked()
-            fallback = config.provisionalCallerName
-        }
+        val removed = synchronized(lock) {
+            removeCallLocked(callId)
+        } ?: return
 
         telecomPort.disconnectConnection(removed.callId, WireEndReason.DECLINED)
-        if (surviving != null) {
-            refreshCallNotification(surviving, fallback)
-        }
-        notificationPort.cancelCallNotification(removed.callId)
+        syncForegroundNotification(cancelledCallId = removed.callId)
         notifyCallStateChanged(removed.callId, null)
         emit(TelecomEvent.CallEnded(removed.callId, WireEndReason.DECLINED))
         cleanupIfIdle()
     }
 
     fun onSystemDisconnect(callId: String, reason: WireEndReason = WireEndReason.LOCAL_ENDED) {
-        val removed: ManagedCall
-        val surviving: ManagedCall?
-        val fallback: String
-        synchronized(lock) {
-            removed = removeCallLocked(callId) ?: return
-            surviving = pickSurvivingCallLocked()
-            fallback = config.provisionalCallerName
-        }
+        val removed = synchronized(lock) {
+            removeCallLocked(callId)
+        } ?: return
 
         telecomPort.disconnectConnection(removed.callId, reason)
-        if (surviving != null) {
-            refreshCallNotification(surviving, fallback)
-        }
-        notificationPort.cancelCallNotification(removed.callId)
+        syncForegroundNotification(cancelledCallId = removed.callId)
         notifyCallStateChanged(removed.callId, null)
         emit(TelecomEvent.CallEnded(removed.callId, reason))
         cleanupIfIdle()
     }
 
     fun onSystemHold(callId: String, held: Boolean) {
-        val snapshot: ManagedCall
-        val fallback: String
         synchronized(lock) {
             val call = calls[callId] ?: return
+            if (call.isHeld == held) return
             call.isHeld = held
-            snapshot = call.copy()
-            fallback = config.provisionalCallerName
         }
         if (!held) {
             acquireAudioFocusIfNeeded()
         }
         telecomPort.markConnectionHeld(callId, held)
-        notificationPort.showOngoingCallNotification(
-            callId = snapshot.callId,
-            callerName = snapshot.resolvedDisplayName(fallback),
-            handle = snapshot.handle,
-            isHeld = held,
-            isMuted = snapshot.isMuted,
-        )
+        syncForegroundNotification(preferredCallId = if (held) null else callId)
         emit(TelecomEvent.CallHeld(callId, held))
     }
 
@@ -539,19 +453,11 @@ class TelecomCoordinator(
     }
 
     fun onSystemConnectionFailed(callId: String) {
-        val removed: ManagedCall
-        val surviving: ManagedCall?
-        val fallback: String
-        synchronized(lock) {
-            removed = removeCallLocked(callId) ?: return
-            surviving = pickSurvivingCallLocked()
-            fallback = config.provisionalCallerName
-        }
+        val removed = synchronized(lock) {
+            removeCallLocked(callId)
+        } ?: return
 
-        if (surviving != null) {
-            refreshCallNotification(surviving, fallback)
-        }
-        notificationPort.cancelCallNotification(removed.callId)
+        syncForegroundNotification(cancelledCallId = removed.callId)
         notifyCallStateChanged(removed.callId, null)
         emit(TelecomEvent.CallEnded(removed.callId, WireEndReason.FAILED))
         cleanupIfIdle()
@@ -724,10 +630,44 @@ class TelecomCoordinator(
             ?: throw TelecomError("call_not_found", "No active call with id $callId")
     }
 
-    private fun pickSurvivingCallLocked(): ManagedCall? {
-        return calls.values.firstOrNull { it.isConnected && !it.isHeld }?.copy()
-            ?: calls.values.firstOrNull { !it.isConnected && !it.isOutgoing }?.copy()
-            ?: calls.values.firstOrNull()?.copy()
+    private fun syncForegroundNotification(
+        preferredCallId: String? = null,
+        cancelledCallId: String? = null,
+    ) {
+        synchronized(notificationSyncLock) {
+            val foreground: ManagedCall?
+            val fallback: String
+            synchronized(lock) {
+                foreground = pickForegroundCallLocked(preferredCallId)
+                fallback = config.provisionalCallerName
+            }
+            if (foreground != null) {
+                refreshCallNotification(foreground, fallback)
+            }
+            if (cancelledCallId != null) {
+                val stillActive = synchronized(lock) { calls.containsKey(cancelledCallId) }
+                if (!stillActive) {
+                    notificationPort.cancelCallNotification(cancelledCallId)
+                }
+            }
+        }
+    }
+
+    private fun pickForegroundCallLocked(preferredCallId: String? = null): ManagedCall? {
+        val preferred = preferredCallId?.let { calls[it] }
+        val ringing = preferred?.takeIf { !it.isOutgoing && !it.isConnected }
+            ?: calls.values.firstOrNull { !it.isOutgoing && !it.isConnected }
+        if (ringing != null) return ringing.copy()
+
+        val active = preferred?.takeIf { it.isConnected && !it.isHeld }
+            ?: calls.values.firstOrNull { it.isConnected && !it.isHeld }
+        if (active != null) return active.copy()
+
+        val dialing = preferred?.takeIf { it.isOutgoing && !it.isConnected }
+            ?: calls.values.firstOrNull { it.isOutgoing && !it.isConnected }
+        if (dialing != null) return dialing.copy()
+
+        return (preferred ?: calls.values.firstOrNull())?.copy()
     }
 
     private fun refreshCallNotification(snapshot: ManagedCall, fallback: String) {
@@ -780,16 +720,20 @@ class TelecomCoordinator(
     private fun cleanupIfIdle() {
         val isIdle: Boolean
         val hadFocus: Boolean
-        synchronized(lock) {
-            isIdle = calls.isEmpty()
-            hadFocus = audioFocusHeld
+        synchronized(notificationSyncLock) {
+            synchronized(lock) {
+                isIdle = calls.isEmpty()
+                hadFocus = audioFocusHeld
+                if (isIdle) {
+                    audioFocusHeld = false
+                }
+            }
             if (isIdle) {
-                audioFocusHeld = false
+                notificationPort.stopForegroundIfIdle()
             }
         }
         if (isIdle) {
             proximityPort.setEnabled(false)
-            notificationPort.stopForegroundIfIdle()
             if (hadFocus) {
                 audioRouterPort.abandonAudioFocus()
                 emit(TelecomEvent.AudioSessionStateChanged(false))

@@ -209,6 +209,8 @@ class TelecomInstrumentedTest {
     fun twoCallsSupportHoldAndSwapOnDevice() {
         val call1 = "inst-two-1"
         val call2 = "inst-two-2"
+        val notifId1 = CallNotificationManager.notificationIdFor(call1)
+        val notifId2 = CallNotificationManager.notificationIdFor(call2)
 
         coordinator.reportIncomingCall(
             WireIncomingCallRequest(
@@ -221,6 +223,10 @@ class TelecomInstrumentedTest {
             ),
         )
         coordinator.onSystemAnswer(call1)
+        assertNotNull(
+            "First call ongoing notification must be posted before second call arrives",
+            waitForNotificationChannel(notifId1, CallNotificationManager.CHANNEL_ONGOING_CALLS),
+        )
 
         coordinator.reportIncomingCall(
             WireIncomingCallRequest(
@@ -233,6 +239,10 @@ class TelecomInstrumentedTest {
             ),
         )
         coordinator.onSystemAnswer(call2)
+        assertNotNull(
+            "Second call ongoing notification must be posted before ending it",
+            waitForNotificationChannel(notifId2, CallNotificationManager.CHANNEL_ONGOING_CALLS),
+        )
 
         assertEquals(true, coordinator.getCall(call1)?.isHeld)
         assertEquals(false, coordinator.getCall(call2)?.isHeld)
@@ -245,9 +255,10 @@ class TelecomInstrumentedTest {
         assertTrue(events.contains(TelecomEvent.CallsSwapped(activeCallId = call1, heldCallId = call2)))
 
         // Ending call2 while call1 stays active must dismiss call2's notification and keep call1's ongoing notification.
-        val notifId1 = CallNotificationManager.notificationIdFor(call1)
-        val notifId2 = CallNotificationManager.notificationIdFor(call2)
         coordinator.endCall(call2, WireEndReason.REMOTE_ENDED)
+        // A late Telecom onShowIncomingCallUi callback for an already-answered call must not
+        // replace its ongoing notification with an incoming ringing notification.
+        coordinator.onShowIncomingCallUi(call1)
         assertTrue("Ended second call notification must be dismissed", waitForNotificationGone(notifId2))
         assertNotNull(
             "Surviving first call ongoing notification must remain posted",

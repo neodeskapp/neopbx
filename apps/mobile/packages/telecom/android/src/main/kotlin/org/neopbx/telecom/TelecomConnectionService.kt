@@ -4,6 +4,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.telecom.Connection
 import android.telecom.ConnectionRequest
 import android.telecom.ConnectionService
@@ -19,6 +21,8 @@ import java.util.concurrent.ConcurrentHashMap
  * Self-managed ConnectionService integrating NeoPBX calls with Android Telecom.
  */
 class TelecomConnectionService : ConnectionService() {
+
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreateIncomingConnection(
         connectionManagerPhoneAccount: PhoneAccountHandle?,
@@ -44,15 +48,18 @@ class TelecomConnectionService : ConnectionService() {
         val connection = TelecomCallConnection(
             callId = callId,
             coordinator = coordinator,
-            onDestroyed = { destroyedId -> ConnectionRegistry.remove(destroyedId) },
+            onDestroyed = { destroyedId, destroyed ->
+                ConnectionRegistry.remove(destroyedId, destroyed)
+            },
         )
         connection.applyMetadata(handle = handle, displayName = displayName, hasVideo = hasVideo)
-        when {
-            managed?.isHeld == true -> connection.setOnHold()
-            managed?.isConnected == true -> connection.setActive()
-            else -> connection.setRinging()
+        // Return incoming connections in STATE_RINGING so Telecom's handleCreateConnectionComplete
+        // agrees with Connection.state, then register and sync any earlier answer/hold/end once
+        // ConnectionService has attached the framework listener.
+        connection.setRinging()
+        mainHandler.post {
+            attachAndSyncConnection(callId, connection, coordinator)
         }
-        ConnectionRegistry.put(callId, connection)
         return connection
     }
 
@@ -60,8 +67,29 @@ class TelecomConnectionService : ConnectionService() {
         connectionManagerPhoneAccount: PhoneAccountHandle?,
         request: ConnectionRequest?,
     ) {
-        val callId = request?.extras?.getString(EXTRA_CALL_ID) ?: return
-        TelecomRuntime.getCoordinator(applicationContext).onSystemConnectionFailed(callId)
+        val extras = request?.extras ?: return
+        val callId = extras.getString(EXTRA_CALL_ID) ?: return
+        val retryCount = extras.getInt(EXTRA_RETRY_COUNT, 0)
+        val appContext = applicationContext
+        val coordinator = TelecomRuntime.getCoordinator(appContext)
+        // Android Telecom rejects a second incoming call while the first call's asynchronous
+        // ringing-to-active transition is still in flight in system_server. Retry once Telecom
+        // accepts another incoming call rather than dropping the second call prematurely.
+        if (shouldDeferIncomingConnectionFailure(
+                retryCount = retryCount,
+                hasCall = coordinator.getCall(callId) != null,
+                hasOtherConnectedCall = coordinator.hasOtherConnectedCall(callId),
+            )
+        ) {
+            scheduleIncomingRetry(
+                appContext = appContext,
+                callId = callId,
+                nextRetryCount = retryCount + 1,
+                deadlineMs = System.currentTimeMillis() + INCOMING_RETRY_TIMEOUT_MS,
+            )
+            return
+        }
+        coordinator.onSystemConnectionFailed(callId)
     }
 
     override fun onCreateOutgoingConnection(
@@ -87,19 +115,19 @@ class TelecomConnectionService : ConnectionService() {
         val connection = TelecomCallConnection(
             callId = callId,
             coordinator = coordinator,
-            onDestroyed = { destroyedId -> ConnectionRegistry.remove(destroyedId) },
+            onDestroyed = { destroyedId, destroyed ->
+                ConnectionRegistry.remove(destroyedId, destroyed)
+            },
         )
         connection.applyMetadata(
             handle = managed?.handle ?: handle,
             displayName = managed?.displayName ?: displayName,
             hasVideo = managed?.hasVideo ?: hasVideo,
         )
-        when {
-            managed?.isHeld == true -> connection.setOnHold()
-            managed?.isConnected == true -> connection.setActive()
-            else -> connection.setDialing()
+        connection.setDialing()
+        mainHandler.post {
+            attachAndSyncConnection(callId, connection, coordinator)
         }
-        ConnectionRegistry.put(callId, connection)
         return connection
     }
 
@@ -117,12 +145,154 @@ class TelecomConnectionService : ConnectionService() {
         const val EXTRA_HANDLE = "org.neopbx.telecom.EXTRA_HANDLE"
         const val EXTRA_DISPLAY_NAME = "org.neopbx.telecom.EXTRA_DISPLAY_NAME"
         const val EXTRA_HAS_VIDEO = "org.neopbx.telecom.EXTRA_HAS_VIDEO"
+        const val EXTRA_RETRY_COUNT = "org.neopbx.telecom.EXTRA_RETRY_COUNT"
+
+        private const val MAX_INCOMING_RETRIES = 2
+        private const val INCOMING_RETRY_POLL_MS = 100L
+        private const val INCOMING_RETRY_TIMEOUT_MS = 2500L
+
+        private val retryHandler by lazy { Handler(Looper.getMainLooper()) }
 
         fun phoneAccountHandle(context: Context): PhoneAccountHandle {
             return PhoneAccountHandle(
                 ComponentName(context.applicationContext, TelecomConnectionService::class.java),
                 ACCOUNT_ID,
             )
+        }
+
+        internal fun buildIncomingCallExtras(
+            callId: String,
+            handle: String,
+            handleType: WireHandleType,
+            displayName: String?,
+            hasVideo: Boolean,
+            retryCount: Int = 0,
+        ): Bundle {
+            val scheme = when (handleType) {
+                WireHandleType.PHONE_NUMBER -> PhoneAccount.SCHEME_TEL
+                WireHandleType.GENERIC, WireHandleType.EMAIL -> PhoneAccount.SCHEME_SIP
+            }
+            val addressUri = Uri.fromParts(scheme, handle.ifBlank { "unknown" }, null)
+            return Bundle().apply {
+                putString(EXTRA_CALL_ID, callId)
+                putString(EXTRA_HANDLE, handle)
+                putString(EXTRA_DISPLAY_NAME, displayName)
+                putBoolean(EXTRA_HAS_VIDEO, hasVideo)
+                putInt(EXTRA_RETRY_COUNT, retryCount)
+                putParcelable(TelecomManager.EXTRA_INCOMING_CALL_ADDRESS, addressUri)
+                if (hasVideo) {
+                    putInt(
+                        TelecomManager.EXTRA_INCOMING_VIDEO_STATE,
+                        VideoProfile.STATE_BIDIRECTIONAL,
+                    )
+                }
+            }
+        }
+
+        internal fun shouldDeferIncomingConnectionFailure(
+            retryCount: Int,
+            hasCall: Boolean,
+            hasOtherConnectedCall: Boolean,
+        ): Boolean {
+            return retryCount < MAX_INCOMING_RETRIES && hasCall && hasOtherConnectedCall
+        }
+
+        private fun scheduleIncomingRetry(
+            appContext: Context,
+            callId: String,
+            nextRetryCount: Int,
+            deadlineMs: Long,
+        ) {
+            retryHandler.postDelayed(
+                {
+                    val coordinator = TelecomRuntime.getCoordinator(appContext)
+                    val current = coordinator.getCall(callId) ?: return@postDelayed
+                    if (ConnectionRegistry.get(callId) != null) {
+                        return@postDelayed
+                    }
+                    val telecomManager =
+                        appContext.getSystemService(Context.TELECOM_SERVICE) as TelecomManager
+                    val accountHandle = phoneAccountHandle(appContext)
+                    val permitted = try {
+                        telecomManager.isIncomingCallPermitted(accountHandle)
+                    } catch (_: RuntimeException) {
+                        true
+                    }
+                    if (!permitted) {
+                        if (System.currentTimeMillis() < deadlineMs) {
+                            scheduleIncomingRetry(appContext, callId, nextRetryCount, deadlineMs)
+                        } else {
+                            coordinator.onSystemConnectionFailed(callId)
+                        }
+                        return@postDelayed
+                    }
+                    val retryExtras = buildIncomingCallExtras(
+                        callId = current.callId,
+                        handle = current.handle,
+                        handleType = current.handleType,
+                        displayName = current.displayName,
+                        hasVideo = current.hasVideo,
+                        retryCount = nextRetryCount,
+                    )
+                    try {
+                        telecomManager.addNewIncomingCall(accountHandle, retryExtras)
+                    } catch (_: SecurityException) {
+                        coordinator.onSystemConnectionFailed(callId)
+                    } catch (_: UnsupportedOperationException) {
+                        coordinator.onSystemConnectionFailed(callId)
+                    }
+                },
+                INCOMING_RETRY_POLL_MS,
+            )
+        }
+
+        internal fun attachAndSyncConnection(
+            callId: String,
+            connection: TelecomCallConnection,
+            coordinator: TelecomCoordinator,
+        ) {
+            if (connection.state == Connection.STATE_DISCONNECTED) {
+                return
+            }
+            if (ConnectionRegistry.get(callId) === connection) {
+                return
+            }
+            ConnectionRegistry.put(callId, connection)
+            val current = coordinator.getCall(callId)
+            if (current == null) {
+                connection.disconnectWithReason(WireEndReason.LOCAL_ENDED)
+                return
+            }
+            if (connection.state == Connection.STATE_DISCONNECTED) {
+                ConnectionRegistry.remove(callId, connection)
+                return
+            }
+            connection.applyMetadata(
+                handle = current.handle,
+                displayName = current.displayName,
+                hasVideo = current.hasVideo,
+            )
+            when {
+                current.isHeld -> {
+                    if (connection.state == Connection.STATE_RINGING ||
+                        connection.state == Connection.STATE_DIALING
+                    ) {
+                        connection.setActive()
+                    }
+                    if (connection.state != Connection.STATE_HOLDING &&
+                        connection.state != Connection.STATE_DISCONNECTED
+                    ) {
+                        connection.setOnHold()
+                    }
+                }
+                current.isConnected -> {
+                    if (connection.state != Connection.STATE_ACTIVE &&
+                        connection.state != Connection.STATE_DISCONNECTED
+                    ) {
+                        connection.setActive()
+                    }
+                }
+            }
         }
     }
 }
@@ -137,8 +307,12 @@ internal object ConnectionRegistry {
 
     fun get(callId: String): TelecomCallConnection? = connections[callId]
 
-    fun remove(callId: String) {
-        connections.remove(callId)
+    fun remove(callId: String, connection: TelecomCallConnection? = null) {
+        if (connection == null) {
+            connections.remove(callId)
+        } else {
+            connections.remove(callId, connection)
+        }
     }
 }
 
@@ -193,19 +367,13 @@ class AndroidTelecomAdapter(context: Context) : TelecomPlatformPort {
         hasVideo: Boolean,
     ) {
         ensureRegistered()
-        val extras = Bundle().apply {
-            putString(TelecomConnectionService.EXTRA_CALL_ID, callId)
-            putString(TelecomConnectionService.EXTRA_HANDLE, handle)
-            putString(TelecomConnectionService.EXTRA_DISPLAY_NAME, displayName)
-            putBoolean(TelecomConnectionService.EXTRA_HAS_VIDEO, hasVideo)
-            putParcelable(
-                TelecomManager.EXTRA_INCOMING_CALL_ADDRESS,
-                buildAddressUri(handle, handleType),
-            )
-            if (hasVideo) {
-                putInt(TelecomManager.EXTRA_INCOMING_VIDEO_STATE, VideoProfile.STATE_BIDIRECTIONAL)
-            }
-        }
+        val extras = TelecomConnectionService.buildIncomingCallExtras(
+            callId = callId,
+            handle = handle,
+            handleType = handleType,
+            displayName = displayName,
+            hasVideo = hasVideo,
+        )
         try {
             telecomManager.addNewIncomingCall(accountHandle, extras)
         } catch (_: SecurityException) {

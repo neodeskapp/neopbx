@@ -26,28 +26,57 @@ import androidx.core.content.ContextCompat
  */
 class CallForegroundService : Service() {
 
+    private var lastStartId: Int = 0
+    private var stoppedSelf: Boolean = false
+    private var failedToStart: Boolean = false
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val notificationId: Int
         val notification: Notification
-        val keepRunning: Boolean
 
         synchronized(stateLock) {
+            lastStartId = startId
+            stoppedSelf = false
+            failedToStart = false
             runningInstance = this
             startInFlight = false
             notificationId = activeNotificationId
             notification = activeNotification ?: buildFallbackNotification()
-            keepRunning = shouldRunForeground
         }
 
         // Android requires startForeground() for every startForegroundService() call, even when
         // the call already ended before onStartCommand() ran.
         promoteToForeground(notificationId, notification)
 
-        if (!keepRunning) {
-            stopForegroundAndSelf()
+        val latestAfterPromote: Pair<Int, Notification>?
+        val stopStartId: Int?
+        synchronized(stateLock) {
+            if (runningInstance !== this) {
+                latestAfterPromote = null
+                stopStartId = null
+            } else if (!shouldRunForeground) {
+                runningInstance = null
+                stoppedSelf = true
+                latestAfterPromote = null
+                stopStartId = lastStartId
+            } else if (activeNotificationId != notificationId || activeNotification !== notification) {
+                latestAfterPromote = activeNotification?.let { activeNotificationId to it }
+                stopStartId = null
+            } else {
+                latestAfterPromote = null
+                stopStartId = null
+            }
+        }
+
+        if (stopStartId != null) {
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            stopSelfResult(stopStartId)
             return START_NOT_STICKY
+        }
+        if (latestAfterPromote != null) {
+            promoteToForeground(latestAfterPromote.first, latestAfterPromote.second)
         }
         return START_NOT_STICKY
     }
@@ -55,14 +84,23 @@ class CallForegroundService : Service() {
     override fun onDestroy() {
         val restartContext: Context?
         synchronized(stateLock) {
-            if (runningInstance === this) {
+            val wasRunning = runningInstance === this
+            if (wasRunning) {
                 runningInstance = null
             }
-            startInFlight = false
-            restartContext = if (shouldRunForeground && activeNotification != null) {
-                applicationContext
+            if (wasRunning && !stoppedSelf) {
+                startInFlight = false
+            }
+            if (!failedToStart &&
+                shouldRunForeground &&
+                activeNotification != null &&
+                runningInstance == null &&
+                !startInFlight
+            ) {
+                startInFlight = true
+                restartContext = applicationContext
             } else {
-                null
+                restartContext = null
             }
         }
         super.onDestroy()
@@ -71,24 +109,35 @@ class CallForegroundService : Service() {
         }
     }
 
-    internal fun updateNotification(notificationId: Int, notification: Notification) {
+    internal fun updateNotification() {
         mainHandler.post {
-            val stillRunning = synchronized(stateLock) {
-                runningInstance === this && shouldRunForeground
+            val latest = synchronized(stateLock) {
+                if (runningInstance === this && shouldRunForeground) {
+                    activeNotification?.let { activeNotificationId to it }
+                } else {
+                    null
+                }
             }
-            if (stillRunning) {
-                promoteToForeground(notificationId, notification)
+            if (latest != null) {
+                promoteToForeground(latest.first, latest.second)
             }
         }
     }
 
     internal fun stopFromCaller() {
         mainHandler.post {
-            val shouldStop = synchronized(stateLock) {
-                runningInstance === this && !shouldRunForeground
+            val stopStartId = synchronized(stateLock) {
+                if (runningInstance === this && !shouldRunForeground) {
+                    runningInstance = null
+                    stoppedSelf = true
+                    lastStartId
+                } else {
+                    null
+                }
             }
-            if (shouldStop) {
-                stopForegroundAndSelf()
+            if (stopStartId != null) {
+                ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+                stopSelfResult(stopStartId)
             }
         }
     }
@@ -103,13 +152,20 @@ class CallForegroundService : Service() {
             )
         } catch (error: RuntimeException) {
             Log.e(TAG, "Failed to enter phoneCall foreground state", error)
-            stopSelf()
+            val stopStartId = synchronized(stateLock) {
+                if (runningInstance === this) {
+                    runningInstance = null
+                }
+                stoppedSelf = true
+                failedToStart = true
+                lastStartId
+            }
+            if (stopStartId > 0) {
+                stopSelfResult(stopStartId)
+            } else {
+                stopSelf()
+            }
         }
-    }
-
-    private fun stopForegroundAndSelf() {
-        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopSelf()
     }
 
     private fun buildFallbackNotification(): Notification {
@@ -157,7 +213,7 @@ class CallForegroundService : Service() {
             }
 
             if (existing != null) {
-                existing.updateNotification(notificationId, notification)
+                existing.updateNotification()
                 return true
             }
             if (needStart) {

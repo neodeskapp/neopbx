@@ -84,6 +84,7 @@ private class FakeNotificationPort : NotificationPort {
     var channelsEnsured = 0
     val incomingNotifications = mutableMapOf<String, String>()
     val ongoingNotifications = mutableMapOf<String, String>()
+    var activeForegroundCallId: String? = null
     val cancelledNotifications = mutableListOf<String>()
     var stopForegroundCalls = 0
 
@@ -97,7 +98,9 @@ private class FakeNotificationPort : NotificationPort {
         handle: String,
         hasVideo: Boolean,
     ) {
+        ongoingNotifications.remove(callId)
         incomingNotifications[callId] = callerName
+        activeForegroundCallId = callId
     }
 
     override fun showOngoingCallNotification(
@@ -109,6 +112,7 @@ private class FakeNotificationPort : NotificationPort {
     ) {
         incomingNotifications.remove(callId)
         ongoingNotifications[callId] = callerName
+        activeForegroundCallId = callId
     }
 
     override fun cancelCallNotification(callId: String) {
@@ -380,6 +384,108 @@ class TelecomCoordinatorTest {
         assertEquals("A", h.notificationPort.ongoingNotifications["c1"])
         assertTrue(h.notificationPort.cancelledNotifications.contains("c2"))
         assertEquals(0, h.notificationPort.stopForegroundCalls)
+    }
+
+    @Test
+    fun lateShowIncomingCallUiDoesNotOverwriteAnsweredOrOutgoingNotification() {
+        val h = createHarness()
+        h.coordinator.reportIncomingCall(
+            WireIncomingCallRequest("c1", "+493023125101", WireHandleType.PHONE_NUMBER, "Anna Weber", false, null),
+        )
+        h.coordinator.onSystemAnswer("c1")
+        assertNull(h.notificationPort.incomingNotifications["c1"])
+        assertEquals("Anna Weber", h.notificationPort.ongoingNotifications["c1"])
+
+        // Android Telecom can deliver onShowIncomingCallUi after the call is already answered.
+        h.coordinator.onShowIncomingCallUi("c1")
+        assertNull(h.notificationPort.incomingNotifications["c1"])
+        assertEquals("Anna Weber", h.notificationPort.ongoingNotifications["c1"])
+
+        // Outgoing calls must also ignore onShowIncomingCallUi.
+        h.coordinator.startOutgoingCall(
+            WireOutgoingCallRequest("c2", "+493023125102", WireHandleType.PHONE_NUMBER, "Klara Hoffmann", false, null),
+        )
+        h.coordinator.onShowIncomingCallUi("c2")
+        assertNull(h.notificationPort.incomingNotifications["c2"])
+        assertEquals("Klara Hoffmann", h.notificationPort.ongoingNotifications["c2"])
+    }
+
+    @Test
+    fun incomingConnectionFailureDefersOnlyWhenAnotherCallIsConnected() {
+        val h = createHarness()
+        h.coordinator.reportIncomingCall(
+            WireIncomingCallRequest("c1", "+493023125101", WireHandleType.PHONE_NUMBER, "Anna Weber", false, null),
+        )
+        h.coordinator.reportIncomingCall(
+            WireIncomingCallRequest("c2", "+493023125102", WireHandleType.PHONE_NUMBER, "Klara Hoffmann", false, null),
+        )
+        // Neither call is connected yet.
+        assertFalse(h.coordinator.hasOtherConnectedCall("c2"))
+        assertFalse(
+            TelecomConnectionService.shouldDeferIncomingConnectionFailure(
+                retryCount = 0,
+                hasCall = h.coordinator.getCall("c2") != null,
+                hasOtherConnectedCall = h.coordinator.hasOtherConnectedCall("c2"),
+            ),
+        )
+
+        // Once c1 is answered (and even when held), a transient Telecom rejection of c2 defers.
+        h.coordinator.onSystemAnswer("c1")
+        assertTrue(h.coordinator.hasOtherConnectedCall("c2"))
+        assertFalse(h.coordinator.hasOtherConnectedCall("c1"))
+        assertTrue(
+            TelecomConnectionService.shouldDeferIncomingConnectionFailure(
+                retryCount = 0,
+                hasCall = h.coordinator.getCall("c2") != null,
+                hasOtherConnectedCall = h.coordinator.hasOtherConnectedCall("c2"),
+            ),
+        )
+        h.coordinator.setHeld("c1", true)
+        assertTrue(h.coordinator.hasOtherConnectedCall("c2"))
+
+        // Exhausted retries or ended calls must not defer.
+        assertFalse(
+            TelecomConnectionService.shouldDeferIncomingConnectionFailure(
+                retryCount = 2,
+                hasCall = true,
+                hasOtherConnectedCall = true,
+            ),
+        )
+        assertFalse(
+            TelecomConnectionService.shouldDeferIncomingConnectionFailure(
+                retryCount = 0,
+                hasCall = false,
+                hasOtherConnectedCall = true,
+            ),
+        )
+    }
+
+    @Test
+    fun systemHoldEchoOnAlreadyHeldCallDoesNotClobberActiveCallNotification() {
+        val h = createHarness()
+        val events = mutableListOf<TelecomEvent>()
+        h.coordinator.attachEventSink(events::add)
+
+        h.coordinator.reportIncomingCall(
+            WireIncomingCallRequest("c1", "+493023125101", WireHandleType.PHONE_NUMBER, "Anna Weber", false, null),
+        )
+        h.coordinator.onSystemAnswer("c1")
+        h.coordinator.reportIncomingCall(
+            WireIncomingCallRequest("c2", "+493023125102", WireHandleType.PHONE_NUMBER, "Klara Hoffmann", false, null),
+        )
+        h.coordinator.onSystemAnswer("c2")
+        assertEquals("c2", h.notificationPort.activeForegroundCallId)
+
+        val holdEventsBefore = events.count { it == TelecomEvent.CallHeld("c1", true) }
+        // Android Telecom invokes Connection.onHold() on c1 after c2 becomes active.
+        h.coordinator.onSystemHold("c1", true)
+        assertEquals(holdEventsBefore, events.count { it == TelecomEvent.CallHeld("c1", true) })
+        assertEquals("c2", h.notificationPort.activeForegroundCallId)
+
+        // Holding an active call while another call is active must keep the active call in foreground.
+        h.coordinator.groupCalls("c1", "c2")
+        h.coordinator.setHeld("c1", true)
+        assertEquals("c2", h.notificationPort.activeForegroundCallId)
     }
 
     @Test
