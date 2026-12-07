@@ -77,6 +77,11 @@
       "description": "What the web caller in the browser needs: the SIP credentials of the signed-in person's own web device. The web caller then opens the WebSocket `/ws/sip?device=<device_id>` on the console's origin with the subprotocol `sip` (RFC 7118) and the session cookie; the server checks the session and the device and carries each SIP message to Asterisk and back. docs/web-caller.md describes the socket, its limits and its close codes."
     },
     {
+      "name": "mobile-push",
+      "x-displayName": "Mobile push",
+      "description": "The mobile push relay's settings, a phone's push tokens, and the pending items it can read with its own device credential."
+    },
+    {
       "name": "settings",
       "x-displayName": "Settings",
       "description": "The server's settings pages: general, network for calls, and the console's appearance."
@@ -31847,7 +31852,7 @@
           "mobile-push"
         ],
         "summary": "Save a push token for the signed-in person’s phone",
-        "description": "The signed-in session and the device SIP password prove ownership. Use the same random device credential for both iOS registrations. Writes `mobile_push.registered`.",
+        "description": "The signed-in session and the device SIP password prove ownership. An invalid SIP password returns `mobile_push_credential_invalid`. Use the same random device credential for both iOS registrations. Writes `mobile_push.registered`.",
         "security": [
           {
             "session": []
@@ -31960,7 +31965,7 @@
             "$ref": "#/components/responses/Error"
           },
           "401": {
-            "$ref": "#/components/responses/Error"
+            "$ref": "#/components/responses/SignInRequired"
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
@@ -31979,7 +31984,7 @@
           "mobile-push"
         ],
         "summary": "Remove a phone’s push tokens and pending items",
-        "description": "Writes `mobile_push.removed`.",
+        "description": "An invalid SIP password returns `mobile_push_credential_invalid`. Writes `mobile_push.removed`.",
         "security": [
           {
             "session": []
@@ -32039,7 +32044,7 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/Error"
+            "$ref": "#/components/responses/SignInRequired"
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
@@ -32060,7 +32065,7 @@
           "mobile-push"
         ],
         "summary": "List pending items for a phone",
-        "description": "Requires the credential of this device. The opaque handle can select the item that caused a push.",
+        "description": "Requires the credential of this device. A missing or invalid device credential returns `mobile_push_credential_invalid`. The opaque handle can select the item that caused a push.",
         "security": [
           {
             "mobileDevice": []
@@ -32129,7 +32134,7 @@
             "$ref": "#/components/responses/Error"
           },
           "401": {
-            "$ref": "#/components/responses/Error"
+            "$ref": "#/components/responses/SignInRequired"
           },
           "404": {
             "$ref": "#/components/responses/Error"
@@ -64377,34 +64382,14 @@
         }
       },
       "MobilePushPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
         "type": "object",
-        "required": [
-          "items",
-          "limit",
-          "offset",
-          "total"
-        ],
-        "additionalProperties": false,
         "properties": {
           "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MobilePushItem"
-            }
-          },
-          "limit": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "offset": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "total": {
-            "type": "integer",
-            "minimum": 0
+            "items": { "$ref": "#/components/schemas/MobilePushItem" }
           }
-        }
+        },
+        "unevaluatedProperties": false
       },
       "WebCallerSettings": {
         "type": "object",
