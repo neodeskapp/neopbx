@@ -70,9 +70,9 @@
 	<BlockDialog
 		visitor={current}
 		onclose={() => (blocking = false)}
-		ondone={(until) => {
+		ondone={(until, address) => {
 			blocking = false;
-			toast.success(t('live_chat.blocked_done', { address: current.address, until }));
+			toast.success(t('live_chat.blocked_done', { address: address || current.address, until }));
 			onchanged();
 			onclose();
 		}}

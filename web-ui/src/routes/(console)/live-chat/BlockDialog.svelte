@@ -19,7 +19,7 @@
 	interface Props {
 		visitor: Visitor;
 		onclose: () => void;
-		ondone: (until: string) => void;
+		ondone: (until: string, address?: string) => void;
 	}
 
 	let { visitor, onclose, ondone }: Props = $props();
@@ -44,7 +44,7 @@
 			const b = await withStepUp(() =>
 				blockVisitor(visitor.id, { hours: Number(hours), reason: reason.trim() })
 			);
-			ondone(b.expires_at ? formatDateTime(b.expires_at) : '');
+			ondone(b.expires_at ? formatDateTime(b.expires_at) : '', b.address);
 		} catch (err) {
 			const msg = failureText(err, t('live_chat.action_failed'));
 			if (msg) error = msg;

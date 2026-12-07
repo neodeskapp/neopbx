@@ -132,7 +132,7 @@ describe('BlockDialog', () => {
 		api.blockVisitor.mockResolvedValueOnce({
 			id: '3',
 			department_id: '1',
-			address: '192.0.2.10',
+			address: '2001:db8:1:2::/64',
 			reason: 'spam',
 			created_by_id: '1',
 			created_by_name: 'Clara Fernhill',
@@ -147,7 +147,7 @@ describe('BlockDialog', () => {
 		await fireEvent.change(screen.getByLabelText(en.live_chat.block_for), { target: { value: '168' } });
 		await fireEvent.input(screen.getByLabelText(en.live_chat.block_reason), { target: { value: ' spam ' } });
 		await fireEvent.click(screen.getByRole('button', { name: en.live_chat.block_confirm }));
-		await vi.waitFor(() => expect(ondone).toHaveBeenCalled());
+		await vi.waitFor(() => expect(ondone).toHaveBeenCalledWith(expect.any(String), '2001:db8:1:2::/64'));
 		expect(api.blockVisitor).toHaveBeenCalledWith('7', { hours: 168, reason: 'spam' });
 
 		api.blockVisitor.mockRejectedValueOnce(new Error('This address is blocked already.'));
