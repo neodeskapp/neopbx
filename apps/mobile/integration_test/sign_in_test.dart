@@ -94,7 +94,7 @@ void main() {
     await tester.tap(find.text('Component gallery'));
     await tester.pumpAndSettle();
     await shot(tester, 'gallery-light');
-    await tester.pageBack();
+    await tester.tap(find.bySemanticsLabel('Back'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Dark'), 300);
     await tester.tap(find.text('Dark'));
@@ -103,7 +103,7 @@ void main() {
     await tester.tap(find.text('Component gallery'));
     await tester.pumpAndSettle();
     await shot(tester, 'gallery-dark');
-    await tester.pageBack();
+    await tester.tap(find.bySemanticsLabel('Back'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Add a phone system'), -300);
 
