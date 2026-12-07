@@ -126,13 +126,13 @@ func (s *Service) registrationAddress(r *http.Request) string {
 
 func (s *Service) register(w http.ResponseWriter, r *http.Request) {
 	now := s.o.Now()
-	ip := s.registrationAddress(r)
-	if !s.registerGlobal.allow("", now) || !s.registerIP.allow(ip, now) {
-		s.reject(w, "register", http.StatusTooManyRequests, protocol.Limited)
-		return
-	}
 	if r.ContentLength != 0 || r.URL.RawQuery != "" {
 		s.reject(w, "register", http.StatusBadRequest, protocol.Invalid)
+		return
+	}
+	ip := s.registrationAddress(r)
+	if !s.registerIP.allow(ip, now) {
+		s.reject(w, "register", http.StatusTooManyRequests, protocol.Limited)
 		return
 	}
 	if s.o.RegistrationKey != "" {
@@ -142,6 +142,10 @@ func (s *Service) register(w http.ResponseWriter, r *http.Request) {
 			s.reject(w, "register", http.StatusUnauthorized, protocol.Unauthorized)
 			return
 		}
+	}
+	if !s.registerGlobal.allow("", now) {
+		s.reject(w, "register", http.StatusTooManyRequests, protocol.Limited)
+		return
 	}
 	id := protocol.Handle()
 	s.metrics.count("register", "registered")
@@ -155,10 +159,6 @@ func (s *Service) reject(w http.ResponseWriter, route string, status int, result
 
 func (s *Service) wake(w http.ResponseWriter, r *http.Request) {
 	now := s.o.Now()
-	if !s.wakeGlobal.allow("", now) {
-		s.reject(w, "wake", http.StatusTooManyRequests, protocol.Limited)
-		return
-	}
 	if r.Header.Get("Content-Type") != "application/json" || r.URL.RawQuery != "" {
 		s.reject(w, "wake", http.StatusBadRequest, protocol.Invalid)
 		return
@@ -176,7 +176,7 @@ func (s *Service) wake(w http.ResponseWriter, r *http.Request) {
 		s.reject(w, "wake", http.StatusUnauthorized, protocol.Unauthorized)
 		return
 	}
-	if !s.wakeServer.allow(server, now) {
+	if !s.wakeServer.allow(server, now) || !s.wakeGlobal.allow("", now) {
 		s.reject(w, "wake", http.StatusTooManyRequests, protocol.Limited)
 		return
 	}
@@ -248,6 +248,15 @@ type limiter struct {
 	capacity  int
 }
 
+func (l *limiter) sweep(now time.Time) {
+	for k, b := range l.clients {
+		if b.tokens+max(0, now.Sub(b.at).Seconds())*l.perSecond >= l.burst {
+			delete(l.clients, k)
+		}
+	}
+	l.cleaned = now
+}
+
 func (l *limiter) allow(key string, now time.Time) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -255,17 +264,15 @@ func (l *limiter) allow(key string, now time.Time) bool {
 		l.clients = make(map[string]bucket)
 	}
 	if now.Sub(l.cleaned) >= time.Minute {
-		for k, b := range l.clients {
-			if now.Sub(b.at).Seconds()*l.perSecond >= l.burst {
-				delete(l.clients, k)
-			}
-		}
-		l.cleaned = now
+		l.sweep(now)
 	}
 	b, exists := l.clients[key]
 	if !exists {
 		if len(l.clients) >= l.capacity {
-			return false
+			l.sweep(now)
+			if len(l.clients) >= l.capacity {
+				return false
+			}
 		}
 		b = bucket{tokens: l.burst, at: now}
 	}
@@ -289,6 +296,15 @@ type nonceSet struct {
 	cleaned time.Time
 }
 
+func (s *nonceSet) sweep(now time.Time) {
+	for k, deadline := range s.values {
+		if now.After(deadline) {
+			delete(s.values, k)
+		}
+	}
+	s.cleaned = now
+}
+
 func (s *nonceSet) add(key nonceKey, expires, now time.Time) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -296,15 +312,16 @@ func (s *nonceSet) add(key nonceKey, expires, now time.Time) bool {
 		s.values = make(map[nonceKey]time.Time)
 	}
 	if now.Sub(s.cleaned) >= time.Second {
-		for k, deadline := range s.values {
-			if now.After(deadline) {
-				delete(s.values, k)
-			}
-		}
-		s.cleaned = now
+		s.sweep(now)
 	}
-	if _, ok := s.values[key]; ok || len(s.values) >= 12288 {
+	if _, ok := s.values[key]; ok {
 		return false
+	}
+	if len(s.values) >= 12288 {
+		s.sweep(now)
+		if len(s.values) >= 12288 {
+			return false
+		}
 	}
 	s.values[key] = expires
 	return true

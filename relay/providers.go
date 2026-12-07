@@ -355,10 +355,10 @@ func NewFCM(o FCMOptions) (Delivery, error) {
 			Expires int    `json:"expires_in"`
 		}
 		readReply(resp.Body, &reply)
-		if resp.StatusCode != http.StatusOK || reply.Token == "" || !strings.EqualFold(reply.Type, "Bearer") || reply.Expires < 1 || reply.Expires > 3600 {
+		if resp.StatusCode != http.StatusOK || reply.Token == "" || !strings.EqualFold(reply.Type, "Bearer") || reply.Expires < 1 {
 			return "", errors.New("Google authorization failed")
 		}
-		cached, expires = reply.Token, now.Add(time.Duration(reply.Expires)*time.Second)
+		cached, expires = reply.Token, now.Add(time.Duration(min(reply.Expires, 3600))*time.Second)
 		return cached, nil
 	}
 	return &provider{now: o.Now, send: func(ctx context.Context, w protocol.Wake, server string) attempt {

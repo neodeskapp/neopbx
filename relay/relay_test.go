@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"strings"
 	"testing"
 	"time"
@@ -133,6 +134,108 @@ func TestSignedWakesAndLimits(t *testing.T) {
 	}
 	if _, err := c.Register(t.Context(), "example"); err == nil {
 		t.Fatal("registration was not throttled")
+	}
+}
+
+func TestGlobalLimitsCannotBeStarvedByUnauthenticatedOrSingleClientFloods(t *testing.T) {
+	now := time.Now().UTC()
+	_, fcm := pushfake.Google(t, func() time.Time { return now })
+	svc, err := relay.New(relay.Options{
+		MasterKey:       make([]byte, 32),
+		RegistrationKey: "closed-secret",
+		TrustedProxies:  []netip.Prefix{netip.MustParsePrefix("127.0.0.0/8")},
+		FCM:             fcm,
+		Now:             func() time.Time { return now },
+		Log:             slog.New(slog.NewTextHandler(io.Discard, nil)),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := httptest.NewServer(svc.Handler())
+	t.Cleanup(h.Close)
+	c := &protocol.Client{URL: h.URL, HTTP: h.Client()}
+
+	// One noisy source IP and wrong registration keys from many IPs must not drain registerGlobal.
+	for i := range 80 {
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, h.URL+protocol.RegisterPath, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("X-Forwarded-For", "198.51.100.1")
+		req.Header.Set("Authorization", "Bearer closed-secret")
+		resp, err := h.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		_ = i
+	}
+	for i := range 80 {
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, h.URL+protocol.RegisterPath, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("X-Forwarded-For", netip.AddrFrom4([4]byte{203, 0, 113, byte(i + 1)}).String())
+		req.Header.Set("Authorization", "Bearer wrong-secret")
+		resp, err := h.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+	}
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, h.URL+protocol.RegisterPath, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("X-Forwarded-For", "192.0.2.50")
+	req.Header.Set("Authorization", "Bearer closed-secret")
+	resp, err := h.Client().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var legit protocol.Credential
+	if resp.StatusCode != http.StatusCreated || protocol.Decode(resp.Body, &legit) != nil {
+		resp.Body.Close()
+		t.Fatalf("legitimate registration starved by flood: HTTP %d", resp.StatusCode)
+	}
+	resp.Body.Close()
+
+	req2, err := http.NewRequestWithContext(t.Context(), http.MethodPost, h.URL+protocol.RegisterPath, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req2.Header.Set("X-Forwarded-For", "192.0.2.51")
+	req2.Header.Set("Authorization", "Bearer closed-secret")
+	resp2, err := h.Client().Do(req2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var noisyServer protocol.Credential
+	if resp2.StatusCode != http.StatusCreated || protocol.Decode(resp2.Body, &noisyServer) != nil {
+		resp2.Body.Close()
+		t.Fatalf("second registration failed: HTTP %d", resp2.StatusCode)
+	}
+	resp2.Body.Close()
+
+	// Unsigned wake floods and excess traffic from one throttled server must not starve wakeGlobal.
+	for range 600 {
+		bad, err := http.NewRequestWithContext(t.Context(), http.MethodPost, h.URL+protocol.WakePath, strings.NewReader(`{}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		bad.Header.Set("Content-Type", "application/json")
+		r, err := h.Client().Do(bad)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.Body.Close()
+	}
+	w := protocol.Wake{Token: strings.Repeat("a", 64), Kind: protocol.IncomingCall, Platform: protocol.Android, Handle: protocol.Handle()}
+	for range 600 {
+		_, _ = c.Send(t.Context(), noisyServer, w, now)
+	}
+	if res, err := c.Send(t.Context(), legit, w, now); res != protocol.Sent || err != nil {
+		t.Fatalf("legitimate server starved by wake flood: %s %v", res, err)
 	}
 }
 

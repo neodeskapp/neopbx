@@ -21,6 +21,10 @@ an incoming call. The app can immediately report the call to CallKit with a loca
 UUID and a generic caller label. It then reads the pending call from its own server, updates the
 label, and signs in to SIP. The wake handle has no call id or caller information in it. The app
 uses the server id to find its saved account. A handle and server id grant no access by themselves.
+Because the relay keeps no list of which device belongs to which server, any registered server can
+send an opaque wake carrying its own server id to a push token it knows, up to its per-server rate
+limit. NeoPBX seals push tokens in its database and never returns them through the API, and the app
+ignores wakes whose server id does not match a saved account.
 
 After an answer on another device or when the caller hangs up, the relay sends Android an
 `ended_elsewhere` data wake. iOS uses the alert token with a background notification. iOS can

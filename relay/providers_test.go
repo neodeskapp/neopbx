@@ -97,3 +97,18 @@ func TestRegistrationOnlyTrustsForwardingFromConfiguredProxies(t *testing.T) {
 		t.Fatalf("trusted proxy gave %s", got)
 	}
 }
+
+func TestLimiterEvictsRefilledBucketsBeforeRejectingAtCapacity(t *testing.T) {
+	now := time.Now()
+	l := limiter{burst: 120, perSecond: 30, capacity: 8}
+	for i := range 8 {
+		if !l.allow(string(rune('a'+i)), now) {
+			t.Fatalf("initial bucket %d rejected", i)
+		}
+	}
+	// After 50ms each single-hit bucket has refilled (0.05 * 30 = 1.5 >= 1), even though a Minute has not passed.
+	now = now.Add(50 * time.Millisecond)
+	if !l.allow("new-server", now) {
+		t.Fatal("limiter rejected new server while existing buckets were already refilled")
+	}
+}
