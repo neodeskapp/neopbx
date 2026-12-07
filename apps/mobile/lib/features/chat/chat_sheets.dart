@@ -232,11 +232,7 @@ class _NewConversationSheetState extends ConsumerState<_NewConversationSheet> {
           const SizedBox(height: NeoSpace.s3),
           if (_kind == _NewKind.direct || _kind == _NewKind.group) ...[
             if (_kind == _NewKind.group) ...[
-              NeoTextField(
-                label: l10n.chatGroupTitle,
-                controller: _groupTitleCtrl,
-                onChanged: (_) => setState(() {}),
-              ),
+              NeoTextField(label: l10n.chatGroupTitle, controller: _groupTitleCtrl, onChanged: (_) => setState(() {})),
               const SizedBox(height: NeoSpace.s3),
             ],
             NeoTextField(
@@ -385,10 +381,7 @@ Future<void> showPersonSheet({
                             style: NeoText.body.copyWith(color: c.ink2),
                           ),
                         if (peerInfo != null && peerInfo.extension.isNotEmpty)
-                          Text(
-                            l10n.dialExtension(peerInfo.extension),
-                            style: NeoText.caption.copyWith(color: c.ink2),
-                          ),
+                          Text(l10n.dialExtension(peerInfo.extension), style: NeoText.caption.copyWith(color: c.ink2)),
                         if (peerInfo != null && peerInfo.departments.isNotEmpty)
                           Text(peerInfo.departments, style: NeoText.caption.copyWith(color: c.ink2)),
                         if (conv.kind == 'external' && (conv.contact?.address.isNotEmpty ?? false))
@@ -594,11 +587,10 @@ Future<void> showConversationActionsSheet({
 );
 
 /// Members sheet for a group or department conversation.
-Future<void> showMembersSheet(BuildContext context, WidgetRef ref, ChatConversation conversation) =>
-    showNeoSheet<void>(
-      context: context,
-      builder: (sheetContext, bottom) => _MembersSheet(conversationId: conversation.id, bottom: bottom),
-    );
+Future<void> showMembersSheet(BuildContext context, WidgetRef ref, ChatConversation conversation) => showNeoSheet<void>(
+  context: context,
+  builder: (sheetContext, bottom) => _MembersSheet(conversationId: conversation.id, bottom: bottom),
+);
 
 class _MembersSheet extends ConsumerStatefulWidget {
   const _MembersSheet({required this.conversationId, required this.bottom});
@@ -924,16 +916,13 @@ Future<void> showMessageActionsSheet({
   required VoidCallback onReply,
   required VoidCallback onEdit,
   required VoidCallback onDelete,
+  DateTime? now,
 }) {
-  final now = DateTime.now();
+  final clockNow = now ?? DateTime.now();
   final allowCopy = !message.deleted && message.body.trim().isNotEmpty;
   final allowReply = conversation.can.write && !message.deleted;
-  final allowEdit = canEditMessage(message, myAccountId, now);
-  final allowDelete = canDeleteMessage(
-    message,
-    myAccountId,
-    moderator: isConversationModerator(conversation),
-  );
+  final allowEdit = canEditMessage(message, myAccountId, clockNow);
+  final allowDelete = canDeleteMessage(message, myAccountId, moderator: isConversationModerator(conversation));
   if (!allowCopy && !allowReply && !allowEdit && !allowDelete) return Future<void>.value();
 
   return showNeoSheet<void>(
@@ -1058,11 +1047,7 @@ Future<String?> showQuickRepliesSheet(BuildContext context, List<ChatQuickReply>
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final r in replies)
-                NeoRow(
-                  title: r.title,
-                  subtitle: r.body,
-                  onPressed: () => Navigator.of(sheetContext).pop(r.body),
-                ),
+                NeoRow(title: r.title, subtitle: r.body, onPressed: () => Navigator.of(sheetContext).pop(r.body)),
             ],
           ),
         );
@@ -1092,7 +1077,9 @@ Future<void> showImageViewer({
             Container(
               height: NeoSize.row,
               padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s3),
-              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: c.line)),
+              ),
               child: Row(
                 children: [
                   NeoIconButton(

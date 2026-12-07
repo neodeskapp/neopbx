@@ -30,7 +30,9 @@ void main() {
     final cookies = CookieJar();
     conn = HttpConnectionFactory().connect(address!, cookies);
     // Sign in so session and CSRF cookies are set.
-    await conn.api.signIn(body: const SignInBody(username: 'e2e_owner', password: 'fernhill-test-password'));
+    await conn.api.signIn(
+      body: const SignInBody(username: 'e2e_owner', password: 'fernhill-test-password'),
+    );
     repo = ServerChatRepository(conn);
     tempDir = await Directory.systemTemp.createTemp('neopbx-chat-repo-');
   });
@@ -93,7 +95,8 @@ void main() {
     expect(dup.id, sent.id);
 
     final live = await liveMsg.future.timeout(const Duration(seconds: 5));
-    expect(live.member('message')?['id'], sent.id);
+    final liveChat = live.member('chat');
+    expect((liveChat?['message'] as Map<String, Object?>?)?['id'], sent.id);
 
     final edited = await repo.editMessage(sent.id, 'Check the SIP trunk.');
     expect(edited.body, 'Check the SIP trunk.');

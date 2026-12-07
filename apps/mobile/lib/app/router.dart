@@ -62,9 +62,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                     if (tab == HomeTab.chat)
                       GoRoute(
                         path: ':id',
-                        builder: (context, state) => ChatConversationScreen(
-                          conversationId: Uri.decodeComponent(state.pathParameters['id']!),
-                        ),
+                        builder: (context, state) =>
+                            ChatConversationScreen(conversationId: Uri.decodeComponent(state.pathParameters['id']!)),
                       ),
                   ],
                 ),

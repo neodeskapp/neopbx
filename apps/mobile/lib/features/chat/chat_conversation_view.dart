@@ -21,12 +21,7 @@ import 'chat_sheets.dart';
 /// paged message list in Quiet monochrome style, typing indicator, offline
 /// outbox items with cancel/retry, and composer with persisted drafts and uploads.
 class ChatConversationView extends ConsumerStatefulWidget {
-  const ChatConversationView({
-    required this.conversationId,
-    super.key,
-    this.showBack = false,
-    this.onBack,
-  });
+  const ChatConversationView({required this.conversationId, super.key, this.showBack = false, this.onBack});
 
   final String conversationId;
   final bool showBack;
@@ -40,6 +35,7 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
   final _scrollCtrl = ScrollController();
   final _inputCtrl = TextEditingController();
   final _inputFocus = FocusNode();
+  late final ChatOpenConversationNotifier _openNotifier;
   String? _bannerNotice;
   bool _bannerIsError = false;
   Timer? _noticeTimer;
@@ -47,6 +43,7 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
   @override
   void initState() {
     super.initState();
+    _openNotifier = ref.read(chatOpenConversationProvider.notifier);
     _scrollCtrl.addListener(_onScroll);
     _restoreDraft(widget.conversationId);
     WidgetsBinding.instance.addPostFrameCallback((_) => _setOpenConversation(widget.conversationId));
@@ -69,10 +66,9 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
       ..dispose();
     _inputCtrl.dispose();
     _inputFocus.dispose();
-    // Clear open conversation marker on next microtask so Riverpod avoids modifying during dispose.
-    final notifier = ref.read(chatOpenConversationProvider.notifier);
+    // Clear open conversation marker on next microtask using the saved notifier (ref is unsafe in dispose).
     final currentId = widget.conversationId;
-    Future<void>.microtask(() => notifier.clearIf(currentId));
+    Future<void>.microtask(() => _openNotifier.clearIf(currentId));
     super.dispose();
   }
 
@@ -115,9 +111,7 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
   Future<void> _handlePickFile() async {
     final l10n = context.l10n;
     final prefs = ref.read(chatControllerProvider).preferences;
-    final files = await ref
-        .read(chatPlatformProvider)
-        .pickFiles(allowedExtensions: prefs?.fileTypes ?? const []);
+    final files = await ref.read(chatPlatformProvider).pickFiles(allowedExtensions: prefs?.fileTypes ?? const []);
     if (!mounted || files.isEmpty) return;
     _stageFiles(files, l10n);
   }
@@ -162,9 +156,7 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
   Future<void> _openFile(ChatFile file) async {
     try {
       final (path, _) = await ref.read(chatThreadProvider(widget.conversationId).notifier).loadAttachment(file);
-      final ok = await ref
-          .read(chatPlatformProvider)
-          .openFile(path, mimeType: file.mediaType, fileName: file.name);
+      final ok = await ref.read(chatPlatformProvider).openFile(path, mimeType: file.mediaType, fileName: file.name);
       if (!ok && mounted) {
         _showNotice(context.l10n.chatFileOpenFailed, isError: true);
       }
@@ -176,9 +168,7 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
   Future<void> _saveFile(ChatFile file) async {
     try {
       final (path, _) = await ref.read(chatThreadProvider(widget.conversationId).notifier).loadAttachment(file);
-      final ok = await ref
-          .read(chatPlatformProvider)
-          .saveFile(path, mimeType: file.mediaType, fileName: file.name);
+      final ok = await ref.read(chatPlatformProvider).saveFile(path, mimeType: file.mediaType, fileName: file.name);
       if (!ok && mounted) {
         _showNotice(context.l10n.chatFileOpenFailed, isError: true);
       }
@@ -195,12 +185,10 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
         context: context,
         title: file.name,
         bytes: bytes,
-        onOpen: () => unawaited(
-          ref.read(chatPlatformProvider).openFile(path, mimeType: file.mediaType, fileName: file.name),
-        ),
-        onSave: () => unawaited(
-          ref.read(chatPlatformProvider).saveFile(path, mimeType: file.mediaType, fileName: file.name),
-        ),
+        onOpen: () =>
+            unawaited(ref.read(chatPlatformProvider).openFile(path, mimeType: file.mediaType, fileName: file.name)),
+        onSave: () =>
+            unawaited(ref.read(chatPlatformProvider).saveFile(path, mimeType: file.mediaType, fileName: file.name)),
       );
     } on ApiException {
       if (mounted) _showNotice(context.l10n.chatFileOpenFailed, isError: true);
@@ -295,7 +283,7 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
       );
     }
 
-    final now = DateTime.now();
+    final now = ref.watch(chatClockProvider)();
     final breaks = dayBreakIds(thread.messages);
     final seenId = seenMessageId(conv, thread.messages, thread.readMarks, myId);
     final typingText = typingIndicatorText(thread.typing, now, l10n);
@@ -349,7 +337,9 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
             _StatusActionBanner(
               text: l10n.chatClosedNotice,
               actionLabel: conv.can.reopen ? l10n.chatReopen : null,
-              onAction: conv.can.reopen ? () => ref.read(chatThreadProvider(widget.conversationId).notifier).reopen() : null,
+              onAction: conv.can.reopen
+                  ? () => ref.read(chatThreadProvider(widget.conversationId).notifier).reopen()
+                  : null,
             ),
           if (conv != null && (conv.contact?.optedOut ?? false))
             Padding(
@@ -448,6 +438,7 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
                                         message: message,
                                         conversation: conv,
                                         myAccountId: myId,
+                                        now: ref.read(chatClockProvider)(),
                                         onCopied: () => _showNotice(l10n.chatCopied),
                                         onReply: () {
                                           ref
@@ -469,9 +460,8 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
                                             .deleteMessage(message.id),
                                       ),
                                 onOpenUrl: _openUrl,
-                                loadAttachment: (file) => ref
-                                    .read(chatThreadProvider(widget.conversationId).notifier)
-                                    .loadAttachment(file),
+                                loadAttachment: (file) =>
+                                    ref.read(chatThreadProvider(widget.conversationId).notifier).loadAttachment(file),
                                 onTapImage: _openImage,
                                 onOpenFile: _openFile,
                                 onSaveFile: _saveFile,
@@ -543,7 +533,9 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(NeoSpace.s3),
-              decoration: BoxDecoration(border: Border(top: BorderSide(color: c.line))),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: c.line)),
+              ),
               child: Text(
                 l10n.chatReadOnlyNotice,
                 textAlign: TextAlign.center,
@@ -565,11 +557,11 @@ class _SimpleBackBar extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     height: NeoSize.row,
     padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s2),
-    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: context.neo.line))),
+    decoration: BoxDecoration(
+      border: Border(bottom: BorderSide(color: context.neo.line)),
+    ),
     child: Row(
-      children: [
-        NeoIconButton(icon: NeoIcons.back, label: context.l10n.commonBack, onPressed: onBack),
-      ],
+      children: [NeoIconButton(icon: NeoIcons.back, label: context.l10n.commonBack, onPressed: onBack)],
     ),
   );
 }
@@ -703,7 +695,9 @@ class _StatusActionBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Expanded(child: Text(text, style: NeoText.body.copyWith(color: c.ink))),
+          Expanded(
+            child: Text(text, style: NeoText.body.copyWith(color: c.ink)),
+          ),
           if (actionLabel != null && onAction != null) ...[
             const SizedBox(width: NeoSpace.s2),
             NeoButton(label: actionLabel!, kind: NeoButtonKind.primary, onPressed: onAction),
@@ -954,7 +948,12 @@ class _RichMessageBodyState extends State<_RichMessageBody> {
           ),
         );
       } else if (seg.isMention) {
-        spans.add(TextSpan(text: seg.text, style: baseStyle.copyWith(fontWeight: FontWeight.w600)));
+        spans.add(
+          TextSpan(
+            text: seg.text,
+            style: baseStyle.copyWith(fontWeight: FontWeight.w600),
+          ),
+        );
       } else {
         spans.add(TextSpan(text: seg.text, style: baseStyle));
       }
@@ -1010,11 +1009,7 @@ class _ImageAttachmentState extends State<_ImageAttachment> {
         ),
         clipBehavior: Clip.antiAlias,
         child: bytes != null
-            ? Image.memory(
-                bytes,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => _imageFallback(c),
-              )
+            ? Image.memory(bytes, fit: BoxFit.cover, errorBuilder: (_, _, _) => _imageFallback(c))
             : _imageFallback(c),
       ),
     );
@@ -1102,7 +1097,8 @@ class _OutboxMessageTile extends StatelessWidget {
     final statusLabel = switch (message.status) {
       OutboxStatus.queued => l10n.chatOfflineQueued,
       OutboxStatus.sending => l10n.chatSending,
-      OutboxStatus.failed => message.error?.isNotEmpty == true ? '${l10n.chatSendFailed}, ${message.error}' : l10n.chatSendFailed,
+      OutboxStatus.failed =>
+        message.error?.isNotEmpty == true ? '${l10n.chatSendFailed}, ${message.error}' : l10n.chatSendFailed,
     };
 
     return Padding(
@@ -1256,21 +1252,15 @@ class _Composer extends StatelessWidget {
           if (tooLong)
             Padding(
               padding: const EdgeInsetsDirectional.only(start: NeoSpace.s2, bottom: NeoSpace.s1),
-              child: Text(
-                l10n.chatTooLong(maxChars.toString()),
-                style: NeoText.caption.copyWith(color: c.red),
-              ),
+              child: Text(l10n.chatTooLong(maxChars.toString()), style: NeoText.caption.copyWith(color: c.red)),
             ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               if (editing == null)
                 Builder(
-                  builder: (anchor) => NeoIconButton(
-                    icon: ChatIcons.attach,
-                    label: l10n.chatAttach,
-                    onPressed: () => onAttach(anchor),
-                  ),
+                  builder: (anchor) =>
+                      NeoIconButton(icon: ChatIcons.attach, label: l10n.chatAttach, onPressed: () => onAttach(anchor)),
                 ),
               if (editing == null && quickReplies.isNotEmpty)
                 Builder(
@@ -1358,7 +1348,10 @@ class _ComposerBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(title, style: NeoText.caption.copyWith(color: c.ink, fontWeight: FontWeight.w500)),
+                Text(
+                  title,
+                  style: NeoText.caption.copyWith(color: c.ink, fontWeight: FontWeight.w500),
+                ),
                 if (subtitle.isNotEmpty)
                   Text(
                     subtitle,
@@ -1430,11 +1423,7 @@ class _UploadProgressChip extends StatelessWidget {
                 ),
               ),
               if (failed) NeoTextButton(label: l10n.chatRetry, onPressed: onRetry),
-              NeoIconButton(
-                icon: NeoIcons.close,
-                label: l10n.chatRemoveFile(upload.file.name),
-                onPressed: onRemove,
-              ),
+              NeoIconButton(icon: NeoIcons.close, label: l10n.chatRemoveFile(upload.file.name), onPressed: onRemove),
             ],
           ),
           if (uploading)

@@ -58,11 +58,8 @@ class ChatNotificationAction {
     : kind = ChatNotificationActionKind.open,
       replyText = '';
 
-  const ChatNotificationAction.reply({
-    required this.systemId,
-    required this.conversationId,
-    required this.replyText,
-  }) : kind = ChatNotificationActionKind.reply;
+  const ChatNotificationAction.reply({required this.systemId, required this.conversationId, required this.replyText})
+    : kind = ChatNotificationActionKind.reply;
 
   final ChatNotificationActionKind kind;
   final String systemId;
@@ -112,9 +109,7 @@ class PlatformChatLocalNotifier implements ChatLocalNotifier {
     } else if (call.method == 'onNotificationReply') {
       final text = (args['replyText'] as String? ?? '').trim();
       if (text.isNotEmpty && !_actions.isClosed) {
-        _actions.add(
-          ChatNotificationAction.reply(systemId: systemId, conversationId: conversationId, replyText: text),
-        );
+        _actions.add(ChatNotificationAction.reply(systemId: systemId, conversationId: conversationId, replyText: text));
       }
     }
   }
@@ -150,10 +145,7 @@ class PlatformChatLocalNotifier implements ChatLocalNotifier {
   @override
   Future<void> cancelConversation({required String systemId, required String conversationId}) async {
     try {
-      await channel.invokeMethod<void>('cancelConversation', {
-        'systemId': systemId,
-        'conversationId': conversationId,
-      });
+      await channel.invokeMethod<void>('cancelConversation', {'systemId': systemId, 'conversationId': conversationId});
     } on MissingPluginException {
       // No native side.
     } on PlatformException {

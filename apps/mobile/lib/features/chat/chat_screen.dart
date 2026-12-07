@@ -207,8 +207,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         }
 
         final selectedId =
-            state.selectedId ??
-            (split && state.conversations.isNotEmpty ? state.conversations.first.id : null);
+            state.selectedId ?? (split && state.conversations.isNotEmpty ? state.conversations.first.id : null);
 
         final listPane = _ConversationListPane(
           state: state,
@@ -226,16 +225,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             VerticalDivider(width: 1, thickness: 1, color: c.line),
             Expanded(
               child: selectedId != null
-                  ? ChatConversationView(
-                      key: ValueKey('${state.systemId}:$selectedId'),
-                      conversationId: selectedId,
-                    )
+                  ? ChatConversationView(key: ValueKey('${state.systemId}:$selectedId'), conversationId: selectedId)
                   : Center(
-                      child: EmptyState(
-                        icon: NeoIcons.chat,
-                        title: l10n.chatPick,
-                        text: l10n.chatNoConversation,
-                      ),
+                      child: EmptyState(icon: NeoIcons.chat, title: l10n.chatPick, text: l10n.chatNoConversation),
                     ),
             ),
           ],
@@ -293,7 +285,7 @@ class _ConversationListPane extends ConsumerWidget {
     final l10n = context.l10n;
     final c = context.neo;
     final ctrl = ref.read(chatControllerProvider.notifier);
-    final now = DateTime.now();
+    final now = ref.watch(chatClockProvider)();
     final localeName = Localizations.localeOf(context).toLanguageTag();
 
     if (searchController.text != state.search) {
@@ -401,9 +393,7 @@ class _ConversationListPane extends ConsumerWidget {
                           EmptyState(
                             icon: NeoIcons.chat,
                             title: l10n.chatNoConversationsFiltered,
-                            text: state.search.trim().isNotEmpty
-                                ? l10n.commonNobodyMatches
-                                : l10n.chatEmptyText,
+                            text: state.search.trim().isNotEmpty ? l10n.commonNobodyMatches : l10n.chatEmptyText,
                           ),
                         ],
                       )
@@ -472,12 +462,7 @@ class _ConversationListRow extends StatelessWidget {
     final l10n = context.l10n;
     final c = context.neo;
     final preview = conversationPreviewText(conversation, l10n, draft: draft, myDisplayName: myDisplayName);
-    final time = formatConversationTime(
-      conversation.lastMessageAt ?? conversation.updatedAt,
-      now,
-      l10n,
-      localeName,
-    );
+    final time = formatConversationTime(conversation.lastMessageAt ?? conversation.updatedAt, now, l10n, localeName);
     final unread = conversation.unreadCount;
     final externalTag = conversation.kind == 'external' ? conversationStateLabel(conversation.state, l10n) : '';
 
@@ -510,12 +495,12 @@ class _ConversationListRow extends StatelessWidget {
       emphasized: unread > 0,
       subtitleWidget: Row(
         children: [
-          if (peerInfo != null) ...[
-            PresenceMark(kind: peerInfo!.presenceKind),
-            const SizedBox(width: 6),
-          ],
+          if (peerInfo != null) ...[PresenceMark(kind: peerInfo!.presenceKind), const SizedBox(width: 6)],
           if (externalTag.isNotEmpty) ...[
-            Text('$externalTag, ', style: NeoText.caption.copyWith(color: c.ink2, fontWeight: FontWeight.w500)),
+            Text(
+              '$externalTag, ',
+              style: NeoText.caption.copyWith(color: c.ink2, fontWeight: FontWeight.w500),
+            ),
           ],
           Expanded(
             child: Text(
@@ -525,10 +510,7 @@ class _ConversationListRow extends StatelessWidget {
               style: NeoText.body.copyWith(color: unread > 0 ? c.ink : c.ink2),
             ),
           ),
-          if (conversation.muted) ...[
-            const SizedBox(width: 4),
-            Icon(ChatIcons.muted, size: 14, color: c.ink3),
-          ],
+          if (conversation.muted) ...[const SizedBox(width: 4), Icon(ChatIcons.muted, size: 14, color: c.ink3)],
         ],
       ),
       trailing: Column(
@@ -542,10 +524,7 @@ class _ConversationListRow extends StatelessWidget {
               constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: c.ink,
-                borderRadius: BorderRadius.circular(NeoRadius.round),
-              ),
+              decoration: BoxDecoration(color: c.ink, borderRadius: BorderRadius.circular(NeoRadius.round)),
               child: Text(
                 unread > 99 ? '99+' : unread.toString(),
                 style: NeoText.caption.copyWith(color: c.inverse, fontWeight: FontWeight.w600, height: 1),

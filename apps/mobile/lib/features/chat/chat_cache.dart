@@ -236,7 +236,9 @@ class FileChatCacheStore implements ChatCacheStore {
   Future<void> writeOutbox(String systemId, List<OutboxMessage> items) async {
     final dir = await _systemDir(systemId, create: true);
     if (dir == null) return;
-    await _writeJsonAtomic(File('${dir.path}${Platform.pathSeparator}outbox.json'), [for (final i in items) i.toJson()]);
+    await _writeJsonAtomic(File('${dir.path}${Platform.pathSeparator}outbox.json'), [
+      for (final i in items) i.toJson(),
+    ]);
   }
 
   @override
@@ -282,7 +284,9 @@ class FileChatCacheStore implements ChatCacheStore {
   Future<String> writeFile(String systemId, String fileId, String fileName, Uint8List bytes) async {
     final dir = await _systemDir(systemId, create: true);
     final rootPath = dir?.path ?? Directory.systemTemp.path;
-    final file = File('$rootPath${Platform.pathSeparator}files${Platform.pathSeparator}${_safeToken(fileId)}_${_safeToken(fileName)}');
+    final file = File(
+      '$rootPath${Platform.pathSeparator}files${Platform.pathSeparator}${_safeToken(fileId)}_${_safeToken(fileName)}',
+    );
     await file.parent.create(recursive: true);
     await file.writeAsBytes(bytes, flush: true);
     return file.path;
@@ -404,11 +408,6 @@ class MemoryChatCacheStore implements ChatCacheStore {
   }
 
   @override
-  Future<List<String>> cachedSystemIds() async => {
-    ..._snapshots.keys,
-    ..._messages.keys,
-    ..._drafts.keys,
-    ..._outbox.keys,
-    ..._files.keys,
-  }.toList();
+  Future<List<String>> cachedSystemIds() async =>
+      {..._snapshots.keys, ..._messages.keys, ..._drafts.keys, ..._outbox.keys, ..._files.keys}.toList();
 }

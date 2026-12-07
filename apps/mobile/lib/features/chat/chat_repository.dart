@@ -161,8 +161,8 @@ class ServerChatRepository implements ChatRepository {
   )).items;
 
   @override
-  Future<List<ChatMember>> setMemberRole(String id, String accountId, String role) async => (await _api
-      .setChatMemberRole(
+  Future<List<ChatMember>> setMemberRole(String id, String accountId, String role) async =>
+      (await _api.setChatMemberRole(
         id: id,
         accountId: accountId,
         body: SetChatMemberRoleBody(role: role),
@@ -205,7 +205,10 @@ class ServerChatRepository implements ChatRepository {
 
   @override
   Future<String> markRead(String id, {String? lastReadId}) async {
-    final result = await _api.markChatRead(id: id, body: lastReadId == null ? null : MarkChatReadBody(lastReadId: lastReadId));
+    final result = await _api.markChatRead(
+      id: id,
+      body: lastReadId == null ? null : MarkChatReadBody(lastReadId: lastReadId),
+    );
     return result.lastReadId;
   }
 
@@ -236,7 +239,8 @@ class ServerChatRepository implements ChatRepository {
   @override
   Future<ChatFile> uploadFile(ChatPickedFile file, {void Function(double progress)? onProgress}) async {
     final fileBytes = await File(file.path).readAsBytes();
-    final boundary = 'neopbx-${List<int>.generate(12, (_) => _random.nextInt(256)).map((b) => b.toRadixString(16).padLeft(2, '0')).join()}';
+    final boundary =
+        'neopbx-${List<int>.generate(12, (_) => _random.nextInt(256)).map((b) => b.toRadixString(16).padLeft(2, '0')).join()}';
     final safeName = file.name.replaceAll(RegExp(r'["\r\n\\]'), '_');
     final head = utf8.encode(
       '--$boundary\r\n'
@@ -364,10 +368,8 @@ class ServerChatRepository implements ChatRepository {
       _api.searchChat(q: query, limit: limit, offset: offset);
 
   @override
-  Future<List<ChatPersonResult>> listPeople({String? search, int limit = 100}) async => (await _api.listChatPeople(
-    search: (search == null || search.isEmpty) ? null : search,
-    limit: limit,
-  )).items;
+  Future<List<ChatPersonResult>> listPeople({String? search, int limit = 100}) async =>
+      (await _api.listChatPeople(search: (search == null || search.isEmpty) ? null : search, limit: limit)).items;
 
   @override
   Future<ChatUnread> getUnread() => _api.getChatUnread();
@@ -425,7 +427,15 @@ class FakeChatRepository implements ChatRepository {
     this.failSend,
     this.failUpload,
     this.delay = Duration.zero,
-  }) : _viewer = viewer ?? const ChatViewer(accountId: '1', username: 'e2e_owner', displayName: 'Clara Fernhill', canViewExternal: true, canEditExternal: true),
+  }) : _viewer =
+           viewer ??
+           const ChatViewer(
+             accountId: '1',
+             username: 'e2e_owner',
+             displayName: 'Clara Fernhill',
+             canViewExternal: true,
+             canEditExternal: true,
+           ),
        _conversations = [...?conversations],
        _messages = {
          if (messages != null)
@@ -741,16 +751,37 @@ class FakeChatRepository implements ChatRepository {
       messages: {'1': jonasMsgs, '2': groupMsgs, '3': deptMsgs, '4': smsMsgs},
       members: {
         '1': const [
-          ChatMember(id: '1', username: 'e2e_owner', name: 'Clara Fernhill', role: 'member', online: true, lastReadId: '101'),
+          ChatMember(
+            id: '1',
+            username: 'e2e_owner',
+            name: 'Clara Fernhill',
+            role: 'member',
+            online: true,
+            lastReadId: '101',
+          ),
           ChatMember(id: '2', username: 'jonas', name: 'Jonas Weber', role: 'member', online: true, lastReadId: '102'),
         ],
         '2': const [
-          ChatMember(id: '1', username: 'e2e_owner', name: 'Clara Fernhill', role: 'owner', online: true, lastReadId: '0'),
+          ChatMember(
+            id: '1',
+            username: 'e2e_owner',
+            name: 'Clara Fernhill',
+            role: 'owner',
+            online: true,
+            lastReadId: '0',
+          ),
           ChatMember(id: '3', username: 'mira', name: 'Mira Novak', role: 'admin', online: true, lastReadId: '201'),
           ChatMember(id: '5', username: 'ben', name: 'Ben Schulz', role: 'member', online: false, lastReadId: '201'),
         ],
         '3': const [
-          ChatMember(id: '1', username: 'e2e_owner', name: 'Clara Fernhill', role: 'member', online: true, lastReadId: '301'),
+          ChatMember(
+            id: '1',
+            username: 'e2e_owner',
+            name: 'Clara Fernhill',
+            role: 'member',
+            online: true,
+            lastReadId: '301',
+          ),
           ChatMember(id: '2', username: 'jonas', name: 'Jonas Weber', role: 'member', online: true, lastReadId: '301'),
           ChatMember(id: '4', username: 'lea', name: 'Lea Brandt', role: 'member', online: true, lastReadId: '301'),
         ],
@@ -786,10 +817,38 @@ class FakeChatRepository implements ChatRepository {
   }
 
   static const _samplePeople = [
-    ChatPersonResult(id: '2', username: 'jonas', name: 'Jonas Weber', online: true, extension: '201', departments: 'Fernhill IT'),
-    ChatPersonResult(id: '3', username: 'mira', name: 'Mira Novak', online: true, extension: '300', departments: 'Support'),
-    ChatPersonResult(id: '4', username: 'lea', name: 'Lea Brandt', online: true, extension: '202', departments: 'Fernhill IT'),
-    ChatPersonResult(id: '5', username: 'ben', name: 'Ben Schulz', online: false, extension: '301', departments: 'Support'),
+    ChatPersonResult(
+      id: '2',
+      username: 'jonas',
+      name: 'Jonas Weber',
+      online: true,
+      extension: '201',
+      departments: 'Fernhill IT',
+    ),
+    ChatPersonResult(
+      id: '3',
+      username: 'mira',
+      name: 'Mira Novak',
+      online: true,
+      extension: '300',
+      departments: 'Support',
+    ),
+    ChatPersonResult(
+      id: '4',
+      username: 'lea',
+      name: 'Lea Brandt',
+      online: true,
+      extension: '202',
+      departments: 'Fernhill IT',
+    ),
+    ChatPersonResult(
+      id: '5',
+      username: 'ben',
+      name: 'Ben Schulz',
+      online: false,
+      extension: '301',
+      departments: 'Support',
+    ),
   ];
 
   static const _samplePresence = [
@@ -852,9 +911,8 @@ class FakeChatRepository implements ChatRepository {
   final List<ChatQuickReply> _quickReplies;
   final List<ChatSMSNumber> _smsNumbers;
   final ChatPreferences _preferences;
-  final _fileBytes = <String, Uint8List>{
-    '501': Uint8List.fromList(utf8.encode('%PDF-1.4\nSample handover sheet')),
-  };
+  final _fileBytes = <String, Uint8List>{'501': Uint8List.fromList(utf8.encode('%PDF-1.4\nSample handover sheet'))};
+  final _uploadedFiles = <String, ChatFile>{};
 
   final _liveMessages = StreamController<LiveMessage>.broadcast();
   final _liveStates = StreamController<LiveConnection>.broadcast();
@@ -984,11 +1042,27 @@ class FakeChatRepository implements ChatRepository {
     _conversations.insert(0, created);
     _messages[created.id] = [];
     _members[created.id] = [
-      ChatMember(id: _viewer.accountId, username: _viewer.username, name: _viewer.displayName, role: 'owner', online: true, lastReadId: '0'),
+      ChatMember(
+        id: _viewer.accountId,
+        username: _viewer.username,
+        name: _viewer.displayName,
+        role: 'owner',
+        online: true,
+        lastReadId: '0',
+      ),
       for (final id in accountIds)
         ..._people
             .where((p) => p.id == id)
-            .map((p) => ChatMember(id: p.id, username: p.username, name: p.name, role: 'member', online: p.online, lastReadId: '0')),
+            .map(
+              (p) => ChatMember(
+                id: p.id,
+                username: p.username,
+                name: p.name,
+                role: 'member',
+                online: p.online,
+                lastReadId: '0',
+              ),
+            ),
     ];
     return created;
   }
@@ -1127,7 +1201,16 @@ class FakeChatRepository implements ChatRepository {
     if (person != null) {
       final list = _members[id] ??= [];
       if (!list.any((m) => m.id == accountId)) {
-        list.add(ChatMember(id: person.id, username: person.username, name: person.name, role: 'member', online: person.online, lastReadId: '0'));
+        list.add(
+          ChatMember(
+            id: person.id,
+            username: person.username,
+            name: person.name,
+            role: 'member',
+            online: person.online,
+            lastReadId: '0',
+          ),
+        );
       }
     }
     return List.unmodifiable(_members[id] ?? const []);
@@ -1140,7 +1223,15 @@ class FakeChatRepository implements ChatRepository {
     _members[id] = [
       for (final m in list)
         m.id == accountId
-            ? ChatMember(id: m.id, username: m.username, name: m.name, role: role, online: m.online, lastReadId: m.lastReadId, joinedAt: m.joinedAt)
+            ? ChatMember(
+                id: m.id,
+                username: m.username,
+                name: m.name,
+                role: role,
+                online: m.online,
+                lastReadId: m.lastReadId,
+                joinedAt: m.joinedAt,
+              )
             : m,
     ];
     return List.unmodifiable(_members[id]!);
@@ -1156,7 +1247,12 @@ class FakeChatRepository implements ChatRepository {
   }
 
   @override
-  Future<ChatMessagePage> listMessages(String id, {String? afterId, int limit = chatMessagePageSize, int offset = 0}) async {
+  Future<ChatMessagePage> listMessages(
+    String id, {
+    String? afterId,
+    int limit = chatMessagePageSize,
+    int offset = 0,
+  }) async {
     await _pause();
     if (failMessages != null) throw failMessages!;
     final all = _messages[id] ?? const <ChatMessage>[];
@@ -1182,7 +1278,9 @@ class FakeChatRepository implements ChatRepository {
     if (failSend != null) throw failSend!;
     final conv = await getConversation(id);
     final now = DateTime.now().toUtc();
-    final replySource = replyToId == null ? null : (_messages[id] ?? const []).where((m) => m.id == replyToId).firstOrNull;
+    final replySource = replyToId == null
+        ? null
+        : (_messages[id] ?? const []).where((m) => m.id == replyToId).firstOrNull;
     final msg = ChatMessage(
       id: '${++_nextId}',
       conversationId: id,
@@ -1190,10 +1288,22 @@ class FakeChatRepository implements ChatRepository {
       body: body,
       replyTo: replySource == null
           ? null
-          : ChatReplyRef(id: replySource.id, authorName: replySource.author.name, preview: replySource.body, deleted: replySource.deleted),
+          : ChatReplyRef(
+              id: replySource.id,
+              authorName: replySource.author.name,
+              preview: replySource.body,
+              deleted: replySource.deleted,
+            ),
       attachments: [
         for (final fid in fileIds ?? const <String>[])
-          ChatFile(id: fid, name: 'attachment-$fid.jpg', mediaType: 'image/jpeg', sizeBytes: 1200, url: '/api/chat/files/$fid'),
+          _uploadedFiles[fid] ??
+              ChatFile(
+                id: fid,
+                name: 'attachment-$fid.jpg',
+                mediaType: 'image/jpeg',
+                sizeBytes: 1200,
+                url: '/api/chat/files/$fid',
+              ),
       ],
       mentions: const [],
       clientId: clientId ?? '',
@@ -1408,7 +1518,9 @@ class FakeChatRepository implements ChatRepository {
       channelAddress: old.channelAddress,
       contact: old.contact,
       peer: old.peer,
-      assignee: nextPerson == null ? null : ChatPerson(id: nextPerson.id, username: nextPerson.username, name: nextPerson.name),
+      assignee: nextPerson == null
+          ? null
+          : ChatPerson(id: nextPerson.id, username: nextPerson.username, name: nextPerson.name),
       destination: destination ?? old.destination,
       destinationName: old.destinationName,
       memberCount: old.memberCount,
@@ -1521,7 +1633,8 @@ class FakeChatRepository implements ChatRepository {
       channelAddress: old.channelAddress,
       contact: old.contact,
       peer: old.peer,
-      assignee: old.assignee ?? ChatPerson(id: _viewer.accountId, username: _viewer.username, name: _viewer.displayName),
+      assignee:
+          old.assignee ?? ChatPerson(id: _viewer.accountId, username: _viewer.username, name: _viewer.displayName),
       destination: old.destination,
       destinationName: old.destinationName,
       memberCount: old.memberCount,
@@ -1556,13 +1669,15 @@ class FakeChatRepository implements ChatRepository {
     onProgress?.call(1);
     final id = '${++_nextId}';
     _fileBytes[id] = Uint8List.fromList(utf8.encode('fake-file-$id'));
-    return ChatFile(
+    final uploaded = ChatFile(
       id: id,
       name: file.name,
       mediaType: file.mimeType,
       sizeBytes: file.sizeBytes,
       url: '/api/chat/files/$id',
     );
+    _uploadedFiles[id] = uploaded;
+    return uploaded;
   }
 
   @override
@@ -1575,7 +1690,12 @@ class FakeChatRepository implements ChatRepository {
   Future<ChatSearchResultPage> searchMessages(String query, {int limit = 20, int offset = 0}) async {
     await _pause();
     final hits = searchCachedMessages(_messages, _conversations, query);
-    return ChatSearchResultPage(items: hits.skip(offset).take(limit).toList(), total: hits.length, limit: limit, offset: offset);
+    return ChatSearchResultPage(
+      items: hits.skip(offset).take(limit).toList(),
+      total: hits.length,
+      limit: limit,
+      offset: offset,
+    );
   }
 
   @override
@@ -1585,7 +1705,9 @@ class FakeChatRepository implements ChatRepository {
     if (q.isEmpty) return List.unmodifiable(_people.take(limit));
     return List.unmodifiable(
       _people
-          .where((p) => p.name.toLowerCase().contains(q) || p.username.toLowerCase().contains(q) || p.extension.contains(q))
+          .where(
+            (p) => p.name.toLowerCase().contains(q) || p.username.toLowerCase().contains(q) || p.extension.contains(q),
+          )
           .take(limit),
     );
   }

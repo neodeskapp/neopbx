@@ -322,7 +322,10 @@ class FakeChatHandler {
     }
 
     if (r.method == 'GET' && path == '/api/presence') {
-      send(r, 200, {'success': true, 'data': {'items': _presence, 'total': _presence.length, 'limit': 100, 'offset': 0}});
+      send(r, 200, {
+        'success': true,
+        'data': {'items': _presence, 'total': _presence.length, 'limit': 100, 'offset': 0},
+      });
       return true;
     }
 
@@ -338,7 +341,10 @@ class FakeChatHandler {
         }
         if (c['kind'] == 'external' && c['state'] == 'waiting') waiting++;
       }
-      send(r, 200, {'success': true, 'data': {'conversations': convs, 'messages': msgs, 'waiting': waiting}});
+      send(r, 200, {
+        'success': true,
+        'data': {'conversations': convs, 'messages': msgs, 'waiting': waiting},
+      });
       return true;
     }
 
@@ -368,7 +374,10 @@ class FakeChatHandler {
                 .toList();
       final limit = int.tryParse(r.uri.queryParameters['limit'] ?? '') ?? 100;
       final offset = int.tryParse(r.uri.queryParameters['offset'] ?? '') ?? 0;
-      send(r, 200, {'success': true, 'data': {'items': items, 'total': items.length, 'limit': limit, 'offset': offset}});
+      send(r, 200, {
+        'success': true,
+        'data': {'items': items, 'total': items.length, 'limit': limit, 'offset': offset},
+      });
       return true;
     }
 
@@ -412,7 +421,10 @@ class FakeChatHandler {
       }
       final limit = int.tryParse(r.uri.queryParameters['limit'] ?? '') ?? 20;
       final offset = int.tryParse(r.uri.queryParameters['offset'] ?? '') ?? 0;
-      send(r, 200, {'success': true, 'data': {'items': hits, 'total': hits.length, 'limit': limit, 'offset': offset}});
+      send(r, 200, {
+        'success': true,
+        'data': {'items': hits, 'total': hits.length, 'limit': limit, 'offset': offset},
+      });
       return true;
     }
 
@@ -449,7 +461,10 @@ class FakeChatHandler {
       }).toList();
       final limit = int.tryParse(r.uri.queryParameters['limit'] ?? '') ?? 50;
       final offset = int.tryParse(r.uri.queryParameters['offset'] ?? '') ?? 0;
-      send(r, 200, {'success': true, 'data': {'items': items, 'total': items.length, 'limit': limit, 'offset': offset}});
+      send(r, 200, {
+        'success': true,
+        'data': {'items': items, 'total': items.length, 'limit': limit, 'offset': offset},
+      });
       return true;
     }
 
@@ -511,7 +526,15 @@ class FakeChatHandler {
       _conversations[id] = conv;
       _messages[id] = [];
       _members[id] = [
-        {'id': '1', 'username': username, 'name': displayName, 'role': 'owner', 'online': true, 'last_read_id': '', 'joined_at': now},
+        {
+          'id': '1',
+          'username': username,
+          'name': displayName,
+          'role': 'owner',
+          'online': true,
+          'last_read_id': '',
+          'joined_at': now,
+        },
       ];
       send(r, 201, {'success': true, 'data': conv});
       return true;
@@ -543,7 +566,10 @@ class FakeChatHandler {
         await r.drain<void>();
         _conversations.remove(id);
         _messages.remove(id);
-        send(r, 200, {'success': true, 'data': {'deleted': true}});
+        send(r, 200, {
+          'success': true,
+          'data': {'deleted': true},
+        });
         return true;
       }
     }
@@ -647,13 +673,18 @@ class FakeChatHandler {
         conv['last_message_at'] = now;
         conv['unread_count'] = 0;
         conv['last_read_id'] = msgId;
-        push({'type': 'chat.message', 'at': now, 'message': msg});
+        push({
+          'type': 'chat.message',
+          'at': now,
+          'chat': {'conversation_id': id, 'message_id': msgId, 'message': msg},
+        });
         send(r, 201, {'success': true, 'data': msg});
         return true;
       }
     }
 
-    final actionMatch = RegExp(r'^/api/chat/conversations/([^/]+)/(read|typing|members|take|transfer|close|reopen)$').firstMatch(path);
+    final actionMatch = RegExp(r'^/api/chat/conversations/([^/]+)/(read|typing|members|take|transfer|close|reopen)$')
+        .firstMatch(path);
     if (actionMatch != null) {
       final id = actionMatch.group(1)!;
       final action = actionMatch.group(2)!;
@@ -664,7 +695,10 @@ class FakeChatHandler {
         return true;
       }
       if (action == 'members' && r.method == 'GET') {
-        send(r, 200, {'success': true, 'data': {'items': _members[id] ?? const <Object?>[]}});
+        send(r, 200, {
+          'success': true,
+          'data': {'items': _members[id] ?? const <Object?>[]},
+        });
         return true;
       }
       final body = await jsonBody(r);
@@ -674,10 +708,16 @@ class FakeChatHandler {
           final mark = (body is Map<String, Object?> ? body['last_read_id'] as String? : null) ?? '';
           conv['unread_count'] = 0;
           if (mark.isNotEmpty) conv['last_read_id'] = mark;
-          send(r, 200, {'success': true, 'data': {'last_read_id': conv['last_read_id']}});
+          send(r, 200, {
+            'success': true,
+            'data': {'last_read_id': conv['last_read_id']},
+          });
           return true;
         case 'typing':
-          send(r, 200, {'success': true, 'data': {'ok': true}});
+          send(r, 200, {
+            'success': true,
+            'data': {'ok': true},
+          });
           return true;
         case 'take':
           conv['state'] = 'active';
@@ -695,7 +735,10 @@ class FakeChatHandler {
           (conv['can']! as Map<String, Object?>)['write'] = false;
           (conv['can']! as Map<String, Object?>)['close'] = false;
           (conv['can']! as Map<String, Object?>)['reopen'] = true;
-          send(r, 200, {'success': true, 'data': {...conv, 'transcript_queued': false}});
+          send(r, 200, {
+            'success': true,
+            'data': {...conv, 'transcript_queued': false},
+          });
           return true;
         case 'reopen':
           conv['state'] = 'active';

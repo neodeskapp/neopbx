@@ -170,10 +170,9 @@ void main() {
   });
 
   test('extractTextSegments splits links, mentions and strips trailing punctuation', () {
-    final segments = extractTextSegments(
-      'Hi @jonas, check https://example.org/docs(1). Thanks!',
-      const [ChatMention(accountId: '2', username: 'jonas')],
-    );
+    final segments = extractTextSegments('Hi @jonas, check https://example.org/docs(1). Thanks!', const [
+      ChatMention(accountId: '2', username: 'jonas'),
+    ]);
     expect(segments.map((s) => (s.text, s.isLink, s.isMention)).toList(), [
       ('Hi ', false, false),
       ('@jonas', false, true),
@@ -235,7 +234,11 @@ void main() {
   });
 
   test('callableTargetOf resolves colleague extension and E.164 SMS number but skips alphanumeric sender', () {
-    final direct = _conv(id: '1', kind: 'direct', peer: const ChatPerson(id: '2', username: 'jonas', name: 'Jonas'));
+    final direct = _conv(
+      id: '1',
+      kind: 'direct',
+      peer: const ChatPerson(id: '2', username: 'jonas', name: 'Jonas'),
+    );
     const peerWithExt = ChatPeerInfo(accountId: '2', username: 'jonas', name: 'Jonas', extension: '201');
     const peerNoExt = ChatPeerInfo(accountId: '2', username: 'jonas', name: 'Jonas');
     expect(callableTargetOf(direct, peerWithExt), '201');
@@ -303,10 +306,7 @@ void main() {
       'Clara added Jonas.',
     );
     expect(
-      systemLineText(
-        const ChatSystemLine(code: 'transferred_to_person', vars: {'name': 'Clara', 'to': 'Mira'}),
-        l10n,
-      ),
+      systemLineText(const ChatSystemLine(code: 'transferred_to_person', vars: {'name': 'Clara', 'to': 'Mira'}), l10n),
       'Clara handed the conversation to Mira.',
     );
     expect(

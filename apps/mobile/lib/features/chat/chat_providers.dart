@@ -21,6 +21,9 @@ import 'chat_repository.dart';
 /// Platform bridge for links, file/photo pickers, camera, open/save and cache directory.
 final chatPlatformProvider = Provider<ChatPlatform>((ref) => const PlatformChatPlatform());
 
+/// Clock used for relative day labels, timestamps and edit windows (overridable in tests/goldens).
+final chatClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
 /// Native local notification bridge for background messages and push wakes.
 final chatLocalNotifierProvider = Provider<ChatLocalNotifier>((ref) {
   final notifier = PlatformChatLocalNotifier();
@@ -74,6 +77,7 @@ class ChatOpenConversationNotifier extends Notifier<(String, String)?> {
   }
 
   void clearIf(String conversationId) {
+    if (!ref.mounted) return;
     if (state?.$2 == conversationId) state = null;
   }
 }
@@ -180,6 +184,59 @@ class _ThreadResyncEvent extends _ThreadEvent {
   const _ThreadResyncEvent(super.systemId);
 }
 
+/// Container-scoped coordinator that fans out thread events and wipes cached
+/// data whenever any phone system signs out or is removed.
+final _chatCoordinatorProvider = Provider<_ChatCoordinator>((ref) {
+  final coordinator = _ChatCoordinator(
+    cache: ref.watch(chatCacheStoreProvider),
+    notifier: ref.watch(chatLocalNotifierProvider),
+  );
+  ref.listen<AsyncValue<PhoneSystems>>(phoneSystemsProvider, (_, next) {
+    final systems = next.value;
+    if (systems != null) {
+      unawaited(coordinator.reconcile(systems));
+    }
+  }, fireImmediately: true);
+  ref.onDispose(() => unawaited(coordinator.dispose()));
+  return coordinator;
+});
+
+class _ChatCoordinator {
+  _ChatCoordinator({required this.cache, required this.notifier});
+
+  final ChatCacheStore cache;
+  final ChatLocalNotifier notifier;
+  final events = StreamController<_ThreadEvent>.broadcast();
+
+  bool _reconciled = false;
+  Map<String, bool> _knownSystems = const {};
+
+  Future<void> reconcile(PhoneSystems systems) async {
+    final current = {for (final s in systems.systems) s.id: s.signedIn};
+    for (final entry in _knownSystems.entries) {
+      final nowSignedIn = current[entry.key];
+      if (nowSignedIn == null || (entry.value && !nowSignedIn)) {
+        await cache.clearSystem(entry.key);
+        await notifier.cancelSystem(entry.key);
+      }
+    }
+    _knownSystems = current;
+
+    if (!_reconciled) {
+      _reconciled = true;
+      final cachedIds = await cache.cachedSystemIds();
+      for (final id in cachedIds) {
+        if (current[id] != true) {
+          await cache.clearSystem(id);
+          await notifier.cancelSystem(id);
+        }
+      }
+    }
+  }
+
+  Future<void> dispose() => events.close();
+}
+
 /// Active phone system's conversation list, unread counts, search, drafts, outbox and live events.
 final chatControllerProvider = NotifierProvider<ChatController, ChatListState>(ChatController.new);
 
@@ -197,7 +254,6 @@ final chatThreadProvider = NotifierProvider.autoDispose.family<ChatThreadControl
 
 /// Manages the active phone system's chat state, local cache isolation, live socket and outbox.
 class ChatController extends Notifier<ChatListState> {
-  final _threadEvents = StreamController<_ThreadEvent>.broadcast();
   StreamSubscription<LiveMessage>? _liveMessagesSub;
   StreamSubscription<LiveConnection>? _liveStatesSub;
   StreamSubscription<ChatNotificationAction>? _notificationActionsSub;
@@ -206,10 +262,10 @@ class ChatController extends Notifier<ChatListState> {
   int _epoch = 0;
   int _clientSeq = 0;
   bool _flushingOutbox = false;
-  bool _reconciledCache = false;
-  Map<String, bool> _knownSystems = const {};
   ChatRepository? _activeRepo;
   LiveStatus _liveStatus = LiveStatus.stopped;
+
+  StreamController<_ThreadEvent> get _threadEvents => ref.read(_chatCoordinatorProvider).events;
 
   Stream<_ThreadEvent> get _events => _threadEvents.stream;
 
@@ -217,12 +273,14 @@ class ChatController extends Notifier<ChatListState> {
 
   @override
   ChatListState build() {
+    // Keep coordinator alive so sign-out / removal cache wipes always run.
+    ref.watch(_chatCoordinatorProvider);
+
     ref.onDispose(() {
       _epoch++;
       _searchTimer?.cancel();
       unawaited(_cancelLive());
       unawaited(_notificationActionsSub?.cancel());
-      unawaited(_threadEvents.close());
     });
 
     // Wire notification open and inline reply actions.
@@ -232,78 +290,42 @@ class ChatController extends Notifier<ChatListState> {
       unawaited(_handleNotificationAction(action));
     });
 
-    // Clear per-system cache and notifications whenever a system signs out or is removed.
-    ref.listen<AsyncValue<PhoneSystems>>(phoneSystemsProvider, (_, next) {
-      final systems = next.value;
-      if (systems != null) {
-        unawaited(_reconcileSystems(systems));
-      }
-    }, fireImmediately: true);
-
-    // Reload whenever the active system id or its signed-in state changes.
-    ref.listen<(String?, bool)?>(
-      activeSystemProvider.select((s) => s == null ? null : (s.id, s.signedIn)),
-      (_, next) => unawaited(_activate(next?.$1, signedIn: next?.$2 ?? false)),
-      fireImmediately: true,
-    );
-
-    final active = ref.read(activeSystemProvider);
+    // Rebuild cleanly whenever the active phone system or its signed-in state changes.
+    final active = ref.watch(activeSystemProvider.select((s) => s == null ? null : (s.id, s.signedIn)));
     if (active == null) {
       return const ChatListState(signedOut: true);
     }
-    if (!active.signedIn) {
-      return ChatListState(systemId: active.id, signedOut: true);
+    if (!active.$2) {
+      unawaited(_activate(active.$1, signedIn: false));
+      return ChatListState(systemId: active.$1, signedOut: true);
     }
-    return ChatListState(systemId: active.id, loading: true);
-  }
-
-  Future<void> _reconcileSystems(PhoneSystems systems) async {
-    final notifier = ref.read(chatLocalNotifierProvider);
-    final current = {for (final s in systems.systems) s.id: s.signedIn};
-
-    // Wipe cache for any system that disappeared or transitioned from signed-in to signed-out.
-    for (final entry in _knownSystems.entries) {
-      final nowSignedIn = current[entry.key];
-      if (nowSignedIn == null || (entry.value && !nowSignedIn)) {
-        await _cache.clearSystem(entry.key);
-        await notifier.cancelSystem(entry.key);
-      }
-    }
-    _knownSystems = current;
-
-    // On first load, purge any leftover cache folder for a system that is signed out or gone.
-    if (!_reconciledCache) {
-      _reconciledCache = true;
-      final cachedIds = await _cache.cachedSystemIds();
-      for (final id in cachedIds) {
-        if (current[id] != true) {
-          await _cache.clearSystem(id);
-          await notifier.cancelSystem(id);
-        }
-      }
-    }
+    unawaited(_activate(active.$1, signedIn: true));
+    return ChatListState(systemId: active.$1, loading: true);
   }
 
   Future<void> _cancelLive() async {
-    await _liveMessagesSub?.cancel();
+    final msgCancel = _liveMessagesSub?.cancel();
     _liveMessagesSub = null;
-    await _liveStatesSub?.cancel();
+    final stateCancel = _liveStatesSub?.cancel();
     _liveStatesSub = null;
     _activeRepo = null;
     _liveStatus = LiveStatus.stopped;
+    await msgCancel;
+    await stateCancel;
   }
 
   Future<void> _activate(String? systemId, {required bool signedIn}) async {
     final epoch = ++_epoch;
     _searchTimer?.cancel();
     await _cancelLive();
+    if (epoch != _epoch || !ref.mounted) return;
 
     if (systemId == null || !signedIn) {
       if (systemId != null) {
         await _cache.clearSystem(systemId);
         await ref.read(chatLocalNotifierProvider).cancelSystem(systemId);
       }
-      if (epoch != _epoch) return;
+      if (epoch != _epoch || !ref.mounted) return;
       state = ChatListState(systemId: systemId, signedOut: true);
       return;
     }
@@ -314,7 +336,7 @@ class ChatController extends Notifier<ChatListState> {
       _cache.readDrafts(systemId),
       _cache.readOutbox(systemId),
     ]);
-    if (epoch != _epoch) return;
+    if (epoch != _epoch || !ref.mounted) return;
     final snapshot = cached[0] as ChatSystemSnapshot?;
     final drafts = cached[1]! as Map<String, String>;
     final outbox = cached[2]! as List<OutboxMessage>;
@@ -343,7 +365,7 @@ class ChatController extends Notifier<ChatListState> {
     } on Object {
       repo = null;
     }
-    if (epoch != _epoch) return;
+    if (epoch != _epoch || !ref.mounted) return;
     if (repo == null) {
       state = state.copyWith(loading: false, signedOut: true);
       return;
@@ -363,7 +385,7 @@ class ChatController extends Notifier<ChatListState> {
   Future<void> _loadFromServer(int epoch, String systemId, ChatRepository repo) async {
     try {
       final viewer = await repo.viewer();
-      if (epoch != _epoch) return;
+      if (epoch != _epoch || !ref.mounted) return;
 
       final show = state.show;
       final search = state.search.trim();
@@ -375,7 +397,7 @@ class ChatController extends Notifier<ChatListState> {
         _tryOrEmpty(repo.listPresence),
         viewer.canViewExternal ? _tryOrEmpty(repo.listQuickReplies) : Future<List<ChatQuickReply>>.value(const []),
       ]);
-      if (epoch != _epoch) return;
+      if (epoch != _epoch || !ref.mounted) return;
 
       final page = results[0]! as ChatConversationPage;
       final unread = results[1]! as ChatUnread;
@@ -705,16 +727,17 @@ class ChatController extends Notifier<ChatListState> {
     if (epoch != _epoch || state.systemId != systemId) return;
     switch (msg.type) {
       case 'chat.message':
-        final raw = msg.member('message');
-        if (raw == null) return;
+        final chat = msg.member('chat');
+        final raw = chat?['message'];
+        if (raw is! Map<String, Object?>) return;
         final message = ChatMessage.fromJson(raw);
         unawaited(_recordIncomingMessage(systemId, message));
       case 'chat.conversation':
-        final raw = msg.member('conversation');
-        if (raw == null) return;
-        final id = raw['id'] as String? ?? '';
+        final chat = msg.member('chat');
+        if (chat == null) return;
+        final id = chat['conversation_id'] as String? ?? '';
         if (id.isEmpty) return;
-        final gone = raw['gone'] as bool? ?? false;
+        final gone = chat['gone'] as bool? ?? false;
         if (gone) {
           _removeConversationLocally(systemId, id);
           _threadEvents.add(_ThreadConversationEvent(systemId, id, gone: true));
@@ -722,41 +745,47 @@ class ChatController extends Notifier<ChatListState> {
           unawaited(_reloadOneConversation(epoch, systemId, id));
         }
       case 'chat.read':
-        final raw = msg.member('read');
-        if (raw == null) return;
-        final convId = raw['conversation_id'] as String? ?? '';
-        final accountId = raw['account_id'] as String? ?? '';
-        final lastReadId = raw['last_read_id'] as String? ?? '';
+        final chat = msg.member('chat');
+        if (chat == null) return;
+        final convId = chat['conversation_id'] as String? ?? '';
+        final accountId = chat['account_id'] as String? ?? '';
+        final lastReadId = chat['last_read_id'] as String? ?? '';
         if (convId.isEmpty || accountId.isEmpty) return;
         if (accountId == state.viewer.accountId) {
           _applyReadLocally(systemId, convId, lastReadId);
         }
         _threadEvents.add(_ThreadReadEvent(systemId, convId, accountId, lastReadId));
       case 'chat.typing':
-        final raw = msg.member('typing');
-        if (raw == null) return;
-        final convId = raw['conversation_id'] as String? ?? '';
-        final accountId = raw['account_id'] as String? ?? '';
-        final name = raw['name'] as String? ?? '';
+        final chat = msg.member('chat');
+        if (chat == null) return;
+        final convId = chat['conversation_id'] as String? ?? '';
+        final accountId = chat['account_id'] as String? ?? '';
+        final name = chat['name'] as String? ?? '';
         if (convId.isEmpty || accountId.isEmpty || accountId == state.viewer.accountId) return;
         _threadEvents.add(_ThreadTypingEvent(systemId, convId, accountId, name));
       case 'extension.presence':
         final raw = msg.member('extension');
         if (raw == null) return;
-        final number = raw['number'] as String? ?? raw['extension'] as String? ?? '';
+        final number = raw['extension'] as String? ?? raw['number'] as String? ?? '';
         if (number.isEmpty) return;
         final prev = state.presenceByExtension[number];
+        final line = raw['state'] as String? ?? raw['line'] as String? ?? prev?.line ?? 'idle';
+        final devices =
+            (raw['registered_devices'] as num?)?.toInt() ??
+            (raw['devices_online'] as num?)?.toInt() ??
+            prev?.devicesOnline ??
+            0;
         final entry = PresenceEntry(
-          extensionId: raw['extension_id'] as String? ?? raw['id'] as String? ?? prev?.extensionId ?? '',
+          extensionId: raw['id'] as String? ?? raw['extension_id'] as String? ?? prev?.extensionId ?? '',
           number: number,
           name: raw['name'] as String? ?? prev?.name ?? '',
           departmentId: raw['department_id'] as String? ?? prev?.departmentId ?? '',
-          status: raw['status'] as String? ?? prev?.status ?? 'offline',
+          status: raw['status'] as String? ?? prev?.status ?? (devices > 0 ? 'available' : 'offline'),
           statusMessage: raw['status_message'] as String? ?? prev?.statusMessage ?? '',
-          line: raw['line'] as String? ?? prev?.line ?? 'idle',
-          ringing: raw['ringing'] as bool? ?? prev?.ringing ?? false,
-          devicesOnline: (raw['devices_online'] as num?)?.toInt() ?? prev?.devicesOnline ?? 0,
-          changedAt: raw['changed_at'] as String? ?? prev?.changedAt ?? '',
+          line: line,
+          ringing: line == 'ringing',
+          devicesOnline: devices,
+          changedAt: msg.at?.toUtc().toIso8601String() ?? prev?.changedAt ?? '',
         );
         final next = Map<String, PresenceEntry>.of(state.presenceByExtension)..[number] = entry;
         state = state.copyWith(presenceByExtension: Map.unmodifiable(next));
@@ -787,15 +816,14 @@ class ChatController extends Notifier<ChatListState> {
             state.viewer.accountId.isNotEmpty &&
             message.author.id == state.viewer.accountId);
     final isOpenInForeground =
-        ref.read(chatForegroundProvider) && ref.read(chatOpenConversationProvider) == (systemId, message.conversationId);
-    final isFreshNewMessage =
-        !message.deleted && message.editedAt == null && !cached.any((m) => m.id == message.id);
+        ref.read(chatForegroundProvider) &&
+        ref.read(chatOpenConversationProvider) == (systemId, message.conversationId);
+    final isFreshNewMessage = !message.deleted && message.editedAt == null && !cached.any((m) => m.id == message.id);
 
     ChatConversation? matched;
     if (idx >= 0) {
       final conv = state.conversations[idx];
-      final shouldReplaceLast =
-          conv.lastMessage == null || compareChatIds(message.id, conv.lastMessage!.id) >= 0;
+      final shouldReplaceLast = conv.lastMessage == null || compareChatIds(message.id, conv.lastMessage!.id) >= 0;
       final incrementUnread = !isOwn && !isOpenInForeground && isFreshNewMessage && message.author.kind != 'system';
       final patched = _copyConversation(
         conv,
@@ -902,7 +930,11 @@ class ChatController extends Notifier<ChatListState> {
     final conv = state.conversations[idx];
     final dropped = conv.unreadCount;
     if (dropped == 0 && conv.lastReadId == lastReadId) return;
-    final patched = _copyConversation(conv, unreadCount: 0, lastReadId: lastReadId.isNotEmpty ? lastReadId : conv.lastReadId);
+    final patched = _copyConversation(
+      conv,
+      unreadCount: 0,
+      lastReadId: lastReadId.isNotEmpty ? lastReadId : conv.lastReadId,
+    );
     final nextList = List<ChatConversation>.of(state.conversations)..[idx] = patched;
     final nextUnread = dropped > 0
         ? ChatUnread(
@@ -1042,7 +1074,11 @@ class ChatThreadController extends Notifier<ChatThreadState> {
       unawaited(_load(active.$1));
     }
 
-    return ChatThreadState(conversationId: conversationId, conversation: initialConv, loading: active != null && active.$2);
+    return ChatThreadState(
+      conversationId: conversationId,
+      conversation: initialConv,
+      loading: active != null && active.$2,
+    );
   }
 
   String? get _systemId => ref.read(activeSystemProvider)?.id;
@@ -1113,7 +1149,9 @@ class ChatThreadController extends Notifier<ChatThreadState> {
       if (ordered.isNotEmpty) {
         unawaited(markRead(ordered.last.id));
       }
-      unawaited(ref.read(chatLocalNotifierProvider).cancelConversation(systemId: systemId, conversationId: conversationId));
+      unawaited(
+        ref.read(chatLocalNotifierProvider).cancelConversation(systemId: systemId, conversationId: conversationId),
+      );
     } on ApiException catch (e) {
       if (epoch != _epoch) return;
       if (e.status == 403) {
@@ -1156,11 +1194,7 @@ class ChatThreadController extends Notifier<ChatThreadState> {
     state = state.copyWith(loadingOlder: true, clearActionError: true);
     final epoch = _epoch;
     try {
-      final page = await repo.listMessages(
-        conversationId,
-        limit: chatMessagePageSize,
-        offset: state.messages.length,
-      );
+      final page = await repo.listMessages(conversationId, limit: chatMessagePageSize, offset: state.messages.length);
       if (epoch != _epoch) return;
       final merged = prependChatPage(state.messages, page.items);
       state = state.copyWith(messages: merged, hasMore: page.hasMore, loadingOlder: false);
@@ -1358,7 +1392,8 @@ class ChatThreadController extends Notifier<ChatThreadState> {
       if (epoch != _epoch) return;
       _patchUpload(
         localId,
-        (u) => u.copyWith(status: AttachmentUploadStatus.failed, error: e.message.isNotEmpty ? e.message : e.failure.name),
+        (u) =>
+            u.copyWith(status: AttachmentUploadStatus.failed, error: e.message.isNotEmpty ? e.message : e.failure.name),
       );
     } on Object catch (e) {
       if (epoch != _epoch) return;
@@ -1455,11 +1490,7 @@ class ChatThreadController extends Notifier<ChatThreadState> {
     final repo = await _repo();
     if (systemId == null || repo == null) return false;
     try {
-      final updated = await repo.transferConversation(
-        conversationId,
-        accountId: accountId,
-        destination: destination,
-      );
+      final updated = await repo.transferConversation(conversationId, accountId: accountId, destination: destination);
       state = state.copyWith(conversation: updated, clearActionError: true);
       ref.read(chatControllerProvider.notifier)._onThreadConversationUpdated(systemId, updated);
       return true;
@@ -1562,10 +1593,7 @@ class ChatThreadController extends Notifier<ChatThreadState> {
     if (repo == null) return false;
     try {
       await repo.removeMember(conversationId, accountId);
-      state = state.copyWith(
-        members: state.members.where((m) => m.id != accountId).toList(),
-        clearActionError: true,
-      );
+      state = state.copyWith(members: state.members.where((m) => m.id != accountId).toList(), clearActionError: true);
       return true;
     } on ApiException catch (e) {
       state = state.copyWith(actionError: e.message);
@@ -1598,7 +1626,7 @@ class ChatThreadController extends Notifier<ChatThreadState> {
         state = state.copyWith(readMarks: Map.unmodifiable(next));
       case _ThreadTypingEvent(:final conversationId, :final accountId, :final name):
         if (conversationId != this.conversationId) return;
-        final until = DateTime.now().add(const Duration(seconds: 6));
+        final until = ref.read(chatClockProvider)().add(const Duration(seconds: 6));
         final next = Map<String, TypingPerson>.of(state.typing)
           ..[accountId] = TypingPerson(accountId: accountId, name: name, until: until);
         state = state.copyWith(typing: Map.unmodifiable(next));

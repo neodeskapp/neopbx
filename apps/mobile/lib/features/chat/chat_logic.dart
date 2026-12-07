@@ -332,7 +332,9 @@ ChatPeerInfo? peerInfoFor(
     extension: ext,
     departments: person?.departments ?? '',
     online: online,
-    presenceKind: entry != null ? presenceKindFromEntry(entry) : (online ? PresenceKind.available : PresenceKind.offline),
+    presenceKind: entry != null
+        ? presenceKindFromEntry(entry)
+        : (online ? PresenceKind.available : PresenceKind.offline),
     presenceStatus: entry?.status ?? '',
     presenceLine: entry?.line ?? '',
   );
@@ -443,9 +445,7 @@ String conversationPreviewText(
   if (m == null) return l10n.chatNoMessages;
   if (m.deleted) return l10n.chatMessageDeleted;
   if (m.system != null) return systemLineText(m.system!, l10n);
-  final text = m.text.isNotEmpty
-      ? m.text
-      : (m.files > 0 ? l10n.chatFilesCount(m.files.toString()) : '');
+  final text = m.text.isNotEmpty ? m.text : (m.files > 0 ? l10n.chatFilesCount(m.files.toString()) : '');
   if (text.isEmpty) return '';
   final isMine = myDisplayName != null && myDisplayName.isNotEmpty && m.authorName == myDisplayName;
   if (conversation.kind == 'direct') {
