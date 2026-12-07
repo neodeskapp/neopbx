@@ -1714,7 +1714,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       );
     }
     if (slot.mobileNumber.isNotEmpty) {
-      out.add(CallDevice(id: 'mobile', name: 'My mobile', detail: slot.mobileNumber, kind: CallDeviceKind.mobile));
+      out.add(CallDevice(id: 'mobile', name: '', detail: slot.mobileNumber, kind: CallDeviceKind.mobile));
     }
     return out;
   }
