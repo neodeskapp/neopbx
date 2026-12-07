@@ -158,6 +158,9 @@ licence page lists every package's licence text, which Flutter collects at build
 | shared_preferences and its platform packages | BSD-3-Clause | Settings that are no secret: the phone systems, the theme, the language |
 | intl | BSD-3-Clause | The app's texts in 26 languages (with flutter_localizations from the SDK) |
 | crypto | BSD-3-Clause | SHA-256 for PKCE, SHA-1 for the websocket handshake |
+| just_audio, just_audio_platform_interface, just_audio_web, audio_session, synchronized | MIT | Voicemail and greeting playback, audio session and speed control |
+| record and its platform packages | BSD-3-Clause | Recording voicemail greetings on the phone with microphone level metering |
+| rxdart | Apache-2.0 | Reactive streams used by just_audio and audio_session |
 | material_color_utilities, clock, fake_async | Apache-2.0 | Parts of material_ui and the SDK |
 | uuid, yaml | MIT | Parts of the SDK's tools that come with the packages above |
 | collection, characters, meta, path, path_provider, plugin_platform_interface, platform, async, vector_math, web, win32, ffi, jni, objective_c, xdg_directories and the other parts of the packages above | BSD-3-Clause | Parts of the packages above |
