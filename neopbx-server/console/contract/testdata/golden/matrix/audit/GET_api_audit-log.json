@@ -857,6 +857,23 @@
         "via": "local"
        },
        {
+        "action": "devseed.speech_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "transcripts": 5
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "<id>",
+        "target_type": "settings",
+        "via": "local"
+       },
+       {
         "action": "devseed.webhooks_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -1043,29 +1060,11 @@
         "target_id": "<id>",
         "target_type": "backup_target",
         "via": "local"
-       },
-       {
-        "action": "devseed.fax_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "boxes": 3,
-         "faxes": 8
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "fax_box",
-        "via": "local"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 82
+      "total": 83
      },
      "success": true
     }
@@ -1994,7 +1993,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 96
+      "total": 97
      },
      "success": true
     }
