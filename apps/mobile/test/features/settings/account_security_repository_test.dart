@@ -19,9 +19,9 @@ class _LocalSecurityServer {
   _LocalSecurityServer._(this._server);
 
   final HttpServer _server;
-  int devicesStatus = 200;
-  int devicesCalls = 0;
-  String extensionId = '200';
+  int myDevicesStatus = 200;
+  int myDevicesCalls = 0;
+  int legacyDevicesCalls = 0;
   final List<String> endedSessions = [];
   int logoutCalls = 0;
   int logoutEverywhereCalls = 0;
@@ -117,11 +117,60 @@ class _LocalSecurityServer {
         });
         continue;
       }
+      if (req.method == 'GET' && path == '/api/me/devices') {
+        myDevicesCalls++;
+        if (myDevicesStatus == 409) {
+          _reply(req, 409, {'success': false, 'code': 'no_extension', 'error': 'No extension.'});
+          continue;
+        }
+        if (myDevicesStatus != 200) {
+          _reply(req, myDevicesStatus, {'success': false, 'code': 'permission_denied', 'error': 'No access.'});
+          continue;
+        }
+        _reply(req, 200, {
+          'success': true,
+          'data': {
+            'items': [
+              {
+                'id': 'd1',
+                'name': 'Desk phone',
+                'kind': 'desk_phone',
+                'client_kind': '',
+                'own': false,
+                'enabled': true,
+                'registered': true,
+                'last_seen_at': '2026-12-07T08:00:00.000Z',
+                'created_at': '2026-12-01T00:00:00.000Z',
+              },
+              {
+                'id': 'd2',
+                'name': 'Phone app on Pixel 8',
+                'kind': 'app',
+                'client_kind': 'mobile',
+                'own': true,
+                'enabled': true,
+                'registered': false,
+                'last_seen_at': null,
+                'created_at': '2026-12-05T00:00:00.000Z',
+              },
+            ],
+            'total': 2,
+            'limit': 100,
+            'offset': 0,
+          },
+        });
+        continue;
+      }
+      if (req.method == 'GET' && path == '/api/devices') {
+        legacyDevicesCalls++;
+        _reply(req, 403, {'success': false, 'code': 'permission_denied', 'error': 'No access.'});
+        continue;
+      }
       if (req.method == 'GET' && path == '/api/me/status') {
         _reply(req, 200, {
           'success': true,
           'data': {
-            'extension_id': extensionId,
+            'extension_id': '200',
             'number': '200',
             'name': 'Clara Fernhill',
             'department_id': '1',
@@ -132,64 +181,6 @@ class _LocalSecurityServer {
             'on_call': false,
             'names': {'custom_1': '', 'custom_2': ''},
             'changed_at': null,
-          },
-        });
-        continue;
-      }
-      if (req.method == 'GET' && path == '/api/devices') {
-        devicesCalls++;
-        if (devicesStatus != 200) {
-          _reply(req, devicesStatus, {'success': false, 'code': 'permission_denied', 'error': 'No access.'});
-          continue;
-        }
-        _reply(req, 200, {
-          'success': true,
-          'data': {
-            'items': [
-              {
-                'id': 'd1',
-                'extension_id': '200',
-                'department_id': '1',
-                'name': 'Desk phone',
-                'kind': 'desk_phone',
-                'transport': 'tls',
-                'sip_username': '200-desk',
-                'emergency_caller_id': '',
-                'enabled': true,
-                'client_kind': '',
-                'created_at': '2026-12-01T00:00:00.000Z',
-                'updated_at': '2026-12-01T00:00:00.000Z',
-              },
-              {
-                'id': 'd2',
-                'extension_id': '201',
-                'department_id': '1',
-                'name': 'Other colleague phone',
-                'kind': 'desk_phone',
-                'transport': 'tls',
-                'sip_username': '201-desk',
-                'emergency_caller_id': '',
-                'enabled': true,
-                'client_kind': '',
-                'created_at': '2026-12-01T00:00:00.000Z',
-                'updated_at': '2026-12-01T00:00:00.000Z',
-              },
-            ],
-            'total': 2,
-            'limit': 100,
-            'offset': 0,
-          },
-        });
-        continue;
-      }
-      if (req.method == 'GET' && path == '/api/devices/registrations') {
-        _reply(req, 200, {
-          'success': true,
-          'data': {
-            'asterisk': 'up',
-            'items': [
-              {'device_id': 'd1', 'state': 'registered'},
-            ],
           },
         });
         continue;
@@ -214,53 +205,63 @@ void main() {
     HttpOverrides.global = null;
   });
 
-  test('loads sessions, devices with registration status, ends sessions and reads server versions', () async {
+  test(
+    'loads sessions and own devices via GET /api/me/devices without device.view, ends sessions and reads versions',
+    () async {
+      final server = await _LocalSecurityServer.start();
+      addTearDown(server.close);
+      final conn = server.connection();
+      final repo = ServerAccountSecurityRepository(
+        getActiveConnection: () async => conn,
+        getConnectionForSystem: (id) async => id == 'fernhill' ? conn : null,
+      );
+
+      final snapshot = await repo.loadSessionsAndDevices();
+      expect(snapshot.sessions.map((s) => s.id), ['s1', 's2']);
+      expect(snapshot.devicesPermissionDenied, isFalse);
+      expect(server.myDevicesCalls, 1);
+      expect(server.legacyDevicesCalls, 0);
+      expect(snapshot.devices, hasLength(2));
+      expect(snapshot.devices[0].name, 'Desk phone');
+      expect(snapshot.devices[0].deviceType, 'desk_phone');
+      expect(snapshot.devices[0].registered, isTrue);
+      expect(snapshot.devices[1].name, 'Phone app on Pixel 8');
+      expect(snapshot.devices[1].deviceType, 'mobile');
+      expect(snapshot.devices[1].registered, isFalse);
+
+      await repo.endSession('s2');
+      expect(server.endedSessions, ['s2']);
+
+      await repo.signOutEverywhere();
+      expect(server.logoutEverywhereCalls, 1);
+
+      final versions = await repo.loadServerVersions([
+        PhoneSystem(
+          id: 'fernhill',
+          address: server.address,
+          name: 'Fernhill IT',
+          version: '0.0.92',
+          username: 'clara',
+          signedIn: true,
+        ),
+        PhoneSystem(
+          id: 'offline',
+          address: server.address,
+          name: 'Offline',
+          version: '0.0.90',
+          username: 'clara',
+          signedIn: false,
+        ),
+      ]);
+      expect(versions['fernhill'], '0.1.5');
+      expect(versions['offline'], '0.0.90');
+    },
+  );
+
+  test('marks devicesPermissionDenied when GET /api/me/devices returns 403', () async {
     final server = await _LocalSecurityServer.start();
     addTearDown(server.close);
-    final conn = server.connection();
-    final repo = ServerAccountSecurityRepository(
-      getActiveConnection: () async => conn,
-      getConnectionForSystem: (id) async => id == 'fernhill' ? conn : null,
-    );
-
-    final snapshot = await repo.loadSessionsAndDevices();
-    expect(snapshot.sessions.map((s) => s.id), ['s1', 's2']);
-    expect(snapshot.devicesPermissionDenied, isFalse);
-    expect(snapshot.devices, hasLength(1));
-    expect(snapshot.devices.single.registered, isTrue);
-
-    await repo.endSession('s2');
-    expect(server.endedSessions, ['s2']);
-
-    await repo.signOutEverywhere();
-    expect(server.logoutEverywhereCalls, 1);
-
-    final versions = await repo.loadServerVersions([
-      PhoneSystem(
-        id: 'fernhill',
-        address: server.address,
-        name: 'Fernhill IT',
-        version: '0.0.92',
-        username: 'clara',
-        signedIn: true,
-      ),
-      PhoneSystem(
-        id: 'offline',
-        address: server.address,
-        name: 'Offline',
-        version: '0.0.90',
-        username: 'clara',
-        signedIn: false,
-      ),
-    ]);
-    expect(versions['fernhill'], '0.1.5');
-    expect(versions['offline'], '0.0.90');
-  });
-
-  test('marks devicesPermissionDenied when GET /api/devices returns 403', () async {
-    final server = await _LocalSecurityServer.start();
-    addTearDown(server.close);
-    server.devicesStatus = 403;
+    server.myDevicesStatus = 403;
     final conn = server.connection();
     final repo = ServerAccountSecurityRepository(
       getActiveConnection: () async => conn,
@@ -273,10 +274,10 @@ void main() {
     expect(snapshot.devicesPermissionDenied, isTrue);
   });
 
-  test('skips GET /api/devices when the signed-in account has no extension', () async {
+  test('returns empty devices when GET /api/me/devices reports no_extension (409)', () async {
     final server = await _LocalSecurityServer.start();
     addTearDown(server.close);
-    server.extensionId = '';
+    server.myDevicesStatus = 409;
     final conn = server.connection();
     final repo = ServerAccountSecurityRepository(
       getActiveConnection: () async => conn,
@@ -286,7 +287,7 @@ void main() {
     final snapshot = await repo.loadSessionsAndDevices();
     expect(snapshot.devices, isEmpty);
     expect(snapshot.devicesPermissionDenied, isFalse);
-    expect(server.devicesCalls, 0);
+    expect(server.myDevicesCalls, 1);
   });
 
   test(

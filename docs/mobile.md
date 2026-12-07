@@ -243,8 +243,7 @@ place.
   settings when off; calls stay on; toggles for messages, voicemail and missed calls), Security
   (biometric app lock through `local_auth` with configurable timeout and app switcher privacy
   cover, Sessions and devices via `GET /api/me/sessions`, `DELETE /api/me/sessions/{id}`,
-  `POST /api/auth/logout-everywhere`, and `GET /api/devices` + `GET /api/devices/registrations`
-  when permitted, and sign out of this phone), and About (app version, server version per phone
+  `POST /api/auth/logout-everywhere`, and `GET /api/me/devices`, and sign out of this phone), and About (app version, server version per phone
   system from `GET /api/health`, open-source licences and Save diagnostics).
 - **First run and microphone state** (`lib/features/settings/first_run_screen.dart`,
   `no_microphone_view.dart`): after the first sign-in, `/setup` walks through confirming the phone

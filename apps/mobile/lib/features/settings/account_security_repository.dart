@@ -72,40 +72,25 @@ class ServerAccountSecurityRepository implements AccountSecurityRepository {
   }
 
   Future<(List<RegisteredDeviceInfo>, bool)> _loadDevices(ServerConnection conn) async {
-    String? extensionId;
     try {
-      final status = await conn.api.getMyStatus();
-      extensionId = status.extensionId.trim();
-    } on ApiException {
-      return (const <RegisteredDeviceInfo>[], false);
-    }
-    if (extensionId.isEmpty) {
-      return (const <RegisteredDeviceInfo>[], false);
-    }
-
-    try {
-      final page = await conn.api.listDevices(extensionId: extensionId, limit: 100, offset: 0);
-      final onlineIds = <String>{};
-      try {
-        final regs = await conn.api.listDeviceRegistrations(extensionId: extensionId);
-        for (final item in regs.items) {
-          if (item.state == 'registered' || item.state == 'online') {
-            onlineIds.add(item.deviceId);
-          }
-        }
-      } on ApiException {
-        // Registrations are optional; fall back to device list without live status.
-      }
-      final list = [
-        for (final d in page.items)
-          if (d.extensionId == extensionId)
+      final list = <RegisteredDeviceInfo>[];
+      var offset = 0;
+      const limit = 100;
+      while (true) {
+        final page = await conn.api.listMyDevices(limit: limit, offset: offset);
+        for (final d in page.items) {
+          list.add(
             RegisteredDeviceInfo(
               id: d.id,
-              name: d.name.isNotEmpty ? d.name : d.sipUsername,
-              deviceType: d.kind,
-              registered: onlineIds.contains(d.id),
+              name: d.name,
+              deviceType: d.clientKind.isNotEmpty ? d.clientKind : d.kind,
+              registered: d.registered ?? false,
             ),
-      ];
+          );
+        }
+        offset += page.items.length;
+        if (page.items.isEmpty || offset >= page.total) break;
+      }
       return (list, false);
     } on ApiException catch (e) {
       if (e.status == 403 || e.code == 'permission_denied') {
