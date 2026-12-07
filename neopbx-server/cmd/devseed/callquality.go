@@ -18,16 +18,16 @@ import (
 
 var sampleQuality = []calling.QualitySummary{
 	{Samples: 0, Codec: ptr("opus"), MOS: 3.71, Level: "fair", Reason: ptr("packet_loss"),
-		Average: calling.QualityAverage{PacketsLostPercent: ptr(3.4), JitterMS: ptr(11.2), RTTMS: ptr(38.5), BitrateKbps: ptr(32.1), ConcealedPercent: ptr(4.1)},
-		Worst: calling.QualityWorst{OffsetMS: 24000, DurationMS: 10000, MOS: 2.41, Reason: ptr("packet_loss"), PacketsLostPercent: ptr(18.2), JitterMS: ptr(24.0), RTTMS: ptr(41.0)},
+		Average:       calling.QualityAverage{PacketsLostPercent: ptr(3.4), JitterMS: ptr(11.2), RTTMS: ptr(38.5), BitrateKbps: ptr(32.1), ConcealedPercent: ptr(4.1)},
+		Worst:         calling.QualityWorst{OffsetMS: 24000, DurationMS: 10000, MOS: 2.41, Reason: ptr("packet_loss"), PacketsLostPercent: ptr(18.2), JitterMS: ptr(24.0), RTTMS: ptr(41.0)},
 		LevelsPercent: calling.QualityShares{Good: 61.9, Fair: 23.8, Poor: 14.3}, Recoveries: 1},
 	{Samples: 0, Codec: ptr("opus"), MOS: 4.38, Level: "good",
-		Average: calling.QualityAverage{PacketsLostPercent: ptr(0.1), JitterMS: ptr(4.0), RTTMS: ptr(22.0), BitrateKbps: ptr(33.0), ConcealedPercent: ptr(0.2)},
-		Worst: calling.QualityWorst{OffsetMS: 6000, DurationMS: 10000, MOS: 4.31, PacketsLostPercent: ptr(0.5), JitterMS: ptr(6.0), RTTMS: ptr(24.0)},
+		Average:       calling.QualityAverage{PacketsLostPercent: ptr(0.1), JitterMS: ptr(4.0), RTTMS: ptr(22.0), BitrateKbps: ptr(33.0), ConcealedPercent: ptr(0.2)},
+		Worst:         calling.QualityWorst{OffsetMS: 6000, DurationMS: 10000, MOS: 4.31, PacketsLostPercent: ptr(0.5), JitterMS: ptr(6.0), RTTMS: ptr(24.0)},
 		LevelsPercent: calling.QualityShares{Good: 100}},
 	{Samples: 0, Codec: ptr("opus"), MOS: 3.12, Level: "poor", Reason: ptr("latency"),
-		Average: calling.QualityAverage{PacketsLostPercent: ptr(1.8), JitterMS: ptr(31.0), RTTMS: ptr(612.0), BitrateKbps: ptr(30.4), ConcealedPercent: ptr(2.6)},
-		Worst: calling.QualityWorst{OffsetMS: 2000, DurationMS: 10000, MOS: 2.2, Reason: ptr("latency"), PacketsLostPercent: ptr(6.0), JitterMS: ptr(58.0), RTTMS: ptr(840.0)},
+		Average:       calling.QualityAverage{PacketsLostPercent: ptr(1.8), JitterMS: ptr(31.0), RTTMS: ptr(612.0), BitrateKbps: ptr(30.4), ConcealedPercent: ptr(2.6)},
+		Worst:         calling.QualityWorst{OffsetMS: 2000, DurationMS: 10000, MOS: 2.2, Reason: ptr("latency"), PacketsLostPercent: ptr(6.0), JitterMS: ptr(58.0), RTTMS: ptr(840.0)},
 		LevelsPercent: calling.QualityShares{Good: 8.3, Fair: 25, Poor: 66.7}, Recoveries: 2, Relayed: true},
 }
 
