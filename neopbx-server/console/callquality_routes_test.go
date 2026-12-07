@@ -134,6 +134,15 @@ func TestACallsQualityIsStoredOnTheDevicesLeg(t *testing.T) {
 		if r := phone.do("POST", "/api/webcaller/quality", qualityReport(desk, 40_000, "good")); r.status != 404 {
 			t.Errorf("a desk phone's report: %d %s", r.status, r.raw)
 		}
+		// An app of someone else's extension: the same answer as no call
+		ulla := s.addUser(owner, "ulla", dept, "user")
+		other := owner.do("POST", "/api/extensions", map[string]any{"number": "211", "name": "Ulla", "account_id": ulla}).
+			want(t, 201, "other extension").data()["id"]
+		theirs := owner.do("POST", "/api/devices", map[string]any{"extension_id": other, "name": "Phone", "kind": "app"}).want(t, 201, "their app").data()["id"].(string)
+		writeLeg(t, db, dept, "q8", theirs, now, 40*time.Second, false)
+		if r := phone.do("POST", "/api/webcaller/quality", qualityReport(theirs, 40_000, "good")); r.status != 404 || r.code() != "call_quality_no_call" {
+			t.Errorf("an app of someone else's extension: %d %s", r.status, r.raw)
+		}
 	})
 }
 

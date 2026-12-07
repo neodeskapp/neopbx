@@ -150,6 +150,13 @@ func TestTURNOverTCPAndTLSForWebCallersAndApps(t *testing.T) {
 		if r := owner.do("PATCH", "/api/media/settings", map[string]any{"turn_tls_server": "turns.example.net:443"}); r.status != 400 || r.code() != "media_turn_incomplete" {
 			t.Fatalf("a TLS address without a TURN server: %d %s", r.status, r.raw)
 		}
+		// Asterisk's own TURN account without a shared secret: web callers
+		// and apps get no relay, since there are no credentials to give
+		owner.do("PATCH", "/api/media/settings", map[string]any{"turn_server": "turn.example.net:3478", "turn_username": "asterisk",
+			"turn_password": "test-only-turn-password"}).want(t, 200, "turn without secret")
+		if got := owner.do("GET", "/api/media/ice-servers", nil).want(t, 200, "turn without secret").data(); len(got["ice_servers"].([]any)) != 0 || got["expires_at"] != nil {
+			t.Fatalf("a relay without a shared secret: %v", got)
+		}
 		saved := owner.do("PATCH", "/api/media/settings", map[string]any{"turn_server": "turn.example.net:3478", "turn_secret": "test-only-turn-secret",
 			"turn_transports": []string{"tcp", "tls"}}).want(t, 200, "save").data()
 		if got := saved["turn_transports"].([]any); len(got) != 2 || got[0] != "tcp" || got[1] != "tls" || saved["turn_tls_server"] != "" {
