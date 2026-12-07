@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { readBounds, type WindowBounds } from './bounds.ts';
+import { canonicalHotkey } from './hotkey.ts';
 import { serverOrigin } from './server.ts';
 import {
 	defaultSystemName,
@@ -131,7 +132,8 @@ export function readCallPage(input: string): string | null {
 	} catch {
 		return null;
 	}
-	const loopback = u.hostname === 'localhost' || /^127\./.test(u.hostname);
+	const loopback =
+		u.hostname === 'localhost' || /^127(?:\.\d{1,3}){3}$/.test(u.hostname) || u.hostname === '[::1]';
 	if (u.username || u.password || !(u.protocol === 'https:' || (u.protocol === 'http:' && loopback)))
 		return null;
 	return t;
@@ -191,10 +193,17 @@ function migrateV1(raw: FileShapeV1, sealer: Sealer): Settings {
 		if (raw.hotkey === '') {
 			out.hotkeys = { dial: '', answer: '', hangup: '' };
 		} else {
+			const dialCanon = canonicalHotkey(raw.hotkey);
 			out.hotkeys = {
 				dial: raw.hotkey,
-				answer: raw.hotkey === DEFAULT_HOTKEYS.answer ? '' : DEFAULT_HOTKEYS.answer,
-				hangup: raw.hotkey === DEFAULT_HOTKEYS.hangup ? '' : DEFAULT_HOTKEYS.hangup
+				answer:
+					dialCanon && dialCanon === canonicalHotkey(DEFAULT_HOTKEYS.answer)
+						? ''
+						: DEFAULT_HOTKEYS.answer,
+				hangup:
+					dialCanon && dialCanon === canonicalHotkey(DEFAULT_HOTKEYS.hangup)
+						? ''
+						: DEFAULT_HOTKEYS.hangup
 			};
 		}
 	}

@@ -453,13 +453,30 @@ test('confirms tel:, sip: and emergency links arriving at a running instance', a
 	await emClosed;
 	expect(await pageA.evaluate(() => (window as unknown as { __dials: unknown[] }).__dials)).toHaveLength(1);
 
-	// sip: link normalises and prefills dial pad without calling
+	// sip: link normalises and guards against mid-prompt link swaps
 	const sipWinPromise = app.waitForEvent('window');
 	await app.evaluate(({ app: a }) => {
 		a.emit('open-url', { preventDefault() {} }, 'sip:202@example.com');
 	});
 	const sipWin = await sipWinPromise;
 	await expect(sipWin.getByText('From a sip: link')).toBeVisible();
+
+	// A stale promptId decision cannot trigger a call or close the active confirmation
+	await sipWin.evaluate(() => {
+		(
+			window as unknown as {
+				neopbxApp: { linkDecision(d: { promptId: string; action: 'call' }): void };
+			}
+		).neopbxApp.linkDecision({ promptId: 'stale-prompt-id', action: 'call' });
+	});
+	expect(sipWin.isClosed()).toBe(false);
+	expect(await pageB.evaluate(() => (window as unknown as { __dials: unknown[] }).__dials)).toEqual([]);
+
+	// Replacing an open prompt briefly disarms Call/Prefill, then accepts the confirmed new number
+	await app.evaluate(({ app: a }) => {
+		a.emit('open-url', { preventDefault() {} }, 'sip:202@example.com');
+	});
+	await expect(sipWin.getByRole('button', { name: 'Put in dial pad' })).toBeEnabled();
 	await sipWin.getByRole('radio', { name: 'Branch Office' }).click();
 	await sipWin.getByRole('button', { name: 'Put in dial pad' }).click();
 	await expect
@@ -485,6 +502,125 @@ test('allows microphone and camera for system origins and blocks navigation to a
 	await pageA.waitForTimeout(300);
 	expect(new URL(pageA.url()).origin).toBe(srvA.url);
 	expect(await pageA.evaluate(() => document.getElementById('server-label')?.textContent)).toBe('Fernhill IT');
+
+	// Cross-origin subframes are blocked without opening external browser tabs; same-origin subframes get no bridge
+	const openedBefore = (await opened()).length;
+	const frameChecks = await pageA.evaluate(async (otherOrigin) => {
+		const cross = document.createElement('iframe');
+		cross.src = `${otherOrigin}/phone`;
+		document.body.appendChild(cross);
+		await new Promise((r) => setTimeout(r, 250));
+		let crossHref = 'blocked';
+		try {
+			crossHref = cross.contentWindow?.location.href ?? 'null';
+		} catch {
+			crossHref = 'cross-origin-loaded';
+		}
+		cross.remove();
+
+		const same = document.createElement('iframe');
+		const loaded = new Promise<void>((r) => {
+			same.onload = () => r();
+		});
+		same.src = '/subframe';
+		document.body.appendChild(same);
+		await loaded;
+		const sameHasBridge = Boolean(
+			(same.contentWindow as unknown as { neopbxDesktop?: unknown } | null)?.neopbxDesktop
+		);
+		same.remove();
+		return { crossHref, sameHasBridge };
+	}, srvB.url);
+	expect(frameChecks.crossHref).not.toBe('cross-origin-loaded');
+	expect(frameChecks.crossHref).not.toContain(srvB.url);
+	expect(frameChecks.sameHasBridge).toBe(false);
+	expect((await opened()).length).toBe(openedBefore);
+
+	// Screen picker renders thumbnail PNGs under strict img-src 'self' CSP
+	await app.evaluate(
+		({ desktopCapturer, nativeImage }, iconFile) => {
+			const img = nativeImage.createFromPath(iconFile);
+			desktopCapturer.getSources = async () =>
+				[
+					{
+						id: 'screen:0:0',
+						name: 'Primary Display',
+						thumbnail: img,
+						display_id: '0',
+						appIcon: nativeImage.createEmpty()
+					}
+				] as Electron.DesktopCapturerSource[];
+		},
+		path.join(appDir, 'dist/pages/app-icon-64.png')
+	);
+	await pageB.evaluate(() => {
+		const btn = document.createElement('button');
+		btn.id = 'trigger-screen-share';
+		btn.textContent = 'Share screen';
+		btn.onclick = () => {
+			(window as unknown as { __displayResult: Promise<string> }).__displayResult =
+				navigator.mediaDevices.getDisplayMedia({ video: true }).then(
+					() => 'shared',
+					() => 'cancelled'
+				);
+		};
+		document.body.appendChild(btn);
+	});
+	const pickerOpened = app.waitForEvent('window', { timeout: 10_000 });
+	await pageB.locator('#trigger-screen-share').click();
+	const screenWin = await pickerOpened;
+	await expect(screenWin.getByRole('heading', { level: 1, name: 'Share your screen' })).toBeVisible();
+	await expect(screenWin.getByText('Primary Display')).toBeVisible();
+	await expect
+		.poll(() =>
+			screenWin.evaluate(() => {
+				const img = document.querySelector<HTMLImageElement>('.screen-card img');
+				return img && img.complete ? img.naturalWidth : 0;
+			})
+		)
+		.toBe(64);
+	await screenWin.getByRole('button', { name: 'Cancel' }).click();
+	expect(
+		await pageB.evaluate(() => (window as unknown as { __displayResult: Promise<string> }).__displayResult)
+	).toBe('cancelled');
+
+	// WebHID chooser grants only the explicitly chosen device for that system's origin
+	const hidOpened = app.waitForEvent('window', { timeout: 10_000 });
+	await app.evaluate(({ BrowserWindow }, aUrl) => {
+		const g = globalThis as unknown as { __hidPicked: string | null };
+		g.__hidPicked = null;
+		const w = BrowserWindow.getAllWindows().find((win) => win.webContents.getURL().startsWith(aUrl));
+		if (!w) {
+			g.__hidPicked = 'missing';
+			return;
+		}
+		(w.webContents.session as unknown as NodeJS.EventEmitter).emit(
+			'select-hid-device',
+			{ preventDefault() {} },
+			{
+				deviceList: [
+					{
+						deviceId: 'hid-headset-1',
+						name: 'Office Headset',
+						vendorId: 0x0b0e,
+						productId: 0x2467,
+						collections: []
+					}
+				],
+				frame: w.webContents.mainFrame
+			},
+			(picked: string) => {
+				g.__hidPicked = picked;
+			}
+		);
+	}, srvA.url);
+	const hidWin = await hidOpened;
+	await expect(hidWin.getByRole('heading', { level: 1, name: 'Choose a headset' })).toBeVisible();
+	await expect(hidWin.getByText('Office Headset')).toBeVisible();
+	await hidWin.getByRole('button', { name: 'Allow' }).click();
+	await expect
+		.poll(() => app.evaluate(() => (globalThis as unknown as { __hidPicked: string | null }).__hidPicked))
+		.toBe('hid-headset-1');
 });
 
 test('shows the unreachable page with backoff when a server stops and recovers on retry', async () => {
@@ -558,8 +694,17 @@ test('saves a redacted diagnostics file without leaked phone numbers', async () 
 });
 
 test('renames, reorders and removes a phone system while clearing its partition', async () => {
-	await pageB.evaluate(() => localStorage.setItem('wipe_check', 'secret-session-data'));
+	const removedPartition = `persist:neopbx-${sysBId}`;
+	await pageB.evaluate(() => {
+		localStorage.setItem('wipe_check', 'secret-session-data');
+		document.cookie = 'neopbx_sid=secret-cookie-value; path=/';
+	});
 	expect(await pageB.evaluate(() => localStorage.getItem('wipe_check'))).toBe('secret-session-data');
+	const cookiesBefore = await app.evaluate(
+		({ session }, part) => session.fromPartition(part).cookies.get({ name: 'neopbx_sid' }),
+		removedPartition
+	);
+	expect(cookiesBefore).toHaveLength(1);
 
 	const settingsOpened = app.waitForEvent('window');
 	await pageB.evaluate(() => {
@@ -580,12 +725,26 @@ test('renames, reorders and removes a phone system while clearing its partition'
 	await expect(rows.nth(0).locator('strong')).toHaveText('Berlin HQ');
 	await expect(rows.nth(1).locator('strong')).toHaveText('Fernhill IT');
 
-	// Remove Berlin HQ -> closes its window and clears its session partition
+	// Remove Berlin HQ -> closes its window, wipes its exact partition and keeps Fernhill IT visible
 	const bClosed = pageB.waitForEvent('close');
 	await rows.nth(0).getByRole('button', { name: 'Remove' }).click();
 	await bClosed;
 	await expect(rows).toHaveCount(1);
 	await expect(rows.nth(0).locator('strong')).toHaveText('Fernhill IT');
+
+	await expect
+		.poll(() =>
+			app.evaluate(
+				({ session }, part) => session.fromPartition(part).cookies.get({ name: 'neopbx_sid' }),
+				removedPartition
+			)
+		)
+		.toEqual([]);
+	const aStillVisible = await app.evaluate(({ BrowserWindow }, aUrl) => {
+		const w = BrowserWindow.getAllWindows().find((win) => win.webContents.getURL().startsWith(aUrl));
+		return w?.isVisible() ?? false;
+	}, srvA.url);
+	expect(aStillVisible).toBe(true);
 
 	// Re-adding srvB creates a fresh partition without any old localStorage data
 	await settingsWin.getByRole('button', { name: 'Add phone system' }).click();

@@ -24,7 +24,8 @@ describe('redacted logs and diagnostics', () => {
 			`jwt ${fakeJwt}`,
 			'call tel:+49-30-23125417 and sip:202@pbx.example.test',
 			'dialled +49 30 23125 417 or 030 23125 234',
-			'user clara@example.org hit https://admin:pw@pbx.example.test/api/me?token=999'
+			'user clara@example.org hit https://admin:pw@pbx.example.test/api/me?token=999',
+			'ws wss://sip:secretpw@127.0.0.1.evil.test/api/phone/ws?ticket=abc777'
 		].join(' | ');
 		const cleaned = redact(raw);
 
@@ -38,6 +39,9 @@ describe('redacted logs and diagnostics', () => {
 			'23125 417',
 			'23125 234',
 			'pbx.example.test',
+			'127.0.0.1.evil.test',
+			'secretpw',
+			'abc777',
 			'clara@example.org',
 			'token=999'
 		]) {

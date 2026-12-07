@@ -124,9 +124,10 @@ describe('the bridge’s checks', () => {
 					id: 's1',
 					name: 'Fernhill IT',
 					active: true,
-					status: 'ready',
+					status: 'unread',
 					in_call: false,
 					ringing_count: 0,
+					unread_count: 2,
 					origin: 'https://secret.example.com'
 				}
 			]
@@ -135,10 +136,34 @@ describe('the bridge’s checks', () => {
 		expect(checked).toEqual({
 			activeId: 's1',
 			systems: [
-				{ id: 's1', name: 'Fernhill IT', active: true, status: 'ready', in_call: false, ringing_count: 0 }
+				{
+					id: 's1',
+					name: 'Fernhill IT',
+					active: true,
+					status: 'unread',
+					in_call: false,
+					ringing_count: 0,
+					unread_count: 2
+				}
 			]
 		});
 		expect(JSON.stringify(checked)).not.toContain('secret.example.com');
 		expect(readSystemsSnapshot({ activeId: 'BAD!', systems: [] })).toBeNull();
+		expect(
+			readSystemsSnapshot({
+				activeId: 's1',
+				systems: [
+					{
+						id: 's1',
+						name: 'Fernhill IT',
+						active: true,
+						status: 'ready',
+						in_call: false,
+						ringing_count: 0,
+						unread_count: -1
+					}
+				]
+			})
+		).toBeNull();
 	});
 });

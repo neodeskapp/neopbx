@@ -132,6 +132,7 @@ import {
 } from './systems.ts';
 import {
 	aggregateTrayState,
+	badgeTotal,
 	formatBadgeLabel,
 	mergeRecentNumbers,
 	TRAY_STATUS_KEY,
@@ -200,7 +201,7 @@ interface PendingScreen {
 	host: SystemHost;
 	sources: DesktopCapturerSource[];
 	audioSupported: boolean;
-	resolve: (streams: Electron.Streams) => void;
+	resolve: (streams: Electron.Streams | null) => void;
 }
 
 let config: Config;
@@ -275,7 +276,8 @@ function runtimeMap(): Map<string, SystemRuntimeInfo> {
 		map.set(sys.id, {
 			status: host?.offline ? 'offline' : trayStatus(st),
 			inCall: st?.in_call ?? false,
-			ringingCount: st?.ringing.length ?? 0
+			ringingCount: st?.ringing.length ?? 0,
+			unreadCount: host?.offline ? 0 : badgeTotal([st])
 		});
 	}
 	return map;
@@ -369,7 +371,7 @@ function guardDefaultSession(): void {
 	session.defaultSession.setPermissionRequestHandler((_wc, _p, callback) => callback(false));
 	session.defaultSession.setPermissionCheckHandler(() => false);
 	session.defaultSession.setDevicePermissionHandler(() => false);
-	session.defaultSession.setDisplayMediaRequestHandler((_req, callback) => callback({}));
+	session.defaultSession.setDisplayMediaRequestHandler((_req, callback) => callback(null));
 	session.defaultSession.on('select-usb-device', (event, _details, callback) => {
 		event.preventDefault();
 		callback();
@@ -468,7 +470,7 @@ function guardSystemSession(host: SystemHost): void {
 		const mainFrameUrl = h && !h.window.isDestroyed() ? h.window.webContents.mainFrame.url : undefined;
 		if (!h || !allowDisplayCapture(request.securityOrigin, request.frame?.url, h.system.origin, mainFrameUrl)) {
 			diagnostics.warn('screen.denied', 'origin_mismatch');
-			callback({});
+			callback(null);
 			return;
 		}
 		try {
@@ -479,7 +481,7 @@ function guardSystemSession(host: SystemHost): void {
 			openScreenPicker(h, sources, request.audioRequested && process.platform === 'win32', callback);
 		} catch {
 			diagnostics.warn('screen.error', 'capture_sources_failed');
-			callback({});
+			callback(null);
 		}
 	});
 }
@@ -1078,21 +1080,21 @@ function openScreenPicker(
 	host: SystemHost,
 	sources: DesktopCapturerSource[],
 	audioSupported: boolean,
-	callback: (streams: Electron.Streams) => void
+	callback: (streams: Electron.Streams | null) => void
 ): void {
 	if (pendingScreen) {
-		pendingScreen.resolve({});
+		pendingScreen.resolve(null);
 		pendingScreen = null;
 	}
 	thumbnailCache.clear();
 	let settled = false;
-	const finish = (streams: Electron.Streams) => {
+	const finish = (streams: Electron.Streams | null) => {
 		if (settled) return;
 		settled = true;
 		thumbnailCache.clear();
 		pendingScreen = null;
-		if (screenPickerWin && !screenPickerWin.isDestroyed()) screenPickerWin.close();
 		callback(streams);
+		if (screenPickerWin && !screenPickerWin.isDestroyed()) screenPickerWin.close();
 	};
 
 	const viewSources = sources.map((src) => {
@@ -1128,7 +1130,7 @@ function openScreenPicker(
 	});
 	screenPickerWin.on('closed', () => {
 		screenPickerWin = null;
-		finish({});
+		finish(null);
 	});
 	void screenPickerWin.loadURL(appUrl('screen-picker'));
 }
@@ -1557,8 +1559,22 @@ function updateIncomingWindow(): void {
 		incomingWin.setAlwaysOnTop(true, 'floating');
 		incomingWin.setVisibleOnAllWorkspaces(true);
 		incomingWin.webContents.once('did-finish-load', () => {
-			incomingWin?.webContents.send(CHANNEL.incomingShow, visibleAlerts);
-			incomingWin?.showInactive();
+			if (!incomingWin || incomingWin.isDestroyed()) return;
+			const nowActive = getActiveHost();
+			const inFront =
+				!!nowActive &&
+				!nowActive.window.isDestroyed() &&
+				nowActive.window.isVisible() &&
+				nowActive.window.isFocused();
+			const currentAlerts = collectRingingAlerts().filter(
+				(a) => !(inFront && nowActive && a.system_id === nowActive.system.id)
+			);
+			if (!currentAlerts.length) {
+				incomingWin.hide();
+				return;
+			}
+			incomingWin.webContents.send(CHANNEL.incomingShow, currentAlerts);
+			incomingWin.showInactive();
 		});
 		incomingWin.on('closed', () => {
 			incomingWin = null;
@@ -1645,7 +1661,11 @@ async function removeConfiguredSystem(id: string): Promise<boolean> {
 	const result = removeSystem(settings.systems, id, settings.activeSystemId, settings.defaultLinkSystemId);
 	if (!result.removed) return false;
 	const removedHost = hosts.get(id);
+	const wasVisible = Boolean(removedHost && !removedHost.window.isDestroyed() && removedHost.window.isVisible());
 	if (removedHost) {
+		if (pendingHid?.host === removedHost) pendingHid.resolve('');
+		if (pendingScreen?.host === removedHost) pendingScreen.resolve(null);
+		removedHost.grantedHidKeys.clear();
 		clearRetryTimer(removedHost);
 		for (const [k, n] of [...activeNotifications.entries()]) {
 			if (k.startsWith(`${id}:`)) {
@@ -1655,16 +1675,19 @@ async function removeConfiguredSystem(id: string): Promise<boolean> {
 		}
 		if (!removedHost.window.isDestroyed()) removedHost.window.destroy();
 		hosts.delete(id);
-		guardedPartitions.delete(result.removed.partition);
-		// Wipe session cookies, storage and caches for the removed phone system
-		try {
-			await removedHost.session.clearStorageData();
-			await removedHost.session.clearCache();
-			await removedHost.session.clearAuthCache();
-			await removedHost.session.clearCodeCaches({});
-		} catch {
-			diagnostics.warn('system.clear_partition_failed', `id=${id}`);
-		}
+	}
+	guardedPartitions.delete(result.removed.partition);
+	// Wipe session cookies, storage, caches and open connections for the removed phone system
+	const removedSession = removedHost?.session ?? session.fromPartition(result.removed.partition);
+	try {
+		await removedSession.closeAllConnections();
+		await removedSession.clearStorageData();
+		await removedSession.clearCache();
+		await removedSession.clearAuthCache();
+		await removedSession.clearCodeCaches({});
+		removedSession.flushStorageData();
+	} catch {
+		diagnostics.warn('system.clear_partition_failed', `id=${id}`);
 	}
 	callPageTracker.clearSystem(id);
 	settings = {
@@ -1675,7 +1698,7 @@ async function removeConfiguredSystem(id: string): Promise<boolean> {
 	};
 	config.save(settings);
 	diagnostics.info('system.removed', `id=${id}`);
-	if (settings.activeSystemId) switchToSystem(settings.activeSystemId, { show: false });
+	if (settings.activeSystemId) switchToSystem(settings.activeSystemId, { show: wasVisible, focus: false });
 	broadcastSystems();
 	updateAllUi();
 	return true;
@@ -2040,7 +2063,7 @@ function handleIpc(): void {
 				}
 			}
 		}
-		active.resolve({});
+		active.resolve(null);
 	});
 }
 

@@ -26,13 +26,23 @@ export function redact(input: string): string {
 		'$1[redacted]'
 	);
 	// URLs: strip credentials and query/fragment; keep scheme and host class only when needed
-	s = s.replace(/\b(https?:\/\/)([^\s/@]+@)?([^\s/?#]+)([^\s]*)/gi, (_m, scheme: string, _auth: string, host: string, rest: string) => {
-		const cleanPath = rest.split(/[?#]/)[0] ?? '';
-		const safeHost = host === 'localhost' || /^127\./.test(host) || host.endsWith('.example') || host.endsWith('.example.com') || host.endsWith('.example.org')
-			? host
-			: '[redacted-host]';
-		return `${scheme}${safeHost}${cleanPath ? '[redacted-path]' : ''}`;
-	});
+	s = s.replace(
+		/\b((?:https?|wss?):\/\/)([^\s/@]+@)?([^\s/?#]+)([^\s]*)/gi,
+		(_m, scheme: string, _auth: string, host: string, rest: string) => {
+			const cleanPath = rest.split(/[?#]/)[0] ?? '';
+			const hostOnly = host.replace(/:\d+$/, '');
+			const safeHost =
+				hostOnly === 'localhost' ||
+				/^127(?:\.\d{1,3}){3}$/.test(hostOnly) ||
+				hostOnly === '[::1]' ||
+				hostOnly.endsWith('.example') ||
+				hostOnly.endsWith('.example.com') ||
+				hostOnly.endsWith('.example.org')
+					? host
+					: '[redacted-host]';
+			return `${scheme}${safeHost}${cleanPath ? '[redacted-path]' : ''}`;
+		}
+	);
 	// Phone links
 	s = s.replace(/\b(tel|callto|sip):[^\s,;)'"]+/gi, '$1:[redacted-number]');
 	// Email addresses

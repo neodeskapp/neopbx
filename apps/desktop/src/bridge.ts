@@ -275,7 +275,8 @@ export function readSystemsSnapshot(v: unknown): SystemsSnapshot | null {
 			typeof item.status !== 'string' ||
 			!TRAY_STATUSES.has(item.status) ||
 			typeof item.in_call !== 'boolean' ||
-			!count(item.ringing_count)
+			!count(item.ringing_count) ||
+			!count(item.unread_count)
 		)
 			return null;
 		systems.push({
@@ -284,7 +285,8 @@ export function readSystemsSnapshot(v: unknown): SystemsSnapshot | null {
 			active: item.active,
 			status: item.status as TrayStatus,
 			in_call: item.in_call,
-			ringing_count: item.ringing_count
+			ringing_count: item.ringing_count,
+			unread_count: item.unread_count
 		});
 	}
 	return { activeId: v.activeId, systems };

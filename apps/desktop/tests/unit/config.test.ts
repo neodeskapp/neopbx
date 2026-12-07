@@ -198,6 +198,23 @@ describe('the settings', () => {
 		expect(loaded.systems).toEqual([]);
 		expect(loaded.activeSystemId).toBe('');
 		expect(loaded.hotkeys).toEqual({ dial: '', answer: '', hangup: '' });
+
+		// Canonical hotkey equivalence prevents duplicate shortcuts after v1 migration
+		const d2 = dir();
+		fs.writeFileSync(
+			path.join(d2, 'settings.json'),
+			JSON.stringify({
+				version: 1,
+				server: '',
+				sealed: false,
+				hotkey: 'CmdOrCtrl+Shift+A'
+			})
+		);
+		expect(new Config(d2, sealer()).load().hotkeys).toEqual({
+			dial: 'CmdOrCtrl+Shift+A',
+			answer: '',
+			hangup: DEFAULT_HOTKEYS.hangup
+		});
 	});
 });
 
@@ -206,6 +223,10 @@ describe('the page for incoming calls', () => {
 		expect(readCallPage('https://crm.example.com/search?phone={number}')).toBe(
 			'https://crm.example.com/search?phone={number}'
 		);
+		expect(readCallPage('http://[::1]:8080/search?phone={number}')).toBe(
+			'http://[::1]:8080/search?phone={number}'
+		);
+		expect(readCallPage('http://127.0.0.1.example.com/?q={number}')).toBeNull();
 		expect(readCallPage('  ')).toBe('');
 		expect(readCallPage('https://crm.example.com/search')).toBeNull();
 		expect(readCallPage('https://crm.example.com/{number}/{number}')).toBeNull();

@@ -30,6 +30,7 @@ export interface SystemSummary {
 	status: TrayStatus;
 	in_call: boolean;
 	ringing_count: number;
+	unread_count: number;
 }
 
 export interface SystemsSnapshot {
@@ -175,6 +176,7 @@ export interface SystemRuntimeInfo {
 	status: TrayStatus;
 	inCall: boolean;
 	ringingCount: number;
+	unreadCount?: number;
 }
 
 /** Builds the sanitized system snapshot sent to web callers through the bridge. */
@@ -195,7 +197,8 @@ export function buildSystemsSnapshot(
 				active: s.id === activeId,
 				status: info?.status ?? 'offline',
 				in_call: info?.inCall ?? false,
-				ringing_count: info?.ringingCount ?? 0
+				ringing_count: info?.ringingCount ?? 0,
+				unread_count: info?.unreadCount ?? 0
 			};
 		})
 	};

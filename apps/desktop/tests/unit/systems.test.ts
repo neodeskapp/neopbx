@@ -78,14 +78,30 @@ describe('the phone systems model', () => {
 			{ id: 's2', name: 'Branch', origin: 'https://two.example.org', partition: 'persist:neopbx-s2' }
 		];
 		const runtime = new Map<string, SystemRuntimeInfo>([
-			['s1', { status: 'ready', inCall: false, ringingCount: 0 }],
-			['s2', { status: 'ringing', inCall: false, ringingCount: 1 }]
+			['s1', { status: 'ready', inCall: false, ringingCount: 0, unreadCount: 0 }],
+			['s2', { status: 'ringing', inCall: false, ringingCount: 1, unreadCount: 3 }]
 		]);
 		const snap = buildSystemsSnapshot(list, 's1', runtime);
 		expect(snap.activeId).toBe('s1');
 		expect(snap.systems).toEqual([
-			{ id: 's1', name: 'Fernhill IT', active: true, status: 'ready', in_call: false, ringing_count: 0 },
-			{ id: 's2', name: 'Branch', active: false, status: 'ringing', in_call: false, ringing_count: 1 }
+			{
+				id: 's1',
+				name: 'Fernhill IT',
+				active: true,
+				status: 'ready',
+				in_call: false,
+				ringing_count: 0,
+				unread_count: 0
+			},
+			{
+				id: 's2',
+				name: 'Branch',
+				active: false,
+				status: 'ringing',
+				in_call: false,
+				ringing_count: 1,
+				unread_count: 3
+			}
 		]);
 		const serialized = JSON.stringify(snap);
 		expect(serialized).not.toContain('example.com');

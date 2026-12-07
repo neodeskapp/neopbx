@@ -40,10 +40,14 @@ async function main(): Promise<void> {
 		current &&
 		appApi.callAction({ action: 'decline', call_id: current.call_id, system_id: current.system_id });
 	document.addEventListener('keydown', (e) => {
-		if (e.key === 'Escape' && current)
+		if (e.key === 'Escape' && current) {
 			appApi.callAction({ action: 'decline', call_id: current.call_id, system_id: current.system_id });
-		if (e.key === 'Enter' && current)
+			return;
+		}
+		if (e.key === 'Enter' && current) {
+			if (e.target instanceof HTMLButtonElement) return;
 			appApi.callAction({ action: 'answer', call_id: current.call_id, system_id: current.system_id });
+		}
 	});
 }
 

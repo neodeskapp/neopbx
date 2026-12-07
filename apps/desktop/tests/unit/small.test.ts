@@ -37,6 +37,9 @@ describe('starting at sign-in on Linux', () => {
 		const entry = autostartEntry('/home/ben/Apps/NeoPBX 1.AppImage');
 		expect(entry).toContain('Exec="/home/ben/Apps/NeoPBX 1.AppImage" --hidden\n');
 		expect(entry.startsWith('[Desktop Entry]\nType=Application\n')).toBe(true);
+		const pctEntry = autostartEntry('/home/ben/Apps/NeoPBX%201.AppImage\nInjected=bad');
+		expect(pctEntry).toContain('Exec="/home/ben/Apps/NeoPBX%%201.AppImageInjected=bad" --hidden\n');
+		expect(pctEntry).not.toContain('\nInjected=');
 	});
 });
 
@@ -95,8 +98,10 @@ describe('the texts', () => {
 			return out;
 		};
 		const missing: string[] = [];
+		const allCodeChunks: string[] = [];
 		for (const file of walk(srcDir)) {
 			const code = fs.readFileSync(file, 'utf8');
+			allCodeChunks.push(code);
 			for (const m of code.matchAll(/\btr\(\s*['"]([a-z][\w-]*(?:\.[\w-]+)+)['"]/g)) {
 				if (!(m[1]! in en)) missing.push(`${m[1]} (${path.basename(file)})`);
 			}
@@ -105,5 +110,17 @@ describe('the texts', () => {
 			}
 		}
 		expect(missing).toEqual([]);
+
+		// Every key in apps/desktop/locales/en.json must be used by the desktop app
+		const localEn = JSON.parse(
+			fs.readFileSync(path.resolve(here, '../../locales/en.json'), 'utf8')
+		) as Record<string, string>;
+		const combinedCode = allCodeChunks.join('\n');
+		const unusedLocal = Object.keys(localEn).filter(
+			(k) =>
+				!combinedCode.includes(k) &&
+				!(k.startsWith('desktop.tray_status_') && combinedCode.includes('desktop.tray_status_'))
+		);
+		expect(unusedLocal).toEqual([]);
 	});
 });
