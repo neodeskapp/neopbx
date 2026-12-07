@@ -196,6 +196,8 @@
        },
        {
         "assignee": {
+         "extension": "301",
+         "extension_id": "<id>",
          "id": "<id>",
          "name": "Ben Schulz",
          "username": "e2e_user"
@@ -289,6 +291,8 @@
         "member_count": 2,
         "muted": false,
         "peer": {
+         "extension": "200",
+         "extension_id": "<id>",
          "id": "<id>",
          "name": "Clara Fernhill",
          "username": "e2e_owner"
@@ -615,6 +619,8 @@
        },
        {
         "assignee": {
+         "extension": "301",
+         "extension_id": "<id>",
          "id": "<id>",
          "name": "Ben Schulz",
          "username": "e2e_user"
@@ -850,6 +856,8 @@
        },
        {
         "assignee": {
+         "extension": "301",
+         "extension_id": "<id>",
          "id": "<id>",
          "name": "Ben Schulz",
          "username": "e2e_user"
@@ -1085,6 +1093,8 @@
        },
        {
         "assignee": {
+         "extension": "301",
+         "extension_id": "<id>",
          "id": "<id>",
          "name": "Ben Schulz",
          "username": "e2e_user"
@@ -1178,6 +1188,8 @@
         "member_count": 2,
         "muted": false,
         "peer": {
+         "extension": "301",
+         "extension_id": "<id>",
          "id": "<id>",
          "name": "Ben Schulz",
          "username": "e2e_user"
