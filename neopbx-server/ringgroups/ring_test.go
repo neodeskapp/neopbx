@@ -1,6 +1,7 @@
 package ringgroups
 
 import (
+	"context"
 	"slices"
 	"testing"
 	"time"
@@ -398,5 +399,45 @@ func TestWokenMemberPicksUpRingGroupCallAndSettlesSegments(t *testing.T) {
 	if !foundAnswered {
 		t.Fatalf("picked-up member segment was not recorded as answered: %+v", rec.Segments)
 	}
+	h.assertClean()
+}
+
+func TestDecliningMemberClearsOnlyOwnWakeAndColleaguePickupPublishesAnswer(t *testing.T) {
+	h := newHarness(t, func(o *options) {
+		o.tune = func(c *engine.Config) {
+			c.Pickup.Code = "*20*"
+			c.Wakeable = func(id string) bool { return id == "2b" || id == "3b" }
+		}
+	})
+	caller := h.user("1", "201", fake.Behaviour{})[0]
+	m1 := h.user("2", "202", fake.Behaviour{}, fake.Behaviour{})
+	m1[1].SetOnline(false)
+	m2 := h.user("3", "203", fake.Behaviour{}, fake.Behaviour{})
+	m2[1].SetOnline(false)
+	colleague := h.user("4", "204", fake.Behaviour{})[0]
+	h.ringGroup(RingGroup{ID: 9, Number: "601", Name: "Sales", Strategy: StrategyRingAll, Members: members(2, 3)})
+
+	caller.Dial("601")
+	h.settle()
+	// Member 2 declines on their desk phone 2a: 2b's wake clears, while member 3's 3a and 3b keep ringing.
+	m1[0].HangUp()
+	h.settle()
+	live, err := h.eng.Calls(context.Background())
+	if err != nil || len(live) != 1 || len(live[0].WakeDevices) != 1 || live[0].WakeDevices[0] != "3b" ||
+		len(live[0].DeclinedWake) != 1 || live[0].DeclinedWake[0] != "2b" || !m2[0].Ringing() {
+		t.Fatalf("unexpected ring group wake state after member decline: %+v (%v)", live, err)
+	}
+	// Non-member colleague 204 picks up member 3's ringing call; the group publishes state=answered.
+	colleague.Dial("*20*203")
+	h.settle()
+	if !caller.TalksTo(colleague) || m2[0].Ringing() {
+		t.Fatal("colleague did not pick up the ring group call")
+	}
+	events := h.events(EventRingGroupCall)
+	if len(events) == 0 || events[len(events)-1].Data["state"] != "answered" || events[len(events)-1].Data["answered_by"] != "4" {
+		t.Fatalf("ring group did not publish answered event on colleague pickup: %+v", events)
+	}
+	caller.HangUp()
+	h.advance(time.Second)
 	h.assertClean()
 }

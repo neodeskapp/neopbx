@@ -195,6 +195,7 @@ type Ringer struct {
 	Extension Extension
 	Legs      []*Leg
 	wake      []string
+	declined  bool
 }
 
 // RingOutcome is what an event meant for a Ringer.
@@ -269,12 +270,28 @@ func (r *Ringer) Update(c *Call) (RingOutcome, *Leg, LegResult) {
 		}
 	}
 	alive := 0
+	rejected := false
 	for _, l := range r.Legs {
 		if !l.Gone && l.DialStatus.Final() && l.DialStatus != asterisk.DialAnswer {
 			c.Hangup(l, asterisk.CauseNormal, resultFor(l))
 		}
+		if l.Gone && l.Result == LegRejected {
+			rejected = true
+		}
 		if !l.Gone {
 			alive++
+		}
+	}
+	if rejected && !r.declined {
+		r.declined = true
+		r.wake = nil
+		c.DeclineWake(r.Extension.ID)
+		DeclineElsewhere(c, r.Legs)
+		alive = 0
+		for _, l := range r.Legs {
+			if !l.Gone {
+				alive++
+			}
 		}
 	}
 	if alive > 0 || len(r.wake) != 0 {

@@ -73,11 +73,12 @@ const (
 
 // memberRing is one member whose devices ring.
 type memberRing struct {
-	id     string
-	legs   []*engine.Leg
-	wake   []string
-	start  time.Time
-	closed bool
+	id       string
+	legs     []*engine.Leg
+	wake     []string
+	start    time.Time
+	closed   bool
+	declined bool
 }
 
 func (m *memberRing) alive() bool {
@@ -302,6 +303,12 @@ func (a *ringGroupApp) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event)
 		c.Hangup(leg, asterisk.CauseNormal, "")
 	}
 	if leg.Gone {
+		if leg.Result == engine.LegRejected && a.winner == nil && !m.declined {
+			m.declined = true
+			m.wake = nil
+			c.DeclineWake(m.id)
+			engine.DeclineElsewhere(c, m.legs)
+		}
 		if m.alive() || m.closed {
 			return
 		}
@@ -391,11 +398,11 @@ func (a *ringGroupApp) PickedUp(c *engine.Call, leg *engine.Leg) {
 	for _, m := range a.rings {
 		if m.id == leg.Device.ExtensionID {
 			a.finish(c, m, resultAnswered)
-			a.rt.publish(EventRingGroupCall, map[string]string{"ring_group_id": idText(a.g.ID), "call_id": c.ID,
-				"state": "answered", "answered_by": m.id})
 			break
 		}
 	}
+	a.rt.publish(EventRingGroupCall, map[string]string{"ring_group_id": idText(a.g.ID), "call_id": c.ID,
+		"state": "answered", "answered_by": leg.Device.ExtensionID})
 	c.Connect(leg)
 }
 

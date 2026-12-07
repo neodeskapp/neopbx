@@ -244,6 +244,8 @@ func (r *ringer) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event) {
 			// Declined on one device: declined on all of them, the mobile
 			// too (docs/own-devices.md).
 			r.declined = true
+			r.wake = false
+			c.DeclineWake(r.ext.ID)
 			others := append([]*engine.Leg(nil), r.legs...)
 			if r.mobileLeg != nil {
 				others = append(others, r.mobileLeg)

@@ -193,11 +193,16 @@ func (s *Service) ringing(ctx context.Context, c *engine.CallSnapshot, at time.T
 	}
 	var stopped []any
 	for device, item := range active {
-		if item.state == "ringing" && !slices.Contains(c.WakeDevices, strconv.FormatInt(device, 10)) {
+		devID := strconv.FormatInt(device, 10)
+		if item.state == "ringing" && !slices.Contains(c.WakeDevices, devID) {
 			if _, err := s.db.Exec(ctx, `UPDATE mobile_push_pending SET state = ? WHERE handle = ?`, "closed", item.handle); err != nil {
 				return err
 			}
-			item.state = "closed"
+			if slices.Contains(c.DeclinedWake, devID) {
+				item.state = "declined"
+			} else {
+				item.state = "closed"
+			}
 			active[device] = item
 			stopped = append(stopped, device)
 		}
@@ -247,14 +252,18 @@ func (s *Service) ended(ctx context.Context, c *engine.CallSnapshot, completed b
 	delete(s.active, c.ID)
 	var ids []any
 	for dev, item := range active {
+		devID := strconv.FormatInt(dev, 10)
+		declined := item.state == "declined" || slices.Contains(c.DeclinedWake, devID)
 		state := "closed"
-		if completed && c.AnsweredAt.IsZero() {
+		if completed && !declined {
 			state = "missed"
 		}
 		if _, err := s.db.Exec(ctx, `UPDATE mobile_push_pending SET state = ? WHERE handle = ?`, state, item.handle); err != nil {
 			return err
 		}
-		if item.state == "ringing" && (c.AnsweredBy == nil || c.AnsweredBy.DeviceID != strconv.FormatInt(dev, 10)) {
+		answeredHere := (c.AnsweredBy != nil && c.AnsweredBy.DeviceID == devID) ||
+			slices.ContainsFunc(c.Parties, func(p engine.Party) bool { return p.DeviceID == devID })
+		if item.state == "ringing" && !answeredHere {
 			ids = append(ids, dev)
 		}
 	}

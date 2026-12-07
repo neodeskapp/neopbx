@@ -114,6 +114,46 @@ func TestAnsweredCallClearsWakeAndRefusesLateDirectedPickup(t *testing.T) {
 	h.settle()
 }
 
+func TestDecliningOnOneDeviceClearsWakeAndEndsBusy(t *testing.T) {
+	wakeable := map[string]bool{"b-sleep": true}
+	h := newHarness(t, func(c *Config) {
+		c.Pickup.Code = "*20*"
+		c.Wakeable = func(id string) bool { return wakeable[id] }
+	})
+	alice := Extension{ID: "alice", Number: "201", Name: "Alice", DepartmentID: "d1"}
+	bob := Extension{ID: "bob", Number: "202", Name: "Bob", DepartmentID: "d1"}
+	h.dir.AddExtension(alice)
+	h.dir.AddExtension(bob)
+	a1 := h.device(alice, "a1", fake.Behaviour{})
+	b1 := h.device(bob, "b1", fake.Behaviour{})
+	b2 := h.device(bob, "b2", fake.Behaviour{})
+	bSleep := h.device(bob, "b-sleep", fake.Behaviour{})
+	bSleep.SetOnline(false)
+
+	a1.Dial("202")
+	h.settle()
+	if live := h.liveCalls(); len(live) != 1 || !slices.Equal(live[0].WakeDevices, []string{"b-sleep"}) {
+		t.Fatalf("wake devices before decline = %+v", live)
+	}
+	// Bob declines on b1: b2 stops as declined elsewhere, b-sleep's wake is cleared,
+	// and the call ends immediately as busy without waiting for the sleeping phone.
+	b1.HangUp()
+	h.settle()
+	if b2.Ringing() || a1.Calls() != 0 || len(h.liveCalls()) != 0 {
+		t.Fatalf("call kept ringing after decline: live=%+v", h.liveCalls())
+	}
+	rec := h.call("c1")
+	if rec.Outcome != OutcomeBusy {
+		t.Fatalf("outcome = %q, want %q", rec.Outcome, OutcomeBusy)
+	}
+	bSleep.SetOnline(true)
+	bSleep.Dial("*20*202")
+	h.settle()
+	if rec2 := h.call("c2"); rec2.Outcome != OutcomeNothingToPickUp {
+		t.Fatalf("late pickup after decline = %q, want %q", rec2.Outcome, OutcomeNothingToPickUp)
+	}
+}
+
 func TestRingDevicesStopsWakesWhenRingerStops(t *testing.T) {
 	wakeable := map[string]bool{"b-sleep": true}
 	bob := Extension{ID: "bob", Number: "202", Name: "Bob", DepartmentID: "d1"}

@@ -1,11 +1,13 @@
 package queues
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"testing"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 )
@@ -622,5 +624,48 @@ func TestWokenAgentDevicePicksUpQueueOfferAndSettlesStats(t *testing.T) {
 		t.Fatalf("agent did not enter wrap-up after pickup: %+v", l.Agents)
 	}
 	h.advance(10 * time.Second)
+	h.assertClean()
+}
+
+func TestDecliningQueueAgentClearsOwnWakeAndAdvancesOffer(t *testing.T) {
+	h := newHarness(t, func(c *engine.Config) {
+		c.Pickup.Code = "*20*"
+		c.Wakeable = func(id string) bool { return id == "da1-mobile" }
+	})
+	ag := h.agents(2, fake.Behaviour{})
+	h.dir.AddDevice(engine.Device{ID: "da1-mobile", ExtensionID: "a1"})
+	ag1Mobile := h.ast.AddPhone(engine.EndpointPrefix+"da1-mobile", asterisk.Party{Number: "201", Name: "Ext 201"}, fake.Behaviour{})
+	ag1Mobile.SetOnline(false)
+
+	k := h.callers(1)
+	h.load(h.queue("q1", "801", Hunt, 2))
+	k[0].Dial("801")
+	h.settle()
+	if !ag[0].Ringing() {
+		t.Fatal("first hunt agent did not ring")
+	}
+	// Agent 1 declines on their online desk phone: da1-mobile's wake clears and the queue offers Agent 2 at once.
+	ag[0].HangUp()
+	h.settle()
+	if !ag[1].Ringing() {
+		t.Fatal("queue did not advance to second agent when first agent declined with a wakeable mobile device")
+	}
+	live, err := h.eng.Calls(context.Background())
+	if err != nil || len(live) != 1 || len(live[0].WakeDevices) != 0 || len(live[0].DeclinedWake) != 1 || live[0].DeclinedWake[0] != "da1-mobile" {
+		t.Fatalf("unexpected queue wake snapshot after agent decline: %+v (%v)", live, err)
+	}
+	// Agent 1's woken mobile device comes online late and cannot hijack the call now ringing Agent 2.
+	ag1Mobile.SetOnline(true)
+	ag1Mobile.Dial("*20*201")
+	h.settle()
+	if k[0].TalksTo(ag1Mobile) || !ag[1].Ringing() {
+		t.Fatal("declined agent's woken phone hijacked the queue call after advancing")
+	}
+	if !ag[1].Answer() {
+		t.Fatal("second agent could not answer")
+	}
+	h.settle()
+	k[0].HangUp()
+	h.settle()
 	h.assertClean()
 }

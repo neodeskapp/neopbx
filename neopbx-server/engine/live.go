@@ -38,7 +38,9 @@ type CallSnapshot struct {
 	Ringing []string
 	// WakeDevices lists the sleeping devices offered this ring attempt.
 	WakeDevices []string
-	WakeCaller  asterisk.Party
+	// DeclinedWake lists sleeping devices whose extension declined this call on another device.
+	DeclinedWake []string
+	WakeCaller   asterisk.Party
 	// Parties are who talk in the answered call now: two, or three in a
 	// conference of three. A transfer changes them.
 	Parties []Party

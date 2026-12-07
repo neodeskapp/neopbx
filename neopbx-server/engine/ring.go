@@ -162,6 +162,8 @@ func (r *RingExtension) Event(c *Call, leg *Leg, ev asterisk.Event) {
 		if leg.Result == LegRejected && r.winner == nil && !r.declined {
 			// The person declined on one device: declined for all of them.
 			r.declined = true
+			r.wake = false
+			c.DeclineWake(r.Extension.ID)
 			DeclineElsewhere(c, r.legs)
 		}
 		r.check(c)

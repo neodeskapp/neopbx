@@ -220,22 +220,23 @@ type Call struct {
 	// ID is the call's id.
 	ID string
 
-	e           *Engine
-	state       CallState
-	wakeDevices map[string]Device
-	caller      *Leg
-	legs        []*Leg
-	bridge      asterisk.BridgeID
-	bridgeAlive bool
-	app         Application
-	timers      map[string]*timer
-	ended       bool
-	dirty       bool
-	seq         int
-	rec         CallRecord
-	segment     int // index of the open segment, or -1
-	dest        Destination
-	endCause    asterisk.Cause
+	e            *Engine
+	state        CallState
+	wakeDevices  map[string]Device
+	declinedWake map[string]bool
+	caller       *Leg
+	legs         []*Leg
+	bridge       asterisk.BridgeID
+	bridgeAlive  bool
+	app          Application
+	timers       map[string]*timer
+	ended        bool
+	dirty        bool
+	seq          int
+	rec          CallRecord
+	segment      int // index of the open segment, or -1
+	dest         Destination
+	endCause     asterisk.Cause
 	// shownNumber is the caller's number as devices show it, for calls
 	// from the outside world (the national form of the country).
 	shownNumber string
@@ -852,11 +853,13 @@ func (c *Call) Connect(leg *Leg) {
 		c.app = nil
 		old.Leave(c)
 	}
+	pickedUp := c.pickedUp
+	c.pickedUp = false
 	c.cancelTimers()
 	now := c.e.now()
 	leg.Result = LegAnswered
 	c.syncLeg(leg)
-	if c.pickedUp {
+	if pickedUp {
 		c.closeSegment("picked_up")
 	} else {
 		c.closeSegment("answered")
@@ -899,6 +902,7 @@ func (c *Call) Connect(leg *Leg) {
 	}
 	c.state = CallTalking
 	clear(c.wakeDevices)
+	clear(c.declinedWake)
 	c.afterGiveUp = nil
 	c.parties = []*Leg{c.caller, leg}
 	c.openTalk()
@@ -1175,7 +1179,7 @@ func (c *Call) snapshot() CallSnapshot {
 		ID: c.ID, State: c.state, From: c.rec.From, To: c.rec.To, Direction: c.rec.Direction,
 		DepartmentID: c.rec.DepartmentID, TrunkID: c.rec.TrunkID, Emergency: c.rec.Emergency,
 		StartedAt: c.rec.StartedAt, AnsweredAt: c.rec.AnsweredAt, EndedAt: c.rec.EndedAt, Outcome: c.rec.Outcome,
-		EndedBy: c.rec.EndedBy, Monitor: c.MonitorOf(), WakeDevices: c.wakeSnapshot(),
+		EndedBy: c.rec.EndedBy, Monitor: c.MonitorOf(), WakeDevices: c.wakeSnapshot(), DeclinedWake: c.declinedWakeSnapshot(),
 	}
 	if len(s.WakeDevices) > 0 {
 		s.WakeCaller = c.shownCaller(Device{})
