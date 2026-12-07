@@ -58,7 +58,7 @@ final deviceContactsProvider = Provider<DeviceContacts>((ref) => const PlatformD
 /// Plays call recordings through the earpiece or speaker with scrubbing.
 final recordingAudioPlayerProvider = Provider<RecordingAudioPlayer>((ref) {
   final player = PlatformRecordingAudioPlayer();
-  ref.listen(activeSystemProvider.select((s) => (s?.id, s?.signedIn)), (prev, next) {
+  ref.listen(activeSystemProvider.select((s) => (s?.id, s?.signedIn, s?.username)), (prev, next) {
     if (prev != null && prev != next) {
       unawaited(player.stop());
     }
@@ -191,12 +191,12 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
 }
 
 /// The connection to a signed-in phone system, null while it is signed out.
-/// It is made again only when the system's address or sign-in changes.
+/// It is made again only when the system's address, sign-in or user changes.
 final connectionProvider = FutureProvider.family<ServerConnection?, String>((ref, id) async {
   final key = await ref.watch(
     phoneSystemsProvider.selectAsync((v) {
       final s = v.byId(id);
-      return s == null ? null : (s.address.origin, s.signedIn);
+      return s == null ? null : (s.address.origin, s.signedIn, s.username);
     }),
   );
   if (key == null || !key.$2) return null;
