@@ -1,0 +1,44 @@
+{
+ "id": "live-chat/script",
+ "request": {
+  "method": "GET",
+  "path": "/widget/v1/widget.js",
+  "notes": [
+   "no CSRF token",
+   "no session cookie",
+   "no cookies"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "access-control-allow-origin": "*",
+    "cache-control": "public, max-age=300",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "text/javascript; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "cross-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "240",
+    "ratelimit-policy": "240;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "bytes",
+    "type": "text/javascript",
+    "length": 27097,
+    "sha256": "28f2a8e19f952fc488bbe00e7116d68eac7e5695817a3945d33df31b4ee998a6",
+    "head": "/*! NeoPBX live chat widget. AGPL-3.0. docs/live-chat.md */\n(function () {\n\t'use strict';\n\n\t// The widget a page embeds with one tag:\n\t//   <script src=\"https://pbx.example.com/widget/v1/widget.js\" data-neopbx-widget=\"KEY\" async></script>\n\t// It draws itself in a closed shadow root, so the page's st"
+   }
+  }
+ ]
+}

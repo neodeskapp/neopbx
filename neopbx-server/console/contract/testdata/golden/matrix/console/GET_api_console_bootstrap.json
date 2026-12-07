@@ -307,6 +307,10 @@
          "section": "conferences"
         },
         {
+         "prefix": "/live-chat",
+         "section": "chat"
+        },
+        {
          "prefix": "/chat/settings",
          "section": "chat"
         },
@@ -1182,6 +1186,10 @@
         {
          "prefix": "/conference-rooms",
          "section": "conferences"
+        },
+        {
+         "prefix": "/live-chat",
+         "section": "chat"
         },
         {
          "prefix": "/chat/settings",
@@ -2181,6 +2189,10 @@
          "section": "conferences"
         },
         {
+         "prefix": "/live-chat",
+         "section": "chat"
+        },
+        {
          "prefix": "/chat/settings",
          "section": "chat"
         },
@@ -2848,6 +2860,17 @@
           "bottom": false,
           "core": false,
           "external": false,
+          "group": "",
+          "href": "/live-chat",
+          "icon": "forum",
+          "keywords": "",
+          "page": "live-chat",
+          "text": "Live chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
           "group": "Records",
           "href": "/chat/settings",
           "icon": "forum",
@@ -3412,6 +3435,10 @@
         {
          "prefix": "/conference-rooms",
          "section": "conferences"
+        },
+        {
+         "prefix": "/live-chat",
+         "section": "chat"
         },
         {
          "prefix": "/chat/settings",
@@ -4092,6 +4119,17 @@
           "bottom": false,
           "core": false,
           "external": false,
+          "group": "",
+          "href": "/live-chat",
+          "icon": "forum",
+          "keywords": "",
+          "page": "live-chat",
+          "text": "Live chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
           "group": "Records",
           "href": "/chat/settings",
           "icon": "forum",
@@ -4688,6 +4726,10 @@
         {
          "prefix": "/conference-rooms",
          "section": "conferences"
+        },
+        {
+         "prefix": "/live-chat",
+         "section": "chat"
         },
         {
          "prefix": "/chat/settings",
@@ -5363,6 +5405,17 @@
           "keywords": "",
           "page": "chat",
           "text": "Chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/live-chat",
+          "icon": "forum",
+          "keywords": "",
+          "page": "live-chat",
+          "text": "Live chat"
          },
          {
           "bottom": false,
@@ -6359,6 +6412,17 @@
           "keywords": "",
           "page": "chat",
           "text": "Chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/live-chat",
+          "icon": "forum",
+          "keywords": "",
+          "page": "live-chat",
+          "text": "Live chat"
          },
          {
           "bottom": false,

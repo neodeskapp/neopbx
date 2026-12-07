@@ -52,6 +52,10 @@ var matrixVolatile = map[string][]string{
 	// The server writes events of its own start into the event log
 	"GET /api/event-log":        {"data.items", "data.total"},
 	"GET /api/event-log/export": {"$"},
+	// A widget's public key is random; whether a seeded visitor is still
+	// on the site depends on how long ago the seed ran
+	"GET /api/live-chat/widgets":  {"data.items[*].public_key"},
+	"GET /api/live-chat/visitors": {"data.items[*].active"},
 	// A report's period is the last seven days
 	"GET /api/reports/{id}": {"?data.from", "?data.to"},
 	// The address of the texts carries their revision, which changes with

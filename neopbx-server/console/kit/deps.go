@@ -27,6 +27,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/sites"
 	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
+	"github.com/neodeskapp/neopbx/neopbx-server/widget"
 )
 
 // Deps is what a route group gets in Register: the route table, the
@@ -104,6 +105,9 @@ type Deps struct {
 	// Sites is the server's end of the remote site gateways' tunnels
 	// (package sites). The sites routes make one when it is nil.
 	Sites *sites.Service
+	// Widgets runs the live chat widgets (package widget). Nil without a
+	// store.
+	Widgets *widget.Service
 
 	// Version, Commit and BuildDate describe the running build.
 	Version, Commit, BuildDate string

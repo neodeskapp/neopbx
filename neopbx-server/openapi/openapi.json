@@ -179,6 +179,11 @@
       "name": "chat",
       "x-displayName": "Chat",
       "description": "Team chat between people, conversations with people outside the company through message channels, SMS with its numbers and provider, quick replies and the chat settings."
+    },
+    {
+      "name": "live_chat",
+      "x-displayName": "Live chat",
+      "description": "The live chat widget on a company's website: widgets with their look, texts, office hours, destinations and allowed sites, the embed code, what agents see of a visitor, blocking a visitor's address, and the public routes the widget's script calls."
     }
   ],
   "paths": {
@@ -47425,6 +47430,1978 @@
           }
         }
       }
+    },
+    "/api/live-chat/widgets": {
+      "get": {
+        "operationId": "listLiveChatWidgets",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "List live chat widgets",
+        "description": "The widgets of the departments chat.view reaches, by name.",
+        "x-permission": "chat.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only widgets whose name holds this."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this department's."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatWidgetPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createLiveChatWidget",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Add a live chat widget",
+        "description": "A new widget with a new public key. Destinations must be ones the account can see; in multi-company mode they lie in the widget's department. Audit: live_chat.widget_created.",
+        "x-permission": "chat.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveChatWidgetInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatWidget"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/live-chat/widgets/{id}": {
+      "get": {
+        "operationId": "getLiveChatWidget",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Read a live chat widget",
+        "description": "One widget.",
+        "x-permission": "chat.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatWidget"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateLiveChatWidget",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Change a live chat widget",
+        "description": "Members left out keep their value. Audit: live_chat.widget_updated with the names of the changed members.",
+        "x-permission": "chat.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveChatWidgetInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatWidget"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteLiveChatWidget",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Delete a live chat widget",
+        "description": "Its sessions go with it, the embed code stops working. Audit: live_chat.widget_deleted.",
+        "x-permission": "chat.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/live-chat/widgets/{id}/key": {
+      "post": {
+        "operationId": "renewLiveChatWidgetKey",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Give a widget a new public key",
+        "description": "The old embed code stops working at once. Audit: live_chat.widget_key_changed.",
+        "x-permission": "chat.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatWidget"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/live-chat/widgets/{id}/embed": {
+      "get": {
+        "operationId": "getLiveChatWidgetEmbed",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Read a widget's embed code",
+        "description": "The script tag for the website, built from the console's address.",
+        "x-permission": "chat.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatEmbed"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/live-chat/visitors": {
+      "get": {
+        "operationId": "listLiveChatVisitors",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "List website visitors",
+        "description": "Needs a sign-in. The visitors of the widgets of the departments where the account has chat.view, the last seen first.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "widget_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this widget's."
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "description": "true: only sessions that did not end and were seen within a minute."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatVisitorPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/live-chat/visitors/{id}": {
+      "get": {
+        "operationId": "getLiveChatVisitor",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Read a website visitor",
+        "description": "Needs a sign-in and chat.view in the widget's department; a visitor it does not reach is 404.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatVisitor"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/live-chat/visitors/{id}/end": {
+      "post": {
+        "operationId": "endLiveChatVisitor",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "End a visitor's chat",
+        "description": "The widget tells the visitor that the chat ended. Audit: live_chat.visitor_ended.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatVisitor"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/live-chat/visitors/{id}/block": {
+      "post": {
+        "operationId": "blockLiveChatVisitor",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Block a visitor's address",
+        "description": "Puts the visitor's address on the attack protection's address list for some hours: it reaches neither the widgets nor the console nor SIP. Ends the session. Refuses the account's own address (security_locks_you_out). Audit: live_chat.visitor_blocked.",
+        "x-permission": "chat.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "description": "At most 200 characters."
+                  },
+                  "hours": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 720,
+                    "description": "24 when left out."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatBlock"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/live-chat/conversations/{id}/visitor": {
+      "get": {
+        "operationId": "getLiveChatConversationVisitor",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Read the visitor of a conversation",
+        "description": "The website visitor behind a chat conversation, for the agent's side panel.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The conversation's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatVisitor"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/widget.js": {
+      "get": {
+        "operationId": "getWidgetScript",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "The widget's script",
+        "description": "The script a website embeds with one tag. The same for every widget; any site may load it.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The script.",
+            "content": {
+              "text/javascript": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not changed."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/call.js": {
+      "get": {
+        "operationId": "getWidgetCallScript",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "The widget's call script",
+        "description": "Loaded by the widget when a visitor calls: a small SIP client for one call over the guest socket.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The script.",
+            "content": {
+              "text/javascript": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not changed."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/lang/{code}": {
+      "get": {
+        "operationId": "getWidgetTexts",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "The widget's texts in one language",
+        "description": "code is a language code and .json, such as de.json. The answer is the texts without the envelope.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A language code with .json."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The texts by key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not changed."
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/w/{key}/config": {
+      "get": {
+        "operationId": "getWidgetConfig",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "A widget's public configuration",
+        "description": "Its look, texts in the visitor's language, whether agents are there, what the visitor may do. Needs no sign-in. Answers only a request whose Origin is one of the widget's allowed origins (403 widget_origin_refused), with Access-Control-Allow-Origin for it; a widget that is off or not there is 404 widget_not_found.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The widget's public key."
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The browser's language; the widget's fixed language wins."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WidgetConfig"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/w/{key}/challenge": {
+      "post": {
+        "operationId": "getWidgetChallenge",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "A challenge for a new session",
+        "description": "The browser answers it in the next new session or offline message; each answer counts once. Needs no sign-in. Answers only a request whose Origin is one of the widget's allowed origins (403 widget_origin_refused), with Access-Control-Allow-Origin for it; a widget that is off or not there is 404 widget_not_found.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The widget's public key."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WidgetChallenge"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/w/{key}/sessions": {
+      "post": {
+        "operationId": "startWidgetSession",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Start a visitor's session",
+        "description": "Checks the challenge, the pre-chat fields and the limits per address and widget. With text the first message goes to the agents. Needs no sign-in. Answers only a request whose Origin is one of the widget's allowed origins (403 widget_origin_refused), with Access-Control-Allow-Origin for it; a widget that is off or not there is 404 widget_not_found.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The widget's public key."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "$ref": "#/components/schemas/WidgetStartInput"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WidgetStartInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Started.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WidgetSession"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/w/{key}/poll": {
+      "post": {
+        "operationId": "pollWidgetSession",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Wait for news of a session",
+        "description": "Answers the messages after after_id, or waits up to 25 seconds for one. Keeps the page the visitor is on. Needs no sign-in. Answers only a request whose Origin is one of the widget's allowed origins (403 widget_origin_refused), with Access-Control-Allow-Origin for it; a widget that is off or not there is 404 widget_not_found.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The widget's public key."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "after_id": {
+                    "type": "string"
+                  },
+                  "page_url": {
+                    "type": "string"
+                  },
+                  "page_title": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "after_id": {
+                    "type": "string"
+                  },
+                  "page_url": {
+                    "type": "string"
+                  },
+                  "page_title": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WidgetPoll"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/w/{key}/messages": {
+      "post": {
+        "operationId": "sendWidgetMessage",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Send a visitor's message",
+        "description": "At most 2000 characters of text; it goes to the agents as text. Needs no sign-in. Answers only a request whose Origin is one of the widget's allowed origins (403 widget_origin_refused), with Access-Control-Allow-Origin for it; a widget that is off or not there is 404 widget_not_found.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The widget's public key."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token",
+                  "text"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token",
+                  "text"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Sent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WidgetMessage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/w/{key}/end": {
+      "post": {
+        "operationId": "endWidgetSession",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "End a visitor's session",
+        "description": "The agents see that the visitor left. Needs no sign-in. Answers only a request whose Origin is one of the widget's allowed origins (403 widget_origin_refused), with Access-Control-Allow-Origin for it; a widget that is off or not there is 404 widget_not_found.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The widget's public key."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WidgetDone"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/w/{key}/rating": {
+      "post": {
+        "operationId": "rateWidgetSession",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Rate a chat",
+        "description": "good or bad, with a comment of at most 500 characters. Needs no sign-in. Answers only a request whose Origin is one of the widget's allowed origins (403 widget_origin_refused), with Access-Control-Allow-Origin for it; a widget that is off or not there is 404 widget_not_found.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The widget's public key."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token",
+                  "rating"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "rating": {
+                    "type": "string",
+                    "enum": [
+                      "good",
+                      "bad"
+                    ]
+                  },
+                  "comment": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token",
+                  "rating"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "rating": {
+                    "type": "string",
+                    "enum": [
+                      "good",
+                      "bad"
+                    ]
+                  },
+                  "comment": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WidgetDone"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/w/{key}/transcript": {
+      "post": {
+        "operationId": "mailWidgetTranscript",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Mail the chat to the visitor",
+        "description": "Only once per session, only after an agent answered, five per address and hour. Needs no sign-in. Answers only a request whose Origin is one of the widget's allowed origins (403 widget_origin_refused), with Access-Control-Allow-Origin for it; a widget that is off or not there is 404 widget_not_found.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The widget's public key."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token",
+                  "email"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "language": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token",
+                  "email"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "language": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WidgetDone"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/w/{key}/offline": {
+      "post": {
+        "operationId": "sendWidgetOfflineMessage",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Leave a message while nobody is there",
+        "description": "Needs name, email and text, and the challenge. The agents find it in the chat; the widget's address gets a mail. Needs no sign-in. Answers only a request whose Origin is one of the widget's allowed origins (403 widget_origin_refused), with Access-Control-Allow-Origin for it; a widget that is off or not there is 404 widget_not_found.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The widget's public key."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "$ref": "#/components/schemas/WidgetStartInput"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WidgetStartInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Taken.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WidgetDone"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/widget/v1/w/{key}/call": {
+      "post": {
+        "operationId": "startWidgetCall",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Call from the browser",
+        "description": "A one-time grant for one audio call to the widget's call destination, through the guest socket /ws/widget-sip. Refused while the widget offers no call (widget_calls_off), when every guest slot is taken (widget_busy) or over the visitor's limit. Needs no sign-in. Answers only a request whose Origin is one of the widget's allowed origins (403 widget_origin_refused), with Access-Control-Allow-Origin for it; a widget that is off or not there is 404 widget_not_found.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The widget's public key."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Granted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WidgetCallGrant"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -68601,6 +70578,891 @@
           }
         },
         "unevaluatedProperties": false
+      },
+      "LiveChatLook": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "color",
+          "position",
+          "style",
+          "theme",
+          "show_on_mobile",
+          "agent_display",
+          "agent_name"
+        ],
+        "description": "How the widget shows on the page.",
+        "properties": {
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "description": "The main colour, #rrggbb."
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "end",
+              "start"
+            ],
+            "description": "The side of the page: end is the right in a left-to-right page."
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "bubble",
+              "bar"
+            ],
+            "description": "A round button, or a tab with the title."
+          },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark",
+              "auto"
+            ],
+            "description": "auto follows the visitor's setting."
+          },
+          "show_on_mobile": {
+            "type": "boolean",
+            "description": "Show the widget on narrow screens."
+          },
+          "agent_display": {
+            "type": "string",
+            "enum": [
+              "real",
+              "default"
+            ],
+            "description": "real shows the agent's name, default shows agent_name."
+          },
+          "agent_name": {
+            "type": "string",
+            "description": "The name visitors see with agent_display default."
+          }
+        }
+      },
+      "LiveChatTexts": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "greeting_online",
+          "greeting_offline",
+          "privacy_notice"
+        ],
+        "description": "A widget's own texts in one language; empty fields take the built-in ones.",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "The header, at most 80 characters."
+          },
+          "greeting_online": {
+            "type": "string",
+            "description": "The first line while agents are there, at most 500 characters."
+          },
+          "greeting_offline": {
+            "type": "string",
+            "description": "The first line of the offline form, at most 500 characters."
+          },
+          "privacy_notice": {
+            "type": "string",
+            "description": "A notice the visitor reads before a chat, at most 500 characters."
+          }
+        }
+      },
+      "LiveChatPrechat": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "email",
+          "phone"
+        ],
+        "description": "What the widget asks before a chat.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "off",
+              "optional",
+              "required"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "enum": [
+              "off",
+              "optional",
+              "required"
+            ]
+          },
+          "phone": {
+            "type": "string",
+            "enum": [
+              "off",
+              "optional",
+              "required"
+            ]
+          }
+        }
+      },
+      "LiveChatLimits": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sessions_per_hour",
+          "messages_per_minute",
+          "calls_per_hour",
+          "calls_at_once",
+          "max_call_seconds"
+        ],
+        "description": "What one address or the widget may do.",
+        "properties": {
+          "sessions_per_hour": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 120,
+            "description": "New sessions per address and hour."
+          },
+          "messages_per_minute": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60,
+            "description": "Messages per session and minute."
+          },
+          "calls_per_hour": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30,
+            "description": "Calls per address and hour."
+          },
+          "calls_at_once": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Visitor calls of the widget at the same time; each is a guest slot in Asterisk."
+          },
+          "max_call_seconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 14400,
+            "description": "A visitor's call ends after this long."
+          }
+        }
+      },
+      "LiveChatWidget": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "department_id",
+          "name",
+          "public_key",
+          "enabled",
+          "destination",
+          "call_enabled",
+          "call_destination",
+          "schedule_id",
+          "language",
+          "allowed_origins",
+          "look",
+          "texts",
+          "prechat",
+          "offline_form",
+          "offline_mail_to",
+          "ratings_enabled",
+          "transcript_enabled",
+          "challenge",
+          "limits",
+          "created_at",
+          "updated_at"
+        ],
+        "description": "A live chat widget for a company's website.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string",
+            "description": "At most 80 characters."
+          },
+          "public_key": {
+            "type": "string",
+            "description": "The key the embed code carries. Not a secret, but not guessable."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Off: the widget answers no visitor."
+          },
+          "destination": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where chats go: an extension, a ring group or a queue. null shows the offline form."
+          },
+          "call_enabled": {
+            "type": "boolean",
+            "description": "Offer a call from the browser."
+          },
+          "call_destination": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where visitor calls go: an extension, a ring group or a queue."
+          },
+          "schedule_id": {
+            "type": "string",
+            "description": "The office hours the widget follows; empty is always open."
+          },
+          "language": {
+            "type": "string",
+            "description": "A fixed language of the widget; empty follows the visitor's browser."
+          },
+          "allowed_origins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The sites the widget answers, as https://host[:port]; http only for localhost."
+          },
+          "look": {
+            "$ref": "#/components/schemas/LiveChatLook"
+          },
+          "texts": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LiveChatTexts"
+            },
+            "description": "The widget's own texts by language code."
+          },
+          "prechat": {
+            "$ref": "#/components/schemas/LiveChatPrechat"
+          },
+          "offline_form": {
+            "type": "boolean",
+            "description": "Show a form for a message when nobody is there."
+          },
+          "offline_mail_to": {
+            "type": "string",
+            "description": "Where messages of the offline form are mailed; empty mails none."
+          },
+          "ratings_enabled": {
+            "type": "boolean",
+            "description": "Ask the visitor to rate the chat."
+          },
+          "transcript_enabled": {
+            "type": "boolean",
+            "description": "The visitor may have the chat mailed."
+          },
+          "challenge": {
+            "type": "string",
+            "enum": [
+              "proof_of_work",
+              "off"
+            ],
+            "description": "What a browser must do before a session."
+          },
+          "limits": {
+            "$ref": "#/components/schemas/LiveChatLimits"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "LiveChatWidgetPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LiveChatWidget"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "LiveChatWidgetInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "department_id": {
+            "type": "string",
+            "description": "Empty or missing: the default department."
+          },
+          "name": {
+            "type": "string",
+            "description": "At most 80 characters."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Off: the widget answers no visitor."
+          },
+          "destination": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where chats go: an extension, a ring group or a queue. null shows the offline form."
+          },
+          "call_enabled": {
+            "type": "boolean",
+            "description": "Offer a call from the browser."
+          },
+          "call_destination": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where visitor calls go: an extension, a ring group or a queue."
+          },
+          "schedule_id": {
+            "type": "string",
+            "description": "The office hours the widget follows; empty is always open."
+          },
+          "language": {
+            "type": "string",
+            "description": "A fixed language of the widget; empty follows the visitor's browser."
+          },
+          "allowed_origins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The sites the widget answers, as https://host[:port]; http only for localhost."
+          },
+          "look": {
+            "$ref": "#/components/schemas/LiveChatLook"
+          },
+          "texts": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LiveChatTexts"
+            },
+            "description": "The widget's own texts by language code."
+          },
+          "prechat": {
+            "$ref": "#/components/schemas/LiveChatPrechat"
+          },
+          "offline_form": {
+            "type": "boolean",
+            "description": "Show a form for a message when nobody is there."
+          },
+          "offline_mail_to": {
+            "type": "string",
+            "description": "Where messages of the offline form are mailed; empty mails none."
+          },
+          "ratings_enabled": {
+            "type": "boolean",
+            "description": "Ask the visitor to rate the chat."
+          },
+          "transcript_enabled": {
+            "type": "boolean",
+            "description": "The visitor may have the chat mailed."
+          },
+          "challenge": {
+            "type": "string",
+            "enum": [
+              "proof_of_work",
+              "off"
+            ],
+            "description": "What a browser must do before a session."
+          },
+          "limits": {
+            "$ref": "#/components/schemas/LiveChatLimits"
+          }
+        },
+        "description": "The members of a widget to set; a member left out keeps its value (on create: the default)."
+      },
+      "LiveChatEmbed": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "script_url",
+          "snippet",
+          "public_key"
+        ],
+        "description": "The embed code of a widget.",
+        "properties": {
+          "script_url": {
+            "type": "string",
+            "description": "The widget's script on this server."
+          },
+          "snippet": {
+            "type": "string",
+            "description": "The script tag a website puts into its pages."
+          },
+          "public_key": {
+            "type": "string"
+          }
+        }
+      },
+      "LiveChatVisitor": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "widget_id",
+          "address",
+          "user_agent",
+          "page_url",
+          "page_title",
+          "referrer",
+          "language",
+          "name",
+          "email",
+          "phone",
+          "conversation_id",
+          "rating",
+          "rating_comment",
+          "offline",
+          "created_at",
+          "last_seen_at",
+          "ended_at",
+          "ended_by",
+          "widget_name",
+          "page_on_site",
+          "active"
+        ],
+        "description": "What an agent sees of a visitor. Everything except the address and times comes from the visitor and is shown as text.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "widget_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "address": {
+            "type": "string",
+            "description": "The visitor's network address."
+          },
+          "user_agent": {
+            "type": "string",
+            "description": "The browser as it named itself."
+          },
+          "page_url": {
+            "type": "string",
+            "description": "The page the visitor was on last; text, not checked."
+          },
+          "page_title": {
+            "type": "string"
+          },
+          "referrer": {
+            "type": "string",
+            "description": "Where the visitor came from, as the browser said."
+          },
+          "language": {
+            "type": "string",
+            "description": "The language the widget showed."
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "conversation_id": {
+            "type": "string",
+            "description": "The chat conversation; empty before the first message."
+          },
+          "rating": {
+            "type": "string",
+            "enum": [
+              "",
+              "good",
+              "bad"
+            ]
+          },
+          "rating_comment": {
+            "type": "string"
+          },
+          "offline": {
+            "type": "boolean",
+            "description": "A message of the offline form."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "ended_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "RFC 3339 in UTC with milliseconds."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ended_by": {
+            "type": "string",
+            "enum": [
+              "",
+              "visitor",
+              "agent"
+            ]
+          },
+          "widget_name": {
+            "type": "string"
+          },
+          "page_on_site": {
+            "type": "boolean",
+            "description": "The page lies on one of the widget's sites, so the console links it."
+          },
+          "active": {
+            "type": "boolean",
+            "description": "The session did not end and the widget was seen within a minute."
+          }
+        }
+      },
+      "LiveChatVisitorPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LiveChatVisitor"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "LiveChatBlock": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entry_id",
+          "address",
+          "expires_at"
+        ],
+        "description": "The entry the block put on the attack protection's address list.",
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "address": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "WidgetConfig": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "language",
+          "online",
+          "call_online",
+          "texts",
+          "look",
+          "prechat",
+          "offline_form",
+          "ratings_enabled",
+          "transcript_enabled",
+          "challenge",
+          "max_message_runes"
+        ],
+        "description": "What the widget's script reads before it shows anything.",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "description": "The language the widget speaks."
+          },
+          "online": {
+            "type": "boolean",
+            "description": "Agents take chats now."
+          },
+          "call_online": {
+            "type": "boolean",
+            "description": "A call can be made now."
+          },
+          "texts": {
+            "$ref": "#/components/schemas/LiveChatTexts"
+          },
+          "look": {
+            "$ref": "#/components/schemas/LiveChatLook"
+          },
+          "prechat": {
+            "$ref": "#/components/schemas/LiveChatPrechat"
+          },
+          "offline_form": {
+            "type": "boolean"
+          },
+          "ratings_enabled": {
+            "type": "boolean"
+          },
+          "transcript_enabled": {
+            "type": "boolean"
+          },
+          "challenge": {
+            "type": "string",
+            "enum": [
+              "proof_of_work",
+              "off"
+            ]
+          },
+          "max_message_runes": {
+            "type": "integer"
+          }
+        }
+      },
+      "WidgetChallenge": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "token",
+          "bits"
+        ],
+        "description": "A challenge: for proof_of_work, a number n such that SHA-256 of \"<token>:<n>\" starts with bits zero bits.",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "proof_of_work",
+              "off"
+            ]
+          },
+          "token": {
+            "type": "string"
+          },
+          "bits": {
+            "type": "integer"
+          }
+        }
+      },
+      "WidgetStartInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A new session, or a message of the offline form.",
+        "properties": {
+          "challenge": {
+            "type": "string"
+          },
+          "answer": {
+            "type": "string",
+            "description": "The answer to the challenge."
+          },
+          "page_url": {
+            "type": "string"
+          },
+          "page_title": {
+            "type": "string"
+          },
+          "referrer": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "description": "The first message, at most 2000 characters."
+          }
+        }
+      },
+      "WidgetSession": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "token",
+          "waiting"
+        ],
+        "description": "A new session.",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "npv_ and 43 characters: the only thing the widget keeps."
+          },
+          "waiting": {
+            "type": "boolean",
+            "description": "The first message went to the agents."
+          }
+        }
+      },
+      "WidgetMessage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "direction",
+          "author",
+          "text",
+          "code",
+          "created_at"
+        ],
+        "description": "A line of the conversation as the visitor sees it.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out",
+              "system"
+            ]
+          },
+          "author": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "For a system line: ended_by_visitor, ended_by_agent, call_started."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "WidgetPoll": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "messages",
+          "ended",
+          "waiting"
+        ],
+        "description": "The news of a session.",
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WidgetMessage"
+            }
+          },
+          "ended": {
+            "type": "boolean"
+          },
+          "waiting": {
+            "type": "boolean",
+            "description": "No agent answered yet."
+          }
+        }
+      },
+      "WidgetDone": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "done"
+        ],
+        "properties": {
+          "done": {
+            "const": true
+          }
+        },
+        "description": "The route did what it was asked."
+      },
+      "WidgetCallGrant": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "token",
+          "user",
+          "target",
+          "socket_path",
+          "expires_at"
+        ],
+        "description": "A one-time grant for one call to the widget's call destination.",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Opens the guest socket once (?grant=)."
+          },
+          "user": {
+            "type": "string",
+            "description": "The SIP user the call comes from."
+          },
+          "target": {
+            "type": "string",
+            "description": "The SIP user the call goes to: always call."
+          },
+          "socket_path": {
+            "type": "string",
+            "description": "The guest socket on this server: /ws/widget-sip."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
       }
     }
   }

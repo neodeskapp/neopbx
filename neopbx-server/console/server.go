@@ -48,12 +48,14 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/security"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/livechat"
 	secroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/security"
 	"github.com/neodeskapp/neopbx/neopbx-server/recording"
 	"github.com/neodeskapp/neopbx/neopbx-server/sites"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 	"github.com/neodeskapp/neopbx/neopbx-server/webhooks"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
+	"github.com/neodeskapp/neopbx/neopbx-server/widget"
 )
 
 // Options are what the start hands the console.
@@ -120,6 +122,10 @@ type Options struct {
 	// Sites is the end of the remote site gateways' tunnels; nil makes
 	// one without QUIC or provisioning.
 	Sites *sites.Service
+
+	// Widgets runs the live chat widgets (package widget); nil with a
+	// store makes one without calls.
+	Widgets *widget.Service
 
 	// MailTransport sends the mails; nil is SMTP, or the sink when
 	// NEOPBX_MAIL_SINK_DIR is set. Tests set their own.
@@ -392,6 +398,7 @@ func New(o Options) (*Server, error) {
 		Secret:       o.Secret,
 		Recording:    rec,
 		Sites:        o.Sites,
+		Widgets:      o.Widgets,
 		Version:      o.Version,
 		Commit:       o.Commit,
 		BuildDate:    o.BuildDate,
@@ -416,6 +423,13 @@ func New(o Options) (*Server, error) {
 			Language: func() string { return cfg.DefaultLanguage },
 			BaseURL:  func() string { return cfg.PublicURL },
 			Zone:     func() *time.Location { return cfg.TimeZone }})
+	}
+	if o.Widgets == nil && o.Store != nil {
+		o.Widgets = widget.NewService(widget.Options{DB: o.Store, Hours: o.Calling.Schedules().HoursState})
+		d.Widgets = o.Widgets
+	}
+	if o.Widgets != nil && mailer != nil {
+		o.Widgets.SetMail(livechat.NewMailer(d))
 	}
 	if o.Push == nil && o.Store != nil && auth != nil {
 		if o.Push, err = NewPush(o.Store, o.Secret, cfg); err != nil {
@@ -447,6 +461,9 @@ func New(o Options) (*Server, error) {
 	if auth != nil && o.Security != nil {
 		secroutes.Register(d, auth, o.Security, o.CallLimits)
 	}
+	if auth != nil {
+		livechat.Register(d, auth, o.Widgets, o.Security)
+	}
 	s := &Server{deps: d, auth: auth, sockets: sockets, security: o.Security, trust: cfg.TrustProxy}
 	if o.WebCaller.Devices == nil && o.Calling != nil {
 		// The web caller's devices are core calling's (#214).
@@ -454,6 +471,9 @@ func New(o Options) (*Server, error) {
 	}
 	if auth != nil || o.WebCaller.Sessions != nil {
 		s.webCaller = sipws.Register(d, auth, o.WebCaller)
+		if o.Widgets != nil {
+			sipws.RegisterGuests(s.webCaller, guestGrants{o.Widgets}, "")
+		}
 	}
 	s.pipeline = s.buildPipeline(o, protector)
 	bindMCP(s)
@@ -526,3 +546,14 @@ func (s *Server) measured(c *metrics.Collector) http.Handler {
 // ShutdownTimeout is how long the stop waits for requests, jobs and
 // sockets to end.
 const ShutdownTimeout = 15 * time.Second
+
+// guestGrants hands the guest socket the live chat widgets' call grants.
+type guestGrants struct{ s *widget.Service }
+
+func (g guestGrants) OpenGuest(token, origin string) (sipws.GuestCall, error) {
+	c, err := g.s.OpenGrant(token, origin)
+	if err != nil {
+		return nil, err
+	}
+	return c, nil
+}

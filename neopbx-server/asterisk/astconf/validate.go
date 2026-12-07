@@ -92,6 +92,7 @@ func Validate(cfg Config) error {
 	c := &checker{}
 	c.system(cfg.System)
 	c.acl(cfg.ACL, cfg.System.HTTP)
+	c.guests(cfg.Guests)
 
 	moh := map[string]bool{}
 	for i, m := range cfg.MusicOnHold {

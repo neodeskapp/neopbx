@@ -398,13 +398,13 @@ it names exist and pass.
 | CHAT-07 | Quick reply templates | planned | 8 | `go:TestQuickRepliesFollowChatEditInTheirDepartment` | By category and language, per department or for all; picked in the composer. |
 | CHAT-08 | Unknown contact handling | planned | 8 |  | Contacts are named through the API and opt-outs lifted under Chat settings; adding to the phonebook from the chat is open. |
 | CHAT-09 | Files and images | planned | 8 | `go:TestTypeOfTakesOnlyFilesWhoseContentMatchesTheirName`<br>`go:TestUploadsAreCheckedKeptAndOnlyTheirReadersOpenThem`<br>`go:TestClamdSpeaksINSTREAM` | PDF, Office, OpenDocument, text, CSV and pictures checked by content, with an optional clamd. |
-| CHAT-10 | Block and end session | planned | 8 |  |  |
-| CHAT-11 | Website chat widget | planned | 8 |  |  |
-| CHAT-12 | Widget styling | planned | 8 |  |  |
-| CHAT-13 | Widget texts | planned | 8 |  |  |
-| CHAT-14 | Widget agent display | planned | 8 |  |  |
+| CHAT-10 | Block and end session | planned | 8 |  | Web chat: agents end a visitor's chat and block the address through the attack protection's list (docs/live-chat.md); the chat page's buttons wait for the web channel. |
+| CHAT-11 | Website chat widget | planned | 8 |  | Widget, public routes, offline form, pre-chat fields and the browser call to one destination are built (docs/live-chat.md); chats reach agents once the web channel joins the chat. |
+| CHAT-12 | Widget styling | planned | 8 |  | Colour, side, bubble or bar, theme and phones on or off per widget; no custom icon, font or animation. |
+| CHAT-13 | Widget texts | planned | 8 |  | Own texts per language, the visitor's browser language, greetings, privacy notice and the offline form; widget texts in all 26 languages. |
+| CHAT-14 | Widget agent display | planned | 8 |  | The agent's own name or one name per widget; no avatar. |
 | CHAT-15 | Call queue when no chat agent | planned | 8 |  |  |
-| CHAT-16 | WordPress plugin and embed code | planned | 8 |  |  |
+| CHAT-16 | WordPress plugin and embed code | planned | 8 |  | The embed tag with copy in the console; the WordPress plugin is described in docs/live-chat.md and not built. |
 | CHAT-17 | WhatsApp messaging | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
 | CHAT-18 | Facebook Messenger | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
 | CHAT-19 | SMS/MMS | planned | 8 | `go:TestSevenSendsTheFormAndReadsTheMessageID`<br>`go:TestSevenWebhooksAreSignedFreshAndOnce`<br>`go:TestStopEndsTheMessagesToAContactUntilStart`<br>`go:TestChatRoutesThroughThePipeline` | Two-way SMS through seven.io (untested with an account) or the test provider; STOP and START; MMS is open. |
