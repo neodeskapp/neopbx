@@ -566,6 +566,11 @@
     "members_invalid": "Một thành viên không phải là máy nhánh bạn thấy được, bị liệt kê hai lần hoặc thuộc công ty khác.",
     "membership_not_found": "Tài khoản này không thuộc phòng ban này.",
     "method_not_allowed": "Địa chỉ này không hỗ trợ phương thức được chỉ định.",
+    "mobile_push_credential_invalid": "Thông tin xác thực của thiết bị không hợp lệ hoặc đã hết hạn.",
+    "mobile_push_device_not_found": "Thiết bị này không tồn tại.",
+    "mobile_push_input_invalid": "Kiểm tra đăng ký thông báo hoặc mã đánh thức.",
+    "mobile_push_register_failed": "Không đăng ký được máy chủ này với trạm chuyển tiếp.",
+    "mobile_push_settings_invalid": "Kiểm tra chế độ và địa chỉ HTTPS của trạm chuyển tiếp.",
     "model_not_found": "Mẫu điện thoại này không tồn tại.",
     "monitor_emergency": "Không bao giờ được nghe các cuộc gọi khẩn cấp.",
     "monitor_mode_invalid": "Chế độ phải là listen, whisper hoặc barge.",
@@ -1569,6 +1574,208 @@
     "transport": "Giao thức truyền",
     "transport_hint": "UDP chạy gần như mọi nơi; TLS mã hóa báo hiệu.",
     "use": "Sử dụng"
+  },
+  "caller": {
+    "add": {
+      "add": "Thêm vào cuộc gọi",
+      "title": "Thêm một người vào cuộc gọi"
+    },
+    "call": {
+      "add": "Thêm người",
+      "audio": "Âm thanh",
+      "called_you": "Đã gọi cho bạn từ {number}",
+      "controls": "Điều khiển cuộc gọi",
+      "duration": "Thời lượng cuộc gọi",
+      "ended_after": "Cuộc gọi kết thúc sau {time}",
+      "escape_again": "Nhấn Escape lần nữa để gác máy",
+      "good_connection": "Kết nối tốt",
+      "hangup": "Gác máy",
+      "hold": "Giữ máy",
+      "hold_and_answer": "Giữ máy và trả lời",
+      "incoming_call": "Cuộc gọi đến",
+      "join": "Gộp",
+      "joined": "{name} đã tham gia cuộc gọi",
+      "keypad": "Bàn phím",
+      "label": "Cuộc gọi với {name}",
+      "mute": "Tắt tiếng",
+      "noise": "Giảm tiếng ồn",
+      "on_hold": "Đang giữ {time}",
+      "outgoing_call": "Cuộc gọi đi",
+      "reconnecting": "Đang kết nối lại, {seconds} giây",
+      "record": "Ghi âm",
+      "resume": "Tiếp tục",
+      "second_call": "Cuộc gọi thứ hai",
+      "swap": "Đổi",
+      "transfer": "Chuyển",
+      "weak_connection": "Kết nối yếu",
+      "weak_delay": "Kết nối yếu: giọng bạn đến chậm",
+      "weak_loss": "Kết nối yếu: mạng của bạn đang mất âm thanh",
+      "you_called": "Bạn đã gọi {number}"
+    },
+    "close": "Đóng",
+    "close_settings": "Đóng cài đặt",
+    "day": {
+      "at": "{day}, {time}",
+      "today": "Hôm nay",
+      "yesterday": "Hôm qua"
+    },
+    "dial": {
+      "call": "Gọi",
+      "call_name": "Gọi {name}",
+      "empty": "Nhập tên hoặc số",
+      "erase": "Xóa ký tự cuối",
+      "extension": "Số máy lẻ {number}",
+      "fill_redial": "Gọi, điền {name}",
+      "keys": "Phím",
+      "nothing_typed": "Chưa nhập gì",
+      "plus": "Thêm dấu cộng",
+      "title": "Bàn phím quay số",
+      "tones_sent": "Âm đã gửi",
+      "tones_to": "Phím gửi âm tới {name}"
+    },
+    "done": "Xong",
+    "incoming": {
+      "declined": "Đã từ chối"
+    },
+    "key": {
+      "ctrl": "Ctrl",
+      "enter": "Enter",
+      "hash": "Thăng",
+      "star": "Sao"
+    },
+    "loading": "Đang tải",
+    "mic": {
+      "allowed": "Đã cho phép micrô",
+      "ask_again": "Hỏi lại",
+      "missing_text": "Hãy cắm micrô hoặc đóng chương trình đang dùng nó, rồi thử lại.",
+      "missing_title": "Không tìm thấy micrô",
+      "text": "NeoPBX cần micrô để gọi và nhận cuộc gọi. Chọn Cho phép khi trình duyệt hỏi, hoặc cho phép bằng biểu tượng cạnh địa chỉ.",
+      "title": "Cho phép micrô"
+    },
+    "mini": {
+      "empty": "Hiện trong cuộc gọi",
+      "open": "Cửa sổ nhỏ",
+      "with_parked": "{state}, {name} đang giữ"
+    },
+    "move": {
+      "back_computer": "Chuyển về máy tính này",
+      "back_phone": "Chuyển về điện thoại này",
+      "devices": "Thiết bị",
+      "here_now": "Cuộc gọi này đang ở đây",
+      "now_on": "Đang ở {device}",
+      "on_device": "Đang gọi trên {device} của bạn",
+      "take_here": "Nhận ở đây",
+      "title": "Chuyển cuộc gọi này"
+    },
+    "pick": {
+      "colleagues": "Đồng nghiệp",
+      "find": "Tìm đồng nghiệp hoặc nhập số",
+      "nobody": "Không ai khớp."
+    },
+    "player": {
+      "pause": "Tạm dừng",
+      "play": "Phát",
+      "position": "Vị trí",
+      "position_of": "{position} / {length}"
+    },
+    "recent": {
+      "back": "Quay lại cuộc gọi gần đây",
+      "empty_text": "Các cuộc gọi bạn thực hiện và nhận trên mọi thiết bị hiện ở đây.",
+      "empty_title": "Chưa có cuộc gọi",
+      "fact_call": "Cuộc gọi",
+      "fact_length": "Thời lượng",
+      "fact_when": "Khi nào",
+      "filter": "Hiện cuộc gọi",
+      "line_incoming": "Gọi đến, {number}",
+      "line_missed": "Gọi nhỡ, {number}",
+      "line_outgoing": "Gọi đi, {number}",
+      "no_extension_title": "Chưa có số máy lẻ",
+      "none_incoming": "Không có cuộc gọi đến.",
+      "none_missed": "Không có cuộc gọi nhỡ.",
+      "none_outgoing": "Không có cuộc gọi đi.",
+      "open_dial_pad": "Mở bàn phím quay số",
+      "recording": "Bản ghi âm"
+    },
+    "search": {
+      "call_number": "Gọi {number}",
+      "label": "Tìm người, số và cuộc gọi",
+      "nothing": "Không có gì khớp.",
+      "numbers": "Số",
+      "open": "Mở",
+      "people": "Mọi người",
+      "recent": "Cuộc gọi gần đây",
+      "results": "Kết quả tìm kiếm"
+    },
+    "sections": "Phần",
+    "settings": {
+      "console": "Mở bảng điều khiển",
+      "input_level": "Mức đầu vào",
+      "last_sent": "Thông báo gần nhất {when}",
+      "sound": "Âm thanh",
+      "status_forwarding": "Trạng thái và chuyển tiếp",
+      "systems": "Tổng đài",
+      "title": "Cài đặt"
+    },
+    "setup": {
+      "skip": "Bỏ qua",
+      "start": "Bắt đầu",
+      "step": "Bước {n} / {total}",
+      "test_sound": "Phát âm thử",
+      "text": "Hãy nói gì đó. Thanh sẽ chuyển động khi micrô nghe thấy bạn.",
+      "title": "Kiểm tra âm thanh"
+    },
+    "status": {
+      "button": "Trạng thái của bạn: {status}. Đổi trạng thái",
+      "title": "Trạng thái của bạn"
+    },
+    "system": {
+      "button": "Tổng đài: {name}",
+      "detail": "{name}, số máy lẻ {number}",
+      "title": "Tổng đài"
+    },
+    "tabs": {
+      "chat": "Trò chuyện",
+      "dial": "Bàn phím",
+      "recent": "Gần đây",
+      "team": "Nhóm",
+      "voicemail": "Thư thoại"
+    },
+    "team": {
+      "back": "Quay lại nhóm",
+      "choose_favourites": "Chọn họ trong Nhóm",
+      "everyone": "Mọi người",
+      "extension": "Số máy lẻ",
+      "favourite": "Yêu thích",
+      "favourites_only": "Chỉ hiện mục yêu thích",
+      "nobody": "Không ai trong nhóm khớp.",
+      "phonebook": "Danh bạ",
+      "search": "Tìm trong nhóm"
+    },
+    "transfer": {
+      "done": "{name} đang nói chuyện với {target}",
+      "send_now": "Chuyển ngay",
+      "sent": "Đang chuyển {name} tới {target}"
+    },
+    "voicemail": {
+      "back": "Quay lại thư thoại",
+      "delete": "Xóa",
+      "delete_ask": "Xóa…",
+      "delete_message": "Tin nhắn được xóa khỏi hộp thư thoại của bạn.",
+      "delete_title": "Xóa tin nhắn từ {name}?",
+      "deleted": "Đã xóa tin nhắn.",
+      "filter": "Hiện tin nhắn",
+      "heard": "Đã nghe",
+      "load_failed": "Không tải được tin nhắn.",
+      "new": "Mới",
+      "no_box_text": "Hãy xin quản trị viên một hộp thư thoại.",
+      "no_box_title": "Không có hộp thư thoại",
+      "none": "Không có tin nhắn.",
+      "none_heard": "Không có tin nhắn đã nghe.",
+      "none_new": "Không có tin nhắn mới.",
+      "transcript": "Bản ghi lời",
+      "transcript_pending": "Bản ghi lời đang được tạo.",
+      "when_from": "{when}, {number}"
+    }
   },
   "callflows": {
     "action_failed": "Không thành công. Hãy thử lại.",
@@ -4976,6 +5183,23 @@
   "mobile_nav": {
     "label": "Điều hướng chính",
     "more": "Thêm"
+  },
+  "mobile_push": {
+    "default": "Trạm chuyển tiếp NeoPBX",
+    "description": "Đánh thức ứng dụng điện thoại khi có cuộc gọi, tin nhắn hoặc thư thoại.",
+    "failed": "Yêu cầu đánh thức thất bại hoặc bị bỏ qua",
+    "key": "Khóa đăng ký (không bắt buộc)",
+    "last_failure": "Lỗi gửi gần nhất",
+    "own": "Trạm chuyển tiếp riêng",
+    "register": "Đăng ký máy chủ này",
+    "registered": "Đã đăng ký",
+    "relay": "Trạm chuyển tiếp thông báo",
+    "save": "Lưu thông báo di động",
+    "saved": "Đã lưu cài đặt thông báo di động.",
+    "sent": "Yêu cầu đánh thức đã gửi",
+    "title": "Thông báo di động",
+    "unregistered": "Đang chờ đăng ký",
+    "url": "Địa chỉ trạm chuyển tiếp"
   },
   "music": {
     "action_failed": "Không thực hiện được. Hãy thử lại.",
@@ -9461,23 +9685,7 @@
   "webcaller": {
     "back_to_call": "Quay lại cuộc gọi",
     "call": {
-      "add": "Thêm cuộc gọi",
-      "controls": "Điều khiển cuộc gọi",
-      "duration": "Thời lượng cuộc gọi",
-      "end": "Kết thúc",
-      "hold": "Giữ máy",
-      "keypad": "Bàn phím",
-      "merge": "Gộp cuộc gọi",
-      "mute": "Tắt tiếng",
-      "other_calls": "Cuộc gọi khác",
-      "record": "Ghi âm",
-      "record_not_found": "Hệ thống điện thoại chưa nhận ra cuộc gọi này. Hãy thử lại sau giây lát.",
-      "recording_off": "Đã dừng ghi âm.",
-      "recording_on": "Cuộc gọi đang được ghi âm.",
-      "recovering_for": "Đang thử lại trong {time}",
-      "switch": "Chuyển qua",
-      "title": "Cuộc gọi",
-      "transfer_ask": "Chuyển tiếp…"
+      "record_not_found": "Hệ thống điện thoại chưa nhận ra cuộc gọi này. Hãy thử lại sau giây lát."
     },
     "call_button": "Gọi",
     "call_failed": "Không thể bắt đầu cuộc gọi.",
@@ -9548,11 +9756,7 @@
       "skipped_one": "Đã bỏ qua {count}, dòng {line}: {reason}",
       "skipped_other": "Đã bỏ qua: {count}. Mục đầu tiên, dòng {line}: {reason}"
     },
-    "delete_digit": "Xóa chữ số cuối",
-    "dial_pad": "Bàn phím quay số",
     "elsewhere": {
-      "banner": "Đang gọi với {name} trên {device}.",
-      "take": "Nhận tại đây",
       "take_failed": "Không nhận được cuộc gọi. Cuộc gọi vẫn ở {device}.",
       "taking": "Đang nhận cuộc gọi…"
     },
@@ -9560,7 +9764,6 @@
       "add": "Thêm vào mục yêu thích",
       "added": "{name} giờ là mục yêu thích.",
       "call_name": "Gọi {name}",
-      "choose": "Chọn trong Liên hệ",
       "empty": "Chưa có mục yêu thích.",
       "failed": "Không thể lưu mục yêu thích.",
       "pickup": "Nhấc máy thay",
@@ -9572,11 +9775,7 @@
     "history": {
       "all": "Tất cả",
       "call_back": "Gọi lại",
-      "call_back_name": "Gọi lại cho {name}",
       "elsewhere": "Người khác đã nghe máy",
-      "empty": "Chưa có cuộc gọi nào.",
-      "empty_missed": "Không có cuộc gọi nhỡ trên trang này.",
-      "filter": "Hiển thị",
       "hidden_number": "Số ẩn",
       "incoming": "Gọi đến",
       "load_failed": "Không thể tải cuộc gọi.",
@@ -9590,7 +9789,6 @@
       "holds_current": "Nghe máy sẽ giữ cuộc gọi hiện tại của bạn.",
       "title": "Cuộc gọi đến"
     },
-    "key_zero": "0, giữ để nhập dấu cộng",
     "lamp": {
       "away": "Vắng mặt",
       "busy": "Đang gọi",
@@ -9601,7 +9799,6 @@
       "ringing": "Đang đổ chuông"
     },
     "merge_not_found": "Tổng đài chưa nhận ra cả hai cuộc gọi. Hãy thử lại sau giây lát.",
-    "merged": "Các cuộc gọi đã được gộp. Giờ ba người có thể nói chuyện.",
     "move": {
       "done": "Cuộc gọi đã chuyển sang {device}.",
       "failed": "Không chuyển được cuộc gọi. Cuộc gọi vẫn ở đây.",
@@ -9610,21 +9807,14 @@
       "failed_no_answer": "{device} không trả lời. Cuộc gọi vẫn ở đây.",
       "failed_not_confirmed": "Không ai bấm 1 trên {device}. Cuộc gọi vẫn ở đây.",
       "failed_unavailable": "Không liên lạc được {device}. Cuộc gọi vẫn ở đây.",
-      "menu": "Chuyển cuộc gọi này",
       "mobile": "Di động của tôi",
       "none": "Không có thiết bị nào khác của bạn đang kết nối.",
       "ringing": "Đang đổ chuông trên {device}…"
     },
     "nav": {
-      "chat": "Trò chuyện",
-      "contacts": "Liên hệ",
-      "history": "Lịch sử",
-      "phone": "Điện thoại",
-      "settings": "Cài đặt"
+      "contacts": "Liên hệ"
     },
-    "number_label": "Số hoặc tên",
     "number_needed": "Nhập số hoặc chọn một liên hệ trong danh sách.",
-    "open_console": "Bảng điều khiển",
     "other_tab": "Điện thoại đang mở ở một tab khác của trình duyệt này. Cuộc gọi đổ chuông ở đó.",
     "push": {
       "browsers": "Trình duyệt nhận cuộc gọi của bạn",
@@ -9637,7 +9827,6 @@
       "explain": "Nhận thông báo cuộc gọi đến khi không có tab điện thoại nào đang mở. Một cú nhấp sẽ mở điện thoại và nghe máy nếu cuộc gọi vẫn đổ chuông.",
       "failed": "Không thể chuyển đổi thông báo đẩy. Hãy thử lại.",
       "install_first": "Trên iPhone và iPad, trước tiên hãy thêm điện thoại vào màn hình chính (Chia sẻ, rồi Thêm vào Màn hình chính) và mở từ đó.",
-      "last_sent": "Thông báo gần nhất",
       "missed": "Cuộc gọi nhỡ",
       "off": "Trình duyệt này không còn nhận cuộc gọi của bạn qua thông báo đẩy.",
       "on": "Trình duyệt này giờ nhận cuộc gọi của bạn qua thông báo đẩy.",
@@ -9654,21 +9843,14 @@
       "test_sent": "Số trình duyệt nhận được thử: {count}.",
       "test_title": "Thông báo hoạt động",
       "this_browser": "Nhận cuộc gọi trên trình duyệt này khi không có tab nào mở",
-      "title": "Cuộc gọi khi không mở tab",
       "unsupported": "Trình duyệt này không thể nhận thông báo đẩy."
     },
     "push_call": {
       "ended": "Cuộc gọi bạn mở đã kết thúc.",
       "taken": "Người khác đã nghe máy."
     },
-    "search": {
-      "colleague": "Đồng nghiệp",
-      "results": "Kết quả"
-    },
     "settings": {
-      "allow_mic": "Cho phép micrô",
       "allow_notifications": "Cho phép thông báo",
-      "applies_now": "Áp dụng ngay",
       "audio": "Âm thanh",
       "default_device": "Mặc định của hệ thống",
       "install": "Cài đặt ứng dụng",
@@ -9677,21 +9859,15 @@
       "install_manual": "Dùng menu của trình duyệt để cài đặt điện thoại hoặc thêm vào màn hình chính.",
       "installed": "Điện thoại đang chạy như một ứng dụng đã cài.",
       "microphone": "Micrô",
-      "microphone_access": "Quyền dùng micrô",
       "microphone_n": "Micrô {n}",
       "no_speaker_choice": "Trình duyệt này phát cuộc gọi qua loa của hệ thống. Hãy chọn loa khác trong cài đặt âm thanh của hệ thống.",
       "notifications": "Thông báo",
       "notifications_unsupported": "Trình duyệt này không thể hiển thị thông báo.",
       "notify_hidden_tab": "Hiện thông báo cuộc gọi đến khi tab này ở chế độ nền",
-      "permission": "Thông báo trong trình duyệt này",
-      "permission_default": "Chưa hỏi",
-      "permission_denied": "Bị chặn",
       "permission_denied_hint": "Hãy cho phép thông báo của trang này trong cài đặt trang của trình duyệt.",
-      "permission_granted": "Được phép",
       "play_tone": "Phát nhạc chuông",
       "ring_tone": "Nhạc chuông",
       "ringer": "Thiết bị đổ chuông",
-      "ringer_hint": "Nơi cuộc gọi đến đổ chuông, ví dụ loa ngoài trong khi tai nghe phát cuộc gọi.",
       "save_failed": "Không thể lưu cài đặt.",
       "saved": "Đã lưu.",
       "server": "Thông báo đẩy trên máy chủ này",
@@ -9714,20 +9890,12 @@
       "changed": "Trạng thái của bạn giờ là {status}.",
       "custom_1": "Ăn trưa",
       "custom_2": "Đi công tác",
-      "forwarding": "Quy tắc chuyển tiếp",
-      "label": "Trạng thái: {status}"
+      "forwarding": "Quy tắc chuyển tiếp"
     },
     "take_over": "Dùng điện thoại ở đây",
     "title": "Điện thoại",
     "transfer": {
       "ask_first": "Hỏi trước",
-      "asking": "Đang gọi {number}. Cuộc gọi kia của bạn đang được giữ.",
-      "complete": "Hoàn tất chuyển tiếp",
-      "completing": "Cuộc gọi đang được chuyển giao.",
-      "hint": "Chuyển ngay sẽ chuyển cuộc gọi lập tức. Hỏi trước sẽ gọi người nhận trong khi người gọi chờ.",
-      "now": "Chuyển ngay",
-      "number_needed": "Nhập số cần chuyển tới.",
-      "sent": "Cuộc gọi đang được chuyển tới {number}.",
       "title": "Chuyển {name}"
     }
   },

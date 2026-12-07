@@ -55,6 +55,14 @@ New recovery codes need a step-up in the browser and are shown once there; API t
 
 - `POST /api/me/second-factor/recovery-codes`
 
+Only a signed-in phone with its SIP credential can register a push token.
+
+- `PUT /api/me/devices/{id}/push`
+
+Only a signed-in phone with its SIP credential can remove a push registration.
+
+- `DELETE /api/me/devices/{id}/push`
+
 Second-factor enrolment shows a QR code for an authenticator app and needs a browser session; API tokens cannot use it.
 
 - `POST /api/me/second-factor/totp`
@@ -178,6 +186,10 @@ The meeting page in the browser calls it with the participant's key from its own
 - `POST /api/meet/{link}/messages`
 - `POST /api/meet/{link}/participants/{pid}/actions`
 - `POST /api/meet/{link}/token`
+
+The phone authenticates with its own device credential.
+
+- `GET /api/me/devices/{id}/push/pending`
 
 The public image on the sign-in page. neopbx oidc icon downloads the image from settings.
 

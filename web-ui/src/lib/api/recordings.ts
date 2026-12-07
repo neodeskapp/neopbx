@@ -142,6 +142,8 @@ export interface RecordingQuery {
 	direction?: string;
 	state?: string;
 	extension_id?: string;
+	/** The recordings of one call of the journal */
+	call_id?: string;
 	from?: string;
 	to?: string;
 	limit: number;
@@ -150,7 +152,7 @@ export interface RecordingQuery {
 
 export function listRecordings(q: RecordingQuery, signal?: AbortSignal): Promise<RecordingPage> {
 	const query: Record<string, string | number> = { limit: q.limit, offset: q.offset };
-	for (const key of ['number', 'direction', 'state', 'extension_id', 'from', 'to'] as const) {
+	for (const key of ['number', 'direction', 'state', 'extension_id', 'call_id', 'from', 'to'] as const) {
 		const value = q[key];
 		if (value) query[key] = value;
 	}

@@ -18,6 +18,7 @@ type RingExtension struct {
 	Timeout   time.Duration
 
 	legs   []*Leg
+	wake   bool
 	winner *Leg
 	// declined is set when one device declined the call: the others stop
 	// as declined elsewhere.
@@ -71,11 +72,12 @@ func (r *RingExtension) Enter(c *Call) {
 			// Not registered: Asterisk has no contact to dial. Such a
 			// device never rang, so the record does not list it.
 			c.dropLeg(leg)
+			r.wake = c.OfferWake(dev) || r.wake
 			continue
 		}
 		r.legs = append(r.legs, leg)
 	}
-	if r.alive() == 0 {
+	if r.alive() == 0 && !r.wake {
 		c.GiveUp(OutcomeUnavailable, asterisk.CauseSubscriberAbsent)
 		return
 	}
@@ -160,6 +162,8 @@ func (r *RingExtension) Event(c *Call, leg *Leg, ev asterisk.Event) {
 		if leg.Result == LegRejected && r.winner == nil && !r.declined {
 			// The person declined on one device: declined for all of them.
 			r.declined = true
+			r.wake = false
+			c.DeclineWake(r.Extension.ID)
 			DeclineElsewhere(c, r.legs)
 		}
 		r.check(c)
@@ -185,7 +189,7 @@ func DeclineElsewhere(c *Call, legs []*Leg) {
 
 // check gives up when no device rings any more.
 func (r *RingExtension) check(c *Call) {
-	if r.alive() > 0 || r.winner != nil {
+	if r.alive() > 0 || r.winner != nil || r.wake {
 		return
 	}
 	busy, noAnswer := false, false

@@ -566,6 +566,11 @@
     "members_invalid": "A member is no extension you can see, is listed twice, or belongs to another company.",
     "membership_not_found": "This account is not a member of the department.",
     "method_not_allowed": "This address does not take that method.",
+    "mobile_push_credential_invalid": "The device credential is invalid or expired.",
+    "mobile_push_device_not_found": "This device does not exist.",
+    "mobile_push_input_invalid": "Check the push registration or wake handle.",
+    "mobile_push_register_failed": "Could not register this server with the relay.",
+    "mobile_push_settings_invalid": "Check the mode and the HTTPS relay address.",
     "model_not_found": "This phone model does not exist.",
     "monitor_emergency": "Emergency calls are never listened in on.",
     "monitor_mode_invalid": "The mode must be listen, whisper or barge.",
@@ -1569,6 +1574,208 @@
     "transport": "Transport",
     "transport_hint": "UDP works almost everywhere; TLS encrypts the signalling.",
     "use": "Use"
+  },
+  "caller": {
+    "add": {
+      "add": "Add to call",
+      "title": "Add a person to the call"
+    },
+    "call": {
+      "add": "Add person",
+      "audio": "Audio",
+      "called_you": "Called you from {number}",
+      "controls": "Call controls",
+      "duration": "Call duration",
+      "ended_after": "Call ended after {time}",
+      "escape_again": "Press Escape again to hang up",
+      "good_connection": "Good connection",
+      "hangup": "Hang up",
+      "hold": "Hold",
+      "hold_and_answer": "Hold and answer",
+      "incoming_call": "Incoming call",
+      "join": "Join",
+      "joined": "{name} joined the call",
+      "keypad": "Keypad",
+      "label": "Call with {name}",
+      "mute": "Mute",
+      "noise": "Noise suppression",
+      "on_hold": "On hold {time}",
+      "outgoing_call": "Outgoing call",
+      "reconnecting": "Reconnecting, {seconds} s",
+      "record": "Record",
+      "resume": "Resume",
+      "second_call": "Second call",
+      "swap": "Swap",
+      "transfer": "Transfer",
+      "weak_connection": "Weak connection",
+      "weak_delay": "Weak connection: your voice arrives late",
+      "weak_loss": "Weak connection: your network is losing audio",
+      "you_called": "You called {number}"
+    },
+    "close": "Close",
+    "close_settings": "Close settings",
+    "day": {
+      "at": "{day}, {time}",
+      "today": "Today",
+      "yesterday": "Yesterday"
+    },
+    "dial": {
+      "call": "Call",
+      "call_name": "Call {name}",
+      "empty": "Type a name or number",
+      "erase": "Delete the last character",
+      "extension": "Extension {number}",
+      "fill_redial": "Call, fills in {name}",
+      "keys": "Keys",
+      "nothing_typed": "Nothing typed",
+      "plus": "Add a plus sign",
+      "title": "Dial pad",
+      "tones_sent": "Tones sent",
+      "tones_to": "Keys send tones to {name}"
+    },
+    "done": "Done",
+    "incoming": {
+      "declined": "Declined"
+    },
+    "key": {
+      "ctrl": "Ctrl",
+      "enter": "Enter",
+      "hash": "Hash",
+      "star": "Star"
+    },
+    "loading": "Loading",
+    "mic": {
+      "allowed": "Microphone allowed",
+      "ask_again": "Ask again",
+      "missing_text": "Connect a microphone or close the program that uses it, then try again.",
+      "missing_title": "No microphone found",
+      "text": "NeoPBX needs the microphone to make and take calls. Choose Allow when the browser asks, or allow it with the icon next to the address.",
+      "title": "Allow the microphone"
+    },
+    "mini": {
+      "empty": "Shows during a call",
+      "open": "Mini window",
+      "with_parked": "{state}, {name} on hold"
+    },
+    "move": {
+      "back_computer": "Move back to this computer",
+      "back_phone": "Move back to this phone",
+      "devices": "Devices",
+      "here_now": "This call is here now",
+      "now_on": "Now on {device}",
+      "on_device": "In a call on your {device}",
+      "take_here": "Take it here",
+      "title": "Move this call"
+    },
+    "pick": {
+      "colleagues": "Colleagues",
+      "find": "Find a colleague or type a number",
+      "nobody": "Nobody matches."
+    },
+    "player": {
+      "pause": "Pause",
+      "play": "Play",
+      "position": "Position",
+      "position_of": "{position} of {length}"
+    },
+    "recent": {
+      "back": "Back to recent calls",
+      "empty_text": "Calls you make and take on any of your devices show up here.",
+      "empty_title": "No calls yet",
+      "fact_call": "Call",
+      "fact_length": "Length",
+      "fact_when": "When",
+      "filter": "Show calls",
+      "line_incoming": "Incoming, {number}",
+      "line_missed": "Missed, {number}",
+      "line_outgoing": "Outgoing, {number}",
+      "no_extension_title": "No extension yet",
+      "none_incoming": "No incoming calls.",
+      "none_missed": "No missed calls.",
+      "none_outgoing": "No outgoing calls.",
+      "open_dial_pad": "Open the dial pad",
+      "recording": "Recording"
+    },
+    "search": {
+      "call_number": "Call {number}",
+      "label": "Search people, numbers and calls",
+      "nothing": "Nothing matches.",
+      "numbers": "Numbers",
+      "open": "Open",
+      "people": "People",
+      "recent": "Recent calls",
+      "results": "Search results"
+    },
+    "sections": "Sections",
+    "settings": {
+      "console": "Open the console",
+      "input_level": "Input level",
+      "last_sent": "Last notification {when}",
+      "sound": "Sound",
+      "status_forwarding": "Status and forwarding",
+      "systems": "Phone systems",
+      "title": "Settings"
+    },
+    "setup": {
+      "skip": "Skip",
+      "start": "Start",
+      "step": "Step {n} of {total}",
+      "test_sound": "Play a test sound",
+      "text": "Say something. The bar moves when the microphone hears you.",
+      "title": "Test your audio"
+    },
+    "status": {
+      "button": "Your status: {status}. Change status",
+      "title": "Your status"
+    },
+    "system": {
+      "button": "Phone system: {name}",
+      "detail": "{name}, extension {number}",
+      "title": "Phone system"
+    },
+    "tabs": {
+      "chat": "Chat",
+      "dial": "Dial pad",
+      "recent": "Recent",
+      "team": "Team",
+      "voicemail": "Voicemail"
+    },
+    "team": {
+      "back": "Back to the team",
+      "choose_favourites": "Choose them in Team",
+      "everyone": "Everyone",
+      "extension": "Extension",
+      "favourite": "Favourite",
+      "favourites_only": "Show favourites only",
+      "nobody": "Nobody in the team matches.",
+      "phonebook": "Phonebook",
+      "search": "Search the team"
+    },
+    "transfer": {
+      "done": "{name} is now with {target}",
+      "send_now": "Send now",
+      "sent": "Sending {name} to {target}"
+    },
+    "voicemail": {
+      "back": "Back to voicemail",
+      "delete": "Delete",
+      "delete_ask": "Delete…",
+      "delete_message": "The message is removed from your voicemail box.",
+      "delete_title": "Delete the message from {name}?",
+      "deleted": "The message was deleted.",
+      "filter": "Show messages",
+      "heard": "Heard",
+      "load_failed": "The messages could not be loaded.",
+      "new": "New",
+      "no_box_text": "Ask an administrator for a voicemail box.",
+      "no_box_title": "No voicemail box",
+      "none": "No messages.",
+      "none_heard": "No heard messages.",
+      "none_new": "No new messages.",
+      "transcript": "Transcript",
+      "transcript_pending": "The transcript is being written.",
+      "when_from": "{when}, {number}"
+    }
   },
   "callflows": {
     "action_failed": "That did not work. Try again.",
@@ -4976,6 +5183,23 @@
   "mobile_nav": {
     "label": "Main navigation",
     "more": "More"
+  },
+  "mobile_push": {
+    "default": "NeoPBX relay",
+    "description": "Wake the phone app for calls, messages and voicemail.",
+    "failed": "Wakes failed or dropped",
+    "key": "Registration key (optional)",
+    "last_failure": "Last delivery failure",
+    "own": "Own relay",
+    "register": "Register this server",
+    "registered": "Registered",
+    "relay": "Push relay",
+    "save": "Save mobile push",
+    "saved": "Mobile push settings saved.",
+    "sent": "Wakes sent",
+    "title": "Mobile push",
+    "unregistered": "Awaiting registration",
+    "url": "Relay address"
   },
   "music": {
     "action_failed": "That did not work. Try again.",
@@ -9461,23 +9685,7 @@
   "webcaller": {
     "back_to_call": "Back to the call",
     "call": {
-      "add": "Add call",
-      "controls": "Call controls",
-      "duration": "Call duration",
-      "end": "End call",
-      "hold": "Hold",
-      "keypad": "Keypad",
-      "merge": "Merge calls",
-      "mute": "Mute",
-      "other_calls": "Other calls",
-      "record": "Record",
-      "record_not_found": "The phone system does not know this call yet. Try again in a moment.",
-      "recording_off": "The recording has stopped.",
-      "recording_on": "The call is being recorded.",
-      "recovering_for": "Trying again for {time}",
-      "switch": "Switch",
-      "title": "Call",
-      "transfer_ask": "Transfer…"
+      "record_not_found": "The phone system does not know this call yet. Try again in a moment."
     },
     "call_button": "Call",
     "call_failed": "The call could not be placed.",
@@ -9548,11 +9756,7 @@
       "skipped_one": "{count} was left out, line {line}: {reason}",
       "skipped_other": "Left out: {count}. The first, line {line}: {reason}"
     },
-    "delete_digit": "Delete the last digit",
-    "dial_pad": "Dial pad",
     "elsewhere": {
-      "banner": "In a call with {name} on {device}.",
-      "take": "Take it here",
       "take_failed": "The call could not be taken. It stays on {device}.",
       "taking": "Taking the call…"
     },
@@ -9560,7 +9764,6 @@
       "add": "Add to favourites",
       "added": "{name} is now a favourite.",
       "call_name": "Call {name}",
-      "choose": "Choose them in Contacts",
       "empty": "No favourites yet.",
       "failed": "The favourites could not be saved.",
       "pickup": "Pick up",
@@ -9572,11 +9775,7 @@
     "history": {
       "all": "All",
       "call_back": "Call back",
-      "call_back_name": "Call back {name}",
       "elsewhere": "Answered by someone else",
-      "empty": "No calls yet.",
-      "empty_missed": "No missed calls on this page.",
-      "filter": "Show",
       "hidden_number": "Hidden number",
       "incoming": "Incoming",
       "load_failed": "The calls could not be loaded.",
@@ -9590,7 +9789,6 @@
       "holds_current": "Answering puts your current call on hold.",
       "title": "Incoming call"
     },
-    "key_zero": "0, hold for plus",
     "lamp": {
       "away": "Away",
       "busy": "On a call",
@@ -9601,7 +9799,6 @@
       "ringing": "Ringing"
     },
     "merge_not_found": "The phone system does not know both calls yet. Try again in a moment.",
-    "merged": "The calls were merged. All three of you can talk now.",
     "move": {
       "done": "The call moved to {device}.",
       "failed": "The call could not move. It stays here.",
@@ -9610,21 +9807,14 @@
       "failed_no_answer": "{device} did not answer. The call stays here.",
       "failed_not_confirmed": "Nobody pressed 1 on {device}. The call stays here.",
       "failed_unavailable": "{device} cannot be reached. The call stays here.",
-      "menu": "Move this call",
       "mobile": "My mobile",
       "none": "None of your other devices is connected.",
       "ringing": "Ringing on {device}…"
     },
     "nav": {
-      "chat": "Chat",
-      "contacts": "Contacts",
-      "history": "History",
-      "phone": "Phone",
-      "settings": "Settings"
+      "contacts": "Contacts"
     },
-    "number_label": "Number or name",
     "number_needed": "Type a number, or pick a contact from the list.",
-    "open_console": "Console",
     "other_tab": "The phone is open in another tab of this browser. Calls ring there.",
     "push": {
       "browsers": "Browsers that get your calls",
@@ -9637,7 +9827,6 @@
       "explain": "Get a notification for incoming calls when no tab of the phone is open. A click opens the phone and takes the call if it still rings.",
       "failed": "Push could not be switched. Try again.",
       "install_first": "On iPhone and iPad, add the phone to your home screen first (Share, then Add to Home Screen), then open it from there.",
-      "last_sent": "Last notification",
       "missed": "Missed call",
       "off": "This browser no longer gets your calls by push.",
       "on": "This browser gets your calls by push now.",
@@ -9654,21 +9843,14 @@
       "test_sent": "Browsers that got the test: {count}.",
       "test_title": "Notifications work",
       "this_browser": "Get calls on this browser when no tab is open",
-      "title": "Calls when no tab is open",
       "unsupported": "This browser cannot get notifications by push."
     },
     "push_call": {
       "ended": "The call you opened has ended.",
       "taken": "Someone else took the call."
     },
-    "search": {
-      "colleague": "Colleague",
-      "results": "Matches"
-    },
     "settings": {
-      "allow_mic": "Allow the microphone",
       "allow_notifications": "Allow notifications",
-      "applies_now": "Applies right away",
       "audio": "Audio",
       "default_device": "The system's default",
       "install": "Install the app",
@@ -9677,21 +9859,15 @@
       "install_manual": "Use your browser's menu to install the phone or add it to the home screen.",
       "installed": "The phone runs as an installed app.",
       "microphone": "Microphone",
-      "microphone_access": "Microphone access",
       "microphone_n": "Microphone {n}",
       "no_speaker_choice": "This browser plays calls on the system's speaker. Choose another one in the system's sound settings.",
       "notifications": "Notifications",
       "notifications_unsupported": "This browser cannot show notifications.",
       "notify_hidden_tab": "Show a notification for incoming calls while this tab is in the background",
-      "permission": "Notifications in this browser",
-      "permission_default": "Not asked yet",
-      "permission_denied": "Blocked",
       "permission_denied_hint": "Allow notifications for this site in the browser's site settings.",
-      "permission_granted": "Allowed",
       "play_tone": "Play the ring tone",
       "ring_tone": "Ring tone",
       "ringer": "Ringing device",
-      "ringer_hint": "Where incoming calls ring, such as loudspeakers while the headset plays the call.",
       "save_failed": "The setting could not be saved.",
       "saved": "Saved.",
       "server": "Push on this server",
@@ -9714,20 +9890,12 @@
       "changed": "Your status is {status} now.",
       "custom_1": "Lunch",
       "custom_2": "Business trip",
-      "forwarding": "Forwarding rules",
-      "label": "Status: {status}"
+      "forwarding": "Forwarding rules"
     },
     "take_over": "Use the phone here",
     "title": "Phone",
     "transfer": {
       "ask_first": "Ask first",
-      "asking": "Calling {number}. Your other call waits on hold.",
-      "complete": "Complete the transfer",
-      "completing": "The call is being handed over.",
-      "hint": "Transfer now hands the call over at once. Ask first calls the target while the caller waits on hold.",
-      "now": "Transfer now",
-      "number_needed": "Type the number to transfer to.",
-      "sent": "The call is being transferred to {number}.",
       "title": "Transfer {name}"
     }
   },

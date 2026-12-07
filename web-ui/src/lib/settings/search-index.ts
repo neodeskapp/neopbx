@@ -22,6 +22,14 @@ export type IndexRow = readonly [
 export const SEARCH_INDEX: readonly IndexRow[] = [
 	[
 		'general',
+		'mobile-push-mode',
+		'mobile_push.relay',
+		'mobile_push.title',
+		['mobile_push.description'],
+		'server.config'
+	],
+	[
+		'general',
 		'server-name',
 		'settings.general.server_name',
 		'settings.general.server_title',

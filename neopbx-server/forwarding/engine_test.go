@@ -566,3 +566,39 @@ func TestDecliningOnOneDeviceDeclinesOnAll(t *testing.T) {
 	h.c1.HangUp()
 	h.assertClean()
 }
+
+func TestDecliningOnOneDeviceClearsWakeAndAppliesBusyRule(t *testing.T) {
+	h := newHarness(t)
+	aSleep := h.device(h.alice, "a-sleep", fake.Behaviour{})
+	aSleep.SetOnline(false)
+	h.wakeable["a-sleep"] = true
+	h.wakeable["d-sleep"] = true
+	dSleep := h.device(h.dave, "d-sleep", fake.Behaviour{})
+	dSleep.SetOnline(false)
+	h.state("alice", func(st *forwarding.State) {
+		profile(st, forwarding.Available, func(p *forwarding.Profile) {
+			p.Push = true
+			p.Forward.Busy.Internal = to("extension", "dave")
+		})
+	})
+
+	h.c1.Dial("201")
+	h.settle()
+	live, err := h.eng.Calls(context.Background())
+	if err != nil || len(live) != 1 || len(live[0].WakeDevices) != 1 || live[0].WakeDevices[0] != "a-sleep" {
+		t.Fatalf("alice sleeping device was not woken: %+v (%v)", live, err)
+	}
+	// Alice declines on her online device a1: her wake clears at once and the busy rule rings Dave.
+	h.a1.HangUp()
+	h.settle()
+	if !h.d1.Ringing() {
+		t.Fatal("busy rule did not forward immediately while a sleeping device was wakeable")
+	}
+	live, err = h.eng.Calls(context.Background())
+	if err != nil || len(live) != 1 || len(live[0].WakeDevices) != 1 || live[0].WakeDevices[0] != "d-sleep" ||
+		len(live[0].DeclinedWake) != 1 || live[0].DeclinedWake[0] != "a-sleep" {
+		t.Fatalf("unexpected wake snapshot after decline and busy forward: %+v (%v)", live, err)
+	}
+	h.c1.HangUp()
+	h.assertClean()
+}

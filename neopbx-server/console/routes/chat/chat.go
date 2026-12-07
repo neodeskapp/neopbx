@@ -35,8 +35,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/exportfile"
-	"github.com/neodeskapp/neopbx/neopbx-server/logging"
-	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
+	"github.com/neodeskapp/neopbx/neopbx-server/notifications"
 )
 
 // The chat's files are files next to their rows, so every backup holds
@@ -58,7 +57,6 @@ type handlers struct {
 	a    *authn.Service
 	s    *chat.Service
 	sms  *sms.Service
-	push *webpush.Service
 	note *notifier
 }
 
@@ -79,7 +77,7 @@ func (c *Chat) SetOnline(online func(accountID int64) bool) {
 
 // Register adds the group's routes and the chat's jobs. It answers nil
 // without a store.
-func Register(d *kit.Deps, a *authn.Service, push *webpush.Service) *Chat {
+func Register(d *kit.Deps, a *authn.Service, sends *notifications.Notifier) *Chat {
 	if d.Store == nil || a == nil {
 		return nil
 	}
@@ -90,9 +88,9 @@ func Register(d *kit.Deps, a *authn.Service, push *webpush.Service) *Chat {
 	if d.Config != nil && d.Config.MediaDir != "" {
 		dir = filepath.Join(d.Config.MediaDir, chat.FilesFolder)
 	}
-	note := &notifier{push: push}
+	note := &notifier{sends: sends}
 	s := chat.New(chat.Options{DB: d.Store, Bus: d.Bus, FilesDir: dir, Channels: reg, Notifier: note})
-	h := &handlers{d: d, a: a, s: s, sms: smsSvc, push: push, note: note}
+	h := &handlers{d: d, a: a, s: s, sms: smsSvc}
 
 	auth := d.RequireAuth
 	supervisor := d.RequirePermission(chat.PermSupervisor)
@@ -163,24 +161,16 @@ func Register(d *kit.Deps, a *authn.Service, push *webpush.Service) *Chat {
 // notifier is the chat's chat.Notifier: online by the console's events
 // socket, pushes through the web caller's push service.
 type notifier struct {
-	push   *webpush.Service
+	sends  *notifications.Notifier
 	online func(accountID int64) bool
 }
 
 func (n *notifier) Online(account int64) bool { return n.online != nil && n.online(account) }
 
-func (n *notifier) Push(_ context.Context, accounts []int64, conversationID string, at time.Time) {
-	if n.push == nil {
-		return
+func (n *notifier) Push(_ context.Context, browser, mobile []int64, conversationID string, at time.Time) {
+	if n.sends != nil {
+		n.sends.Chat(browser, mobile, conversationID, at)
 	}
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-		defer cancel()
-		if _, _, err := n.push.SendTo(ctx, accounts, webpush.Message{Type: "chat", ConversationID: conversationID,
-			At: at.UTC().Format("2006-01-02T15:04:05.000Z")}); err != nil {
-			logging.Logf("chat", "WARN: push a chat message: %v", err)
-		}
-	}()
 }
 
 func (h *handlers) viewer(w http.ResponseWriter, r *http.Request) (chat.Viewer, bool) {

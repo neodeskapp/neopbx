@@ -1,18 +1,19 @@
 /**
  * The parts of own devices with the real English strings
- * (docs/own-devices.md): the line about a call on another device with
- * Take it here, the call screen's Move this call, and Your devices.
+ * (docs/own-devices.md): the strip for a call on another device with Take it
+ * here (DeskCallStrip), the call screen's Move this call (CallPanel +
+ * MoveCallSheet), and Your devices (OwnDevices).
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
-import type { CallMove, OwnCall, OwnDevice } from '../../../src/lib/api/owndevices.ts';
+import type { OwnDevice } from '../../../src/lib/api/owndevices.ts';
+import CallPanel from '../../../src/lib/caller/CallPanel.svelte';
+import DeskCallStrip from '../../../src/lib/caller/DeskCallStrip.svelte';
+import MoveCallSheet from '../../../src/lib/caller/MoveCallSheet.svelte';
+import type { CallFeatures, CallView } from '../../../src/lib/caller/types.ts';
 import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
-import { SoftphoneState } from '../../../src/lib/softphone/softphone.svelte.ts';
-import CallScreen from '../../../src/lib/webcaller/CallScreen.svelte';
-import ElsewhereBanner from '../../../src/lib/webcaller/ElsewhereBanner.svelte';
 import { kindKey } from '../../../src/lib/webcaller/owndevices.ts';
-import { rig } from '../softphone/fakes.ts';
 
 const api = vi.hoisted(() => ({
 	list: vi.fn(),
@@ -49,163 +50,148 @@ afterEach(() => {
 	vi.useRealTimers();
 });
 
-const ownCall: OwnCall = {
-	id: 'c1',
-	state: 'talking',
-	direction: 'internal',
-	device_id: '7',
-	device_name: 'Desk phone',
-	ringing_device_ids: [],
-	remote: {
-		extension_id: '9',
-		extension: '202',
-		name: 'Ben Kohl',
-		device_id: '3',
-		number: '202',
-		trunk_id: ''
-	},
-	on_hold: false,
-	emergency: false,
-	movable: true,
-	move: null,
-	started_at: '2026-12-07T09:00:00.000Z',
-	answered_at: '2026-12-07T09:00:02.000Z'
-};
-
-function move(change: Partial<CallMove>): CallMove {
-	return {
-		call_id: 'c1',
-		extension_id: '1',
-		from_device_id: '7',
-		to_device_id: '12',
-		to_mobile: false,
-		take: true,
-		state: 'ringing',
-		reason: '',
-		started_at: '2026-12-07T09:01:00.000Z',
-		ended_at: null,
-		...change
-	};
-}
-
-describe('ElsewhereBanner', () => {
+describe('DeskCallStrip', () => {
 	test('says where the call is and takes it here', async () => {
-		const ontake = vi.fn(async () => undefined);
-		render(ElsewhereBanner, { call: ownCall, name: 'Ben Kohl', canTake: true, ontake });
-		expect(screen.getByText('In a call with Ben Kohl on Desk phone.')).toBeInTheDocument();
+		const ontake = vi.fn();
+		render(DeskCallStrip, { device: 'Desk phone', name: 'Ben Kohl', ontake });
+		expect(screen.getByRole('group', { name: 'In a call on your Desk phone' })).toHaveTextContent('Ben Kohl');
 		await fireEvent.click(screen.getByRole('button', { name: 'Take it here' }));
 		expect(ontake).toHaveBeenCalledOnce();
 	});
 
-	test('says that it takes the call while this device rings, and why not when it failed', async () => {
-		const { rerender } = render(ElsewhereBanner, {
-			call: ownCall,
+	test('says that it takes the call while ringing, and why not when it failed', async () => {
+		const { rerender } = render(DeskCallStrip, {
+			device: 'Desk phone',
 			name: 'Ben Kohl',
-			canTake: true,
-			move: move({}),
-			ontake: async () => undefined
+			busy: true,
+			status: 'Taking the call…',
+			ontake: () => undefined
 		});
 		expect(screen.getByRole('status')).toHaveTextContent('Taking the call…');
 		expect(screen.getByRole('button', { name: 'Take it here' })).toBeDisabled();
-		await rerender({ move: move({ state: 'failed', reason: 'no_answer' }) });
+		await rerender({
+			device: 'Desk phone',
+			name: 'Ben Kohl',
+			busy: false,
+			status: 'The call could not be taken. It stays on Desk phone.',
+			error: true,
+			ontake: () => undefined
+		});
 		expect(screen.getByRole('status')).toHaveTextContent(
 			'The call could not be taken. It stays on Desk phone.'
 		);
-	});
-
-	test("a refused take says the server's sentence", async () => {
-		const { ApiError } = await import('../../../src/lib/api/client.ts');
-		const ontake = vi.fn(async () => {
-			throw new ApiError('This device is not connected, so the call cannot move there.', 409, {
-				code: 'device_offline'
-			});
-		});
-		render(ElsewhereBanner, { call: ownCall, name: 'Ben Kohl', canTake: true, ontake });
-		await fireEvent.click(screen.getByRole('button', { name: 'Take it here' }));
-		await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('This device is not connected'));
+		expect(screen.getByRole('button', { name: 'Take it here' })).toBeEnabled();
 	});
 
 	test('cannot take while this device is not registered', () => {
-		render(ElsewhereBanner, {
-			call: ownCall,
+		render(DeskCallStrip, {
+			device: 'Desk phone',
 			name: 'Ben Kohl',
-			canTake: false,
-			ontake: async () => undefined
+			disabled: true,
+			ontake: () => undefined
 		});
 		expect(screen.getByRole('button', { name: 'Take it here' })).toBeDisabled();
 	});
 });
 
-async function phoneInCall() {
-	const r = rig();
-	const phone = new SoftphoneState(r.deps);
-	phone.start();
-	await waitFor(() => expect(r.uas.length).toBe(1));
-	r.ua().up();
-	await waitFor(() => expect(phone.snapshot.registration).toBe('registered'));
-	await phone.phone.call('202');
-	const s = r.ua().sessions.at(-1)!;
-	s.emit('accepted');
-	s.emit('confirmed');
-	await waitFor(() => expect(phone.snapshot.calls[0]?.state).toBe('active'));
-	return phone;
-}
-
-const screenProps = {
-	nameOf: () => 'Ben Kohl',
-	canMerge: false,
-	consult: null,
-	onadd: () => {},
-	ontransfer: () => {},
-	onmerge: () => {},
-	oncompletetransfer: () => {}
+const baseCall: CallView = {
+	id: 'c1',
+	name: 'Ben Kohl',
+	meta: 'You called 202',
+	seconds: 12,
+	stateWord: '',
+	held: false,
+	heldSeconds: null,
+	muted: false,
+	reconnectingSeconds: null,
+	quality: 'good',
+	weakText: '',
+	recordingSeconds: null,
+	talking: true,
+	movedTo: null
 };
 
+const baseFeatures: CallFeatures = {
+	record: false,
+	join: false,
+	noise: null,
+	move: true,
+	mini: false,
+	tips: false
+};
+
+function callHandlers() {
+	return {
+		mute: vi.fn(),
+		hold: vi.fn(),
+		keypad: vi.fn(),
+		audio: vi.fn(),
+		transfer: vi.fn(),
+		add: vi.fn(),
+		record: vi.fn(),
+		hangup: vi.fn(),
+		swap: vi.fn(),
+		join: vi.fn(),
+		completeTransfer: vi.fn(),
+		answerWaiting: vi.fn(),
+		declineWaiting: vi.fn(),
+		noise: vi.fn(),
+		move: vi.fn(),
+		moveBack: vi.fn(),
+		mini: vi.fn()
+	};
+}
+
 describe('Move this call', () => {
-	test('offers the other devices and the mobile, and moves the call there', async () => {
-		const phone = await phoneInCall();
-		const onmove = vi.fn();
-		render(CallScreen, {
-			phone,
-			...screenProps,
-			moveTargets: [{ id: '7', name: 'Desk phone' }],
-			canMoveToMobile: true,
-			onmove
+	test('shows Move this call only when enabled, disables it while ringing and shows the status line', async () => {
+		const on = callHandlers();
+		const { rerender, unmount } = render(CallPanel, {
+			call: baseCall,
+			features: baseFeatures,
+			moveBusy: false,
+			moveNote: null,
+			on
 		});
 		await fireEvent.click(screen.getByRole('button', { name: 'Move this call' }));
-		const menu = await screen.findByRole('menu');
-		await fireEvent.click(within(menu).getByRole('menuitem', { name: 'Desk phone' }));
-		expect(onmove).toHaveBeenCalledWith(expect.objectContaining({ state: 'active' }), { device_id: '7' });
-		await fireEvent.click(screen.getByRole('button', { name: 'Move this call' }));
-		await fireEvent.click(
-			within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'My mobile' })
-		);
-		expect(onmove).toHaveBeenLastCalledWith(expect.anything(), { to: 'mobile' });
-	});
-
-	test('says how the move goes', async () => {
-		const phone = await phoneInCall();
-		const props = { phone, ...screenProps, onmove: () => {}, deviceName: () => 'Desk phone' };
-		const { rerender } = render(CallScreen, { ...props, move: move({ take: false }) });
-		expect(screen.getByRole('status')).toHaveTextContent('Ringing on Desk phone…');
+		expect(on.move).toHaveBeenCalledOnce();
+		await rerender({
+			call: baseCall,
+			features: baseFeatures,
+			moveBusy: true,
+			moveNote: { message: 'Ringing on Desk phone…', error: false },
+			on
+		});
 		expect(screen.getByRole('button', { name: 'Move this call' })).toBeDisabled();
-		await rerender({ move: move({ take: false, state: 'failed', reason: 'busy' }) });
+		expect(screen.getByRole('status')).toHaveTextContent('Ringing on Desk phone…');
+		await rerender({
+			call: baseCall,
+			features: baseFeatures,
+			moveBusy: false,
+			moveNote: { message: 'Desk phone is busy. The call stays here.', error: true },
+			on
+		});
 		expect(screen.getByRole('status')).toHaveTextContent('Desk phone is busy. The call stays here.');
-		await rerender({ move: move({ take: false, state: 'failed', reason: 'unavailable', to_mobile: true }) });
-		expect(screen.getByRole('status')).toHaveTextContent('My mobile cannot be reached. The call stays here.');
+		unmount();
+		render(CallPanel, { call: baseCall, features: { ...baseFeatures, move: false }, on });
+		expect(screen.queryByRole('button', { name: 'Move this call' })).toBeNull();
 	});
 
-	test('says when no other device is connected, and is not there without the engine', async () => {
-		const phone = await phoneInCall();
-		const { unmount } = render(CallScreen, { phone, ...screenProps, onmove: () => {} });
-		await fireEvent.click(screen.getByRole('button', { name: 'Move this call' }));
-		const item = within(await screen.findByRole('menu')).getByRole('menuitem', {
-			name: 'None of your other devices is connected.'
+	test('MoveCallSheet picks another device or mobile and greys out the current device', async () => {
+		const onpick = vi.fn();
+		render(MoveCallSheet, {
+			devices: [
+				{ id: '7', name: 'Desk phone', kind: 'desk', detail: 'Desk phone', current: false },
+				{ id: '__mobile__', name: 'My mobile', kind: 'mobile', detail: '', current: false },
+				{ id: '12', name: 'Chrome on Linux', kind: 'web', detail: '', current: true }
+			],
+			picked: null,
+			onpick
 		});
-		expect(item).toHaveAttribute('aria-disabled', 'true');
-		unmount();
-		render(CallScreen, { phone, ...screenProps });
-		expect(screen.queryByRole('button', { name: 'Move this call' })).toBeNull();
+		expect(screen.getByRole('radio', { name: /Chrome on Linux/ })).toHaveAttribute('aria-disabled', 'true');
+		await fireEvent.click(screen.getByRole('radio', { name: /Desk phone/ }));
+		expect(onpick).toHaveBeenCalledWith('7');
+		await fireEvent.click(screen.getByRole('radio', { name: /My mobile/ }));
+		expect(onpick).toHaveBeenLastCalledWith('__mobile__');
 	});
 });
 

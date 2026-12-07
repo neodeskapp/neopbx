@@ -566,6 +566,11 @@
     "members_invalid": "Seorang anggota bukan ekstensi yang dapat Anda lihat, tercantum dua kali, atau milik perusahaan lain.",
     "membership_not_found": "Akun ini bukan anggota departemen tersebut.",
     "method_not_allowed": "Alamat ini tidak mendukung metode yang diminta.",
+    "mobile_push_credential_invalid": "Kredensial perangkat tidak valid atau kedaluwarsa.",
+    "mobile_push_device_not_found": "Perangkat ini tidak ada.",
+    "mobile_push_input_invalid": "Periksa pendaftaran notifikasi atau pengenal permintaan bangun.",
+    "mobile_push_register_failed": "Server ini tidak dapat didaftarkan ke relai.",
+    "mobile_push_settings_invalid": "Periksa mode dan alamat HTTPS relai.",
     "model_not_found": "Model telepon ini tidak ada.",
     "monitor_emergency": "Panggilan darurat tidak pernah bisa didengarkan.",
     "monitor_mode_invalid": "Mode harus listen, whisper, atau barge.",
@@ -1569,6 +1574,208 @@
     "transport": "Transport",
     "transport_hint": "UDP berjalan hampir di mana saja; TLS mengenkripsi pensinyalan.",
     "use": "Penggunaan"
+  },
+  "caller": {
+    "add": {
+      "add": "Tambahkan ke panggilan",
+      "title": "Tambahkan orang ke panggilan"
+    },
+    "call": {
+      "add": "Tambah orang",
+      "audio": "Audio",
+      "called_you": "Menelepon Anda dari {number}",
+      "controls": "Kontrol panggilan",
+      "duration": "Durasi panggilan",
+      "ended_after": "Panggilan berakhir setelah {time}",
+      "escape_again": "Tekan Escape lagi untuk menutup",
+      "good_connection": "Koneksi bagus",
+      "hangup": "Tutup",
+      "hold": "Tahan",
+      "hold_and_answer": "Tahan dan jawab",
+      "incoming_call": "Panggilan masuk",
+      "join": "Gabungkan",
+      "joined": "{name} bergabung ke panggilan",
+      "keypad": "Papan tombol",
+      "label": "Panggilan dengan {name}",
+      "mute": "Bisukan",
+      "noise": "Peredam bising",
+      "on_hold": "Ditahan {time}",
+      "outgoing_call": "Panggilan keluar",
+      "reconnecting": "Menyambung ulang, {seconds} dtk",
+      "record": "Rekam",
+      "resume": "Lanjutkan",
+      "second_call": "Panggilan kedua",
+      "swap": "Tukar",
+      "transfer": "Alihkan",
+      "weak_connection": "Koneksi lemah",
+      "weak_delay": "Koneksi lemah: suara Anda tiba terlambat",
+      "weak_loss": "Koneksi lemah: jaringan Anda kehilangan audio",
+      "you_called": "Anda menelepon {number}"
+    },
+    "close": "Tutup",
+    "close_settings": "Tutup pengaturan",
+    "day": {
+      "at": "{day}, {time}",
+      "today": "Hari ini",
+      "yesterday": "Kemarin"
+    },
+    "dial": {
+      "call": "Telepon",
+      "call_name": "Telepon {name}",
+      "empty": "Ketik nama atau nomor",
+      "erase": "Hapus karakter terakhir",
+      "extension": "Ekstensi {number}",
+      "fill_redial": "Telepon, mengisi {name}",
+      "keys": "Tombol",
+      "nothing_typed": "Belum ada yang diketik",
+      "plus": "Tambahkan tanda plus",
+      "title": "Papan panggil",
+      "tones_sent": "Nada terkirim",
+      "tones_to": "Tombol mengirim nada ke {name}"
+    },
+    "done": "Selesai",
+    "incoming": {
+      "declined": "Ditolak"
+    },
+    "key": {
+      "ctrl": "Ctrl",
+      "enter": "Enter",
+      "hash": "Pagar",
+      "star": "Bintang"
+    },
+    "loading": "Memuat",
+    "mic": {
+      "allowed": "Mikrofon diizinkan",
+      "ask_again": "Tanya lagi",
+      "missing_text": "Sambungkan mikrofon atau tutup program yang memakainya, lalu coba lagi.",
+      "missing_title": "Mikrofon tidak ditemukan",
+      "text": "NeoPBX memerlukan mikrofon untuk membuat dan menerima panggilan. Pilih Izinkan saat browser bertanya, atau izinkan lewat ikon di samping alamat.",
+      "title": "Izinkan mikrofon"
+    },
+    "mini": {
+      "empty": "Muncul selama panggilan",
+      "open": "Jendela mini",
+      "with_parked": "{state}, {name} ditahan"
+    },
+    "move": {
+      "back_computer": "Pindahkan kembali ke komputer ini",
+      "back_phone": "Pindahkan kembali ke ponsel ini",
+      "devices": "Perangkat",
+      "here_now": "Panggilan ini ada di sini sekarang",
+      "now_on": "Sekarang di {device}",
+      "on_device": "Dalam panggilan di {device} Anda",
+      "take_here": "Ambil di sini",
+      "title": "Pindahkan panggilan ini"
+    },
+    "pick": {
+      "colleagues": "Rekan kerja",
+      "find": "Cari rekan kerja atau ketik nomor",
+      "nobody": "Tidak ada yang cocok."
+    },
+    "player": {
+      "pause": "Jeda",
+      "play": "Putar",
+      "position": "Posisi",
+      "position_of": "{position} dari {length}"
+    },
+    "recent": {
+      "back": "Kembali ke panggilan terbaru",
+      "empty_text": "Panggilan yang Anda buat dan terima di perangkat mana pun muncul di sini.",
+      "empty_title": "Belum ada panggilan",
+      "fact_call": "Panggilan",
+      "fact_length": "Durasi",
+      "fact_when": "Kapan",
+      "filter": "Tampilkan panggilan",
+      "line_incoming": "Masuk, {number}",
+      "line_missed": "Tak terjawab, {number}",
+      "line_outgoing": "Keluar, {number}",
+      "no_extension_title": "Belum ada ekstensi",
+      "none_incoming": "Tidak ada panggilan masuk.",
+      "none_missed": "Tidak ada panggilan tak terjawab.",
+      "none_outgoing": "Tidak ada panggilan keluar.",
+      "open_dial_pad": "Buka papan panggil",
+      "recording": "Rekaman"
+    },
+    "search": {
+      "call_number": "Telepon {number}",
+      "label": "Cari orang, nomor, dan panggilan",
+      "nothing": "Tidak ada yang cocok.",
+      "numbers": "Nomor",
+      "open": "Buka",
+      "people": "Orang",
+      "recent": "Panggilan terbaru",
+      "results": "Hasil pencarian"
+    },
+    "sections": "Bagian",
+    "settings": {
+      "console": "Buka konsol",
+      "input_level": "Level masukan",
+      "last_sent": "Notifikasi terakhir {when}",
+      "sound": "Suara",
+      "status_forwarding": "Status dan penerusan",
+      "systems": "Sistem telepon",
+      "title": "Pengaturan"
+    },
+    "setup": {
+      "skip": "Lewati",
+      "start": "Mulai",
+      "step": "Langkah {n} dari {total}",
+      "test_sound": "Putar suara uji",
+      "text": "Ucapkan sesuatu. Bilah bergerak saat mikrofon mendengar Anda.",
+      "title": "Uji audio Anda"
+    },
+    "status": {
+      "button": "Status Anda: {status}. Ubah status",
+      "title": "Status Anda"
+    },
+    "system": {
+      "button": "Sistem telepon: {name}",
+      "detail": "{name}, ekstensi {number}",
+      "title": "Sistem telepon"
+    },
+    "tabs": {
+      "chat": "Obrolan",
+      "dial": "Papan panggil",
+      "recent": "Terbaru",
+      "team": "Tim",
+      "voicemail": "Pesan suara"
+    },
+    "team": {
+      "back": "Kembali ke tim",
+      "choose_favourites": "Pilih mereka di Tim",
+      "everyone": "Semua",
+      "extension": "Ekstensi",
+      "favourite": "Favorit",
+      "favourites_only": "Hanya tampilkan favorit",
+      "nobody": "Tidak ada anggota tim yang cocok.",
+      "phonebook": "Buku telepon",
+      "search": "Cari di tim"
+    },
+    "transfer": {
+      "done": "{name} sekarang bersama {target}",
+      "send_now": "Alihkan sekarang",
+      "sent": "Mengalihkan {name} ke {target}"
+    },
+    "voicemail": {
+      "back": "Kembali ke pesan suara",
+      "delete": "Hapus",
+      "delete_ask": "Hapus…",
+      "delete_message": "Pesan dihapus dari kotak pesan suara Anda.",
+      "delete_title": "Hapus pesan dari {name}?",
+      "deleted": "Pesan sudah dihapus.",
+      "filter": "Tampilkan pesan",
+      "heard": "Sudah didengar",
+      "load_failed": "Pesan tidak dapat dimuat.",
+      "new": "Baru",
+      "no_box_text": "Minta kotak pesan suara kepada administrator.",
+      "no_box_title": "Tidak ada kotak pesan suara",
+      "none": "Tidak ada pesan.",
+      "none_heard": "Tidak ada pesan yang sudah didengar.",
+      "none_new": "Tidak ada pesan baru.",
+      "transcript": "Transkrip",
+      "transcript_pending": "Transkrip sedang ditulis.",
+      "when_from": "{when}, {number}"
+    }
   },
   "callflows": {
     "action_failed": "Itu tidak berhasil. Coba lagi.",
@@ -4976,6 +5183,23 @@
   "mobile_nav": {
     "label": "Navigasi utama",
     "more": "Lainnya"
+  },
+  "mobile_push": {
+    "default": "Relai NeoPBX",
+    "description": "Bangunkan aplikasi ponsel saat ada panggilan, pesan, atau pesan suara.",
+    "failed": "Permintaan gagal atau dibuang",
+    "key": "Kunci pendaftaran (opsional)",
+    "last_failure": "Kegagalan pengiriman terakhir",
+    "own": "Relai sendiri",
+    "register": "Daftarkan server ini",
+    "registered": "Terdaftar",
+    "relay": "Relai notifikasi",
+    "save": "Simpan notifikasi ponsel",
+    "saved": "Pengaturan notifikasi ponsel disimpan.",
+    "sent": "Permintaan bangun terkirim",
+    "title": "Notifikasi ponsel",
+    "unregistered": "Menunggu pendaftaran",
+    "url": "Alamat relai"
   },
   "music": {
     "action_failed": "Itu tidak berhasil. Coba lagi.",
@@ -9461,23 +9685,7 @@
   "webcaller": {
     "back_to_call": "Kembali ke panggilan",
     "call": {
-      "add": "Tambah panggilan",
-      "controls": "Kontrol panggilan",
-      "duration": "Durasi panggilan",
-      "end": "Akhiri",
-      "hold": "Tahan",
-      "keypad": "Papan tombol",
-      "merge": "Gabungkan panggilan",
-      "mute": "Bisukan",
-      "other_calls": "Panggilan lain",
-      "record": "Rekam",
-      "record_not_found": "Sistem telepon belum mengenali panggilan ini. Coba lagi sebentar lagi.",
-      "recording_off": "Perekaman berhenti.",
-      "recording_on": "Panggilan sedang direkam.",
-      "recovering_for": "Mencoba lagi selama {time}",
-      "switch": "Beralih",
-      "title": "Panggilan",
-      "transfer_ask": "Alihkan…"
+      "record_not_found": "Sistem telepon belum mengenali panggilan ini. Coba lagi sebentar lagi."
     },
     "call_button": "Panggil",
     "call_failed": "Panggilan tidak dapat dimulai.",
@@ -9548,11 +9756,7 @@
       "skipped_one": "{count} dilewati, baris {line}: {reason}",
       "skipped_other": "Dilewati: {count}. Yang pertama, baris {line}: {reason}"
     },
-    "delete_digit": "Hapus digit terakhir",
-    "dial_pad": "Papan panggil",
     "elsewhere": {
-      "banner": "Dalam panggilan dengan {name} di {device}.",
-      "take": "Ambil di sini",
       "take_failed": "Panggilan tidak dapat diambil. Panggilan tetap di {device}.",
       "taking": "Mengambil panggilan…"
     },
@@ -9560,7 +9764,6 @@
       "add": "Tambahkan ke favorit",
       "added": "{name} sekarang favorit.",
       "call_name": "Panggil {name}",
-      "choose": "Pilih di Kontak",
       "empty": "Belum ada favorit.",
       "failed": "Favorit tidak dapat disimpan.",
       "pickup": "Ambil alih",
@@ -9572,11 +9775,7 @@
     "history": {
       "all": "Semua",
       "call_back": "Telepon balik",
-      "call_back_name": "Telepon balik {name}",
       "elsewhere": "Dijawab orang lain",
-      "empty": "Belum ada panggilan.",
-      "empty_missed": "Tidak ada panggilan tak terjawab di halaman ini.",
-      "filter": "Tampilkan",
       "hidden_number": "Nomor tersembunyi",
       "incoming": "Masuk",
       "load_failed": "Panggilan tidak dapat dimuat.",
@@ -9590,7 +9789,6 @@
       "holds_current": "Menjawab akan menahan panggilan yang sedang berlangsung.",
       "title": "Panggilan masuk"
     },
-    "key_zero": "0, tahan untuk plus",
     "lamp": {
       "away": "Tidak di tempat",
       "busy": "Sedang menelepon",
@@ -9601,7 +9799,6 @@
       "ringing": "Berdering"
     },
     "merge_not_found": "Sistem telepon belum mengenali kedua panggilan. Coba lagi sebentar lagi.",
-    "merged": "Panggilan telah digabung. Sekarang kalian bertiga dapat berbicara.",
     "move": {
       "done": "Panggilan pindah ke {device}.",
       "failed": "Panggilan tidak dapat dipindahkan. Panggilan tetap di sini.",
@@ -9610,21 +9807,14 @@
       "failed_no_answer": "{device} tidak menjawab. Panggilan tetap di sini.",
       "failed_not_confirmed": "Tidak ada yang menekan 1 di {device}. Panggilan tetap di sini.",
       "failed_unavailable": "{device} tidak dapat dihubungi. Panggilan tetap di sini.",
-      "menu": "Pindahkan panggilan ini",
       "mobile": "Ponsel saya",
       "none": "Tidak ada perangkat Anda yang lain yang terhubung.",
       "ringing": "Berdering di {device}…"
     },
     "nav": {
-      "chat": "Obrolan",
-      "contacts": "Kontak",
-      "history": "Riwayat",
-      "phone": "Telepon",
-      "settings": "Pengaturan"
+      "contacts": "Kontak"
     },
-    "number_label": "Nomor atau nama",
     "number_needed": "Ketik nomor atau pilih kontak dari daftar.",
-    "open_console": "Konsol",
     "other_tab": "Telepon terbuka di tab lain pada peramban ini. Panggilan berdering di sana.",
     "push": {
       "browsers": "Peramban yang menerima panggilanmu",
@@ -9637,7 +9827,6 @@
       "explain": "Dapatkan notifikasi untuk panggilan masuk saat tidak ada tab telepon yang terbuka. Satu klik membuka telepon dan menjawab jika masih berdering.",
       "failed": "Push tidak dapat diubah. Coba lagi.",
       "install_first": "Di iPhone dan iPad, tambahkan dulu telepon ke layar utama (Bagikan, lalu Tambah ke Layar Utama), lalu buka dari sana.",
-      "last_sent": "Notifikasi terakhir",
       "missed": "Panggilan tak terjawab",
       "off": "Peramban ini tidak lagi menerima panggilanmu lewat push.",
       "on": "Peramban ini sekarang menerima panggilanmu lewat push.",
@@ -9654,21 +9843,14 @@
       "test_sent": "Peramban yang menerima uji: {count}.",
       "test_title": "Notifikasi berfungsi",
       "this_browser": "Terima panggilan di peramban ini saat tidak ada tab yang terbuka",
-      "title": "Panggilan tanpa tab terbuka",
       "unsupported": "Peramban ini tidak dapat menerima notifikasi push."
     },
     "push_call": {
       "ended": "Panggilan yang kamu buka sudah berakhir.",
       "taken": "Orang lain sudah menjawab panggilan."
     },
-    "search": {
-      "colleague": "Rekan kerja",
-      "results": "Hasil"
-    },
     "settings": {
-      "allow_mic": "Izinkan mikrofon",
       "allow_notifications": "Izinkan notifikasi",
-      "applies_now": "Langsung berlaku",
       "audio": "Audio",
       "default_device": "Bawaan sistem",
       "install": "Pasang aplikasi",
@@ -9677,21 +9859,15 @@
       "install_manual": "Gunakan menu peramban untuk memasang telepon atau menambahkannya ke layar utama.",
       "installed": "Telepon berjalan sebagai aplikasi terpasang.",
       "microphone": "Mikrofon",
-      "microphone_access": "Akses mikrofon",
       "microphone_n": "Mikrofon {n}",
       "no_speaker_choice": "Peramban ini memutar panggilan di speaker sistem. Pilih yang lain di pengaturan suara sistem.",
       "notifications": "Notifikasi",
       "notifications_unsupported": "Peramban ini tidak dapat menampilkan notifikasi.",
       "notify_hidden_tab": "Tampilkan notifikasi untuk panggilan masuk saat tab ini di latar belakang",
-      "permission": "Notifikasi di peramban ini",
-      "permission_default": "Belum ditanyakan",
-      "permission_denied": "Diblokir",
       "permission_denied_hint": "Izinkan notifikasi untuk situs ini di pengaturan situs peramban.",
-      "permission_granted": "Diizinkan",
       "play_tone": "Putar nada dering",
       "ring_tone": "Nada dering",
       "ringer": "Perangkat dering",
-      "ringer_hint": "Tempat panggilan masuk berdering, misalnya speaker saat headset memutar panggilan.",
       "save_failed": "Pengaturan tidak dapat disimpan.",
       "saved": "Disimpan.",
       "server": "Push di server ini",
@@ -9714,20 +9890,12 @@
       "changed": "Statusmu sekarang {status}.",
       "custom_1": "Makan siang",
       "custom_2": "Perjalanan dinas",
-      "forwarding": "Aturan pengalihan",
-      "label": "Status: {status}"
+      "forwarding": "Aturan pengalihan"
     },
     "take_over": "Gunakan telepon di sini",
     "title": "Telepon",
     "transfer": {
       "ask_first": "Tanya dulu",
-      "asking": "Memanggil {number}. Panggilanmu yang lain menunggu ditahan.",
-      "complete": "Selesaikan pengalihan",
-      "completing": "Panggilan sedang diserahkan.",
-      "hint": "Alihkan sekarang langsung menyerahkan panggilan. Tanya dulu memanggil tujuan sementara penelepon menunggu ditahan.",
-      "now": "Alihkan sekarang",
-      "number_needed": "Ketik nomor tujuan pengalihan.",
-      "sent": "Panggilan dialihkan ke {number}.",
       "title": "Alihkan {name}"
     }
   },
