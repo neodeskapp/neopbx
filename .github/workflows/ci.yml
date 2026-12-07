@@ -1190,7 +1190,7 @@ jobs:
         working-directory: apps/mobile/packages/car
         run: |
           flutter pub get
-          flutter analyze lib test pigeon
+          flutter analyze --fatal-infos lib test pigeon
           flutter test
 
       - name: Example app analyze, widget tests and unsigned Android debug APK
@@ -1198,7 +1198,7 @@ jobs:
         working-directory: apps/mobile/packages/car/example
         run: |
           flutter pub get
-          flutter analyze
+          flutter analyze --fatal-infos
           flutter test
           flutter build apk --debug
 
@@ -1254,20 +1254,35 @@ jobs:
           flutter pub get
           flutter build ios --simulator --debug --no-codesign
           plist="build/ios/iphonesimulator/Runner.app/Info.plist"
-          if plutil -p "$plist" | grep -q "CPTemplateApplicationSceneSessionRoleApplication"; then
-            echo "Default build must not declare a CarPlay scene."
+          bin="build/ios/iphonesimulator/Runner.app/Runner"
+          for key in \
+            CPTemplateApplicationSceneSessionRoleApplication \
+            NeoPbxCarPlayEnabled \
+            NeoPbxSiriEnabled \
+            INIntentsSupported \
+            NSSiriUsageDescription \
+            NSUserActivityTypes; do
+            if plutil -p "$plist" | grep -q "$key"; then
+              echo "Default build Info.plist must not declare $key."
+              exit 1
+            fi
+          done
+          if otool -L "$bin" | grep -E -q "CarPlay\.framework|Intents\.framework"; then
+            echo "Default build binary must not link CarPlay.framework or Intents.framework."
+            otool -L "$bin"
             exit 1
           fi
-          if plutil -p "$plist" | grep -q "NeoPbxCarPlayEnabled"; then
-            echo "Default build must not set NeoPbxCarPlayEnabled."
+          if nm "$bin" | grep -E -q "NeoPbxCarPlaySceneDelegate|INVocabulary|INStartCallIntent"; then
+            echo "Default build binary must not contain CarPlay or Siri symbols."
             exit 1
           fi
-          if plutil -p "$plist" | grep -q "NeoPbxSiriEnabled"; then
-            echo "Default build must not set NeoPbxSiriEnabled."
+          ent=$(xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug -sdk iphonesimulator -showBuildSettings | awk -F ' = ' '/^ *CODE_SIGN_ENTITLEMENTS =/{print $2; exit}')
+          if [ -n "$ent" ]; then
+            echo "Default build must not attach entitlements (got: $ent)."
             exit 1
           fi
 
-      - name: Swift unit tests on iOS Simulator
+      - name: Swift unit tests on iOS Simulator (CarPlay off and on)
         if: steps.changed.outputs.run == 'true'
         working-directory: apps/mobile/packages/car/example/ios
         run: |
@@ -1292,17 +1307,32 @@ jobs:
             -scheme Runner \
             -configuration Debug \
             -destination "id=$sim_id" \
-            -derivedDataPath "$RUNNER_TEMP/car-ios-test" \
-            -resultBundlePath "$RUNNER_TEMP/car-ios-test.xcresult" \
+            -derivedDataPath "$RUNNER_TEMP/car-ios-test-off" \
+            -resultBundlePath "$RUNNER_TEMP/car-ios-test-off.xcresult" \
             CODE_SIGN_IDENTITY="-" \
             CODE_SIGNING_REQUIRED=NO \
             DEVELOPMENT_TEAM="" \
             ENABLE_DEBUG_DYLIB=NO \
             test
-          rc=$?
+          rc_off=$?
+          xcodebuild \
+            -workspace Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Debug \
+            -destination "id=$sim_id" \
+            -derivedDataPath "$RUNNER_TEMP/car-ios-test-on" \
+            -resultBundlePath "$RUNNER_TEMP/car-ios-test-on.xcresult" \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_ENTITLEMENTS="" \
+            DEVELOPMENT_TEAM="" \
+            ENABLE_DEBUG_DYLIB=NO \
+            NEOPBX_ENABLE_CARPLAY=1 \
+            test
+          rc_on=$?
           set -e
-          if [ "$rc" -ne 0 ]; then
-            echo "xcodebuild test failed with exit code $rc"
+          if [ "$rc_off" -ne 0 ] || [ "$rc_on" -ne 0 ]; then
+            echo "xcodebuild test failed (off=$rc_off, on=$rc_on)"
             ls -la "$HOME/Library/Logs/DiagnosticReports" || true
             for crash in "$HOME/Library/Logs/DiagnosticReports"/Runner*; do
               if [ -f "$crash" ]; then
@@ -1310,7 +1340,7 @@ jobs:
                 head -n 120 "$crash"
               fi
             done
-            exit "$rc"
+            exit 1
           fi
 
       - name: Unsigned iOS Simulator build with NEOPBX_ENABLE_CARPLAY=1
@@ -1327,9 +1357,20 @@ jobs:
             NEOPBX_ENABLE_CARPLAY=1 \
             build
           plist="$RUNNER_TEMP/car-ios-carplay/Build/Products/Debug-iphonesimulator/Runner.app/Info.plist"
-          plutil -p "$plist" | grep -q "CPTemplateApplicationSceneSessionRoleApplication"
-          plutil -p "$plist" | grep -q "NeoPbxCarPlayEnabled"
-          plutil -p "$plist" | grep -q "NeoPbxSiriEnabled"
+          bin="$RUNNER_TEMP/car-ios-carplay/Build/Products/Debug-iphonesimulator/Runner.app/Runner"
+          for key in \
+            CPTemplateApplicationSceneSessionRoleApplication \
+            NeoPbxCarPlayEnabled \
+            NeoPbxSiriEnabled \
+            INIntentsSupported \
+            NSSiriUsageDescription \
+            NSUserActivityTypes; do
+            plutil -p "$plist" | grep -q "$key"
+          done
+          otool -L "$bin" | grep -q "CarPlay.framework"
+          otool -L "$bin" | grep -q "Intents.framework"
+          ent=$(xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Debug -sdk iphonesimulator NEOPBX_ENABLE_CARPLAY=1 -showBuildSettings | awk -F ' = ' '/^ *CODE_SIGN_ENTITLEMENTS =/{print $2; exit}')
+          test "$ent" = "Runner/Runner-CarPlay.entitlements"
 
   passed:
     needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps, sbc, mobile-car-android, mobile-car-ios]

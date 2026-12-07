@@ -11,17 +11,17 @@ When the CarPlay build setting is turned on, NeoPBX opens a CarPlay communicatio
 - **Favourites:** colleagues and starred contacts. Tapping a person with one number starts a call right away. Tapping a person with several numbers opens a contact screen (`CPContactTemplate`) with a primary Call button (`CPContactCallButton`) and a button that opens their numbers as a list (`CPListTemplate`).
 - **Recent calls:** missed, incoming and outgoing calls with the formatted number, time and phone system (when more than one phone system is configured). Tapping a row calls that number on that phone system.
 - **Voicemail:** recorded messages with caller, time, length and a New label for unheard messages. Tapping a row asks the phone app to play that message over the car audio route.
-- **Voice (Siri):** saying "Call Lea with NeoPBX" triggers `INStartCallIntent` (`NeoPbxStartCallIntentHandler`), which resolves known contacts and hands the call request to Dart through the same stream as the car screen. Favourite names are cached in `CarDataStore` for intent matching on every build, and donated to iOS via `INVocabulary` and `INInteraction` once `NeoPbxSiriEnabled`, `NSSiriUsageDescription`, `NSUserActivityTypes` (`INStartCallIntent`) and the `com.apple.developer.siri` entitlement are enabled (calling `INVocabulary` without the Siri entitlement aborts the process on iOS).
+- **Voice (Siri):** when `NEOPBX_ENABLE_CARPLAY = 1`, saying "Call Lea with NeoPBX" triggers `INStartCallIntent` (`NeoPbxStartCallIntentHandler` in target `neopbx_car_carplay`), which resolves known contacts and hands the call request to Dart through the same stream as the car screen. Favourite names are donated to iOS via `INVocabulary` and `INInteraction` only when `NeoPbxSiriEnabled`, `NSSiriUsageDescription`, `INIntentsSupported` (`INStartCallIntent`), `NSUserActivityTypes` (`INStartCallIntent`), and a provisioned `com.apple.developer.siri` entitlement are present. In normal builds (`NEOPBX_ENABLE_CARPLAY = 0`), neither `CarPlay.framework` nor `Intents.framework` is linked into the app binary.
 
 CarPlay has no dial pad in NeoPBX because Apple does not provide or allow a keypad template for third-party apps.
 
 ### Android Auto
 
-NeoPBX registers `NeoPbxCarAppService` in the Android for Cars App Library (`androidx.car.app:app:1.7.0`) under the official calling category `androidx.car.app.category.CALLING`:
+NeoPBX registers `NeoPbxCarAppService` in the Android for Cars App Library (`androidx.car.app:app:1.7.0`) under the official calling category `androidx.car.app.category.CALLING` with `androidx.car.app.minCarApiLevel` set to `6`:
 
-- **Favourites, Recent calls and Voicemail:** on Car App API level 6 and newer hosts, a `TabTemplate` shows the same three tabs, each backed by a `ListTemplate`. On older hosts (API level 5 or lower), the root screen falls back to a single `ListTemplate`.
-- **Contact screen:** tapping a favourite with one number starts the call right away. Tapping a favourite with two numbers pushes a `PaneTemplate` with two call actions; three or four numbers push a `ListTemplate` of their numbers.
-- **Voice (Google Assistant):** saying "Call Lea with NeoPBX" is wired through `shortcuts.xml` (`actions.intent.CREATE_CALL`), dynamic contact shortcuts (`ShortcutManagerCompat`), `neopbx://call` deep links and `ACTION_CALL` / `android.telecom.action.CALL_BACK` intents. All of them feed into the same Dart call-request stream.
+- **Favourites, Recent calls and Voicemail:** on Car App API level 6 and newer hosts, a `TabTemplate` shows the same three tabs, each backed by a `ListTemplate`. A single `ListTemplate` fallback is kept in `CarHomeScreen` if a host app lowers `minCarApiLevel` to 5.
+- **Contact screen:** tapping a favourite with one number starts the call right away. Tapping a favourite with two numbers pushes a `PaneTemplate` with two call actions and rows bounded by `ConstraintManager.CONTENT_LIMIT_TYPE_PANE`; three or four numbers push a `ListTemplate` of their numbers.
+- **Voice (Google Assistant):** saying "Call Lea with NeoPBX" is wired through `shortcuts.xml` (`actions.intent.CREATE_CALL`), dynamic contact shortcuts (`ShortcutManagerCompat`), `neopbx://call` intents (without `CATEGORY_BROWSABLE`, resolving only contact IDs and names against known contacts and never accepting raw numbers from the URI), and `ACTION_CALL` / `android.telecom.action.CALL_BACK` intents inside the verified car session. All of them feed into the same Dart call-request stream.
 
 Google currently restricts apps in `androidx.car.app.category.CALLING` to Internal testing and Closed testing tracks on Google Play unless approved through Google's early access program for production rollout.
 
@@ -37,22 +37,31 @@ Both platforms enforce driver distraction rules. The plugin applies these bounds
 | Tab count | 3 tabs, bounded by `CPTabBarTemplate.maximumTabCount` | 3 tabs; `TabTemplate` allows 2 to 4 tabs (Car App API level 6+) |
 | List item limit | Clamped to `min(12, CPListTemplate.maximumItemCount)` | Clamped to `min(12, ConstraintManager.getContentLimit(CONTENT_LIMIT_TYPE_LIST))` (often 6 on small displays) |
 | Navigation depth | At most 5 templates in `CPInterfaceController` (NeoPBX uses at most 3) | At most 5 steps in a task flow, and step 5 cannot be a list or grid (NeoPBX uses at most 2) |
-| Contact actions | Up to 4 `CPButton` actions on `CPContact` | Up to 2 actions on `PaneTemplate`; 3 to 4 numbers switch to a `ListTemplate` |
-| Live updates while moving | `PlatformCarBridge` defers `onChanged` refreshes while `driving` is true and flushes once parked or disconnected | Same freeze-while-driving guard in Dart; native `invalidate()` runs only on pushed snapshots |
+| Contact actions | Up to 4 `CPButton` actions on `CPContact` | Up to 2 actions and `CONTENT_LIMIT_TYPE_PANE` rows on `PaneTemplate`; 3 to 4 numbers switch to a `ListTemplate` |
+| Live updates while moving | `NeoPbxCarPlaySceneDelegate` observes `CPSessionConfiguration.limitedUserInterfaces` and marks `driving` true when restricted; `PlatformCarBridge` defers list updates until parked, while `CPTabBarTemplate.updateTemplates` preserves pushed screens and the active tab | Android Auto enforces UX restrictions in the car host (`ConstraintManager` and template refresh rules); lock and sign-out state changes still apply at once |
 | Wording | Plain words, sentence case, comma separators (`Missed, 030 23125 234`), no dot separators, no exclamation marks | Same |
 
 Official platform pages checked for these rules:
 
 - Apple CarPlay App Programming Guide: `https://developer.apple.com/carplay/documentation/CarPlay-App-Programming-Guide.pdf`
-- Apple CarPlay framework reference (`CPTabBarTemplate`, `CPListTemplate`, `CPContactTemplate`): `https://developer.apple.com/documentation/carplay`
+- Apple CarPlay framework reference (`CPTabBarTemplate`, `CPListTemplate`, `CPContactTemplate`, `CPSessionConfiguration`): `https://developer.apple.com/documentation/carplay`
 - Apple CarPlay entitlement request: `https://developer.apple.com/contact/carplay/`
-- Apple SiriKit `INStartCallIntent` and `INVocabulary`: `https://developer.apple.com/documentation/sirikit/instartcallintent`
+- Apple SiriKit `INStartCallIntent`, `INStartCallIntentResponseCode` and `INVocabulary`: `https://developer.apple.com/documentation/sirikit/instartcallintent`
+- Apple UIKit `isProtectedDataAvailable`: `https://developer.apple.com/documentation/uikit/uiapplication/isprotecteddataavailable`
 - Google Build communication apps for Android Auto: `https://developer.android.com/training/cars/communication`
 - Google Android for Cars App Library (templates, `ConstraintManager`, step limits): `https://developer.android.com/training/cars/apps`
 - Google Android for Cars app quality (`Communication - Calling`): `https://developer.android.com/docs/quality-guidelines/car-app-quality`
 - Google Desktop Head Unit testing: `https://developer.android.com/training/cars/testing`
 - Google Jetpack Core-Telecom for VoIP calling apps: `https://developer.android.com/develop/connectivity/telecom/voip-app/telecom`
 - Google App Actions with Android Shortcuts (`actions.intent.CREATE_CALL`): `https://developer.android.com/develop/devices/assistant/get-started`
+- Google Android `KeyguardManager.isDeviceLocked`: `https://developer.android.com/reference/android/app/KeyguardManager#isDeviceLocked()`
+
+## Privacy and locked phones
+
+- **No message or recording bodies in the car:** `CarFavourite`, `CarRecentCall` and `CarVoicemail` carry only display names, formatted phone numbers, extensions, times, lengths and phone system names. Voicemail transcripts, call recordings, chat messages, contact notes, server addresses and credentials never enter the car plugin.
+- **Phone locked in the driver's pocket:** both Apple's CarPlay App Programming Guide and Google's Car App Quality guidelines require calling apps to keep working while the phone screen is locked during a drive once the user has allowed CarPlay while locked or Android Auto while locked at the OS level. After first unlock, Favourites, Recent calls and Voicemail metadata remain usable without asking the driver to pick up the phone.
+- **Before first unlock and app lock (`CarSnapshot.locked`):** before Direct Boot user unlock on Android (`!UserManager.isUserUnlocked`), before the phone app has unlocked its session store, or whenever NeoPBX's optional biometric app lock sets `CarSnapshot.locked = true`, `sanitizeCarSnapshot` strips all favourites, recent calls and voicemails before they cross Pigeon, clears donated Siri contacts and Android shortcuts, blocks automatic Siri and `MainActivity` voice-call dispatch, and shows "NeoPBX is locked / Open NeoPBX on your phone when parked to unlock." on the car display.
+- **OS lock state signal (`CarDrivingState.phoneLocked`):** iOS reports `!UIApplication.shared.isProtectedDataAvailable` (via protected-data notifications) and Android reports `KeyguardManager.isDeviceLocked || !UserManager.isUserUnlocked`. On Android, `NeopbxCarPlugin` also drops phone-side `MainActivity` call intents whenever `KeyguardManager.isDeviceLocked` is true or `FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY` is set.
 
 ## Requirements for the telecom package
 
@@ -79,7 +88,7 @@ Import `package:neopbx_car/neopbx_car.dart`. All platform messages cross Pigeon-
 ### Data types
 
 - `CarDataSource`: plain interface with `Future<CarSnapshot> loadSnapshot()` and `Stream<void> get onChanged`. `MemoryCarDataSource` is included for tests and the example app.
-- `CarSnapshot`: holds `favourites` (`List<CarFavourite>`), `recentCalls` (`List<CarRecentCall>`), `voicemails` (`List<CarVoicemail>`), `languageCode` and `signedIn`.
+- `CarSnapshot`: holds `favourites` (`List<CarFavourite>`), `recentCalls` (`List<CarRecentCall>`), `voicemails` (`List<CarVoicemail>`), `languageCode`, `signedIn` and `locked`.
 - Records carry plain fields matching `caller-design/README.md`: outside numbers with single spaces between groups (`+49 30 23125 417` or `030 23125 417`), plain extensions (`202`), times (`09:42`), durations (`00:48`), and both `phoneSystemId` and `phoneSystemName`.
 - `CarCallRequest`: emitted on `bridge.callRequests` with `number`, `personName`, `contactId`, `phoneSystemId` and `origin` (`carPlay`, `androidAuto`, `siri`, `googleAssistant`).
 - `CarVoicemailRequest`: emitted on `bridge.voicemailRequests` with `voicemailId`, `phoneSystemId` and `origin`.
@@ -108,17 +117,18 @@ The plugin manifest registers `NeoPbxCarAppService` and `neopbx_automotive_app_d
 <intent-filter>
     <action android:name="android.intent.action.VIEW" />
     <category android:name="android.intent.category.DEFAULT" />
-    <category android:name="android.intent.category.BROWSABLE" />
     <data android:scheme="neopbx" android:host="call" />
 </intent-filter>
 ```
+
+Do not add `android.intent.category.BROWSABLE` to `neopbx://call`, so web pages cannot trigger call intents.
 
 ## The iOS CarPlay build setting
 
 Because Apple restricts the CarPlay communication entitlement to approved developer accounts and no NeoStack Systems Apple account exists yet, CarPlay is guarded behind one Xcode build setting: `NEOPBX_ENABLE_CARPLAY`.
 
-- **Default (`NEOPBX_ENABLE_CARPLAY = 0`):** used by normal builds and unsigned CI builds. `INFOPLIST_FILE` points to `Runner/Info.plist` (which declares no `CPTemplateApplicationSceneSessionRoleApplication` scene, no `NeoPbxCarPlayEnabled` flag and no `NeoPbxSiriEnabled` flag), `CODE_SIGN_ENTITLEMENTS` is empty (no entitlement file attached), `CarPlayConfiguration.fromBundle(.main).isCarPlayEnabled` is `false`, and `SystemSiriDonationSink` skips `INVocabulary` / `INInteraction.donate` so the app never aborts without `com.apple.developer.siri`. Even if a scene callback were invoked, `CarPlaySceneCoordinator` refuses to attach a root template.
-- **Enabled (`NEOPBX_ENABLE_CARPLAY = 1`):** `INFOPLIST_FILE` switches to `Runner/Info-CarPlay.plist` (which declares `CPTemplateApplicationSceneSessionRoleApplication` -> `NeoPbxCarPlaySceneDelegate`, `NeoPbxCarPlayEnabled`, `NeoPbxSiriEnabled`, `INIntentsSupported`, `NSUserActivityTypes` and `NSSiriUsageDescription`), Swift compiles with `NEOPBX_CARPLAY_ENABLED`, and `CODE_SIGN_ENTITLEMENTS` points to `Runner/Runner-CarPlay.entitlements` (containing only the boolean `com.apple.developer.carplay-communication` and `com.apple.developer.siri` keys; no team IDs or provisioning profiles are committed).
+- **Default (`NEOPBX_ENABLE_CARPLAY = 0`):** used by normal builds and unsigned CI builds. `INFOPLIST_FILE` points to `Runner/Info.plist` (which declares no `CPTemplateApplicationSceneSessionRoleApplication` scene, no Siri keys, no `NeoPbxCarPlayEnabled` flag and no `NeoPbxSiriEnabled` flag), `CODE_SIGN_ENTITLEMENTS` is empty, `AppDelegate` and `SceneDelegate` compile without `NEOPBX_CARPLAY_ENABLED`, and the Mach-O linker omits the `neopbx_car_carplay` target so neither `CarPlay.framework` nor `Intents.framework` is linked into `Runner`. `NeopbxCarPlugin.getCapabilities()` reports both `carUiEnabled` and `voiceCallingSupported` as `false`.
+- **Enabled (`NEOPBX_ENABLE_CARPLAY = 1`):** `INFOPLIST_FILE` switches to `Runner/Info-CarPlay.plist` (which declares `CPTemplateApplicationSceneSessionRoleApplication` -> `NeoPbxCarPlaySceneDelegate`, `NeoPbxCarPlayEnabled`, `NeoPbxSiriEnabled`, `INIntentsSupported`, `NSUserActivityTypes` and `NSSiriUsageDescription`), Swift compiles with `NEOPBX_CARPLAY_ENABLED` (linking `neopbx_car_carplay` and installing `NeoPbxCarPlayIntegration`), and `CODE_SIGN_ENTITLEMENTS` points to `Runner/Runner-CarPlay.entitlements` (containing only the boolean `com.apple.developer.carplay-communication` and `com.apple.developer.siri` keys; no team IDs or provisioning profiles are committed). On unsigned iOS Simulator runs without an embedded provisioning profile, `SystemSiriDonationSink` skips `INVocabulary` so Simulator CarPlay testing never aborts.
 
 In `apps/mobile/packages/car/example/ios/Flutter/CarPlay.xcconfig`, the setting defaults to `0` and includes an optional git-ignored `CarPlay.local.xcconfig`. To turn CarPlay on for a local simulator run or signed build:
 
@@ -135,7 +145,7 @@ echo "NEOPBX_ENABLE_CARPLAY = 1" > apps/mobile/packages/car/example/ios/Flutter/
 1. Enrol NeoStack Systems in the Apple Developer Program and register App ID `org.neopbx.app`.
 2. Request the **CarPlay Communication** entitlement (`com.apple.developer.carplay-communication`) at `https://developer.apple.com/contact/carplay/`. Accept the CarPlay Entitlement Addendum and explain that NeoPBX is a VoIP phone app using CallKit, `CPTabBarTemplate`, `CPListTemplate`, `CPContactTemplate` and Siri `INStartCallIntent`.
 3. Once Apple approves the request, enable the CarPlay Communication additional capability and the Siri capability (`com.apple.developer.siri`) on App ID `org.neopbx.app` in Certificates, Identifiers and Profiles, then regenerate the development and distribution provisioning profiles.
-4. Ensure the enabled `Info.plist` declares `NSSiriUsageDescription`, `INIntentsSupported` (`INStartCallIntent`), `NSUserActivityTypes` (`INStartCallIntent`) and `NeoPbxSiriEnabled` (`true`), and forward `AppDelegate.application(_:handlerFor:)`, `application(_:continue:restorationHandler:)` and `SceneDelegate.scene(_:continue:)` to `NeopbxCarPlugin.handler(for:)` and `NeopbxCarPlugin.handleUserActivity(_:)` (all wired in the example app). If background Siri call handling without launching the app first is wanted later, add an Intents Extension target backed by `NeoPbxStartCallIntentHandler`.
+4. Ensure the enabled `Info.plist` declares `NSSiriUsageDescription`, `INIntentsSupported` (`INStartCallIntent`), `NSUserActivityTypes` (`INStartCallIntent`) and `NeoPbxSiriEnabled` (`true`), and guard `NeoPbxCarPlayIntegration.install()`, `AppDelegate.application(_:handlerFor:)`, `application(_:continue:restorationHandler:)` and `SceneDelegate.scene(_:continue:)` behind `#if NEOPBX_CARPLAY_ENABLED` (all wired in the example app). If background Siri call handling without launching the app first is wanted later, add an Intents Extension target backed by `NeoPbxStartCallIntentHandler`.
 5. Set `NEOPBX_ENABLE_CARPLAY = 1` in the release build configuration (never commit team IDs, keys or provisioning profiles into the repository).
 6. Verify in the iOS Simulator: run the app, open **I/O > External Displays > CarPlay**, confirm the three tabs, open a multi-number contact, start a call and play a voicemail.
 
@@ -163,16 +173,20 @@ cd apps/mobile/packages/car
 dart run pigeon --input pigeon/messages.dart
 
 # Dart analysis and unit tests (API, 26-language table, distraction caps, FakeCarBridge)
-flutter analyze lib test pigeon
+flutter pub get
+flutter analyze --fatal-infos lib test pigeon
 flutter test
 
-# Android Auto Kotlin unit tests (Car App Library app-testing + Robolectric)
-cd example/android
-./gradlew :neopbx_car:testDebugUnitTest
-
-# Unsigned Android debug APK
-cd ..
+# Unsigned Android debug APK (also generates the Gradle wrapper in example/android)
+cd example
+flutter pub get
+flutter analyze --fatal-infos
+flutter test
 flutter build apk --debug
+
+# Android Auto Kotlin unit tests (Car App Library app-testing + Robolectric)
+cd android
+./gradlew :neopbx_car:testDebugUnitTest --no-daemon
 ```
 
 ### Desktop Head Unit (Android Auto)
@@ -204,4 +218,4 @@ Open Simulator, launch the app, and open **I/O > External Displays > CarPlay**.
 `.github/workflows/ci.yml` defines two jobs above `passed` and lists both in `passed.needs`:
 
 - `mobile-car-android` (`ubuntu-latest`): runs when `apps/mobile/packages/car` changed; executes `flutter analyze`, `flutter test`, `./gradlew :neopbx_car:testDebugUnitTest`, and an unsigned `flutter build apk --debug`.
-- `mobile-car-ios` (`macos-latest`): runs when `apps/mobile/packages/car` changed; verifies the default `Info.plist` has no CarPlay scene, runs Swift unit tests (`RunnerTests` on iOS Simulator covering template construction, item limits, Siri intent handling and `NEOPBX_ENABLE_CARPLAY=0`), and builds the unsigned iOS Simulator app in both default (`NEOPBX_ENABLE_CARPLAY=0`) and CarPlay-enabled (`NEOPBX_ENABLE_CARPLAY=1`) modes.
+- `mobile-car-ios` (`macos-latest`): runs when `apps/mobile/packages/car` changed; verifies the default `Info.plist` and Mach-O binary contain no CarPlay or Siri keys, entitlements, frameworks or symbols, runs Swift unit tests (`RunnerTests` on iOS Simulator with `NEOPBX_ENABLE_CARPLAY=0` and `=1`), and builds the unsigned iOS Simulator app in both modes.
