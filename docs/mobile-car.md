@@ -107,7 +107,16 @@ NeoPBX ships 26 languages (`ar`, `cs`, `da`, `de`, `en`, `es`, `fi`, `fr`, `hi`,
 
 ### Host app manifest hook (Android)
 
-The plugin manifest registers `NeoPbxCarAppService` and `neopbx_automotive_app_desc.xml` automatically via manifest merging. The host phone app (`apps/mobile/android/app/src/main/AndroidManifest.xml`) adds two entries on its launcher `MainActivity` so Google Assistant and `neopbx://call` intents launch the app:
+The plugin manifest registers `NeoPbxCarAppService` and `neopbx_automotive_app_desc.xml` (declaring both `<uses name="notification" />` and `<uses name="template" />`) via manifest merging. When the phone app combines `neopbx_telecom` and `neopbx_car`, select `@xml/neopbx_automotive_app_desc` on `<application>` in `apps/mobile/android/app/src/main/AndroidManifest.xml` with `tools:replace="android:resource"`:
+
+```xml
+<meta-data
+    android:name="com.google.android.gms.car.application"
+    android:resource="@xml/neopbx_automotive_app_desc"
+    tools:replace="android:resource" />
+```
+
+On the launcher `MainActivity`, add two entries so Google Assistant and `neopbx://call` intents launch the app:
 
 ```xml
 <meta-data
