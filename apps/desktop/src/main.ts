@@ -52,6 +52,7 @@ import {
 	startsSignIn
 } from './policy.ts';
 import { checkServer, serverOrigin } from './server.ts';
+import { activeSystem, addSystem } from './systems.ts';
 import { pickLanguage, RTL, translator, type T } from './strings.ts';
 import { TRAY_STATUS_KEY, trayStatus } from './tray-model.ts';
 import { NoUpdater, type Updater } from './updater.ts';
@@ -130,6 +131,8 @@ function serveAppPages(): void {
 	});
 }
 
+const currentServer = () => activeSystem(settings.systems, settings.activeSystemId)?.origin ?? '';
+
 /** The windows' rules: no webviews, no new windows, navigation held to the server (policy.ts). */
 function hardenContents(contents: WebContents): void {
 	contents.on('will-attach-webview', (e) => e.preventDefault());
@@ -138,7 +141,7 @@ function hardenContents(contents: WebContents): void {
 		return { action: 'deny' };
 	});
 	const guard = (e: { preventDefault(): void }, url: string) => {
-		const server = settings.server || null;
+		const server = currentServer() || null;
 		const now = Date.now();
 		if (startsSignIn(url, server)) ssoUntil = now + SSO_WINDOW_MS;
 		const d = decideNavigation(url, server, ssoUntil, now);
@@ -165,13 +168,13 @@ function guardSessions(): void {
 	serverSession = session.fromPartition('persist:neopbx');
 	serverSession.setPermissionRequestHandler((_wc, permission, callback, details) => {
 		const media = 'mediaTypes' in details ? (details.mediaTypes ?? []) : [];
-		callback(allowPermission(permission, details.requestingUrl, settings.server || null, media));
+		callback(allowPermission(permission, details.requestingUrl, currentServer() || null, media));
 	});
 	serverSession.setPermissionCheckHandler((_wc, permission, origin, details) =>
 		checkPermission(
 			permission,
 			origin,
-			settings.server || null,
+			currentServer() || null,
 			(details as { mediaType?: string }).mediaType
 		)
 	);
@@ -222,7 +225,7 @@ function openSetup(mode: 'first' | 'settings' | 'offline', address = ''): void {
 	setup.once('ready-to-show', () => setup?.show());
 	setup.on('closed', () => {
 		setup = null;
-		if (!settings.server && !quitting) app.quit();
+		if (!currentServer() && !quitting) app.quit();
 	});
 	void setup.loadURL(appUrl('setup', query));
 }
@@ -230,7 +233,7 @@ function openSetup(mode: 'first' | 'settings' | 'offline', address = ''): void {
 function openMain(show: boolean): void {
 	main?.destroy();
 	mainLoaded = false;
-	const server = settings.server;
+	const server = currentServer();
 	main = new BrowserWindow({
 		width: 420,
 		height: 760,
@@ -297,7 +300,7 @@ function dial(number: string, call: boolean): void {
 
 function handleLink(link: string): void {
 	const n = numberOfLink(link);
-	if (n && settings.server) dial(n, false);
+	if (n && currentServer()) dial(n, false);
 }
 
 async function onHotkey(): Promise<void> {
@@ -434,7 +437,14 @@ function handleIpc(): void {
 		'neopbx:connect',
 		only((origin: unknown) => {
 			if (typeof origin !== 'string' || origin !== lastChecked) return { ok: false };
-			settings = { ...settings, server: origin };
+			const existing = settings.systems.find((s) => s.origin === origin);
+			if (existing) {
+				settings = { ...settings, activeSystemId: existing.id };
+			} else {
+				const added = addSystem(settings.systems, { origin });
+				if (!added.ok) return { ok: false };
+				settings = { ...settings, systems: added.systems, activeSystemId: added.system.id };
+			}
 			config.save(settings);
 			applyProtocols(settings.protocols);
 			openMain(true);
@@ -446,10 +456,10 @@ function handleIpc(): void {
 	ipcMain.handle(
 		'neopbx:settings',
 		only(() => ({
-			server: settings.server,
+			server: currentServer(),
 			launchAtLogin: settings.launchAtLogin,
 			protocols: settings.protocols,
-			hotkey: settings.hotkey,
+			hotkey: settings.hotkeys.dial,
 			callPage: settings.callPage,
 			selection: process.platform === 'linux',
 			version: version()
@@ -459,7 +469,7 @@ function handleIpc(): void {
 		'neopbx:save-settings',
 		only((v: unknown) => {
 			if (typeof v !== 'object' || v === null) return { ok: false, error: 'invalid' };
-			const next = { ...settings };
+			const next = { ...settings, hotkeys: { ...settings.hotkeys } };
 			const o = v as Record<string, unknown>;
 			if ('launchAtLogin' in o) {
 				if (typeof o.launchAtLogin !== 'boolean') return { ok: false, error: 'invalid' };
@@ -476,10 +486,10 @@ function handleIpc(): void {
 				const hotkey = raw === '' ? '' : raw === null ? null : readHotkey(raw);
 				if (hotkey === null) return { ok: false, error: 'hotkey_invalid' };
 				if (!applyHotkey(hotkey)) {
-					applyHotkey(settings.hotkey);
+					applyHotkey(settings.hotkeys.dial);
 					return { ok: false, error: 'hotkey_taken' };
 				}
-				next.hotkey = hotkey;
+				next.hotkeys.dial = hotkey;
 			}
 			if ('callPage' in o) {
 				const page = typeof o.callPage === 'string' ? readCallPage(o.callPage) : null;
@@ -488,7 +498,7 @@ function handleIpc(): void {
 			}
 			settings = next;
 			config.save(settings);
-			return { ok: true, hotkey: settings.hotkey, callPage: settings.callPage };
+			return { ok: true, hotkey: settings.hotkeys.dial, callPage: settings.callPage };
 		})
 	);
 	ipcMain.on(CHANNEL.state, (e, v: unknown) => {
@@ -501,7 +511,7 @@ function handleIpc(): void {
 				return '';
 			}
 		})();
-		if (origin !== settings.server) return;
+		if (origin !== currentServer()) return;
 		const s = readState(v);
 		if (!s) return;
 		phone = s;
@@ -538,7 +548,7 @@ function start(): void {
 	app.on('will-quit', () => globalShortcut.unregisterAll());
 	// The phone lives in the tray: closing the last window does not quit
 	app.on('window-all-closed', () => undefined);
-	app.on('activate', () => (main ? showMain() : openSetup(settings.server ? 'settings' : 'first')));
+	app.on('activate', () => (main ? showMain() : openSetup(currentServer() ? 'settings' : 'first')));
 
 	void app.whenReady().then(() => {
 		app.setAppUserModelId('org.neopbx.desktop');
@@ -557,9 +567,9 @@ function start(): void {
 		tray = new Tray(icon(process.platform === 'win32' ? 16 : 32));
 		tray.on('click', () => (main ? showMain() : openSetup('first')));
 		updateTray();
-		applyHotkey(settings.hotkey);
+		applyHotkey(settings.hotkeys.dial);
 		const preset = serverOrigin(arg('server') ?? '');
-		if (!settings.server) openSetup('first', preset ?? '');
+		if (!currentServer()) openSetup('first', preset ?? '');
 		else {
 			applyProtocols(settings.protocols);
 			openMain(!argv.includes('--hidden'));
