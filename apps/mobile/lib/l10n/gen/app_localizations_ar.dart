@@ -16,6 +16,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get addChecking => 'جارٍ التحقق من العنوان';
 
   @override
+  String get addErrorAppTooOld => 'هذا التطبيق قديم جدًا لنظام الهاتف. حدّث التطبيق وحاول مجددًا.';
+
+  @override
   String get addErrorCertificate => 'شهادة هذا العنوان غير صالحة، لذلك لا يتصل التطبيق.';
 
   @override
@@ -32,6 +35,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'لا يجيب أي NeoPBX على هذا العنوان.';
+
+  @override
+  String get addErrorServerTooOld => 'نظام الهاتف هذا قديم جدًا للتطبيق. اطلب من المسؤول تحديثه.';
 
   @override
   String get addText => 'اكتب عنوان نظام الهاتف الخاص بك. يمكن لمسؤولك أن يخبرك به.';
@@ -1942,6 +1948,9 @@ class AppLocalizationsAr extends AppLocalizations {
       'يطلب نظام الهاتف عاملًا ثانيًا أولًا. اضبطه في وحدة التحكم على الويب، ثم سجّل الدخول هنا.';
 
   @override
+  String get signInNoMethods => 'لا يوفّر نظام الهاتف هذا طريقة لتسجيل الدخول من هذا التطبيق.';
+
+  @override
   String get signInOtherAddress => 'استخدام عنوان آخر';
 
   @override
@@ -1963,6 +1972,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String signInServer(String host, String version) {
     return '$host، NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'انتهت جلستك على الخادم، لذا تحتاج إلى تسجيل الدخول مجددًا.';
+
+  @override
+  String get signInSessionMigrated => 'حدّث التطبيق طريقة تسجيل الدخول، لذا تحتاج إلى تسجيل الدخول مجددًا.';
 
   @override
   String signInTitle(String name) {

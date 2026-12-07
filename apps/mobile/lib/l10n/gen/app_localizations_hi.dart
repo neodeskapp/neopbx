@@ -16,6 +16,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get addChecking => 'पता जाँचा जा रहा है';
 
   @override
+  String get addErrorAppTooOld => 'यह ऐप फ़ोन सिस्टम के लिए बहुत पुराना है. ऐप अपडेट करें और फिर कोशिश करें.';
+
+  @override
   String get addErrorCertificate => 'इस पते का प्रमाणपत्र मान्य नहीं है, इसलिए ऐप नहीं जुड़ता.';
 
   @override
@@ -32,6 +35,10 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'इस पते पर कोई NeoPBX जवाब नहीं देता.';
+
+  @override
+  String get addErrorServerTooOld =>
+      'यह फ़ोन सिस्टम इस ऐप के लिए बहुत पुराना है. अपने एडमिन से इसे अपडेट करने को कहें.';
 
   @override
   String get addText => 'अपने फ़ोन सिस्टम का पता लिखें. आपके व्यवस्थापक इसे बता सकते हैं.';
@@ -1947,6 +1954,9 @@ class AppLocalizationsHi extends AppLocalizations {
       'आपका फ़ोन सिस्टम पहले दूसरा फ़ैक्टर माँगता है. उसे वेब कंसोल में सेट करें, फिर यहाँ साइन इन करें.';
 
   @override
+  String get signInNoMethods => 'यह फ़ोन सिस्टम इस ऐप से साइन इन करने का कोई तरीका नहीं देता.';
+
+  @override
   String get signInOtherAddress => 'दूसरा पता इस्तेमाल करें';
 
   @override
@@ -1968,6 +1978,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'सर्वर पर आपका सत्र समाप्त हो गया है, इसलिए आपको फिर से साइन इन करना होगा.';
+
+  @override
+  String get signInSessionMigrated => 'इस ऐप में साइन-इन का तरीका अपडेट हुआ है, इसलिए आपको फिर से साइन इन करना होगा.';
 
   @override
   String signInTitle(String name) {

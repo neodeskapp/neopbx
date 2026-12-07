@@ -16,6 +16,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get addChecking => 'Adresse wird geprüft';
 
   @override
+  String get addErrorAppTooOld =>
+      'Diese App ist zu alt für die Telefonanlage. Aktualisiere die App und versuche es erneut.';
+
+  @override
   String get addErrorCertificate =>
       'Das Zertifikat dieser Adresse ist nicht gültig, deshalb verbindet sich die App nicht.';
 
@@ -33,6 +37,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'Unter dieser Adresse antwortet keine NeoPBX.';
+
+  @override
+  String get addErrorServerTooOld =>
+      'Diese Telefonanlage ist zu alt für die App. Bitte deinen Administrator, sie zu aktualisieren.';
 
   @override
   String get addText => 'Gib die Adresse deiner Telefonanlage ein. Dein Administrator kann sie dir sagen.';
@@ -1952,6 +1960,9 @@ class AppLocalizationsDe extends AppLocalizations {
       'Deine Telefonanlage verlangt zuerst einen zweiten Faktor. Richte ihn in der Webkonsole ein und melde dich dann hier an.';
 
   @override
+  String get signInNoMethods => 'Diese Telefonanlage bietet keine Anmeldeart für diese App an.';
+
+  @override
   String get signInOtherAddress => 'Andere Adresse verwenden';
 
   @override
@@ -1973,6 +1984,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'Deine Sitzung wurde auf dem Server beendet, melde dich bitte neu an.';
+
+  @override
+  String get signInSessionMigrated => 'Die Anmeldung in dieser App wurde aktualisiert, melde dich bitte neu an.';
 
   @override
   String signInTitle(String name) {

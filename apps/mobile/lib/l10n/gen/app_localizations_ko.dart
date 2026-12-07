@@ -16,6 +16,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get addChecking => '주소 확인 중';
 
   @override
+  String get addErrorAppTooOld => '이 앱은 전화 시스템에 비해 너무 오래되었습니다. 앱을 업데이트한 뒤 다시 시도하세요.';
+
+  @override
   String get addErrorCertificate => '이 주소의 인증서가 유효하지 않아 앱이 연결하지 않습니다.';
 
   @override
@@ -32,6 +35,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => '이 주소에서 응답하는 NeoPBX가 없습니다.';
+
+  @override
+  String get addErrorServerTooOld => '이 전화 시스템은 앱에 비해 너무 오래되었습니다. 관리자에게 업데이트를 요청하세요.';
 
   @override
   String get addText => '전화 시스템의 주소를 입력하세요. 관리자가 알려 줄 수 있습니다.';
@@ -1929,6 +1935,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get signInMustEnrol => '전화 시스템이 먼저 2단계 인증을 요구합니다. 웹 콘솔에서 설정한 뒤 여기서 로그인하세요.';
 
   @override
+  String get signInNoMethods => '이 전화 시스템은 이 앱으로 로그인할 방법을 제공하지 않습니다.';
+
+  @override
   String get signInOtherAddress => '다른 주소 사용';
 
   @override
@@ -1950,6 +1959,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => '서버에서 세션이 종료되어 다시 로그인해야 합니다.';
+
+  @override
+  String get signInSessionMigrated => '앱의 로그인 방식이 업데이트되어 다시 로그인해야 합니다.';
 
   @override
   String signInTitle(String name) {

@@ -151,6 +151,12 @@ abstract class AppLocalizations {
   /// **'Checking the address'**
   String get addChecking;
 
+  /// Product key mobile.add.error_app_too_old
+  ///
+  /// In en, this message translates to:
+  /// **'This app is too old for the phone system. Update the app and try again.'**
+  String get addErrorAppTooOld;
+
   /// Product key mobile.add.error_certificate
   ///
   /// In en, this message translates to:
@@ -186,6 +192,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No NeoPBX answers at this address.'**
   String get addErrorNotNeopbx;
+
+  /// Product key mobile.add.error_server_too_old
+  ///
+  /// In en, this message translates to:
+  /// **'This phone system is too old for the app. Ask your administrator to update it.'**
+  String get addErrorServerTooOld;
 
   /// Product key mobile.add.text
   ///
@@ -3625,6 +3637,12 @@ abstract class AppLocalizations {
   /// **'Your phone system asks for a second factor first. Set one up in the web console, then sign in here.'**
   String get signInMustEnrol;
 
+  /// Product key mobile.sign_in.no_methods
+  ///
+  /// In en, this message translates to:
+  /// **'This phone system offers no way for this app to sign in.'**
+  String get signInNoMethods;
+
   /// Product key mobile.sign_in.other_address
   ///
   /// In en, this message translates to:
@@ -3654,6 +3672,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{host}, NeoPBX {version}'**
   String signInServer(String host, String version);
+
+  /// Product key mobile.sign_in.session_ended
+  ///
+  /// In en, this message translates to:
+  /// **'Your session ended on the server, so you need to sign in again.'**
+  String get signInSessionEnded;
+
+  /// Product key mobile.sign_in.session_migrated
+  ///
+  /// In en, this message translates to:
+  /// **'This app updated how sign-in works, so you need to sign in again.'**
+  String get signInSessionMigrated;
 
   /// Product key mobile.sign_in.title
   ///

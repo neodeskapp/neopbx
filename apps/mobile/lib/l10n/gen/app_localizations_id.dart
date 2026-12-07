@@ -16,6 +16,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get addChecking => 'Memeriksa alamat';
 
   @override
+  String get addErrorAppTooOld => 'Aplikasi ini terlalu lama untuk sistem telepon. Perbarui aplikasi lalu coba lagi.';
+
+  @override
   String get addErrorCertificate => 'Sertifikat alamat ini tidak valid, jadi aplikasi tidak terhubung.';
 
   @override
@@ -32,6 +35,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'Tidak ada NeoPBX yang menjawab di alamat ini.';
+
+  @override
+  String get addErrorServerTooOld =>
+      'Sistem telepon ini terlalu lama untuk aplikasi. Minta administrator Anda untuk memperbaruinya.';
 
   @override
   String get addText => 'Ketik alamat sistem telepon Anda. Administrator Anda dapat memberitahukannya.';
@@ -1951,6 +1958,9 @@ class AppLocalizationsId extends AppLocalizations {
       'Sistem telepon Anda meminta faktor kedua lebih dulu. Siapkan di konsol web, lalu masuk di sini.';
 
   @override
+  String get signInNoMethods => 'Sistem telepon ini tidak menyediakan cara masuk untuk aplikasi ini.';
+
+  @override
   String get signInOtherAddress => 'Gunakan alamat lain';
 
   @override
@@ -1972,6 +1982,12 @@ class AppLocalizationsId extends AppLocalizations {
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'Sesi Anda berakhir di server, sehingga Anda perlu masuk lagi.';
+
+  @override
+  String get signInSessionMigrated => 'Aplikasi ini memperbarui cara masuk, sehingga Anda perlu masuk lagi.';
 
   @override
   String signInTitle(String name) {

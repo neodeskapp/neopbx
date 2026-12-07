@@ -5232,12 +5232,14 @@
     "add": {
       "address": "Adresse",
       "checking": "Adresse wird geprüft",
+      "error_app_too_old": "Diese App ist zu alt für die Telefonanlage. Aktualisiere die App und versuche es erneut.",
       "error_certificate": "Das Zertifikat dieser Adresse ist nicht gültig, deshalb verbindet sich die App nicht.",
       "error_empty": "Gib zuerst die Adresse ein.",
       "error_http": "Die App verbindet sich nur über https.",
       "error_invalid": "Das ist keine Adresse. Gib sie so ein: pbx.example.com.",
       "error_network": "Die Adresse ist nicht erreichbar. Prüfe sie und die Verbindung.",
       "error_not_neopbx": "Unter dieser Adresse antwortet keine NeoPBX.",
+      "error_server_too_old": "Diese Telefonanlage ist zu alt für die App. Bitte deinen Administrator, sie zu aktualisieren.",
       "text": "Gib die Adresse deiner Telefonanlage ein. Dein Administrator kann sie dir sagen."
     },
     "bar": {
@@ -5463,11 +5465,14 @@
       "code_title": "Code eingeben",
       "error_unknown": "Etwas ist schiefgegangen. Versuch es noch einmal.",
       "must_enrol": "Deine Telefonanlage verlangt zuerst einen zweiten Faktor. Richte ihn in der Webkonsole ein und melde dich dann hier an.",
+      "no_methods": "Diese Telefonanlage bietet keine Anmeldeart für diese App an.",
       "other_address": "Andere Adresse verwenden",
       "provider": "Mit {name} anmelden",
       "provider_failed": "Die Anmeldung über {name} wurde nicht abgeschlossen.",
       "provider_unsupported": "Diese Telefonanlage kann die App noch nicht über {name} anmelden. Melde dich mit deinem Passwort an oder frag deinen Administrator.",
       "server": "{host}, NeoPBX {version}",
+      "session_ended": "Deine Sitzung wurde auf dem Server beendet, melde dich bitte neu an.",
+      "session_migrated": "Die Anmeldung in dieser App wurde aktualisiert, melde dich bitte neu an.",
       "title": "Bei {name} anmelden",
       "use_app_code": "Code aus der App verwenden",
       "use_recovery": "Wiederherstellungscode verwenden"

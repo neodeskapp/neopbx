@@ -5232,12 +5232,14 @@
     "add": {
       "address": "Address",
       "checking": "Checking the address",
+      "error_app_too_old": "This app is too old for the phone system. Update the app and try again.",
       "error_certificate": "The certificate of this address is not valid, so the app does not connect.",
       "error_empty": "Type the address first.",
       "error_http": "The app only connects over https.",
       "error_invalid": "This is not an address. Type it like pbx.example.com.",
       "error_network": "The address cannot be reached. Check it and the connection.",
       "error_not_neopbx": "No NeoPBX answers at this address.",
+      "error_server_too_old": "This phone system is too old for the app. Ask your administrator to update it.",
       "text": "Type the address of your phone system. Your administrator can tell you what it is."
     },
     "bar": {
@@ -5463,11 +5465,14 @@
       "code_title": "Enter the code",
       "error_unknown": "Something went wrong. Try again.",
       "must_enrol": "Your phone system asks for a second factor first. Set one up in the web console, then sign in here.",
+      "no_methods": "This phone system offers no way for this app to sign in.",
       "other_address": "Use another address",
       "provider": "Sign in with {name}",
       "provider_failed": "The sign-in through {name} did not finish.",
       "provider_unsupported": "This phone system cannot sign the app in through {name} yet. Sign in with your password, or ask your administrator.",
       "server": "{host}, NeoPBX {version}",
+      "session_ended": "Your session ended on the server, so you need to sign in again.",
+      "session_migrated": "This app updated how sign-in works, so you need to sign in again.",
       "title": "Sign in to {name}",
       "use_app_code": "Use the code from the app",
       "use_recovery": "Use a recovery code"

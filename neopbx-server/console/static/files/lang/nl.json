@@ -5232,12 +5232,14 @@
     "add": {
       "address": "Adres",
       "checking": "Adres controleren",
+      "error_app_too_old": "Deze app is te oud voor de telefooncentrale. Werk de app bij en probeer het opnieuw.",
       "error_certificate": "Het certificaat van dit adres is niet geldig, dus de app maakt geen verbinding.",
       "error_empty": "Typ eerst het adres.",
       "error_http": "De app maakt alleen verbinding via https.",
       "error_invalid": "Dit is geen adres. Typ het zoals pbx.example.com.",
       "error_network": "Het adres is niet bereikbaar. Controleer het adres en de verbinding.",
       "error_not_neopbx": "Op dit adres antwoordt geen NeoPBX.",
+      "error_server_too_old": "Deze telefooncentrale is te oud voor de app. Vraag je beheerder om hem bij te werken.",
       "text": "Typ het adres van je telefooncentrale. Je beheerder kan je zeggen wat het is."
     },
     "bar": {
@@ -5463,11 +5465,14 @@
       "code_title": "Voer de code in",
       "error_unknown": "Er ging iets mis. Probeer het opnieuw.",
       "must_enrol": "Je telefooncentrale vraagt eerst om een tweede factor. Stel die in de webconsole in en meld je dan hier aan.",
+      "no_methods": "Deze telefooncentrale biedt geen manier om met deze app aan te melden.",
       "other_address": "Ander adres gebruiken",
       "provider": "Aanmelden met {name}",
       "provider_failed": "De aanmelding via {name} is niet afgerond.",
       "provider_unsupported": "Deze telefooncentrale kan de app nog niet aanmelden via {name}. Meld je aan met je wachtwoord of vraag het je beheerder.",
       "server": "{host}, NeoPBX {version}",
+      "session_ended": "Je sessie is op de server beëindigd, dus je moet je opnieuw aanmelden.",
+      "session_migrated": "De app heeft het aanmelden vernieuwd, dus je moet je opnieuw aanmelden.",
       "title": "Aanmelden bij {name}",
       "use_app_code": "Code uit de app gebruiken",
       "use_recovery": "Herstelcode gebruiken"

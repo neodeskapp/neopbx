@@ -5232,12 +5232,14 @@
     "add": {
       "address": "주소",
       "checking": "주소 확인 중",
+      "error_app_too_old": "이 앱은 전화 시스템에 비해 너무 오래되었습니다. 앱을 업데이트한 뒤 다시 시도하세요.",
       "error_certificate": "이 주소의 인증서가 유효하지 않아 앱이 연결하지 않습니다.",
       "error_empty": "먼저 주소를 입력하세요.",
       "error_http": "앱은 https로만 연결합니다.",
       "error_invalid": "주소가 아닙니다. pbx.example.com처럼 입력하세요.",
       "error_network": "주소에 연결할 수 없습니다. 주소와 연결을 확인하세요.",
       "error_not_neopbx": "이 주소에서 응답하는 NeoPBX가 없습니다.",
+      "error_server_too_old": "이 전화 시스템은 앱에 비해 너무 오래되었습니다. 관리자에게 업데이트를 요청하세요.",
       "text": "전화 시스템의 주소를 입력하세요. 관리자가 알려 줄 수 있습니다."
     },
     "bar": {
@@ -5463,11 +5465,14 @@
       "code_title": "코드 입력",
       "error_unknown": "문제가 발생했습니다. 다시 시도하세요.",
       "must_enrol": "전화 시스템이 먼저 2단계 인증을 요구합니다. 웹 콘솔에서 설정한 뒤 여기서 로그인하세요.",
+      "no_methods": "이 전화 시스템은 이 앱으로 로그인할 방법을 제공하지 않습니다.",
       "other_address": "다른 주소 사용",
       "provider": "{name}(으)로 로그인",
       "provider_failed": "{name}을(를) 통한 로그인이 끝나지 않았습니다.",
       "provider_unsupported": "이 전화 시스템은 아직 {name}을(를) 통해 앱에 로그인할 수 없습니다. 비밀번호로 로그인하거나 관리자에게 문의하세요.",
       "server": "{host}, NeoPBX {version}",
+      "session_ended": "서버에서 세션이 종료되어 다시 로그인해야 합니다.",
+      "session_migrated": "앱의 로그인 방식이 업데이트되어 다시 로그인해야 합니다.",
       "title": "{name}에 로그인",
       "use_app_code": "앱의 코드 사용",
       "use_recovery": "복구 코드 사용"

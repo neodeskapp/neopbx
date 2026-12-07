@@ -5232,12 +5232,14 @@
     "add": {
       "address": "Alamat",
       "checking": "Memeriksa alamat",
+      "error_app_too_old": "Aplikasi ini terlalu lama untuk sistem telepon. Perbarui aplikasi lalu coba lagi.",
       "error_certificate": "Sertifikat alamat ini tidak valid, jadi aplikasi tidak terhubung.",
       "error_empty": "Ketik alamatnya dulu.",
       "error_http": "Aplikasi hanya terhubung melalui https.",
       "error_invalid": "Ini bukan alamat. Ketik seperti pbx.example.com.",
       "error_network": "Alamat tidak dapat dijangkau. Periksa alamat dan koneksinya.",
       "error_not_neopbx": "Tidak ada NeoPBX yang menjawab di alamat ini.",
+      "error_server_too_old": "Sistem telepon ini terlalu lama untuk aplikasi. Minta administrator Anda untuk memperbaruinya.",
       "text": "Ketik alamat sistem telepon Anda. Administrator Anda dapat memberitahukannya."
     },
     "bar": {
@@ -5463,11 +5465,14 @@
       "code_title": "Masukkan kode",
       "error_unknown": "Terjadi kesalahan. Coba lagi.",
       "must_enrol": "Sistem telepon Anda meminta faktor kedua lebih dulu. Siapkan di konsol web, lalu masuk di sini.",
+      "no_methods": "Sistem telepon ini tidak menyediakan cara masuk untuk aplikasi ini.",
       "other_address": "Gunakan alamat lain",
       "provider": "Masuk dengan {name}",
       "provider_failed": "Proses masuk melalui {name} tidak selesai.",
       "provider_unsupported": "Sistem telepon ini belum dapat memasukkan aplikasi melalui {name}. Masuk dengan kata sandi Anda, atau tanyakan administrator.",
       "server": "{host}, NeoPBX {version}",
+      "session_ended": "Sesi Anda berakhir di server, sehingga Anda perlu masuk lagi.",
+      "session_migrated": "Aplikasi ini memperbarui cara masuk, sehingga Anda perlu masuk lagi.",
       "title": "Masuk ke {name}",
       "use_app_code": "Gunakan kode dari aplikasi",
       "use_recovery": "Gunakan kode pemulihan"

@@ -5232,12 +5232,14 @@
     "add": {
       "address": "Dirección",
       "checking": "Comprobando la dirección",
+      "error_app_too_old": "Esta app es demasiado antigua para la centralita. Actualiza la app e inténtalo de nuevo.",
       "error_certificate": "El certificado de esta dirección no es válido, así que la app no se conecta.",
       "error_empty": "Escribe primero la dirección.",
       "error_http": "La app solo se conecta por https.",
       "error_invalid": "Esto no es una dirección. Escríbela como pbx.example.com.",
       "error_network": "No se puede acceder a la dirección. Revísala y revisa la conexión.",
       "error_not_neopbx": "Ningún NeoPBX responde en esta dirección.",
+      "error_server_too_old": "Esta centralita es demasiado antigua para la app. Pide a tu administrador que la actualice.",
       "text": "Escribe la dirección de tu centralita. Tu administrador puede decírtela."
     },
     "bar": {
@@ -5463,11 +5465,14 @@
       "code_title": "Escribe el código",
       "error_unknown": "Algo salió mal. Inténtalo de nuevo.",
       "must_enrol": "Tu centralita pide primero un segundo factor. Configúralo en la consola web y luego inicia sesión aquí.",
+      "no_methods": "Esta centralita no ofrece ningún método para iniciar sesión en esta app.",
       "other_address": "Usar otra dirección",
       "provider": "Iniciar sesión con {name}",
       "provider_failed": "El inicio de sesión con {name} no terminó.",
       "provider_unsupported": "Esta centralita aún no puede iniciar la sesión de la app con {name}. Inicia sesión con tu contraseña o pregunta a tu administrador.",
       "server": "{host}, NeoPBX {version}",
+      "session_ended": "Tu sesión terminó en el servidor, así que debes iniciar sesión de nuevo.",
+      "session_migrated": "Esta app actualizó el inicio de sesión, así que debes iniciar sesión de nuevo.",
       "title": "Iniciar sesión en {name}",
       "use_app_code": "Usar el código de la app",
       "use_recovery": "Usar un código de recuperación"

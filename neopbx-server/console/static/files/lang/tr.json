@@ -5232,12 +5232,14 @@
     "add": {
       "address": "Adres",
       "checking": "Adres kontrol ediliyor",
+      "error_app_too_old": "Bu uygulama telefon sistemi için çok eski. Uygulamayı güncelle ve tekrar dene.",
       "error_certificate": "Bu adresin sertifikası geçerli değil, bu yüzden uygulama bağlanmaz.",
       "error_empty": "Önce adresi yaz.",
       "error_http": "Uygulama yalnızca https üzerinden bağlanır.",
       "error_invalid": "Bu bir adres değil. pbx.example.com gibi yaz.",
       "error_network": "Adrese ulaşılamıyor. Adresi ve bağlantıyı kontrol et.",
       "error_not_neopbx": "Bu adreste yanıt veren bir NeoPBX yok.",
+      "error_server_too_old": "Bu telefon sistemi uygulama için çok eski. Yöneticinden güncellemesini iste.",
       "text": "Telefon sisteminin adresini yaz. Yöneticin sana söyleyebilir."
     },
     "bar": {
@@ -5463,11 +5465,14 @@
       "code_title": "Kodu gir",
       "error_unknown": "Bir şeyler ters gitti. Yeniden dene.",
       "must_enrol": "Telefon sistemin önce ikinci bir faktör istiyor. Web konsolunda kur, sonra burada oturum aç.",
+      "no_methods": "Bu telefon sistemi bu uygulama için bir oturum açma yöntemi sunmuyor.",
       "other_address": "Başka bir adres kullan",
       "provider": "{name} ile oturum aç",
       "provider_failed": "{name} ile oturum açma tamamlanmadı.",
       "provider_unsupported": "Bu telefon sistemi uygulamada henüz {name} ile oturum açamıyor. Parolanla oturum aç veya yöneticine sor.",
       "server": "{host}, NeoPBX {version}",
+      "session_ended": "Oturumun sunucuda sona erdiği için tekrar oturum açman gerekiyor.",
+      "session_migrated": "Uygulama oturum açma yöntemini güncellediği için tekrar oturum açman gerekiyor.",
       "title": "{name} sistemine oturum aç",
       "use_app_code": "Uygulamadaki kodu kullan",
       "use_recovery": "Kurtarma kodu kullan"

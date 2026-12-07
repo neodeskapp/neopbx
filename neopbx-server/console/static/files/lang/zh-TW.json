@@ -5232,12 +5232,14 @@
     "add": {
       "address": "位址",
       "checking": "正在檢查位址",
+      "error_app_too_old": "這個 App 版本過舊，無法連線至電話系統。請更新 App 後再試一次。",
       "error_certificate": "這個位址的憑證無效，因此 App 不會連線。",
       "error_empty": "請先輸入位址。",
       "error_http": "App 只透過 https 連線。",
       "error_invalid": "這不是位址。請依 pbx.example.com 的格式輸入。",
       "error_network": "無法連到這個位址。請檢查位址和網路連線。",
       "error_not_neopbx": "這個位址沒有 NeoPBX 回應。",
+      "error_server_too_old": "這個電話系統版本過舊，無法使用此 App。請聯絡管理員更新。",
       "text": "輸入你的電話系統位址。你的管理員可以告訴你。"
     },
     "bar": {
@@ -5463,11 +5465,14 @@
       "code_title": "輸入驗證碼",
       "error_unknown": "發生錯誤。請再試一次。",
       "must_enrol": "你的電話系統要求先設定第二因素。請在網頁主控台設定，然後在這裡登入。",
+      "no_methods": "這個電話系統未提供適用於此 App 的登入方式。",
       "other_address": "使用其他位址",
       "provider": "使用 {name} 登入",
       "provider_failed": "透過 {name} 的登入沒有完成。",
       "provider_unsupported": "這個電話系統目前無法透過 {name} 讓 App 登入。請用密碼登入，或詢問你的管理員。",
       "server": "{host}，NeoPBX {version}",
+      "session_ended": "你的工作階段已在伺服器上結束，因此需要重新登入。",
+      "session_migrated": "App 已更新登入方式，因此需要重新登入。",
       "title": "登入 {name}",
       "use_app_code": "使用 App 中的驗證碼",
       "use_recovery": "使用復原碼"

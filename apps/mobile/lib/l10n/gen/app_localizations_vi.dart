@@ -16,6 +16,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get addChecking => 'Đang kiểm tra địa chỉ';
 
   @override
+  String get addErrorAppTooOld => 'Ứng dụng này quá cũ đối với hệ thống điện thoại. Hãy cập nhật ứng dụng rồi thử lại.';
+
+  @override
   String get addErrorCertificate => 'Chứng chỉ của địa chỉ này không hợp lệ nên ứng dụng không kết nối.';
 
   @override
@@ -32,6 +35,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'Không có NeoPBX nào trả lời tại địa chỉ này.';
+
+  @override
+  String get addErrorServerTooOld => 'Hệ thống điện thoại này quá cũ đối với ứng dụng. Hãy nhờ quản trị viên cập nhật.';
 
   @override
   String get addText => 'Nhập địa chỉ hệ thống điện thoại của bạn. Quản trị viên có thể cho bạn biết.';
@@ -1949,6 +1955,9 @@ class AppLocalizationsVi extends AppLocalizations {
       'Hệ thống điện thoại của bạn yêu cầu yếu tố thứ hai trước. Hãy thiết lập trong bảng điều khiển web rồi đăng nhập ở đây.';
 
   @override
+  String get signInNoMethods => 'Hệ thống điện thoại này không cung cấp cách đăng nhập nào cho ứng dụng này.';
+
+  @override
   String get signInOtherAddress => 'Dùng địa chỉ khác';
 
   @override
@@ -1970,6 +1979,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'Phiên của bạn đã kết thúc trên máy chủ nên bạn cần đăng nhập lại.';
+
+  @override
+  String get signInSessionMigrated => 'Ứng dụng đã cập nhật cách đăng nhập nên bạn cần đăng nhập lại.';
 
   @override
   String signInTitle(String name) {

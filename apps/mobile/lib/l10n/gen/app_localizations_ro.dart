@@ -16,6 +16,10 @@ class AppLocalizationsRo extends AppLocalizations {
   String get addChecking => 'Se verifică adresa';
 
   @override
+  String get addErrorAppTooOld =>
+      'Această aplicație este prea veche pentru centrală. Actualizează aplicația și încearcă din nou.';
+
+  @override
   String get addErrorCertificate => 'Certificatul acestei adrese nu este valid, așa că aplicația nu se conectează.';
 
   @override
@@ -32,6 +36,10 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'Niciun NeoPBX nu răspunde la această adresă.';
+
+  @override
+  String get addErrorServerTooOld =>
+      'Această centrală este prea veche pentru aplicație. Roagă administratorul să o actualizeze.';
 
   @override
   String get addText => 'Scrie adresa centralei tale telefonice. Administratorul ți-o poate spune.';
@@ -1952,6 +1960,9 @@ class AppLocalizationsRo extends AppLocalizations {
       'Centrala ta cere mai întâi un al doilea factor. Configurează-l în consola web, apoi conectează-te aici.';
 
   @override
+  String get signInNoMethods => 'Această centrală nu oferă nicio metodă de conectare pentru această aplicație.';
+
+  @override
   String get signInOtherAddress => 'Folosește altă adresă';
 
   @override
@@ -1973,6 +1984,13 @@ class AppLocalizationsRo extends AppLocalizations {
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'Sesiunea ta s-a încheiat pe server, așa că trebuie să te conectezi din nou.';
+
+  @override
+  String get signInSessionMigrated =>
+      'Aplicația a actualizat modul de conectare, așa că trebuie să te conectezi din nou.';
 
   @override
   String signInTitle(String name) {

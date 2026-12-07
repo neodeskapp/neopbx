@@ -16,6 +16,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get addChecking => 'Verifica dell’indirizzo';
 
   @override
+  String get addErrorAppTooOld => 'Questa app è troppo vecchia per il centralino. Aggiorna l’app e riprova.';
+
+  @override
   String get addErrorCertificate => 'Il certificato di questo indirizzo non è valido, quindi l’app non si collega.';
 
   @override
@@ -32,6 +35,10 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'Nessun NeoPBX risponde a questo indirizzo.';
+
+  @override
+  String get addErrorServerTooOld =>
+      'Questo centralino è troppo vecchio per l’app. Chiedi all’amministratore di aggiornarlo.';
 
   @override
   String get addText => 'Digita l’indirizzo del tuo centralino. Il tuo amministratore può dirtelo.';
@@ -1952,6 +1959,9 @@ class AppLocalizationsIt extends AppLocalizations {
       'Il tuo centralino chiede prima un secondo fattore. Configuralo nella console web, poi accedi qui.';
 
   @override
+  String get signInNoMethods => 'Questo centralino non offre alcun modo per accedere da questa app.';
+
+  @override
   String get signInOtherAddress => 'Usa un altro indirizzo';
 
   @override
@@ -1973,6 +1983,12 @@ class AppLocalizationsIt extends AppLocalizations {
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'La tua sessione è terminata sul server, quindi devi accedere di nuovo.';
+
+  @override
+  String get signInSessionMigrated => 'L’app ha aggiornato il metodo di accesso, quindi devi accedere di nuovo.';
 
   @override
   String signInTitle(String name) {

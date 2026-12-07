@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:neopbx/core/api/app_session.dart';
 import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/features/sign_in/sign_in_controller.dart';
 
@@ -86,5 +87,46 @@ void main() {
       overrides: [signInProvider.overrideWith(() => _Preset(states['password']!))],
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a server too old for app sessions shows one sentence explaining it needs an update', (tester) async {
+    await pumpApp(
+      tester,
+      systems: [],
+      overrides: [signInProvider.overrideWith(() => _Preset(const SignInState(problem: SignInProblem.serverTooOld)))],
+    );
+    expect(find.textContaining('too old for the app'), findsOneWidget);
+  });
+
+  testWidgets('hides password fields when discovery disables password sign-in', (tester) async {
+    await pumpApp(
+      tester,
+      systems: [],
+      overrides: [
+        signInProvider.overrideWith(
+          () => _Preset(
+            SignInState(
+              step: SignInStep.password,
+              address: _address,
+              version: '0.0.92',
+              passwordEnabled: false,
+              providers: const [SignInProvider('1', 'Fernhill Login')],
+            ),
+          ),
+        ),
+      ],
+    );
+    expect(find.byKey(const ValueKey('username')), findsNothing);
+    expect(find.byKey(const ValueKey('password')), findsNothing);
+    expect(find.text('Sign in with Fernhill Login'), findsOneWidget);
+  });
+
+  testWidgets('a phone system signed out after refused refresh shows why in the shell', (tester) async {
+    await pumpApp(
+      tester,
+      systems: [fernhill(signedIn: false).copyWith(signedOutReason: AppSignOutReason.refreshRefused)],
+    );
+    expect(find.text('Your session ended on the server, so you need to sign in again.'), findsOneWidget);
+    expect(find.text('Sign in again'), findsOneWidget);
   });
 }

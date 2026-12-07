@@ -137,7 +137,7 @@ class PublicAppApiCaller implements ApiCaller {
        _clock = clock ?? DateTime.now;
 
   final ServerAddress address;
-  final DpopProofBuilder? proofBuilder;
+  DpopProofBuilder? proofBuilder;
   final HttpClient _client;
   final DateTime Function() _clock;
   String? language;

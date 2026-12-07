@@ -5232,12 +5232,14 @@
     "add": {
       "address": "Endereço",
       "checking": "A verificar o endereço",
+      "error_app_too_old": "Esta app é demasiado antiga para a central. Atualiza a app e tenta novamente.",
       "error_certificate": "O certificado deste endereço não é válido, por isso a app não se liga.",
       "error_empty": "Escreve primeiro o endereço.",
       "error_http": "A app só se liga por https.",
       "error_invalid": "Isto não é um endereço. Escreve-o como pbx.example.com.",
       "error_network": "Não é possível chegar ao endereço. Verifica-o e verifica a ligação.",
       "error_not_neopbx": "Nenhum NeoPBX responde neste endereço.",
+      "error_server_too_old": "Esta central é demasiado antiga para a app. Pede ao administrador para a atualizar.",
       "text": "Escreve o endereço da tua central telefónica. O teu administrador pode dizer-te qual é."
     },
     "bar": {
@@ -5463,11 +5465,14 @@
       "code_title": "Introduz o código",
       "error_unknown": "Algo correu mal. Tenta de novo.",
       "must_enrol": "A tua central pede primeiro um segundo fator. Configura-o na consola web e depois inicia sessão aqui.",
+      "no_methods": "Esta central não oferece nenhuma forma de iniciar sessão nesta app.",
       "other_address": "Usar outro endereço",
       "provider": "Iniciar sessão com {name}",
       "provider_failed": "O início de sessão através de {name} não terminou.",
       "provider_unsupported": "Esta central ainda não consegue iniciar a sessão da app através de {name}. Inicia sessão com a tua palavra-passe ou fala com o teu administrador.",
       "server": "{host}, NeoPBX {version}",
+      "session_ended": "A tua sessão terminou no servidor, por isso tens de iniciar sessão novamente.",
+      "session_migrated": "Esta app atualizou o início de sessão, por isso tens de iniciar sessão novamente.",
       "title": "Iniciar sessão em {name}",
       "use_app_code": "Usar o código da app",
       "use_recovery": "Usar um código de recuperação"

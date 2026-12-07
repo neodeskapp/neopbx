@@ -5232,12 +5232,14 @@
     "add": {
       "address": "Osoite",
       "checking": "Osoitetta tarkistetaan",
+      "error_app_too_old": "Sovellus on liian vanha puhelinjärjestelmälle. Päivitä sovellus ja yritä uudelleen.",
       "error_certificate": "Tämän osoitteen varmenne ei ole kelvollinen, joten sovellus ei muodosta yhteyttä.",
       "error_empty": "Kirjoita ensin osoite.",
       "error_http": "Sovellus muodostaa yhteyden vain https:n kautta.",
       "error_invalid": "Tämä ei ole osoite. Kirjoita se muodossa pbx.example.com.",
       "error_network": "Osoitteeseen ei saada yhteyttä. Tarkista osoite ja yhteys.",
       "error_not_neopbx": "Tässä osoitteessa ei vastaa NeoPBX.",
+      "error_server_too_old": "Puhelinjärjestelmä on liian vanha sovellukselle. Pyydä ylläpitäjää päivittämään se.",
       "text": "Kirjoita puhelinjärjestelmäsi osoite. Ylläpitäjäsi voi kertoa sen."
     },
     "bar": {
@@ -5463,11 +5465,14 @@
       "code_title": "Anna koodi",
       "error_unknown": "Jokin meni pieleen. Yritä uudelleen.",
       "must_enrol": "Puhelinjärjestelmäsi vaatii ensin toisen tekijän. Ota se käyttöön verkkokonsolissa ja kirjaudu sitten tässä.",
+      "no_methods": "Tämä puhelinjärjestelmä ei tarjoa tapaa kirjautua tällä sovelluksella.",
       "other_address": "Käytä toista osoitetta",
       "provider": "Kirjaudu palvelulla {name}",
       "provider_failed": "Kirjautuminen palvelun {name} kautta ei päättynyt.",
       "provider_unsupported": "Tämä puhelinjärjestelmä ei vielä voi kirjata sovellusta sisään palvelun {name} kautta. Kirjaudu salasanallasi tai kysy ylläpitäjältäsi.",
       "server": "{host}, NeoPBX {version}",
+      "session_ended": "Istuntosi päättyi palvelimella, joten sinun on kirjauduttava uudelleen.",
+      "session_migrated": "Sovellus päivitti kirjautumistavan, joten sinun on kirjauduttava uudelleen.",
       "title": "Kirjaudu: {name}",
       "use_app_code": "Käytä sovelluksen koodia",
       "use_recovery": "Käytä palautuskoodia"

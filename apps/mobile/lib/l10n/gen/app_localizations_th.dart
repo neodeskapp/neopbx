@@ -16,6 +16,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get addChecking => 'กำลังตรวจสอบที่อยู่';
 
   @override
+  String get addErrorAppTooOld => 'แอปนี้เก่าเกินไปสำหรับระบบโทรศัพท์ อัปเดตแอปแล้วลองอีกครั้ง';
+
+  @override
   String get addErrorCertificate => 'ใบรับรองของที่อยู่นี้ไม่ถูกต้อง แอปจึงไม่เชื่อมต่อ';
 
   @override
@@ -32,6 +35,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'ไม่มี NeoPBX ตอบที่ที่อยู่นี้';
+
+  @override
+  String get addErrorServerTooOld => 'ระบบโทรศัพท์นี้เก่าเกินไปสำหรับแอป ขอให้ผู้ดูแลระบบอัปเดตให้';
 
   @override
   String get addText => 'พิมพ์ที่อยู่ของระบบโทรศัพท์ของคุณ ผู้ดูแลระบบบอกคุณได้';
@@ -1939,6 +1945,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get signInMustEnrol => 'ระบบโทรศัพท์ของคุณต้องการปัจจัยที่สองก่อน ตั้งค่าในเว็บคอนโซลแล้วเข้าสู่ระบบที่นี่';
 
   @override
+  String get signInNoMethods => 'ระบบโทรศัพท์นี้ไม่มีวิธีเข้าสู่ระบบสำหรับแอปนี้';
+
+  @override
   String get signInOtherAddress => 'ใช้ที่อยู่อื่น';
 
   @override
@@ -1960,6 +1969,12 @@ class AppLocalizationsTh extends AppLocalizations {
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'เซสชันของคุณสิ้นสุดบนเซิร์ฟเวอร์แล้ว จึงต้องเข้าสู่ระบบอีกครั้ง';
+
+  @override
+  String get signInSessionMigrated => 'แอปอัปเดตวิธีเข้าสู่ระบบแล้ว จึงต้องเข้าสู่ระบบอีกครั้ง';
 
   @override
   String signInTitle(String name) {

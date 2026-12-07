@@ -16,6 +16,9 @@ class AppLocalizationsNb extends AppLocalizations {
   String get addChecking => 'Sjekker adressen';
 
   @override
+  String get addErrorAppTooOld => 'Appen er for gammel for telefonsystemet. Oppdater appen og prøv igjen.';
+
+  @override
   String get addErrorCertificate => 'Sertifikatet for denne adressen er ikke gyldig, så appen kobler ikke til.';
 
   @override
@@ -32,6 +35,10 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'Ingen NeoPBX svarer på denne adressen.';
+
+  @override
+  String get addErrorServerTooOld =>
+      'Telefonsystemet er for gammelt for appen. Be administratoren din om å oppdatere det.';
 
   @override
   String get addText => 'Skriv adressen til telefonsystemet ditt. Administratoren din kan fortelle deg hva den er.';
@@ -1948,6 +1955,9 @@ class AppLocalizationsNb extends AppLocalizations {
       'Telefonsystemet ditt krever først en annen faktor. Sett den opp i nettkonsollen, og logg deretter inn her.';
 
   @override
+  String get signInNoMethods => 'Telefonsystemet tilbyr ingen måte å logge inn fra denne appen.';
+
+  @override
   String get signInOtherAddress => 'Bruk en annen adresse';
 
   @override
@@ -1969,6 +1979,12 @@ class AppLocalizationsNb extends AppLocalizations {
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'Økten din ble avsluttet på serveren, så du må logge inn igjen.';
+
+  @override
+  String get signInSessionMigrated => 'Appen har oppdatert hvordan innlogging fungerer, så du må logge inn igjen.';
 
   @override
   String signInTitle(String name) {

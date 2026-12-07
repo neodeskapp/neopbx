@@ -5232,12 +5232,14 @@
     "add": {
       "address": "Adresă",
       "checking": "Se verifică adresa",
+      "error_app_too_old": "Această aplicație este prea veche pentru centrală. Actualizează aplicația și încearcă din nou.",
       "error_certificate": "Certificatul acestei adrese nu este valid, așa că aplicația nu se conectează.",
       "error_empty": "Scrie mai întâi adresa.",
       "error_http": "Aplicația se conectează doar prin https.",
       "error_invalid": "Aceasta nu este o adresă. Scrie-o ca pbx.example.com.",
       "error_network": "Adresa nu poate fi accesată. Verifică adresa și conexiunea.",
       "error_not_neopbx": "Niciun NeoPBX nu răspunde la această adresă.",
+      "error_server_too_old": "Această centrală este prea veche pentru aplicație. Roagă administratorul să o actualizeze.",
       "text": "Scrie adresa centralei tale telefonice. Administratorul ți-o poate spune."
     },
     "bar": {
@@ -5463,11 +5465,14 @@
       "code_title": "Introdu codul",
       "error_unknown": "Ceva nu a mers. Încearcă din nou.",
       "must_enrol": "Centrala ta cere mai întâi un al doilea factor. Configurează-l în consola web, apoi conectează-te aici.",
+      "no_methods": "Această centrală nu oferă nicio metodă de conectare pentru această aplicație.",
       "other_address": "Folosește altă adresă",
       "provider": "Conectează-te cu {name}",
       "provider_failed": "Conectarea prin {name} nu s-a încheiat.",
       "provider_unsupported": "Această centrală nu poate încă conecta aplicația prin {name}. Conectează-te cu parola sau întreabă administratorul.",
       "server": "{host}, NeoPBX {version}",
+      "session_ended": "Sesiunea ta s-a încheiat pe server, așa că trebuie să te conectezi din nou.",
+      "session_migrated": "Aplicația a actualizat modul de conectare, așa că trebuie să te conectezi din nou.",
       "title": "Conectează-te la {name}",
       "use_app_code": "Folosește codul din aplicație",
       "use_recovery": "Folosește un cod de recuperare"

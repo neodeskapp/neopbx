@@ -2041,7 +2041,8 @@ jobs:
           secrets="$($s secrets mobile)"
           port="$($s url mobile | sed 's/.*://')"
           {
-            echo "NEOPBX_TEST_URL=http://10.0.2.2:$port"
+            echo "NEOPBX_TEST_PORT=$port"
+            echo "NEOPBX_TEST_URL=http://127.0.0.1:$port"
             echo "NEOPBX_TEST_PASSWORD=$(cat "$secrets/e2e_password")"
             echo "NEOPBX_TEST_TOTP_SECRET=$(cat "$secrets/second_factor_totp_secret")"
           } >> "$GITHUB_ENV"
@@ -2066,6 +2067,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           working-directory: apps/mobile
           script: >-
+            adb reverse tcp:$NEOPBX_TEST_PORT tcp:$NEOPBX_TEST_PORT &&
             flutter drive --driver=test_driver/integration_test.dart --target=integration_test/sign_in_test.dart
             --dart-define=NEOPBX_ALLOW_HTTP=true --dart-define=NEOPBX_TEST_URL=$NEOPBX_TEST_URL
             --dart-define=NEOPBX_TEST_PASSWORD=$NEOPBX_TEST_PASSWORD --dart-define=NEOPBX_TEST_TOTP_SECRET=$NEOPBX_TEST_TOTP_SECRET

@@ -1,11 +1,14 @@
 // Signs in to a real NeoPBX of the test stack (docs/test-stack.md) on an
-// emulator or simulator, with a password and with a second factor, and
-// takes the screenshots of the pull request. CI starts the server and runs:
+// emulator or simulator through the app sign-in routes, restarts the app to
+// verify persisted DPoP credentials and the Android Keystore / iOS Keychain
+// install key survive, signs in with a second factor, signs out, and takes
+// the screenshots of the pull request. CI starts the server, runs
+// `adb reverse tcp:<port> tcp:<port>`, and runs:
 //
 //   flutter drive --driver=test_driver/integration_test.dart \
 //     --target=integration_test/sign_in_test.dart \
 //     --dart-define=NEOPBX_ALLOW_HTTP=true \
-//     --dart-define=NEOPBX_TEST_URL=http://10.0.2.2:<port> \
+//     --dart-define=NEOPBX_TEST_URL=http://127.0.0.1:<port> \
 //     --dart-define=NEOPBX_TEST_PASSWORD=<the seed's e2e_password> \
 //     --dart-define=NEOPBX_TEST_TOTP_SECRET=<the seed's second_factor_totp_secret>
 import 'dart:async';
@@ -18,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/app/app.dart';
 import 'package:neopbx/app/providers.dart';
 import 'package:neopbx/app/router.dart';
+import 'package:neopbx/core/platform/install_key.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/dialpad/dial_screen.dart';
 import 'package:neopbx/features/settings/settings_providers.dart';
@@ -51,6 +55,22 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> pumpFreshApp(WidgetTester tester, Key key) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        key: key,
+        retry: (_, _) => null,
+        overrides: [
+          secretStoreProvider.overrideWithValue(PlatformSecretStore()),
+          preferencesProvider.overrideWithValue(PlatformPreferencesStore()),
+          installKeyStoreProvider.overrideWithValue(PlatformInstallKeyStore()),
+        ],
+        child: const NeoPbxApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
   Future<void> signIn(WidgetTester tester, String username, {String? shotPrefix}) async {
     await waitFor(tester, find.byKey(const ValueKey('address')));
     await tester.enterText(find.byKey(const ValueKey('address')), url);
@@ -64,19 +84,9 @@ void main() {
     await tester.tap(find.text('Sign in'));
   }
 
-  testWidgets('sign in with a password and a second factor, switch, sign out', (tester) async {
+  testWidgets('sign in with password and second factor over app routes, restart app, sign out', (tester) async {
     expect(url, isNotEmpty, reason: 'NEOPBX_TEST_URL names the test server');
-    await tester.pumpWidget(
-      ProviderScope(
-        retry: (_, _) => null,
-        overrides: [
-          secretStoreProvider.overrideWithValue(PlatformSecretStore()),
-          preferencesProvider.overrideWithValue(PlatformPreferencesStore()),
-        ],
-        child: const NeoPbxApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await pumpFreshApp(tester, const ValueKey('launch-1'));
 
     // A password: the owner of the sample company, extension 200.
     await signIn(tester, 'e2e_owner', shotPrefix: 'sign-in-light');
@@ -86,6 +96,19 @@ void main() {
     await waitFor(tester, find.byType(DialScreen));
     await waitFor(tester, find.text('Extension 200'));
     expect(find.textContaining('Fernhill IT'), findsWidgets);
+
+    // Restart the app with brand-new ProviderScope and fresh platform stores to
+    // prove the persisted DPoP tokens and hardware-backed install key survive
+    // and keep authenticating against the real server.
+    await pumpFreshApp(tester, const ValueKey('launch-2'));
+    await waitFor(tester, find.byType(DialScreen));
+    await waitFor(tester, find.text('Extension 200'));
+    final restartedContainer = ProviderScope.containerOf(tester.element(find.byType(DialScreen)));
+    final restartedConn = await restartedContainer.read(activeConnectionProvider.future);
+    expect(restartedConn, isNotNull);
+    final sessions = await restartedConn!.api.listMyAppSessions();
+    expect(sessions.items.any((item) => item.id == restartedConn.appSessionId), isTrue);
+
     await shot(tester, 'dial-pad-light');
     for (final d in ['2', '0']) {
       await tester.tap(find.bySemanticsLabel(d));
@@ -95,12 +118,11 @@ void main() {
 
     // The gallery, then the dark theme. Settings has its own widget tests;
     // here the app's router and theme switch take the shortest way.
-    final container = ProviderScope.containerOf(tester.element(find.byType(DialScreen)));
-    final router = container.read(routerProvider);
+    final router = restartedContainer.read(routerProvider);
     unawaited(router.push('/gallery'));
     await tester.pumpAndSettle();
     await shot(tester, 'gallery-light');
-    await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
+    await restartedContainer.read(themeModeProvider.notifier).set(ThemeMode.dark);
     await tester.pumpAndSettle();
     await shot(tester, 'gallery-dark');
     router.go('/dial');
@@ -117,12 +139,12 @@ void main() {
     await waitFor(tester, find.byType(DialScreen));
     await shot(tester, 'dial-pad-dark');
 
-    // Signing in again to the same address replaces its account.
+    // Signing in again to the same address replaces its account; signing out
+    // calls DELETE /api/me/app-sessions/{id} and removes the install key.
     await tester.tap(find.bySemanticsLabel('Settings'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Ada Kim'), findsWidgets);
     await tester.tap(find.text('Sign out'));
-    // The server answers the sign-out over the network first.
     await waitFor(tester, find.text('Sign in again'));
     expect(find.text('Sign in again'), findsOneWidget);
     await shot(tester, 'settings-signed-out-dark');

@@ -5232,12 +5232,14 @@
     "add": {
       "address": "Địa chỉ",
       "checking": "Đang kiểm tra địa chỉ",
+      "error_app_too_old": "Ứng dụng này quá cũ đối với hệ thống điện thoại. Hãy cập nhật ứng dụng rồi thử lại.",
       "error_certificate": "Chứng chỉ của địa chỉ này không hợp lệ nên ứng dụng không kết nối.",
       "error_empty": "Hãy nhập địa chỉ trước.",
       "error_http": "Ứng dụng chỉ kết nối qua https.",
       "error_invalid": "Đây không phải địa chỉ. Hãy nhập như pbx.example.com.",
       "error_network": "Không thể truy cập địa chỉ. Hãy kiểm tra địa chỉ và kết nối.",
       "error_not_neopbx": "Không có NeoPBX nào trả lời tại địa chỉ này.",
+      "error_server_too_old": "Hệ thống điện thoại này quá cũ đối với ứng dụng. Hãy nhờ quản trị viên cập nhật.",
       "text": "Nhập địa chỉ hệ thống điện thoại của bạn. Quản trị viên có thể cho bạn biết."
     },
     "bar": {
@@ -5463,11 +5465,14 @@
       "code_title": "Nhập mã",
       "error_unknown": "Đã xảy ra lỗi. Hãy thử lại.",
       "must_enrol": "Hệ thống điện thoại của bạn yêu cầu yếu tố thứ hai trước. Hãy thiết lập trong bảng điều khiển web rồi đăng nhập ở đây.",
+      "no_methods": "Hệ thống điện thoại này không cung cấp cách đăng nhập nào cho ứng dụng này.",
       "other_address": "Dùng địa chỉ khác",
       "provider": "Đăng nhập bằng {name}",
       "provider_failed": "Đăng nhập qua {name} chưa hoàn tất.",
       "provider_unsupported": "Hệ thống điện thoại này chưa thể đăng nhập ứng dụng qua {name}. Hãy đăng nhập bằng mật khẩu hoặc hỏi quản trị viên.",
       "server": "{host}, NeoPBX {version}",
+      "session_ended": "Phiên của bạn đã kết thúc trên máy chủ nên bạn cần đăng nhập lại.",
+      "session_migrated": "Ứng dụng đã cập nhật cách đăng nhập nên bạn cần đăng nhập lại.",
       "title": "Đăng nhập vào {name}",
       "use_app_code": "Dùng mã từ ứng dụng",
       "use_recovery": "Dùng mã khôi phục"

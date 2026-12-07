@@ -5232,12 +5232,14 @@
     "add": {
       "address": "Adres",
       "checking": "Sprawdzanie adresu",
+      "error_app_too_old": "Ta aplikacja jest za stara dla tej centrali. Zaktualizuj aplikację i spróbuj ponownie.",
       "error_certificate": "Certyfikat tego adresu jest nieważny, więc aplikacja się nie łączy.",
       "error_empty": "Najpierw wpisz adres.",
       "error_http": "Aplikacja łączy się tylko przez https.",
       "error_invalid": "To nie jest adres. Wpisz go tak: pbx.example.com.",
       "error_network": "Adres jest nieosiągalny. Sprawdź go i połączenie.",
       "error_not_neopbx": "Pod tym adresem nie odpowiada żaden NeoPBX.",
+      "error_server_too_old": "Ta centrala jest za stara dla tej aplikacji. Poproś administratora o jej aktualizację.",
       "text": "Wpisz adres swojej centrali telefonicznej. Administrator może ci go podać."
     },
     "bar": {
@@ -5463,11 +5465,14 @@
       "code_title": "Wpisz kod",
       "error_unknown": "Coś poszło nie tak. Spróbuj ponownie.",
       "must_enrol": "Twoja centrala najpierw wymaga drugiego składnika. Skonfiguruj go w konsoli internetowej, a potem zaloguj się tutaj.",
+      "no_methods": "Ta centrala nie udostępnia żadnego sposobu logowania dla tej aplikacji.",
       "other_address": "Użyj innego adresu",
       "provider": "Zaloguj się przez {name}",
       "provider_failed": "Logowanie przez {name} nie zostało dokończone.",
       "provider_unsupported": "Ta centrala nie może jeszcze zalogować aplikacji przez {name}. Zaloguj się hasłem albo zapytaj administratora.",
       "server": "{host}, NeoPBX {version}",
+      "session_ended": "Twoja sesja zakończyła się na serwerze, więc musisz zalogować się ponownie.",
+      "session_migrated": "Aplikacja zaktualizowała sposób logowania, więc musisz zalogować się ponownie.",
       "title": "Zaloguj się do {name}",
       "use_app_code": "Użyj kodu z aplikacji",
       "use_recovery": "Użyj kodu odzyskiwania"

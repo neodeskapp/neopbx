@@ -5232,12 +5232,14 @@
     "add": {
       "address": "地址",
       "checking": "正在检查地址",
+      "error_app_too_old": "此应用版本过旧，无法连接该电话系统。请更新应用后重试。",
       "error_certificate": "此地址的证书无效，因此应用不会连接。",
       "error_empty": "请先输入地址。",
       "error_http": "应用只通过 https 连接。",
       "error_invalid": "这不是地址。请按 pbx.example.com 的格式输入。",
       "error_network": "无法访问该地址。请检查地址和网络连接。",
       "error_not_neopbx": "此地址没有 NeoPBX 应答。",
+      "error_server_too_old": "此电话系统版本过旧，无法使用此应用。请联系管理员更新。",
       "text": "输入你的电话系统的地址。你的管理员可以告诉你。"
     },
     "bar": {
@@ -5463,11 +5465,14 @@
       "code_title": "输入验证码",
       "error_unknown": "出了点问题。请重试。",
       "must_enrol": "你的电话系统要求先设置第二因素。请在网页控制台中设置，然后在这里登录。",
+      "no_methods": "此电话系统未提供适用于此应用的登录方式。",
       "other_address": "使用其他地址",
       "provider": "使用 {name} 登录",
       "provider_failed": "通过 {name} 的登录没有完成。",
       "provider_unsupported": "此电话系统暂时无法通过 {name} 让应用登录。请使用密码登录，或询问你的管理员。",
       "server": "{host}，NeoPBX {version}",
+      "session_ended": "你的会话已在服务器上结束，因此需要重新登录。",
+      "session_migrated": "应用已更新登录方式，因此需要重新登录。",
       "title": "登录到 {name}",
       "use_app_code": "使用应用中的验证码",
       "use_recovery": "使用恢复码"

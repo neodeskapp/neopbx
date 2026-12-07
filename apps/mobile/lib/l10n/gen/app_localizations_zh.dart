@@ -16,6 +16,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addChecking => '正在检查地址';
 
   @override
+  String get addErrorAppTooOld => '此应用版本过旧，无法连接该电话系统。请更新应用后重试。';
+
+  @override
   String get addErrorCertificate => '此地址的证书无效，因此应用不会连接。';
 
   @override
@@ -32,6 +35,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => '此地址没有 NeoPBX 应答。';
+
+  @override
+  String get addErrorServerTooOld => '此电话系统版本过旧，无法使用此应用。请联系管理员更新。';
 
   @override
   String get addText => '输入你的电话系统的地址。你的管理员可以告诉你。';
@@ -1929,6 +1935,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get signInMustEnrol => '你的电话系统要求先设置第二因素。请在网页控制台中设置，然后在这里登录。';
 
   @override
+  String get signInNoMethods => '此电话系统未提供适用于此应用的登录方式。';
+
+  @override
   String get signInOtherAddress => '使用其他地址';
 
   @override
@@ -1950,6 +1959,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String signInServer(String host, String version) {
     return '$host，NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => '你的会话已在服务器上结束，因此需要重新登录。';
+
+  @override
+  String get signInSessionMigrated => '应用已更新登录方式，因此需要重新登录。';
 
   @override
   String signInTitle(String name) {
@@ -2590,6 +2605,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get addChecking => '正在檢查位址';
 
   @override
+  String get addErrorAppTooOld => '這個 App 版本過舊，無法連線至電話系統。請更新 App 後再試一次。';
+
+  @override
   String get addErrorCertificate => '這個位址的憑證無效，因此 App 不會連線。';
 
   @override
@@ -2606,6 +2624,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get addErrorNotNeopbx => '這個位址沒有 NeoPBX 回應。';
+
+  @override
+  String get addErrorServerTooOld => '這個電話系統版本過舊，無法使用此 App。請聯絡管理員更新。';
 
   @override
   String get addText => '輸入你的電話系統位址。你的管理員可以告訴你。';
@@ -4503,6 +4524,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get signInMustEnrol => '你的電話系統要求先設定第二因素。請在網頁主控台設定，然後在這裡登入。';
 
   @override
+  String get signInNoMethods => '這個電話系統未提供適用於此 App 的登入方式。';
+
+  @override
   String get signInOtherAddress => '使用其他位址';
 
   @override
@@ -4524,6 +4548,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String signInServer(String host, String version) {
     return '$host，NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => '你的工作階段已在伺服器上結束，因此需要重新登入。';
+
+  @override
+  String get signInSessionMigrated => 'App 已更新登入方式，因此需要重新登入。';
 
   @override
   String signInTitle(String name) {

@@ -5232,12 +5232,14 @@
     "add": {
       "address": "Adress",
       "checking": "Kontrollerar adressen",
+      "error_app_too_old": "Appen är för gammal för telefonsystemet. Uppdatera appen och försök igen.",
       "error_certificate": "Certifikatet för den här adressen är inte giltigt, så appen ansluter inte.",
       "error_empty": "Skriv adressen först.",
       "error_http": "Appen ansluter bara via https.",
       "error_invalid": "Det här är ingen adress. Skriv den som pbx.example.com.",
       "error_network": "Adressen går inte att nå. Kontrollera den och anslutningen.",
       "error_not_neopbx": "Ingen NeoPBX svarar på den här adressen.",
+      "error_server_too_old": "Telefonsystemet är för gammalt för appen. Be din administratör att uppdatera det.",
       "text": "Skriv adressen till ditt telefonsystem. Din administratör kan säga vad den är."
     },
     "bar": {
@@ -5463,11 +5465,14 @@
       "code_title": "Ange koden",
       "error_unknown": "Något gick fel. Försök igen.",
       "must_enrol": "Ditt telefonsystem kräver först en andra faktor. Ställ in den i webbkonsolen och logga sedan in här.",
+      "no_methods": "Telefonsystemet erbjuder inget sätt att logga in från den här appen.",
       "other_address": "Använd en annan adress",
       "provider": "Logga in med {name}",
       "provider_failed": "Inloggningen via {name} slutfördes inte.",
       "provider_unsupported": "Det här telefonsystemet kan ännu inte logga in appen via {name}. Logga in med ditt lösenord eller fråga din administratör.",
       "server": "{host}, NeoPBX {version}",
+      "session_ended": "Din session avslutades på servern, så du behöver logga in igen.",
+      "session_migrated": "Appen har uppdaterat inloggningen, så du behöver logga in igen.",
       "title": "Logga in på {name}",
       "use_app_code": "Använd koden från appen",
       "use_recovery": "Använd en återställningskod"

@@ -16,6 +16,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get addChecking => 'Osoitetta tarkistetaan';
 
   @override
+  String get addErrorAppTooOld => 'Sovellus on liian vanha puhelinjärjestelmälle. Päivitä sovellus ja yritä uudelleen.';
+
+  @override
   String get addErrorCertificate => 'Tämän osoitteen varmenne ei ole kelvollinen, joten sovellus ei muodosta yhteyttä.';
 
   @override
@@ -32,6 +35,10 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'Tässä osoitteessa ei vastaa NeoPBX.';
+
+  @override
+  String get addErrorServerTooOld =>
+      'Puhelinjärjestelmä on liian vanha sovellukselle. Pyydä ylläpitäjää päivittämään se.';
 
   @override
   String get addText => 'Kirjoita puhelinjärjestelmäsi osoite. Ylläpitäjäsi voi kertoa sen.';
@@ -1950,6 +1957,9 @@ class AppLocalizationsFi extends AppLocalizations {
       'Puhelinjärjestelmäsi vaatii ensin toisen tekijän. Ota se käyttöön verkkokonsolissa ja kirjaudu sitten tässä.';
 
   @override
+  String get signInNoMethods => 'Tämä puhelinjärjestelmä ei tarjoa tapaa kirjautua tällä sovelluksella.';
+
+  @override
   String get signInOtherAddress => 'Käytä toista osoitetta';
 
   @override
@@ -1971,6 +1981,12 @@ class AppLocalizationsFi extends AppLocalizations {
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'Istuntosi päättyi palvelimella, joten sinun on kirjauduttava uudelleen.';
+
+  @override
+  String get signInSessionMigrated => 'Sovellus päivitti kirjautumistavan, joten sinun on kirjauduttava uudelleen.';
 
   @override
   String signInTitle(String name) {

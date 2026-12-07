@@ -5232,12 +5232,14 @@
     "add": {
       "address": "Adresa",
       "checking": "Kontrola adresy",
+      "error_app_too_old": "Tahle aplikace je pro ústřednu příliš stará. Aktualizuj ji a zkus to znovu.",
       "error_certificate": "Certifikát této adresy není platný, proto se aplikace nepřipojí.",
       "error_empty": "Nejdřív zadej adresu.",
       "error_http": "Aplikace se připojuje jen přes https.",
       "error_invalid": "Tohle není adresa. Zadej ji jako pbx.example.com.",
       "error_network": "Adresa není dostupná. Zkontroluj ji i připojení.",
       "error_not_neopbx": "Na této adrese neodpovídá žádná NeoPBX.",
+      "error_server_too_old": "Tahle ústředna je pro aplikaci příliš stará. Požádej správce o aktualizaci.",
       "text": "Zadej adresu své telefonní ústředny. Řekne ti ji tvůj správce."
     },
     "bar": {
@@ -5463,11 +5465,14 @@
       "code_title": "Zadej kód",
       "error_unknown": "Něco se pokazilo. Zkus to znovu.",
       "must_enrol": "Tvoje ústředna nejdřív vyžaduje druhý faktor. Nastav ho ve webové konzoli a pak se přihlas tady.",
+      "no_methods": "Tahle ústředna nenabízí žádný způsob přihlášení pro tuto aplikaci.",
       "other_address": "Použít jinou adresu",
       "provider": "Přihlásit se přes {name}",
       "provider_failed": "Přihlášení přes {name} nebylo dokončeno.",
       "provider_unsupported": "Tato ústředna zatím nemůže přihlásit aplikaci přes {name}. Přihlas se heslem nebo se zeptej správce.",
       "server": "{host}, NeoPBX {version}",
+      "session_ended": "Tvoje relace na serveru skončila, přihlas se prosím znovu.",
+      "session_migrated": "Aplikace změnila způsob přihlašování, přihlas se prosím znovu.",
       "title": "Přihlásit se k {name}",
       "use_app_code": "Použít kód z aplikace",
       "use_recovery": "Použít obnovovací kód"

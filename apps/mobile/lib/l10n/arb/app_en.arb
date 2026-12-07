@@ -8,6 +8,10 @@
   "@addChecking": {
     "description": "Product key mobile.add.checking"
   },
+  "addErrorAppTooOld": "This app is too old for the phone system. Update the app and try again.",
+  "@addErrorAppTooOld": {
+    "description": "Product key mobile.add.error_app_too_old"
+  },
   "addErrorCertificate": "The certificate of this address is not valid, so the app does not connect.",
   "@addErrorCertificate": {
     "description": "Product key mobile.add.error_certificate"
@@ -31,6 +35,10 @@
   "addErrorNotNeopbx": "No NeoPBX answers at this address.",
   "@addErrorNotNeopbx": {
     "description": "Product key mobile.add.error_not_neopbx"
+  },
+  "addErrorServerTooOld": "This phone system is too old for the app. Ask your administrator to update it.",
+  "@addErrorServerTooOld": {
+    "description": "Product key mobile.add.error_server_too_old"
   },
   "addText": "Type the address of your phone system. Your administrator can tell you what it is.",
   "@addText": {
@@ -2824,6 +2832,10 @@
   "@signInMustEnrol": {
     "description": "Product key mobile.sign_in.must_enrol"
   },
+  "signInNoMethods": "This phone system offers no way for this app to sign in.",
+  "@signInNoMethods": {
+    "description": "Product key mobile.sign_in.no_methods"
+  },
   "signInOtherAddress": "Use another address",
   "@signInOtherAddress": {
     "description": "Product key mobile.sign_in.other_address"
@@ -2866,6 +2878,14 @@
         "type": "String"
       }
     }
+  },
+  "signInSessionEnded": "Your session ended on the server, so you need to sign in again.",
+  "@signInSessionEnded": {
+    "description": "Product key mobile.sign_in.session_ended"
+  },
+  "signInSessionMigrated": "This app updated how sign-in works, so you need to sign in again.",
+  "@signInSessionMigrated": {
+    "description": "Product key mobile.sign_in.session_migrated"
   },
   "signInTitle": "Sign in to {name}",
   "@signInTitle": {

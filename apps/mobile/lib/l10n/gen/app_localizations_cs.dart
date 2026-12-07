@@ -16,6 +16,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get addChecking => 'Kontrola adresy';
 
   @override
+  String get addErrorAppTooOld => 'Tahle aplikace je pro ústřednu příliš stará. Aktualizuj ji a zkus to znovu.';
+
+  @override
   String get addErrorCertificate => 'Certifikát této adresy není platný, proto se aplikace nepřipojí.';
 
   @override
@@ -32,6 +35,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'Na této adrese neodpovídá žádná NeoPBX.';
+
+  @override
+  String get addErrorServerTooOld => 'Tahle ústředna je pro aplikaci příliš stará. Požádej správce o aktualizaci.';
 
   @override
   String get addText => 'Zadej adresu své telefonní ústředny. Řekne ti ji tvůj správce.';
@@ -1944,6 +1950,9 @@ class AppLocalizationsCs extends AppLocalizations {
       'Tvoje ústředna nejdřív vyžaduje druhý faktor. Nastav ho ve webové konzoli a pak se přihlas tady.';
 
   @override
+  String get signInNoMethods => 'Tahle ústředna nenabízí žádný způsob přihlášení pro tuto aplikaci.';
+
+  @override
   String get signInOtherAddress => 'Použít jinou adresu';
 
   @override
@@ -1965,6 +1974,12 @@ class AppLocalizationsCs extends AppLocalizations {
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'Tvoje relace na serveru skončila, přihlas se prosím znovu.';
+
+  @override
+  String get signInSessionMigrated => 'Aplikace změnila způsob přihlašování, přihlas se prosím znovu.';
 
   @override
   String signInTitle(String name) {

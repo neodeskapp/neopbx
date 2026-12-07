@@ -16,6 +16,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get addChecking => 'Adres kontrol ediliyor';
 
   @override
+  String get addErrorAppTooOld => 'Bu uygulama telefon sistemi için çok eski. Uygulamayı güncelle ve tekrar dene.';
+
+  @override
   String get addErrorCertificate => 'Bu adresin sertifikası geçerli değil, bu yüzden uygulama bağlanmaz.';
 
   @override
@@ -32,6 +35,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'Bu adreste yanıt veren bir NeoPBX yok.';
+
+  @override
+  String get addErrorServerTooOld => 'Bu telefon sistemi uygulama için çok eski. Yöneticinden güncellemesini iste.';
 
   @override
   String get addText => 'Telefon sisteminin adresini yaz. Yöneticin sana söyleyebilir.';
@@ -1948,6 +1954,9 @@ class AppLocalizationsTr extends AppLocalizations {
       'Telefon sistemin önce ikinci bir faktör istiyor. Web konsolunda kur, sonra burada oturum aç.';
 
   @override
+  String get signInNoMethods => 'Bu telefon sistemi bu uygulama için bir oturum açma yöntemi sunmuyor.';
+
+  @override
   String get signInOtherAddress => 'Başka bir adres kullan';
 
   @override
@@ -1969,6 +1978,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'Oturumun sunucuda sona erdiği için tekrar oturum açman gerekiyor.';
+
+  @override
+  String get signInSessionMigrated => 'Uygulama oturum açma yöntemini güncellediği için tekrar oturum açman gerekiyor.';
 
   @override
   String signInTitle(String name) {

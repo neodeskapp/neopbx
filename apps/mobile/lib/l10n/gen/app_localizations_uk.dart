@@ -16,6 +16,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get addChecking => 'Перевірка адреси';
 
   @override
+  String get addErrorAppTooOld => 'Цей застосунок застарий для телефонної системи. Онови застосунок і спробуй ще раз.';
+
+  @override
   String get addErrorCertificate => 'Сертифікат цієї адреси недійсний, тому застосунок не під’єднується.';
 
   @override
@@ -32,6 +35,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'За цією адресою не відповідає NeoPBX.';
+
+  @override
+  String get addErrorServerTooOld => 'Ця телефонна система застара для застосунку. Попроси адміністратора оновити її.';
 
   @override
   String get addText => 'Введи адресу своєї телефонної системи. Її може підказати адміністратор.';
@@ -1946,6 +1952,9 @@ class AppLocalizationsUk extends AppLocalizations {
       'Твоя телефонна система спершу вимагає другий фактор. Налаштуй його у вебконсолі, а потім увійди тут.';
 
   @override
+  String get signInNoMethods => 'Ця телефонна система не пропонує жодного способу входу для цього застосунку.';
+
+  @override
   String get signInOtherAddress => 'Використати іншу адресу';
 
   @override
@@ -1967,6 +1976,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'Твою сесію завершено на сервері, тому потрібно увійти ще раз.';
+
+  @override
+  String get signInSessionMigrated => 'У застосунку оновлено спосіб входу, тому потрібно увійти ще раз.';
 
   @override
   String signInTitle(String name) {

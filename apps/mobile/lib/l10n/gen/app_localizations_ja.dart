@@ -16,6 +16,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get addChecking => 'アドレスを確認中';
 
   @override
+  String get addErrorAppTooOld => 'このアプリは電話システムに対して古すぎます。アプリを更新してからやり直してください。';
+
+  @override
   String get addErrorCertificate => 'このアドレスの証明書が有効でないため、アプリは接続しません。';
 
   @override
@@ -32,6 +35,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'このアドレスで応答する NeoPBX はありません。';
+
+  @override
+  String get addErrorServerTooOld => 'この電話システムはアプリに対して古すぎます。管理者に更新を依頼してください。';
 
   @override
   String get addText => '電話システムのアドレスを入力してください。管理者に確認できます。';
@@ -1929,6 +1935,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get signInMustEnrol => '電話システムは先に第 2 要素を求めています。ウェブコンソールで設定してから、ここでサインインしてください。';
 
   @override
+  String get signInNoMethods => 'この電話システムには、このアプリからサインインする方法がありません。';
+
+  @override
   String get signInOtherAddress => '別のアドレスを使う';
 
   @override
@@ -1950,6 +1959,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String signInServer(String host, String version) {
     return '$host、NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'サーバー上でセッションが終了したため、もう一度サインインする必要があります。';
+
+  @override
+  String get signInSessionMigrated => 'アプリのサインイン方式が更新されたため、もう一度サインインする必要があります。';
 
   @override
   String signInTitle(String name) {

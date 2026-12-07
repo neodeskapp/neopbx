@@ -5232,12 +5232,14 @@
     "add": {
       "address": "Indirizzo",
       "checking": "Verifica dell’indirizzo",
+      "error_app_too_old": "Questa app è troppo vecchia per il centralino. Aggiorna l’app e riprova.",
       "error_certificate": "Il certificato di questo indirizzo non è valido, quindi l’app non si collega.",
       "error_empty": "Digita prima l’indirizzo.",
       "error_http": "L’app si collega solo tramite https.",
       "error_invalid": "Questo non è un indirizzo. Scrivilo come pbx.example.com.",
       "error_network": "L’indirizzo non è raggiungibile. Controllalo e controlla la connessione.",
       "error_not_neopbx": "Nessun NeoPBX risponde a questo indirizzo.",
+      "error_server_too_old": "Questo centralino è troppo vecchio per l’app. Chiedi all’amministratore di aggiornarlo.",
       "text": "Digita l’indirizzo del tuo centralino. Il tuo amministratore può dirtelo."
     },
     "bar": {
@@ -5463,11 +5465,14 @@
       "code_title": "Inserisci il codice",
       "error_unknown": "Qualcosa è andato storto. Riprova.",
       "must_enrol": "Il tuo centralino chiede prima un secondo fattore. Configuralo nella console web, poi accedi qui.",
+      "no_methods": "Questo centralino non offre alcun modo per accedere da questa app.",
       "other_address": "Usa un altro indirizzo",
       "provider": "Accedi con {name}",
       "provider_failed": "L’accesso tramite {name} non si è concluso.",
       "provider_unsupported": "Questo centralino non può ancora far accedere l’app tramite {name}. Accedi con la password o chiedi al tuo amministratore.",
       "server": "{host}, NeoPBX {version}",
+      "session_ended": "La tua sessione è terminata sul server, quindi devi accedere di nuovo.",
+      "session_migrated": "L’app ha aggiornato il metodo di accesso, quindi devi accedere di nuovo.",
       "title": "Accedi a {name}",
       "use_app_code": "Usa il codice dell’app",
       "use_recovery": "Usa un codice di recupero"

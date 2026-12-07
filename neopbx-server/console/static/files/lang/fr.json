@@ -5232,12 +5232,14 @@
     "add": {
       "address": "Adresse",
       "checking": "Vérification de l’adresse",
+      "error_app_too_old": "Cette application est trop ancienne pour le standard. Mettez-la à jour puis réessayez.",
       "error_certificate": "Le certificat de cette adresse n’est pas valide, l’application ne se connecte donc pas.",
       "error_empty": "Saisissez d’abord l’adresse.",
       "error_http": "L’application se connecte uniquement en https.",
       "error_invalid": "Ce n’est pas une adresse. Saisissez-la comme pbx.example.com.",
       "error_network": "L’adresse est injoignable. Vérifiez-la ainsi que la connexion.",
       "error_not_neopbx": "Aucun NeoPBX ne répond à cette adresse.",
+      "error_server_too_old": "Ce standard est trop ancien pour l’application. Demandez à votre administrateur de le mettre à jour.",
       "text": "Saisissez l’adresse de votre standard téléphonique. Votre administrateur peut vous la donner."
     },
     "bar": {
@@ -5463,11 +5465,14 @@
       "code_title": "Saisissez le code",
       "error_unknown": "Une erreur s’est produite. Réessayez.",
       "must_enrol": "Votre standard demande d’abord un second facteur. Configurez-le dans la console web, puis connectez-vous ici.",
+      "no_methods": "Ce standard ne propose aucun moyen de connexion pour cette application.",
       "other_address": "Utiliser une autre adresse",
       "provider": "Se connecter avec {name}",
       "provider_failed": "La connexion via {name} n’est pas allée au bout.",
       "provider_unsupported": "Ce standard ne peut pas encore connecter l’application via {name}. Connectez-vous avec votre mot de passe ou demandez à votre administrateur.",
       "server": "{host}, NeoPBX {version}",
+      "session_ended": "Votre session a pris fin sur le serveur, vous devez donc vous reconnecter.",
+      "session_migrated": "L’application a mis à jour sa connexion, vous devez donc vous reconnecter.",
       "title": "Se connecter à {name}",
       "use_app_code": "Utiliser le code de l’application",
       "use_recovery": "Utiliser un code de récupération"

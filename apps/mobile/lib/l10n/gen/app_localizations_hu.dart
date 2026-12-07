@@ -16,6 +16,10 @@ class AppLocalizationsHu extends AppLocalizations {
   String get addChecking => 'A cím ellenőrzése';
 
   @override
+  String get addErrorAppTooOld =>
+      'Ez az alkalmazás túl régi a telefonrendszerhez. Frissítsd az alkalmazást, és próbáld újra.';
+
+  @override
   String get addErrorCertificate => 'Ennek a címnek a tanúsítványa nem érvényes, ezért az alkalmazás nem csatlakozik.';
 
   @override
@@ -32,6 +36,10 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'Ezen a címen nem válaszol NeoPBX.';
+
+  @override
+  String get addErrorServerTooOld =>
+      'Ez a telefonrendszer túl régi az alkalmazáshoz. Kérd meg a rendszergazdát, hogy frissítse.';
 
   @override
   String get addText => 'Írd be a telefonrendszered címét. A rendszergazdád meg tudja mondani.';
@@ -1949,6 +1957,9 @@ class AppLocalizationsHu extends AppLocalizations {
       'A telefonrendszered először második faktort kér. Állítsd be a webes konzolon, majd jelentkezz be itt.';
 
   @override
+  String get signInNoMethods => 'Ez a telefonrendszer nem kínál bejelentkezési módot ehhez az alkalmazáshoz.';
+
+  @override
   String get signInOtherAddress => 'Másik cím használata';
 
   @override
@@ -1970,6 +1981,13 @@ class AppLocalizationsHu extends AppLocalizations {
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'A munkameneted véget ért a szerveren, ezért újra be kell jelentkezned.';
+
+  @override
+  String get signInSessionMigrated =>
+      'Az alkalmazás frissítette a bejelentkezés módját, ezért újra be kell jelentkezned.';
 
   @override
   String signInTitle(String name) {
