@@ -406,7 +406,7 @@ func TestTrunkCallsMove(t *testing.T) {
 	for _, bad := range []string{"+49112"} {
 		_, err := h.eng.MoveCall(context.Background(), MoveRequest{CallID: "c1", ExtensionID: "alice", Number: bad})
 		var refused *MoveRefused
-		if !errors.As(err, &refused) {
+		if !errors.As(err, &refused) || refused.Reason != "emergency" {
 			t.Errorf("move to %s: %v", bad, err)
 		}
 	}

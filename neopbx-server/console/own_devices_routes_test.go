@@ -194,5 +194,17 @@ func TestOwnDevicesRoutes(t *testing.T) {
 		}
 		b1.HangUp()
 		waitFor(t, func() bool { return len(office.do("GET", "/api/me/calls", nil).want(t, 200, "own calls").items()) == 0 })
+
+		// An admin signed in as uma changes none of her devices or calls.
+		owner.do("POST", "/api/impersonation/start", map[string]any{"user_id": uma, "reason": "Ticket 42"}).want(t, 200, "sign in as")
+		owner.headers["X-NeoPBX-Viewing-As"] = "1"
+		for _, c := range []struct{ method, path string }{
+			{"PATCH", "/api/me/devices/" + web1}, {"DELETE", "/api/me/devices/" + web1},
+			{"POST", "/api/me/calls/" + id + "/move"}, {"POST", "/api/me/calls/" + id + "/take"},
+		} {
+			if a := owner.do(c.method, c.path, map[string]any{"name": "Taken", "device_id": web1}); a.status != 403 || a.code() != "not_while_impersonating" {
+				t.Errorf("%s %s while signed in as uma: %d %s", c.method, c.path, a.status, a.raw)
+			}
+		}
 	})
 }
