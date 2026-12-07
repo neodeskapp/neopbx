@@ -1769,7 +1769,7 @@ jobs:
         id: changed
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
-            git diff --quiet HEAD^1 HEAD -- apps/mobile/packages/telecom; then
+            git diff --quiet HEAD^1 HEAD -- apps/mobile/packages/telecom .github/emulator; then
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "apps/mobile/packages/telecom is unchanged; skipping."
           else
@@ -1846,7 +1846,8 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: cd apps/mobile/packages/telecom/example/android && ./gradlew :app:connectedDebugAndroidTest --no-daemon
+          # Bounded: a hang ends the step after ten minutes, not the job (#787)
+          script: cd apps/mobile/packages/telecom/example/android && ../../../../../../.github/emulator/bounded.sh 600 ./gradlew :app:connectedDebugAndroidTest --no-daemon
 
   # Mobile telecom plugin on iOS (docs/mobile-telecom.md): unsigned simulator
   # build of the example app and Swift unit tests on the iOS simulator.
@@ -1955,7 +1956,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
             git diff --quiet HEAD^1 HEAD -- apps/mobile design/quiet neopbx-server/openapi/openapi.json \
               neopbx-server/console/static/files/lang neopbx-server/console/contract/testdata/golden/cases \
-              .github/workflows/ci.yml .github/test-stack; then
+              .github/workflows/ci.yml .github/test-stack .github/emulator; then
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "Nothing the phone app reads changed."
           else
@@ -2094,7 +2095,10 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           working-directory: apps/mobile
+          # Bounded: a hang ends the step after ten minutes, not the job, and
+          # a driver that does not return after passed tests is stopped (#787)
           script: >-
+            ../../.github/emulator/bounded.sh 600
             flutter drive --driver=test_driver/integration_test.dart --target=integration_test/sign_in_test.dart
             --dart-define=NEOPBX_ALLOW_HTTP=true --dart-define=NEOPBX_TEST_URL=$NEOPBX_TEST_URL
             --dart-define=NEOPBX_TEST_PASSWORD=$NEOPBX_TEST_PASSWORD --dart-define=NEOPBX_TEST_TOTP_SECRET=$NEOPBX_TEST_TOTP_SECRET
