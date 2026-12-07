@@ -38,7 +38,13 @@ class Enrolment(private val activity: ComponentActivity) {
             if (waiting == null) return@registerForActivityResult
             if (res.resultCode == Activity.RESULT_OK) {
                 val value = res.data?.getStringExtra(QrScanActivity.EXTRA_VALUE)
-                waiting.success(value)
+                res.data?.removeExtra(QrScanActivity.EXTRA_VALUE)
+                val safe = if (value != null && value.length > MAX_SETUP_FILE_BYTES) {
+                    "neopbx://enrol#oversized"
+                } else {
+                    value
+                }
+                waiting.success(safe)
             } else if (res.data?.getBooleanExtra(QrScanActivity.EXTRA_DENIED, false) == true) {
                 waiting.error("camera_denied", null, null)
             } else if (res.data?.getBooleanExtra(QrScanActivity.EXTRA_UNAVAILABLE, false) == true) {
@@ -108,11 +114,12 @@ class Enrolment(private val activity: ComponentActivity) {
             return false
         }
         val raw = data.toString()
+        val safe = if (raw.length > MAX_SETUP_FILE_BYTES) "neopbx://enrol#oversized" else raw
         val ch = channel
         if (ch != null) {
-            mainHandler.post { ch.invokeMethod("onLink", raw) }
+            mainHandler.post { ch.invokeMethod("onLink", safe) }
         } else {
-            initialLink = raw
+            initialLink = safe
         }
         return true
     }

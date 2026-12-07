@@ -24,7 +24,9 @@ class MainActivity : FlutterFragmentActivity() {
         appSecurity.applyProtection(enabled = true, blockScreenshots = false)
         browserSignIn.registerLauncher()
         enrolment.registerLaunchers()
-        if (!enrolment.handleIntent(intent)) {
+        if (enrolment.handleIntent(intent)) {
+            clearConsumedIntent(intent)
+        } else {
             chatNotifications.handleIntent(intent)
         }
     }
@@ -48,9 +50,16 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (!browserSignIn.handleRedirect(intent) && !enrolment.handleIntent(intent)) {
+        if (browserSignIn.handleRedirect(intent) || enrolment.handleIntent(intent)) {
+            clearConsumedIntent(intent)
+        } else {
             chatNotifications.handleIntent(intent)
         }
+    }
+
+    private fun clearConsumedIntent(consumed: Intent?) {
+        consumed?.data = null
+        setIntent(Intent(Intent.ACTION_MAIN))
     }
 
     override fun onPause() {

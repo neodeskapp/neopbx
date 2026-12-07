@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import '../../core/api/api_caller.dart';
@@ -46,10 +47,12 @@ class ProviderSignInResult {
 ///    proof signed by the same install key.
 /// 5. Discard state, verifier, and code immediately.
 class ProviderSignIn {
-  ProviderSignIn(this.browser, {Random? random}) : _random = random ?? Random.secure();
+  ProviderSignIn(this.browser, {Random? random, this.browserTimeout = const Duration(minutes: 10)})
+    : _random = random ?? Random.secure();
 
   final BrowserSignIn browser;
   final Random _random;
+  final Duration browserTimeout;
 
   Future<ProviderSignInResult> run(
     ServerConnection connection, {
@@ -94,7 +97,12 @@ class ProviderSignIn {
       return const ProviderSignInResult(outcome: ProviderOutcome.failed);
     }
 
-    final back = await browser.authenticate(browserUri);
+    final Uri? back;
+    try {
+      back = await browser.authenticate(browserUri).timeout(browserTimeout);
+    } on TimeoutException {
+      return const ProviderSignInResult(outcome: ProviderOutcome.failed, errorCode: 'sign_in_ended');
+    }
     if (back == null) {
       return const ProviderSignInResult(outcome: ProviderOutcome.cancelled);
     }

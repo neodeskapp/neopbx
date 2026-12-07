@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
@@ -63,12 +64,9 @@ enum EnrolmentParseProblem { invalidFormat, unsupportedVersion, plainHttp }
   if (rawServer == null || rawServer.trim().isEmpty) {
     return (null, EnrolmentParseProblem.invalidFormat);
   }
-  final (server, addrProblem) = ServerAddress.parse(rawServer, allowPlainHttp: allowPlainHttp);
+  final (server, srvProblem) = _parseEnrolmentServer(rawServer, allowPlainHttp: allowPlainHttp);
   if (server == null) {
-    return (
-      null,
-      addrProblem == AddressProblem.plainHttp ? EnrolmentParseProblem.plainHttp : EnrolmentParseProblem.invalidFormat,
-    );
+    return (null, srvProblem);
   }
 
   final secret = params['secret'];
@@ -76,8 +74,7 @@ enum EnrolmentParseProblem { invalidFormat, unsupportedVersion, plainHttp }
     return (null, EnrolmentParseProblem.invalidFormat);
   }
 
-  final rawAccount = params['account']?.trim();
-  final account = rawAccount != null && rawAccount.isNotEmpty && rawAccount.length <= 160 ? rawAccount : null;
+  final account = _cleanAccount(params['account']);
 
   return (EnrolmentLink(server: server, secret: secret, account: account), null);
 }
@@ -111,19 +108,12 @@ enum EnrolmentParseProblem { invalidFormat, unsupportedVersion, plainHttp }
       if (rawServer is! String || secret is! String || !_validSecret(secret)) {
         return (null, EnrolmentParseProblem.invalidFormat);
       }
-      final (server, addrProblem) = ServerAddress.parse(rawServer, allowPlainHttp: allowPlainHttp);
+      final (server, srvProblem) = _parseEnrolmentServer(rawServer, allowPlainHttp: allowPlainHttp);
       if (server == null) {
-        return (
-          null,
-          addrProblem == AddressProblem.plainHttp
-              ? EnrolmentParseProblem.plainHttp
-              : EnrolmentParseProblem.invalidFormat,
-        );
+        return (null, srvProblem);
       }
       final rawAccount = decoded['account'];
-      final account = rawAccount is String && rawAccount.trim().isNotEmpty && rawAccount.trim().length <= 160
-          ? rawAccount.trim()
-          : null;
+      final account = rawAccount is String ? _cleanAccount(rawAccount) : null;
       return (EnrolmentLink(server: server, secret: secret, account: account), null);
     } on FormatException {
       return (null, EnrolmentParseProblem.invalidFormat);
@@ -136,6 +126,82 @@ enum EnrolmentParseProblem { invalidFormat, unsupportedVersion, plainHttp }
     return parseEnrolmentUri(candidate, allowPlainHttp: allowPlainHttp);
   }
   return (null, EnrolmentParseProblem.invalidFormat);
+}
+
+(ServerAddress?, EnrolmentParseProblem?) _parseEnrolmentServer(String rawServer, {required bool allowPlainHttp}) {
+  final text = rawServer.trim();
+  if (text.isEmpty || text.contains('\\') || text.contains('#')) {
+    return (null, EnrolmentParseProblem.invalidFormat);
+  }
+  final lower = text.toLowerCase();
+  if (!lower.startsWith('https://') && !lower.startsWith('http://')) {
+    return (null, EnrolmentParseProblem.invalidFormat);
+  }
+  final uri = Uri.tryParse(text);
+  if (uri == null ||
+      uri.host.isEmpty ||
+      uri.userInfo.isNotEmpty ||
+      uri.hasQuery ||
+      uri.hasFragment ||
+      text.contains('?') ||
+      (uri.path.isNotEmpty && uri.path != '/')) {
+    return (null, EnrolmentParseProblem.invalidFormat);
+  }
+  final host = uri.host.toLowerCase();
+  final bareHost = host.startsWith('[') && host.endsWith(']') ? host.substring(1, host.length - 1) : host;
+  final isLoopbackName = bareHost == 'localhost' || bareHost.endsWith('.localhost');
+  final ip = InternetAddress.tryParse(bareHost);
+  if (_isForbiddenEnrolmentIp(ip)) {
+    return (null, EnrolmentParseProblem.invalidFormat);
+  }
+  final isLoopback = isLoopbackName || (ip != null && ip.isLoopback);
+  if (uri.scheme == 'http') {
+    if (!allowPlainHttp || !isLoopback) {
+      return (null, EnrolmentParseProblem.plainHttp);
+    }
+  }
+  if (isLoopback && !allowPlainHttp) {
+    return (null, EnrolmentParseProblem.invalidFormat);
+  }
+  final (server, addrProblem) = ServerAddress.parse(text, allowPlainHttp: allowPlainHttp);
+  if (server == null) {
+    return (
+      null,
+      addrProblem == AddressProblem.plainHttp ? EnrolmentParseProblem.plainHttp : EnrolmentParseProblem.invalidFormat,
+    );
+  }
+  return (server, null);
+}
+
+bool _isForbiddenEnrolmentIp(InternetAddress? ip) {
+  if (ip == null) return false;
+  if (ip.isLinkLocal || ip.isMulticast) return true;
+  final raw = ip.rawAddress;
+  var allZero = true;
+  for (final b in raw) {
+    if (b != 0) {
+      allZero = false;
+      break;
+    }
+  }
+  if (allZero) return true; // 0.0.0.0 or ::
+  if (raw.length == 4) {
+    // 0.0.0.0/8, 169.254.0.0/16 (link-local / cloud metadata), 224.0.0.0/4, 255.255.255.255
+    if (raw[0] == 0) return true;
+    if (raw[0] == 169 && raw[1] == 254) return true;
+    if (raw[0] >= 224) return true;
+  }
+  return false;
+}
+
+String? _cleanAccount(String? raw) {
+  if (raw == null) return null;
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty || trimmed.length > 160) return null;
+  for (final code in trimmed.codeUnits) {
+    if (code < 0x20 || code == 0x7f) return null;
+  }
+  return trimmed;
 }
 
 bool _validSecret(String secret) {

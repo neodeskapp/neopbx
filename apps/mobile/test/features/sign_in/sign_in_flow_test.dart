@@ -1,13 +1,19 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neopbx/app/providers.dart';
 import 'package:neopbx/core/api/app_session.dart';
+import 'package:neopbx/core/api/dpop.dart';
+import 'package:neopbx/core/api/generated/neopbx_api.g.dart' hide Provider;
+import 'package:neopbx/core/api/server_address.dart';
+import 'package:neopbx/core/phone_systems/connection.dart';
 import 'package:neopbx/core/platform/browser_sign_in.dart';
 import 'package:neopbx/core/platform/enrolment_platform.dart';
 import 'package:neopbx/core/platform/passkey_sign_in.dart';
 import 'package:neopbx/core/storage/stores.dart';
+import 'package:neopbx/features/sign_in/provider_sign_in.dart';
 import 'package:neopbx/features/sign_in/sign_in_controller.dart';
 
 import '../../../tool/src/fake_server.dart';
@@ -20,11 +26,13 @@ import '../../support/memory_install_key.dart';
 class _FakeBrowser implements BrowserSignIn {
   Uri? opened;
   bool cancel = false;
+  bool hangForever = false;
   Uri? Function(Uri redirect)? tamper;
 
   @override
   Future<Uri?> authenticate(Uri start) async {
     opened = start;
+    if (hangForever) return Completer<Uri?>().future;
     if (cancel) return null;
     final client = HttpClient();
     try {
@@ -573,5 +581,48 @@ void main() {
     expect(creds.username, 'dev-${creds.deviceId}');
     expect(server.requests, contains('POST /api/app/sip-credentials'));
     expect(server.sawCookieOnAppRequest, isFalse);
+  });
+
+  test('re-signing into an existing phone system refuses an enrolment QR or link pointing at another host', () async {
+    await flow().checkAddress(url);
+    await flow().signIn('e2e_owner', server.password);
+    final existing = container.read(phoneSystemsProvider).value!.active!;
+    await container.read(phoneSystemsProvider.notifier).signOut(existing.id);
+
+    container.invalidate(signInProvider);
+    container.listen(signInProvider, (_, _) {});
+    await flow().resume(existing.id);
+    server.requests.clear();
+
+    // Offer a link pointing at a different NeoPBX host while resumed on existing.id.
+    const otherHostLink =
+        'neopbx://enrol#v=1&server=https%3A%2F%2Fattacker.example&secret=s3cr3t_token_value_1234567890';
+    await flow().offerEnrolmentLink(otherHostLink);
+    expect(state().step, SignInStep.address);
+    expect(state().problem, SignInProblem.enrolInvalid);
+    expect(state().pendingEnrolment, isNull);
+    expect(server.requests, isEmpty);
+    expect(container.read(phoneSystemsProvider).value!.byId(existing.id)!.address.origin, url);
+  });
+
+  test('ProviderSignIn times out cleanly when an external browser session never returns', () async {
+    browser.hangForever = true;
+    final address = ServerAddress.parse(url, allowPlainHttp: true).$1!;
+    await keys.ensureKey('k_timeout');
+    final factory = container.read(connectionFactoryProvider) as HttpConnectionFactory;
+    final pubConn = factory.connectPublic(
+      address: address,
+      proofBuilder: DpopProofBuilder(keyStore: keys, keyId: 'k_timeout'),
+    );
+    addTearDown(pubConn.close);
+
+    final res = await ProviderSignIn(browser, browserTimeout: const Duration(milliseconds: 30)).run(
+      pubConn,
+      providerId: '1',
+      returnUrl: 'org.neopbx.app:/sign-in',
+      install: const AppInstall(name: 'NeoPBX on Test', kind: 'mobile'),
+    );
+    expect(res.outcome, ProviderOutcome.failed);
+    expect(res.errorCode, 'sign_in_ended');
   });
 }

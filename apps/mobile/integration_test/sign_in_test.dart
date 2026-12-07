@@ -149,13 +149,21 @@ void main() {
     await shot(tester, 'dial-pad-dark');
 
     // Signing in again to the same address replaces its account; signing out
-    // calls DELETE /api/me/app-sessions/{id} and removes the install key.
+    // calls DELETE /api/me/app-sessions/{id} and removes the install key and tokens.
+    final beforeSignOut = restartedContainer.read(phoneSystemsProvider).value!.active!;
+    final adaKeyId = beforeSignOut.installKeyId;
+    final adaSessionKey = beforeSignOut.sessionKey;
+    expect(adaKeyId, isNotEmpty);
+    expect(await const PlatformInstallKeyStore().hasKey(adaKeyId), isTrue);
+
     await tester.tap(find.bySemanticsLabel('Settings'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Ada Kim'), findsWidgets);
     await tester.tap(find.text('Sign out'));
     await waitFor(tester, find.text('Sign in again'));
     expect(find.text('Sign in again'), findsOneWidget);
+    expect(await const PlatformInstallKeyStore().hasKey(adaKeyId), isFalse);
+    expect(await PlatformSecretStore().read(adaSessionKey), isNull);
     await shot(tester, 'settings-signed-out-dark');
     expect(find.textContaining('Signed out'), findsWidgets);
 

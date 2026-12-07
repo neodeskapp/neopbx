@@ -72,4 +72,66 @@ void main() {
 
     expect(parseEnrolmentFile('not a setup file').$2, EnrolmentParseProblem.invalidFormat);
   });
+
+  test(
+    'rejects missing scheme, non-root paths, internal or metadata addresses, oversized payloads and control chars',
+    () {
+      // Missing explicit scheme or non-empty path on server origin.
+      expect(
+        parseEnrolmentUri('neopbx://enrol#v=1&server=pbx.fernhill.example&secret=$secret').$2,
+        EnrolmentParseProblem.invalidFormat,
+      );
+      expect(
+        parseEnrolmentUri('neopbx://enrol#v=1&server=https%3A%2F%2Fpbx.fernhill.example%2Fsubpath&secret=$secret').$2,
+        EnrolmentParseProblem.invalidFormat,
+      );
+
+      // Cloud metadata / link-local, unspecified, multicast and broadcast addresses are always refused.
+      for (final badHost in [
+        '169.254.169.254',
+        '0.0.0.0',
+        '255.255.255.255',
+        '224.0.0.1',
+        '%5Bfe80%3A%3A1%5D',
+        '%5B%3A%3A%5D',
+      ]) {
+        expect(
+          parseEnrolmentUri('neopbx://enrol#v=1&server=https%3A%2F%2F$badHost&secret=$secret').$2,
+          EnrolmentParseProblem.invalidFormat,
+          reason: 'must reject $badHost',
+        );
+      }
+
+      // Loopback is refused unless allowPlainHttp is enabled for local development/CI.
+      for (final loopback in ['127.0.0.1', 'localhost', '%5B%3A%3A1%5D']) {
+        expect(
+          parseEnrolmentUri('neopbx://enrol#v=1&server=https%3A%2F%2F$loopback&secret=$secret').$2,
+          EnrolmentParseProblem.invalidFormat,
+          reason: 'must reject loopback $loopback in release mode',
+        );
+      }
+
+      // Even with allowPlainHttp, plain http to a non-loopback host is refused.
+      expect(
+        parseEnrolmentUri(
+          'neopbx://enrol#v=1&server=http%3A%2F%2Fpbx.fernhill.example&secret=$secret',
+          allowPlainHttp: true,
+        ).$2,
+        EnrolmentParseProblem.plainHttp,
+      );
+
+      // Oversized URI (> 4096) and oversized setup file (> 8192) are refused cleanly.
+      final hugePad = 'a' * 5000;
+      expect(parseEnrolmentUri('$validHttps&account=$hugePad').$2, EnrolmentParseProblem.invalidFormat);
+      expect(
+        parseEnrolmentFile('{"link":"$validHttps","pad":"${'x' * 9000}"}').$2,
+        EnrolmentParseProblem.invalidFormat,
+      );
+
+      // Control characters in account label are dropped rather than shown on screen.
+      final (withCtrl, ctrlErr) = parseEnrolmentUri('$validHttps&account=clara%0Aevil');
+      expect(ctrlErr, isNull);
+      expect(withCtrl!.account, isNull);
+    },
+  );
 }

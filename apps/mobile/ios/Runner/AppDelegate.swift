@@ -89,9 +89,12 @@ class BrowserSignIn: NSObject, FlutterPlugin, ASWebAuthenticationPresentationCon
       return
     }
     session?.cancel()
-    let authSession = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { [weak self] callback, error in
+    var authSession: ASWebAuthenticationSession?
+    authSession = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { [weak self] callback, error in
       DispatchQueue.main.async {
-        self?.session = nil
+        if self?.session === authSession {
+          self?.session = nil
+        }
         if let callback = callback {
           result(callback.absoluteString)
         } else if let error = error as? ASWebAuthenticationSessionError, error.code == .canceledLogin {
@@ -102,10 +105,10 @@ class BrowserSignIn: NSObject, FlutterPlugin, ASWebAuthenticationPresentationCon
       }
     }
     // No shared cookies with Safari: each sign-in starts clean.
-    authSession.prefersEphemeralWebBrowserSession = true
-    authSession.presentationContextProvider = self
+    authSession?.prefersEphemeralWebBrowserSession = true
+    authSession?.presentationContextProvider = self
     self.session = authSession
-    if !authSession.start() {
+    if authSession?.start() != true {
       self.session = nil
       result(FlutterError(code: "browser_failed", message: "Could not open the sign-in browser.", details: nil))
     }
@@ -1658,12 +1661,13 @@ class EnrolmentPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate {
       return false
     }
     let raw = url.absoluteString
+    let safe = raw.utf8.count > maxSetupFileBytes ? "neopbx://enrol#oversized" : raw
     if let channel = sharedChannel {
       DispatchQueue.main.async {
-        channel.invokeMethod("onLink", arguments: raw)
+        channel.invokeMethod("onLink", arguments: safe)
       }
     } else {
-      pendingInitialLink = raw
+      pendingInitialLink = safe
     }
     return true
   }

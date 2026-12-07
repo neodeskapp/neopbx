@@ -673,6 +673,19 @@ class SignInFlow extends Notifier<SignInState> {
     String existingAccount = '';
     try {
       final systems = await ref.read(phoneSystemsProvider.future);
+      if (_systemId != null) {
+        final target = systems.byId(_systemId!);
+        if (target != null && target.address != link.server) {
+          if (!ref.mounted) return;
+          state = state.copyWith(
+            step: SignInStep.address,
+            busy: false,
+            clearPendingEnrolment: true,
+            problem: SignInProblem.enrolInvalid,
+          );
+          return;
+        }
+      }
       final same = systems.byAddress(link.server);
       if (same != null) {
         existingAccount = same.displayName.isNotEmpty ? same.displayName : same.username;

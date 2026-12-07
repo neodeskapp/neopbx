@@ -183,7 +183,10 @@ phone system. `connectionProvider(id)` makes it for a signed-in phone system and
   phone system inside an isolate and across isolates (`FileSessionRefreshLock`), the new pair is
   stored before it is used, a lost network answer retries once with the previous refresh token
   inside the 20-second grace window, and clock skew is calibrated from the server's `Date` header.
-  A refused refresh signs only that phone system out with one sentence explaining why. When app
+  A refresh refused with `401 token_invalid` (or `400 app_update_required`) signs only that phone
+  system out with one sentence explaining why and deletes its tokens and install key; `403
+  address_not_allowed`, `429` rate limits and `5xx` server errors keep the key and tokens intact
+  and show one sentence explaining why the phone system cannot be reached from here. When app
   lock is enabled, `AppLockGuard` gates refresh token use after the chosen timeout with biometrics
   or the device passcode without wiping stored tokens if unlocking is cancelled. `HttpApiCaller`
   remains only for legacy unit tests; live phone system connections always use DPoP app sessions.
@@ -241,16 +244,19 @@ the app session removes the linked calling device and its push registration.
 3. **Identity provider**: `POST /api/app/sign-in/provider/start`, then the system browser
    (`BrowserSignIn`, channel `org.neopbx.app/browser_sign_in`: `ASWebAuthenticationSession` on iOS,
    Auth Tab with Custom Tabs fallback through `androidx.browser:browser` on Android), PKCE S256
-   and constant-time `state` check on the `org.neopbx.app://oauth/callback#...` fragment return,
-   and `POST /api/app/sign-in/provider/exchange` signed with the same install key.
+   and constant-time `state` check on the `org.neopbx.app:/sign-in#...` fragment return (with
+   `org.neopbx.app:/oauth/callback#...` also accepted), and `POST /api/app/sign-in/provider/exchange`
+   signed with the same install key.
 4. **Passkey**: `POST /api/app/sign-in/passkey/options`, then the native passkey sheet
-   (`PasskeySignIn`, channel `org.neopbx.app/passkey_sign_in`: `AuthenticationServices` on iOS,
-   Credential Manager on Android) when the server enables passkeys for this platform, and
-   `POST /api/app/sign-in/passkey`. Self-built apps need platform domain association for passkeys
-   to verify: on iOS, an Apple team ID and bundle ID configured in the server's app settings
-   (`/.well-known/apple-app-site-association`) plus the `webcredentials:<host>` Associated Domains
-   entitlement; on Android, the signing certificate's SHA-256 fingerprint and package name in
-   `/.well-known/assetlinks.json`.
+   (`PasskeySignIn`, channel `org.neopbx.app/passkey`: `AuthenticationServices` on iOS,
+   Credential Manager on Android, checking that `rpId` matches the user-chosen server host) when
+   the server enables passkeys for this platform, and `POST /api/app/sign-in/passkey`. Self-built
+   apps need platform domain association for passkeys to verify: on iOS, an Apple team ID and
+   bundle ID configured in the server's app settings (`/.well-known/apple-app-site-association`)
+   plus the `webcredentials:<host>` Associated Domains entitlement; on Android, the signing
+   certificate's SHA-256 fingerprint and package name in `/.well-known/assetlinks.json` (plus
+   `-PneopbxEnablePlayServices=true` or `google-services.json` when targeting Android 9 to 13 via
+   Google Play Services; Android 14 and later use the system Credential Manager directly).
 5. **QR code, link and setup file**: scan with the camera (permission asked only on first scan,
    CameraX and ZXing on Android, `AVFoundation` on iOS), open a `neopbx://enrol#...` deep link, or
    pick a `.enrolment` file (`EnrolmentPlatform`, channel `org.neopbx.app/enrolment`). The app
@@ -263,10 +269,10 @@ the app session removes the linked calling device and its push registration.
 
 Each phone system has one account and its own hardware-backed P-256 install key (iOS Secure
 Enclave or device-only Keychain; Android Keystore StrongBox or TEE), never included in device
-backups. Signing out calls `POST /api/app/sign-out`, deletes the stored tokens and deletes the
-install key; the phone system stays, signed out, until removed. Removing a phone system deletes
-its tokens, install key and per-system caches. Android backups leave the app out, because keys and
-sessions cannot move to another phone.
+backups. Signing out calls `DELETE /api/me/app-sessions/{session_id}`, deletes the stored tokens
+and deletes the install key; the phone system stays, signed out, until removed. Removing a phone
+system deletes its tokens, install key and per-system caches. Android backups leave the app out,
+because keys and sessions cannot move to another phone.
 
 ## Status, forwarding, settings and first run
 
@@ -318,7 +324,7 @@ sessions cannot move to another phone.
   active whenever a phone system is signed in, a sign-in step is open, or app lock is on),
   `org.neopbx.app/diagnostics` (`Diagnostics.kt` with `FileProvider`, `DiagnosticsPlugin` in
   `AppDelegate.swift`), `org.neopbx.app/install_key` (`InstallKey.kt`, `InstallKeyPlugin`),
-  `org.neopbx.app/passkey_sign_in` (`PasskeySignIn.kt`, `PasskeySignInPlugin`) and
+  `org.neopbx.app/passkey` (`PasskeySignIn.kt`, `PasskeySignInPlugin`) and
   `org.neopbx.app/enrolment` (`Enrolment.kt`, `QrScanActivity.kt`, `EnrolmentPlugin`).
 
 ## Chat

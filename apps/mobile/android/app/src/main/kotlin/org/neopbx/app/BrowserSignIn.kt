@@ -60,12 +60,11 @@ class BrowserSignIn(private val activity: ComponentActivity) {
                 usingAuthTab = true
                 try {
                     AuthTabIntent.Builder().build().launch(launcher, uri, callbackScheme)
-                } catch (e: Exception) {
+                    return@setMethodCallHandler
+                } catch (_: Exception) {
+                    // Fall back to Custom Tabs or ACTION_VIEW if Auth Tab launch fails.
                     usingAuthTab = false
-                    pending = null
-                    result.error("no_browser", e.message, null)
                 }
-                return@setMethodCallHandler
             }
 
             usingAuthTab = false
