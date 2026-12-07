@@ -1,0 +1,55 @@
+{
+ "id": "live-chat/block",
+ "request": {
+  "method": "POST",
+  "path": "/api/live-chat/visitors/{visitor}/block",
+  "body": {
+   "hours": 2,
+   "reason": "spam"
+  },
+  "notes": [
+   "header Authorization: Bearer {secret:block_token}",
+   "no cookies"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "address": "<client-ip>",
+      "created_at": "<time>",
+      "created_by_id": "{block}",
+      "created_by_name": "e2e_owner",
+      "department_id": "{block}",
+      "expires_at": "<time>",
+      "id": "{block}",
+      "reason": "spam"
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/meet/{link}/messages",
+ "id": "HEAD /api/meet/{link}/me",
  "request": {
   "method": "HEAD",
-  "path": "/api/meet/999999999/messages"
+  "path": "/api/meet/999999999/me"
  },
  "answers": [
   {

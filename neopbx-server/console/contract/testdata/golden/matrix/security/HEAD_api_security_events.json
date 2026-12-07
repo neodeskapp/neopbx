@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/route-points",
+ "id": "HEAD /api/security/events",
  "request": {
   "method": "HEAD",
-  "path": "/api/route-points"
+  "path": "/api/security/events"
  },
  "answers": [
   {
@@ -33,7 +33,9 @@
   {
    "roles": [
     "user",
-    "receptionist"
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -58,8 +60,6 @@
   },
   {
    "roles": [
-    "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],
