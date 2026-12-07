@@ -714,6 +714,13 @@
           "text": "Phone"
          },
          {
+          "href": "/phone/chat/manage",
+          "id": "<id>",
+          "keywords": "chat messages groups sms",
+          "tabs": [],
+          "text": "Chat"
+         },
+         {
           "href": "/phone/meetings",
           "id": "<id>",
           "keywords": "video room conference",
@@ -1541,6 +1548,13 @@
           "keywords": "dial pad caller softphone",
           "tabs": [],
           "text": "Phone"
+         },
+         {
+          "href": "/phone/chat/manage",
+          "id": "<id>",
+          "keywords": "chat messages groups sms",
+          "tabs": [],
+          "text": "Chat"
          },
          {
           "href": "/phone/meetings",
@@ -2527,6 +2541,13 @@
           "keywords": "dial pad caller softphone",
           "tabs": [],
           "text": "Phone"
+         },
+         {
+          "href": "/phone/chat/manage",
+          "id": "<id>",
+          "keywords": "chat messages groups sms",
+          "tabs": [],
+          "text": "Chat"
          },
          {
           "href": "/phone/meetings",
@@ -3706,6 +3727,13 @@
           "keywords": "dial pad caller softphone",
           "tabs": [],
           "text": "Phone"
+         },
+         {
+          "href": "/phone/chat/manage",
+          "id": "<id>",
+          "keywords": "chat messages groups sms",
+          "tabs": [],
+          "text": "Chat"
          },
          {
           "href": "/phone/meetings",
@@ -4934,6 +4962,13 @@
           "text": "Phone"
          },
          {
+          "href": "/phone/chat/manage",
+          "id": "<id>",
+          "keywords": "chat messages groups sms",
+          "tabs": [],
+          "text": "Chat"
+         },
+         {
           "href": "/phone/meetings",
           "id": "<id>",
           "keywords": "video room conference",
@@ -5791,6 +5826,13 @@
           "keywords": "dial pad caller softphone",
           "tabs": [],
           "text": "Phone"
+         },
+         {
+          "href": "/phone/chat/manage",
+          "id": "<id>",
+          "keywords": "chat messages groups sms",
+          "tabs": [],
+          "text": "Chat"
          },
          {
           "href": "/phone/meetings",
