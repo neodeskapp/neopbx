@@ -5353,8 +5353,8 @@
       "nobody_matches": "一致するメンバーはいません。",
       "numbers": "番号",
       "queue_break": "休憩中",
-      "queue_none_waiting": "待機なし",
-      "queue_waiting": "{count} 件待機中",
+      "queue_none_waiting": "{state}、待機なし",
+      "queue_waiting": "{state}、{count} 件待機中",
       "queues_summary": "{total} 件中 {active} 件が有効",
       "search": "チームを検索",
       "status_note": "ステータス"

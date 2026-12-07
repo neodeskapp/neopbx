@@ -5353,8 +5353,8 @@
       "nobody_matches": "Ingen i teamet matchar.",
       "numbers": "Nummer",
       "queue_break": "På rast",
-      "queue_none_waiting": "Ingen väntar",
-      "queue_waiting": "{count} väntar",
+      "queue_none_waiting": "{state}, ingen väntar",
+      "queue_waiting": "{state}, {count} väntar",
       "queues_summary": "{active} av {total} aktiva",
       "search": "Sök i teamet",
       "status_note": "Status"

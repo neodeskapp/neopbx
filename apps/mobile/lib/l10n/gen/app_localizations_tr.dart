@@ -262,6 +262,21 @@ class AppLocalizationsTr extends AppLocalizations {
   String get commonYesterday => 'Dün';
 
   @override
+  String get contactKindFax => 'Faks';
+
+  @override
+  String get contactKindHome => 'Ev';
+
+  @override
+  String get contactKindMobile => 'Cep';
+
+  @override
+  String get contactKindOther => 'Diğer';
+
+  @override
+  String get contactKindWork => 'İş';
+
+  @override
   String get decline => 'Reddet';
 
   @override
@@ -763,11 +778,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get teamQueueBreak => 'Molada';
 
   @override
-  String get teamQueueNoneWaiting => 'Bekleyen yok';
+  String teamQueueNoneWaiting(String state) {
+    return '$state, bekleyen yok';
+  }
 
   @override
-  String teamQueueWaiting(String count) {
-    return '$count bekliyor';
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count bekliyor';
   }
 
   @override

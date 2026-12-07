@@ -5353,8 +5353,8 @@
       "nobody_matches": "Tidak ada anggota tim yang cocok.",
       "numbers": "Nomor",
       "queue_break": "Sedang istirahat",
-      "queue_none_waiting": "Tidak ada yang menunggu",
-      "queue_waiting": "{count} menunggu",
+      "queue_none_waiting": "{state}, tidak ada yang menunggu",
+      "queue_waiting": "{state}, {count} menunggu",
       "queues_summary": "{active} dari {total} aktif",
       "search": "Cari tim",
       "status_note": "Status"

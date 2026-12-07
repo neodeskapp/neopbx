@@ -368,6 +368,26 @@
   "@commonYesterday": {
     "description": "Product key reports.period_yesterday"
   },
+  "contactKindFax": "Fax",
+  "@contactKindFax": {
+    "description": "Product key webcaller.contacts.kind_fax"
+  },
+  "contactKindHome": "Home",
+  "@contactKindHome": {
+    "description": "Product key webcaller.contacts.kind_home"
+  },
+  "contactKindMobile": "Mobile",
+  "@contactKindMobile": {
+    "description": "Product key webcaller.contacts.kind_mobile"
+  },
+  "contactKindOther": "Other",
+  "@contactKindOther": {
+    "description": "Product key webcaller.contacts.kind_other"
+  },
+  "contactKindWork": "Work",
+  "@contactKindWork": {
+    "description": "Product key webcaller.contacts.kind_work"
+  },
   "decline": "Decline",
   "@decline": {
     "description": "Product key webcaller.incoming.decline"
@@ -1099,15 +1119,23 @@
   "@teamQueueBreak": {
     "description": "Product key mobile.team.queue_break"
   },
-  "teamQueueNoneWaiting": "Nobody waiting",
+  "teamQueueNoneWaiting": "{state}, nobody waiting",
   "@teamQueueNoneWaiting": {
-    "description": "Product key mobile.team.queue_none_waiting"
+    "description": "Product key mobile.team.queue_none_waiting",
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
   },
-  "teamQueueWaiting": "{count} waiting",
+  "teamQueueWaiting": "{state}, {count} waiting",
   "@teamQueueWaiting": {
     "description": "Product key mobile.team.queue_waiting",
     "placeholders": {
       "count": {
+        "type": "String"
+      },
+      "state": {
         "type": "String"
       }
     }

@@ -5353,8 +5353,8 @@
       "nobody_matches": "Niemand in het team komt overeen.",
       "numbers": "Nummers",
       "queue_break": "Op pauze",
-      "queue_none_waiting": "Niemand in de wacht",
-      "queue_waiting": "{count} in de wacht",
+      "queue_none_waiting": "{state}, niemand in de wacht",
+      "queue_waiting": "{state}, {count} in de wacht",
       "queues_summary": "{active} van {total} actief",
       "search": "Team doorzoeken",
       "status_note": "Status"

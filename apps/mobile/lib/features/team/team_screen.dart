@@ -142,7 +142,6 @@ class _TeamListPane extends ConsumerWidget {
                     label: l10n.teamSearch,
                     controller: searchController,
                     icon: NeoIcons.search,
-                    hint: l10n.teamSearch,
                     onChanged: notifier.setQuery,
                   ),
                 ),
@@ -327,10 +326,11 @@ class _QueueRow extends StatelessWidget {
     final c = context.neo;
     final l10n = context.l10n;
     final stateText = _queueStateText(l10n, queue);
-    final waitingText = queue.waiting == null
-        ? ''
-        : (queue.waiting == 0 ? l10n.teamQueueNoneWaiting : l10n.teamQueueWaiting('${queue.waiting}'));
-    final subtitle = waitingText.isEmpty ? stateText : '$stateText, $waitingText';
+    final subtitle = switch (queue.waiting) {
+      null => stateText,
+      0 => l10n.teamQueueNoneWaiting(stateText),
+      final count => l10n.teamQueueWaiting('$count', stateText),
+    };
     final title = queue.number.isNotEmpty ? '${queue.name}, ${formatNumber(queue.number)}' : queue.name;
 
     return NeoPressable(

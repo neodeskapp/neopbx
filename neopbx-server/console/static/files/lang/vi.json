@@ -5353,8 +5353,8 @@
       "nobody_matches": "Không có ai trong nhóm khớp.",
       "numbers": "Số điện thoại",
       "queue_break": "Đang nghỉ",
-      "queue_none_waiting": "Không có ai đang chờ",
-      "queue_waiting": "{count} đang chờ",
+      "queue_none_waiting": "{state}, không có ai đang chờ",
+      "queue_waiting": "{state}, {count} đang chờ",
       "queues_summary": "{active} / {total} đang hoạt động",
       "search": "Tìm trong nhóm",
       "status_note": "Trạng thái"

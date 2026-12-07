@@ -263,6 +263,21 @@ class AppLocalizationsDe extends AppLocalizations {
   String get commonYesterday => 'Gestern';
 
   @override
+  String get contactKindFax => 'Fax';
+
+  @override
+  String get contactKindHome => 'Privat';
+
+  @override
+  String get contactKindMobile => 'Mobil';
+
+  @override
+  String get contactKindOther => 'Andere';
+
+  @override
+  String get contactKindWork => 'Arbeit';
+
+  @override
   String get decline => 'Ablehnen';
 
   @override
@@ -766,11 +781,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get teamQueueBreak => 'In Pause';
 
   @override
-  String get teamQueueNoneWaiting => 'Niemand wartet';
+  String teamQueueNoneWaiting(String state) {
+    return '$state, niemand wartet';
+  }
 
   @override
-  String teamQueueWaiting(String count) {
-    return '$count wartend';
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count wartend';
   }
 
   @override

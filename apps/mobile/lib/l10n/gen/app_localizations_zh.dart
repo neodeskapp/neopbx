@@ -261,6 +261,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commonYesterday => '昨天';
 
   @override
+  String get contactKindFax => '传真';
+
+  @override
+  String get contactKindHome => '住宅';
+
+  @override
+  String get contactKindMobile => '手机';
+
+  @override
+  String get contactKindOther => '其他';
+
+  @override
+  String get contactKindWork => '工作';
+
+  @override
   String get decline => '拒接';
 
   @override
@@ -760,11 +775,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get teamQueueBreak => '休息中';
 
   @override
-  String get teamQueueNoneWaiting => '无人等待';
+  String teamQueueNoneWaiting(String state) {
+    return '$state，无人等待';
+  }
 
   @override
-  String teamQueueWaiting(String count) {
-    return '$count 人等待';
+  String teamQueueWaiting(String count, String state) {
+    return '$state，$count 人等待';
   }
 
   @override
@@ -1054,6 +1071,21 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get commonYesterday => '昨天';
+
+  @override
+  String get contactKindFax => '傳真';
+
+  @override
+  String get contactKindHome => '住家';
+
+  @override
+  String get contactKindMobile => '手機';
+
+  @override
+  String get contactKindOther => '其他';
+
+  @override
+  String get contactKindWork => '公司';
 
   @override
   String get decline => '拒接';
@@ -1555,11 +1587,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get teamQueueBreak => '休息中';
 
   @override
-  String get teamQueueNoneWaiting => '無人等待';
+  String teamQueueNoneWaiting(String state) {
+    return '$state，無人等待';
+  }
 
   @override
-  String teamQueueWaiting(String count) {
-    return '$count 人等待';
+  String teamQueueWaiting(String count, String state) {
+    return '$state，$count 人等待';
   }
 
   @override

@@ -5353,8 +5353,8 @@
       "nobody_matches": "Nikt w zespole nie pasuje.",
       "numbers": "Numery",
       "queue_break": "Na przerwie",
-      "queue_none_waiting": "Nikt nie czeka",
-      "queue_waiting": "{count} oczekuje",
+      "queue_none_waiting": "{state}, nikt nie czeka",
+      "queue_waiting": "{state}, {count} oczekuje",
       "queues_summary": "{active} z {total} aktywnych",
       "search": "Szukaj w zespole",
       "status_note": "Status"

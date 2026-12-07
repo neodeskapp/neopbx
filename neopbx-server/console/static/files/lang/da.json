@@ -5353,8 +5353,8 @@
       "nobody_matches": "Ingen på holdet matcher.",
       "numbers": "Numre",
       "queue_break": "På pause",
-      "queue_none_waiting": "Ingen venter",
-      "queue_waiting": "{count} venter",
+      "queue_none_waiting": "{state}, ingen venter",
+      "queue_waiting": "{state}, {count} venter",
       "queues_summary": "{active} af {total} aktive",
       "search": "Søg i holdet",
       "status_note": "Status"

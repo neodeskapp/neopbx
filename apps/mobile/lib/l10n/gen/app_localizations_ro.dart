@@ -262,6 +262,21 @@ class AppLocalizationsRo extends AppLocalizations {
   String get commonYesterday => 'Ieri';
 
   @override
+  String get contactKindFax => 'Fax';
+
+  @override
+  String get contactKindHome => 'Acasă';
+
+  @override
+  String get contactKindMobile => 'Mobil';
+
+  @override
+  String get contactKindOther => 'Altul';
+
+  @override
+  String get contactKindWork => 'Serviciu';
+
+  @override
   String get decline => 'Respinge';
 
   @override
@@ -765,11 +780,13 @@ class AppLocalizationsRo extends AppLocalizations {
   String get teamQueueBreak => 'În pauză';
 
   @override
-  String get teamQueueNoneWaiting => 'Nimeni nu așteaptă';
+  String teamQueueNoneWaiting(String state) {
+    return '$state, nimeni nu așteaptă';
+  }
 
   @override
-  String teamQueueWaiting(String count) {
-    return '$count în așteptare';
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count în așteptare';
   }
 
   @override

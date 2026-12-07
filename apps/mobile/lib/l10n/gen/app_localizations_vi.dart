@@ -262,6 +262,21 @@ class AppLocalizationsVi extends AppLocalizations {
   String get commonYesterday => 'Hôm qua';
 
   @override
+  String get contactKindFax => 'Fax';
+
+  @override
+  String get contactKindHome => 'Nhà';
+
+  @override
+  String get contactKindMobile => 'Di động';
+
+  @override
+  String get contactKindOther => 'Khác';
+
+  @override
+  String get contactKindWork => 'Cơ quan';
+
+  @override
   String get decline => 'Từ chối';
 
   @override
@@ -762,11 +777,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get teamQueueBreak => 'Đang nghỉ';
 
   @override
-  String get teamQueueNoneWaiting => 'Không có ai đang chờ';
+  String teamQueueNoneWaiting(String state) {
+    return '$state, không có ai đang chờ';
+  }
 
   @override
-  String teamQueueWaiting(String count) {
-    return '$count đang chờ';
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count đang chờ';
   }
 
   @override

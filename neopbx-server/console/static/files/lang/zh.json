@@ -5353,8 +5353,8 @@
       "nobody_matches": "团队中没有匹配项。",
       "numbers": "号码",
       "queue_break": "休息中",
-      "queue_none_waiting": "无人等待",
-      "queue_waiting": "{count} 人等待",
+      "queue_none_waiting": "{state}，无人等待",
+      "queue_waiting": "{state}，{count} 人等待",
       "queues_summary": "{active}/{total} 已激活",
       "search": "搜索团队",
       "status_note": "状态"

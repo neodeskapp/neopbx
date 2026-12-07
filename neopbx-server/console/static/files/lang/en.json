@@ -5353,8 +5353,8 @@
       "nobody_matches": "Nobody in the team matches.",
       "numbers": "Numbers",
       "queue_break": "On a break",
-      "queue_none_waiting": "Nobody waiting",
-      "queue_waiting": "{count} waiting",
+      "queue_none_waiting": "{state}, nobody waiting",
+      "queue_waiting": "{state}, {count} waiting",
       "queues_summary": "{active} of {total} active",
       "search": "Search the team",
       "status_note": "Status"

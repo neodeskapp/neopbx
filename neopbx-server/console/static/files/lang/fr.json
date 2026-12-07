@@ -5353,8 +5353,8 @@
       "nobody_matches": "Personne dans l'équipe ne correspond.",
       "numbers": "Numéros",
       "queue_break": "En pause",
-      "queue_none_waiting": "Personne en attente",
-      "queue_waiting": "{count} en attente",
+      "queue_none_waiting": "{state}, personne en attente",
+      "queue_waiting": "{state}, {count} en attente",
       "queues_summary": "{active} sur {total} actives",
       "search": "Rechercher dans l'équipe",
       "status_note": "Statut"

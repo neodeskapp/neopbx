@@ -262,6 +262,21 @@ class AppLocalizationsTh extends AppLocalizations {
   String get commonYesterday => 'เมื่อวาน';
 
   @override
+  String get contactKindFax => 'แฟกซ์';
+
+  @override
+  String get contactKindHome => 'บ้าน';
+
+  @override
+  String get contactKindMobile => 'มือถือ';
+
+  @override
+  String get contactKindOther => 'อื่นๆ';
+
+  @override
+  String get contactKindWork => 'ที่ทำงาน';
+
+  @override
   String get decline => 'ปฏิเสธ';
 
   @override
@@ -761,11 +776,13 @@ class AppLocalizationsTh extends AppLocalizations {
   String get teamQueueBreak => 'กำลังพัก';
 
   @override
-  String get teamQueueNoneWaiting => 'ไม่มีผู้รอสาย';
+  String teamQueueNoneWaiting(String state) {
+    return '$state, ไม่มีผู้รอสาย';
+  }
 
   @override
-  String teamQueueWaiting(String count) {
-    return 'รอสาย $count ราย';
+  String teamQueueWaiting(String count, String state) {
+    return '$state, รอสาย $count ราย';
   }
 
   @override

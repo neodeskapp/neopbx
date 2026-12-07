@@ -262,6 +262,21 @@ class AppLocalizationsSv extends AppLocalizations {
   String get commonYesterday => 'I går';
 
   @override
+  String get contactKindFax => 'Fax';
+
+  @override
+  String get contactKindHome => 'Hem';
+
+  @override
+  String get contactKindMobile => 'Mobil';
+
+  @override
+  String get contactKindOther => 'Annat';
+
+  @override
+  String get contactKindWork => 'Arbete';
+
+  @override
   String get decline => 'Avvisa';
 
   @override
@@ -764,11 +779,13 @@ class AppLocalizationsSv extends AppLocalizations {
   String get teamQueueBreak => 'På rast';
 
   @override
-  String get teamQueueNoneWaiting => 'Ingen väntar';
+  String teamQueueNoneWaiting(String state) {
+    return '$state, ingen väntar';
+  }
 
   @override
-  String teamQueueWaiting(String count) {
-    return '$count väntar';
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count väntar';
   }
 
   @override

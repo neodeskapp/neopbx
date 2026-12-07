@@ -262,6 +262,21 @@ class AppLocalizationsCs extends AppLocalizations {
   String get commonYesterday => 'Včera';
 
   @override
+  String get contactKindFax => 'Fax';
+
+  @override
+  String get contactKindHome => 'Domů';
+
+  @override
+  String get contactKindMobile => 'Mobil';
+
+  @override
+  String get contactKindOther => 'Jiné';
+
+  @override
+  String get contactKindWork => 'Práce';
+
+  @override
   String get decline => 'Odmítnout';
 
   @override
@@ -762,11 +777,13 @@ class AppLocalizationsCs extends AppLocalizations {
   String get teamQueueBreak => 'Na přestávce';
 
   @override
-  String get teamQueueNoneWaiting => 'Nikdo nečeká';
+  String teamQueueNoneWaiting(String state) {
+    return '$state, nikdo nečeká';
+  }
 
   @override
-  String teamQueueWaiting(String count) {
-    return '$count čeká';
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count čeká';
   }
 
   @override

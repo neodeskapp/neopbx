@@ -589,6 +589,36 @@ abstract class AppLocalizations {
   /// **'Yesterday'**
   String get commonYesterday;
 
+  /// Product key webcaller.contacts.kind_fax
+  ///
+  /// In en, this message translates to:
+  /// **'Fax'**
+  String get contactKindFax;
+
+  /// Product key webcaller.contacts.kind_home
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get contactKindHome;
+
+  /// Product key webcaller.contacts.kind_mobile
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile'**
+  String get contactKindMobile;
+
+  /// Product key webcaller.contacts.kind_other
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get contactKindOther;
+
+  /// Product key webcaller.contacts.kind_work
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get contactKindWork;
+
   /// Product key webcaller.incoming.decline
   ///
   /// In en, this message translates to:
@@ -1498,14 +1528,14 @@ abstract class AppLocalizations {
   /// Product key mobile.team.queue_none_waiting
   ///
   /// In en, this message translates to:
-  /// **'Nobody waiting'**
-  String get teamQueueNoneWaiting;
+  /// **'{state}, nobody waiting'**
+  String teamQueueNoneWaiting(String state);
 
   /// Product key mobile.team.queue_waiting
   ///
   /// In en, this message translates to:
-  /// **'{count} waiting'**
-  String teamQueueWaiting(String count);
+  /// **'{state}, {count} waiting'**
+  String teamQueueWaiting(String count, String state);
 
   /// Product key mobile.team.queues_summary
   ///

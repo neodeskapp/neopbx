@@ -262,6 +262,21 @@ class AppLocalizationsId extends AppLocalizations {
   String get commonYesterday => 'Kemarin';
 
   @override
+  String get contactKindFax => 'Faks';
+
+  @override
+  String get contactKindHome => 'Rumah';
+
+  @override
+  String get contactKindMobile => 'Ponsel';
+
+  @override
+  String get contactKindOther => 'Lainnya';
+
+  @override
+  String get contactKindWork => 'Kantor';
+
+  @override
   String get decline => 'Tolak';
 
   @override
@@ -764,11 +779,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get teamQueueBreak => 'Sedang istirahat';
 
   @override
-  String get teamQueueNoneWaiting => 'Tidak ada yang menunggu';
+  String teamQueueNoneWaiting(String state) {
+    return '$state, tidak ada yang menunggu';
+  }
 
   @override
-  String teamQueueWaiting(String count) {
-    return '$count menunggu';
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count menunggu';
   }
 
   @override

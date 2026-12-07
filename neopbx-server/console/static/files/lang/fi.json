@@ -5353,8 +5353,8 @@
       "nobody_matches": "Kukaan tiimissä ei vastaa hakua.",
       "numbers": "Numerot",
       "queue_break": "Tauolla",
-      "queue_none_waiting": "Kukaan ei jonota",
-      "queue_waiting": "{count} jonossa",
+      "queue_none_waiting": "{state}, kukaan ei jonota",
+      "queue_waiting": "{state}, {count} jonossa",
       "queues_summary": "{active} / {total} aktiivisena",
       "search": "Hae tiimistä",
       "status_note": "Tila"

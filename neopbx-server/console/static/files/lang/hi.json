@@ -5353,8 +5353,8 @@
       "nobody_matches": "टीम में कोई मेल नहीं खाता।",
       "numbers": "नंबर",
       "queue_break": "ब्रेक पर",
-      "queue_none_waiting": "कोई प्रतीक्षा में नहीं",
-      "queue_waiting": "{count} प्रतीक्षा में",
+      "queue_none_waiting": "{state}, कोई प्रतीक्षा में नहीं",
+      "queue_waiting": "{state}, {count} प्रतीक्षा में",
       "queues_summary": "{total} में से {active} सक्रिय",
       "search": "टीम में खोजें",
       "status_note": "स्थिति"

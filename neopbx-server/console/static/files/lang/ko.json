@@ -5353,8 +5353,8 @@
       "nobody_matches": "일치하는 팀원이 없습니다.",
       "numbers": "번호",
       "queue_break": "휴식 중",
-      "queue_none_waiting": "대기 없음",
-      "queue_waiting": "{count}명 대기 중",
+      "queue_none_waiting": "{state}, 대기 없음",
+      "queue_waiting": "{state}, {count}명 대기 중",
       "queues_summary": "{total}개 중 {active}개 활성",
       "search": "팀 검색",
       "status_note": "상태"

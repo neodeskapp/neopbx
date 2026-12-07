@@ -5353,8 +5353,8 @@
       "nobody_matches": "ไม่มีใครในทีมที่ตรงกัน",
       "numbers": "หมายเลข",
       "queue_break": "กำลังพัก",
-      "queue_none_waiting": "ไม่มีผู้รอสาย",
-      "queue_waiting": "รอสาย {count} ราย",
+      "queue_none_waiting": "{state}, ไม่มีผู้รอสาย",
+      "queue_waiting": "{state}, รอสาย {count} ราย",
       "queues_summary": "เปิดใช้งาน {active} จาก {total}",
       "search": "ค้นหาในทีม",
       "status_note": "สถานะ"

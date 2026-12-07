@@ -262,6 +262,21 @@ class AppLocalizationsHu extends AppLocalizations {
   String get commonYesterday => 'Tegnap';
 
   @override
+  String get contactKindFax => 'Fax';
+
+  @override
+  String get contactKindHome => 'Otthoni';
+
+  @override
+  String get contactKindMobile => 'Mobil';
+
+  @override
+  String get contactKindOther => 'Egyéb';
+
+  @override
+  String get contactKindWork => 'Munkahelyi';
+
+  @override
   String get decline => 'Elutasítás';
 
   @override
@@ -764,11 +779,13 @@ class AppLocalizationsHu extends AppLocalizations {
   String get teamQueueBreak => 'Szüneten';
 
   @override
-  String get teamQueueNoneWaiting => 'Senki sem várakozik';
+  String teamQueueNoneWaiting(String state) {
+    return '$state, senki sem várakozik';
+  }
 
   @override
-  String teamQueueWaiting(String count) {
-    return '$count várakozik';
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count várakozik';
   }
 
   @override

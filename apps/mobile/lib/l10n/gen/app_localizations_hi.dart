@@ -262,6 +262,21 @@ class AppLocalizationsHi extends AppLocalizations {
   String get commonYesterday => 'कल';
 
   @override
+  String get contactKindFax => 'फ़ैक्स';
+
+  @override
+  String get contactKindHome => 'घर';
+
+  @override
+  String get contactKindMobile => 'मोबाइल';
+
+  @override
+  String get contactKindOther => 'अन्य';
+
+  @override
+  String get contactKindWork => 'काम';
+
+  @override
   String get decline => 'अस्वीकार करें';
 
   @override
@@ -762,11 +777,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get teamQueueBreak => 'ब्रेक पर';
 
   @override
-  String get teamQueueNoneWaiting => 'कोई प्रतीक्षा में नहीं';
+  String teamQueueNoneWaiting(String state) {
+    return '$state, कोई प्रतीक्षा में नहीं';
+  }
 
   @override
-  String teamQueueWaiting(String count) {
-    return '$count प्रतीक्षा में';
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count प्रतीक्षा में';
   }
 
   @override

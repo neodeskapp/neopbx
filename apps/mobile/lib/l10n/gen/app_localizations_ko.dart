@@ -261,6 +261,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get commonYesterday => '어제';
 
   @override
+  String get contactKindFax => '팩스';
+
+  @override
+  String get contactKindHome => '집';
+
+  @override
+  String get contactKindMobile => '휴대전화';
+
+  @override
+  String get contactKindOther => '기타';
+
+  @override
+  String get contactKindWork => '직장';
+
+  @override
   String get decline => '거절';
 
   @override
@@ -760,11 +775,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get teamQueueBreak => '휴식 중';
 
   @override
-  String get teamQueueNoneWaiting => '대기 없음';
+  String teamQueueNoneWaiting(String state) {
+    return '$state, 대기 없음';
+  }
 
   @override
-  String teamQueueWaiting(String count) {
-    return '$count명 대기 중';
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count명 대기 중';
   }
 
   @override

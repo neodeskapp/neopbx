@@ -262,6 +262,21 @@ class AppLocalizationsUk extends AppLocalizations {
   String get commonYesterday => 'Учора';
 
   @override
+  String get contactKindFax => 'Факс';
+
+  @override
+  String get contactKindHome => 'Домашній';
+
+  @override
+  String get contactKindMobile => 'Мобільний';
+
+  @override
+  String get contactKindOther => 'Інший';
+
+  @override
+  String get contactKindWork => 'Робочий';
+
+  @override
   String get decline => 'Відхилити';
 
   @override
@@ -763,11 +778,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get teamQueueBreak => 'На перерві';
 
   @override
-  String get teamQueueNoneWaiting => 'Ніхто не чекає';
+  String teamQueueNoneWaiting(String state) {
+    return '$state, ніхто не чекає';
+  }
 
   @override
-  String teamQueueWaiting(String count) {
-    return '$count очікує';
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count очікує';
   }
 
   @override

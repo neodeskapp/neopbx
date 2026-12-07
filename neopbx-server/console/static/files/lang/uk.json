@@ -5353,8 +5353,8 @@
       "nobody_matches": "У команді нікого не знайдено.",
       "numbers": "Номери",
       "queue_break": "На перерві",
-      "queue_none_waiting": "Ніхто не чекає",
-      "queue_waiting": "{count} очікує",
+      "queue_none_waiting": "{state}, ніхто не чекає",
+      "queue_waiting": "{state}, {count} очікує",
       "queues_summary": "{active} з {total} активні",
       "search": "Пошук у команді",
       "status_note": "Статус"

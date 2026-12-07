@@ -5353,8 +5353,8 @@
       "nobody_matches": "Senki sem felel meg a csapatból.",
       "numbers": "Számok",
       "queue_break": "Szüneten",
-      "queue_none_waiting": "Senki sem várakozik",
-      "queue_waiting": "{count} várakozik",
+      "queue_none_waiting": "{state}, senki sem várakozik",
+      "queue_waiting": "{state}, {count} várakozik",
       "queues_summary": "{active} / {total} aktív",
       "search": "Keresés a csapatban",
       "status_note": "Állapot"

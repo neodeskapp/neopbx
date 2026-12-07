@@ -262,6 +262,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get commonYesterday => 'أمس';
 
   @override
+  String get contactKindFax => 'فاكس';
+
+  @override
+  String get contactKindHome => 'المنزل';
+
+  @override
+  String get contactKindMobile => 'الجوال';
+
+  @override
+  String get contactKindOther => 'آخر';
+
+  @override
+  String get contactKindWork => 'العمل';
+
+  @override
   String get decline => 'رفض';
 
   @override
@@ -762,11 +777,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get teamQueueBreak => 'في استراحة';
 
   @override
-  String get teamQueueNoneWaiting => 'لا أحد ينتظر';
+  String teamQueueNoneWaiting(String state) {
+    return '$state، لا أحد ينتظر';
+  }
 
   @override
-  String teamQueueWaiting(String count) {
-    return '$count في الانتظار';
+  String teamQueueWaiting(String count, String state) {
+    return '$state، $count في الانتظار';
   }
 
   @override

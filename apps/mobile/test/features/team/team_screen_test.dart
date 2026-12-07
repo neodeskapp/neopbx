@@ -231,6 +231,40 @@ void main() {
     expect(find.text('No conversations yet'), findsOneWidget);
   });
 
+  testWidgets('team localizes number kinds, does not double search hint, and writes queue line naturally', (
+    tester,
+  ) async {
+    final repo = FakeTeamRepository.sample();
+    await pumpApp(tester, overrides: [teamRepositoryProvider.overrideWithValue(repo)]);
+    await tester.tap(find.text('Team'));
+    await tester.pumpAndSettle();
+
+    // Search field does not duplicate its label as an inner hint.
+    final searchField = tester.widget<NeoTextField>(find.byType(NeoTextField));
+    expect(searchField.label, 'Search the team');
+    expect(searchField.hint, isNull);
+
+    // Queue line uses natural sentence casing ("Logged out, nobody waiting", not "Logged out, Nobody waiting").
+    expect(find.text('Logged out, nobody waiting'), findsOneWidget);
+    expect(find.text('Logged out, Nobody waiting'), findsNothing);
+
+    // Extra number kind is localized ("Mobile", not raw "mobile").
+    await tester.tap(find.text('Jonas Weber'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mobile'), findsOneWidget);
+    expect(find.text('mobile'), findsNothing);
+
+    // In German, extra number kind and queue line both come from de.json.
+    await pumpApp(tester, locale: const Locale('de'), overrides: [teamRepositoryProvider.overrideWithValue(repo)]);
+    await tester.tap(find.byIcon(NeoIcons.team));
+    await tester.pumpAndSettle();
+    expect(find.text('Abgemeldet, niemand wartet'), findsOneWidget);
+    await tester.tap(find.text('Jonas Weber'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mobil'), findsOneWidget);
+    expect(find.text('mobile'), findsNothing);
+  });
+
   testWidgets('team adapts to tablet split-view, RTL Arabic, 200% text and meets accessibility guidelines', (
     tester,
   ) async {

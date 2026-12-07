@@ -5353,8 +5353,8 @@
       "nobody_matches": "لا يوجد أحد في الفريق يطابق البحث.",
       "numbers": "الأرقام",
       "queue_break": "في استراحة",
-      "queue_none_waiting": "لا أحد ينتظر",
-      "queue_waiting": "{count} في الانتظار",
+      "queue_none_waiting": "{state}، لا أحد ينتظر",
+      "queue_waiting": "{state}، {count} في الانتظار",
       "queues_summary": "{active} من {total} نشطة",
       "search": "البحث في الفريق",
       "status_note": "الحالة"

@@ -5353,8 +5353,8 @@
       "nobody_matches": "Nikdo z týmu neodpovídá.",
       "numbers": "Čísla",
       "queue_break": "Na přestávce",
-      "queue_none_waiting": "Nikdo nečeká",
-      "queue_waiting": "{count} čeká",
+      "queue_none_waiting": "{state}, nikdo nečeká",
+      "queue_waiting": "{state}, {count} čeká",
       "queues_summary": "{active} z {total} aktivních",
       "search": "Hledat v týmu",
       "status_note": "Stav"

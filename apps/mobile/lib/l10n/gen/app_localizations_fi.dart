@@ -262,6 +262,21 @@ class AppLocalizationsFi extends AppLocalizations {
   String get commonYesterday => 'Eilen';
 
   @override
+  String get contactKindFax => 'Faksi';
+
+  @override
+  String get contactKindHome => 'Koti';
+
+  @override
+  String get contactKindMobile => 'Matkapuhelin';
+
+  @override
+  String get contactKindOther => 'Muu';
+
+  @override
+  String get contactKindWork => 'Työ';
+
+  @override
   String get decline => 'Hylkää';
 
   @override
@@ -764,11 +779,13 @@ class AppLocalizationsFi extends AppLocalizations {
   String get teamQueueBreak => 'Tauolla';
 
   @override
-  String get teamQueueNoneWaiting => 'Kukaan ei jonota';
+  String teamQueueNoneWaiting(String state) {
+    return '$state, kukaan ei jonota';
+  }
 
   @override
-  String teamQueueWaiting(String count) {
-    return '$count jonossa';
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count jonossa';
   }
 
   @override

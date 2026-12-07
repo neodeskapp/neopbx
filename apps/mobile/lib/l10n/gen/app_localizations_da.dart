@@ -262,6 +262,21 @@ class AppLocalizationsDa extends AppLocalizations {
   String get commonYesterday => 'I går';
 
   @override
+  String get contactKindFax => 'Fax';
+
+  @override
+  String get contactKindHome => 'Privat';
+
+  @override
+  String get contactKindMobile => 'Mobil';
+
+  @override
+  String get contactKindOther => 'Andet';
+
+  @override
+  String get contactKindWork => 'Arbejde';
+
+  @override
   String get decline => 'Afvis';
 
   @override
@@ -762,11 +777,13 @@ class AppLocalizationsDa extends AppLocalizations {
   String get teamQueueBreak => 'På pause';
 
   @override
-  String get teamQueueNoneWaiting => 'Ingen venter';
+  String teamQueueNoneWaiting(String state) {
+    return '$state, ingen venter';
+  }
 
   @override
-  String teamQueueWaiting(String count) {
-    return '$count venter';
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count venter';
   }
 
   @override

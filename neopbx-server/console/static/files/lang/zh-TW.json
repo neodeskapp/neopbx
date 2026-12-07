@@ -5353,8 +5353,8 @@
       "nobody_matches": "團隊中沒有符合的項目。",
       "numbers": "號碼",
       "queue_break": "休息中",
-      "queue_none_waiting": "無人等待",
-      "queue_waiting": "{count} 人等待",
+      "queue_none_waiting": "{state}，無人等待",
+      "queue_waiting": "{state}，{count} 人等待",
       "queues_summary": "{active}/{total} 已啟用",
       "search": "搜尋團隊",
       "status_note": "狀態"

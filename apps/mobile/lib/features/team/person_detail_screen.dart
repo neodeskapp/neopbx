@@ -298,7 +298,7 @@ class _PersonDetailBodyState extends ConsumerState<PersonDetailBody> {
         for (final extra in person.extraNumbers)
           _NumberRow(
             displayNumber: formatNumber(extra.number),
-            subtitle: extra.label,
+            subtitle: _numberKindLabel(l10n, extra.label),
             callLabel: l10n.dialCallTarget(formatNumber(extra.number)),
             copyLabel: l10n.recentCopyNumber,
             onCall: () => unawaited(_startCall(extra.number)),
@@ -348,6 +348,15 @@ class _PersonDetailBodyState extends ConsumerState<PersonDetailBody> {
       ],
     );
   }
+
+  static String _numberKindLabel(AppLocalizations l10n, String kind) => switch (kind.trim().toLowerCase()) {
+    'mobile' => l10n.contactKindMobile,
+    'work' => l10n.contactKindWork,
+    'home' => l10n.contactKindHome,
+    'fax' => l10n.contactKindFax,
+    'other' => l10n.contactKindOther,
+    _ => kind,
+  };
 }
 
 class _NumberRow extends StatelessWidget {

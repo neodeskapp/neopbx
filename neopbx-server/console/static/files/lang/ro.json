@@ -5353,8 +5353,8 @@
       "nobody_matches": "Nimeni din echipă nu se potrivește.",
       "numbers": "Numere",
       "queue_break": "În pauză",
-      "queue_none_waiting": "Nimeni nu așteaptă",
-      "queue_waiting": "{count} în așteptare",
+      "queue_none_waiting": "{state}, nimeni nu așteaptă",
+      "queue_waiting": "{state}, {count} în așteptare",
       "queues_summary": "{active} din {total} active",
       "search": "Caută în echipă",
       "status_note": "Stare"

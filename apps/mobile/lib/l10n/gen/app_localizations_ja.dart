@@ -261,6 +261,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get commonYesterday => '昨日';
 
   @override
+  String get contactKindFax => 'FAX';
+
+  @override
+  String get contactKindHome => '自宅';
+
+  @override
+  String get contactKindMobile => '携帯';
+
+  @override
+  String get contactKindOther => 'その他';
+
+  @override
+  String get contactKindWork => '勤務先';
+
+  @override
   String get decline => '拒否';
 
   @override
@@ -760,11 +775,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get teamQueueBreak => '休憩中';
 
   @override
-  String get teamQueueNoneWaiting => '待機なし';
+  String teamQueueNoneWaiting(String state) {
+    return '$state、待機なし';
+  }
 
   @override
-  String teamQueueWaiting(String count) {
-    return '$count 件待機中';
+  String teamQueueWaiting(String count, String state) {
+    return '$state、$count 件待機中';
   }
 
   @override

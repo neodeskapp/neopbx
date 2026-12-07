@@ -5353,8 +5353,8 @@
       "nobody_matches": "Ekipte eşleşen kimse yok.",
       "numbers": "Numaralar",
       "queue_break": "Molada",
-      "queue_none_waiting": "Bekleyen yok",
-      "queue_waiting": "{count} bekliyor",
+      "queue_none_waiting": "{state}, bekleyen yok",
+      "queue_waiting": "{state}, {count} bekliyor",
       "queues_summary": "{total} kuyruktan {active} tanesi etkin",
       "search": "Ekipte ara",
       "status_note": "Durum"
