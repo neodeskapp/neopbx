@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -217,6 +218,16 @@ func TestMobilePushThroughConsoleRelayAndProviders(t *testing.T) {
 		if body := string(apple.Requests()[4].Body); strings.Contains(body, "Text stays") {
 			t.Fatal("chat metadata leaked")
 		}
+		box := owner.do("POST", "/api/voicemail/boxes", map[string]any{"number": "600", "name": "Shared messages", "members": []string{ext}}).want(t, 201, "shared voicemail box").data()["id"].(string)
+		num, err := strconv.ParseInt(box, 10, 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		mobile.Voicemail(num, 1, time.Now())
+		waitMobile(t, "voicemail alert to mailbox member", func() bool {
+			requests := apple.Requests()
+			return len(requests) >= 6 && strings.Contains(string(requests[5].Body), "push_voicemail")
+		})
 		phone.do("POST", "/api/auth/logout", nil).want(t, 200, "sign out")
 		device.do("GET", path, nil).want(t, 401, "device authority ended with sign-in")
 	})

@@ -158,12 +158,16 @@ func TestNewVoicemailNotifiesAfterCommit(t *testing.T) {
 		}
 		got <- notice{box, message}
 	})
-	_, caller := h.extension("201", "Caller Example", "a1", fake.Behaviour{})
 	callee, _ := h.extension("202", "Callee Example", "b1", fake.Behaviour{})
-	m := h.leaveMessage(callee, caller)
+	box := h.box(callee)
+	message, err := h.svc.saveRecorded(h.ctx, recorded{name: "test-message", boxID: box.ID, callID: "example", at: start})
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	select {
 	case got := <-got:
-		if got.message != m.ID || got.box != m.BoxID {
+		if got.message != message || got.box != box.ID {
 			t.Fatalf("wrong voicemail notification: %+v", got)
 		}
 	case <-time.After(time.Second):

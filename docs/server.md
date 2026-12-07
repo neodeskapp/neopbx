@@ -65,6 +65,7 @@ migration, a setting or an environment variable.
 | `mediaconf`, `music`, `console/routes/mediasettings`, `console/routes/music` | Media settings per device kind, trunk and device, the restrictions for what cannot meet them, and music on hold classes ([media.md](media.md)) |
 | `recording`, `console/routes/recordings` | Call recording: rules, the recorder that runs next to each answered call, files, storage, retention, archive, encryption ([recording.md](recording.md)) |
 | `phonebook`, `console/routes/phonebook` | The personal and company phonebooks, CSV and vCard, the lookup of a caller ([phonebook.md](phonebook.md)) |
+| `lookup`, `console/routes/lookup` | Lookup providers: other systems asked who a number belongs to, NeoDesk first; the one place a number gets its name; the call journal sent to them ([lookup.md](lookup.md)) |
 | `webpush`, `console/routes/webcaller` | Web Push for incoming calls: VAPID keys, encryption, subscriptions, the notifier; the web caller app's profile ([web-push.md](web-push.md)) |
 | `notifications`, `mobilepush`, `console/routes/mobilepush` | Call, chat and voicemail notifications, device push registrations and relay settings ([push-relay.md](push-relay.md)) |
 | `security`, `asterisk/ami`, `console/routes/security` | Attack protection: the address list in the console's pipeline and Asterisk's SIP ACL, automatic blocks from Asterisk's security events and failed sign-ins, feeds, password rules, limits of outside calls ([security.md](security.md)) |

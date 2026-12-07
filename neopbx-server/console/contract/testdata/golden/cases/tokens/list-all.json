@@ -274,6 +274,24 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
+        "name": "Mobile push settings script",
+        "permissions": [
+         "device.edit",
+         "server.config"
+        ],
+        "purpose": "",
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_system_admin"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
         "name": "Media script",
         "permissions": [
          "server.config"
@@ -283,6 +301,24 @@
         "revoked_at": "<time>",
         "user_id": "<id>",
         "username": "e2e_system_admin"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
+        "name": "Lookup script",
+        "permissions": [
+         "integration.edit",
+         "integration.view"
+        ],
+        "purpose": "",
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_owner"
        },
        {
         "created_at": "<time>",
@@ -658,7 +694,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 33
+      "total": 35
      },
      "success": true
     }
@@ -887,6 +923,24 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
+        "name": "Mobile push settings script",
+        "permissions": [
+         "device.edit",
+         "server.config"
+        ],
+        "purpose": "",
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_system_admin"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
         "name": "Media script",
         "permissions": [
          "server.config"
@@ -896,6 +950,24 @@
         "revoked_at": "<time>",
         "user_id": "<id>",
         "username": "e2e_system_admin"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
+        "name": "Lookup script",
+        "permissions": [
+         "integration.edit",
+         "integration.view"
+        ],
+        "purpose": "",
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_owner"
        },
        {
         "created_at": "<time>",
@@ -1271,7 +1343,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 34
+      "total": 36
      },
      "success": true
     }

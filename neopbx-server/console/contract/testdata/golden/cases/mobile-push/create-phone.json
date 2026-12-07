@@ -56,7 +56,7 @@
       "sip_password": "{secret:mobile_sip}",
       "sip_port": 0,
       "sip_server": "<client-ip>",
-      "sip_username": "dev-21",
+      "sip_username": "dev-23",
       "transport": "ws",
       "updated_at": "<volatile>"
      },

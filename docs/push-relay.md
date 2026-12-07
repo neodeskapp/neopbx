@@ -68,8 +68,10 @@ device. Pending items expire after seven days. The phone can also use
 
 The call engine offers a sleeping device when the person's routing or queue offer actually rings
 that device. A connected SIP device rings through SIP. A sleeping phone can register and take the
-ringing call using the directed pickup code for its extension while the ring attempt lasts. Each
-mobile device gets one incoming wake per call. Delivery runs through bounded queues outside the
+ringing call using the directed pickup code for its extension while the ring attempt lasts. If
+several calls ring there at once, directed pickup takes the oldest. Taking the selected call is
+tracked in [#654](https://github.com/neodeskapp/neopbx/issues/654). Each mobile device gets one
+incoming wake per call. Delivery runs through bounded queues outside the
 call engine. The device reports a missed call via its pending list if nobody answered it.
 
 ### Device integration
@@ -176,6 +178,16 @@ user read access to these files and no other account except the owner. The
 [Compose example](examples/neopbx-relay.compose.yml) uses a `relay.env` next to it and a read-only
 `keys` folder. For the image, make the files readable by UID 5062. Its default healthcheck
 expects loopback HTTP on port 3379. Put HTTPS in front of this listener with the example.
+
+For a systemd install, create the `neopbx-relay` service user and group, install the binary in
+`/usr/local/bin`, and copy the unit to `/etc/systemd/system`. Put your settings and key paths in
+`/etc/neopbx-relay/relay.env`, readable only by the service operator. Then run
+`systemctl daemon-reload` and `systemctl enable --now neopbx-relay` as root. The unit runs the
+relay without root privileges.
+
+For Compose, place the environment file next to the example, use the mounted `/keys/` paths in
+its settings, and run `docker compose -f docs/examples/neopbx-relay.compose.yml up -d --build`
+from the checkout. The `keys` folder next to the example stays outside version control.
 
 ### Rotate keys
 

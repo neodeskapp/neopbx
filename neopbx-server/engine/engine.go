@@ -133,6 +133,12 @@ type Config struct {
 	// out of native RTP bridging, which would carry the digits past
 	// Asterisk's core unseen.
 	BridgeDTMF bool
+	// CallerNames names the outside party of a call (callernames.go);
+	// nil keeps the name the provider sent.
+	CallerNames CallerNames
+	// CallerNameTimeout is how long a name may take. The default is
+	// DefaultCallerNameTimeout.
+	CallerNameTimeout time.Duration
 	// Guests admits the calls of website visitors (guest.go); nil
 	// refuses them.
 	Guests GuestSource
