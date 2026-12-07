@@ -171,8 +171,7 @@ func TestFailsafeInboundThroughTheRegistrationTrunk(t *testing.T) {
 		Fallback:   []string{"a1"},
 		NoEngine:   true,
 	})
-	ctx := pbx.Context()
-	must(t, pbx.Carrier.WaitRegistered(ctx, carriersim.RegistrationUser))
+	ctx := pbx.WaitRegistered()
 	a1 := pbx.Phone("a1")
 
 	tone := carriersim.EmergencyTone

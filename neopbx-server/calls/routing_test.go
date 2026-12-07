@@ -40,8 +40,7 @@ func outsideSetup(change func(r *engine.Routing)) calls.Setup {
 func TestDIDCallFromTheSimulatorRingsTheExtension(t *testing.T) {
 	t.Parallel()
 	pbx := calls.Start(t, outsideSetup(nil))
-	ctx := pbx.Context()
-	must(t, pbx.Carrier.WaitRegistered(ctx, carriersim.RegistrationUser))
+	ctx := pbx.WaitRegistered()
 	outside, err := pbx.Carrier.RegisterPhone(ctx, pbx.Farm, "outside")
 	must(t, err)
 	out, err := outside.Dial(ctx, carriersim.RegistrationDID(1))
@@ -123,8 +122,7 @@ func TestAnonymousCallHidesTheNumberAtTheSimulator(t *testing.T) {
 func TestOutboundFailsOverOn503AndNotOn486(t *testing.T) {
 	t.Parallel()
 	pbx := calls.Start(t, outsideSetup(nil))
-	ctx := pbx.Context()
-	must(t, pbx.Carrier.WaitRegistered(ctx, carriersim.RegistrationUser))
+	ctx := pbx.WaitRegistered()
 	failing := carriersim.National(carriersim.FailingNumber(503))
 	out, err := pbx.Phone("a1").Dial(ctx, failing)
 	must(t, err)
@@ -233,8 +231,7 @@ func TestTrunkCallLimitSendsTheNextCallToTheNextTrunk(t *testing.T) {
 		tr.CallLimit = 1
 		r.Trunks[calls.TrunkAddress] = tr
 	}))
-	ctx := pbx.Context()
-	must(t, pbx.Carrier.WaitRegistered(ctx, carriersim.RegistrationUser))
+	ctx := pbx.WaitRegistered()
 	first, err := pbx.Phone("a1").Dial(ctx, carriersim.National(carriersim.RingingNumber(1)))
 	must(t, err)
 	must(t, first.WaitRinging(ctx))
