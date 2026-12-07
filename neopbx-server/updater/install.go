@@ -16,11 +16,12 @@ import (
 )
 
 // Download fetches the release's binary for goos and goarch into
-// dataDir/updates/<version>/neopbx-server, checks its size and SHA-256
-// against the manifest and runs its "version", which must name the
-// release's version (and commit, when the manifest has one). It answers
-// the file's path.
-func (s Source) Download(ctx context.Context, rel *Release, dataDir, goos, goarch string) (string, error) {
+// dir/neopbx-server, checks its size and SHA-256 against the manifest and
+// runs its "version", which must name the release's version (and commit,
+// when the manifest has one). It answers the file's path. Only the account
+// that runs the download may write dir: whoever can change the file
+// between the check and the swap chooses the binary.
+func (s Source) Download(ctx context.Context, rel *Release, dir, goos, goarch string) (string, error) {
 	f, err := rel.Manifest.For(goos, goarch)
 	if err != nil {
 		return "", err
@@ -29,7 +30,6 @@ func (s Source) Download(ctx context.Context, rel *Release, dataDir, goos, goarc
 	if !ok {
 		return "", fmt.Errorf("%w: the release has no %s", ErrBadManifest, f.Name)
 	}
-	dir := filepath.Join(UpdatesDir(dataDir), rel.Manifest.Version)
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return "", err
 	}

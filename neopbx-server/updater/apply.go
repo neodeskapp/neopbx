@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 	"time"
 )
 
@@ -69,7 +70,16 @@ func (a Apply) Run(ctx context.Context, channel, version string) (Result, error)
 		return Result{}, err
 	}
 	logf("Downloading %s and checking it", rel.Version)
-	staged, err := a.Source.Download(ctx, rel, a.DataDir, a.GOOS, a.GOARCH)
+	// The download goes into a new folder beside the binary, which only
+	// this account can write. On a native install this runs as root, and the
+	// data folder belongs to the server's account, which must not be able
+	// to swap the file between its check and the swap.
+	stage, err := os.MkdirTemp(filepath.Dir(p.Binary), "."+Product+".update-")
+	if err != nil {
+		return Result{}, err
+	}
+	defer os.RemoveAll(stage)
+	staged, err := a.Source.Download(ctx, rel, stage, a.GOOS, a.GOARCH)
 	if err != nil {
 		return Result{}, err
 	}
@@ -80,7 +90,6 @@ func (a Apply) Run(ctx context.Context, channel, version string) (Result, error)
 		_ = WriteResult(a.DataDir, res)
 		return res, err
 	}
-	_ = os.Remove(staged)
 	if a.Restart == nil {
 		if err := WriteMarker(p, Marker{From: a.Version, To: rel.Version, PrevSHA256: prev, DataDir: a.DataDir, At: now().UTC()}); err != nil {
 			_ = RollBack(p, prev)

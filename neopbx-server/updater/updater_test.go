@@ -156,13 +156,23 @@ func TestDownloadChecksSizeSumAndVersion(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Download: %v", err)
 	}
-	if path != filepath.Join(data, "updates", "1.2.0", "neopbx-server") {
+	if path != filepath.Join(data, "neopbx-server") {
 		t.Errorf("path %s", path)
 	}
 	// Another binary in the release's place
 	src.Replace("1.2.0", updatertest.BinaryName(), updatertest.Script("6.6.6", "", 0))
 	if _, err := src.Source().Download(ctx, rel, t.TempDir(), runtime.GOOS, runtime.GOARCH); !errors.Is(err, updater.ErrBadBinary) {
 		t.Errorf("replaced binary: %v, want ErrBadBinary", err)
+	}
+	// Bytes of the same size that answer the same version but are not the
+	// signed ones: only the SHA-256 tells them apart
+	good := updatertest.Script("1.2.0", "abcdef0", 0)
+	if !strings.HasSuffix(string(good), "exit 0\n") {
+		t.Fatalf("the script changed: %q", good)
+	}
+	src.Replace("1.2.0", updatertest.BinaryName(), append(good[:len(good)-2:len(good)-2], "1\n"...))
+	if _, err := src.Source().Download(ctx, rel, t.TempDir(), runtime.GOOS, runtime.GOARCH); !errors.Is(err, updater.ErrBadBinary) {
+		t.Errorf("same size and version, other bytes: %v, want ErrBadBinary", err)
 	}
 	// The right bytes that name another version
 	src2 := updatertest.New(t)
@@ -332,6 +342,52 @@ func TestApplyPutsTheOldBinaryBackWhenTheNewOneDoesNotAnswer(t *testing.T) {
 		}
 		if err == nil || res.Outcome != updater.OutcomeRolledBack || !strings.Contains(string(body), "1.0.0") || restarts != 2 {
 			t.Fatalf("silent: %+v, %v, binary %q, restarts %d", res, err, body, restarts)
+		}
+	}
+}
+
+// The update service of a native install runs as root, and the data
+// folder belongs to the server's account: the download must not pass
+// through it, and a link the server's account put there is never followed.
+func TestApplyKeepsItsFilesOutOfReachOfTheServersAccount(t *testing.T) {
+	skipWithoutShell(t)
+	src := updatertest.New(t)
+	src.Add("1.2.0", "", false, updatertest.Script("1.2.0", "", 0))
+	exe := installBinary(t, "1.0.0")
+	data := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(data, "updates"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	victim := filepath.Join(t.TempDir(), "victim")
+	if err := os.WriteFile(victim, []byte("untouched"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(victim, filepath.Join(data, "updates", "result.json.tmp")); err != nil {
+		t.Fatal(err)
+	}
+	a := updater.Apply{Source: src.Source(), DataDir: data, Binary: exe, Version: "1.0.0",
+		Restart: func(context.Context) error { return nil },
+		Running: func(context.Context) string { return "1.2.0" },
+		GOOS:    runtime.GOOS, GOARCH: runtime.GOARCH}
+	if _, err := a.Run(context.Background(), updater.ChannelStable, ""); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if body, _ := os.ReadFile(victim); string(body) != "untouched" {
+		t.Errorf("the link in the data folder was followed: %q", body)
+	}
+	if r := updater.LastResult(data); r == nil || r.Outcome != updater.OutcomeInstalled {
+		t.Errorf("result %+v", r)
+	}
+	entries, _ := os.ReadDir(filepath.Join(data, "updates"))
+	for _, e := range entries {
+		if e.Name() != "result.json" {
+			t.Errorf("the data folder holds %s", e.Name())
+		}
+	}
+	beside, _ := os.ReadDir(filepath.Dir(exe))
+	for _, e := range beside {
+		if e.Name() != "neopbx-server" && e.Name() != "neopbx-server.prev" {
+			t.Errorf("left beside the binary: %s", e.Name())
 		}
 	}
 }

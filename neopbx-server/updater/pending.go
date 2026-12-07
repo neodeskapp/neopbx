@@ -59,7 +59,7 @@ func ReadMarker(p Paths) (Marker, error) {
 
 // WriteResult records an outcome in the data folder.
 func WriteResult(dataDir string, r Result) error {
-	if err := os.MkdirAll(UpdatesDir(dataDir), 0o750); err != nil {
+	if err := makeFolder(UpdatesDir(dataDir)); err != nil {
 		return err
 	}
 	return writeJSON(filepath.Join(UpdatesDir(dataDir), "result.json"), r)
@@ -143,20 +143,53 @@ func (s Startup) Ready(now time.Time) *Marker {
 	return s.Pending
 }
 
+// writeJSON writes v to path through a new file beside it. The update
+// service of a native install runs as root and writes into the data
+// folder, which the server's account owns: the new file is made with
+// O_EXCL, so a link put there is never followed, and it gets the folder's
+// owner, so the server can read it.
 func writeJSON(path string, v any) error {
 	data, err := json.MarshalIndent(v, "", "  ")
 	if err != nil {
 		return err
 	}
 	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o640); err != nil {
+	_ = os.Remove(tmp)
+	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o640)
+	if err != nil {
 		return err
 	}
-	if err := os.Rename(tmp, path); err != nil {
+	_, err = f.Write(data)
+	if err == nil {
+		err = giveFolderOwner(f, filepath.Dir(path))
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = os.Rename(tmp, path)
+	}
+	if err != nil {
 		_ = os.Remove(tmp)
+	}
+	return err
+}
+
+// makeFolder makes a folder of the data folder, owned like its parent
+// when root makes it.
+func makeFolder(dir string) error {
+	if _, err := os.Stat(dir); err == nil {
+		return nil
+	}
+	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return err
 	}
-	return nil
+	f, err := os.Open(dir)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	return giveFolderOwner(f, filepath.Dir(dir))
 }
 
 func readJSON(path string, v any) error {

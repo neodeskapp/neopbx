@@ -36,9 +36,10 @@ the server finds releases but refuses to install one (`update_no_key`), the inst
 2. It downloads `manifest.json` and its signature and checks the signature with the compiled-in
    key. A release whose signature does not check is an error (`update_bad_signature`), never "no
    update": someone changed its files.
-3. For an install it downloads the binary for its own processor into
-   `DATA_DIR/updates/<version>/`, checks its size and SHA-256 against the manifest, and runs
-   `<binary> version`, which must name the release's version and commit.
+3. For an install it downloads the binary for its own processor, checks its size and SHA-256
+   against the manifest, and runs `<binary> version`, which must name the release's version and
+   commit. The server downloads into `DATA_DIR/updates/<version>/`; the command line downloads
+   into a new folder next to the installed binary that only its own account can write.
 
 Every step that fails leaves the running binary alone.
 
@@ -66,12 +67,15 @@ puts `.prev` back and ends with status 3 again, so the old version runs.
 **Native.** The server cannot and must not write `/opt/neopbx/bin` (the unit has
 `ProtectSystem=strict`). The root unit runs the installed binary:
 `neopbx-server update install --request --systemd-unit neopbx-server.service`. It takes the
-request once, downloads and checks the release itself (it never trusts files the server wrote),
-swaps the binary the same way, restarts the unit and waits two minutes for `/api/health` to name
+request once, downloads and checks the release itself next to the binary (it never trusts files
+the server wrote, and never lets the server's account reach the download between its check and
+the swap), swaps the binary the same way, restarts the unit and waits two minutes for `/api/health` to name
 the new version. When it does not, it puts the old binary back and restarts again. A request for
 a version that is not newer is refused.
 
-The outcome of the last install is `DATA_DIR/updates/result.json`. The Updates page shows it, and
+The outcome of the last install is `DATA_DIR/updates/result.json`; the root unit writes it
+through a new file that never follows a link and gives it the data folder's owner, so the
+server can read it. The Updates page shows it, and
 the server writes it to the event log (`update.installed`, `update.rolled_back`,
 `update.failed`) once.
 

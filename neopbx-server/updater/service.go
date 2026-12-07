@@ -217,7 +217,7 @@ func (s *Service) install(ctx context.Context, by string) (*Release, error) {
 	if !p.Writable() {
 		return rel, ErrNotWritable
 	}
-	staged, err := s.o.Source.Download(ctx, rel, s.o.DataDir, s.o.GOOS, s.o.GOARCH)
+	staged, err := s.o.Source.Download(ctx, rel, filepath.Join(UpdatesDir(s.o.DataDir), rel.Manifest.Version), s.o.GOOS, s.o.GOARCH)
 	if err != nil {
 		return rel, err
 	}
@@ -247,7 +247,7 @@ func RequestPath(dataDir string) string { return filepath.Join(UpdatesDir(dataDi
 
 // WriteRequest writes a request; there may be one at a time.
 func WriteRequest(dataDir string, r Request) error {
-	if err := os.MkdirAll(UpdatesDir(dataDir), 0o750); err != nil {
+	if err := makeFolder(UpdatesDir(dataDir)); err != nil {
 		return err
 	}
 	data, err := json.Marshal(r)
