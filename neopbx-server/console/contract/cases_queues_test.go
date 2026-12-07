@@ -50,12 +50,27 @@ func init() {
 		contract.Case{Name: "delete", Method: "DELETE", Path: "/api/queues/{queue}"},
 		contract.Case{Name: "delete-left", Method: "DELETE", Path: "/api/queues/{queue}", As: owner},
 
+		// Configured break reasons.
+		contract.Case{
+			Name: "break-reasons-create", Method: "POST", Path: "/api/queues/break-reasons",
+			Body:    map[string]any{"name": "Lunch", "position": 1},
+			Capture: map[string]string{"break_reason": "data.id"},
+		},
+		contract.Case{Name: "break-reasons-list", Path: "/api/queues/break-reasons"},
+		contract.Case{
+			Name: "break-reasons-update", Method: "PATCH", Path: "/api/queues/break-reasons/{break_reason}",
+			Body: map[string]any{"name": "Lunch break", "position": 2},
+		},
+
 		// An agent's own queues; only e2e_user has queues among the roles.
 		contract.Case{Name: "my-queues", Path: "/api/me/queues"},
 		contract.Case{Name: "my-login", Method: "PATCH", Path: "/api/me/queues/{q820}", Body: map[string]any{"logged_in": true}},
 		contract.Case{Name: "my-logout", Method: "PATCH", Path: "/api/me/queues/{q820}", Body: map[string]any{"logged_in": false}},
+		contract.Case{Name: "my-break-reasons", Path: "/api/me/agent/break-reasons"},
 		contract.Case{Name: "my-agent", Path: "/api/me/agent"},
-		contract.Case{Name: "my-break", Method: "PATCH", Path: "/api/me/agent", Body: map[string]any{"on_break": true}},
+		contract.Case{Name: "my-break", Method: "PATCH", Path: "/api/me/agent", Body: map[string]any{"on_break": true, "reason_id": "{break_reason}"}},
 		contract.Case{Name: "my-break-end", Method: "PATCH", Path: "/api/me/agent", Body: map[string]any{"on_break": false}},
+		contract.Case{Name: "break-reasons-delete", Method: "DELETE", Path: "/api/queues/break-reasons/{break_reason}"},
+		contract.Case{Name: "break-reasons-delete-left", Method: "DELETE", Path: "/api/queues/break-reasons/{break_reason}", As: owner},
 	)
 }

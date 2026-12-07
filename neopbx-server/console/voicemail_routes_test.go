@@ -2,6 +2,7 @@ package console
 
 import (
 	"context"
+	"encoding/json"
 	"math"
 	"strconv"
 	"strings"
@@ -9,7 +10,9 @@ import (
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/audio"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 )
 
@@ -294,5 +297,316 @@ func TestVoicemailGreetingsAndSettings(t *testing.T) {
 			t.Errorf("a minimum above the maximum: %d %s", bad.status, bad.raw)
 		}
 		owner.do("GET", "/api/voicemail/usage", nil).want(t, 200, "usage")
+	})
+}
+
+// unpackLiveEvents extracts individual messages from either a single frame
+// or a batch frame sent on /ws/console-events.
+func unpackLiveEvents(t *testing.T, frame string) []map[string]any {
+	t.Helper()
+	var m map[string]any
+	if err := json.Unmarshal([]byte(frame), &m); err != nil {
+		t.Fatalf("decode frame %q: %v", frame, err)
+	}
+	if m["type"] == "batch" {
+		raw, _ := m["events"].([]any)
+		out := make([]map[string]any, 0, len(raw))
+		for _, item := range raw {
+			if ev, ok := item.(map[string]any); ok {
+				out = append(out, ev)
+			}
+		}
+		return out
+	}
+	return []map[string]any{m}
+}
+
+// waitLiveEvent reads frames until one contains an event matching pred.
+func waitLiveEvent(t *testing.T, conn *sock, wait time.Duration, pred func(ev map[string]any) bool) map[string]any {
+	t.Helper()
+	deadline := time.Now().Add(wait)
+	for time.Now().Before(deadline) {
+		rem := time.Until(deadline)
+		if rem > 300*time.Millisecond {
+			rem = 300 * time.Millisecond
+		}
+		frame, closed, reason := next(t, conn, rem)
+		if closed {
+			t.Fatalf("socket closed (%s) while waiting for event", reason)
+		}
+		if frame == "" {
+			continue
+		}
+		for _, ev := range unpackLiveEvents(t, frame) {
+			if pred(ev) {
+				return ev
+			}
+		}
+	}
+	return nil
+}
+
+// assertNoLiveEvent verifies no event matching pred arrives within wait.
+func assertNoLiveEvent(t *testing.T, conn *sock, wait time.Duration, pred func(ev map[string]any) bool, desc string) {
+	t.Helper()
+	if ev := waitLiveEvent(t, conn, wait, pred); ev != nil {
+		t.Fatalf("%s: unexpectedly received %v", desc, ev)
+	}
+}
+
+// Voicemail live events reach the mailbox owner, shared box members and
+// accounts with voicemail.view/voicemail.edit in the box's department,
+// and never accounts in another department or plain colleagues.
+func TestVoicemailLiveEventsAudienceAndLifecycle(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		ls := newLiveServer(t, db)
+		owner := ls.setup()
+		support := ls.department(owner, "Support")
+		sales := ls.department(owner, "Sales")
+
+		miraID := ls.addUser(owner, "mira", support, "user")
+		noahID := ls.addUser(owner, "noah", sales, "user")
+		supMgrID := ls.addUser(owner, "supmgr", support, "manager")
+		saleMgrID := ls.addUser(owner, "salemgr", sales, "manager")
+		_ = supMgrID
+		_ = saleMgrID
+
+		miraExt := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Mira", "department_id": support, "account_id": miraID}).want(t, 201, "mira ext").data()["id"].(string)
+		owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Noah", "department_id": sales, "account_id": noahID}).want(t, 201, "noah ext")
+
+		mira := ls.login("mira", "mira-password", "192.0.2.21")
+		noah := ls.login("noah", "noah-password", "192.0.2.22")
+		supMgr := ls.login("supmgr", "supmgr-password", "192.0.2.23")
+		saleMgr := ls.login("salemgr", "salemgr-password", "192.0.2.24")
+
+		miraBox := mira.do("GET", "/api/voicemail/my-boxes", nil).want(t, 200, "mira box").items()[0].(map[string]any)["id"].(string)
+
+		// Open /ws/console-events for all four accounts and wait until sockets are registered.
+		miraSock, _ := ls.dial(mira)
+		noahSock, _ := ls.dial(noah)
+		supMgrSock, _ := ls.dial(supMgr)
+		saleMgrSock, _ := ls.dial(saleMgr)
+		deadline := time.Now().Add(5 * time.Second)
+		for ls.srv.Sockets().Count() < 4 && time.Now().Before(deadline) {
+			time.Sleep(20 * time.Millisecond)
+		}
+		// Give livepush's serve goroutines a moment to register clients after WS accept.
+		time.Sleep(100 * time.Millisecond)
+
+		isVM := func(typ, boxID string) func(map[string]any) bool {
+			return func(ev map[string]any) bool {
+				if ev["type"] != typ {
+					return false
+				}
+				vmData, _ := ev["voicemail"].(map[string]any)
+				return vmData != nil && vmData["box_id"] == boxID
+			}
+		}
+
+		// 1. Seed a message in Mira's box and mark it heard.
+		msgID := leaveMessage(t, ls.server, miraBox, "+493023125011")
+		mira.do("PATCH", "/api/voicemail/messages/"+msgID, map[string]any{"heard": true}).want(t, 200, "mark heard")
+
+		for _, tc := range []struct {
+			name string
+			s    *sock
+		}{{"mira (owner)", miraSock}, {"supmgr (voicemail.view in Support)", supMgrSock}} {
+			ev := waitLiveEvent(t, tc.s, 3*time.Second, isVM(live.TypeVoicemailMessageUpdated, miraBox))
+			if ev == nil {
+				t.Fatalf("%s did not get voicemail.message_updated", tc.name)
+			}
+			vmData := ev["voicemail"].(map[string]any)
+			if vmData["message_id"] != msgID || vmData["new_messages"] != float64(0) || vmData["heard"] != true {
+				t.Fatalf("%s got unexpected voicemail payload: %v", tc.name, vmData)
+			}
+		}
+		assertNoLiveEvent(t, noahSock, 400*time.Millisecond, isVM(live.TypeVoicemailMessageUpdated, miraBox), "noah in Sales")
+		assertNoLiveEvent(t, saleMgrSock, 400*time.Millisecond, isVM(live.TypeVoicemailMessageUpdated, miraBox), "salemgr in Sales")
+
+		// 2. FinishTranscript emits voicemail.message_updated with transcript_status.
+		if err := ls.srv.Deps().Voicemail.FinishTranscript(context.Background(), vmID(t, msgID), "Please call back.", voicemail.TranscriptDone); err != nil {
+			t.Fatalf("FinishTranscript: %v", err)
+		}
+		ev := waitLiveEvent(t, miraSock, 3*time.Second, func(ev map[string]any) bool {
+			if ev["type"] != live.TypeVoicemailMessageUpdated {
+				return false
+			}
+			vmData, _ := ev["voicemail"].(map[string]any)
+			return vmData != nil && vmData["box_id"] == miraBox && vmData["transcript_status"] == voicemail.TranscriptDone
+		})
+		if ev == nil {
+			t.Fatal("mira did not get transcript voicemail.message_updated")
+		}
+		assertNoLiveEvent(t, noahSock, 400*time.Millisecond, isVM(live.TypeVoicemailMessageUpdated, miraBox), "noah on transcript")
+
+		// 3. Create a shared box in Support with Mira as member; forward Mira's message to it.
+		sharedBox := owner.do("POST", "/api/voicemail/boxes", map[string]any{
+			"number": "650", "name": "Support Inbox", "department_id": support, "members": []string{miraExt},
+		}).want(t, 201, "shared box").data()["id"].(string)
+
+		if ev := waitLiveEvent(t, miraSock, 3*time.Second, isVM(live.TypeVoicemailBoxUpdated, sharedBox)); ev == nil {
+			t.Fatal("mira (shared box member) did not get voicemail.box_updated on create")
+		}
+		if ev := waitLiveEvent(t, supMgrSock, 3*time.Second, isVM(live.TypeVoicemailBoxUpdated, sharedBox)); ev == nil {
+			t.Fatal("supmgr did not get voicemail.box_updated on create")
+		}
+		assertNoLiveEvent(t, noahSock, 400*time.Millisecond, isVM(live.TypeVoicemailBoxUpdated, sharedBox), "noah on shared box create")
+		assertNoLiveEvent(t, saleMgrSock, 400*time.Millisecond, isVM(live.TypeVoicemailBoxUpdated, sharedBox), "salemgr on shared box create")
+
+		copied := mira.do("POST", "/api/voicemail/messages/"+msgID+"/forward", map[string]any{"box_id": sharedBox}).want(t, 201, "forward").data()["id"].(string)
+		ev = waitLiveEvent(t, miraSock, 3*time.Second, isVM(live.TypeVoicemailMessageCreated, sharedBox))
+		if ev == nil {
+			t.Fatal("mira did not get voicemail.message_created for shared box")
+		}
+		if vmData := ev["voicemail"].(map[string]any); vmData["message_id"] != copied || vmData["new_messages"] != float64(1) {
+			t.Fatalf("unexpected forward payload: %v", vmData)
+		}
+		if ev := waitLiveEvent(t, supMgrSock, 3*time.Second, isVM(live.TypeVoicemailMessageCreated, sharedBox)); ev == nil {
+			t.Fatal("supmgr did not get voicemail.message_created for shared box")
+		}
+		assertNoLiveEvent(t, noahSock, 400*time.Millisecond, isVM(live.TypeVoicemailMessageCreated, sharedBox), "noah on shared forward")
+		assertNoLiveEvent(t, saleMgrSock, 400*time.Millisecond, isVM(live.TypeVoicemailMessageCreated, sharedBox), "salemgr on shared forward")
+
+		// 4. Delete Mira's original message -> voicemail.message_deleted.
+		mira.do("DELETE", "/api/voicemail/messages/"+msgID, nil).want(t, 200, "delete msg")
+		ev = waitLiveEvent(t, miraSock, 3*time.Second, isVM(live.TypeVoicemailMessageDeleted, miraBox))
+		if ev == nil {
+			t.Fatal("mira did not get voicemail.message_deleted")
+		}
+		if vmData := ev["voicemail"].(map[string]any); vmData["message_id"] != msgID || vmData["total_messages"] != float64(0) {
+			t.Fatalf("unexpected delete payload: %v", vmData)
+		}
+		assertNoLiveEvent(t, noahSock, 400*time.Millisecond, isVM(live.TypeVoicemailMessageDeleted, miraBox), "noah on delete")
+
+		// 5. Delete shared box -> voicemail.box_updated with deleted: true.
+		owner.do("DELETE", "/api/voicemail/boxes/"+sharedBox, nil).want(t, 200, "delete shared box")
+		ev = waitLiveEvent(t, miraSock, 3*time.Second, func(ev map[string]any) bool {
+			if ev["type"] != live.TypeVoicemailBoxUpdated {
+				return false
+			}
+			vmData, _ := ev["voicemail"].(map[string]any)
+			return vmData != nil && vmData["box_id"] == sharedBox && vmData["deleted"] == true
+		})
+		if ev == nil {
+			t.Fatal("mira did not get deleted voicemail.box_updated")
+		}
+		assertNoLiveEvent(t, noahSock, 400*time.Millisecond, isVM(live.TypeVoicemailBoxUpdated, sharedBox), "noah on shared delete")
+	})
+}
+
+// GET /api/voicemail/forward-targets returns enabled mailboxes in the caller's
+// visible directory to accounts with voicemail access without requiring
+// voicemail.view, hides disabled boxes and unpublished departments, returns an
+// empty list to accounts without voicemail access, and isolates companies in
+// multi-company mode.
+func TestVoicemailForwardTargetsWithoutVoicemailView(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		support := s.department(owner, "Support")
+		sales := s.department(owner, "Sales")
+
+		aliceID := s.addUser(owner, "alice", support, "user")
+		carolID := s.addUser(owner, "carol", support, "user")
+		bobID := s.addUser(owner, "bob", sales, "user")
+		s.addUser(owner, "noext", support, "user")
+
+		aliceExt := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Alice Meier", "department_id": support, "account_id": aliceID}).want(t, 201, "alice ext").data()["id"].(string)
+		carolExt := owner.do("POST", "/api/extensions", map[string]any{"number": "202", "name": "Carol Brandt", "department_id": support, "account_id": carolID}).want(t, 201, "carol ext").data()["id"].(string)
+		owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Bob Richter", "department_id": sales, "account_id": bobID}).want(t, 201, "bob ext")
+		disabledExt := owner.do("POST", "/api/extensions", map[string]any{"number": "203", "name": "Disabled Ext", "department_id": support}).want(t, 201, "disabled ext").data()["id"].(string)
+
+		// Shared box in Support and shared box in Sales.
+		owner.do("POST", "/api/voicemail/boxes", map[string]any{"number": "650", "name": "Support Inbox", "department_id": support, "members": []string{aliceExt}}).want(t, 201, "sup shared")
+		owner.do("POST", "/api/voicemail/boxes", map[string]any{"number": "660", "name": "Sales Inbox", "department_id": sales}).want(t, 201, "sales shared")
+
+		// Ensure boxes exist and disable 203's box.
+		owner.do("GET", "/api/voicemail/boxes", nil).want(t, 200, "ensure boxes")
+		boxes := owner.do("GET", "/api/voicemail/boxes?search=203", nil).want(t, 200, "find 203").items()
+		if len(boxes) != 1 {
+			t.Fatalf("expected 1 box for 203, got %v", boxes)
+		}
+		disabledBoxID := boxes[0].(map[string]any)["id"].(string)
+		owner.do("PATCH", "/api/voicemail/boxes/"+disabledBoxID, map[string]any{"enabled": false}).want(t, 200, "disable 203")
+		_ = carolExt
+		_ = disabledExt
+
+		alice := s.login("alice", "alice-password", "192.0.2.51")
+		bob := s.login("bob", "bob-password", "192.0.2.52")
+		noext := s.login("noext", "noext-password", "192.0.2.53")
+
+		// Confirm Alice really lacks voicemail.view (GET /api/voicemail/boxes -> 403).
+		if a := alice.do("GET", "/api/voicemail/boxes", nil); a.status != 403 {
+			t.Fatalf("alice got %d on /api/voicemail/boxes, want 403", a.status)
+		}
+
+		// Account without extension or voicemail permission gets an empty list.
+		if items := noext.do("GET", "/api/voicemail/forward-targets", nil).want(t, 200, "noext targets").items(); len(items) != 0 {
+			t.Fatalf("noext saw forward targets without voicemail access: %v", items)
+		}
+
+		targetNums := func(a answer) map[string]map[string]any {
+			out := map[string]map[string]any{}
+			for _, it := range a.items() {
+				m := it.(map[string]any)
+				out[m["number"].(string)] = m
+			}
+			return out
+		}
+
+		// With Sales unpublished, Alice sees enabled Support boxes (201, 202, 650),
+		// never disabled 203 and never Sales' boxes (301, 660).
+		got := targetNums(alice.do("GET", "/api/voicemail/forward-targets", nil).want(t, 200, "alice targets"))
+		for _, want := range []string{"201", "202", "650"} {
+			m, ok := got[want]
+			if !ok {
+				t.Fatalf("alice missing Support target %s: %v", want, got)
+			}
+			// Minimal payload: only id, number, name, kind.
+			if len(m) != 4 {
+				t.Errorf("target %s has extra fields: %v", want, m)
+			}
+		}
+		for _, hidden := range []string{"203", "301", "660"} {
+			if _, leaked := got[hidden]; leaked {
+				t.Errorf("alice saw forbidden/disabled target %s: %v", hidden, got[hidden])
+			}
+		}
+		if got["650"]["kind"] != "shared" || got["202"]["kind"] != "extension" {
+			t.Errorf("unexpected target kinds: 650=%v 202=%v", got["650"], got["202"])
+		}
+
+		// Search filter works for colleague name.
+		searchGot := targetNums(alice.do("GET", "/api/voicemail/forward-targets?search=carol", nil).want(t, 200, "search carol"))
+		if len(searchGot) != 1 || searchGot["202"] == nil {
+			t.Fatalf("search carol = %v, want only 202", searchGot)
+		}
+
+		// Publish Sales: outside multi-company mode, Alice now sees Sales' enabled targets (301, 660).
+		owner.do("PATCH", "/api/departments/"+sales, map[string]any{"published": true}).want(t, 200, "publish sales")
+		gotPub := targetNums(alice.do("GET", "/api/voicemail/forward-targets", nil).want(t, 200, "alice published"))
+		if gotPub["301"] == nil || gotPub["660"] == nil {
+			t.Fatalf("alice missing published Sales targets: %v", gotPub)
+		}
+
+		// Enable multi-company mode: even with Sales published, Alice must not see Sales' targets,
+		// and Bob must not see Support's targets.
+		if err := db.SetConfig(context.Background(), access.MultiCompanyKey, "1"); err != nil {
+			t.Fatal(err)
+		}
+		gotMulti := targetNums(alice.do("GET", "/api/voicemail/forward-targets", nil).want(t, 200, "alice multi-company"))
+		if gotMulti["301"] != nil || gotMulti["660"] != nil {
+			t.Fatalf("alice saw Sales targets in multi-company mode: %v", gotMulti)
+		}
+		if gotMulti["202"] == nil {
+			t.Fatalf("alice lost colleague target 202 in multi-company mode: %v", gotMulti)
+		}
+		bobMulti := targetNums(bob.do("GET", "/api/voicemail/forward-targets", nil).want(t, 200, "bob multi-company"))
+		if bobMulti["201"] != nil || bobMulti["202"] != nil || bobMulti["650"] != nil {
+			t.Fatalf("bob saw Support targets in multi-company mode: %v", bobMulti)
+		}
+		if bobMulti["301"] == nil || bobMulti["660"] == nil {
+			t.Fatalf("bob missing own Sales targets in multi-company mode: %v", bobMulti)
+		}
 	})
 }

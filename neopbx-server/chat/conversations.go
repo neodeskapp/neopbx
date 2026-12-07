@@ -17,19 +17,25 @@ import (
 
 // personOf reads an account as chat shows it.
 func personOf(ctx context.Context, q store.Querier, id int64) (Person, error) {
-	var username, first, last string
-	err := q.QueryRow(ctx, `SELECT username, first_name, last_name FROM accounts WHERE id = ?`, id).Scan(&username, &first, &last)
+	var username, first, last, ext string
+	var extID sql.NullInt64
+	err := q.QueryRow(ctx, `SELECT a.username, a.first_name, a.last_name, x.id, COALESCE(x.number, '')
+		FROM accounts a LEFT JOIN extensions x ON x.account_id = a.id WHERE a.id = ?`, id).
+		Scan(&username, &first, &last, &extID, &ext)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Person{}, ErrPersonNotFound
 	}
-	return Person{ID: idText(id), Username: username, Name: displayName(username, first, last)}, err
+	p := Person{ID: idText(id), Username: username, Name: displayName(username, first, last), Extension: ext}
+	if extID.Valid {
+		p.ExtensionID = idText(extID.Int64)
+	}
+	return p, err
 }
 
 // PersonResult is an account one may chat with.
 type PersonResult struct {
 	Person
 	Online      bool   `json:"online"`
-	Extension   string `json:"extension"`
 	Departments string `json:"departments"`
 }
 
@@ -49,7 +55,7 @@ func (s *Service) People(ctx context.Context, v Viewer, search string, limit, of
 	if err := s.o.DB.QueryRow(ctx, `SELECT COUNT(*)`+from, all...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
-	rows, err := s.o.DB.Query(ctx, `SELECT a.id, a.username, a.first_name, a.last_name, COALESCE(x.number, ''),
+	rows, err := s.o.DB.Query(ctx, `SELECT a.id, a.username, a.first_name, a.last_name, x.id, COALESCE(x.number, ''),
 		COALESCE((SELECT MIN(d.name) FROM memberships m2 JOIN departments d ON d.id = m2.department_id WHERE m2.account_id = a.id), '')`+
 		from+` ORDER BY LOWER(a.first_name), LOWER(a.last_name), a.username LIMIT ? OFFSET ?`, append(all, limit, offset)...)
 	if err != nil {
@@ -59,12 +65,16 @@ func (s *Service) People(ctx context.Context, v Viewer, search string, limit, of
 	out := []PersonResult{}
 	for rows.Next() {
 		var id int64
+		var extID sql.NullInt64
 		var username, first, last, ext, dept string
-		if err := rows.Scan(&id, &username, &first, &last, &ext, &dept); err != nil {
+		if err := rows.Scan(&id, &username, &first, &last, &extID, &ext, &dept); err != nil {
 			return nil, 0, err
 		}
-		out = append(out, PersonResult{Person: Person{ID: idText(id), Username: username, Name: displayName(username, first, last)},
-			Online: s.online(id), Extension: ext, Departments: dept})
+		p := Person{ID: idText(id), Username: username, Name: displayName(username, first, last), Extension: ext}
+		if extID.Valid {
+			p.ExtensionID = idText(extID.Int64)
+		}
+		out = append(out, PersonResult{Person: p, Online: s.online(id), Departments: dept})
 	}
 	return out, total, rows.Err()
 }

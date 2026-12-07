@@ -48,6 +48,15 @@ func init() {
 		contract.Case{Name: "list-search", Path: "/api/presence", Query: url.Values{"search": {"lea"}}},
 		contract.Case{Name: "one", Path: "/api/presence/{ext202}"},
 		contract.Case{Name: "one-missing", Path: "/api/presence/999999999", Roles: contract.Roles("owner")},
+		contract.Case{Name: "favourites", Path: "/api/me/favourites"},
+		contract.Case{
+			Name: "favourites-set", Method: "PUT", Path: "/api/me/favourites", Roles: contract.Roles("user"),
+			Body: map[string]any{"items": []any{map[string]any{"extension_id": "{ext200}", "label": "Clara"}}},
+		},
+		contract.Case{
+			Name: "favourites-clear", Method: "PUT", Path: "/api/me/favourites", Roles: contract.Roles("user"),
+			Body: map[string]any{"items": []any{}},
+		},
 		contract.Case{Name: "keys", Path: "/api/devices/{dev202}/keys"},
 		contract.Case{Name: "key-targets", Path: "/api/devices/{dev202}/keys/targets", Query: url.Values{"limit": {"3"}}},
 		contract.Case{
