@@ -58,17 +58,45 @@ final deviceContactsProvider = Provider<DeviceContacts>((ref) => const PlatformD
 /// Plays call recordings through the earpiece or speaker with scrubbing.
 final recordingAudioPlayerProvider = Provider<RecordingAudioPlayer>((ref) {
   final player = PlatformRecordingAudioPlayer();
+  ref.listen(activeSystemProvider.select((s) => (s?.id, s?.signedIn)), (prev, next) {
+    if (prev != null && prev != next) {
+      unawaited(player.stop());
+    }
+  });
   ref.onDispose(player.dispose);
   return player;
 });
 
 /// Live messages from the active phone system's `/ws/console-events` socket.
-final liveEventMessagesProvider = StreamProvider<LiveMessage>((ref) async* {
-  final connection = await ref.watch(activeConnectionProvider.future);
-  if (connection == null) return;
-  final socket = connection.liveEvents()..start();
-  ref.onDispose(() => unawaited(socket.dispose()));
-  yield* socket.messages;
+/// Emits a synthetic [LiveMessage.resync] whenever a lost socket reconnects.
+final liveEventMessagesProvider = StreamProvider<LiveMessage>((ref) {
+  final system = ref.watch(activeSystemProvider);
+  final connection = (system == null || !system.signedIn) ? null : ref.watch(connectionProvider(system.id)).value;
+  if (system == null || connection == null) return const Stream<LiveMessage>.empty();
+  final controller = StreamController<LiveMessage>();
+  final socket = connection.liveEvents();
+  var openedOnce = false;
+  final msgSub = socket.messages.listen((msg) {
+    if (!controller.isClosed) controller.add(msg);
+  });
+  final stateSub = socket.states.listen((conn) {
+    if (conn.status == LiveStatus.open) {
+      if (openedOnce && !controller.isClosed) {
+        controller.add(LiveMessage(LiveMessage.resync, DateTime.now().toUtc(), const {'type': LiveMessage.resync}));
+      }
+      openedOnce = true;
+    } else if (conn.status == LiveStatus.signedOut) {
+      unawaited(ref.read(phoneSystemsProvider.notifier).markSignedOut(system.id));
+    }
+  });
+  socket.start();
+  ref.onDispose(() {
+    unawaited(msgSub.cancel());
+    unawaited(stateSub.cancel());
+    unawaited(socket.dispose());
+    unawaited(controller.close());
+  });
+  return controller.stream;
 });
 
 final phoneSystemsRepositoryProvider = Provider<PhoneSystemsRepository>(

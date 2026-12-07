@@ -4,23 +4,34 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.media.MediaDataSource
 import android.media.MediaPlayer
 import android.os.Build
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
-import java.io.File
 
 /**
  * The channel org.neopbx.app/recording_audio: plays WAV bytes of a call
- * recording through the earpiece or speaker with scrubbing. Temporary files
- * live in the cache folder and are removed on stop or teardown.
+ * recording from memory through the earpiece or speaker with scrubbing,
+ * without writing audio files to disk.
  */
 class RecordingAudio(private val context: Context) {
     private var player: MediaPlayer? = null
-    private var tempFile: File? = null
+    private var dataSource: ByteArrayDataSource? = null
     private var useSpeaker: Boolean = false
     private val audioManager: AudioManager
         get() = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+
+    init {
+        // Remove any leftover cache files from older builds.
+        try {
+            context.cacheDir
+                .listFiles()
+                ?.filter { it.name.startsWith("neopbx_rec_") && it.name.endsWith(".wav") }
+                ?.forEach { it.delete() }
+        } catch (_: Exception) {
+        }
+    }
 
     fun attach(messenger: BinaryMessenger) {
         MethodChannel(messenger, CHANNEL).setMethodCallHandler { call, result ->
@@ -46,6 +57,7 @@ class RecordingAudio(private val context: Context) {
                 "pause" -> {
                     try {
                         if (player?.isPlaying == true) player?.pause()
+                        resetRoute()
                         result.success(null)
                     } catch (e: Exception) {
                         result.error("pause_failed", e.message, null)
@@ -63,7 +75,9 @@ class RecordingAudio(private val context: Context) {
                 "setRoute" -> {
                     val speaker = call.argument<Boolean>("speaker") ?: false
                     useSpeaker = speaker
-                    applyRoute(speaker)
+                    if (player?.isPlaying == true) {
+                        applyRoute(speaker)
+                    }
                     result.success(null)
                 }
                 "position" -> {
@@ -93,13 +107,12 @@ class RecordingAudio(private val context: Context) {
         releasePlayer()
         useSpeaker = speaker
         try {
-            val file = File.createTempFile("neopbx_rec_", ".wav", context.cacheDir)
-            file.writeBytes(bytes)
-            tempFile = file
-            applyRoute(speaker)
+            val source = ByteArrayDataSource(bytes.copyOf())
+            dataSource = source
             val mp = MediaPlayer().apply {
-                setAudioAttributes(buildAttributes(speaker))
-                setDataSource(file.absolutePath)
+                setAudioAttributes(buildAttributes())
+                setDataSource(source)
+                setOnCompletionListener { resetRoute() }
                 prepare()
             }
             player = mp
@@ -110,24 +123,32 @@ class RecordingAudio(private val context: Context) {
         }
     }
 
-    private fun buildAttributes(speaker: Boolean): AudioAttributes =
+    private fun buildAttributes(): AudioAttributes =
         AudioAttributes.Builder()
-            .setUsage(
-                if (speaker) AudioAttributes.USAGE_MEDIA else AudioAttributes.USAGE_VOICE_COMMUNICATION,
-            )
+            .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
             .build()
 
     @Suppress("DEPRECATION")
     private fun applyRoute(speaker: Boolean) {
         val am = audioManager
-        am.mode = if (speaker) AudioManager.MODE_NORMAL else AudioManager.MODE_IN_COMMUNICATION
+        am.mode = AudioManager.MODE_IN_COMMUNICATION
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val wantedType = if (speaker) AudioDeviceInfo.TYPE_BUILTIN_SPEAKER else AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
-            val target = am.availableCommunicationDevices.firstOrNull { it.type == wantedType }
+            val devices = am.availableCommunicationDevices
+            val target = if (speaker) {
+                devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+            } else {
+                devices.firstOrNull {
+                    it.type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
+                        it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                        it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+                        it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                        it.type == AudioDeviceInfo.TYPE_USB_HEADSET
+                } ?: devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE }
+            }
             if (target != null) {
                 am.setCommunicationDevice(target)
-            } else if (speaker) {
+            } else {
                 am.clearCommunicationDevice()
             }
         } else {
@@ -157,11 +178,30 @@ class RecordingAudio(private val context: Context) {
         }
         player = null
         try {
-            tempFile?.delete()
+            dataSource?.close()
         } catch (_: Exception) {
         }
-        tempFile = null
+        dataSource = null
         resetRoute()
+    }
+
+    private class ByteArrayDataSource(private var data: ByteArray?) : MediaDataSource() {
+        override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
+            val src = data ?: return -1
+            if (size == 0) return 0
+            if (position < 0 || position >= src.size) return -1
+            val available = (src.size - position).toInt()
+            val toRead = minOf(size, available)
+            System.arraycopy(src, position.toInt(), buffer, offset, toRead)
+            return toRead
+        }
+
+        override fun getSize(): Long = data?.size?.toLong() ?: -1L
+
+        override fun close() {
+            data?.fill(0)
+            data = null
+        }
     }
 
     companion object {
