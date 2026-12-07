@@ -1,7 +1,7 @@
 /**
  * Screen and window picker for meeting screen sharing (desktopCapturer) in the
- * Quiet design. Thumbnails load from neopbx-app://thumbnails/ under the page's
- * strict CSP.
+ * Quiet design. Thumbnails load from neopbx-app://pages/thumbnails/ under the
+ * page's strict CSP.
  */
 
 import { appApi, setUpTexts, type ScreenPickerPayload, type ScreenSourceView } from './app-api.ts';

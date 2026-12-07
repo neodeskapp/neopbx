@@ -69,6 +69,7 @@ export interface IncomingAlertItem {
 }
 
 export interface LinkPromptPayload {
+	promptId: string;
 	number: string;
 	formatted: string;
 	scheme: 'tel' | 'callto' | 'sip';
@@ -126,6 +127,7 @@ export interface AppApi {
 	callAction(a: { action: 'answer' | 'decline'; call_id: string; system_id: string }): void;
 	onLinkPrompt(listener: (payload: LinkPromptPayload) => void): void;
 	linkDecision(d: {
+		promptId: string;
 		action: 'call' | 'prefill' | 'cancel';
 		systemId?: string;
 		rememberDefault?: boolean;

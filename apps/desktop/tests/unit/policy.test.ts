@@ -10,6 +10,7 @@ import {
 	externalUrl,
 	hidDeviceKey,
 	isAppPage,
+	isLoopbackOrigin,
 	startsSignIn
 } from '../../src/policy.ts';
 
@@ -66,8 +67,13 @@ describe('navigation', () => {
 		expect(decideNavigation('http://login.example.com/authorize', server, now + 1, now)).toBe('external');
 	});
 
-	it('holds a window without a server away from web pages', () => {
+	it('holds a window without a server away from web pages and checks loopback origins strictly', () => {
 		expect(decideNavigation(`${server}/phone`, null, 0, now)).toBe('external');
+		expect(isLoopbackOrigin('http://127.0.0.1:8080')).toBe(true);
+		expect(isLoopbackOrigin('http://localhost:3000')).toBe(true);
+		expect(isLoopbackOrigin('http://[::1]:8080')).toBe(true);
+		expect(isLoopbackOrigin('https://localhost.evil.example')).toBe(false);
+		expect(isLoopbackOrigin('https://127.0.0.1.evil.example')).toBe(false);
 	});
 });
 
@@ -83,6 +89,24 @@ describe('permissions', () => {
 		expect(allowPermission('media', `${server}/phone`, server, ['audio'], 'https://evil.example/embed')).toBe(
 			false
 		);
+		expect(
+			allowPermission('media', `${server}/phone`, server, ['audio'], {
+				securityOrigin: server,
+				mainFrameUrl: `${server}/phone`
+			})
+		).toBe(true);
+		expect(
+			allowPermission('media', `${server}/phone`, server, ['audio'], {
+				securityOrigin: server,
+				mainFrameUrl: 'https://login.example.com/idp'
+			})
+		).toBe(false);
+		expect(
+			allowPermission('media', `${server}/phone`, server, ['audio'], {
+				securityOrigin: 'https://evil.example',
+				mainFrameUrl: `${server}/phone`
+			})
+		).toBe(false);
 		expect(allowPermission('media', undefined, server, ['audio'])).toBe(false);
 	});
 
@@ -113,7 +137,7 @@ describe('permissions', () => {
 		expect(allowPermission('notifications', `${server}/phone`, null)).toBe(false);
 	});
 
-	it('answer permission checks the same way', () => {
+	it('answer permission checks the same way, refusing cross-origin embedders and IdP top frames', () => {
 		expect(checkPermission('media', server, server, 'audio')).toBe(true);
 		expect(checkPermission('media', server, server, 'video')).toBe(true);
 		expect(checkPermission('media', server, server, 'other')).toBe(false);
@@ -121,6 +145,24 @@ describe('permissions', () => {
 		expect(checkPermission('display-capture', server, server)).toBe(true);
 		expect(checkPermission('notifications', otherServer, server)).toBe(false);
 		expect(checkPermission('geolocation', server, server)).toBe(false);
+		expect(
+			checkPermission('media', server, server, {
+				mediaType: 'audio',
+				embeddingOrigin: 'https://evil.example',
+				mainFrameUrl: `${server}/phone`
+			})
+		).toBe(false);
+		expect(
+			checkPermission('media', server, server, {
+				mediaType: 'audio',
+				mainFrameUrl: 'https://login.example.com/authorize'
+			})
+		).toBe(false);
+		expect(
+			checkPermission('notifications', server, server, {
+				requestingUrl: 'https://evil.example/frame'
+			})
+		).toBe(false);
 	});
 
 	it('allow only explicitly granted HID devices for this server and deny USB and serial', () => {
@@ -136,7 +178,8 @@ describe('permissions', () => {
 	});
 
 	it('enforce origin checks for screen capture, bridge frames and renderer system switching', () => {
-		expect(allowDisplayCapture(server, `${server}/meet/1`, server)).toBe(true);
+		expect(allowDisplayCapture(server, `${server}/meet/1`, server, `${server}/meet/1`)).toBe(true);
+		expect(allowDisplayCapture(server, `${server}/meet/1`, server, 'https://login.example.com/idp')).toBe(false);
 		expect(allowDisplayCapture(server, 'https://evil.example/frame', server)).toBe(false);
 		expect(allowDisplayCapture(otherServer, `${otherServer}/meet/1`, server)).toBe(false);
 

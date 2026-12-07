@@ -39,6 +39,12 @@ export function parseOrigin(url: string | undefined): string | null {
 	return u && u.origin !== 'null' ? u.origin : null;
 }
 
+/** Whether a URL points to a loopback address on this computer (localhost, 127.0.0.0/8, ::1). */
+export function isLoopbackOrigin(url: string | undefined): boolean {
+	const u = url ? parse(url) : null;
+	return !!u && (u.hostname === 'localhost' || /^127(?:\.\d{1,3}){3}$/.test(u.hostname) || u.hostname === '[::1]');
+}
+
 /** Whether a URL is one of the app's own pages (optionally one exact file). */
 export function isAppPage(url: string, file?: string): boolean {
 	const u = parse(url);
@@ -89,6 +95,19 @@ const GRANTED = new Set([
 	'hid'
 ]);
 
+export interface PermissionRequestContext {
+	securityOrigin?: string;
+	mainFrameUrl?: string;
+}
+
+export interface PermissionCheckContext {
+	mediaType?: string;
+	embeddingOrigin?: string;
+	securityOrigin?: string;
+	requestingUrl?: string;
+	mainFrameUrl?: string;
+}
+
 /**
  * Whether a permission request is granted: only for this session's phone
  * system origin (never cross-origin iframes or IdP pages), only audio/video
@@ -99,10 +118,17 @@ export function allowPermission(
 	requestingUrl: string | undefined,
 	server: string | null,
 	mediaTypes: readonly string[] = [],
-	frameUrl?: string
+	frameOrContext?: string | PermissionRequestContext
 ): boolean {
 	if (!server || parseOrigin(requestingUrl) !== server) return false;
-	if (frameUrl !== undefined && parseOrigin(frameUrl) !== server) return false;
+	if (typeof frameOrContext === 'string') {
+		if (parseOrigin(frameOrContext) !== server) return false;
+	} else if (frameOrContext) {
+		if (frameOrContext.securityOrigin !== undefined && parseOrigin(frameOrContext.securityOrigin) !== server)
+			return false;
+		if (frameOrContext.mainFrameUrl !== undefined && parseOrigin(frameOrContext.mainFrameUrl) !== server)
+			return false;
+	}
 	if (!GRANTED.has(permission)) return false;
 	if (permission === 'media')
 		return mediaTypes.length > 0 && mediaTypes.every((t) => t === 'audio' || t === 'video');
@@ -114,10 +140,16 @@ export function checkPermission(
 	permission: string,
 	origin: string | undefined,
 	server: string | null,
-	mediaType?: string
+	mediaOrContext?: string | PermissionCheckContext
 ): boolean {
 	if (!server || parseOrigin(origin) !== server) return false;
-	if (permission === 'media') return mediaType === 'audio' || mediaType === 'video';
+	const ctx: PermissionCheckContext =
+		typeof mediaOrContext === 'string' ? { mediaType: mediaOrContext } : (mediaOrContext ?? {});
+	if (ctx.embeddingOrigin !== undefined && parseOrigin(ctx.embeddingOrigin) !== server) return false;
+	if (ctx.securityOrigin !== undefined && parseOrigin(ctx.securityOrigin) !== server) return false;
+	if (ctx.requestingUrl !== undefined && parseOrigin(ctx.requestingUrl) !== server) return false;
+	if (ctx.mainFrameUrl !== undefined && parseOrigin(ctx.mainFrameUrl) !== server) return false;
+	if (permission === 'media') return ctx.mediaType === 'audio' || ctx.mediaType === 'video';
 	return GRANTED.has(permission);
 }
 
@@ -157,10 +189,12 @@ export function allowDevicePermission(
 export function allowDisplayCapture(
 	securityOrigin: string | undefined,
 	frameUrl: string | undefined,
-	server: string | null
+	server: string | null,
+	mainFrameUrl?: string
 ): boolean {
 	if (!server || parseOrigin(securityOrigin) !== server) return false;
 	if (frameUrl !== undefined && parseOrigin(frameUrl) !== server) return false;
+	if (mainFrameUrl !== undefined && parseOrigin(mainFrameUrl) !== server) return false;
 	return true;
 }
 

@@ -112,6 +112,7 @@ import {
 	externalUrl,
 	hidDeviceKey,
 	isAppPage,
+	isLoopbackOrigin,
 	parseOrigin,
 	SSO_WINDOW_MS,
 	startsSignIn
@@ -181,6 +182,7 @@ interface SystemHost {
 }
 
 interface PendingLink {
+	promptId: string;
 	number: string;
 	scheme: 'tel' | 'callto' | 'sip';
 	emergency: boolean;
@@ -211,6 +213,7 @@ const hosts = new Map<string, SystemHost>();
 const hostByContents = new Map<number, SystemHost>();
 const appPageContents = new Set<number>();
 const guardedPartitions = new Map<string, SystemHost>();
+const initializedPartitions = new Set<string>();
 const thumbnailCache = new Map<string, Buffer>();
 const activeNotifications = new Map<string, Notification>();
 const callPageTracker = new CallPageTracker();
@@ -228,6 +231,7 @@ let pendingStartupLink: string | null = null;
 let tray: Tray | null = null;
 let baseTrayIcon: { bgra: Buffer; width: number; height: number } | null = null;
 let lastChecked = '';
+let appReady = false;
 let quitting = false;
 let hotkeyConflicts: Partial<Record<HotkeyAction, HotkeyError>> = {};
 let dndActive = false;
@@ -296,17 +300,17 @@ const OFFLINE_ASSETS = new Set(['offline.html', 'offline.js', 'page.css', 'app-i
 
 function handleAppSchemeRequest(req: Request, offlineOnly: boolean): Response {
 	const u = new URL(req.url);
+	if (u.host !== 'pages') return new Response('Not found', { status: 404 });
 	const name = u.pathname.replace(/^\/+/, '');
-	if (u.host === 'thumbnails') {
+	const thumb = /^thumbnails\/([a-f0-9]{16,32})\.png$/.exec(name);
+	if (thumb) {
 		if (offlineOnly) return new Response('Not found', { status: 404 });
-		const m = /^([a-f0-9]{16,32})\.png$/.exec(name);
-		const buf = m ? thumbnailCache.get(m[1]!) : undefined;
+		const buf = thumbnailCache.get(thumb[1]!);
 		if (!buf) return new Response('Not found', { status: 404 });
 		return new Response(new Uint8Array(buf), {
 			headers: { 'Content-Type': 'image/png', 'Content-Security-Policy': CSP, 'Cache-Control': 'no-store' }
 		});
 	}
-	if (u.host !== 'pages') return new Response('Not found', { status: 404 });
 	const isFont = /^fonts\/IBMPlexSans-[a-z-]+\.woff2$/.test(name);
 	const isAsset = offlineOnly ? OFFLINE_ASSETS.has(name) : /^[a-z0-9-]+\.(html|js|css|png)$/.test(name);
 	if (!isFont && !isAsset) return new Response('Not found', { status: 404 });
@@ -321,7 +325,7 @@ function handleAppSchemeRequest(req: Request, offlineOnly: boolean): Response {
 	}
 }
 
-/** Serves neopbx-app://pages/* and transient neopbx-app://thumbnails/* under strict CSP. */
+/** Serves neopbx-app://pages/* and transient neopbx-app://pages/thumbnails/* under strict CSP. */
 function serveAppPages(): void {
 	protocol.handle(APP_SCHEME, (req) => handleAppSchemeRequest(req, false));
 }
@@ -334,32 +338,29 @@ function hardenContents(contents: WebContents): void {
 		if (externalUrl(url)) void shell.openExternal(url);
 		return { action: 'deny' };
 	});
-	const guard = (e: { preventDefault(): void }, url: string) => {
+	const guard = (details: { preventDefault(): void; url: string; isMainFrame: boolean }) => {
+		const { url, isMainFrame } = details;
 		const isAppWin = appPageContents.has(contents.id);
 		if (isAppWin) {
-			if (decideNavigation(url, null, 0, Date.now(), 'app-page') !== 'allow') e.preventDefault();
+			if (!isMainFrame || decideNavigation(url, null, 0, Date.now(), 'app-page') !== 'allow')
+				details.preventDefault();
 			return;
 		}
 		const host = hostByContents.get(contents.id);
 		const server = host?.system.origin ?? null;
 		const now = Date.now();
-		if (host && startsSignIn(url, server)) host.ssoUntil = now + SSO_WINDOW_MS;
+		if (isMainFrame && host && startsSignIn(url, server)) host.ssoUntil = now + SSO_WINDOW_MS;
 		const d = decideNavigation(url, server, host?.ssoUntil ?? 0, now, 'server');
 		if (d === 'allow') {
-			if (
-				host &&
-				server &&
-				url.startsWith(server) &&
-				!startsSignIn(url, server) &&
-				!url.startsWith(`${server}/api/auth/oidc/`)
-			)
+			if (isMainFrame && host && server && parseOrigin(url) === server && !startsSignIn(url, server)) {
 				host.ssoUntil = 0;
+			}
 			return;
 		}
-		e.preventDefault();
-		if (d === 'external') void shell.openExternal(url);
+		details.preventDefault();
+		if (isMainFrame && d === 'external') void shell.openExternal(url);
 	};
-	contents.on('will-navigate', guard);
+	contents.on('will-frame-navigate', guard);
 	contents.on('will-redirect', guard);
 }
 
@@ -369,13 +370,21 @@ function guardDefaultSession(): void {
 	session.defaultSession.setPermissionCheckHandler(() => false);
 	session.defaultSession.setDevicePermissionHandler(() => false);
 	session.defaultSession.setDisplayMediaRequestHandler((_req, callback) => callback({}));
+	session.defaultSession.on('select-usb-device', (event, _details, callback) => {
+		event.preventDefault();
+		callback();
+	});
+	session.defaultSession.on('select-serial-port', (event, _ports, _wc, callback) => {
+		event.preventDefault();
+		callback('');
+	});
 }
 
 function guardSystemSession(host: SystemHost): void {
 	const part = host.system.partition;
-	const already = guardedPartitions.has(part);
 	guardedPartitions.set(part, host);
-	if (already) return;
+	if (initializedPartitions.has(part)) return;
+	initializedPartitions.add(part);
 
 	const ses = host.session;
 	const current = () => guardedPartitions.get(part) ?? null;
@@ -384,27 +393,33 @@ function guardSystemSession(host: SystemHost): void {
 		ses.protocol.handle(APP_SCHEME, (req) => handleAppSchemeRequest(req, true));
 	}
 
-	ses.setPermissionRequestHandler((_wc, permission, callback, details) => {
+	ses.setPermissionRequestHandler((wc, permission, callback, details) => {
 		const h = current();
 		if (!h) return callback(false);
 		const media = 'mediaTypes' in details ? (details.mediaTypes ?? []) : [];
-		const frameObj =
-			'frame' in details ? (details.frame as { url?: string } | null | undefined) : undefined;
-		const frameUrl = typeof frameObj?.url === 'string' ? frameObj.url : undefined;
-		const ok = allowPermission(permission, details.requestingUrl, h.system.origin, media, frameUrl);
+		const securityOrigin =
+			'securityOrigin' in details && typeof details.securityOrigin === 'string'
+				? details.securityOrigin
+				: undefined;
+		const mainFrameUrl = wc?.mainFrame?.url || undefined;
+		const ok = allowPermission(permission, details.requestingUrl, h.system.origin, media, {
+			securityOrigin,
+			mainFrameUrl
+		});
 		if (!ok) diagnostics.warn('permission.denied', `permission=${permission}`);
 		callback(ok);
 	});
 
-	ses.setPermissionCheckHandler((_wc, permission, origin, details) => {
+	ses.setPermissionCheckHandler((wc, permission, origin, details) => {
 		const h = current();
 		if (!h) return false;
-		return checkPermission(
-			permission,
-			origin,
-			h.system.origin,
-			(details as { mediaType?: string }).mediaType
-		);
+		return checkPermission(permission, origin, h.system.origin, {
+			mediaType: details.mediaType,
+			embeddingOrigin: details.embeddingOrigin,
+			securityOrigin: details.securityOrigin,
+			requestingUrl: details.requestingUrl,
+			mainFrameUrl: wc?.mainFrame?.url || undefined
+		});
 	});
 
 	ses.setDevicePermissionHandler((details) => {
@@ -424,7 +439,13 @@ function guardSystemSession(host: SystemHost): void {
 	ses.on('select-hid-device', (event, details, callback) => {
 		event.preventDefault();
 		const h = current();
-		if (!h || !details.frame || parseOrigin(details.frame.url) !== h.system.origin) {
+		const mainUrl = h && !h.window.isDestroyed() ? h.window.webContents.mainFrame.url : '';
+		if (
+			!h ||
+			!details.frame ||
+			parseOrigin(details.frame.url) !== h.system.origin ||
+			parseOrigin(mainUrl) !== h.system.origin
+		) {
 			diagnostics.warn('hid.denied', 'origin_mismatch');
 			callback('');
 			return;
@@ -432,9 +453,20 @@ function guardSystemSession(host: SystemHost): void {
 		openHidPicker(h, details.deviceList, (deviceId) => callback(deviceId));
 	});
 
+	ses.on('select-usb-device', (event, _details, callback) => {
+		event.preventDefault();
+		callback();
+	});
+
+	ses.on('select-serial-port', (event, _ports, _wc, callback) => {
+		event.preventDefault();
+		callback('');
+	});
+
 	ses.setDisplayMediaRequestHandler(async (request, callback) => {
 		const h = current();
-		if (!h || !allowDisplayCapture(request.securityOrigin, request.frame?.url, h.system.origin)) {
+		const mainFrameUrl = h && !h.window.isDestroyed() ? h.window.webContents.mainFrame.url : undefined;
+		if (!h || !allowDisplayCapture(request.securityOrigin, request.frame?.url, h.system.origin, mainFrameUrl)) {
 			diagnostics.warn('screen.denied', 'origin_mismatch');
 			callback({});
 			return;
@@ -707,11 +739,16 @@ function createSystemHost(system: PhoneSystem, show: boolean): SystemHost {
 	return host;
 }
 
+const EXTENSION_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+const validStatusLabel = (v: unknown): v is string =>
+	typeof v === 'string' && [...v].length <= 40 && !/[\u0000-\u001f\u007f]/.test(v);
+
 /** Reads the signed-in user's status from the server so the tray menu reflects it even before caller-ui reports it. */
 async function refreshSystemStatusFromServer(host: SystemHost): Promise<void> {
 	if (host.offline || host.window.isDestroyed()) return;
 	try {
 		const res = await host.session.fetch(`${host.system.origin}/api/me/status`, {
+			redirect: 'error',
 			signal: AbortSignal.timeout(5_000)
 		});
 		if (!res.ok) return;
@@ -724,11 +761,13 @@ async function refreshSystemStatusFromServer(host: SystemHost): Promise<void> {
 		};
 		const d = body.data;
 		if (!d) return;
-		if (typeof d.extension_id === 'string') host.extensionId = d.extension_id;
+		if (typeof d.extension_id === 'string' && EXTENSION_ID_RE.test(d.extension_id)) {
+			host.extensionId = d.extension_id;
+		}
 		if (typeof d.status === 'string' && (USER_STATUSES as readonly string[]).includes(d.status)) {
 			host.fetchedStatus = d.status as UserStatus;
 		}
-		if (d.names && typeof d.names.custom_1 === 'string' && typeof d.names.custom_2 === 'string') {
+		if (d.names && validStatusLabel(d.names.custom_1) && validStatusLabel(d.names.custom_2)) {
 			host.fetchedStatusNames = { custom_1: d.names.custom_1, custom_2: d.names.custom_2 };
 		}
 		updateTray();
@@ -745,19 +784,21 @@ async function changeUserStatus(host: SystemHost, nextStatus: UserStatus): Promi
 	}
 	updateTray();
 	if (!host.extensionId) await refreshSystemStatusFromServer(host);
-	if (!host.extensionId || host.offline) return;
+	if (!host.extensionId || !EXTENSION_ID_RE.test(host.extensionId) || host.offline) return;
 	try {
 		const stateRes = await host.session.fetch(`${host.system.origin}/api/auth/state`, {
+			redirect: 'error',
 			signal: AbortSignal.timeout(5_000)
 		});
 		if (!stateRes.ok) return;
 		const stateBody = (await stateRes.json()) as { data?: { csrf_token?: unknown } };
 		const csrf = typeof stateBody.data?.csrf_token === 'string' ? stateBody.data.csrf_token : '';
-		if (!csrf) return;
+		if (!csrf || csrf.length > 256 || /[\r\n\0]/.test(csrf)) return;
 		await host.session.fetch(
 			`${host.system.origin}/api/extensions/${encodeURIComponent(host.extensionId)}/status`,
 			{
 				method: 'PUT',
+				redirect: 'error',
 				headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
 				body: JSON.stringify({ status: nextStatus, message: '' }),
 				signal: AbortSignal.timeout(5_000)
@@ -897,6 +938,7 @@ function handleIncomingLink(link: string): void {
 		return;
 	}
 	openLinkConfirm({
+		promptId: crypto.randomBytes(8).toString('hex'),
 		number: decision.number,
 		scheme: decision.scheme,
 		emergency: decision.emergency,
@@ -904,18 +946,24 @@ function handleIncomingLink(link: string): void {
 	});
 }
 
-function openLinkConfirm(next: PendingLink): void {
-	pendingLink = next;
-	const payload: LinkPromptPayload = {
-		number: next.number,
-		formatted: formatDisplayNumber(next.number),
-		scheme: next.scheme,
-		emergency: next.emergency,
-		targetSystemId: next.targetSystemId,
+function buildLinkPromptPayload(link: PendingLink): LinkPromptPayload {
+	return {
+		promptId: link.promptId,
+		number: link.number,
+		formatted: formatDisplayNumber(link.number),
+		scheme: link.scheme,
+		emergency: link.emergency,
+		targetSystemId: link.targetSystemId,
 		systems: settings.systems.map((s) => ({ id: s.id, name: s.name }))
 	};
+}
+
+function openLinkConfirm(next: PendingLink): void {
+	pendingLink = next;
 	if (linkConfirmWin && !linkConfirmWin.isDestroyed()) {
-		linkConfirmWin.webContents.send(CHANNEL.linkShow, payload);
+		if (!linkConfirmWin.webContents.isLoadingMainFrame()) {
+			linkConfirmWin.webContents.send(CHANNEL.linkShow, buildLinkPromptPayload(next));
+		}
 		linkConfirmWin.show();
 		linkConfirmWin.focus();
 		return;
@@ -931,9 +979,10 @@ function openLinkConfirm(next: PendingLink): void {
 		show: false
 	});
 	linkConfirmWin.webContents.once('did-finish-load', () => {
-		if (pendingLink) linkConfirmWin?.webContents.send(CHANNEL.linkShow, payload);
-		linkConfirmWin?.show();
-		linkConfirmWin?.focus();
+		if (!pendingLink || !linkConfirmWin || linkConfirmWin.isDestroyed()) return;
+		linkConfirmWin.webContents.send(CHANNEL.linkShow, buildLinkPromptPayload(pendingLink));
+		linkConfirmWin.show();
+		linkConfirmWin.focus();
 	});
 	linkConfirmWin.on('closed', () => {
 		linkConfirmWin = null;
@@ -1053,7 +1102,7 @@ function openScreenPicker(
 			id: src.id,
 			name: src.name,
 			kind: (src.id.startsWith('screen:') ? 'screen' : 'window') as 'screen' | 'window',
-			thumbnailUrl: `${APP_SCHEME}://thumbnails/${token}.png`
+			thumbnailUrl: `${APP_SCHEME}://pages/thumbnails/${token}.png`
 		};
 	});
 
@@ -1934,11 +1983,17 @@ function handleIpc(): void {
 
 	ipcMain.on(CHANNEL.linkAction, (e, v: unknown) => {
 		if (!linkConfirmWin || e.sender !== linkConfirmWin.webContents || !isTrackedAppPage(e)) return;
+		if (!pendingLink || typeof v !== 'object' || v === null) return;
+		const d = v as {
+			promptId?: unknown;
+			action?: unknown;
+			systemId?: unknown;
+			rememberDefault?: unknown;
+		};
+		if (typeof d.promptId !== 'string' || d.promptId !== pendingLink.promptId) return;
 		const current = pendingLink;
 		pendingLink = null;
 		linkConfirmWin.close();
-		if (!current || typeof v !== 'object' || v === null) return;
-		const d = v as { action?: unknown; systemId?: unknown; rememberDefault?: unknown };
 		if (d.action !== 'call' && d.action !== 'prefill') return;
 		const sid =
 			typeof d.systemId === 'string' && settings.systems.some((s) => s.id === d.systemId)
@@ -2016,7 +2071,9 @@ function startSystemMonitors(): void {
 	const checkNetworkNow = () => {
 		const ifaces = os.networkInterfaces();
 		const fp = networkFingerprint(ifaces);
-		const online = net.isOnline() && (hasExternalNetwork(ifaces) || settings.systems.some((s) => s.origin.includes('127.0.0.1') || s.origin.includes('localhost')));
+		const online =
+			net.isOnline() &&
+			(hasExternalNetwork(ifaces) || settings.systems.some((s) => isLoopbackOrigin(s.origin)));
 		if (online !== networkOnline || fp !== lastNetworkFingerprint) {
 			const cameOnline = online && !networkOnline;
 			networkOnline = online;
@@ -2052,6 +2109,10 @@ function startSystemMonitors(): void {
 function start(): void {
 	app.on('second-instance', (_e, args) => {
 		const link = linkInArgs(args);
+		if (!appReady) {
+			if (link) pendingStartupLink = link;
+			return;
+		}
 		if (link) handleIncomingLink(link);
 		else if (settings.systems.length > 0) showMain();
 		else setupWin?.focus();
@@ -2059,16 +2120,20 @@ function start(): void {
 
 	app.on('open-url', (e, url) => {
 		e.preventDefault();
+		if (!appReady) {
+			pendingStartupLink = url;
+			return;
+		}
 		handleIncomingLink(url);
 	});
 
 	// Never click through TLS certificate errors
-	app.on('certificate-error', (event, wc, _url, error, _cert, callback) => {
+	app.on('certificate-error', (event, wc, url, error, _cert, callback) => {
 		event.preventDefault();
 		callback(false);
 		diagnostics.warn('cert.error', `code=${error}`);
 		const host = hostByContents.get(wc.id);
-		if (host) enterOffline(host, true);
+		if (host && parseOrigin(url) === host.system.origin) enterOffline(host, true);
 	});
 
 	app.on('web-contents-created', (_e, contents) => hardenContents(contents));
@@ -2090,7 +2155,11 @@ function start(): void {
 	app.on('will-quit', () => globalShortcut.unregisterAll());
 	// The phone lives in the tray: closing windows does not quit the app
 	app.on('window-all-closed', () => undefined);
-	app.on('activate', () => (settings.systems.length > 0 ? showMain() : openSetup('first')));
+	app.on('activate', () => {
+		if (!appReady) return;
+		if (settings.systems.length > 0) showMain();
+		else openSetup('first');
+	});
 
 	void app.whenReady().then(() => {
 		app.setAppUserModelId('org.neopbx.desktop');
@@ -2104,6 +2173,7 @@ function start(): void {
 		diagnostics.info('app.ready', `version=${version()} platform=${process.platform}`);
 		config = new Config(app.getPath('userData'), safeStorage);
 		settings = config.load();
+		appReady = true;
 
 		serveAppPages();
 		guardDefaultSession();
@@ -2132,8 +2202,9 @@ function start(): void {
 
 		updateAllUi();
 
-		const link = linkInArgs(argv);
-		if (link) handleIncomingLink(link);
+		const startupLink = pendingStartupLink ?? linkInArgs(argv);
+		pendingStartupLink = null;
+		if (startupLink) handleIncomingLink(startupLink);
 	});
 }
 

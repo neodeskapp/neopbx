@@ -10,7 +10,10 @@ import { appApi, setUpTexts, type LinkPromptPayload } from './app-api.ts';
 const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
 
 async function main(): Promise<void> {
+	let currentPromptId = '';
 	let selectedSystemId = '';
+	let hasRenderedOnce = false;
+	let armTimer: ReturnType<typeof setTimeout> | null = null;
 	let queued: LinkPromptPayload | null = null;
 	let renderPrompt: ((payload: LinkPromptPayload) => void) | null = null;
 
@@ -60,19 +63,43 @@ async function main(): Promise<void> {
 	};
 
 	renderPrompt = (payload) => {
+		const replaced = hasRenderedOnce && payload.promptId !== currentPromptId;
+		hasRenderedOnce = true;
+		currentPromptId = payload.promptId;
 		document.title = tr('desktop.link_title');
 		$('link-from').textContent = tr('desktop.link_from', { scheme: `${payload.scheme}:` });
 		$('link-number').textContent = payload.formatted || payload.number;
 		$('emergency-warning').hidden = !payload.emergency;
 		$<HTMLInputElement>('remember-default').checked = false;
 		renderSystems(payload);
+		const callBtn = $<HTMLButtonElement>('call');
+		const prefillBtn = $<HTMLButtonElement>('prefill');
+		if (armTimer) {
+			clearTimeout(armTimer);
+			armTimer = null;
+		}
+		if (replaced) {
+			// Guard against a second link swapping the number right under a click
+			callBtn.disabled = true;
+			prefillBtn.disabled = true;
+			armTimer = setTimeout(() => {
+				callBtn.disabled = false;
+				prefillBtn.disabled = false;
+				armTimer = null;
+			}, 400);
+		} else {
+			callBtn.disabled = false;
+			prefillBtn.disabled = false;
+		}
 		// Emergency calls focus Cancel first so Enter cannot confirm accidentally
-		(payload.emergency ? $('cancel') : $('prefill')).focus();
+		(payload.emergency || replaced ? $('cancel') : prefillBtn).focus();
 	};
 	if (queued) renderPrompt(queued);
 
 	const send = (action: 'call' | 'prefill' | 'cancel') => {
+		if (!currentPromptId) return;
 		appApi.linkDecision({
+			promptId: currentPromptId,
 			action,
 			systemId: selectedSystemId,
 			rememberDefault: $<HTMLInputElement>('remember-default').checked
