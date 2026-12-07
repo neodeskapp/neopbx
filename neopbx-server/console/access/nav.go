@@ -149,6 +149,7 @@ var navigation = []navSection{
 		{page: "security", href: "/security", icon: "shield", core: true, permission: "server.config", panel: "settings"},
 		{page: "system", href: "/system", icon: "system_update", core: true, permission: "server.config", panel: "settings"},
 		{page: "integrations", href: "/integrations", icon: "hub", permission: "integration.view", panel: "integrations"},
+		{page: "lookup-providers", href: "/lookup-providers", icon: "contact_phone", permission: "integration.view", panel: "integrations"},
 		{page: "tokens", href: "/tokens", icon: "key", permission: "token.create", panel: "tokens"},
 		{page: "api", href: "/developer", icon: "code"},
 		{page: "audit", href: "/audit", icon: "policy", group: "logs", permission: "audit.view", panel: "audit"},

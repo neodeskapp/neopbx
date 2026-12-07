@@ -66,6 +66,7 @@
     "json": {
      "data": {
       "company": "",
+      "contact": null,
       "entry_id": "{own}",
       "extension_id": null,
       "kind": "mobile",
