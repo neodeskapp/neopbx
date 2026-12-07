@@ -117,6 +117,12 @@
        },
        {
         "changed": 0,
+        "keys": 15,
+        "name": "fax_mail_refused",
+        "subject": "Your mail was not sent as a fax"
+       },
+       {
+        "changed": 0,
         "keys": 4,
         "name": "fax_received",
         "subject": "Fax from {from}"
@@ -220,7 +226,7 @@
       ],
       "limit": 100,
       "offset": 0,
-      "total": 20
+      "total": 21
      },
      "success": true
     }

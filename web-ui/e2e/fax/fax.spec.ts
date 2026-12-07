@@ -186,6 +186,38 @@ test.describe('fax as the owner', () => {
 			await page.reload();
 			await expect(page.getByLabel('Tries per fax')).toHaveValue('4');
 		});
+
+		test('mail to fax saves its own settings and never shows the password', async ({ page }) => {
+			await open(page, '/settings?tab=fax', 'Settings');
+			await expect(page.getByRole('heading', { name: 'Mail to fax' })).toBeVisible();
+			await page.getByLabel('Address of the fax mailbox').fill('fax@fernhill.example.com');
+			await page.getByLabel('IMAP server').fill('imap.fernhill.example.com');
+			await page.getByLabel('User name', { exact: true }).fill('fax@fernhill.example.com');
+			await page.getByLabel('Password', { exact: true }).fill('e2e-imap-password');
+			await page.getByLabel('Trusted mail server').fill('mx.fernhill.example.com');
+			const sent = nextRequest(page, 'PATCH', /^\/api\/fax\/mail-to-fax$/);
+			const saved = page.waitForResponse(
+				(r) => r.request().method() === 'PATCH' && r.url().endsWith('/api/fax/mail-to-fax') && r.ok()
+			);
+			await page.getByRole('button', { name: /^Save/ }).click();
+			const ask = dialog(page, 'Confirm it is you');
+			await Promise.race([saved, ask.waitFor()]);
+			if (await ask.isVisible()) await stepUp(page, e2ePassword());
+			const answer = await saved;
+			expect(bodyOf(await sent)).toEqual({
+				address: 'fax@fernhill.example.com',
+				host: 'imap.fernhill.example.com',
+				username: 'fax@fernhill.example.com',
+				password: 'e2e-imap-password',
+				authserv_id: 'mx.fernhill.example.com'
+			});
+			expect(await answer.text()).not.toContain('e2e-imap-password');
+			await page.reload();
+			await expect(page.getByLabel('IMAP server')).toHaveValue('imap.fernhill.example.com');
+			await expect(page.getByLabel('Password', { exact: true })).toHaveValue('');
+			await expect(page.getByText('A password is stored. Type a new one to replace it.')).toBeVisible();
+			await expectNoAxeViolations(page);
+		});
 	});
 });
 

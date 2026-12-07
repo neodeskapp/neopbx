@@ -16,7 +16,13 @@ import {
 	fileProblem,
 	mailList
 } from '../../../src/lib/fax/fax.ts';
-import { faxChange, faxValues } from '../../../src/lib/settings/tabs/fax-values.ts';
+import type { FaxMailSettings } from '../../../src/lib/api/fax.ts';
+import {
+	faxChange,
+	faxValues,
+	mailChange,
+	mailNeedsPassword
+} from '../../../src/lib/settings/tabs/fax-values.ts';
 
 function fax(over: Partial<Fax> = {}): Fax {
 	return {
@@ -155,5 +161,57 @@ describe('the fax settings', () => {
 			max_upload_bytes: 5_000_000,
 			attempts: 4
 		});
+	});
+});
+
+describe('the settings of mail to fax', () => {
+	const saved: FaxMailSettings = {
+		enabled: true,
+		host: 'imap.example.com',
+		port: 993,
+		security: 'tls',
+		username: 'fax@example.com',
+		password_set: true,
+		folder: 'INBOX',
+		address: 'fax@example.com',
+		number_in: 'address',
+		authserv_id: 'mx.example.com',
+		secrets: true,
+		cover: true,
+		max_per_hour: 20,
+		poll_seconds: 60,
+		delete: true,
+		last_poll_at: null,
+		last_error: ''
+	};
+
+	test('each PATCH gets only its own fields', () => {
+		const v = { ...faxValues(null, saved), attempts: 4, mail_max_per_hour: 9, mail_enabled: false };
+		const fields = ['attempts', 'mail_max_per_hour', 'mail_enabled'] as const;
+		expect(faxChange(v, fields)).toEqual({ attempts: 4 });
+		expect(mailChange(v, fields)).toEqual({ max_per_hour: 9, enabled: false });
+	});
+
+	test('an empty password keeps the stored one', () => {
+		const v = faxValues(null, saved);
+		expect(v.mail_password).toBe('');
+		expect(mailChange(v, ['mail_password'])).toEqual({});
+		expect(mailChange({ ...v, mail_password: 'new-one' }, ['mail_password'])).toEqual({
+			password: 'new-one'
+		});
+	});
+
+	test('a new server needs the password again', () => {
+		const v = faxValues(null, saved);
+		expect(mailNeedsPassword(v, saved)).toBe(false);
+		expect(mailNeedsPassword({ ...v, mail_host: 'imap.example.net' }, saved)).toBe(true);
+		expect(mailNeedsPassword({ ...v, mail_username: 'other@example.com' }, saved)).toBe(true);
+		expect(mailNeedsPassword({ ...v, mail_port: 143 }, saved)).toBe(true);
+		expect(mailNeedsPassword({ ...v, mail_host: 'imap.example.net', mail_password: 'typed' }, saved)).toBe(
+			false
+		);
+		expect(
+			mailNeedsPassword({ ...v, mail_host: 'imap.example.net' }, { ...saved, password_set: false })
+		).toBe(false);
 	});
 });

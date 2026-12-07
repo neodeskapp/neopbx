@@ -19,7 +19,7 @@
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { getUnread } from '#lib/api/chat.ts';
@@ -275,12 +275,17 @@
 		};
 	});
 
-	// The profile names the extension: its status and its recent calls
+	// The profile names the extension: its status and its recent calls.
+	// The loads run untracked: they read and write their own state, and an
+	// effect that followed that state would load again after every answer.
 	$effect(() => {
-		const ext = caller.profile?.extension;
-		if (!ext) return;
-		void recent.load(ext.id);
-		if (caller.profile?.features.status) void myStatus.load();
+		const id = caller.profile?.extension?.id;
+		const withStatus = caller.profile?.features.status;
+		if (!id) return;
+		untrack(() => {
+			void recent.load(id);
+			if (withStatus) void myStatus.load();
+		});
 	});
 
 	afterNavigate(({ from, to, type }) => {
