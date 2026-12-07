@@ -10,6 +10,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 )
 
 const recentCallerLookup = 24 * time.Hour
@@ -18,30 +19,32 @@ func noCallerLookup(w http.ResponseWriter, r *http.Request) {
 	routeutil.Fail(w, r, http.StatusNotFound, "api_errors.call_not_found", "call_not_found")
 }
 
-func (h *handlers) hasCallWith(w http.ResponseWriter, r *http.Request, extension calling.Extension, raw, number string) bool {
+func (h *handlers) hasCallWith(w http.ResponseWriter, r *http.Request, extension calling.Extension, otherExtID, raw, number string) bool {
 	ctx := r.Context()
 	id := routeutil.IDText(extension.ID)
 	if h.d.PBX != nil {
 		calls, err := h.d.PBX.Calls(ctx)
-		if err != nil && !errors.Is(err, engine.ErrStopped) {
+		if err != nil && !errors.Is(err, engine.ErrStopped) && !errors.Is(err, pbx.ErrOff) {
 			routeutil.Internal(w, r, "live calls", err)
 			return false
+		}
+		matches := func(p engine.Party) bool {
+			return p.Number == number || p.Number == raw || p.Extension == raw || (otherExtID != "" && p.ExtensionID == otherExtID)
 		}
 		for _, c := range calls {
 			if c.Monitor != nil || c.State == engine.CallEnded {
 				continue
 			}
-			matches := func(p engine.Party) bool {
-				return p.Number == number || p.Number == raw || p.Extension == raw
-			}
-			if c.From.ExtensionID == id && matches(c.To) {
+			if c.From.ExtensionID == id && c.To.ExtensionID != id && matches(c.To) {
 				return true
 			}
 			if slices.ContainsFunc(c.Parties, func(p engine.Party) bool { return p.ExtensionID == id }) &&
 				slices.ContainsFunc(c.Parties, func(p engine.Party) bool { return p.ExtensionID != id && matches(p) }) {
 				return true
 			}
-			if c.From.ExtensionID == id || !matches(c.From) {
+			otherMatches := (c.From.ExtensionID != id && matches(c.From)) ||
+				(c.Direction != engine.DirectionInbound && c.To.ExtensionID != id && matches(c.To))
+			if !otherMatches {
 				continue
 			}
 			if c.To.ExtensionID == id || (c.AnsweredBy != nil && c.AnsweredBy.ExtensionID == id) {
@@ -68,7 +71,7 @@ func (h *handlers) hasCallWith(w http.ResponseWriter, r *http.Request, extension
 			}
 		}
 	}
-	found, err := calling.RecentCallWith(ctx, h.d.Store, id, raw, number, h.now().Add(-recentCallerLookup))
+	found, err := calling.RecentCallWith(ctx, h.d.Store, id, otherExtID, raw, number, h.now().Add(-recentCallerLookup))
 	if err != nil {
 		routeutil.Internal(w, r, "recent calls", err)
 		return false

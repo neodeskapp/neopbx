@@ -2,17 +2,21 @@ package console
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
-
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	intclock "github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/fakeneodesk"
+	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 )
 
 // The lookup provider routes, through the whole pipeline, against a fake
@@ -285,6 +289,208 @@ func TestCallerLookupRequiresAnOwnRecentCall(t *testing.T) {
 		seedLookupCall(t, db, owner, main, "ben", "213", "+493023125700", time.Now())
 		if look := ben.do("GET", path, nil).want(t, 200, "own call").data(); look["source"] != "provider" || look["name"] != "Nora Vogel" {
 			t.Errorf("own call: %v", look)
+		}
+		// Reverse-direction internal call (empty from_number) and transferred outbound call.
+		var benAcc, leaAcc int64
+		if err := db.QueryRow(t.Context(), `SELECT id FROM accounts WHERE username = 'ben'`).Scan(&benAcc); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.QueryRow(t.Context(), `SELECT id FROM accounts WHERE username = 'lea'`).Scan(&leaAcc); err != nil {
+			t.Fatal(err)
+		}
+		benExt, _, _ := calling.ExtensionOfAccount(t.Context(), db, benAcc)
+		leaExt, _, _ := calling.ExtensionOfAccount(t.Context(), db, leaAcc)
+		now := time.Now()
+		err := db.InTx(t.Context(), func(tx *store.Tx) error {
+			return calling.WriteCalls(t.Context(), tx, []engine.CallRecord{
+				{
+					ID: "lookup-internal-empty-from", Direction: engine.DirectionInternal, DepartmentID: main,
+					From:      engine.Party{ExtensionID: routeutil.IDText(leaExt.ID), Extension: leaExt.Number},
+					To:        engine.Party{ExtensionID: routeutil.IDText(benExt.ID), Extension: benExt.Number, Number: benExt.Number},
+					StartedAt: now.Add(-2 * time.Minute), EndedAt: now.Add(-time.Minute), Outcome: engine.OutcomeNoAnswer,
+				},
+				{
+					ID: "lookup-transferred-outbound", Direction: engine.DirectionOutbound, DepartmentID: main,
+					From: engine.Party{ExtensionID: routeutil.IDText(leaExt.ID), Number: leaExt.Number},
+					To:   engine.Party{Number: "+493023125701"},
+					Legs: []engine.LegRecord{
+						{Channel: "ch-1", Role: engine.RoleCallee, ExtensionID: routeutil.IDText(benExt.ID), Number: benExt.Number, StartedAt: now.Add(-2 * time.Minute)},
+					},
+					StartedAt: now.Add(-2 * time.Minute), EndedAt: now.Add(-time.Minute), Outcome: engine.OutcomeAnswered,
+				},
+			})
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if look := ben.do("GET", "/api/phonebook/lookup?number="+leaExt.Number, nil).want(t, 200, "reverse internal").data(); look["source"] != "extension" {
+			t.Errorf("reverse internal lookup: %v", look)
+		}
+		if look := ben.do("GET", "/api/phonebook/lookup?number=%2B493023125701", nil).want(t, 200, "transferred outbound").data(); look["source"] != "provider" || look["name"] != "Emil Hartmann" {
+			t.Errorf("transferred outbound lookup: %v", look)
+		}
+	})
+}
+
+func TestLookupSearchDefaultRolesCustomRolesAndScope(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		main := defaultDepartment(t, owner)
+		sales := s.department(owner, "Sales")
+
+		// Check default holders on the roles catalogue and each built-in role.
+		cat := owner.do("GET", "/api/permissions", nil).want(t, 200, "permissions").data()
+		var inCatalog bool
+		for _, p := range cat["permissions"].([]any) {
+			if p.(map[string]any)["name"] == "lookup.search" {
+				inCatalog = true
+			}
+		}
+		if !inCatalog {
+			t.Fatal("lookup.search missing from /api/permissions")
+		}
+		wantDefault := map[string]bool{
+			"owner": true, "system_admin": true, "manager": true,
+			"group_admin": true, "receptionist": true, "user": false,
+		}
+		for role, want := range wantDefault {
+			permsAny := owner.do("GET", "/api/roles/"+role, nil).want(t, 200, "role "+role).data()["permissions"].([]any)
+			var perms []string
+			for _, p := range permsAny {
+				perms = append(perms, p.(string))
+			}
+			if got := slices.Contains(perms, "lookup.search"); got != want {
+				t.Errorf("role %s has lookup.search=%v, want %v", role, got, want)
+			}
+		}
+
+		// Custom role based on receptionist without lookup.search does not hold it by itself.
+		owner.do("POST", "/api/roles", map[string]any{
+			"key": "desk_limited", "name": "Desk limited", "base_role": "receptionist",
+			"permissions": []string{"phonebook.view"},
+		}).want(t, 201, "custom role")
+		s.addUser(owner, "custom", main, "desk_limited")
+		custom := s.login("custom", "custom-password", "192.0.2.183")
+
+		// System admin with no membership in Sales, and a user who is receptionist in Sales and plain user in Main.
+		sysID := s.addUser(owner, "sys", main, "user")
+		owner.do("PUT", "/api/users/"+sysID+"/system-role", map[string]any{"role": "system_admin"}).want(t, 200, "sysadmin")
+		sys := s.login("sys", "sys-password", "192.0.2.184")
+
+		multiID := s.addUser(owner, "multi", main, "user")
+		owner.do("PUT", "/api/departments/"+sales+"/members/"+multiID, map[string]any{
+			"role": "receptionist",
+		}).want(t, 200, "add multi to sales")
+		multi := s.login("multi", "multi-password", "192.0.2.185")
+
+		nd := fakeneodesk.Start("nd-token", fakeneodesk.People...)
+		defer nd.Close()
+		salesBody := neoDeskProvider(nd.URL)
+		salesBody["name"] = "Sales NeoDesk"
+		salesBody["department_ids"] = []string{sales}
+		salesID := owner.do("POST", "/api/lookup/providers", salesBody).want(t, 201, "sales provider").data()["id"].(string)
+		mainBody := neoDeskProvider(nd.URL)
+		mainBody["name"] = "Main NeoDesk"
+		mainBody["department_ids"] = []string{main}
+		mainID := owner.do("POST", "/api/lookup/providers", mainBody).want(t, 201, "main provider").data()["id"].(string)
+
+		contactBody := map[string]any{"number": "+493023125799", "first_name": "Pia"}
+		if a := custom.do("GET", "/api/lookup/search?q=vogel", nil); a.status != 403 || a.code() != "permission_denied" {
+			t.Errorf("custom role without lookup.search: %d %s", a.status, a.raw)
+		}
+		if a := custom.do("POST", "/api/lookup/providers/"+mainID+"/contacts", contactBody); a.status != 403 || a.code() != "permission_denied" {
+			t.Errorf("custom role create contact without lookup.search: %d %s", a.status, a.raw)
+		}
+		// Granting lookup.search to the custom role lets it search Main's provider.
+		owner.do("PUT", "/api/roles/desk_limited/permissions", map[string]any{
+			"permissions": []string{"phonebook.view", "lookup.search"},
+		}).want(t, 200, "grant lookup.search")
+		if found := custom.do("GET", "/api/lookup/search?q=vogel", nil).want(t, 200, "custom search after grant").items(); len(found) != 1 {
+			t.Errorf("custom search after grant: %v", found)
+		}
+
+		// Multi-department account holds lookup.search in Sales only, not Main.
+		if found := multi.do("GET", "/api/lookup/search?q=vogel", nil).want(t, 200, "multi search").items(); len(found) != 1 || found[0].(map[string]any)["provider_name"] != "Sales NeoDesk" {
+			t.Errorf("multi search should reach only Sales provider: %v", found)
+		}
+		if a := multi.do("POST", "/api/lookup/providers/"+mainID+"/contacts", contactBody); a.status != 404 || a.code() != "lookup_provider_not_found" {
+			t.Errorf("multi create contact on Main provider: %d %s", a.status, a.raw)
+		}
+		if a := multi.do("POST", "/api/lookup/providers/"+salesID+"/contacts", contactBody); a.status != 409 || a.code() != "lookup_no_create" {
+			t.Errorf("multi create contact on Sales provider: %d %s", a.status, a.raw)
+		}
+
+		// System admin without any department memberships reaches served providers across departments.
+		if found := sys.do("GET", "/api/lookup/search?q=vogel", nil).want(t, 200, "sysadmin search").items(); len(found) != 2 {
+			t.Errorf("sysadmin search across departments: got %d, want 2: %v", len(found), found)
+		}
+		if a := sys.do("POST", "/api/lookup/providers/"+salesID+"/contacts", contactBody); a.status != 409 || a.code() != "lookup_no_create" {
+			t.Errorf("sysadmin create contact on Sales provider: %d %s", a.status, a.raw)
+		}
+	})
+}
+
+func TestCallerLookupMatchesLiveOwnCallOnly(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		dir := t.TempDir()
+		src := &controlSource{dir: dir}
+		ast := fake.New(intclock.Real(), fake.Options{})
+		svc, err := pbx.New(pbx.Options{ConfigDir: dir, Source: src, Control: &pbxControl{}, Link: controlLink{ast}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		svc.Start(context.Background())
+		t.Cleanup(svc.Stop)
+		s := newServerWith(t, db, nil, func(o *Options) { o.PBX = svc })
+		owner := s.setup()
+		main := defaultDepartment(t, owner)
+		umaID := s.addUser(owner, "uma", main, "user")
+		bobID := s.addUser(owner, "bob", main, "user")
+		vicID := s.addUser(owner, "vic", main, "user")
+
+		ext := func(number, name, account string) string {
+			return owner.do("POST", "/api/extensions", map[string]any{
+				"number": number, "name": name, "department_id": main, "account_id": account,
+			}).want(t, 201, "extension "+number).data()["id"].(string)
+		}
+		x201, x202, x203 := ext("201", "Uma Example", umaID), ext("202", "Bob Example", bobID), ext("203", "Vic Example", vicID)
+		src.mu.Lock()
+		for _, u := range []engine.Extension{
+			{ID: x201, Number: "201", Name: "Uma Example", DepartmentID: main},
+			{ID: x202, Number: "202", Name: "Bob Example", DepartmentID: main},
+			{ID: x203, Number: "203", Name: "Vic Example", DepartmentID: main},
+		} {
+			src.users = append(src.users, u)
+		}
+		src.devices = []engine.Device{{ID: "a1", ExtensionID: x201}, {ID: "b1", ExtensionID: x202}, {ID: "c1", ExtensionID: x203}}
+		src.mu.Unlock()
+		if _, err := svc.Apply(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		a1 := ast.AddPhone("dev-a1", asterisk.Party{Name: "Uma Example", Number: "201"}, fake.Behaviour{})
+		ast.AddPhone("dev-b1", asterisk.Party{Name: "Bob Example", Number: "202"}, fake.Behaviour{AnswerAfter: time.Millisecond})
+		ast.AddPhone("dev-c1", asterisk.Party{Name: "Vic Example", Number: "203"}, fake.Behaviour{})
+
+		uma := s.login("uma", "uma-password", "192.0.2.191")
+		bob := s.login("bob", "bob-password", "192.0.2.192")
+		vic := s.login("vic", "vic-password", "192.0.2.193")
+
+		if a := uma.do("GET", "/api/phonebook/lookup?number=202", nil); a.status != 404 || a.code() != "call_not_found" {
+			t.Errorf("before live call: %d %s", a.status, a.raw)
+		}
+		a1.Dial("202")
+		waitLive(t, uma, func(m map[string]any) bool { return m["state"] == "talking" })
+
+		if look := uma.do("GET", "/api/phonebook/lookup?number=202", nil).want(t, 200, "uma live lookup").data(); look["source"] != "extension" || look["name"] != "Bob Example" {
+			t.Errorf("uma live lookup: %v", look)
+		}
+		if look := bob.do("GET", "/api/phonebook/lookup?number=201", nil).want(t, 200, "bob live lookup").data(); look["source"] != "extension" || look["name"] != "Uma Example" {
+			t.Errorf("bob live lookup: %v", look)
+		}
+		if a := vic.do("GET", "/api/phonebook/lookup?number=201", nil); a.status != 404 || a.code() != "call_not_found" {
+			t.Errorf("bystander live lookup: %d %s", a.status, a.raw)
 		}
 	})
 }

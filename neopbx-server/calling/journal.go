@@ -484,21 +484,38 @@ func ListCalls(ctx context.Context, q store.Querier, scope access.Scope, f CallF
 	return out, total, rows.Err()
 }
 
-// RecentCallWith reports whether an extension was involved in a completed
-// call with either spelling of the number since the given time.
-func RecentCallWith(ctx context.Context, q store.Querier, extensionID, raw, number string, since time.Time) (bool, error) {
+// RecentCallWith reports whether an extension was a party to a completed
+// call with another party matching raw, number or otherExtensionID since
+// the given time.
+func RecentCallWith(ctx context.Context, q store.Querier, extensionID, otherExtensionID, raw, number string, since time.Time) (bool, error) {
 	var found bool
 	err := q.QueryRow(ctx, `SELECT EXISTS (
 		SELECT 1 FROM calls c
 		WHERE c.ended_at IS NOT NULL AND c.ended_at >= ?
 		AND (
-			(c.from_extension_id = ? AND c.to_number IN (?, ?))
-			OR (c.from_extension_id <> ? AND c.from_number IN (?, ?) AND
-				(c.to_extension_id = ? OR c.answered_extension_id = ? OR EXISTS (
-					SELECT 1 FROM call_legs l WHERE l.call_id = c.id AND l.extension_id = ?
-				)))
+			c.from_extension_id = ? OR c.to_extension_id = ? OR c.answered_extension_id = ?
+			OR EXISTS (SELECT 1 FROM call_legs l WHERE l.call_id = c.id AND l.extension_id = ?)
 		)
-	)`, store.TimeValue(since), extensionID, raw, number, extensionID, raw, number, extensionID, extensionID, extensionID).Scan(&found)
+		AND (
+			(c.from_extension_id <> ? AND (
+				c.from_number IN (?, ?) OR c.caller_id_received IN (?, ?) OR (? <> '' AND c.from_extension_id = ?)
+			))
+			OR (c.to_extension_id <> ? AND (
+				((c.did = '' OR c.to_number <> c.did) AND c.to_number IN (?, ?)) OR (? <> '' AND c.to_extension_id = ?)
+			))
+			OR EXISTS (
+				SELECT 1 FROM call_legs l2
+				WHERE l2.call_id = c.id AND l2.extension_id <> ?
+				AND (l2.number IN (?, ?) OR (? <> '' AND l2.extension_id = ?))
+			)
+		)
+	)`,
+		store.TimeValue(since),
+		extensionID, extensionID, extensionID, extensionID,
+		extensionID, raw, number, raw, number, otherExtensionID, otherExtensionID,
+		extensionID, raw, number, otherExtensionID, otherExtensionID,
+		extensionID, raw, number, otherExtensionID, otherExtensionID,
+	).Scan(&found)
 	return found, err
 }
 

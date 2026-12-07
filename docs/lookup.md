@@ -166,9 +166,10 @@ the last journal request and its failure.
 
 `GET /api/lookup/search?q=` searches providers with a `search` request. Each provider can return up to
 `limit` results (default 10, maximum 25). `POST /api/lookup/providers/{id}/contacts` adds a contact at
-a provider with a `create` request. Both need `lookup.search` in a department that the account belongs
-to and the provider serves. System roles, managers, group admins and receptionists have the
-permission by default. An admin can grant it to a custom role in Roles.
+a provider with a `create` request. Both need `lookup.search` in a department that the provider serves
+(system roles hold it in every department). System roles, managers, group admins and receptionists
+have the permission by default; custom roles do not get it by themselves, and an admin can grant it in
+Roles.
 
 ## The test function
 

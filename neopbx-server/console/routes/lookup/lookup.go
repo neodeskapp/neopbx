@@ -557,23 +557,6 @@ func (h *handlers) test(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// searchDepartments keeps provider access within the person's memberships
-// that grant lookup.search.
-func searchDepartments(r *http.Request) []int64 {
-	g := authn.Grants(r)
-	if g == nil {
-		return nil
-	}
-	var out []int64
-	for id := range g.Memberships() {
-		if g.HasIn("lookup.search", id) {
-			out = append(out, id)
-		}
-	}
-	slices.Sort(out)
-	return out
-}
-
 func (h *handlers) search(w http.ResponseWriter, r *http.Request) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	if len([]rune(q)) < 2 || len(q) > 100 {
@@ -586,7 +569,7 @@ func (h *handlers) search(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
-	list, err := h.d.Lookup.Search(ctx, searchDepartments(r), q, limit)
+	list, err := h.d.Lookup.SearchScope(ctx, authn.Grants(r).Scope("lookup.search"), q, limit)
 	if err != nil {
 		routeutil.Internal(w, r, "search", err)
 		return
@@ -615,7 +598,7 @@ func (h *handlers) createContact(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	served, err := h.d.Lookup.For(r.Context(), searchDepartments(r))
+	served, err := h.d.Lookup.ForScope(r.Context(), authn.Grants(r).Scope("lookup.search"))
 	if err != nil {
 		routeutil.Internal(w, r, "providers", err)
 		return

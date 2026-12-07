@@ -361,7 +361,11 @@ func (h *handlers) lookup(w http.ResponseWriter, r *http.Request) {
 		noCallerLookup(w, r)
 		return
 	}
-	if !h.hasCallWith(w, r, extension, raw, number) {
+	otherExtID := ""
+	if internal && n.Kind == calling.KindExtension {
+		otherExtID = n.OwnerID
+	}
+	if !h.hasCallWith(w, r, extension, otherExtID, raw, number) {
 		return
 	}
 	// An internal number: the extension's name, when the account may see
