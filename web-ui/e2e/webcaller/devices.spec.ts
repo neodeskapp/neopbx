@@ -1,0 +1,116 @@
+/**
+ * A person's own devices in the web caller (docs/own-devices.md), signed
+ * in as Ben Schulz (e2e_user, extension 301): Your devices on the
+ * settings page lists his desk phone, the browser and the desktop app
+ * devseed's own-devices step gave him, and this browser ("Chrome on …"
+ * from its User-Agent), which became a
+ * device of its own when the page asked for its login. He renames and
+ * removes what his clients made; the desk phone stays the admin's.
+ *
+ * Against the server with the simulated Asterisk (E2E_LIVE_URL), a call
+ * to Ben that his desk phone answers shows in the browser as "In a call
+ * with … on Desk phone." with Take it here, and goes away when it ends.
+ * Taking it needs a browser that can register, which the browser call
+ * specs (e2e/calls/devices.spec.ts) do against a real Asterisk.
+ *
+ *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test webcaller/devices
+ */
+import type { BrowserContext } from '@playwright/test';
+import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
+import { bodyOf, confirm, dialog, nextRequest, open } from '../people/actions.ts';
+import { LIVE, LIVE_PASSWORD, endAll, extensionId, makeCall } from '../call-pages/actions.ts';
+import { ROLES } from '../roles.ts';
+import { signInApi, type ApiSession } from '../stack.ts';
+
+test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
+// Without Asterisk the SIP socket is refused; the softphone says so on the page
+test.use({ allowProblems: /\/ws\/sip|WebSocket connection/ });
+
+test.describe('Your devices', () => {
+	test.use({ role: 'user' });
+
+	test('lists the devices, renames one and removes this browser', async ({ page }) => {
+		await open(page, '/phone/settings', 'Settings');
+		const list = page.getByRole('list', { name: 'Your devices' });
+		await expect(list.getByRole('listitem')).toHaveCount(4);
+		const desk = list.getByRole('listitem').filter({ hasText: 'Desk phone' });
+		await expect(desk).toContainText('Set up by an administrator');
+		await expect(desk.getByRole('button', { name: /^Actions for/ })).toHaveCount(0);
+		const desktop = list.getByRole('listitem').filter({ hasText: 'Desktop app on fernhill-ben' });
+		await expect(desktop).toContainText('Desktop app');
+		await expect(desktop).toContainText('Last used');
+		// Named from the browser's User-Agent
+		const here = list.getByRole('listitem').filter({ hasText: 'This device' });
+		await expect(here).toContainText(/Chrome on \w+/);
+		const hereName = (await here.locator('.name').textContent())?.trim() ?? '';
+		await expectNoAxeViolations(page);
+
+		// Rename the browser devseed made; a second run finds the new name
+		const firefox = list.getByRole('listitem').filter({ hasText: /Firefox on Linux|Home laptop/ });
+		const before =
+			(await firefox.getByRole('button', { name: /^Actions for/ }).getAttribute('aria-label')) ?? '';
+		const next = before.includes('Home laptop') ? 'Firefox on Linux' : 'Home laptop';
+		await firefox.getByRole('button', { name: /^Actions for/ }).click();
+		await page.getByRole('menuitem', { name: 'Rename…' }).click();
+		const ask = dialog(page, 'Rename device');
+		await ask.getByRole('textbox', { name: 'Name' }).fill(next);
+		const renamed = nextRequest(page, 'PATCH', /^\/api\/me\/devices\/\d+$/);
+		await ask.getByRole('button', { name: 'Save' }).click();
+		expect(bodyOf(await renamed)).toEqual({ name: next });
+		await expect(page.getByText(`The device is now called ${next}.`)).toBeVisible();
+		await expect(list.getByRole('listitem').filter({ hasText: next })).toHaveCount(1);
+
+		// Remove this browser's own device: it comes back as a new one the next time the page asks
+		await here.getByRole('button', { name: /^Actions for/ }).click();
+		await page.getByRole('menuitem', { name: 'Remove…' }).click();
+		const removed = nextRequest(page, 'DELETE', /^\/api\/me\/devices\/\d+$/);
+		await confirm(page, `Remove ${hereName}?`, 'Remove');
+		await removed;
+		await expect(page.getByText(`${hereName} was removed.`)).toBeVisible();
+		await expect(list.getByRole('listitem')).toHaveCount(3);
+	});
+});
+
+test.describe('a call on another device', () => {
+	test.skip(
+		!LIVE || !LIVE_PASSWORD,
+		'E2E_LIVE_URL and E2E_LIVE_SECRETS_DIR name no server with a simulated Asterisk'
+	);
+	test.describe.configure({ mode: 'serial' });
+	test.use({ role: 'anonymous', baseURL: LIVE });
+
+	let owner: ApiSession;
+	let manager: ApiSession;
+
+	test.beforeAll(async () => {
+		owner = await signInApi(LIVE, ROLES.owner, LIVE_PASSWORD);
+		manager = await signInApi(LIVE, ROLES.manager, LIVE_PASSWORD);
+		await endAll(owner);
+	});
+
+	test.afterAll(async () => {
+		await endAll(owner);
+		await owner.ctx.dispose();
+		await manager.ctx.dispose();
+	});
+
+	async function signIn(context: BrowserContext): Promise<void> {
+		const s = await signInApi(LIVE, ROLES.user, LIVE_PASSWORD);
+		await context.addCookies((await s.ctx.storageState()).cookies);
+		await s.ctx.dispose();
+	}
+
+	test('shows the call with Take it here while it lasts', async ({ page, context }) => {
+		await signIn(context);
+		await open(page, '/phone', 'Phone');
+		// Mira Novak (300) calls Ben (301); both desk phones answer after a few seconds
+		await makeCall(manager, '301', await extensionId(manager, '300'));
+		const banner = page.locator('.notice').filter({ hasText: 'In a call with' });
+		await expect(banner).toContainText('In a call with Mira Novak on Desk phone.', { timeout: 30_000 });
+		// This browser cannot register with a simulated Asterisk, so it cannot take the call
+		await expect(banner.getByRole('button', { name: 'Take it here' })).toBeDisabled();
+		await expectNoAxeViolations(page);
+		await endAll(owner);
+		await expect(banner).toHaveCount(0, { timeout: 30_000 });
+	});
+});

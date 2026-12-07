@@ -310,6 +310,16 @@ describe('Your devices', () => {
 		await waitFor(() => expect(screen.getByText(/An administrator manages this device/)).toBeInTheDocument());
 	});
 
+	test('loads again once this browser became a device', async () => {
+		api.list.mockResolvedValueOnce(page([devices[0]!])).mockResolvedValue(page(devices));
+		const { rerender } = render(OwnDevices, { thisDevice: null });
+		await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(1));
+		await rerender({ thisDevice: '12' });
+		await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2));
+		expect(screen.getByText('This device')).toBeInTheDocument();
+		expect(api.list).toHaveBeenCalledTimes(2);
+	});
+
 	test('loading, empty and error states each say one sentence', async () => {
 		let resolve: (v: unknown) => void = () => {};
 		api.list.mockReturnValue(new Promise((r) => (resolve = r)));

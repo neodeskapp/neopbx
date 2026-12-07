@@ -47,6 +47,16 @@
 		void load();
 	});
 
+	// This browser becomes a device once its softphone asked for its login,
+	// which can be after the list loaded: load once more for it.
+	let loadedFor = '';
+	$effect(() => {
+		const id = thisDevice;
+		if (!id || id === loadedFor || listState !== 'ready' || devices.some((d) => d.id === id)) return;
+		loadedFor = id;
+		void load();
+	});
+
 	function failed(err: unknown, fallback: string) {
 		message = err instanceof ApiError && err.message ? err.message : t(fallback);
 		tone = 'error';
