@@ -1,7 +1,7 @@
 <!--
   New custom role (role.edit): a name, a base role and a description. The
   role takes the base role's rank, kind and ceiling, and starts with the
-  base role's permissions; its page then changes them. The key is made
+  base role's permissions except lookup.search. The key is made
   from the name (lowercase letters, digits and _). Bases above the
   person's own rank are not offered; the server checks it.
 -->
@@ -49,7 +49,7 @@
 				name: v.name.trim(),
 				description: v.description.trim(),
 				base_role: v.base,
-				permissions: base?.permissions ?? []
+				permissions: base?.permissions.filter((permission) => permission !== 'lookup.search') ?? []
 			});
 			oncreated(role);
 		}

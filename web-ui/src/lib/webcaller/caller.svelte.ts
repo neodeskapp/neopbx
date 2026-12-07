@@ -160,6 +160,12 @@ class Caller {
 		const known = this.pending.get(number);
 		if (known) return known;
 		const p = lookupNumber(number)
+			.catch(async (error: unknown) => {
+				// The browser can see a call before the engine exposes it.
+				if (!(error instanceof ApiError) || error.code !== 'call_not_found') throw error;
+				await new Promise<void>((resolve) => setTimeout(resolve, 750));
+				return lookupNumber(number);
+			})
 			.then((l) => {
 				this.names = { ...this.names, [number]: l };
 			})

@@ -5481,6 +5481,7 @@
     "ivr_edit": "자동 안내 변경",
     "ivr_view": "자동 안내 보기",
     "log_view": "이벤트 로그 읽기",
+    "lookup_search": "조회 제공업체에서 검색하고 연락처 추가",
     "meeting_edit": "회의 설정 변경",
     "meeting_view": "회의 보기",
     "metrics_view": "서버 지표 읽기",

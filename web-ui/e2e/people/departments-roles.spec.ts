@@ -84,6 +84,7 @@ test.describe('Roles', () => {
 		const list = bodyOf(await sent).permissions as string[];
 		expect(list).not.toContain('recording.delete');
 		expect(list).toContain('recording.view');
+		expect(list).toContain('lookup.search');
 		await expect(page.getByText(/^Saved: Delete recordings off\./)).toBeVisible();
 	});
 
@@ -112,7 +113,7 @@ test.describe('Roles', () => {
 		await expect(page.getByText('Panel access saved.')).toBeVisible();
 	});
 
-	test('a new role from a base role takes its permissions and opens its page', async ({ page }) => {
+	test('a new role copies base permissions and leaves provider search off', async ({ page }) => {
 		await open(page, '/roles', 'Roles');
 		await page.getByRole('button', { name: 'New role' }).click();
 		const d = dialog(page, 'New role');
@@ -127,6 +128,7 @@ test.describe('Roles', () => {
 			base_role: 'receptionist'
 		});
 		expect((body.permissions as string[]).length).toBeGreaterThan(0);
+		expect(body.permissions).not.toContain('lookup.search');
 		await expect(page).toHaveURL(/\/roles\/night_shift$/);
 	});
 });

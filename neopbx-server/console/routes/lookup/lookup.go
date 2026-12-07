@@ -49,8 +49,9 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Patch("/api/lookup/providers/{id}", h.update, edit, a.StepUpForSessions)
 	d.Router.Delete("/api/lookup/providers/{id}", h.remove, edit, a.StepUpForSessions)
 	d.Router.Post("/api/lookup/providers/{id}/test", h.test, edit)
-	d.Router.Get("/api/lookup/search", h.search, d.RequireAuth)
-	d.Router.Post("/api/lookup/providers/{id}/contacts", h.createContact, d.RequireAuth)
+	search := d.RequirePermission("lookup.search")
+	d.Router.Get("/api/lookup/search", h.search, search)
+	d.Router.Post("/api/lookup/providers/{id}/contacts", h.createContact, search)
 }
 
 // The refusals of the checks, each with its code and text
@@ -556,16 +557,18 @@ func (h *handlers) test(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// Departments are the departments whose providers a person's lookups
-// use: those the account is a member of.
-func Departments(r *http.Request) []int64 {
+// searchDepartments keeps provider access within the person's memberships
+// that grant lookup.search.
+func searchDepartments(r *http.Request) []int64 {
 	g := authn.Grants(r)
 	if g == nil {
 		return nil
 	}
 	var out []int64
 	for id := range g.Memberships() {
-		out = append(out, id)
+		if g.HasIn("lookup.search", id) {
+			out = append(out, id)
+		}
 	}
 	slices.Sort(out)
 	return out
@@ -583,7 +586,7 @@ func (h *handlers) search(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
-	list, err := h.d.Lookup.Search(ctx, Departments(r), q, limit)
+	list, err := h.d.Lookup.Search(ctx, searchDepartments(r), q, limit)
 	if err != nil {
 		routeutil.Internal(w, r, "search", err)
 		return
@@ -612,7 +615,7 @@ func (h *handlers) createContact(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	served, err := h.d.Lookup.For(r.Context(), Departments(r))
+	served, err := h.d.Lookup.For(r.Context(), searchDepartments(r))
 	if err != nil {
 		routeutil.Internal(w, r, "providers", err)
 		return

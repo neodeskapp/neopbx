@@ -484,6 +484,24 @@ func ListCalls(ctx context.Context, q store.Querier, scope access.Scope, f CallF
 	return out, total, rows.Err()
 }
 
+// RecentCallWith reports whether an extension was involved in a completed
+// call with either spelling of the number since the given time.
+func RecentCallWith(ctx context.Context, q store.Querier, extensionID, raw, number string, since time.Time) (bool, error) {
+	var found bool
+	err := q.QueryRow(ctx, `SELECT EXISTS (
+		SELECT 1 FROM calls c
+		WHERE c.ended_at IS NOT NULL AND c.ended_at >= ?
+		AND (
+			(c.from_extension_id = ? AND c.to_number IN (?, ?))
+			OR (c.from_extension_id <> ? AND c.from_number IN (?, ?) AND
+				(c.to_extension_id = ? OR c.answered_extension_id = ? OR EXISTS (
+					SELECT 1 FROM call_legs l WHERE l.call_id = c.id AND l.extension_id = ?
+				)))
+		)
+	)`, store.TimeValue(since), extensionID, raw, number, extensionID, raw, number, extensionID, extensionID, extensionID).Scan(&found)
+	return found, err
+}
+
 // GetCall reads one call with its legs and segments.
 func GetCall(ctx context.Context, q store.Querier, id string) (Call, bool, error) {
 	c, err := scanCall(q.QueryRow(ctx, `SELECT `+callColumns+` FROM calls c WHERE c.id = ?`, id))

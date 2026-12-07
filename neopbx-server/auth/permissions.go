@@ -64,6 +64,7 @@ var Permissions = []Permission{
 	{"prompt.edit", "prompts", false, "Upload and change prompts."},
 	{"phonebook.view", "phonebook", false, "See the company phonebook."},
 	{"phonebook.edit", "phonebook", false, "Change the company phonebook."},
+	{"lookup.search", "phonebook", false, "Search lookup providers and add contacts."},
 	{"trunk.view", "trunks", false, "See trunks and bridges."},
 	{"trunk.edit", "trunks", true, "Add and change trunks and bridges."},
 	{"number.view", "numbers", false, "See numbers (DIDs)."},

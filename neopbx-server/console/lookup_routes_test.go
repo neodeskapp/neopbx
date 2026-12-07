@@ -4,8 +4,14 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/fakeneodesk"
 )
 
@@ -66,8 +72,8 @@ func TestLookupProvidersNeedTheIntegrationPermissionAndAStepUp(t *testing.T) {
 		if a := owner.do("POST", "/api/lookup/providers/"+id+"/test", map[string]any{"number": "hello"}); a.status != 400 || a.code() != "lookup_number_invalid" {
 			t.Errorf("a bad number: %d %s", a.status, a.raw)
 		}
-		// Every signed-in person of the department gets the name through
-		// the one lookup the web caller uses, with the devices.
+		// The web caller gets the name and devices for a call of Mia's.
+		seedLookupCall(t, db, owner, main, "mia", "211", "+493023125700", time.Now())
 		look := mia.do("GET", "/api/phonebook/lookup?number=%2B493023125700", nil).want(t, 200, "lookup").data()
 		contact, _ := look["contact"].(map[string]any)
 		if look["source"] != "provider" || look["name"] != "Nora Vogel" || contact == nil || contact["provider_name"] != "NeoDesk" {
@@ -161,7 +167,9 @@ func TestLookupProvidersStayInTheirDepartments(t *testing.T) {
 		body["department_ids"] = []string{sales}
 		id := owner.do("POST", "/api/lookup/providers", body).want(t, 201, "create").data()["id"].(string)
 
-		// Sales finds Nora; the other department neither names nor finds her.
+		// Both accounts have calls from Nora. Only the Sales provider knows her.
+		seedLookupCall(t, db, owner, sales, "sam", "213", "+493023125700", time.Now())
+		seedLookupCall(t, db, owner, main, "mia", "214", "+493023125700", time.Now())
 		if look := sam.do("GET", "/api/phonebook/lookup?number=%2B493023125700", nil).want(t, 200, "sales lookup").data(); look["source"] != "provider" {
 			t.Errorf("sales lookup %v", look)
 		}
@@ -180,6 +188,103 @@ func TestLookupProvidersStayInTheirDepartments(t *testing.T) {
 		}
 		if a := sam.do("POST", "/api/lookup/providers/"+id+"/contacts", map[string]any{"number": "+493023125799", "first_name": "Pia"}); a.status != 409 {
 			t.Errorf("sales makes a contact: %d %s", a.status, a.raw)
+		}
+		if err := db.InTx(t.Context(), func(tx *store.Tx) error { return access.SetMultiCompany(t.Context(), tx, true) }); err != nil {
+			t.Fatal(err)
+		}
+		global := neoDeskProvider(nd.URL)
+		global["name"] = "Unassigned"
+		owner.do("POST", "/api/lookup/providers", global).want(t, 201, "unassigned provider")
+		if found := sam.do("GET", "/api/lookup/search?q=hart", nil).want(t, 200, "sales company search").items(); len(found) != 1 {
+			t.Errorf("sales company search: %v", found)
+		}
+		if found := mia.do("GET", "/api/lookup/search?q=hart", nil).want(t, 200, "other company search").items(); len(found) != 0 {
+			t.Errorf("other company search: %v", found)
+		}
+	})
+}
+
+func seedLookupCall(t *testing.T, db *store.DB, owner *client, dept, username, extension, number string, at time.Time) {
+	t.Helper()
+	ctx := t.Context()
+	var account int64
+	if err := db.QueryRow(ctx, `SELECT id FROM accounts WHERE username = ?`, username).Scan(&account); err != nil {
+		t.Fatal(err)
+	}
+	x, found, err := calling.ExtensionOfAccount(ctx, db, account)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var id string
+	if found {
+		id = routeutil.IDText(x.ID)
+	} else {
+		id = owner.do("POST", "/api/extensions", map[string]any{"number": extension, "name": username,
+			"department_id": dept, "account_id": routeutil.IDText(account)}).want(t, 201, "extension").data()["id"].(string)
+	}
+	err = db.InTx(ctx, func(tx *store.Tx) error {
+		return calling.WriteCalls(ctx, tx, []engine.CallRecord{{
+			ID: "lookup-" + extension + "-" + number, Direction: engine.DirectionInbound, DepartmentID: dept,
+			From: engine.Party{Number: number}, To: engine.Party{ExtensionID: id, Number: extension},
+			StartedAt: at.Add(-time.Minute), EndedAt: at, Outcome: engine.OutcomeNoAnswer,
+		}})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLookupSearchAndContactCreationNeedTheDepartmentPermission(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		main := defaultDepartment(t, owner)
+		s.addUser(owner, "ben", main, "user")
+		s.addUser(owner, "lea", main, "receptionist")
+		ben := s.login("ben", "ben-password", "192.0.2.181")
+		lea := s.login("lea", "lea-password", "192.0.2.182")
+		nd := fakeneodesk.Start("nd-token", fakeneodesk.People...)
+		defer nd.Close()
+		p := owner.do("POST", "/api/lookup/providers", neoDeskProvider(nd.URL)).want(t, 201, "provider").data()
+		contacts := "/api/lookup/providers/" + p["id"].(string) + "/contacts"
+		body := map[string]any{"number": "+493023125799", "first_name": "Pia"}
+		if a := ben.do("GET", "/api/lookup/search?q=vogel", nil); a.status != 403 || a.code() != "permission_denied" {
+			t.Errorf("user search: %d %s", a.status, a.raw)
+		}
+		if a := ben.do("POST", contacts, body); a.status != 403 || a.code() != "permission_denied" {
+			t.Errorf("user create: %d %s", a.status, a.raw)
+		}
+		if found := lea.do("GET", "/api/lookup/search?q=vogel", nil).want(t, 200, "receptionist search").items(); len(found) != 1 {
+			t.Errorf("receptionist search: %v", found)
+		}
+		if a := lea.do("POST", contacts, body); a.status != 409 || a.code() != "lookup_no_create" {
+			t.Errorf("receptionist create: %d %s", a.status, a.raw)
+		}
+	})
+}
+
+func TestCallerLookupRequiresAnOwnRecentCall(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		main := defaultDepartment(t, owner)
+		s.addUser(owner, "ben", main, "user")
+		s.addUser(owner, "lea", main, "receptionist")
+		ben := s.login("ben", "ben-password", "192.0.2.181")
+		nd := fakeneodesk.Start("nd-token", fakeneodesk.People...)
+		defer nd.Close()
+		owner.do("POST", "/api/lookup/providers", neoDeskProvider(nd.URL)).want(t, 201, "provider")
+		seedLookupCall(t, db, owner, main, "lea", "211", "+493023125700", time.Now())
+		seedLookupCall(t, db, owner, main, "ben", "212", "+493023125700", time.Now().Add(-25*time.Hour))
+		const path = "/api/phonebook/lookup?number=030%2023125700"
+		if a := ben.do("GET", path, nil); a.status != 404 || a.code() != "call_not_found" {
+			t.Errorf("another account's recent call: %d %s", a.status, a.raw)
+		}
+		seedLookupCall(t, db, owner, main, "ben", "213", "+493023125700", time.Now())
+		if look := ben.do("GET", path, nil).want(t, 200, "own call").data(); look["source"] != "provider" || look["name"] != "Nora Vogel" {
+			t.Errorf("own call: %v", look)
 		}
 	})
 }
