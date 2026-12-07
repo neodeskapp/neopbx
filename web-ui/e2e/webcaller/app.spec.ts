@@ -81,6 +81,19 @@ test.describe('on a phone', () => {
 		await expectNoAxeViolations(page);
 	});
 
+	test('a pasted number loses its formatting', async ({ page }) => {
+		await openCaller(page, '/phone');
+		await expect(page.getByRole('group', { name: 'Keys' })).toBeVisible();
+		await page.evaluate(() => {
+			const dt = new DataTransfer();
+			dt.setData('text/plain', '+49 (0)30 231 25-000');
+			document.body.dispatchEvent(
+				new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })
+			);
+		});
+		await expect(page.getByRole('status', { name: '+49 30 23125 000' })).toBeVisible();
+	});
+
 	test('recent calls with a filter; a call opens in place and Back returns', async ({ page }) => {
 		await openCaller(page, '/phone/recent');
 		await expect(page.getByRole('heading', { level: 1, name: 'Recent' })).toBeAttached();
