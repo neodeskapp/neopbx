@@ -533,7 +533,11 @@
 								: undefined}
 							endAllConfirm={t('sessions.end_all_confirm_other', { name: user.display_name })}
 						/>
-						<AppSessions account={id} canRemove={canWrite('account.sessions')} revision={appSessionsRevision} />
+						<AppSessions
+							account={id}
+							canRemove={canWrite('account.sessions')}
+							revision={appSessionsRevision}
+						/>
 					</section>
 				{/if}
 
