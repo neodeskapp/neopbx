@@ -137,15 +137,15 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
-        "name": "Speech script",
+        "name": "Site script",
         "permissions": [
-         "server.config"
+         "trunk.edit"
         ],
         "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
-        "username": "e2e_owner"
+        "username": "e2e_system_admin"
        },
        {
         "created_at": "<time>",
@@ -716,15 +716,15 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
-        "name": "Speech script",
+        "name": "Site script",
         "permissions": [
-         "server.config"
+         "trunk.edit"
         ],
         "purpose": "",
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
-        "username": "e2e_owner"
+        "username": "e2e_system_admin"
        },
        {
         "created_at": "<time>",

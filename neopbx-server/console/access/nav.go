@@ -110,6 +110,7 @@ var navigation = []navSection{
 	{"lines", "router", []navPage{
 		{page: "trunks", href: "/trunks", icon: "router", core: true, permission: "trunk.view", panel: "trunks"},
 		{page: "bridges", href: "/bridges", icon: "swap_horiz", permission: "trunk.view", panel: "trunks"},
+		{page: "sites", href: "/sites", icon: "business", permission: "trunk.view", panel: "trunks"},
 		{page: "numbers", href: "/numbers", icon: "pin", core: true, permission: "number.view", panel: "numbers"},
 		{page: "call-rules", href: "/call-rules", icon: "alt_route", core: true, permission: "route.view", panel: "call_rules"},
 	}},
@@ -122,6 +123,7 @@ var navigation = []navSection{
 		{page: "parking", href: "/parking", icon: "local_parking", permission: "parking.view", panel: "parking"},
 		{page: "conference-rooms", href: "/conference-rooms", icon: "groups", permission: "conference.view", panel: "conferences"},
 		{page: "chat", href: "/chat", icon: "chat", core: true},
+		{page: "live-chat", href: "/live-chat", icon: "forum", permission: "chat.edit", panel: "chat"},
 		{page: "chat-settings", href: "/chat/settings", icon: "forum", group: "records", permission: "chat.edit", panel: "chat"},
 		{page: "meetings", href: "/meetings", icon: "videocam"},
 		// Everyone has the page: the recordings of their own calls need no

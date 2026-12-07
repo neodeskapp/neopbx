@@ -24,9 +24,11 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"github.com/neodeskapp/neopbx/neopbx-server/recording"
+	"github.com/neodeskapp/neopbx/neopbx-server/sites"
 	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
 	"github.com/neodeskapp/neopbx/neopbx-server/transcripts"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
+	"github.com/neodeskapp/neopbx/neopbx-server/widget"
 )
 
 // Deps is what a route group gets in Register: the route table, the
@@ -101,6 +103,12 @@ type Deps struct {
 	Secret string
 	// Recording records calls (package recording). Nil without a store.
 	Recording *recording.Service
+	// Sites is the server's end of the remote site gateways' tunnels
+	// (package sites). The sites routes make one when it is nil.
+	Sites *sites.Service
+	// Widgets runs the live chat widgets (package widget). Nil without a
+	// store.
+	Widgets *widget.Service
 	// Speech makes transcripts and summaries (package transcripts). Nil
 	// without a store.
 	Speech *transcripts.Service

@@ -41,7 +41,7 @@ func readyLocalEngine(t *testing.T, s *server, text string) {
 	t.Cleanup(func() { cancel(); <-done })
 }
 
-func waitFor(t *testing.T, what string, cond func() bool) {
+func waitForSpeech(t *testing.T, what string, cond func() bool) {
 	t.Helper()
 	deadline := time.Now().Add(20 * time.Second)
 	for !cond() {
@@ -186,7 +186,7 @@ func TestTranscriptsFollowTheRightsOfTheirRecording(t *testing.T) {
 			t.Fatalf("answer %v", got)
 		}
 		mara.do("POST", "/api/speech/recordings/00000000000000d3/transcribe", map[string]any{}).want(t, 202, "sales recording")
-		waitFor(t, "the transcripts", func() bool {
+		waitForSpeech(t, "the transcripts", func() bool {
 			a := ben.do("GET", "/api/speech/recordings/00000000000000d1", nil)
 			b := mara.do("GET", "/api/speech/recordings/00000000000000d3", nil)
 			return a.status == 200 && a.data()["transcript_state"] == "done" && b.status == 200 && b.data()["transcript_state"] == "done"

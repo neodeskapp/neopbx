@@ -285,6 +285,23 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
+        "name": "Site script",
+        "permissions": [
+         "trunk.edit"
+        ],
+        "purpose": "",
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_system_admin"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
         "name": "Settings script",
         "permissions": [
          "server.config"
@@ -434,7 +451,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 9
+      "total": 10
      },
      "success": true
     }
@@ -468,23 +485,6 @@
     "json": {
      "data": {
       "items": [
-       {
-        "created_at": "<time>",
-        "expires_at": null,
-        "full": false,
-        "id": "<id>",
-        "last_used_at": "<time>",
-        "last_used_ip": "<client-ip>",
-        "name": "Speech script",
-        "permissions": [
-         "server.config"
-        ],
-        "purpose": "",
-        "read_only": false,
-        "revoked_at": "<time>",
-        "user_id": "<id>",
-        "username": "e2e_owner"
-       },
        {
         "created_at": "<time>",
         "expires_at": null,
@@ -734,7 +734,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 15
+      "total": 14
      },
      "success": true
     }

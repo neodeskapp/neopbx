@@ -47,6 +47,7 @@ func renderExtensions(cfg Config) *confWriter {
 	w.section(MessageContext, "SIP MESSAGE from devices and trunks. No extensions: every MESSAGE is",
 		"refused with 404 and never reaches the call dialplan.")
 
+	renderGuestContext(w, cfg)
 	renderHints(w, cfg)
 	renderFailsafe(w, cfg)
 	renderFax(w, cfg)

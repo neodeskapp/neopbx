@@ -52,6 +52,10 @@ var matrixVolatile = map[string][]string{
 	// The server writes events of its own start into the event log
 	"GET /api/event-log":        {"data.items", "data.total"},
 	"GET /api/event-log/export": {"$"},
+	// A widget's public key is random; whether a seeded visitor is still
+	// on the site depends on how long ago the seed ran
+	"GET /api/live-chat/widgets":  {"data.items[*].public_key"},
+	"GET /api/live-chat/visitors": {"data.items[*].active"},
 	// A report's period is the last seven days
 	"GET /api/reports/{id}": {"?data.from", "?data.to"},
 	// The address of the texts carries their revision, which changes with
@@ -104,6 +108,8 @@ var certificateVolatile = []string{"data.active", "data.sources"}
 // matrixVolatileHeaders are headers of a matrix route that only have to
 // be present.
 var matrixVolatileHeaders = map[string][]string{
-	// The export's file name holds the day it was made
-	"GET /api/calls/export": {"Content-Disposition"},
+	// The exports' file names hold the day they were made
+	"GET /api/calls/export":     {"Content-Disposition"},
+	"GET /api/event-log/export": {"Content-Disposition"},
+	"GET /api/phonebook/export": {"Content-Disposition"},
 }

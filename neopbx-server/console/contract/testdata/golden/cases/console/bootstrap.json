@@ -279,6 +279,10 @@
          "section": "trunks"
         },
         {
+         "prefix": "/sites",
+         "section": "trunks"
+        },
+        {
          "prefix": "/numbers",
          "section": "numbers"
         },
@@ -301,6 +305,10 @@
         {
          "prefix": "/conference-rooms",
          "section": "conferences"
+        },
+        {
+         "prefix": "/live-chat",
+         "section": "chat"
         },
         {
          "prefix": "/chat/settings",
@@ -777,17 +785,6 @@
           "core": false,
           "external": false,
           "group": "Records",
-          "href": "/transcripts",
-          "icon": "summarize",
-          "keywords": "",
-          "page": "transcripts",
-          "text": "Transcripts"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -1163,6 +1160,10 @@
          "section": "trunks"
         },
         {
+         "prefix": "/sites",
+         "section": "trunks"
+        },
+        {
          "prefix": "/numbers",
          "section": "numbers"
         },
@@ -1185,6 +1186,10 @@
         {
          "prefix": "/conference-rooms",
          "section": "conferences"
+        },
+        {
+         "prefix": "/live-chat",
+         "section": "chat"
         },
         {
          "prefix": "/chat/settings",
@@ -1716,17 +1721,6 @@
           "core": false,
           "external": false,
           "group": "Records",
-          "href": "/transcripts",
-          "icon": "summarize",
-          "keywords": "",
-          "page": "transcripts",
-          "text": "Transcripts"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -2167,6 +2161,10 @@
          "section": "trunks"
         },
         {
+         "prefix": "/sites",
+         "section": "trunks"
+        },
+        {
          "prefix": "/numbers",
          "section": "numbers"
         },
@@ -2189,6 +2187,10 @@
         {
          "prefix": "/conference-rooms",
          "section": "conferences"
+        },
+        {
+         "prefix": "/live-chat",
+         "section": "chat"
         },
         {
          "prefix": "/chat/settings",
@@ -2739,6 +2741,17 @@
          },
          {
           "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/sites",
+          "icon": "business",
+          "keywords": "",
+          "page": "sites",
+          "text": "Remote sites"
+         },
+         {
+          "bottom": false,
           "core": true,
           "external": false,
           "group": "",
@@ -2847,6 +2860,17 @@
           "bottom": false,
           "core": false,
           "external": false,
+          "group": "",
+          "href": "/live-chat",
+          "icon": "forum",
+          "keywords": "",
+          "page": "live-chat",
+          "text": "Live chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
           "group": "Records",
           "href": "/chat/settings",
           "icon": "forum",
@@ -2875,17 +2899,6 @@
           "keywords": "",
           "page": "recordings",
           "text": "Recordings"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Records",
-          "href": "/transcripts",
-          "icon": "summarize",
-          "keywords": "",
-          "page": "transcripts",
-          "text": "Transcripts"
          },
          {
           "bottom": false,
@@ -3396,6 +3409,10 @@
          "section": "trunks"
         },
         {
+         "prefix": "/sites",
+         "section": "trunks"
+        },
+        {
          "prefix": "/numbers",
          "section": "numbers"
         },
@@ -3418,6 +3435,10 @@
         {
          "prefix": "/conference-rooms",
          "section": "conferences"
+        },
+        {
+         "prefix": "/live-chat",
+         "section": "chat"
         },
         {
          "prefix": "/chat/settings",
@@ -3968,6 +3989,17 @@
          },
          {
           "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/sites",
+          "icon": "business",
+          "keywords": "",
+          "page": "sites",
+          "text": "Remote sites"
+         },
+         {
+          "bottom": false,
           "core": true,
           "external": false,
           "group": "",
@@ -4087,6 +4119,17 @@
           "bottom": false,
           "core": false,
           "external": false,
+          "group": "",
+          "href": "/live-chat",
+          "icon": "forum",
+          "keywords": "",
+          "page": "live-chat",
+          "text": "Live chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
           "group": "Records",
           "href": "/chat/settings",
           "icon": "forum",
@@ -4126,17 +4169,6 @@
           "keywords": "",
           "page": "recording-rules",
           "text": "Recording rules"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Records",
-          "href": "/transcripts",
-          "icon": "summarize",
-          "keywords": "",
-          "page": "transcripts",
-          "text": "Transcripts"
          },
          {
           "bottom": false,
@@ -4668,6 +4700,10 @@
          "section": "trunks"
         },
         {
+         "prefix": "/sites",
+         "section": "trunks"
+        },
+        {
          "prefix": "/numbers",
          "section": "numbers"
         },
@@ -4690,6 +4726,10 @@
         {
          "prefix": "/conference-rooms",
          "section": "conferences"
+        },
+        {
+         "prefix": "/live-chat",
+         "section": "chat"
         },
         {
          "prefix": "/chat/settings",
@@ -5240,6 +5280,17 @@
          },
          {
           "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/sites",
+          "icon": "business",
+          "keywords": "",
+          "page": "sites",
+          "text": "Remote sites"
+         },
+         {
+          "bottom": false,
           "core": true,
           "external": false,
           "group": "",
@@ -5359,6 +5410,17 @@
           "bottom": false,
           "core": false,
           "external": false,
+          "group": "",
+          "href": "/live-chat",
+          "icon": "forum",
+          "keywords": "",
+          "page": "live-chat",
+          "text": "Live chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
           "group": "Records",
           "href": "/chat/settings",
           "icon": "forum",
@@ -5387,17 +5449,6 @@
           "keywords": "",
           "page": "recordings",
           "text": "Recordings"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Records",
-          "href": "/transcripts",
-          "icon": "summarize",
-          "keywords": "",
-          "page": "transcripts",
-          "text": "Transcripts"
          },
          {
           "bottom": false,
@@ -6236,6 +6287,17 @@
          },
          {
           "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/sites",
+          "icon": "business",
+          "keywords": "",
+          "page": "sites",
+          "text": "Remote sites"
+         },
+         {
+          "bottom": false,
           "core": true,
           "external": false,
           "group": "",
@@ -6355,6 +6417,17 @@
           "bottom": false,
           "core": false,
           "external": false,
+          "group": "",
+          "href": "/live-chat",
+          "icon": "forum",
+          "keywords": "",
+          "page": "live-chat",
+          "text": "Live chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
           "group": "Records",
           "href": "/chat/settings",
           "icon": "forum",
@@ -6394,17 +6467,6 @@
           "keywords": "",
           "page": "recording-rules",
           "text": "Recording rules"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "Records",
-          "href": "/transcripts",
-          "icon": "summarize",
-          "keywords": "",
-          "page": "transcripts",
-          "text": "Transcripts"
          },
          {
           "bottom": false,

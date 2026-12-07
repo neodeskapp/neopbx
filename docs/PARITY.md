@@ -12,8 +12,8 @@ it names exist and pass.
 
 | Status | Rows |
 |---|---:|
-| planned | 409 |
-| done | 71 |
+| planned | 406 |
+| done | 74 |
 | deferred by owner | 27 |
 | not applicable | 11 |
 | total | 518 |
@@ -34,7 +34,7 @@ it names exist and pass.
 | 11 | Video meetings | 26 | 5 |
 | 12 | Apps | 19 | 0 |
 | 13 | Integration and switching | 8 | 0 |
-| 14 | Remote sites and operations | 14 | 0 |
+| 14 | Remote sites and operations | 14 | 3 |
 | 15 | Release readiness | 1 | 0 |
 | none | deferred or not applicable | 38 | |
 
@@ -398,13 +398,13 @@ it names exist and pass.
 | CHAT-07 | Quick reply templates | planned | 8 | `go:TestQuickRepliesFollowChatEditInTheirDepartment` | By category and language, per department or for all; picked in the composer. |
 | CHAT-08 | Unknown contact handling | planned | 8 |  | Contacts are named through the API and opt-outs lifted under Chat settings; adding to the phonebook from the chat is open. |
 | CHAT-09 | Files and images | planned | 8 | `go:TestTypeOfTakesOnlyFilesWhoseContentMatchesTheirName`<br>`go:TestUploadsAreCheckedKeptAndOnlyTheirReadersOpenThem`<br>`go:TestClamdSpeaksINSTREAM` | PDF, Office, OpenDocument, text, CSV and pictures checked by content, with an optional clamd. |
-| CHAT-10 | Block and end session | planned | 8 |  |  |
-| CHAT-11 | Website chat widget | planned | 8 |  |  |
-| CHAT-12 | Widget styling | planned | 8 |  |  |
-| CHAT-13 | Widget texts | planned | 8 |  |  |
-| CHAT-14 | Widget agent display | planned | 8 |  |  |
+| CHAT-10 | Block and end session | planned | 8 |  | Web chat: agents end a visitor's chat and block the address through the attack protection's list (docs/live-chat.md); the chat page's buttons wait for the web channel. |
+| CHAT-11 | Website chat widget | planned | 8 |  | Widget, public routes, offline form, pre-chat fields and the browser call to one destination are built (docs/live-chat.md); chats reach agents once the web channel joins the chat. |
+| CHAT-12 | Widget styling | planned | 8 |  | Colour, side, bubble or bar, theme and phones on or off per widget; no custom icon, font or animation. |
+| CHAT-13 | Widget texts | planned | 8 |  | Own texts per language, the visitor's browser language, greetings, privacy notice and the offline form; widget texts in all 26 languages. |
+| CHAT-14 | Widget agent display | planned | 8 |  | The agent's own name or one name per widget; no avatar. |
 | CHAT-15 | Call queue when no chat agent | planned | 8 |  |  |
-| CHAT-16 | WordPress plugin and embed code | planned | 8 |  |  |
+| CHAT-16 | WordPress plugin and embed code | planned | 8 |  | The embed tag with copy in the console; the WordPress plugin is described in docs/live-chat.md and not built. |
 | CHAT-17 | WhatsApp messaging | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
 | CHAT-18 | Facebook Messenger | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
 | CHAT-19 | SMS/MMS | planned | 8 | `go:TestSevenSendsTheFormAndReadsTheMessageID`<br>`go:TestSevenWebhooksAreSignedFreshAndOnce`<br>`go:TestStopEndsTheMessagesToAContactUntilStart`<br>`go:TestChatRoutesThroughThePipeline` | Two-way SMS through seven.io (untested with an account) or the test provider; STOP and START; MMS is open. |
@@ -550,7 +550,7 @@ it names exist and pass.
 | SEC-09 | Certificates | planned | 1 |  |  |
 | SEC-10 | Secure SIP | planned | 1 | `go:TestApplyDeviceFollowsTheProfileOrHoldsTheDevice`<br>`go:TestDeviceHeldToEmergencyCallsStillReachesTheEmergencySink`<br>`go:TestTheTLSTransportTakesOnlyAEADSuites` | TLS for trunks and phones exists in core calling; TLS off, optional or required per device kind and trunk is built (docs/media.md), and a device that cannot meet it keeps emergency calls only. |
 | SEC-11 | SRTP | planned | 1 | `go:TestApplyDeviceFollowsTheProfileOrHoldsTheDevice`<br>`go:TestProfilesThatNoDeviceCouldFollowAreRefused` | SDES SRTP off, optional or required per device kind, trunk and device is built (docs/media.md); the three 3CX modes are open (#436). |
-| SEC-12 | Encrypted tunnel | planned | 14 |  |  |
+| SEC-12 | Encrypted tunnel | done | 14 | `go:TestLinkOverQUICWithAPinnedCertificate`<br>`go:TestPairingCodesWorkOnceAndANewPairingCutsTheOldGatewayOff`<br>`go:TestTheStateFileIsPrivate`<br>`go:TestPairingNeedsHTTPSAndSaysWhatTheServerRefused` | The site tunnel is TLS 1.3 to a certificate pinned at pairing; the gateway's secret comes from a one-time code and is kept 0600 (docs/sbc.md). |
 | SEC-13 | Session tokens | planned | 0 |  |  |
 | SEC-14 | OAuth clients | planned | 9 |  |  |
 | SEC-15 | Firewall checker | planned | 7 |  |  |
@@ -630,10 +630,10 @@ it names exist and pass.
 | HOST-04 | Proxmox auto-deployment | planned | 14 |  |  |
 | HOST-05 | Cloud marketplaces | planned | 14 |  |  |
 | HOST-06 | Hardware sizing | planned | 15 |  |  |
-| HOST-07 | Session border controller for remote sites | planned | 14 |  |  |
+| HOST-07 | Session border controller for remote sites | planned | 14 | `go:TestAPhoneBehindTheGatewayRegistersCallsAndFetchesItsFiles`<br>`go:TestCallsThroughTheGatewayCarryAudioBothWays`<br>`go:TestTheRelayPassesOnlyItsSitesDevicesToAsterisk`<br>`go:TestSitePairsAGatewayThroughTheAPI`<br>`web:adds a site with the default gateway settings`<br>`e2e:lists the seeded sites with their gateway and devices; axe finds nothing`<br>`e2e:a site shows its gateway, devices, the phones seen and those found by plug and play` | Remote sites with the neopbx-sbc gateway (docs/sbc.md): one outbound tunnel, phones on the LAN without port forwarding, provisioning passed through. Not done until audio between two office phones stays in the office (#635) and an end-to-end test runs through a real NAT that lets the gateway only connect out (#638); the current end-to-end test uses loopback addresses. |
 | HOST-08 | Session border controller cluster | planned | 14 |  |  |
-| HOST-09 | Session border controller remote settings | planned | 14 |  |  |
-| HOST-10 | Tunnel | planned | 14 |  |  |
+| HOST-09 | Session border controller remote settings | done | 14 | `go:TestSitePairsAGatewayThroughTheAPI`<br>`web:an edit sends the changed settings to the site`<br>`e2e:adds a site after a wrong port is named at its field`<br>`e2e:a pairing code comes with the line that installs and pairs the gateway` | The site's gateway settings (ports, plug and play, log level) are set in the console and reach a connected gateway at once (docs/sbc.md). |
+| HOST-10 | Tunnel | done | 14 | `go:TestLinkOverQUICWithAPinnedCertificate`<br>`go:TestLinkOverAWebSocket`<br>`go:TestTheGatewayFallsBackToTheWebSocketAndAnswers503WhileDown`<br>`go:TestBackoffGrowsWithAShareOfChance` | QUIC on UDP 443 with audio as datagrams, a WebSocket on the console's HTTPS port where UDP is blocked, reconnect with backoff (docs/sbc.md). |
 | HOST-11 | Split DNS and FQDN | planned | 14 |  |  |
 | HOST-12 | Port set | planned | 0 |  |  |
 | HOST-13 | Multi-tenant hosting | planned | 14 |  |  |

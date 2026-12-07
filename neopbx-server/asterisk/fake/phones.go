@@ -217,6 +217,13 @@ func (p *Phone) SetOnline(online bool) {
 // enter the application and stays outside it, as Asterisk's failsafe
 // dialplan would take it. It returns the new channel's id.
 func (p *Phone) Dial(number string) asterisk.ChannelID {
+	return p.DialFrom("neopbx-devices", number, "device")
+}
+
+// DialFrom is Dial from another dialplan context with other arguments of
+// the application, such as a website visitor's call ("neopbx-guests",
+// "guest").
+func (p *Phone) DialFrom(context, number string, args ...string) asterisk.ChannelID {
 	f := p.f
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -226,7 +233,7 @@ func (p *Phone) Dial(number string) asterisk.ChannelID {
 			Name:      f.channelNameLocked(p.endpoint()),
 			State:     asterisk.StateRing,
 			Caller:    p.callerID,
-			Dialplan:  asterisk.DialplanLocation{Context: "neopbx-devices", Extension: number, Priority: 2},
+			Dialplan:  asterisk.DialplanLocation{Context: context, Extension: number, Priority: 2},
 			Language:  "en",
 			CreatedAt: f.clock.Now(),
 		},
@@ -241,7 +248,7 @@ func (p *Phone) Dial(number string) asterisk.ChannelID {
 	}
 	if c.inApp {
 		c.subs = 1
-		f.emitLocked(asterisk.StasisStart{At: f.at(), Channel: c.Channel, Args: []string{"device"}})
+		f.emitLocked(asterisk.StasisStart{At: f.at(), Channel: c.Channel, Args: append([]string(nil), args...)})
 	}
 	return c.ID
 }

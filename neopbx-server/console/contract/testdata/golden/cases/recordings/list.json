@@ -105,7 +105,7 @@
          "name": "Mira Novak",
          "number": "300"
         },
-        "transcript_state": "done",
+        "transcript_state": "none",
         "trunk_id": ""
        }
       ],
@@ -387,7 +387,7 @@
          "name": "Mira Novak",
          "number": "300"
         },
-        "transcript_state": "done",
+        "transcript_state": "none",
         "trunk_id": ""
        }
       ],
@@ -545,7 +545,7 @@
          "name": "Mira Novak",
          "number": "300"
         },
-        "transcript_state": "done",
+        "transcript_state": "none",
         "trunk_id": ""
        }
       ],

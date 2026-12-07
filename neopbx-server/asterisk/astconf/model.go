@@ -111,8 +111,10 @@ const (
 // Config is everything the configuration files are written from. The store
 // fills it; Render checks it with Validate first.
 type Config struct {
-	System          System
-	Devices         []Device
+	System  System
+	Devices []Device
+	// Guests are the guest slots of the live chat widgets (guests.go).
+	Guests          []Guest
 	Trunks          []Trunk
 	Emergency       Emergency
 	InboundFallback InboundFallback

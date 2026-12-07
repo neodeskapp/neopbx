@@ -1,0 +1,183 @@
+<!--
+  Add a remote site or edit one (trunk.edit from a system role): its name,
+  the department whose devices it may carry, whether it is on, and the
+  gateway's settings, which a connected gateway gets at once.
+-->
+<script lang="ts">
+	import { allDepartments, type Department } from '#lib/api/departments.ts';
+	import { createSite, updateSite, type Site, type SiteSettings } from '#lib/api/sites.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { LOG_LEVEL_KEY, settingsErrors } from '#lib/sites/sites.ts';
+	import { can } from '#lib/state/session.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import FormSection from '#lib/ui/FormSection.svelte';
+	import Input from '#lib/ui/Input.svelte';
+	import Select from '#lib/ui/Select.svelte';
+	import Sheet from '#lib/ui/Sheet.svelte';
+	import Switch from '#lib/ui/Switch.svelte';
+	import { createForm } from '#lib/ui/form.svelte.ts';
+
+	let {
+		site,
+		onclose,
+		onsaved
+	}: {
+		site: Site | null;
+		onclose: () => void;
+		onsaved: (s: Site) => void;
+	} = $props();
+
+	// The sheet is made for one site and closed after a save.
+	// svelte-ignore state_referenced_locally
+	const initial = site;
+	const isNew = !initial;
+	const s = initial?.settings;
+
+	const form = createForm({
+		initial: {
+			name: initial?.name ?? '',
+			department_id: initial?.department_id ?? '',
+			enabled: initial?.enabled ?? true,
+			sip_port: String(s?.sip_port ?? 5060),
+			media_ports: s?.media_ports ?? '20000-20999',
+			provisioning_port: String(s?.provisioning_port ?? 3377),
+			provisioning_http_port: String(s?.provisioning_http_port ?? 0),
+			pnp: s?.pnp ?? false,
+			log_level: (s?.log_level || 'info') as 'error' | 'info' | 'debug'
+		},
+		validate: (v) => {
+			const e = settingsErrors(v);
+			const text = (k?: string) => (k ? t(k) : undefined);
+			return {
+				name: v.name.trim() ? undefined : t('sites.name_required'),
+				sip_port: text(e.sip_port),
+				media_ports: text(e.media_ports),
+				provisioning_port: text(e.provisioning_port),
+				provisioning_http_port: text(e.provisioning_http_port)
+			};
+		},
+		submit: async (v) => {
+			const settings: SiteSettings = {
+				sip_port: Number(v.sip_port),
+				media_ports: v.media_ports.replace(/\s/g, ''),
+				provisioning_port: Number(v.provisioning_port),
+				provisioning_http_port: Number(v.provisioning_http_port),
+				pnp: v.pnp,
+				log_level: v.log_level
+			};
+			const fields = { name: v.name.trim(), department_id: v.department_id, enabled: v.enabled, settings };
+			onsaved(initial ? await updateSite(initial.id, fields) : await createSite(fields));
+		}
+	});
+
+	let departments = $state.raw<Department[]>([]);
+	$effect(() => {
+		if (!can('department.view')) return;
+		const ctrl = new AbortController();
+		allDepartments(ctrl.signal).then(
+			(list) => (departments = list),
+			() => {}
+		);
+		return () => ctrl.abort();
+	});
+	const departmentOptions = $derived([
+		{ value: '', label: t('sites.department_all') },
+		...departments.map((d) => ({ value: d.id, label: d.name }))
+	]);
+	const levels = $derived(
+		(['error', 'info', 'debug'] as const).map((l) => ({ value: l, label: t(LOG_LEVEL_KEY[l]) }))
+	);
+</script>
+
+<Sheet
+	class="site-sheet"
+	title={isNew ? t('sites.add') : t('sites.edit_title')}
+	subtitle={initial?.name}
+	status={form.status.message}
+	statusTone={form.status.state === 'error' ? 'error' : 'neutral'}
+	beforeclose={() => !form.busy}
+	{onclose}
+>
+	<form id={form.id} onsubmit={form.onsubmit} novalidate>
+		<Field label={t('sites.name')} hint={t('sites.name_hint')} error={form.errors.name} required>
+			{#snippet children(f)}<Input
+					{...f}
+					data-autofocus
+					maxlength={80}
+					bind:value={form.values.name}
+				/>{/snippet}
+		</Field>
+		{#if departments.length}
+			<Field label={t('sites.department')} hint={t('sites.department_hint')} width="medium">
+				{#snippet children(f)}<Select
+						{...f}
+						options={departmentOptions}
+						bind:value={form.values.department_id}
+					/>{/snippet}
+			</Field>
+		{/if}
+		{#if !isNew}
+			<Switch label={t('sites.enabled')} hint={t('sites.enabled_hint')} bind:checked={form.values.enabled} />
+		{/if}
+		<FormSection title={t('sites.settings_title')}>
+			<Field
+				label={t('sites.sip_port')}
+				hint={t('sites.sip_port_hint')}
+				error={form.errors.sip_port}
+				width="short"
+			>
+				{#snippet children(f)}<Input
+						{...f}
+						inputmode="numeric"
+						maxlength={5}
+						bind:value={form.values.sip_port}
+					/>{/snippet}
+			</Field>
+			<Field
+				label={t('sites.media_ports')}
+				hint={t('sites.media_ports_hint')}
+				error={form.errors.media_ports}
+				width="medium"
+			>
+				{#snippet children(f)}<Input {...f} dir="ltr" bind:value={form.values.media_ports} />{/snippet}
+			</Field>
+			<Field
+				label={t('sites.prov_port')}
+				hint={t('sites.prov_port_hint')}
+				error={form.errors.provisioning_port}
+				width="short"
+			>
+				{#snippet children(f)}<Input
+						{...f}
+						inputmode="numeric"
+						maxlength={5}
+						bind:value={form.values.provisioning_port}
+					/>{/snippet}
+			</Field>
+			<Field
+				label={t('sites.prov_http_port')}
+				hint={t('sites.prov_http_port_hint')}
+				error={form.errors.provisioning_http_port}
+				width="short"
+			>
+				{#snippet children(f)}<Input
+						{...f}
+						inputmode="numeric"
+						maxlength={5}
+						bind:value={form.values.provisioning_http_port}
+					/>{/snippet}
+			</Field>
+			<Switch label={t('sites.pnp')} hint={t('sites.pnp_hint')} bind:checked={form.values.pnp} />
+			<Field label={t('sites.log_level')} width="medium">
+				{#snippet children(f)}<Select {...f} options={levels} bind:value={form.values.log_level} />{/snippet}
+			</Field>
+		</FormSection>
+	</form>
+	{#snippet footer()}
+		<Button class="sheet-footer-start" onclick={onclose}>{t('common.cancel')}</Button>
+		<Button variant="primary" type="submit" form={form.id} busy={form.busy}
+			>{isNew ? t('sites.add') : t('sites.save')}</Button
+		>
+	{/snippet}
+</Sheet>
