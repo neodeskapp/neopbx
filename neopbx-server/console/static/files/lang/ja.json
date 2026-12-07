@@ -1051,6 +1051,11 @@
     "tokens_link": "API トークンを作成"
   },
   "app_sign_in": {
+    "confirm_approve": "サインイン",
+    "confirm_body": "{server} に {username} としてサインインしようとしています。このサインインをその端末で自分で開始した場合にのみ続行してください。",
+    "confirm_cancel": "キャンセル",
+    "confirm_ended": "このサインインは終了しました。アプリでもう一度始めてください。",
+    "confirm_title": "{name} で NeoPBX にサインインしますか?",
     "copy": "リンクをコピー",
     "done": "電話が {name} として設定されました。",
     "expired": "設定リンクの有効期限が切れました。",
@@ -3383,6 +3388,12 @@
     "try_again": "再試行"
   },
   "extension": {
+    "ask_cancel": "キャンセル",
+    "ask_emergency": "これは緊急通報番号です。緊急時にのみ発信してください。",
+    "ask_ended": "このリクエストは終了しました。ページの番号をもう一度クリックしてください。",
+    "ask_from": "{site} から",
+    "ask_title": "この番号に発信しますか?",
+    "ask_title_emergency": "緊急通報番号に発信しますか?",
     "call_failed": "発信できませんでした。",
     "calling": "電話が鳴っています。応答すると {number} に発信します。",
     "description": "Web ページの電話番号をクリックして、NeoPBX の内線から発信します。",

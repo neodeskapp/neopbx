@@ -1051,6 +1051,11 @@
     "tokens_link": "Creează un token API"
   },
   "app_sign_in": {
+    "confirm_approve": "Conectează-te",
+    "confirm_body": "Te conectezi ca {username} la {server}. Continuă doar dacă tu ai pornit această conectare pe acel dispozitiv.",
+    "confirm_cancel": "Anulează",
+    "confirm_ended": "Această conectare s-a încheiat. Pornește-o din nou în aplicație.",
+    "confirm_title": "Te conectezi la NeoPBX pe {name}?",
     "copy": "Copiază linkul",
     "done": "Telefonul a fost configurat ca {name}.",
     "expired": "Linkul de configurare a expirat.",
@@ -3383,6 +3388,12 @@
     "try_again": "Încercați din nou"
   },
   "extension": {
+    "ask_cancel": "Anulează",
+    "ask_emergency": "Acesta este un număr de urgență. Sună doar în caz de urgență.",
+    "ask_ended": "Această cerere s-a încheiat. Dă din nou clic pe număr în pagină.",
+    "ask_from": "De pe {site}",
+    "ask_title": "Suni la acest număr?",
+    "ask_title_emergency": "Suni la un număr de urgență?",
     "call_failed": "Apelul nu a pornit.",
     "calling": "Telefonul tău sună. Răspunde ca să suni la {number}.",
     "description": "Fă clic pe numerele de telefon din paginile web ca să le suni de pe interiorul tău NeoPBX.",

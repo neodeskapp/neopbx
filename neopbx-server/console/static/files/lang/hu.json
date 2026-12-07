@@ -1051,6 +1051,11 @@
     "tokens_link": "API-token létrehozása"
   },
   "app_sign_in": {
+    "confirm_approve": "Bejelentkezés",
+    "confirm_body": "{username} néven jelentkezel be ide: {server}. Csak akkor folytasd, ha ezt a bejelentkezést te magad indítottad azon az eszközön.",
+    "confirm_cancel": "Mégse",
+    "confirm_ended": "Ez a bejelentkezés véget ért. Indítsd újra az alkalmazásban.",
+    "confirm_title": "Bejelentkezel a NeoPBX-be ezen: {name}?",
     "copy": "Hivatkozás másolása",
     "done": "A telefon beállítva ezen a néven: {name}.",
     "expired": "A beállítási hivatkozás lejárt.",
@@ -3383,6 +3388,12 @@
     "try_again": "Újrapróbálás"
   },
   "extension": {
+    "ask_cancel": "Mégse",
+    "ask_emergency": "Ez egy segélyhívó szám. Csak vészhelyzetben hívd.",
+    "ask_ended": "Ez a kérés véget ért. Kattints újra a számra az oldalon.",
+    "ask_from": "Innen: {site}",
+    "ask_title": "Felhívod ezt a számot?",
+    "ask_title_emergency": "Felhívsz egy segélyhívó számot?",
     "call_failed": "A hívás nem indult el.",
     "calling": "Csörög a telefonod. Vedd fel a(z) {number} hívásához.",
     "description": "Kattints a weboldalak telefonszámaira, hogy a NeoPBX-mellékállomásodról hívd őket.",

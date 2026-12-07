@@ -1051,6 +1051,11 @@
     "tokens_link": "Crea un token API"
   },
   "app_sign_in": {
+    "confirm_approve": "Accedi",
+    "confirm_body": "Stai accedendo come {username} su {server}. Continua solo se hai avviato tu stesso questo accesso su quel dispositivo.",
+    "confirm_cancel": "Annulla",
+    "confirm_ended": "Questo accesso è terminato. Avvialo di nuovo nell'app.",
+    "confirm_title": "Accedere a NeoPBX su {name}?",
     "copy": "Copia link",
     "done": "Telefono configurato come {name}.",
     "expired": "Il link di configurazione è scaduto.",
@@ -3383,6 +3388,12 @@
     "try_again": "Riprova"
   },
   "extension": {
+    "ask_cancel": "Annulla",
+    "ask_emergency": "Questo è un numero di emergenza. Chiamalo solo in caso di emergenza.",
+    "ask_ended": "Questa richiesta è terminata. Fai di nuovo clic sul numero nella pagina.",
+    "ask_from": "Da {site}",
+    "ask_title": "Chiamare questo numero?",
+    "ask_title_emergency": "Chiamare un numero di emergenza?",
     "call_failed": "La chiamata non è partita.",
     "calling": "Il tuo telefono squilla. Rispondi per chiamare {number}.",
     "description": "Clicca sui numeri di telefono delle pagine web per chiamarli dal tuo interno NeoPBX.",

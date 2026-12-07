@@ -1051,6 +1051,11 @@
     "tokens_link": "Opret et API-token"
   },
   "app_sign_in": {
+    "confirm_approve": "Log ind",
+    "confirm_body": "Du logger ind som {username} på {server}. Fortsæt kun, hvis du selv har startet dette login på den enhed.",
+    "confirm_cancel": "Annuller",
+    "confirm_ended": "Dette login er afsluttet. Start det igen i appen.",
+    "confirm_title": "Log ind på NeoPBX på {name}?",
     "copy": "Kopiér link",
     "done": "Telefonen er konfigureret som {name}.",
     "expired": "Opsætningslinket er udløbet.",
@@ -3383,6 +3388,12 @@
     "try_again": "Prøv igen"
   },
   "extension": {
+    "ask_cancel": "Annuller",
+    "ask_emergency": "Dette er et alarmnummer. Ring kun til det i en nødsituation.",
+    "ask_ended": "Denne anmodning er afsluttet. Klik på nummeret på siden igen.",
+    "ask_from": "Fra {site}",
+    "ask_title": "Ring til dette nummer?",
+    "ask_title_emergency": "Ring til et alarmnummer?",
     "call_failed": "Opkaldet startede ikke.",
     "calling": "Din telefon ringer. Tag den for at ringe til {number}.",
     "description": "Klik på telefonnumre på websider for at ringe til dem fra dit NeoPBX-lokalnummer.",

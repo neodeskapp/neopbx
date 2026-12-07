@@ -1051,6 +1051,11 @@
     "tokens_link": "Luo API-tunnus"
   },
   "app_sign_in": {
+    "confirm_approve": "Kirjaudu",
+    "confirm_body": "Kirjaudut käyttäjänä {username} palvelimelle {server}. Jatka vain, jos aloitit tämän kirjautumisen itse kyseisellä laitteella.",
+    "confirm_cancel": "Peruuta",
+    "confirm_ended": "Tämä kirjautuminen on päättynyt. Aloita se uudelleen sovelluksessa.",
+    "confirm_title": "Kirjaudutaanko NeoPBX:ään laitteella {name}?",
     "copy": "Kopioi linkki",
     "done": "Puhelin on otettu käyttöön nimellä {name}.",
     "expired": "Käyttöönottolinkki on vanhentunut.",
@@ -3383,6 +3388,12 @@
     "try_again": "Yritä uudelleen"
   },
   "extension": {
+    "ask_cancel": "Peruuta",
+    "ask_emergency": "Tämä on hätänumero. Soita siihen vain hätätilanteessa.",
+    "ask_ended": "Tämä pyyntö on päättynyt. Napsauta sivulla olevaa numeroa uudelleen.",
+    "ask_from": "Sivustolta {site}",
+    "ask_title": "Soitetaanko tähän numeroon?",
+    "ask_title_emergency": "Soitetaanko hätänumeroon?",
     "call_failed": "Puhelu ei alkanut.",
     "calling": "Puhelimesi soi. Vastaa, niin soitetaan numeroon {number}.",
     "description": "Napsauta verkkosivujen puhelinnumeroita soittaaksesi niihin NeoPBX-alanumerostasi.",
