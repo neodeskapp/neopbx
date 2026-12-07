@@ -104,6 +104,13 @@ func (h *handlers) mayRead(r *http.Request, dept string, extensions ...string) b
 	return false
 }
 
+// getCall serves GET /api/calls/{id}. A person may read calls of their
+// own extension or of departments where they hold call.view; any other
+// call answers 404. On a call the caller may read, trunk_name and
+// queue_name (on queue segments) are resolved for that call's parts,
+// while device names (from_device_name, answered_device_name, leg and
+// segment device_name) are included only for devices of the caller's
+// own extension or of departments where the caller holds device.view.
 func (h *handlers) getCall(w http.ResponseWriter, r *http.Request) {
 	c, found, err := calling.GetCall(r.Context(), h.d.Store, r.PathValue("id"))
 	if err != nil {
@@ -112,6 +119,15 @@ func (h *handlers) getCall(w http.ResponseWriter, r *http.Request) {
 	}
 	if !found || !h.mayRead(r, c.DepartmentID, c.FromExtensionID, c.ToExtensionID, c.AnsweredExtensionID) {
 		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.call_not_found", "call_not_found")
+		return
+	}
+	g := authn.Grants(r)
+	own, hasOwn := h.ownExtension(r)
+	maySeeDevice := func(extID, deptID int64) bool {
+		return (hasOwn && extID == own.ID) || g.HasIn("device.view", deptID)
+	}
+	if err := calling.ResolveCallNames(r.Context(), h.d.Store, &c, maySeeDevice); err != nil {
+		routeutil.Internal(w, r, "names", err)
 		return
 	}
 	kit.OK(w, r, c)

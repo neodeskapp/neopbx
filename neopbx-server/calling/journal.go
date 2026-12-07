@@ -315,12 +315,15 @@ type Call struct {
 	FromName            string        `json:"from_name"`
 	FromExtensionID     string        `json:"from_extension_id"`
 	FromDeviceID        string        `json:"from_device_id"`
+	FromDeviceName      string        `json:"from_device_name,omitempty"`
 	ToNumber            string        `json:"to_number"`
 	ToName              string        `json:"to_name"`
 	ToExtensionID       string        `json:"to_extension_id"`
 	AnsweredExtensionID string        `json:"answered_extension_id"`
 	AnsweredDeviceID    string        `json:"answered_device_id"`
+	AnsweredDeviceName  string        `json:"answered_device_name,omitempty"`
 	TrunkID             string        `json:"trunk_id"`
+	TrunkName           string        `json:"trunk_name,omitempty"`
 	DID                 string        `json:"did"`
 	OutboundRuleID      string        `json:"outbound_rule_id"`
 	CallerIDReceived    string        `json:"caller_id_received"`
@@ -345,7 +348,9 @@ type CallLeg struct {
 	Role        string      `json:"role"`
 	ExtensionID string      `json:"extension_id"`
 	DeviceID    string      `json:"device_id"`
+	DeviceName  string      `json:"device_name,omitempty"`
 	TrunkID     string      `json:"trunk_id"`
+	TrunkName   string      `json:"trunk_name,omitempty"`
 	Number      string      `json:"number"`
 	StartedAt   httpx.Time  `json:"started_at"`
 	RingingAt   *httpx.Time `json:"ringing_at"`
@@ -363,11 +368,14 @@ type CallSegment struct {
 	Kind        string `json:"kind"`
 	ExtensionID string `json:"extension_id"`
 	DeviceID    string `json:"device_id"`
+	DeviceName  string `json:"device_name,omitempty"`
 	TrunkID     string `json:"trunk_id"`
+	TrunkName   string `json:"trunk_name,omitempty"`
 	// TargetKind and TargetID name what the stretch was about: the IVR
-	// menu, the schedule of an office hours check.
+	// menu, the schedule of an office hours check, or a queue.
 	TargetKind string      `json:"target_kind"`
 	TargetID   string      `json:"target_id"`
+	QueueName  string      `json:"queue_name,omitempty"`
 	StartedAt  httpx.Time  `json:"started_at"`
 	EndedAt    *httpx.Time `json:"ended_at"`
 	DurationMS int64       `json:"duration_ms"`
@@ -577,6 +585,131 @@ func GetCall(ctx context.Context, q store.Querier, id string) (Call, bool, error
 		c.Segments = append(c.Segments, s)
 	}
 	return c, true, rows.Err()
+}
+
+// ResolveCallNames fills display names on a single call detail for trunks,
+// queue segments and permitted devices. maySeeDevice decides whether a
+// device's name may be shown to the caller given the device's extension
+// and department ids.
+func ResolveCallNames(ctx context.Context, q store.Querier, c *Call, maySeeDevice func(extID, deptID int64) bool) error {
+	addID := func(seen map[int64]bool, raw string) {
+		if id, ok := parseID(raw); ok {
+			seen[id] = true
+		}
+	}
+	trunkIDs := map[int64]bool{}
+	queueIDs := map[int64]bool{}
+	deviceIDs := map[int64]bool{}
+	addID(trunkIDs, c.TrunkID)
+	addID(deviceIDs, c.FromDeviceID)
+	addID(deviceIDs, c.AnsweredDeviceID)
+	for _, l := range c.Legs {
+		addID(trunkIDs, l.TrunkID)
+		addID(deviceIDs, l.DeviceID)
+	}
+	for _, s := range c.Segments {
+		addID(trunkIDs, s.TrunkID)
+		addID(deviceIDs, s.DeviceID)
+		if s.TargetKind == "queue" {
+			addID(queueIDs, s.TargetID)
+		}
+	}
+
+	inArgs := func(m map[int64]bool) (string, []any) {
+		args := make([]any, 0, len(m))
+		for id := range m {
+			args = append(args, id)
+		}
+		return strings.TrimSuffix(strings.Repeat("?,", len(args)), ","), args
+	}
+
+	trunkNames := map[string]string{}
+	if len(trunkIDs) > 0 {
+		ph, args := inArgs(trunkIDs)
+		rows, err := q.Query(ctx, `SELECT id, name FROM trunks WHERE id IN (`+ph+`)`, args...)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var id int64
+			var name string
+			if err := rows.Scan(&id, &name); err != nil {
+				rows.Close()
+				return err
+			}
+			trunkNames[idText(id)] = name
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+	}
+
+	queueNames := map[string]string{}
+	if len(queueIDs) > 0 {
+		ph, args := inArgs(queueIDs)
+		rows, err := q.Query(ctx, `SELECT id, name FROM queues WHERE id IN (`+ph+`)`, args...)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var id int64
+			var name string
+			if err := rows.Scan(&id, &name); err != nil {
+				rows.Close()
+				return err
+			}
+			queueNames[idText(id)] = name
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+	}
+
+	deviceNames := map[string]string{}
+	if len(deviceIDs) > 0 && maySeeDevice != nil {
+		ph, args := inArgs(deviceIDs)
+		rows, err := q.Query(ctx,
+			`SELECT d.id, d.name, d.extension_id, x.department_id
+			FROM devices d
+			JOIN extensions x ON x.id = d.extension_id
+			WHERE d.id IN (`+ph+`)`, args...)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var id, extID, deptID int64
+			var name string
+			if err := rows.Scan(&id, &name, &extID, &deptID); err != nil {
+				rows.Close()
+				return err
+			}
+			if maySeeDevice(extID, deptID) {
+				deviceNames[idText(id)] = name
+			}
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+	}
+
+	c.TrunkName = trunkNames[c.TrunkID]
+	c.FromDeviceName = deviceNames[c.FromDeviceID]
+	c.AnsweredDeviceName = deviceNames[c.AnsweredDeviceID]
+	for i := range c.Legs {
+		c.Legs[i].TrunkName = trunkNames[c.Legs[i].TrunkID]
+		c.Legs[i].DeviceName = deviceNames[c.Legs[i].DeviceID]
+	}
+	for i := range c.Segments {
+		c.Segments[i].TrunkName = trunkNames[c.Segments[i].TrunkID]
+		c.Segments[i].DeviceName = deviceNames[c.Segments[i].DeviceID]
+		if c.Segments[i].TargetKind == "queue" {
+			c.Segments[i].QueueName = queueNames[c.Segments[i].TargetID]
+		}
+	}
+	return nil
 }
 
 func optional(t httpx.Time) *httpx.Time {

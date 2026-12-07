@@ -61772,7 +61772,15 @@
           "role": { "type": "string" },
           "extension_id": { "type": "string" },
           "device_id": { "type": "string" },
+          "device_name": {
+            "type": "string",
+            "description": "Display name of the device when it belongs to the caller's own extension or to a department where the caller holds device.view; omitted otherwise."
+          },
           "trunk_id": { "type": "string" },
+          "trunk_name": {
+            "type": "string",
+            "description": "Display name of the trunk when the leg used one; omitted otherwise."
+          },
           "number": { "type": "string" },
           "started_at": {
             "type": "string",
@@ -62294,16 +62302,28 @@
           "device_id": {
             "type": "string"
           },
+          "device_name": {
+            "type": "string",
+            "description": "Display name of the device when it belongs to the caller's own extension or to a department where the caller holds device.view; omitted otherwise."
+          },
           "trunk_id": {
             "type": "string"
           },
+          "trunk_name": {
+            "type": "string",
+            "description": "Display name of the trunk when the segment used one; omitted otherwise."
+          },
           "target_kind": {
             "type": "string",
-            "description": "What the stretch was about: ivr_menu or schedule; empty for ringing and talking."
+            "description": "What the stretch was about: ivr_menu, schedule or queue; empty for ringing and talking."
           },
           "target_id": {
             "type": "string",
             "description": "The id of what the stretch was about."
+          },
+          "queue_name": {
+            "type": "string",
+            "description": "Display name of the queue when target_kind is queue; omitted otherwise."
           },
           "started_at": {
             "type": "string",
@@ -62374,12 +62394,24 @@
           "from_name": { "type": "string" },
           "from_extension_id": { "type": "string" },
           "from_device_id": { "type": "string" },
+          "from_device_name": {
+            "type": "string",
+            "description": "Display name of the originating device on GET /api/calls/{id} when it belongs to the caller's own extension or a department where the caller holds device.view; omitted otherwise."
+          },
           "to_number": { "type": "string" },
           "to_name": { "type": "string" },
           "to_extension_id": { "type": "string" },
           "answered_extension_id": { "type": "string" },
           "answered_device_id": { "type": "string" },
+          "answered_device_name": {
+            "type": "string",
+            "description": "Display name of the answering device on GET /api/calls/{id} when it belongs to the caller's own extension or a department where the caller holds device.view; omitted otherwise."
+          },
           "trunk_id": { "type": "string" },
+          "trunk_name": {
+            "type": "string",
+            "description": "Display name of the call's trunk on GET /api/calls/{id}; omitted when absent."
+          },
           "did": { "type": "string" },
           "outbound_rule_id": { "type": "string" },
           "caller_id_received": { "type": "string", "description": "The caller's number as the provider sent it." },

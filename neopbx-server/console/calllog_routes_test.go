@@ -332,3 +332,169 @@ func TestMissedCallsUnseenAndMarkSeen(t *testing.T) {
 		}
 	})
 }
+
+// GET /api/calls/{id} resolves trunk names, queue segment names, and permitted
+// device names only for callers who may read the call: plain users see their
+// own devices and never another party's device name, and a manager with
+// device.view in one department does not learn device names from another.
+func TestCallDetailResolvesNamesWithPermissionBoundaries(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		support := s.department(owner, "Support")
+		sales := s.department(owner, "Sales")
+
+		aliceID := s.addUser(owner, "alice", support, "user")
+		bobID := s.addUser(owner, "bob", sales, "user")
+		s.addUser(owner, "supmgr", support, "manager")
+
+		aliceExt := owner.do("POST", "/api/extensions", map[string]any{
+			"number": "201", "name": "Alice Meier", "department_id": support, "account_id": aliceID,
+		}).want(t, 201, "alice ext").data()["id"].(string)
+		bobExt := owner.do("POST", "/api/extensions", map[string]any{
+			"number": "301", "name": "Bob Richter", "department_id": sales, "account_id": bobID,
+		}).want(t, 201, "bob ext").data()["id"].(string)
+
+		owner.stepUp(ownerPassword)
+		aliceDev := owner.do("POST", "/api/devices", map[string]any{
+			"extension_id": aliceExt, "name": "Alice Desk", "kind": "desk_phone",
+		}).want(t, 201, "alice dev").data()["id"].(string)
+		bobDev := owner.do("POST", "/api/devices", map[string]any{
+			"extension_id": bobExt, "name": "Bob Desk", "kind": "desk_phone",
+		}).want(t, 201, "bob dev").data()["id"].(string)
+
+		trunkID := owner.do("POST", "/api/trunks", map[string]any{
+			"name":        "Carrier North",
+			"template_id": "generic",
+			"transport":   "udp",
+			"settings":    map[string]any{"mode": "address", "host": "192.0.2.10", "caller_id_mode": "pai"},
+		}).want(t, 201, "trunk").data()["id"].(string)
+		queueID := owner.do("POST", "/api/queues", map[string]any{
+			"number": "801", "name": "Support Queue", "department_id": support,
+		}).want(t, 201, "queue").data()["id"].(string)
+
+		at := time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)
+		recs := []engine.CallRecord{
+			{
+				ID: "call-support-q", Direction: engine.DirectionInbound, DepartmentID: support,
+				TrunkID: trunkID, StartedAt: at, AnsweredAt: at.Add(10 * time.Second), EndedAt: at.Add(time.Minute),
+				From:       engine.Party{Number: "+493023125001", Name: "Caller"},
+				To:         engine.Party{ExtensionID: aliceExt, Number: "201", Name: "Alice Meier"},
+				AnsweredBy: &engine.Party{ExtensionID: aliceExt, DeviceID: aliceDev},
+				Outcome:    engine.OutcomeAnswered, EndedBy: engine.EndedByCallee,
+				Legs: []engine.LegRecord{
+					{Channel: "ch-trunk", Role: engine.RoleCaller, TrunkID: trunkID, Number: "+493023125001", StartedAt: at, EndedAt: at.Add(time.Minute), Result: engine.LegAnswered},
+					{Channel: "ch-alice", Role: engine.RoleCallee, ExtensionID: aliceExt, DeviceID: aliceDev, Number: "201", StartedAt: at.Add(5 * time.Second), AnsweredAt: at.Add(10 * time.Second), EndedAt: at.Add(time.Minute), Result: engine.LegAnswered},
+				},
+				Segments: []engine.Segment{
+					{Kind: "queue", Target: engine.Ref{Kind: "queue", ID: queueID}, StartedAt: at, EndedAt: at.Add(10 * time.Second), Result: "answered"},
+					{Kind: "talk", ExtensionID: aliceExt, DeviceID: aliceDev, TrunkID: trunkID, StartedAt: at.Add(10 * time.Second), EndedAt: at.Add(time.Minute)},
+				},
+			},
+			{
+				ID: "call-cross-dept", Direction: engine.DirectionInternal, DepartmentID: support,
+				StartedAt: at.Add(2 * time.Minute), AnsweredAt: at.Add(2*time.Minute + 4*time.Second), EndedAt: at.Add(3 * time.Minute),
+				From:       engine.Party{ExtensionID: aliceExt, DeviceID: aliceDev, Number: "201", Name: "Alice Meier"},
+				To:         engine.Party{ExtensionID: bobExt, Number: "301", Name: "Bob Richter"},
+				AnsweredBy: &engine.Party{ExtensionID: bobExt, DeviceID: bobDev},
+				Outcome:    engine.OutcomeAnswered, EndedBy: engine.EndedByCaller,
+				Legs: []engine.LegRecord{
+					{Channel: "ch-a", Role: engine.RoleCaller, ExtensionID: aliceExt, DeviceID: aliceDev, Number: "201", StartedAt: at.Add(2 * time.Minute), EndedAt: at.Add(3 * time.Minute), Result: engine.LegAnswered},
+					{Channel: "ch-b", Role: engine.RoleCallee, ExtensionID: bobExt, DeviceID: bobDev, Number: "301", StartedAt: at.Add(2 * time.Minute), AnsweredAt: at.Add(2*time.Minute + 4*time.Second), EndedAt: at.Add(3 * time.Minute), Result: engine.LegAnswered},
+				},
+				Segments: []engine.Segment{
+					{Kind: "ring", ExtensionID: bobExt, DeviceID: bobDev, StartedAt: at.Add(2 * time.Minute), EndedAt: at.Add(2*time.Minute + 4*time.Second)},
+					{Kind: "talk", ExtensionID: aliceExt, DeviceID: aliceDev, StartedAt: at.Add(2*time.Minute + 4*time.Second), EndedAt: at.Add(3 * time.Minute)},
+				},
+			},
+			{
+				ID: "call-sales-only", Direction: engine.DirectionInbound, DepartmentID: sales,
+				TrunkID: trunkID, StartedAt: at.Add(4 * time.Minute), AnsweredAt: at.Add(4*time.Minute + 3*time.Second), EndedAt: at.Add(5 * time.Minute),
+				From:       engine.Party{Number: "+493023125002"},
+				To:         engine.Party{ExtensionID: bobExt, Number: "301"},
+				AnsweredBy: &engine.Party{ExtensionID: bobExt, DeviceID: bobDev},
+				Outcome:    engine.OutcomeAnswered, EndedBy: engine.EndedByCallee,
+			},
+		}
+		if err := db.InTx(context.Background(), func(tx *store.Tx) error { return calling.WriteCalls(context.Background(), tx, recs) }); err != nil {
+			t.Fatal(err)
+		}
+
+		alice := s.login("alice", "alice-password", "192.0.2.31")
+		bob := s.login("bob", "bob-password", "192.0.2.32")
+		supMgr := s.login("supmgr", "supmgr-password", "192.0.2.33")
+
+		// Plain user Alice gets trunk, queue, and her own device names on her inbound call.
+		supCall := alice.do("GET", "/api/calls/call-support-q", nil).want(t, 200, "alice own inbound").data()
+		if supCall["trunk_name"] != "Carrier North" || supCall["answered_device_name"] != "Alice Desk" {
+			t.Fatalf("alice inbound names: trunk=%v answered_dev=%v", supCall["trunk_name"], supCall["answered_device_name"])
+		}
+		legs := supCall["legs"].([]any)
+		if legs[0].(map[string]any)["trunk_name"] != "Carrier North" || legs[1].(map[string]any)["device_name"] != "Alice Desk" {
+			t.Fatalf("alice inbound leg names: %v", legs)
+		}
+		segs := supCall["segments"].([]any)
+		if segs[0].(map[string]any)["queue_name"] != "Support Queue" || segs[1].(map[string]any)["device_name"] != "Alice Desk" || segs[1].(map[string]any)["trunk_name"] != "Carrier North" {
+			t.Fatalf("alice inbound segment names: %v", segs)
+		}
+
+		// On a cross-department internal call, Alice sees only her own device name, never Bob's.
+		aliceCross := alice.do("GET", "/api/calls/call-cross-dept", nil).want(t, 200, "alice cross").data()
+		if aliceCross["from_device_name"] != "Alice Desk" {
+			t.Fatalf("alice missing own from_device_name: %v", aliceCross["from_device_name"])
+		}
+		if _, leaked := aliceCross["answered_device_name"]; leaked {
+			t.Fatalf("alice saw Bob's device name: %v", aliceCross["answered_device_name"])
+		}
+		aCrossLegs := aliceCross["legs"].([]any)
+		if aCrossLegs[0].(map[string]any)["device_name"] != "Alice Desk" {
+			t.Fatalf("alice missing own leg device_name: %v", aCrossLegs[0])
+		}
+		if _, leaked := aCrossLegs[1].(map[string]any)["device_name"]; leaked {
+			t.Fatalf("alice saw Bob's leg device_name: %v", aCrossLegs[1])
+		}
+		aCrossSegs := aliceCross["segments"].([]any)
+		if _, leaked := aCrossSegs[0].(map[string]any)["device_name"]; leaked {
+			t.Fatalf("alice saw Bob's segment device_name: %v", aCrossSegs[0])
+		}
+		if aCrossSegs[1].(map[string]any)["device_name"] != "Alice Desk" {
+			t.Fatalf("alice missing own segment device_name: %v", aCrossSegs[1])
+		}
+
+		// Bob sees only his own device name on the shared call, never Alice's.
+		bobCross := bob.do("GET", "/api/calls/call-cross-dept", nil).want(t, 200, "bob cross").data()
+		if bobCross["answered_device_name"] != "Bob Desk" {
+			t.Fatalf("bob missing own answered_device_name: %v", bobCross["answered_device_name"])
+		}
+		if _, leaked := bobCross["from_device_name"]; leaked {
+			t.Fatalf("bob saw Alice's device name: %v", bobCross["from_device_name"])
+		}
+
+		// Neither user can read the other department's call at all (404).
+		if a := alice.do("GET", "/api/calls/call-sales-only", nil); a.status != 404 {
+			t.Fatalf("alice read sales call: %d %s", a.status, a.raw)
+		}
+		if a := bob.do("GET", "/api/calls/call-support-q", nil); a.status != 404 {
+			t.Fatalf("bob read support call: %d %s", a.status, a.raw)
+		}
+
+		// Support manager (call.view + device.view in Support, not Sales) sees Support's device
+		// name on the cross-department call but not Sales' device name, and gets 404 on Sales' call.
+		mgrCross := supMgr.do("GET", "/api/calls/call-cross-dept", nil).want(t, 200, "mgr cross").data()
+		if mgrCross["from_device_name"] != "Alice Desk" {
+			t.Fatalf("supmgr missing support device name: %v", mgrCross["from_device_name"])
+		}
+		if _, leaked := mgrCross["answered_device_name"]; leaked {
+			t.Fatalf("supmgr saw sales device name without device.view in Sales: %v", mgrCross["answered_device_name"])
+		}
+		if a := supMgr.do("GET", "/api/calls/call-sales-only", nil); a.status != 404 {
+			t.Fatalf("supmgr read sales call: %d %s", a.status, a.raw)
+		}
+
+		// Owner sees both devices' names.
+		ownerCross := owner.do("GET", "/api/calls/call-cross-dept", nil).want(t, 200, "owner cross").data()
+		if ownerCross["from_device_name"] != "Alice Desk" || ownerCross["answered_device_name"] != "Bob Desk" {
+			t.Fatalf("owner missing device names: from=%v answered=%v", ownerCross["from_device_name"], ownerCross["answered_device_name"])
+		}
+	})
+}

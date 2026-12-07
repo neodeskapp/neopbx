@@ -10,6 +10,7 @@ the live events the pages follow are in [live-events.md](live-events.md).
 | What | Without a permission | With a permission |
 |---|---|---|
 | Calls in the call log and the live calls | the calls of one's own extension | `call.view`: the calls of the departments it reaches |
+| Resolved names on `GET /api/calls/{id}` | trunk and queue names of one's own call's parts, plus names of one's own extension's devices | `device.view` adds device names of devices in its departments; callers who may not read the call get 404 |
 | Ending a live call | one's own calls (API and command line) | `call.control`: any call of the departments it reaches |
 | Devices on the overview | one's own extension's devices | `device.view`: the devices of its departments |
 | Trunks on the overview | none | `trunk.view`: the trunks the departments may use |
@@ -86,7 +87,7 @@ trunk, the link) and every 30 seconds, unless live updates are paused.
 | Route | Command | What |
 |---|---|---|
 | `GET /api/calls` | `neopbx calls list` | the journal; filters `extension_id`, `direction`, `outcome`, `trunk_id`, `number`, `department_id`, `ended_by`, `from`, `to` |
-| `GET /api/calls/{id}` | `neopbx calls show` | a call with its legs (with the quality a device measured) and segments |
+| `GET /api/calls/{id}` | `neopbx calls show` | a call with its legs (with the quality a device measured), segments and resolved trunk, queue and permitted device names |
 | `GET /api/calls/export` | `neopbx calls export -o calls.csv` | the journal as CSV, the same filters |
 | `GET /api/calls/filters` | `neopbx calls filters` | departments, extensions and trunks the log can filter by |
 | `GET /api/calls/live` | `neopbx calls live` | the calls up now |
