@@ -511,6 +511,252 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get cancel;
 
+  /// Product key chat.action_failed
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Try again.'**
+  String get chatActionFailed;
+
+  /// Product key chat.add_member
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get chatAddMember;
+
+  /// Product key chat.add_people
+  ///
+  /// In en, this message translates to:
+  /// **'Add people'**
+  String get chatAddPeople;
+
+  /// Product key chat.attach
+  ///
+  /// In en, this message translates to:
+  /// **'Attach files'**
+  String get chatAttach;
+
+  /// Product key chat.attached_files
+  ///
+  /// In en, this message translates to:
+  /// **'Attached files'**
+  String get chatAttachedFiles;
+
+  /// Product key chat.back_to_list
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the conversations'**
+  String get chatBackToList;
+
+  /// Product key mobile.chat.camera_unavailable
+  ///
+  /// In en, this message translates to:
+  /// **'No camera is available on this device.'**
+  String get chatCameraUnavailable;
+
+  /// Product key chat.cancel_edit
+  ///
+  /// In en, this message translates to:
+  /// **'Stop editing'**
+  String get chatCancelEdit;
+
+  /// Product key chat.cancel_reply
+  ///
+  /// In en, this message translates to:
+  /// **'Stop replying'**
+  String get chatCancelReply;
+
+  /// Product key mobile.chat.choose_file
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file'**
+  String get chatChooseFile;
+
+  /// Product key chat.choose_members
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the members'**
+  String get chatChooseMembers;
+
+  /// Product key chat.choose_person
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a person'**
+  String get chatChoosePerson;
+
+  /// Product key mobile.chat.choose_photo
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a photo'**
+  String get chatChoosePhoto;
+
+  /// Product key chat.close
+  ///
+  /// In en, this message translates to:
+  /// **'Mark dealt with'**
+  String get chatClose;
+
+  /// Product key chat.close_text
+  ///
+  /// In en, this message translates to:
+  /// **'It leaves the open lists. A new message of the person starts a new conversation.'**
+  String get chatCloseText;
+
+  /// Product key chat.close_title
+  ///
+  /// In en, this message translates to:
+  /// **'Mark {title} dealt with?'**
+  String chatCloseTitle(String title);
+
+  /// Product key chat.closed_done
+  ///
+  /// In en, this message translates to:
+  /// **'The conversation was marked dealt with.'**
+  String get chatClosedDone;
+
+  /// Product key chat.closed_notice
+  ///
+  /// In en, this message translates to:
+  /// **'This conversation was dealt with. Open it again to answer.'**
+  String get chatClosedNotice;
+
+  /// Product key chat.contact_opted_out
+  ///
+  /// In en, this message translates to:
+  /// **'Does not want messages (STOP)'**
+  String get chatContactOptedOut;
+
+  /// Product key chat.conversation_actions
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation actions'**
+  String get chatConversationActions;
+
+  /// Product key chat.conversations
+  ///
+  /// In en, this message translates to:
+  /// **'Conversations'**
+  String get chatConversations;
+
+  /// Product key common.copied
+  ///
+  /// In en, this message translates to:
+  /// **'Copied to clipboard'**
+  String get chatCopied;
+
+  /// Product key mobile.chat.copy
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get chatCopy;
+
+  /// Product key mobile.chat.day_today
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get chatDayToday;
+
+  /// Product key mobile.chat.day_yesterday
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get chatDayYesterday;
+
+  /// Product key chat.delete
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get chatDelete;
+
+  /// Product key chat.delete_message
+  ///
+  /// In en, this message translates to:
+  /// **'Delete message'**
+  String get chatDeleteMessage;
+
+  /// Product key chat.delete_message_text
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone in the conversation sees that a message was deleted. Its text and files are gone.'**
+  String get chatDeleteMessageText;
+
+  /// Product key chat.delete_message_title
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this message?'**
+  String get chatDeleteMessageTitle;
+
+  /// Product key chat.delete_text
+  ///
+  /// In en, this message translates to:
+  /// **'Every message and file of the conversation is deleted for everyone.'**
+  String get chatDeleteText;
+
+  /// Product key chat.delete_title
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {title}?'**
+  String chatDeleteTitle(String title);
+
+  /// Product key chat.delivery.delivered
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get chatDeliveryDelivered;
+
+  /// Product key chat.delivery.failed
+  ///
+  /// In en, this message translates to:
+  /// **'Not delivered'**
+  String get chatDeliveryFailed;
+
+  /// Product key chat.delivery.queued
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to go out'**
+  String get chatDeliveryQueued;
+
+  /// Product key chat.delivery.sent
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get chatDeliverySent;
+
+  /// Product key mobile.chat.department
+  ///
+  /// In en, this message translates to:
+  /// **'Department'**
+  String get chatDepartment;
+
+  /// Product key chat.department_conversation
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone in the department'**
+  String get chatDepartmentConversation;
+
+  /// Product key mobile.chat.draft_prefix
+  ///
+  /// In en, this message translates to:
+  /// **'Draft: {text}'**
+  String chatDraftPrefix(String text);
+
+  /// Product key chat.edit
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get chatEdit;
+
+  /// Product key chat.edited
+  ///
+  /// In en, this message translates to:
+  /// **'changed'**
+  String get chatEdited;
+
+  /// Product key chat.editing
+  ///
+  /// In en, this message translates to:
+  /// **'Editing your message'**
+  String get chatEditing;
+
   /// Product key mobile.chat.empty_text
   ///
   /// In en, this message translates to:
@@ -522,6 +768,840 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No conversations yet'**
   String get chatEmptyTitle;
+
+  /// Product key mobile.chat.extension
+  ///
+  /// In en, this message translates to:
+  /// **'Extension'**
+  String get chatExtension;
+
+  /// Product key mobile.chat.file_open_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be opened.'**
+  String get chatFileOpenFailed;
+
+  /// Product key mobile.chat.file_too_large
+  ///
+  /// In en, this message translates to:
+  /// **'The file is larger than {max}.'**
+  String chatFileTooLarge(String max);
+
+  /// Product key mobile.chat.file_type_not_allowed
+  ///
+  /// In en, this message translates to:
+  /// **'This file type is not allowed.'**
+  String get chatFileTypeNotAllowed;
+
+  /// Product key chat.files_count
+  ///
+  /// In en, this message translates to:
+  /// **'Files: {count}'**
+  String chatFilesCount(String count);
+
+  /// Product key mobile.chat.files_limit
+  ///
+  /// In en, this message translates to:
+  /// **'At most {max} files per message.'**
+  String chatFilesLimit(String max);
+
+  /// Product key mobile.chat.forbidden
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission for this.'**
+  String get chatForbidden;
+
+  /// Product key chat.group_title
+  ///
+  /// In en, this message translates to:
+  /// **'Name of the group'**
+  String get chatGroupTitle;
+
+  /// Product key chat.leave
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get chatLeave;
+
+  /// Product key chat.leave_text
+  ///
+  /// In en, this message translates to:
+  /// **'You no longer see the group and its messages.'**
+  String get chatLeaveText;
+
+  /// Product key chat.leave_title
+  ///
+  /// In en, this message translates to:
+  /// **'Leave {title}?'**
+  String chatLeaveTitle(String title);
+
+  /// Product key mobile.chat.link_open_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The link could not be opened.'**
+  String get chatLinkOpenFailed;
+
+  /// Product key chat.load_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The chat could not be loaded.'**
+  String get chatLoadFailed;
+
+  /// Product key chat.load_older
+  ///
+  /// In en, this message translates to:
+  /// **'Load older messages'**
+  String get chatLoadOlder;
+
+  /// Product key chat.loading_conversations
+  ///
+  /// In en, this message translates to:
+  /// **'Loading conversations.'**
+  String get chatLoadingConversations;
+
+  /// Product key chat.loading_members
+  ///
+  /// In en, this message translates to:
+  /// **'Loading members.'**
+  String get chatLoadingMembers;
+
+  /// Product key chat.loading_messages
+  ///
+  /// In en, this message translates to:
+  /// **'Loading messages.'**
+  String get chatLoadingMessages;
+
+  /// Product key chat.loading_people
+  ///
+  /// In en, this message translates to:
+  /// **'Loading people.'**
+  String get chatLoadingPeople;
+
+  /// Product key chat.lost
+  ///
+  /// In en, this message translates to:
+  /// **'You no longer see the conversation {title}.'**
+  String chatLost(String title);
+
+  /// Product key chat.make_admin
+  ///
+  /// In en, this message translates to:
+  /// **'Make admin'**
+  String get chatMakeAdmin;
+
+  /// Product key chat.make_member
+  ///
+  /// In en, this message translates to:
+  /// **'Make member'**
+  String get chatMakeMember;
+
+  /// Product key chat.make_owner
+  ///
+  /// In en, this message translates to:
+  /// **'Hand the group on'**
+  String get chatMakeOwner;
+
+  /// Product key chat.member_actions
+  ///
+  /// In en, this message translates to:
+  /// **'Actions for {name}'**
+  String chatMemberActions(String name);
+
+  /// Product key chat.members
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get chatMembers;
+
+  /// Product key chat.members_count
+  ///
+  /// In en, this message translates to:
+  /// **'Members: {count}'**
+  String chatMembersCount(String count);
+
+  /// Product key chat.members_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The members could not be loaded.'**
+  String get chatMembersFailed;
+
+  /// Product key chat.members_title
+  ///
+  /// In en, this message translates to:
+  /// **'Members of {title}'**
+  String chatMembersTitle(String title);
+
+  /// Product key chat.message_actions
+  ///
+  /// In en, this message translates to:
+  /// **'Message actions'**
+  String get chatMessageActions;
+
+  /// Product key chat.message_deleted
+  ///
+  /// In en, this message translates to:
+  /// **'This message was deleted.'**
+  String get chatMessageDeleted;
+
+  /// Product key chat.message_to
+  ///
+  /// In en, this message translates to:
+  /// **'Message to {title}'**
+  String chatMessageTo(String title);
+
+  /// Product key chat.messages_label
+  ///
+  /// In en, this message translates to:
+  /// **'Messages with {title}'**
+  String chatMessagesLabel(String title);
+
+  /// Product key mobile.chat.messages_matching
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get chatMessagesMatching;
+
+  /// Product key chat.mute
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get chatMute;
+
+  /// Product key chat.muted
+  ///
+  /// In en, this message translates to:
+  /// **'Muted. You hear of it only when a message names you.'**
+  String get chatMuted;
+
+  /// Product key chat.new
+  ///
+  /// In en, this message translates to:
+  /// **'New conversation'**
+  String get chatNew;
+
+  /// Product key chat.new_direct
+  ///
+  /// In en, this message translates to:
+  /// **'One person'**
+  String get chatNewDirect;
+
+  /// Product key chat.new_group
+  ///
+  /// In en, this message translates to:
+  /// **'A group'**
+  String get chatNewGroup;
+
+  /// Product key chat.new_kind
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation with'**
+  String get chatNewKind;
+
+  /// Product key chat.new_message
+  ///
+  /// In en, this message translates to:
+  /// **'New message'**
+  String get chatNewMessage;
+
+  /// Product key chat.new_message_from
+  ///
+  /// In en, this message translates to:
+  /// **'New message from {name}'**
+  String chatNewMessageFrom(String name);
+
+  /// Product key chat.new_sms
+  ///
+  /// In en, this message translates to:
+  /// **'SMS'**
+  String get chatNewSms;
+
+  /// Product key chat.new_title
+  ///
+  /// In en, this message translates to:
+  /// **'New conversation'**
+  String get chatNewTitle;
+
+  /// Product key chat.no_conversation
+  ///
+  /// In en, this message translates to:
+  /// **'No conversation open'**
+  String get chatNoConversation;
+
+  /// Product key chat.no_conversations_filtered
+  ///
+  /// In en, this message translates to:
+  /// **'No conversation matches.'**
+  String get chatNoConversationsFiltered;
+
+  /// Product key chat.no_members
+  ///
+  /// In en, this message translates to:
+  /// **'No members.'**
+  String get chatNoMembers;
+
+  /// Product key chat.no_messages
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet. Write the first one.'**
+  String get chatNoMessages;
+
+  /// Product key chat.no_people
+  ///
+  /// In en, this message translates to:
+  /// **'There is nobody you can chat with yet.'**
+  String get chatNoPeople;
+
+  /// Product key chat.no_people_found
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody matches.'**
+  String get chatNoPeopleFound;
+
+  /// Product key chat.no_sms_numbers
+  ///
+  /// In en, this message translates to:
+  /// **'No number of yours takes SMS yet.'**
+  String get chatNoSmsNumbers;
+
+  /// Product key mobile.chat.notification_channel
+  ///
+  /// In en, this message translates to:
+  /// **'Chat messages'**
+  String get chatNotificationChannel;
+
+  /// Product key mobile.chat.notification_reply
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get chatNotificationReply;
+
+  /// Product key mobile.chat.notification_reply_hint
+  ///
+  /// In en, this message translates to:
+  /// **'Write a reply'**
+  String get chatNotificationReplyHint;
+
+  /// Product key chat.numbers_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The SMS numbers could not be loaded.'**
+  String get chatNumbersFailed;
+
+  /// Product key chat.presence_offline
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get chatOffline;
+
+  /// Product key mobile.chat.offline_queued
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for connection'**
+  String get chatOfflineQueued;
+
+  /// Product key chat.presence_online
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get chatOnline;
+
+  /// Product key chat.open
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get chatOpen;
+
+  /// Product key mobile.chat.open_file
+  ///
+  /// In en, this message translates to:
+  /// **'Open file'**
+  String get chatOpenFile;
+
+  /// Product key chat.people_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The people could not be loaded.'**
+  String get chatPeopleFailed;
+
+  /// Product key mobile.chat.person_info
+  ///
+  /// In en, this message translates to:
+  /// **'Details for {name}'**
+  String chatPersonInfo(String name);
+
+  /// Product key chat.pick
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a conversation from the list.'**
+  String get chatPick;
+
+  /// Product key chat.preview_by
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {text}'**
+  String chatPreviewBy(String name, String text);
+
+  /// Product key chat.quick_replies
+  ///
+  /// In en, this message translates to:
+  /// **'Quick replies'**
+  String get chatQuickReplies;
+
+  /// Product key chat.read_only_notice
+  ///
+  /// In en, this message translates to:
+  /// **'Take the conversation to answer.'**
+  String get chatReadOnlyNotice;
+
+  /// Product key chat.remove_file
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String chatRemoveFile(String name);
+
+  /// Product key chat.remove_member
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get chatRemoveMember;
+
+  /// Product key chat.remove_member_text
+  ///
+  /// In en, this message translates to:
+  /// **'They no longer see the group and its messages.'**
+  String get chatRemoveMemberText;
+
+  /// Product key chat.remove_member_title
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String chatRemoveMemberTitle(String name);
+
+  /// Product key chat.rename
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get chatRename;
+
+  /// Product key chat.rename_title
+  ///
+  /// In en, this message translates to:
+  /// **'Rename the group'**
+  String get chatRenameTitle;
+
+  /// Product key chat.reopen
+  ///
+  /// In en, this message translates to:
+  /// **'Open again'**
+  String get chatReopen;
+
+  /// Product key chat.reply
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get chatReply;
+
+  /// Product key chat.replying_to
+  ///
+  /// In en, this message translates to:
+  /// **'Replying to {name}'**
+  String chatReplyingTo(String name);
+
+  /// Product key mobile.chat.retry
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get chatRetry;
+
+  /// Product key chat.role_admin
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get chatRoleAdmin;
+
+  /// Product key chat.role_member
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get chatRoleMember;
+
+  /// Product key chat.role_owner
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get chatRoleOwner;
+
+  /// Product key chat.save_edit
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get chatSaveEdit;
+
+  /// Product key mobile.chat.save_file
+  ///
+  /// In en, this message translates to:
+  /// **'Save file'**
+  String get chatSaveFile;
+
+  /// Product key chat.search_conversations
+  ///
+  /// In en, this message translates to:
+  /// **'Search conversations'**
+  String get chatSearchConversations;
+
+  /// Product key chat.search_people
+  ///
+  /// In en, this message translates to:
+  /// **'Search people'**
+  String get chatSearchPeople;
+
+  /// Product key chat.seen
+  ///
+  /// In en, this message translates to:
+  /// **'Seen'**
+  String get chatSeen;
+
+  /// Product key chat.send
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get chatSend;
+
+  /// Product key chat.send_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The message could not be sent.'**
+  String get chatSendFailed;
+
+  /// Product key chat.sending
+  ///
+  /// In en, this message translates to:
+  /// **'Sending'**
+  String get chatSending;
+
+  /// Product key chat.show.all
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get chatShowAll;
+
+  /// Product key chat.show.closed
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get chatShowClosed;
+
+  /// Product key chat.show.external
+  ///
+  /// In en, this message translates to:
+  /// **'Customers'**
+  String get chatShowExternal;
+
+  /// Product key chat.show_label
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get chatShowLabel;
+
+  /// Product key chat.show.mine
+  ///
+  /// In en, this message translates to:
+  /// **'Mine'**
+  String get chatShowMine;
+
+  /// Product key chat.show.team
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get chatShowTeam;
+
+  /// Product key chat.show.waiting
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get chatShowWaiting;
+
+  /// Product key mobile.chat.signed_out
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again to read and send messages.'**
+  String get chatSignedOut;
+
+  /// Product key chat.sms_first_message
+  ///
+  /// In en, this message translates to:
+  /// **'First message'**
+  String get chatSmsFirstMessage;
+
+  /// Product key chat.sms_from
+  ///
+  /// In en, this message translates to:
+  /// **'Send from'**
+  String get chatSmsFrom;
+
+  /// Product key chat.sms_to
+  ///
+  /// In en, this message translates to:
+  /// **'To number'**
+  String get chatSmsTo;
+
+  /// Product key chat.sms_to_hint
+  ///
+  /// In en, this message translates to:
+  /// **'As you dial it, such as 030 23125821.'**
+  String get chatSmsToHint;
+
+  /// Product key chat.sms_via
+  ///
+  /// In en, this message translates to:
+  /// **'SMS to {number}'**
+  String chatSmsVia(String number);
+
+  /// Product key chat.someone
+  ///
+  /// In en, this message translates to:
+  /// **'Someone'**
+  String get chatSomeone;
+
+  /// Product key chat.start
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get chatStart;
+
+  /// Product key chat.start_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The conversation could not be started.'**
+  String get chatStartFailed;
+
+  /// Product key chat.state.active
+  ///
+  /// In en, this message translates to:
+  /// **'Taken'**
+  String get chatStateActive;
+
+  /// Product key chat.state.closed
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get chatStateClosed;
+
+  /// Product key chat.state.waiting
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get chatStateWaiting;
+
+  /// Product key chat.system.closed
+  ///
+  /// In en, this message translates to:
+  /// **'{name} marked the conversation dealt with.'**
+  String chatSystemClosed(String name);
+
+  /// Product key chat.system.closed_idle
+  ///
+  /// In en, this message translates to:
+  /// **'Closed after {days} days without a message.'**
+  String chatSystemClosedIdle(String days);
+
+  /// Product key chat.system.contact_opted_in
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants messages again.'**
+  String chatSystemContactOptedIn(String name);
+
+  /// Product key chat.system.contact_opted_out
+  ///
+  /// In en, this message translates to:
+  /// **'{name} asked for no more messages.'**
+  String chatSystemContactOptedOut(String name);
+
+  /// Product key chat.system.group_created
+  ///
+  /// In en, this message translates to:
+  /// **'{name} started the group {title}.'**
+  String chatSystemGroupCreated(String name, String title);
+
+  /// Product key chat.system.group_renamed
+  ///
+  /// In en, this message translates to:
+  /// **'{name} renamed the group to {title}.'**
+  String chatSystemGroupRenamed(String name, String title);
+
+  /// Product key chat.system.member_added
+  ///
+  /// In en, this message translates to:
+  /// **'{name} added {member}.'**
+  String chatSystemMemberAdded(String member, String name);
+
+  /// Product key chat.system.member_left
+  ///
+  /// In en, this message translates to:
+  /// **'{name} left the group.'**
+  String chatSystemMemberLeft(String name);
+
+  /// Product key chat.system.member_removed
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed {member}.'**
+  String chatSystemMemberRemoved(String member, String name);
+
+  /// Product key chat.system.member_role_admin
+  ///
+  /// In en, this message translates to:
+  /// **'{name} made {member} an admin.'**
+  String chatSystemMemberRoleAdmin(String member, String name);
+
+  /// Product key chat.system.member_role_member
+  ///
+  /// In en, this message translates to:
+  /// **'{name} made {member} a member.'**
+  String chatSystemMemberRoleMember(String member, String name);
+
+  /// Product key chat.system.member_role_owner
+  ///
+  /// In en, this message translates to:
+  /// **'{name} handed the group to {member}.'**
+  String chatSystemMemberRoleOwner(String member, String name);
+
+  /// Product key chat.system.reopened
+  ///
+  /// In en, this message translates to:
+  /// **'{name} opened the conversation again.'**
+  String chatSystemReopened(String name);
+
+  /// Product key chat.system.taken
+  ///
+  /// In en, this message translates to:
+  /// **'{name} took the conversation.'**
+  String chatSystemTaken(String name);
+
+  /// Product key chat.system.transferred_to_destination
+  ///
+  /// In en, this message translates to:
+  /// **'{name} sent the conversation back to {to}.'**
+  String chatSystemTransferredToDestination(String name, String to);
+
+  /// Product key chat.system.transferred_to_person
+  ///
+  /// In en, this message translates to:
+  /// **'{name} handed the conversation to {to}.'**
+  String chatSystemTransferredToPerson(String name, String to);
+
+  /// Product key mobile.chat.tab_unread
+  ///
+  /// In en, this message translates to:
+  /// **'{label} ({count})'**
+  String chatTabUnread(String count, String label);
+
+  /// Product key chat.take
+  ///
+  /// In en, this message translates to:
+  /// **'Take'**
+  String get chatTake;
+
+  /// Product key mobile.chat.take_photo
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get chatTakePhoto;
+
+  /// Product key chat.taken_by
+  ///
+  /// In en, this message translates to:
+  /// **'with {name}'**
+  String chatTakenBy(String name);
+
+  /// Product key chat.too_long
+  ///
+  /// In en, this message translates to:
+  /// **'The message is longer than {max} characters.'**
+  String chatTooLong(String max);
+
+  /// Product key chat.transcript_hint
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it empty to send no mail.'**
+  String get chatTranscriptHint;
+
+  /// Product key chat.transcript_to
+  ///
+  /// In en, this message translates to:
+  /// **'Mail the transcript to'**
+  String get chatTranscriptTo;
+
+  /// Product key chat.transfer
+  ///
+  /// In en, this message translates to:
+  /// **'Hand on'**
+  String get chatTransfer;
+
+  /// Product key chat.transfer_back
+  ///
+  /// In en, this message translates to:
+  /// **'Back to {name}, where the first who answers takes it'**
+  String chatTransferBack(String name);
+
+  /// Product key chat.transfer_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The conversation could not be handed on.'**
+  String get chatTransferFailed;
+
+  /// Product key chat.transfer_title
+  ///
+  /// In en, this message translates to:
+  /// **'Hand on {title}'**
+  String chatTransferTitle(String title);
+
+  /// Product key chat.typing_many
+  ///
+  /// In en, this message translates to:
+  /// **'People typing: {count}'**
+  String chatTypingMany(String count);
+
+  /// Product key chat.typing_one
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is typing.'**
+  String chatTypingOne(String name);
+
+  /// Product key chat.unmute
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get chatUnmute;
+
+  /// Product key chat.upload_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be uploaded.'**
+  String get chatUploadFailed;
+
+  /// Product key mobile.chat.uploading
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading, {percent}%'**
+  String chatUploading(String percent);
+
+  /// Product key mobile.chat.write_message
+  ///
+  /// In en, this message translates to:
+  /// **'Write a message'**
+  String get chatWriteMessage;
+
+  /// Product key chat.you
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get chatYou;
+
+  /// Product key chat.you_named
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (you)'**
+  String chatYouNamed(String name);
 
   /// Product key common.close
   ///

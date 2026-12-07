@@ -316,6 +316,185 @@
   "@cancel": {
     "description": "Product key common.cancel"
   },
+  "chatActionFailed": "That did not work. Try again.",
+  "@chatActionFailed": {
+    "description": "Product key chat.action_failed"
+  },
+  "chatAddMember": "Add",
+  "@chatAddMember": {
+    "description": "Product key chat.add_member"
+  },
+  "chatAddPeople": "Add people",
+  "@chatAddPeople": {
+    "description": "Product key chat.add_people"
+  },
+  "chatAttach": "Attach files",
+  "@chatAttach": {
+    "description": "Product key chat.attach"
+  },
+  "chatAttachedFiles": "Attached files",
+  "@chatAttachedFiles": {
+    "description": "Product key chat.attached_files"
+  },
+  "chatBackToList": "Back to the conversations",
+  "@chatBackToList": {
+    "description": "Product key chat.back_to_list"
+  },
+  "chatCameraUnavailable": "No camera is available on this device.",
+  "@chatCameraUnavailable": {
+    "description": "Product key mobile.chat.camera_unavailable"
+  },
+  "chatCancelEdit": "Stop editing",
+  "@chatCancelEdit": {
+    "description": "Product key chat.cancel_edit"
+  },
+  "chatCancelReply": "Stop replying",
+  "@chatCancelReply": {
+    "description": "Product key chat.cancel_reply"
+  },
+  "chatChooseFile": "Choose a file",
+  "@chatChooseFile": {
+    "description": "Product key mobile.chat.choose_file"
+  },
+  "chatChooseMembers": "Choose the members",
+  "@chatChooseMembers": {
+    "description": "Product key chat.choose_members"
+  },
+  "chatChoosePerson": "Choose a person",
+  "@chatChoosePerson": {
+    "description": "Product key chat.choose_person"
+  },
+  "chatChoosePhoto": "Choose a photo",
+  "@chatChoosePhoto": {
+    "description": "Product key mobile.chat.choose_photo"
+  },
+  "chatClose": "Mark dealt with",
+  "@chatClose": {
+    "description": "Product key chat.close"
+  },
+  "chatCloseText": "It leaves the open lists. A new message of the person starts a new conversation.",
+  "@chatCloseText": {
+    "description": "Product key chat.close_text"
+  },
+  "chatCloseTitle": "Mark {title} dealt with?",
+  "@chatCloseTitle": {
+    "description": "Product key chat.close_title",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatClosedDone": "The conversation was marked dealt with.",
+  "@chatClosedDone": {
+    "description": "Product key chat.closed_done"
+  },
+  "chatClosedNotice": "This conversation was dealt with. Open it again to answer.",
+  "@chatClosedNotice": {
+    "description": "Product key chat.closed_notice"
+  },
+  "chatContactOptedOut": "Does not want messages (STOP)",
+  "@chatContactOptedOut": {
+    "description": "Product key chat.contact_opted_out"
+  },
+  "chatConversationActions": "Conversation actions",
+  "@chatConversationActions": {
+    "description": "Product key chat.conversation_actions"
+  },
+  "chatConversations": "Conversations",
+  "@chatConversations": {
+    "description": "Product key chat.conversations"
+  },
+  "chatCopied": "Copied to clipboard",
+  "@chatCopied": {
+    "description": "Product key common.copied"
+  },
+  "chatCopy": "Copy",
+  "@chatCopy": {
+    "description": "Product key mobile.chat.copy"
+  },
+  "chatDayToday": "Today",
+  "@chatDayToday": {
+    "description": "Product key mobile.chat.day_today"
+  },
+  "chatDayYesterday": "Yesterday",
+  "@chatDayYesterday": {
+    "description": "Product key mobile.chat.day_yesterday"
+  },
+  "chatDelete": "Delete",
+  "@chatDelete": {
+    "description": "Product key chat.delete"
+  },
+  "chatDeleteMessage": "Delete message",
+  "@chatDeleteMessage": {
+    "description": "Product key chat.delete_message"
+  },
+  "chatDeleteMessageText": "Everyone in the conversation sees that a message was deleted. Its text and files are gone.",
+  "@chatDeleteMessageText": {
+    "description": "Product key chat.delete_message_text"
+  },
+  "chatDeleteMessageTitle": "Delete this message?",
+  "@chatDeleteMessageTitle": {
+    "description": "Product key chat.delete_message_title"
+  },
+  "chatDeleteText": "Every message and file of the conversation is deleted for everyone.",
+  "@chatDeleteText": {
+    "description": "Product key chat.delete_text"
+  },
+  "chatDeleteTitle": "Delete {title}?",
+  "@chatDeleteTitle": {
+    "description": "Product key chat.delete_title",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatDeliveryDelivered": "Delivered",
+  "@chatDeliveryDelivered": {
+    "description": "Product key chat.delivery.delivered"
+  },
+  "chatDeliveryFailed": "Not delivered",
+  "@chatDeliveryFailed": {
+    "description": "Product key chat.delivery.failed"
+  },
+  "chatDeliveryQueued": "Waiting to go out",
+  "@chatDeliveryQueued": {
+    "description": "Product key chat.delivery.queued"
+  },
+  "chatDeliverySent": "Sent",
+  "@chatDeliverySent": {
+    "description": "Product key chat.delivery.sent"
+  },
+  "chatDepartment": "Department",
+  "@chatDepartment": {
+    "description": "Product key mobile.chat.department"
+  },
+  "chatDepartmentConversation": "Everyone in the department",
+  "@chatDepartmentConversation": {
+    "description": "Product key chat.department_conversation"
+  },
+  "chatDraftPrefix": "Draft: {text}",
+  "@chatDraftPrefix": {
+    "description": "Product key mobile.chat.draft_prefix",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "chatEdit": "Edit",
+  "@chatEdit": {
+    "description": "Product key chat.edit"
+  },
+  "chatEdited": "changed",
+  "@chatEdited": {
+    "description": "Product key chat.edited"
+  },
+  "chatEditing": "Editing your message",
+  "@chatEditing": {
+    "description": "Product key chat.editing"
+  },
   "chatEmptyText": "Chats with your colleagues and messages from outside show up here.",
   "@chatEmptyText": {
     "description": "Product key mobile.chat.empty_text"
@@ -323,6 +502,805 @@
   "chatEmptyTitle": "No conversations yet",
   "@chatEmptyTitle": {
     "description": "Product key mobile.chat.empty_title"
+  },
+  "chatExtension": "Extension",
+  "@chatExtension": {
+    "description": "Product key mobile.chat.extension"
+  },
+  "chatFileOpenFailed": "The file could not be opened.",
+  "@chatFileOpenFailed": {
+    "description": "Product key mobile.chat.file_open_failed"
+  },
+  "chatFileTooLarge": "The file is larger than {max}.",
+  "@chatFileTooLarge": {
+    "description": "Product key mobile.chat.file_too_large",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "chatFileTypeNotAllowed": "This file type is not allowed.",
+  "@chatFileTypeNotAllowed": {
+    "description": "Product key mobile.chat.file_type_not_allowed"
+  },
+  "chatFilesCount": "Files: {count}",
+  "@chatFilesCount": {
+    "description": "Product key chat.files_count",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "chatFilesLimit": "At most {max} files per message.",
+  "@chatFilesLimit": {
+    "description": "Product key mobile.chat.files_limit",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "chatForbidden": "You do not have permission for this.",
+  "@chatForbidden": {
+    "description": "Product key mobile.chat.forbidden"
+  },
+  "chatGroupTitle": "Name of the group",
+  "@chatGroupTitle": {
+    "description": "Product key chat.group_title"
+  },
+  "chatLeave": "Leave",
+  "@chatLeave": {
+    "description": "Product key chat.leave"
+  },
+  "chatLeaveText": "You no longer see the group and its messages.",
+  "@chatLeaveText": {
+    "description": "Product key chat.leave_text"
+  },
+  "chatLeaveTitle": "Leave {title}?",
+  "@chatLeaveTitle": {
+    "description": "Product key chat.leave_title",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatLinkOpenFailed": "The link could not be opened.",
+  "@chatLinkOpenFailed": {
+    "description": "Product key mobile.chat.link_open_failed"
+  },
+  "chatLoadFailed": "The chat could not be loaded.",
+  "@chatLoadFailed": {
+    "description": "Product key chat.load_failed"
+  },
+  "chatLoadOlder": "Load older messages",
+  "@chatLoadOlder": {
+    "description": "Product key chat.load_older"
+  },
+  "chatLoadingConversations": "Loading conversations.",
+  "@chatLoadingConversations": {
+    "description": "Product key chat.loading_conversations"
+  },
+  "chatLoadingMembers": "Loading members.",
+  "@chatLoadingMembers": {
+    "description": "Product key chat.loading_members"
+  },
+  "chatLoadingMessages": "Loading messages.",
+  "@chatLoadingMessages": {
+    "description": "Product key chat.loading_messages"
+  },
+  "chatLoadingPeople": "Loading people.",
+  "@chatLoadingPeople": {
+    "description": "Product key chat.loading_people"
+  },
+  "chatLost": "You no longer see the conversation {title}.",
+  "@chatLost": {
+    "description": "Product key chat.lost",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMakeAdmin": "Make admin",
+  "@chatMakeAdmin": {
+    "description": "Product key chat.make_admin"
+  },
+  "chatMakeMember": "Make member",
+  "@chatMakeMember": {
+    "description": "Product key chat.make_member"
+  },
+  "chatMakeOwner": "Hand the group on",
+  "@chatMakeOwner": {
+    "description": "Product key chat.make_owner"
+  },
+  "chatMemberActions": "Actions for {name}",
+  "@chatMemberActions": {
+    "description": "Product key chat.member_actions",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMembers": "Members",
+  "@chatMembers": {
+    "description": "Product key chat.members"
+  },
+  "chatMembersCount": "Members: {count}",
+  "@chatMembersCount": {
+    "description": "Product key chat.members_count",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMembersFailed": "The members could not be loaded.",
+  "@chatMembersFailed": {
+    "description": "Product key chat.members_failed"
+  },
+  "chatMembersTitle": "Members of {title}",
+  "@chatMembersTitle": {
+    "description": "Product key chat.members_title",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMessageActions": "Message actions",
+  "@chatMessageActions": {
+    "description": "Product key chat.message_actions"
+  },
+  "chatMessageDeleted": "This message was deleted.",
+  "@chatMessageDeleted": {
+    "description": "Product key chat.message_deleted"
+  },
+  "chatMessageTo": "Message to {title}",
+  "@chatMessageTo": {
+    "description": "Product key chat.message_to",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMessagesLabel": "Messages with {title}",
+  "@chatMessagesLabel": {
+    "description": "Product key chat.messages_label",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMessagesMatching": "Messages",
+  "@chatMessagesMatching": {
+    "description": "Product key mobile.chat.messages_matching"
+  },
+  "chatMute": "Mute",
+  "@chatMute": {
+    "description": "Product key chat.mute"
+  },
+  "chatMuted": "Muted. You hear of it only when a message names you.",
+  "@chatMuted": {
+    "description": "Product key chat.muted"
+  },
+  "chatNew": "New conversation",
+  "@chatNew": {
+    "description": "Product key chat.new"
+  },
+  "chatNewDirect": "One person",
+  "@chatNewDirect": {
+    "description": "Product key chat.new_direct"
+  },
+  "chatNewGroup": "A group",
+  "@chatNewGroup": {
+    "description": "Product key chat.new_group"
+  },
+  "chatNewKind": "Conversation with",
+  "@chatNewKind": {
+    "description": "Product key chat.new_kind"
+  },
+  "chatNewMessage": "New message",
+  "@chatNewMessage": {
+    "description": "Product key chat.new_message"
+  },
+  "chatNewMessageFrom": "New message from {name}",
+  "@chatNewMessageFrom": {
+    "description": "Product key chat.new_message_from",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatNewSms": "SMS",
+  "@chatNewSms": {
+    "description": "Product key chat.new_sms"
+  },
+  "chatNewTitle": "New conversation",
+  "@chatNewTitle": {
+    "description": "Product key chat.new_title"
+  },
+  "chatNoConversation": "No conversation open",
+  "@chatNoConversation": {
+    "description": "Product key chat.no_conversation"
+  },
+  "chatNoConversationsFiltered": "No conversation matches.",
+  "@chatNoConversationsFiltered": {
+    "description": "Product key chat.no_conversations_filtered"
+  },
+  "chatNoMembers": "No members.",
+  "@chatNoMembers": {
+    "description": "Product key chat.no_members"
+  },
+  "chatNoMessages": "No messages yet. Write the first one.",
+  "@chatNoMessages": {
+    "description": "Product key chat.no_messages"
+  },
+  "chatNoPeople": "There is nobody you can chat with yet.",
+  "@chatNoPeople": {
+    "description": "Product key chat.no_people"
+  },
+  "chatNoPeopleFound": "Nobody matches.",
+  "@chatNoPeopleFound": {
+    "description": "Product key chat.no_people_found"
+  },
+  "chatNoSmsNumbers": "No number of yours takes SMS yet.",
+  "@chatNoSmsNumbers": {
+    "description": "Product key chat.no_sms_numbers"
+  },
+  "chatNotificationChannel": "Chat messages",
+  "@chatNotificationChannel": {
+    "description": "Product key mobile.chat.notification_channel"
+  },
+  "chatNotificationReply": "Reply",
+  "@chatNotificationReply": {
+    "description": "Product key mobile.chat.notification_reply"
+  },
+  "chatNotificationReplyHint": "Write a reply",
+  "@chatNotificationReplyHint": {
+    "description": "Product key mobile.chat.notification_reply_hint"
+  },
+  "chatNumbersFailed": "The SMS numbers could not be loaded.",
+  "@chatNumbersFailed": {
+    "description": "Product key chat.numbers_failed"
+  },
+  "chatOffline": "Offline",
+  "@chatOffline": {
+    "description": "Product key chat.presence_offline"
+  },
+  "chatOfflineQueued": "Waiting for connection",
+  "@chatOfflineQueued": {
+    "description": "Product key mobile.chat.offline_queued"
+  },
+  "chatOnline": "Online",
+  "@chatOnline": {
+    "description": "Product key chat.presence_online"
+  },
+  "chatOpen": "Open",
+  "@chatOpen": {
+    "description": "Product key chat.open"
+  },
+  "chatOpenFile": "Open file",
+  "@chatOpenFile": {
+    "description": "Product key mobile.chat.open_file"
+  },
+  "chatPeopleFailed": "The people could not be loaded.",
+  "@chatPeopleFailed": {
+    "description": "Product key chat.people_failed"
+  },
+  "chatPersonInfo": "Details for {name}",
+  "@chatPersonInfo": {
+    "description": "Product key mobile.chat.person_info",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPick": "Pick a conversation from the list.",
+  "@chatPick": {
+    "description": "Product key chat.pick"
+  },
+  "chatPreviewBy": "{name}: {text}",
+  "@chatPreviewBy": {
+    "description": "Product key chat.preview_by",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "chatQuickReplies": "Quick replies",
+  "@chatQuickReplies": {
+    "description": "Product key chat.quick_replies"
+  },
+  "chatReadOnlyNotice": "Take the conversation to answer.",
+  "@chatReadOnlyNotice": {
+    "description": "Product key chat.read_only_notice"
+  },
+  "chatRemoveFile": "Remove {name}",
+  "@chatRemoveFile": {
+    "description": "Product key chat.remove_file",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatRemoveMember": "Remove",
+  "@chatRemoveMember": {
+    "description": "Product key chat.remove_member"
+  },
+  "chatRemoveMemberText": "They no longer see the group and its messages.",
+  "@chatRemoveMemberText": {
+    "description": "Product key chat.remove_member_text"
+  },
+  "chatRemoveMemberTitle": "Remove {name}?",
+  "@chatRemoveMemberTitle": {
+    "description": "Product key chat.remove_member_title",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatRename": "Rename",
+  "@chatRename": {
+    "description": "Product key chat.rename"
+  },
+  "chatRenameTitle": "Rename the group",
+  "@chatRenameTitle": {
+    "description": "Product key chat.rename_title"
+  },
+  "chatReopen": "Open again",
+  "@chatReopen": {
+    "description": "Product key chat.reopen"
+  },
+  "chatReply": "Reply",
+  "@chatReply": {
+    "description": "Product key chat.reply"
+  },
+  "chatReplyingTo": "Replying to {name}",
+  "@chatReplyingTo": {
+    "description": "Product key chat.replying_to",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatRetry": "Try again",
+  "@chatRetry": {
+    "description": "Product key mobile.chat.retry"
+  },
+  "chatRoleAdmin": "Admin",
+  "@chatRoleAdmin": {
+    "description": "Product key chat.role_admin"
+  },
+  "chatRoleMember": "Member",
+  "@chatRoleMember": {
+    "description": "Product key chat.role_member"
+  },
+  "chatRoleOwner": "Owner",
+  "@chatRoleOwner": {
+    "description": "Product key chat.role_owner"
+  },
+  "chatSaveEdit": "Save",
+  "@chatSaveEdit": {
+    "description": "Product key chat.save_edit"
+  },
+  "chatSaveFile": "Save file",
+  "@chatSaveFile": {
+    "description": "Product key mobile.chat.save_file"
+  },
+  "chatSearchConversations": "Search conversations",
+  "@chatSearchConversations": {
+    "description": "Product key chat.search_conversations"
+  },
+  "chatSearchPeople": "Search people",
+  "@chatSearchPeople": {
+    "description": "Product key chat.search_people"
+  },
+  "chatSeen": "Seen",
+  "@chatSeen": {
+    "description": "Product key chat.seen"
+  },
+  "chatSend": "Send",
+  "@chatSend": {
+    "description": "Product key chat.send"
+  },
+  "chatSendFailed": "The message could not be sent.",
+  "@chatSendFailed": {
+    "description": "Product key chat.send_failed"
+  },
+  "chatSending": "Sending",
+  "@chatSending": {
+    "description": "Product key chat.sending"
+  },
+  "chatShowAll": "All",
+  "@chatShowAll": {
+    "description": "Product key chat.show.all"
+  },
+  "chatShowClosed": "Closed",
+  "@chatShowClosed": {
+    "description": "Product key chat.show.closed"
+  },
+  "chatShowExternal": "Customers",
+  "@chatShowExternal": {
+    "description": "Product key chat.show.external"
+  },
+  "chatShowLabel": "Show",
+  "@chatShowLabel": {
+    "description": "Product key chat.show_label"
+  },
+  "chatShowMine": "Mine",
+  "@chatShowMine": {
+    "description": "Product key chat.show.mine"
+  },
+  "chatShowTeam": "Team",
+  "@chatShowTeam": {
+    "description": "Product key chat.show.team"
+  },
+  "chatShowWaiting": "Waiting",
+  "@chatShowWaiting": {
+    "description": "Product key chat.show.waiting"
+  },
+  "chatSignedOut": "Sign in again to read and send messages.",
+  "@chatSignedOut": {
+    "description": "Product key mobile.chat.signed_out"
+  },
+  "chatSmsFirstMessage": "First message",
+  "@chatSmsFirstMessage": {
+    "description": "Product key chat.sms_first_message"
+  },
+  "chatSmsFrom": "Send from",
+  "@chatSmsFrom": {
+    "description": "Product key chat.sms_from"
+  },
+  "chatSmsTo": "To number",
+  "@chatSmsTo": {
+    "description": "Product key chat.sms_to"
+  },
+  "chatSmsToHint": "As you dial it, such as 030 23125821.",
+  "@chatSmsToHint": {
+    "description": "Product key chat.sms_to_hint"
+  },
+  "chatSmsVia": "SMS to {number}",
+  "@chatSmsVia": {
+    "description": "Product key chat.sms_via",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSomeone": "Someone",
+  "@chatSomeone": {
+    "description": "Product key chat.someone"
+  },
+  "chatStart": "Start",
+  "@chatStart": {
+    "description": "Product key chat.start"
+  },
+  "chatStartFailed": "The conversation could not be started.",
+  "@chatStartFailed": {
+    "description": "Product key chat.start_failed"
+  },
+  "chatStateActive": "Taken",
+  "@chatStateActive": {
+    "description": "Product key chat.state.active"
+  },
+  "chatStateClosed": "Closed",
+  "@chatStateClosed": {
+    "description": "Product key chat.state.closed"
+  },
+  "chatStateWaiting": "Waiting",
+  "@chatStateWaiting": {
+    "description": "Product key chat.state.waiting"
+  },
+  "chatSystemClosed": "{name} marked the conversation dealt with.",
+  "@chatSystemClosed": {
+    "description": "Product key chat.system.closed",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemClosedIdle": "Closed after {days} days without a message.",
+  "@chatSystemClosedIdle": {
+    "description": "Product key chat.system.closed_idle",
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemContactOptedIn": "{name} wants messages again.",
+  "@chatSystemContactOptedIn": {
+    "description": "Product key chat.system.contact_opted_in",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemContactOptedOut": "{name} asked for no more messages.",
+  "@chatSystemContactOptedOut": {
+    "description": "Product key chat.system.contact_opted_out",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemGroupCreated": "{name} started the group {title}.",
+  "@chatSystemGroupCreated": {
+    "description": "Product key chat.system.group_created",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemGroupRenamed": "{name} renamed the group to {title}.",
+  "@chatSystemGroupRenamed": {
+    "description": "Product key chat.system.group_renamed",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemMemberAdded": "{name} added {member}.",
+  "@chatSystemMemberAdded": {
+    "description": "Product key chat.system.member_added",
+    "placeholders": {
+      "member": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemMemberLeft": "{name} left the group.",
+  "@chatSystemMemberLeft": {
+    "description": "Product key chat.system.member_left",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemMemberRemoved": "{name} removed {member}.",
+  "@chatSystemMemberRemoved": {
+    "description": "Product key chat.system.member_removed",
+    "placeholders": {
+      "member": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemMemberRoleAdmin": "{name} made {member} an admin.",
+  "@chatSystemMemberRoleAdmin": {
+    "description": "Product key chat.system.member_role_admin",
+    "placeholders": {
+      "member": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemMemberRoleMember": "{name} made {member} a member.",
+  "@chatSystemMemberRoleMember": {
+    "description": "Product key chat.system.member_role_member",
+    "placeholders": {
+      "member": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemMemberRoleOwner": "{name} handed the group to {member}.",
+  "@chatSystemMemberRoleOwner": {
+    "description": "Product key chat.system.member_role_owner",
+    "placeholders": {
+      "member": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemReopened": "{name} opened the conversation again.",
+  "@chatSystemReopened": {
+    "description": "Product key chat.system.reopened",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemTaken": "{name} took the conversation.",
+  "@chatSystemTaken": {
+    "description": "Product key chat.system.taken",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemTransferredToDestination": "{name} sent the conversation back to {to}.",
+  "@chatSystemTransferredToDestination": {
+    "description": "Product key chat.system.transferred_to_destination",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemTransferredToPerson": "{name} handed the conversation to {to}.",
+  "@chatSystemTransferredToPerson": {
+    "description": "Product key chat.system.transferred_to_person",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTabUnread": "{label} ({count})",
+  "@chatTabUnread": {
+    "description": "Product key mobile.chat.tab_unread",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTake": "Take",
+  "@chatTake": {
+    "description": "Product key chat.take"
+  },
+  "chatTakePhoto": "Take a photo",
+  "@chatTakePhoto": {
+    "description": "Product key mobile.chat.take_photo"
+  },
+  "chatTakenBy": "with {name}",
+  "@chatTakenBy": {
+    "description": "Product key chat.taken_by",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTooLong": "The message is longer than {max} characters.",
+  "@chatTooLong": {
+    "description": "Product key chat.too_long",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTranscriptHint": "Leave it empty to send no mail.",
+  "@chatTranscriptHint": {
+    "description": "Product key chat.transcript_hint"
+  },
+  "chatTranscriptTo": "Mail the transcript to",
+  "@chatTranscriptTo": {
+    "description": "Product key chat.transcript_to"
+  },
+  "chatTransfer": "Hand on",
+  "@chatTransfer": {
+    "description": "Product key chat.transfer"
+  },
+  "chatTransferBack": "Back to {name}, where the first who answers takes it",
+  "@chatTransferBack": {
+    "description": "Product key chat.transfer_back",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTransferFailed": "The conversation could not be handed on.",
+  "@chatTransferFailed": {
+    "description": "Product key chat.transfer_failed"
+  },
+  "chatTransferTitle": "Hand on {title}",
+  "@chatTransferTitle": {
+    "description": "Product key chat.transfer_title",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTypingMany": "People typing: {count}",
+  "@chatTypingMany": {
+    "description": "Product key chat.typing_many",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTypingOne": "{name} is typing.",
+  "@chatTypingOne": {
+    "description": "Product key chat.typing_one",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatUnmute": "Unmute",
+  "@chatUnmute": {
+    "description": "Product key chat.unmute"
+  },
+  "chatUploadFailed": "The file could not be uploaded.",
+  "@chatUploadFailed": {
+    "description": "Product key chat.upload_failed"
+  },
+  "chatUploading": "Uploading, {percent}%",
+  "@chatUploading": {
+    "description": "Product key mobile.chat.uploading",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "chatWriteMessage": "Write a message",
+  "@chatWriteMessage": {
+    "description": "Product key mobile.chat.write_message"
+  },
+  "chatYou": "You",
+  "@chatYou": {
+    "description": "Product key chat.you"
+  },
+  "chatYouNamed": "{name} (you)",
+  "@chatYouNamed": {
+    "description": "Product key chat.you_named",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "close": "Close",
   "@close": {

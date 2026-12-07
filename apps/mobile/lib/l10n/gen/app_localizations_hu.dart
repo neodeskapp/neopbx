@@ -223,10 +223,641 @@ class AppLocalizationsHu extends AppLocalizations {
   String get cancel => 'Mégse';
 
   @override
+  String get chatActionFailed => 'That did not work. Try again.';
+
+  @override
+  String get chatAddMember => 'Add';
+
+  @override
+  String get chatAddPeople => 'Add people';
+
+  @override
+  String get chatAttach => 'Fájlok csatolása';
+
+  @override
+  String get chatAttachedFiles => 'Attached files';
+
+  @override
+  String get chatBackToList => 'Back to the conversations';
+
+  @override
+  String get chatCameraUnavailable => 'Ezen az eszközön nem érhető el kamera.';
+
+  @override
+  String get chatCancelEdit => 'Stop editing';
+
+  @override
+  String get chatCancelReply => 'Stop replying';
+
+  @override
+  String get chatChooseFile => 'Fájl kiválasztása';
+
+  @override
+  String get chatChooseMembers => 'Choose the members';
+
+  @override
+  String get chatChoosePerson => 'Choose a person';
+
+  @override
+  String get chatChoosePhoto => 'Fotó kiválasztása';
+
+  @override
+  String get chatClose => 'Mark dealt with';
+
+  @override
+  String get chatCloseText => 'It leaves the open lists. A new message of the person starts a new conversation.';
+
+  @override
+  String chatCloseTitle(String title) {
+    return 'Mark $title dealt with?';
+  }
+
+  @override
+  String get chatClosedDone => 'The conversation was marked dealt with.';
+
+  @override
+  String get chatClosedNotice => 'This conversation was dealt with. Open it again to answer.';
+
+  @override
+  String get chatContactOptedOut => 'Does not want messages (STOP)';
+
+  @override
+  String get chatConversationActions => 'Conversation actions';
+
+  @override
+  String get chatConversations => 'Beszélgetések';
+
+  @override
+  String get chatCopied => 'Vágólapra másolva';
+
+  @override
+  String get chatCopy => 'Másolás';
+
+  @override
+  String get chatDayToday => 'Ma';
+
+  @override
+  String get chatDayYesterday => 'Tegnap';
+
+  @override
+  String get chatDelete => 'Törlés';
+
+  @override
+  String get chatDeleteMessage => 'Delete message';
+
+  @override
+  String get chatDeleteMessageText =>
+      'Everyone in the conversation sees that a message was deleted. Its text and files are gone.';
+
+  @override
+  String get chatDeleteMessageTitle => 'Delete this message?';
+
+  @override
+  String get chatDeleteText => 'Every message and file of the conversation is deleted for everyone.';
+
+  @override
+  String chatDeleteTitle(String title) {
+    return 'Delete $title?';
+  }
+
+  @override
+  String get chatDeliveryDelivered => 'Kézbesítve';
+
+  @override
+  String get chatDeliveryFailed => 'Nem kézbesítve';
+
+  @override
+  String get chatDeliveryQueued => 'Waiting to go out';
+
+  @override
+  String get chatDeliverySent => 'Elküldve';
+
+  @override
+  String get chatDepartment => 'Részleg';
+
+  @override
+  String get chatDepartmentConversation => 'Everyone in the department';
+
+  @override
+  String chatDraftPrefix(String text) {
+    return 'Piszkozat: $text';
+  }
+
+  @override
+  String get chatEdit => 'Szerkesztés';
+
+  @override
+  String get chatEdited => 'módosítva';
+
+  @override
+  String get chatEditing => 'Editing your message';
+
+  @override
   String get chatEmptyText => 'A kollégákkal folytatott csevegések és a kívülről érkező üzenetek itt jelennek meg.';
 
   @override
   String get chatEmptyTitle => 'Még nincsenek beszélgetések';
+
+  @override
+  String get chatExtension => 'Mellék';
+
+  @override
+  String get chatFileOpenFailed => 'A fájlt nem sikerült megnyitni.';
+
+  @override
+  String chatFileTooLarge(String max) {
+    return 'A fájl nagyobb mint $max.';
+  }
+
+  @override
+  String get chatFileTypeNotAllowed => 'Ez a fájltípus nem engedélyezett.';
+
+  @override
+  String chatFilesCount(String count) {
+    return 'Files: $count';
+  }
+
+  @override
+  String chatFilesLimit(String max) {
+    return 'Üzenetenként legfeljebb $max fájl.';
+  }
+
+  @override
+  String get chatForbidden => 'Ehhez nincs jogosultságod.';
+
+  @override
+  String get chatGroupTitle => 'Name of the group';
+
+  @override
+  String get chatLeave => 'Leave';
+
+  @override
+  String get chatLeaveText => 'You no longer see the group and its messages.';
+
+  @override
+  String chatLeaveTitle(String title) {
+    return 'Leave $title?';
+  }
+
+  @override
+  String get chatLinkOpenFailed => 'A hivatkozást nem sikerült megnyitni.';
+
+  @override
+  String get chatLoadFailed => 'The chat could not be loaded.';
+
+  @override
+  String get chatLoadOlder => 'Régebbi üzenetek betöltése';
+
+  @override
+  String get chatLoadingConversations => 'Loading conversations.';
+
+  @override
+  String get chatLoadingMembers => 'Loading members.';
+
+  @override
+  String get chatLoadingMessages => 'Loading messages.';
+
+  @override
+  String get chatLoadingPeople => 'Loading people.';
+
+  @override
+  String chatLost(String title) {
+    return 'You no longer see the conversation $title.';
+  }
+
+  @override
+  String get chatMakeAdmin => 'Make admin';
+
+  @override
+  String get chatMakeMember => 'Make member';
+
+  @override
+  String get chatMakeOwner => 'Hand the group on';
+
+  @override
+  String chatMemberActions(String name) {
+    return 'Actions for $name';
+  }
+
+  @override
+  String get chatMembers => 'Tagok';
+
+  @override
+  String chatMembersCount(String count) {
+    return 'Members: $count';
+  }
+
+  @override
+  String get chatMembersFailed => 'The members could not be loaded.';
+
+  @override
+  String chatMembersTitle(String title) {
+    return 'Members of $title';
+  }
+
+  @override
+  String get chatMessageActions => 'Message actions';
+
+  @override
+  String get chatMessageDeleted => 'Ez az üzenet törölve lett.';
+
+  @override
+  String chatMessageTo(String title) {
+    return 'Message to $title';
+  }
+
+  @override
+  String chatMessagesLabel(String title) {
+    return 'Messages with $title';
+  }
+
+  @override
+  String get chatMessagesMatching => 'Üzenetek';
+
+  @override
+  String get chatMute => 'Némítás';
+
+  @override
+  String get chatMuted => 'Muted. You hear of it only when a message names you.';
+
+  @override
+  String get chatNew => 'Új beszélgetés';
+
+  @override
+  String get chatNewDirect => 'One person';
+
+  @override
+  String get chatNewGroup => 'A group';
+
+  @override
+  String get chatNewKind => 'Conversation with';
+
+  @override
+  String get chatNewMessage => 'Új üzenet';
+
+  @override
+  String chatNewMessageFrom(String name) {
+    return 'New message from $name';
+  }
+
+  @override
+  String get chatNewSms => 'SMS';
+
+  @override
+  String get chatNewTitle => 'Új beszélgetés';
+
+  @override
+  String get chatNoConversation => 'No conversation open';
+
+  @override
+  String get chatNoConversationsFiltered => 'No conversation matches.';
+
+  @override
+  String get chatNoMembers => 'No members.';
+
+  @override
+  String get chatNoMessages => 'No messages yet. Write the first one.';
+
+  @override
+  String get chatNoPeople => 'There is nobody you can chat with yet.';
+
+  @override
+  String get chatNoPeopleFound => 'Nobody matches.';
+
+  @override
+  String get chatNoSmsNumbers => 'No number of yours takes SMS yet.';
+
+  @override
+  String get chatNotificationChannel => 'Csevegési üzenetek';
+
+  @override
+  String get chatNotificationReply => 'Válasz';
+
+  @override
+  String get chatNotificationReplyHint => 'Válasz írása';
+
+  @override
+  String get chatNumbersFailed => 'The SMS numbers could not be loaded.';
+
+  @override
+  String get chatOffline => 'Nem elérhető';
+
+  @override
+  String get chatOfflineQueued => 'Kapcsolatra vár';
+
+  @override
+  String get chatOnline => 'Elérhető';
+
+  @override
+  String get chatOpen => 'Megnyitás';
+
+  @override
+  String get chatOpenFile => 'Fájl megnyitása';
+
+  @override
+  String get chatPeopleFailed => 'The people could not be loaded.';
+
+  @override
+  String chatPersonInfo(String name) {
+    return '$name adatai';
+  }
+
+  @override
+  String get chatPick => 'Válassz egy beszélgetést a listából.';
+
+  @override
+  String chatPreviewBy(String name, String text) {
+    return '$name: $text';
+  }
+
+  @override
+  String get chatQuickReplies => 'Gyors válaszok';
+
+  @override
+  String get chatReadOnlyNotice => 'Take the conversation to answer.';
+
+  @override
+  String chatRemoveFile(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String get chatRemoveMember => 'Remove';
+
+  @override
+  String get chatRemoveMemberText => 'They no longer see the group and its messages.';
+
+  @override
+  String chatRemoveMemberTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get chatRename => 'Rename';
+
+  @override
+  String get chatRenameTitle => 'Rename the group';
+
+  @override
+  String get chatReopen => 'Újranyitás';
+
+  @override
+  String get chatReply => 'Válasz';
+
+  @override
+  String chatReplyingTo(String name) {
+    return 'Replying to $name';
+  }
+
+  @override
+  String get chatRetry => 'Próbáld újra';
+
+  @override
+  String get chatRoleAdmin => 'Admin';
+
+  @override
+  String get chatRoleMember => 'Member';
+
+  @override
+  String get chatRoleOwner => 'Owner';
+
+  @override
+  String get chatSaveEdit => 'Save';
+
+  @override
+  String get chatSaveFile => 'Fájl mentése';
+
+  @override
+  String get chatSearchConversations => 'Beszélgetések keresése';
+
+  @override
+  String get chatSearchPeople => 'Search people';
+
+  @override
+  String get chatSeen => 'Látta';
+
+  @override
+  String get chatSend => 'Küldés';
+
+  @override
+  String get chatSendFailed => 'The message could not be sent.';
+
+  @override
+  String get chatSending => 'Sending';
+
+  @override
+  String get chatShowAll => 'Mind';
+
+  @override
+  String get chatShowClosed => 'Lezárt';
+
+  @override
+  String get chatShowExternal => 'Ügyfelek';
+
+  @override
+  String get chatShowLabel => 'Megjelenítés';
+
+  @override
+  String get chatShowMine => 'Saját';
+
+  @override
+  String get chatShowTeam => 'Csapat';
+
+  @override
+  String get chatShowWaiting => 'Várakozó';
+
+  @override
+  String get chatSignedOut => 'Jelentkezz be újra az üzenetek olvasásához és küldéséhez.';
+
+  @override
+  String get chatSmsFirstMessage => 'First message';
+
+  @override
+  String get chatSmsFrom => 'Send from';
+
+  @override
+  String get chatSmsTo => 'To number';
+
+  @override
+  String get chatSmsToHint => 'As you dial it, such as 030 23125821.';
+
+  @override
+  String chatSmsVia(String number) {
+    return 'SMS to $number';
+  }
+
+  @override
+  String get chatSomeone => 'Someone';
+
+  @override
+  String get chatStart => 'Indítás';
+
+  @override
+  String get chatStartFailed => 'The conversation could not be started.';
+
+  @override
+  String get chatStateActive => 'Átvéve';
+
+  @override
+  String get chatStateClosed => 'Lezárva';
+
+  @override
+  String get chatStateWaiting => 'Várakozik';
+
+  @override
+  String chatSystemClosed(String name) {
+    return '$name marked the conversation dealt with.';
+  }
+
+  @override
+  String chatSystemClosedIdle(String days) {
+    return 'Closed after $days days without a message.';
+  }
+
+  @override
+  String chatSystemContactOptedIn(String name) {
+    return '$name wants messages again.';
+  }
+
+  @override
+  String chatSystemContactOptedOut(String name) {
+    return '$name asked for no more messages.';
+  }
+
+  @override
+  String chatSystemGroupCreated(String name, String title) {
+    return '$name started the group $title.';
+  }
+
+  @override
+  String chatSystemGroupRenamed(String name, String title) {
+    return '$name renamed the group to $title.';
+  }
+
+  @override
+  String chatSystemMemberAdded(String member, String name) {
+    return '$name added $member.';
+  }
+
+  @override
+  String chatSystemMemberLeft(String name) {
+    return '$name left the group.';
+  }
+
+  @override
+  String chatSystemMemberRemoved(String member, String name) {
+    return '$name removed $member.';
+  }
+
+  @override
+  String chatSystemMemberRoleAdmin(String member, String name) {
+    return '$name made $member an admin.';
+  }
+
+  @override
+  String chatSystemMemberRoleMember(String member, String name) {
+    return '$name made $member a member.';
+  }
+
+  @override
+  String chatSystemMemberRoleOwner(String member, String name) {
+    return '$name handed the group to $member.';
+  }
+
+  @override
+  String chatSystemReopened(String name) {
+    return '$name opened the conversation again.';
+  }
+
+  @override
+  String chatSystemTaken(String name) {
+    return '$name took the conversation.';
+  }
+
+  @override
+  String chatSystemTransferredToDestination(String name, String to) {
+    return '$name sent the conversation back to $to.';
+  }
+
+  @override
+  String chatSystemTransferredToPerson(String name, String to) {
+    return '$name handed the conversation to $to.';
+  }
+
+  @override
+  String chatTabUnread(String count, String label) {
+    return '$label ($count)';
+  }
+
+  @override
+  String get chatTake => 'Átvétel';
+
+  @override
+  String get chatTakePhoto => 'Fotó készítése';
+
+  @override
+  String chatTakenBy(String name) {
+    return 'with $name';
+  }
+
+  @override
+  String chatTooLong(String max) {
+    return 'The message is longer than $max characters.';
+  }
+
+  @override
+  String get chatTranscriptHint => 'Leave it empty to send no mail.';
+
+  @override
+  String get chatTranscriptTo => 'Mail the transcript to';
+
+  @override
+  String get chatTransfer => 'Hand on';
+
+  @override
+  String chatTransferBack(String name) {
+    return 'Back to $name, where the first who answers takes it';
+  }
+
+  @override
+  String get chatTransferFailed => 'The conversation could not be handed on.';
+
+  @override
+  String chatTransferTitle(String title) {
+    return 'Hand on $title';
+  }
+
+  @override
+  String chatTypingMany(String count) {
+    return 'People typing: $count';
+  }
+
+  @override
+  String chatTypingOne(String name) {
+    return '$name is typing.';
+  }
+
+  @override
+  String get chatUnmute => 'Némítás feloldása';
+
+  @override
+  String get chatUploadFailed => 'The file could not be uploaded.';
+
+  @override
+  String chatUploading(String percent) {
+    return 'Feltöltés, $percent%';
+  }
+
+  @override
+  String get chatWriteMessage => 'Üzenet írása';
+
+  @override
+  String get chatYou => 'Te';
+
+  @override
+  String chatYouNamed(String name) {
+    return '$name (you)';
+  }
 
   @override
   String get close => 'Bezárás';
