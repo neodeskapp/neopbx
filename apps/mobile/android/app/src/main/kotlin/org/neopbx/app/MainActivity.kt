@@ -36,8 +36,19 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        browserSignIn.handleRedirect(intent)
-        chatNotifications.handleIntent(intent)
+        if (!browserSignIn.handleRedirect(intent)) {
+            chatNotifications.handleIntent(intent)
+        }
+    }
+
+    override fun onPause() {
+        browserSignIn.onActivityPaused()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        browserSignIn.onActivityResumed()
     }
 
     @Deprecated("Overrides FlutterFragmentActivity.onActivityResult for document/camera pickers.")
@@ -58,6 +69,7 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     override fun onDestroy() {
+        browserSignIn.detach()
         chatNotifications.detach()
         recordingAudio.releasePlayer()
         deviceContacts.dispose()
