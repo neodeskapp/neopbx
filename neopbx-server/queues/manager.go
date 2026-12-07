@@ -795,11 +795,15 @@ func (m *Manager) answered(cl *caller, ext string, leg *engine.Leg) {
 func (m *Manager) talkEnded(queueID, ext string, talk time.Duration) {
 	q := m.queues[queueID]
 	a := m.agents[ext]
-	if q == nil || a == nil {
+	if q == nil {
 		m.dispatch()
 		return
 	}
 	q.stats.TalkMS += talk.Milliseconds()
+	if a == nil {
+		m.dispatch()
+		return
+	}
 	if mb := q.byExt[ext]; mb != nil {
 		mb.talk += talk
 	}

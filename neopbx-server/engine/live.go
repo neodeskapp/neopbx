@@ -3,6 +3,8 @@ package engine
 import (
 	"sync"
 	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 )
 
 // CallState is where a live call is.
@@ -34,6 +36,11 @@ type CallSnapshot struct {
 	AnsweredBy   *Party
 	// Ringing lists the ids of the devices that ring now.
 	Ringing []string
+	// WakeDevices lists the sleeping devices offered this ring attempt.
+	WakeDevices []string
+	// DeclinedWake lists sleeping devices whose extension declined this call on another device.
+	DeclinedWake []string
+	WakeCaller   asterisk.Party
 	// Parties are who talk in the answered call now: two, or three in a
 	// conference of three. A transfer changes them.
 	Parties []Party

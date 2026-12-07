@@ -37,6 +37,8 @@ ARG TARGETARCH
 ENV GOTOOLCHAIN=local CGO_ENABLED=0
 WORKDIR /src/neopbx-server
 COPY neopbx-server/go.mod neopbx-server/go.sum ./
+COPY relay/go.mod /src/relay/go.mod
+COPY relay/protocol/ /src/relay/protocol/
 RUN go mod download
 COPY neopbx-server/ ./
 COPY --from=web /src/web-ui/build /src/web-ui/build
@@ -102,7 +104,7 @@ LABEL org.opencontainers.image.title="neopbx" \
 	org.opencontainers.image.description="The NeoPBX server: call engine, API, command line and web console" \
 	org.opencontainers.image.source="https://github.com/neodeskapp/neopbx" \
 	org.opencontainers.image.licenses="AGPL-3.0-or-later" \
-	org.opencontainers.image.version="0.0.101"
+	org.opencontainers.image.version="0.0.102"
 
 # In a container the server listens on every address of its network; with
 # the compose file that is the host's network. The data folder is a volume.

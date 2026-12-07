@@ -28,7 +28,16 @@ type Pickup struct {
 	Allowed func(ctx context.Context, picker, target Extension) bool
 }
 
+// Pickable is implemented by applications that keep their own per-member or
+// per-agent answer accounting when a pickup code connects a leg to the call.
+type Pickable interface {
+	PickedUp(c *Call, leg *Leg)
+}
+
 func (p Pickup) allowed(ctx context.Context, picker, target Extension) bool {
+	if picker.ID != "" && picker.ID == target.ID {
+		return true
+	}
 	if p.Allowed == nil {
 		return picker.DepartmentID != "" && picker.DepartmentID == target.DepartmentID
 	}
@@ -82,6 +91,13 @@ func (e *Engine) pickup(c *Call, from Extension, dialled, rest string) {
 // extension userID, leaving out calls the picker made itself.
 func (e *Engine) ringingAt(userID, pickerID string) *Call {
 	for _, t := range e.order {
+		if userID == pickerID && !t.ended && !t.precall && t.state != CallTalking && t.state != CallEnded && t.app != nil && t.rec.From.ExtensionID != pickerID {
+			for _, device := range t.wakeDevices {
+				if device.ExtensionID == userID {
+					return t
+				}
+			}
+		}
 		if !pickable(t, pickerID) {
 			continue
 		}
@@ -158,6 +174,10 @@ func (e *Engine) takeOver(c *Call, t *Call) bool {
 	t.syncLeg(leg)
 	t.pickedUp = true
 	t.Logger().Info("picked up", "device", leg.Device.ID, "extension", leg.Device.ExtensionID)
+	if p, ok := t.app.(Pickable); ok {
+		p.PickedUp(t, leg)
+		return true
+	}
 	t.Connect(leg)
 	return true
 }

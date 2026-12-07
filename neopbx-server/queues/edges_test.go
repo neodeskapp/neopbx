@@ -1,11 +1,13 @@
 package queues
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"testing"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 )
@@ -574,5 +576,96 @@ func TestLiveSummariesArePublished(t *testing.T) {
 	if last.Waiting != 0 || last.Agents[AgentAvailable] != 1 {
 		t.Fatalf("last published %+v", last)
 	}
+	h.assertClean()
+}
+
+func TestWokenAgentDevicePicksUpQueueOfferAndSettlesStats(t *testing.T) {
+	h := newHarness(t, func(c *engine.Config) {
+		c.Pickup.Code = "*20*"
+		c.Wakeable = func(id string) bool { return id == "da1" }
+	})
+	ag := h.agents(2, fake.Behaviour{})
+	ag[0].SetOnline(false)
+	k := h.callers(1)
+	h.load(h.queue("q1", "801", RingAll, 2, func(q *Queue) { q.WrapUp = 10 * time.Second }))
+
+	k[0].Dial("801")
+	h.settle()
+	if !ag[1].Ringing() {
+		t.Fatal("online agent device did not ring")
+	}
+	ag[0].SetOnline(true)
+	ag[0].Dial("*20*201")
+	h.settle()
+	if !k[0].TalksTo(ag[0]) || ag[1].Ringing() {
+		t.Fatal("woken agent device did not connect to the queue caller")
+	}
+	if c := h.counters("q1"); c.Answered != 1 {
+		t.Fatalf("queue answered counter = %d, want 1", c.Answered)
+	}
+	// Agent 2 (whose offer was answered elsewhere) cannot hijack the live call via late pickup.
+	ag[1].Dial("*20*202")
+	h.settle()
+	if !k[0].TalksTo(ag[0]) || k[0].TalksTo(ag[1]) {
+		t.Fatal("other agent hijacked the answered queue call")
+	}
+	k[0].HangUp()
+	h.settle()
+	rec, ok := h.journal.Get("c1")
+	if !ok {
+		t.Fatal("missing call record c1")
+	}
+	for _, l := range rec.Legs {
+		if l.DeviceID == "da2" && l.Result != engine.LegAnsweredElsewhere {
+			t.Fatalf("other agent leg result = %q, want %q", l.Result, engine.LegAnsweredElsewhere)
+		}
+	}
+	if l := h.live("q1"); l.Agents[AgentWrapUp] != 1 {
+		t.Fatalf("agent did not enter wrap-up after pickup: %+v", l.Agents)
+	}
+	h.advance(10 * time.Second)
+	h.assertClean()
+}
+
+func TestDecliningQueueAgentClearsOwnWakeAndAdvancesOffer(t *testing.T) {
+	h := newHarness(t, func(c *engine.Config) {
+		c.Pickup.Code = "*20*"
+		c.Wakeable = func(id string) bool { return id == "da1-mobile" }
+	})
+	ag := h.agents(2, fake.Behaviour{})
+	h.dir.AddDevice(engine.Device{ID: "da1-mobile", ExtensionID: "a1"})
+	ag1Mobile := h.ast.AddPhone(engine.EndpointPrefix+"da1-mobile", asterisk.Party{Number: "201", Name: "Ext 201"}, fake.Behaviour{})
+	ag1Mobile.SetOnline(false)
+
+	k := h.callers(1)
+	h.load(h.queue("q1", "801", Hunt, 2))
+	k[0].Dial("801")
+	h.settle()
+	if !ag[0].Ringing() {
+		t.Fatal("first hunt agent did not ring")
+	}
+	// Agent 1 declines on their online desk phone: da1-mobile's wake clears and the queue offers Agent 2 at once.
+	ag[0].HangUp()
+	h.settle()
+	if !ag[1].Ringing() {
+		t.Fatal("queue did not advance to second agent when first agent declined with a wakeable mobile device")
+	}
+	live, err := h.eng.Calls(context.Background())
+	if err != nil || len(live) != 1 || len(live[0].WakeDevices) != 0 || len(live[0].DeclinedWake) != 1 || live[0].DeclinedWake[0] != "da1-mobile" {
+		t.Fatalf("unexpected queue wake snapshot after agent decline: %+v (%v)", live, err)
+	}
+	// Agent 1's woken mobile device comes online late and cannot hijack the call now ringing Agent 2.
+	ag1Mobile.SetOnline(true)
+	ag1Mobile.Dial("*20*201")
+	h.settle()
+	if k[0].TalksTo(ag1Mobile) || !ag[1].Ringing() {
+		t.Fatal("declined agent's woken phone hijacked the queue call after advancing")
+	}
+	if !ag[1].Answer() {
+		t.Fatal("second agent could not answer")
+	}
+	h.settle()
+	k[0].HangUp()
+	h.settle()
 	h.assertClean()
 }

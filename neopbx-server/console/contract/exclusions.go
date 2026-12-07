@@ -17,6 +17,8 @@ var matrixSkips = []Exclusion{
 // matrixHeadInCases lists routes with a HEAD case that checks the binary
 // response headers. They leave the matrix's HEAD sample unchanged.
 var matrixHeadInCases = map[string]bool{
+	"GET /api/me/devices/{id}/push/pending":      true,
+	"GET /api/settings/push-relay":               true,
 	"GET /api/auth/oidc/{id}/icon":               true,
 	"GET /api/settings/oidc/providers/{id}/icon": true,
 }

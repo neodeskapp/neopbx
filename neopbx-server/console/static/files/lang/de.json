@@ -566,6 +566,11 @@
     "members_invalid": "Ein Mitglied ist keine Nebenstelle, die du sehen kannst, steht doppelt in der Liste oder gehört zu einer anderen Firma.",
     "membership_not_found": "Dieses Konto ist kein Mitglied der Abteilung.",
     "method_not_allowed": "Diese Adresse nimmt diese Methode nicht an.",
+    "mobile_push_credential_invalid": "Der Gerätenachweis ist ungültig oder abgelaufen.",
+    "mobile_push_device_not_found": "Dieses Gerät gibt es nicht.",
+    "mobile_push_input_invalid": "Prüfe die Push-Registrierung oder die Kennung des Wecksignals.",
+    "mobile_push_register_failed": "Dieser Server konnte sich beim Relay nicht registrieren.",
+    "mobile_push_settings_invalid": "Prüfe den Modus und die HTTPS-Adresse des Relays.",
     "model_not_found": "Dieses Telefonmodell gibt es nicht.",
     "monitor_emergency": "Bei Notrufen kann nie mitgehört werden.",
     "monitor_mode_invalid": "Der Modus muss listen, whisper oder barge sein.",
@@ -5178,6 +5183,23 @@
   "mobile_nav": {
     "label": "Hauptnavigation",
     "more": "Mehr"
+  },
+  "mobile_push": {
+    "default": "NeoPBX-Relay",
+    "description": "Weckt die Handy-App bei Anrufen, Nachrichten und neuen Sprachnachrichten.",
+    "failed": "Fehlgeschlagene oder verworfene Wecksignale",
+    "key": "Registrierungsschlüssel (optional)",
+    "last_failure": "Letzter Zustellfehler",
+    "own": "Eigenes Relay",
+    "register": "Diesen Server registrieren",
+    "registered": "Registriert",
+    "relay": "Push-Relay",
+    "save": "Push-Einstellungen speichern",
+    "saved": "Push-Einstellungen gespeichert.",
+    "sent": "Gesendete Wecksignale",
+    "title": "Push für die Handy-App",
+    "unregistered": "Wartet auf Registrierung",
+    "url": "Relay-Adresse"
   },
   "music": {
     "action_failed": "Das hat nicht geklappt. Versuch es noch einmal.",

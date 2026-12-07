@@ -102,6 +102,7 @@ func (s *Service) saveRecorded(ctx context.Context, r recorded) (int64, error) {
 	// its transcript and the mail waits with it (FinishTranscript).
 	s.mu.Lock()
 	tr := s.transcriber
+	push := s.push
 	s.mu.Unlock()
 	transcribe := tr != nil && tr.Takes(box)
 	if transcribe {
@@ -145,6 +146,9 @@ func (s *Service) saveRecorded(ctx context.Context, r recorded) (int64, error) {
 	}
 	s.wakeMail()
 	s.Changed()
+	if keep && push != nil {
+		push(box.ID, id, s.Now())
+	}
 	if keep && transcribe {
 		s.mu.Lock()
 		snap := s.snap
