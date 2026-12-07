@@ -92,7 +92,7 @@ test.describe('Live chat as the owner', () => {
 		await rowMenu(page, `Actions for ${NAME}`, 'New key…');
 		await confirm(page, 'Give the widget a new key?', 'New key');
 		await expect(
-			page.getByText(`${NAME} has a new key. Put the new embed code into the website.`)
+			page.getByText(`${NAME} has a new key. Put the new embed code into the website.`).first()
 		).toBeVisible();
 		await rowMenu(page, `Actions for ${NAME}`, 'Delete…');
 		await confirm(page, 'Delete the widget?', 'Delete');
