@@ -9,6 +9,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/fax"
 	"github.com/neodeskapp/neopbx/neopbx-server/fax/document"
+	"github.com/neodeskapp/neopbx/neopbx-server/transcripts"
 	"io"
 	"log"
 	"net"
@@ -29,10 +30,12 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/failover"
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/envfile"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+	"github.com/neodeskapp/neopbx/neopbx-server/lookup"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
@@ -45,6 +48,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
 	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
 	"github.com/neodeskapp/neopbx/neopbx-server/timesync"
+	"github.com/neodeskapp/neopbx/neopbx-server/updater"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 	"github.com/neodeskapp/neopbx/neopbx-server/widget"
@@ -160,6 +164,16 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		fmt.Fprintf(stderr, "neopbx-server: %v\n", err)
 		return exitUsage
 	}
+	// An update that swapped the binary counts this start, and puts the
+	// previous binary back when the new one never became ready
+	// (docs/updates.md).
+	var startup updater.Startup
+	if exe, err := os.Executable(); err == nil {
+		startup = updater.StartupCheck(exe, log.Printf, time.Now())
+		if startup.RolledBack {
+			return exitRestart
+		}
+	}
 	if path := os.Getenv("NEOPBX_ENV_FILE"); path != "" {
 		if added, err := envfile.AddMissingToFile(path, config.Template()); err != nil {
 			log.Printf("WARN: the settings of this release were not added to %s: %v", path, err)
@@ -207,6 +221,12 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	if cfg, err = config.Load(os.Getenv, saved); err != nil {
 		log.Printf("FATAL: the saved settings do not read:\n%v", err)
 		return exitFailed
+	}
+	// A standby server holds no trunk registrations and writes nothing into
+	// Asterisk until it takes over (docs/failover.md)
+	if failover.IsStandby(saved) && cfg.Asterisk {
+		log.Printf("This server is a standby server: the link to Asterisk stays off until it takes over")
+		cfg.Asterisk = false
 	}
 	logging.Setup(cfg.LogFormat, cfg.LogLevel)
 	serverzone.Set(cfg.TimeZone)
@@ -358,6 +378,14 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		return exitFailed
 	}
 	registry.Add("recording", rec.Run)
+	// Lookup providers name the outside party of calls and get a record
+	// of each call when it ends (docs/lookup.md).
+	lookups, err := lookup.New(lookup.Options{DB: db, Secret: secret})
+	if err != nil {
+		log.Printf("FATAL: lookup providers: %v", err)
+		return exitFailed
+	}
+	registry.Add("lookup journal", lookups.Run)
 	// Video meetings run through the SFU next to the server
 	// (docs/meetings.md).
 	meetingService, err := startMeetings(ctx, cfg, db, secret, registry)
@@ -385,7 +413,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	}
 	calls.OnChange(flows.Invalidate)
 	addFlowRecordingsJob(registry, cfg.AsteriskSpoolDir)
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, sec, registry, mediaFolder.Library(), queueService, hub, vm, notifier, rec, feats, mediaFolder, faxes, sup, points, flowRuntime, meetingService, widgets)
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, sec, registry, mediaFolder.Library(), queueService, hub, vm, notifier, rec, feats, mediaFolder, faxes, sup, points, flowRuntime, meetingService, widgets, lookups)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
@@ -416,7 +444,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	var restartOnce sync.Once
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
-		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Supervisor: sup, Voicemail: vm, Fax: faxes, Certs: certManager, Media: mediaFolder, Push: push, Recording: rec,
+		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Supervisor: sup, Voicemail: vm, Fax: faxes, Certs: certManager, Media: mediaFolder, Push: push, Recording: rec, Lookup: lookups,
 		Security: sec, CallLimits: callLimits, Webhooks: webhookService, RoutePoints: points, Sites: siteSrv.svc, Widgets: widgets,
 		PhoneStore: phones, Meetings: meetingService, Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})
@@ -427,6 +455,9 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	notifier.SetConnected(srv.WebCaller().Connected)
 	siteSrv.setHandler(certManager, srv)
 	flowRuntime.SetMailer(callflows.MailQueue{Service: srv.Deps().Mail, DB: db})
+	if sp := srv.Deps().Speech; sp != nil {
+		flowRuntime.SetSpeech(&transcripts.FlowSpeech{Service: sp, MediaDir: cfg.MediaDir, SpoolDir: cfg.AsteriskSpoolDir})
+	}
 	ln, err := net.Listen("tcp", cfg.Addr())
 	if err != nil {
 		log.Printf("FATAL: listen on %s (NEOPBX_HOST, NEOPBX_PORT): %v", cfg.Addr(), err)
@@ -469,6 +500,9 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	siteSrv.listenQUIC(ctx, cfg, certManager)
 
 	log.Printf("NeoPBX %s on http://%s, database %s at migration %04d, data in %s", version(), ln.Addr(), db.Dialect(), res.To, cfg.DataDir)
+	if m := startup.Ready(time.Now()); m != nil {
+		log.Printf("The update from %s to %s is complete", m.From, m.To)
+	}
 	reloads := reload.NewHandler()
 	reloads.OnReload(func() error {
 		saved, err := db.AllConfig(ctx)

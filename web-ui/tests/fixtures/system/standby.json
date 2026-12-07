@@ -1,0 +1,26 @@
+{
+	"success": true,
+	"data": {
+		"role": "active",
+		"active_url": "",
+		"target_id": "",
+		"sync_minutes": 15,
+		"probe_seconds": 30,
+		"failures_to_take_over": 6,
+		"auto_take_over": false,
+		"hook": "",
+		"passphrase_set": false,
+		"running": false,
+		"state": {
+			"backup_id": "",
+			"backup_created_at": null,
+			"backup_version": "",
+			"synced_at": null,
+			"sync_error": "",
+			"active": "unknown",
+			"failures": 0,
+			"probed_at": null,
+			"took_over_at": null
+		}
+	}
+}

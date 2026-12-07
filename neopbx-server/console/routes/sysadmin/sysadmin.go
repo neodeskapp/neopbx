@@ -1,0 +1,107 @@
+// Package sysadmin holds the routes of the server's own administration
+// that are not settings of a calling feature (docs/system.md): updates,
+// storage and retention, system notifications, the texts of the mails, the
+// advanced settings and the standby server.
+package sysadmin
+
+import (
+	"context"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/alerts"
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/failover"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+	"github.com/neodeskapp/neopbx/neopbx-server/mailtemplates"
+	"github.com/neodeskapp/neopbx/neopbx-server/storage"
+	"github.com/neodeskapp/neopbx/neopbx-server/updater"
+)
+
+type handlers struct {
+	d       *kit.Deps
+	updates *updater.Service
+	storage *storage.Watcher
+	alerts  *alerts.Notifier
+	standby *failover.Service
+	a       *authn.Service
+	// standbyRunning says this start runs as a standby server.
+	standbyRunning bool
+}
+
+func (h *handlers) sealer() *auth.Sealer { return h.a.Sealer() }
+
+// Register adds the routes and the background jobs.
+func Register(d *kit.Deps, a *authn.Service) {
+	h := &handlers{d: d, a: a, updates: newUpdater(d), storage: &storage.Watcher{Config: d.Config, DB: d.Store}, alerts: newNotifier(d)}
+	view := d.RequirePermission("server.config")
+	restore := d.RequirePermission("backup.restore")
+	step := a.StepUpForSessions
+
+	d.Router.Get("/api/system/updates", h.getUpdates, view)
+	d.Router.Post("/api/system/updates/check", h.checkUpdates, view)
+	d.Router.Post("/api/system/updates/install", h.installUpdate, view, step)
+	d.Router.Delete("/api/system/updates/request", h.cancelUpdate, view, step)
+	d.Router.Get("/api/settings/updates", h.getUpdateSettings, view)
+	d.Router.Put("/api/settings/updates", h.saveUpdateSettings, view, step)
+
+	d.Router.Get("/api/system/storage", h.getStorage, view)
+	d.Router.Post("/api/system/storage/measure", h.measureStorage, view)
+	d.Router.Get("/api/settings/storage", h.getStorageSettings, view)
+	d.Router.Put("/api/settings/storage", h.saveStorageSettings, view, step)
+
+	d.Router.Get("/api/settings/alerts", h.getAlerts, view)
+	d.Router.Put("/api/settings/alerts", h.saveAlerts, view, step)
+	d.Router.Post("/api/settings/alerts/test", h.testAlerts, view)
+
+	d.Router.Get("/api/system/parameters", h.parameters, view)
+
+	d.Router.Get("/api/mail-templates", h.listMailTemplates, view)
+	d.Router.Get("/api/mail-templates/{name}", h.getMailTemplate, view)
+	d.Router.Put("/api/mail-templates/{name}", h.saveMailTemplate, view, step)
+	d.Router.Delete("/api/mail-templates/{name}", h.resetMailTemplate, view, step)
+	d.Router.Post("/api/mail-templates/{name}/preview", h.previewMailTemplate, view)
+
+	d.Router.Get("/api/system/standby", h.getStandby, view)
+	d.Router.Put("/api/system/standby", h.saveStandby, restore, step)
+	d.Router.Post("/api/system/standby/sync", h.syncStandby, view)
+	d.Router.Post("/api/system/standby/take-over", h.takeOver, restore, step)
+
+	if d.Store == nil {
+		return
+	}
+	h.standby = newStandby(d, a)
+	if saved, err := d.Store.AllConfig(context.Background()); err == nil {
+		h.standbyRunning = failover.IsStandby(saved)
+	}
+	if d.I18n != nil {
+		if err := mailtemplates.Load(context.Background(), d.Store, d.I18n); err != nil {
+			logging.Logf("mail templates", "WARN: the changed texts of the mails: %v", err)
+		}
+	}
+	d.Job("update check", h.runUpdateChecks)
+	d.Job("storage", h.storage.Run)
+	d.Job("standby", h.standby.Run)
+	if d.Mail != nil && d.I18n != nil {
+		d.Job("system notifications", h.alerts.Run)
+	}
+}
+
+// setConfig saves a setting inside a transaction, like store.SetConfig.
+func setConfig(ctx context.Context, q store.Querier, key, value string) error {
+	_, err := q.Exec(ctx, `INSERT INTO server_config (key, value, updated_at) VALUES (?, ?, ?)
+		ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+		key, value, store.TimeValue(time.Now()))
+	return err
+}
+
+// getConfig reads a setting, "" when it was never saved or does not read.
+func getConfig(ctx context.Context, db *store.DB, key string) string {
+	v, _, err := db.GetConfig(ctx, key)
+	if err != nil {
+		return ""
+	}
+	return v
+}

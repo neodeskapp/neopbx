@@ -1,0 +1,152 @@
+/**
+ * Speech against a seeded server (.github/test-stack/up.sh): the seeded
+ * transcripts and summaries (devseed's speech step) in the transcript
+ * search, the recording's and the message's sheets, who finds which
+ * transcript, and Settings › Speech with the notice of what leaves the
+ * server. The test stack installs no speech engine and reaches no
+ * service: the tests read what the seed wrote and change only settings.
+ *
+ *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test speech
+ */
+import type { Page } from '@playwright/test';
+import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
+import { bodyOf, dialog, nextRequest, open, stepUp } from '../people/actions.ts';
+import { e2ePassword } from '../roles.ts';
+import { sheet } from '../recordings/actions.ts';
+
+test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
+test.describe.configure({ mode: 'serial' });
+
+test.use({ allowProblems: /http 4(00|03|09): (PATCH|POST) .*\/api\/speech|status of 4(00|03|09)/ });
+
+/** A browser session asks for the password again unless it did so a few minutes ago */
+async function stepUpIfAsked(page: Page): Promise<void> {
+	const asked = await dialog(page, 'Confirm it is you')
+		.waitFor({ state: 'visible', timeout: 5_000 })
+		.then(() => true)
+		.catch(() => false);
+	if (asked) await stepUp(page, e2ePassword());
+}
+
+test.describe('Transcripts', () => {
+	test('finds a voicemail by what the caller said and shows its transcript and summary; axe finds nothing', async ({
+		page
+	}) => {
+		await open(page, '/transcripts', 'Transcripts');
+		await expect(page.getByText('Enter at least 2 characters to search.')).toBeVisible();
+		await page.getByRole('searchbox', { name: 'Search transcripts' }).fill('VPN');
+		await expect(page).toHaveURL(/q=VPN/);
+		await expect(page.getByText('1 transcript', { exact: true })).toBeVisible();
+		const row = page.getByRole('row', { name: /Tobias Reuter/ });
+		await expect(row).toContainText('Voicemail');
+		await expect(row).toContainText(/VPN/);
+		await expectNoAxeViolations(page);
+		await row.click();
+		const s = sheet(page, 'Tobias Reuter');
+		await expect(s.getByText(/nobody in our office can sign in to the VPN/)).toBeVisible();
+		await expect(s.getByText(/He wants an urgent call back about ticket 4711/)).toBeVisible();
+		await expect(s.getByText(/Made on this server with small\./)).toBeVisible();
+		await expect(s.getByRole('link', { name: 'Open the message' })).toHaveAttribute(
+			'href',
+			/\/voicemail\?box=/
+		);
+		await expectNoAxeViolations(page);
+	});
+
+	test('keeps to recordings when asked, and names the speaker of each channel', async ({ page }) => {
+		await open(page, '/transcripts?q=printer&source=recording', 'Transcripts');
+		await expect(page.getByText('1 transcript', { exact: true })).toBeVisible();
+		await page.getByRole('row', { name: /guest network|printer/ }).click();
+		const s = page.getByRole('dialog');
+		const lines = s.getByRole('listitem');
+		await expect(lines.first()).toContainText('Mira Novak');
+		await expect(lines.first()).toContainText('Fernhill IT support, Mira Novak speaking.');
+		await expect(lines.nth(1)).toContainText('Hello, our new laptop does not find the printer');
+		await expect(s.getByText(/It was on the guest network/)).toBeVisible();
+	});
+
+	test("the recording's sheet shows its transcript under the player", async ({ page }) => {
+		await open(page, '/recordings', 'Recordings');
+		await page.getByRole('row', { name: /Caller from Berlin \(\+493023125992\)/ }).click();
+		const s = page.getByRole('dialog');
+		await expect(s.getByRole('heading', { name: 'Transcript' })).toBeVisible();
+		await expect(s.getByText('Then please switch it to the office network.', { exact: false })).toBeVisible();
+		await expect(s.getByRole('button', { name: 'Transcribe again' })).toBeVisible();
+	});
+
+	test('asking for a transcript without an engine says why next to the button', async ({ page }) => {
+		await open(page, '/recordings', 'Recordings');
+		await page.getByRole('row', { name: /Caller from Berlin \(\+493023125992\)/ }).click();
+		const s = page.getByRole('dialog');
+		await s.getByRole('button', { name: 'Transcribe again' }).click();
+		await expect(s.getByText(/No speech engine is ready for this/)).toBeVisible();
+	});
+});
+
+test.describe('Transcripts for a user', () => {
+	test.use({ role: 'user' });
+
+	test("Ben finds what was said in the shared box he listens to, not in the owner's box", async ({
+		page
+	}) => {
+		await open(page, '/transcripts?q=VPN', 'Transcripts');
+		await expect(page.getByRole('row', { name: /Tobias Reuter/ })).toBeVisible();
+		await open(page, '/transcripts?q=invoice', 'Transcripts');
+		await expect(page.getByText('No transcript has these words.').first()).toBeVisible();
+		await expect(page.getByRole('row', { name: /Lena Brandt/ })).toHaveCount(0);
+	});
+});
+
+test.describe('Settings › Speech', () => {
+	test('says nothing leaves the server and how to install the local engine; axe finds nothing', async ({
+		page
+	}) => {
+		await open(page, '/settings?tab=speech', 'Settings');
+		await expect(
+			page.getByText('Nothing leaves this server: no audio or text is sent to a service.')
+		).toBeVisible();
+		await expect(page.getByText(/The engine is not installed yet/)).toBeVisible();
+		await expect(page.getByRole('button', { name: /^Install small/ })).toBeVisible();
+		await expectNoAxeViolations(page);
+	});
+
+	test('sending audio to a service warns with its host and is saved after the step-up', async ({ page }) => {
+		await open(page, '/settings?tab=speech', 'Settings');
+		await page.getByLabel('Address', { exact: true }).fill('https://llm.example.com/v1');
+		await page.getByLabel('Speech to text model', { exact: true }).fill('whisper-1');
+		await page
+			.getByRole('radiogroup', { name: 'Transcription' })
+			.getByRole('radio', { name: 'Online service' })
+			.check();
+		await expect(page.getByText('Data leaves this server')).toBeVisible();
+		await expect(
+			page.getByText('With this, the audio of voicemail and recordings is sent to llm.example.com.')
+		).toBeVisible();
+		const save = nextRequest(page, 'PATCH', /\/api\/speech\/settings$/);
+		await page.getByRole('button', { name: 'Save changes' }).click();
+		await stepUpIfAsked(page);
+		const body = bodyOf(await save);
+		expect(body).toMatchObject({
+			transcription: 'openai',
+			service: { base_url: 'https://llm.example.com/v1', speech_to_text_model: 'whisper-1' }
+		});
+		await expect(page.getByText(/^Saved: /).first()).toBeVisible();
+		await page.reload();
+		await expect(
+			page.getByText('Sent to llm.example.com: audio for transcripts.', { exact: false })
+		).toBeVisible();
+	});
+
+	test('back to the local engine, nothing leaves the server again', async ({ page }) => {
+		await open(page, '/settings?tab=speech', 'Settings');
+		await page
+			.getByRole('radiogroup', { name: 'Transcription' })
+			.getByRole('radio', { name: 'On this server' })
+			.check();
+		await page.getByRole('button', { name: 'Save changes' }).click();
+		await stepUpIfAsked(page);
+		await expect(
+			page.getByText('Nothing leaves this server: no audio or text is sent to a service.')
+		).toBeVisible();
+	});
+});

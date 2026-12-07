@@ -130,6 +130,8 @@ var navigation = []navSection{
 		// permission; recording.view adds the departments it reaches.
 		{page: "recordings", href: "/recordings", icon: "mic", group: "records"},
 		{page: "recording-rules", href: "/recording-rules", icon: "fact_check", group: "records", permission: "recording.edit", panel: "recordings"},
+		// Everyone has the page: it searches what the person may listen to.
+		{page: "transcripts", href: "/transcripts", icon: "summarize", group: "records"},
 		{page: "fax", href: "/fax", icon: "fax", group: "records"},
 		{page: "reports", href: "/reports", icon: "bar_chart", group: "records", permission: "report.view", panel: "reports"},
 		{page: "wallboard", href: "/wallboard", icon: "monitoring", group: "records", permission: "queue.view", panel: "queues"},
@@ -145,7 +147,9 @@ var navigation = []navSection{
 		{page: "settings", href: "/settings", icon: "settings", core: true, permission: "server.config", panel: "settings"},
 		{page: "phone-system", href: "/phone-system", icon: "dns", core: true, permission: "server.config", panel: "settings"},
 		{page: "security", href: "/security", icon: "shield", core: true, permission: "server.config", panel: "settings"},
+		{page: "system", href: "/system", icon: "system_update", core: true, permission: "server.config", panel: "settings"},
 		{page: "integrations", href: "/integrations", icon: "hub", permission: "integration.view", panel: "integrations"},
+		{page: "lookup-providers", href: "/lookup-providers", icon: "contact_phone", permission: "integration.view", panel: "integrations"},
 		{page: "tokens", href: "/tokens", icon: "key", permission: "token.create", panel: "tokens"},
 		{page: "api", href: "/developer", icon: "code"},
 		{page: "audit", href: "/audit", icon: "policy", group: "logs", permission: "audit.view", panel: "audit"},

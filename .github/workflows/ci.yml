@@ -612,6 +612,7 @@ jobs:
           install/test/unit.sh
           install/test/native-unit.sh
           install/test/remote-update.sh
+          install/test/release.sh
 
       - name: The image builds the web app with the Node.js of .node-version
         run: |

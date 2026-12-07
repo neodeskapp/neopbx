@@ -1,0 +1,223 @@
+/**
+ * The parts of the lookup providers with the real English strings and the
+ * recorded answers of tests/fixtures/lookup: the contact of a call with its
+ * computers, the call screen that shows it, the test dialog and the sheet
+ * that adds a provider.
+ */
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import * as v from 'valibot';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import en from '../../../../neopbx-server/console/static/files/lang/en.json';
+import { setCsrfToken } from '../../../src/lib/api/client.ts';
+import { LookupProviderPage, LookupTemplatePage, type LookupContact } from '../../../src/lib/api/lookup.ts';
+import { PhonebookLookup } from '../../../src/lib/api/phonebook.ts';
+import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { SoftphoneState } from '../../../src/lib/softphone/softphone.svelte.ts';
+import CallScreen from '../../../src/lib/webcaller/CallScreen.svelte';
+import ContactPanel from '../../../src/lib/webcaller/ContactPanel.svelte';
+import ProviderSheet from '../../../src/routes/(console)/lookup-providers/ProviderSheet.svelte';
+import TestDialog from '../../../src/routes/(console)/lookup-providers/TestDialog.svelte';
+import lookup from '../../fixtures/lookup/phonebook-lookup.json';
+import page from '../../fixtures/lookup/providers.json';
+import templatePage from '../../fixtures/lookup/templates.json';
+import testFailed from '../../fixtures/lookup/test-failed.json';
+import testFound from '../../fixtures/lookup/test-found.json';
+import testNotFound from '../../fixtures/lookup/test-not-found.json';
+import { rig } from '../softphone/fakes.ts';
+
+type Strings = Parameters<typeof setStrings>[2];
+
+beforeEach(() => {
+	setStrings('en', 'ltr', en as unknown as Strings);
+	setCsrfToken('t0k');
+});
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+});
+
+const json = (body: unknown, status = 200) =>
+	new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+const contact = v.parse(PhonebookLookup, lookup.data).contact as LookupContact;
+const providers = v.parse(LookupProviderPage, page.data).items;
+const templates = v.parse(LookupTemplatePage, templatePage.data).items;
+
+describe('ContactPanel', () => {
+	test('names the provider and opens the contact and each computer there', () => {
+		render(ContactPanel, { contact });
+		expect(screen.getByText('From NeoDesk')).toBeInTheDocument();
+		const open = screen.getByRole('link', { name: 'Open in NeoDesk' });
+		expect(open).toHaveAttribute('href', contact.open_url);
+		expect(open).toHaveAttribute('target', '_blank');
+		expect(open).toHaveAttribute('rel', 'noopener noreferrer');
+
+		const list = screen.getByRole('list', { name: 'Computers' });
+		expect(within(list).getByText('Online')).toBeInTheDocument();
+		expect(within(list).getByText('Offline')).toBeInTheDocument();
+		for (const d of contact.devices) {
+			const link = within(list).getByRole('link', { name: `Open a remote session to ${d.name}` });
+			expect(link).toHaveAttribute('href', d.open_url);
+			expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+		}
+		expect(screen.getByText(contact.company)).toBeInTheDocument();
+	});
+
+	test('a computer without a link has no button and a contact without devices no list', () => {
+		render(ContactPanel, {
+			contact: { ...contact, devices: [{ id: 'x', name: 'SHELF-PC', online: null, open_url: '' }] }
+		});
+		expect(screen.getByText('State not known')).toBeInTheDocument();
+		expect(screen.queryByRole('link', { name: /remote session/ })).toBeNull();
+	});
+
+	test('no list of computers when the provider names none', () => {
+		render(ContactPanel, { contact: { ...contact, devices: [] } });
+		expect(screen.queryByRole('list', { name: 'Computers' })).toBeNull();
+	});
+});
+
+describe('the call screen with a contact', () => {
+	const calls = {
+		canMerge: false,
+		consult: null,
+		onadd: () => {},
+		ontransfer: () => {},
+		onmerge: () => {},
+		oncompletetransfer: () => {}
+	};
+
+	async function inCall() {
+		const r = rig();
+		const phone = new SoftphoneState(r.deps);
+		phone.start();
+		await waitFor(() => expect(r.uas.length).toBe(1));
+		r.ua().up();
+		await waitFor(() => expect(phone.snapshot.registration).toBe('registered'));
+		await phone.phone.call('+493023125700');
+		const s = r.ua().sessions.at(-1);
+		if (!s) throw new Error('no session');
+		s.emit('accepted');
+		s.emit('confirmed');
+		await waitFor(() => expect(phone.snapshot.calls[0]?.state).toBe('active'));
+		return phone;
+	}
+
+	test('shows the computers of a NeoDesk contact during the call', async () => {
+		const phone = await inCall();
+		render(CallScreen, { phone, nameOf: () => 'Nora Vogel', contactOf: () => contact, ...calls });
+		expect(screen.getByRole('link', { name: 'Open a remote session to VOGEL-LAPTOP' })).toBeInTheDocument();
+	});
+
+	test('shows nothing more for a caller no provider knows', async () => {
+		const phone = await inCall();
+		render(CallScreen, { phone, nameOf: () => '+49 30 23125700', contactOf: () => null, ...calls });
+		expect(screen.queryByText('From NeoDesk')).toBeNull();
+	});
+});
+
+describe('TestDialog', () => {
+	const neodesk = providers[0]!;
+
+	test('asks with the number and shows the contact and the request', async () => {
+		const fetch = vi.fn(async () => json(testFound));
+		vi.stubGlobal('fetch', fetch);
+		render(TestDialog, { provider: neodesk, onclose: () => {} });
+		await fireEvent.input(screen.getByLabelText('Number'), { target: { value: '+49 30 23125700' } });
+		await fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+		await waitFor(() => expect(screen.getByText(/^Found in \d+ ms\.$/)).toBeInTheDocument());
+		const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+		expect(url).toContain('/api/lookup/providers/1/test');
+		expect(JSON.parse(String(init.body))).toEqual({ number: '+49 30 23125700' });
+		expect(screen.getByRole('link', { name: 'Open a remote session to VOGEL-LAPTOP' })).toBeInTheDocument();
+		expect(
+			screen.getByText(/^GET http:\/\/127\.0\.0\.1:\d+\/api\/integrations\/neopbx\/contacts/)
+		).toBeInTheDocument();
+	});
+
+	test('says when the provider knows nobody with the number', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => json(testNotFound))
+		);
+		render(TestDialog, { provider: neodesk, onclose: () => {} });
+		await fireEvent.input(screen.getByLabelText('Number'), { target: { value: '+49 30 23125799' } });
+		await fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+		await waitFor(() =>
+			expect(screen.getByText('The provider knows nobody with +493023125799.')).toBeInTheDocument()
+		);
+	});
+
+	test('says why a provider could not answer', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => json(testFailed))
+		);
+		render(TestDialog, { provider: providers[1]!, onclose: () => {} });
+		await fireEvent.input(screen.getByLabelText('Number'), { target: { value: '+49 30 23125700' } });
+		await fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+		await waitFor(() => expect(screen.getAllByText('The provider could not be reached.').length).toBe(2));
+	});
+
+	test('asks for a number before it sends anything', async () => {
+		const fetch = vi.fn();
+		vi.stubGlobal('fetch', fetch);
+		render(TestDialog, { provider: neodesk, onclose: () => {} });
+		await fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+		expect(await screen.findByText('Enter a number.')).toBeInTheDocument();
+		expect(fetch).not.toHaveBeenCalled();
+	});
+});
+
+describe('ProviderSheet', () => {
+	test('adds NeoDesk from its template with the token', async () => {
+		const fetch = vi.fn(async () => json({ success: true, data: providers[0] }));
+		vi.stubGlobal('fetch', fetch);
+		const onsaved = vi.fn();
+		render(ProviderSheet, { templates, departments: [], onclose: () => {}, onsaved });
+		await fireEvent.input(screen.getByLabelText(/^Name/), { target: { value: 'NeoDesk' } });
+		await fireEvent.input(screen.getByLabelText(/^Address/), {
+			target: { value: 'https://desk.fernhill.example' }
+		});
+		await fireEvent.input(screen.getByLabelText(/^Key, token or password/), { target: { value: 'tok-123' } });
+		await fireEvent.click(screen.getByRole('button', { name: 'Add provider' }));
+		await waitFor(() => expect(onsaved).toHaveBeenCalled());
+		const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+		expect(url).toContain('/api/lookup/providers');
+		expect(init.method).toBe('POST');
+		const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+		expect(body).toMatchObject({
+			template: 'neodesk',
+			name: 'NeoDesk',
+			base_url: 'https://desk.fernhill.example',
+			auth_kind: 'bearer',
+			secret: 'tok-123'
+		});
+	});
+
+	test('a new provider with sign-in needs its secret', async () => {
+		const fetch = vi.fn();
+		vi.stubGlobal('fetch', fetch);
+		render(ProviderSheet, { templates, departments: [], onclose: () => {}, onsaved: () => {} });
+		await fireEvent.input(screen.getByLabelText(/^Name/), { target: { value: 'NeoDesk' } });
+		await fireEvent.input(screen.getByLabelText(/^Address/), {
+			target: { value: 'https://desk.fernhill.example' }
+		});
+		await fireEvent.click(screen.getByRole('button', { name: 'Add provider' }));
+		expect(await screen.findByText('Enter the key, token or password for this address.')).toBeInTheDocument();
+		expect(fetch).not.toHaveBeenCalled();
+	});
+
+	test('a change sends only what changed and keeps the stored secret', async () => {
+		const fetch = vi.fn(async () => json({ success: true, data: providers[0] }));
+		vi.stubGlobal('fetch', fetch);
+		const onsaved = vi.fn();
+		render(ProviderSheet, { provider: providers[0], templates, departments: [], onclose: () => {}, onsaved });
+		await fireEvent.input(screen.getByLabelText(/^Name/), { target: { value: 'NeoDesk support' } });
+		await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+		await waitFor(() => expect(onsaved).toHaveBeenCalled());
+		const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+		expect(init.method).toBe('PATCH');
+		expect(JSON.parse(String(init.body))).toEqual({ name: 'NeoDesk support' });
+	});
+});

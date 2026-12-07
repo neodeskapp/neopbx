@@ -26,7 +26,8 @@ export const TABS = [
 	'mail',
 	'fax',
 	'backups',
-	'recordings'
+	'recordings',
+	'speech'
 ] as const;
 export type TabId = (typeof TABS)[number];
 
@@ -44,7 +45,8 @@ export const TAB_NEED: Readonly<Record<TabId, string>> = {
 	mail: 'server.config',
 	fax: 'server.config',
 	backups: 'backup.view',
-	recordings: 'server.config'
+	recordings: 'server.config',
+	speech: 'server.config'
 };
 
 /** The permissions that open the Settings page at all */
@@ -64,7 +66,8 @@ export const TAB_TITLE: Readonly<Record<TabId, string>> = {
 	mail: 'settings.tab_mail',
 	fax: 'settings.tab_fax',
 	backups: 'settings.tab_backups',
-	recordings: 'settings.tab_recordings'
+	recordings: 'settings.tab_recordings',
+	speech: 'settings.tab_speech'
 };
 
 const TAB_DESC: Readonly<Record<TabId, string>> = {
@@ -80,7 +83,8 @@ const TAB_DESC: Readonly<Record<TabId, string>> = {
 	mail: 'settings.page.mail_desc',
 	fax: 'settings.page.fax_desc',
 	backups: 'settings.page.backups_desc',
-	recordings: 'settings.page.recordings_desc'
+	recordings: 'settings.page.recordings_desc',
+	speech: 'settings.page.speech_desc'
 };
 
 /**

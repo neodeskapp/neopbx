@@ -1,0 +1,179 @@
+# Builds a release of neopbx-server, signs it and publishes it on GitHub
+# (docs/updates.md). It runs only for a tag vX.Y.Z (or vX.Y.Z-pre) that
+# names the version in VERSION, or by hand with that tag:
+#
+#   gh workflow run release.yml -f tag=v1.0.0
+#
+# The release has the binaries neopbx-server-linux-amd64 and -arm64,
+# manifest.json and manifest.json.sig, which the server's updater checks,
+# and SHA256SUMS and SHA256SUMS.sig with the install files, which
+# install/install.sh checks. Everything is signed with the secret
+# RELEASE_SIGNING_KEY (an ed25519 key in PEM, made with
+# "go run ./cmd/releasesign keygen"). Without that secret, or without the
+# public key in neopbx-server/updater/release-key.pub, the workflow stops
+# before it publishes anything: a release is never published unsigned.
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+", "v[0-9]+.[0-9]+.[0-9]+-*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The tag to release, vX.Y.Z"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: check the tag and the keys
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
+      prerelease: ${{ steps.tag.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 1
+
+      - name: The tag names the version in VERSION
+        id: tag
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          version=$(tr -d '[:space:]' < VERSION)
+          if [ "$TAG" != "v$version" ]; then
+            echo "The tag $TAG does not name the version in VERSION ($version)."
+            exit 1
+          fi
+          pre=false
+          case "$version" in *-*) pre=true ;; esac
+          { echo "tag=$TAG"; echo "version=$version"; echo "prerelease=$pre"; } >> "$GITHUB_OUTPUT"
+
+      - name: The signing key exists
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          if [ -z "$RELEASE_SIGNING_KEY" ]; then
+            echo "The secret RELEASE_SIGNING_KEY is not set: a release is never published unsigned."
+            exit 1
+          fi
+          if ! grep -q 'BEGIN PUBLIC KEY' neopbx-server/updater/release-key.pub; then
+            echo "neopbx-server/updater/release-key.pub has no public key: the build could not check its own updates."
+            exit 1
+          fi
+
+  build:
+    name: build ${{ matrix.arch }}
+    needs: check
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.check.outputs.tag }}
+          fetch-depth: 1
+
+      - name: Name the build
+        id: meta
+        run: |
+          {
+            echo "commit=$(git rev-parse --short=12 HEAD)"
+            echo "date=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Build the server binary
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: binary
+          platforms: linux/${{ matrix.arch }}
+          outputs: type=local,dest=dist
+          build-args: |
+            COMMIT=${{ steps.meta.outputs.commit }}
+            BUILD_DATE=${{ steps.meta.outputs.date }}
+
+      - name: Name the binary and check that it runs
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          mv dist/neopbx-server "dist/neopbx-server-linux-${{ matrix.arch }}"
+          chmod 0755 "dist/neopbx-server-linux-${{ matrix.arch }}"
+          "dist/neopbx-server-linux-${{ matrix.arch }}" version | grep -qx "neopbx-server $VERSION (.*)"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: neopbx-server-linux-${{ matrix.arch }}
+          path: dist/neopbx-server-linux-${{ matrix.arch }}
+          if-no-files-found: error
+
+  publish:
+    name: sign and publish
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.check.outputs.tag }}
+          fetch-depth: 1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Add the install files
+        run: |
+          cp install/install.sh install/neopbx-docker.sh install/neopbx.sh install/compose.yml dist/
+          chmod 0755 dist/neopbx-server-linux-*
+          ls -l dist
+
+      - name: Sign
+        working-directory: neopbx-server
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+          VERSION: ${{ needs.check.outputs.version }}
+          PRE: ${{ needs.check.outputs.prerelease }}
+        run: |
+          flags=()
+          if [ "$PRE" = true ]; then flags+=(-prerelease); fi
+          go run ./cmd/releasesign sign -dir ../dist -version "$VERSION" -commit "$(git rev-parse HEAD)" "${flags[@]}"
+          go run ./cmd/releasesign verify -dir ../dist -key updater/release-key.pub
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+          PRE: ${{ needs.check.outputs.prerelease }}
+        run: |
+          flags=(--verify-tag --title "NeoPBX ${TAG#v}" --notes "See CHANGELOG.md for what changed.")
+          if [ "$PRE" = true ]; then flags+=(--prerelease); fi
+          gh release create "$TAG" "${flags[@]}" dist/*
