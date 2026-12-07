@@ -120,6 +120,10 @@ The console self-hosts these fonts in `web-ui/static/fonts/`:
   at commit 10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7 (font version 2.978), instanced at optical size
   20 by `web-ui/scripts/build-material-symbols.py`; see
   `web-ui/static/fonts/MATERIAL_SYMBOLS_VERSION.txt`.
+- Funnel Display (variable weight), SIL Open Font License 1.1, copyright 2024 The Funnel Project
+  Authors (https://github.com/Dicotype/Funnel), taken unchanged from neodeskapp/branding
+  (`fonts/FunnelDisplay.ttf`). Only the web caller loads it. License text:
+  `web-ui/static/fonts/FunnelDisplay-OFL.txt`.
 
 Language flags in `web-ui/static/img/flags/` are from Twemoji (https://github.com/jdecked/twemoji),
 taken from the `@twemoji/svg` 15.0.0 package. Graphics licensed under CC-BY 4.0
@@ -131,6 +135,7 @@ files are renamed to the language code they stand for; the drawings are unchange
 | Component | Licence | Used for |
 |---|---|---|
 | Electron 45.4.1 | MIT | The app's runtime. It includes Chromium (BSD-3-Clause and the licences listed in `LICENSES.chromium.html`, which ships next to the app's binary) and Node.js (MIT) |
+| IBM Plex Sans (subsetted WOFF2 files copied from `web-ui/static/fonts/`), copyright IBM Corp. | SIL Open Font License 1.1 (`web-ui/static/fonts/IBMPlex-OFL.txt`) | Typography on the app's own setup, settings, alert and picker windows |
 
 Built with these tools, which do not ship in the installers: electron-builder (MIT), esbuild (MIT),
 TypeScript (Apache-2.0), Vitest (MIT), jsdom (MIT) and Playwright (Apache-2.0). The app's icons

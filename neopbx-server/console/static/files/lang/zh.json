@@ -566,6 +566,11 @@
     "members_invalid": "某个成员不是你能看到的分机、重复列出，或属于其他公司。",
     "membership_not_found": "此账户不是该部门的成员。",
     "method_not_allowed": "此地址不支持指定的请求方法。",
+    "mobile_push_credential_invalid": "设备凭据无效或已过期。",
+    "mobile_push_device_not_found": "该设备不存在。",
+    "mobile_push_input_invalid": "请检查推送注册或唤醒标识。",
+    "mobile_push_register_failed": "无法向中继注册此服务器。",
+    "mobile_push_settings_invalid": "请检查模式和中继的 HTTPS 地址。",
     "model_not_found": "此电话型号不存在。",
     "monitor_emergency": "紧急电话一律不能监听。",
     "monitor_mode_invalid": "模式必须是 listen、whisper 或 barge。",
@@ -1570,6 +1575,208 @@
     "transport": "传输",
     "transport_hint": "UDP 几乎处处可用；TLS 会加密信令。",
     "use": "使用"
+  },
+  "caller": {
+    "add": {
+      "add": "添加到通话",
+      "title": "将某人添加到通话"
+    },
+    "call": {
+      "add": "添加人员",
+      "audio": "音频",
+      "called_you": "从 {number} 给你打来",
+      "controls": "通话控制",
+      "duration": "通话时长",
+      "ended_after": "通话已结束，时长 {time}",
+      "escape_again": "再按一次 Escape 挂断",
+      "good_connection": "连接良好",
+      "hangup": "挂断",
+      "hold": "保持",
+      "hold_and_answer": "保持并接听",
+      "incoming_call": "来电",
+      "join": "合并",
+      "joined": "{name} 加入了通话",
+      "keypad": "拨号键盘",
+      "label": "与 {name} 通话",
+      "mute": "静音",
+      "noise": "降噪",
+      "on_hold": "保持中 {time}",
+      "outgoing_call": "去电",
+      "reconnecting": "正在重新连接，{seconds} 秒",
+      "record": "录音",
+      "resume": "恢复",
+      "second_call": "第二个通话",
+      "swap": "切换",
+      "transfer": "转接",
+      "weak_connection": "连接较弱",
+      "weak_delay": "连接较弱：你的声音延迟到达",
+      "weak_loss": "连接较弱：你的网络正在丢失音频",
+      "you_called": "你拨打了 {number}"
+    },
+    "close": "关闭",
+    "close_settings": "关闭设置",
+    "day": {
+      "at": "{day} {time}",
+      "today": "今天",
+      "yesterday": "昨天"
+    },
+    "dial": {
+      "call": "呼叫",
+      "call_name": "呼叫 {name}",
+      "empty": "输入姓名或号码",
+      "erase": "删除最后一个字符",
+      "extension": "分机 {number}",
+      "fill_redial": "呼叫，填入 {name}",
+      "keys": "按键",
+      "nothing_typed": "尚未输入",
+      "plus": "添加加号",
+      "title": "拨号盘",
+      "tones_sent": "已发送的按键音",
+      "tones_to": "按键会向 {name} 发送按键音"
+    },
+    "done": "完成",
+    "incoming": {
+      "declined": "已拒接"
+    },
+    "key": {
+      "ctrl": "Ctrl",
+      "enter": "Enter",
+      "hash": "井号",
+      "star": "星号"
+    },
+    "loading": "正在加载",
+    "mic": {
+      "allowed": "已允许麦克风",
+      "ask_again": "再问一次",
+      "missing_text": "请连接麦克风或关闭正在使用它的程序，然后重试。",
+      "missing_title": "未找到麦克风",
+      "text": "NeoPBX 需要麦克风来拨打和接听电话。浏览器询问时请选择允许，或通过地址旁的图标允许。",
+      "title": "允许使用麦克风"
+    },
+    "mini": {
+      "empty": "通话期间显示",
+      "open": "小窗口",
+      "with_parked": "{state}，{name} 保持中"
+    },
+    "move": {
+      "back_computer": "移回这台电脑",
+      "back_phone": "移回这部手机",
+      "devices": "设备",
+      "here_now": "此通话现在在这里",
+      "now_on": "现在在 {device} 上",
+      "on_device": "正在你的 {device} 上通话",
+      "take_here": "在这里接听",
+      "title": "移动此通话"
+    },
+    "pick": {
+      "colleagues": "同事",
+      "find": "查找同事或输入号码",
+      "nobody": "没有匹配的人。"
+    },
+    "player": {
+      "pause": "暂停",
+      "play": "播放",
+      "position": "位置",
+      "position_of": "{position} / {length}"
+    },
+    "recent": {
+      "back": "返回最近通话",
+      "empty_text": "你在任何设备上拨打和接听的电话都会显示在这里。",
+      "empty_title": "还没有通话",
+      "fact_call": "通话",
+      "fact_length": "时长",
+      "fact_when": "时间",
+      "filter": "显示通话",
+      "line_incoming": "来电，{number}",
+      "line_missed": "未接，{number}",
+      "line_outgoing": "去电，{number}",
+      "no_extension_title": "还没有分机",
+      "none_incoming": "没有来电。",
+      "none_missed": "没有未接来电。",
+      "none_outgoing": "没有去电。",
+      "open_dial_pad": "打开拨号盘",
+      "recording": "录音"
+    },
+    "search": {
+      "call_number": "呼叫 {number}",
+      "label": "搜索人员、号码和通话",
+      "nothing": "没有匹配项。",
+      "numbers": "号码",
+      "open": "打开",
+      "people": "人员",
+      "recent": "最近通话",
+      "results": "搜索结果"
+    },
+    "sections": "分区",
+    "settings": {
+      "console": "打开控制台",
+      "input_level": "输入电平",
+      "last_sent": "最近通知 {when}",
+      "sound": "声音",
+      "status_forwarding": "状态和转接",
+      "systems": "电话系统",
+      "title": "设置"
+    },
+    "setup": {
+      "skip": "跳过",
+      "start": "开始",
+      "step": "第 {n} 步，共 {total} 步",
+      "test_sound": "播放测试音",
+      "text": "说点什么。麦克风听到你时，条形会移动。",
+      "title": "测试你的音频"
+    },
+    "status": {
+      "button": "你的状态：{status}。更改状态",
+      "title": "你的状态"
+    },
+    "system": {
+      "button": "电话系统：{name}",
+      "detail": "{name}，分机 {number}",
+      "title": "电话系统"
+    },
+    "tabs": {
+      "chat": "聊天",
+      "dial": "拨号盘",
+      "recent": "最近",
+      "team": "团队",
+      "voicemail": "语音信箱"
+    },
+    "team": {
+      "back": "返回团队",
+      "choose_favourites": "请在团队中选择",
+      "everyone": "所有人",
+      "extension": "分机",
+      "favourite": "收藏",
+      "favourites_only": "只显示收藏",
+      "nobody": "团队中没有匹配的人。",
+      "phonebook": "电话簿",
+      "search": "搜索团队"
+    },
+    "transfer": {
+      "done": "{name} 现在与 {target} 通话",
+      "send_now": "立即转接",
+      "sent": "正在将 {name} 转接给 {target}"
+    },
+    "voicemail": {
+      "back": "返回语音信箱",
+      "delete": "删除",
+      "delete_ask": "删除…",
+      "delete_message": "该留言将从你的语音信箱中移除。",
+      "delete_title": "删除来自 {name} 的留言？",
+      "deleted": "留言已删除。",
+      "filter": "显示留言",
+      "heard": "已听",
+      "load_failed": "无法加载留言。",
+      "new": "新留言",
+      "no_box_text": "请向管理员申请语音信箱。",
+      "no_box_title": "没有语音信箱",
+      "none": "没有留言。",
+      "none_heard": "没有已听的留言。",
+      "none_new": "没有新留言。",
+      "transcript": "转写文本",
+      "transcript_pending": "正在生成转写文本。",
+      "when_from": "{when}，{number}"
+    }
   },
   "callflows": {
     "action_failed": "操作未成功。请重试。",
@@ -3058,7 +3265,6 @@
     "settings_call_page_invalid": "请输入以 https:// 开头并且只包含一次 {number} 的网址。",
     "settings_call_page_label": "来电响铃时打开此页面",
     "settings_call_page_title": "来电页面",
-    "settings_change_server": "更换服务器…",
     "settings_hotkey": "快捷键",
     "settings_hotkey_hint_copy": "在任意程序中复制一个号码，然后按快捷键。不需要快捷键时留空。",
     "settings_hotkey_hint_select": "在任意程序中选中一个号码，然后按快捷键。不需要快捷键时留空。",
@@ -4995,6 +5201,23 @@
   "mobile_nav": {
     "label": "主导航",
     "more": "更多"
+  },
+  "mobile_push": {
+    "default": "NeoPBX 中继",
+    "description": "有来电、消息或语音留言时唤醒电话应用。",
+    "failed": "失败或丢弃的唤醒",
+    "key": "注册密钥（可选）",
+    "last_failure": "上次发送失败",
+    "own": "自建中继",
+    "register": "注册此服务器",
+    "registered": "已注册",
+    "relay": "推送中继",
+    "save": "保存移动推送",
+    "saved": "已保存移动推送设置。",
+    "sent": "已发送的唤醒",
+    "title": "移动推送",
+    "unregistered": "等待注册",
+    "url": "中继地址"
   },
   "music": {
     "action_failed": "未能完成。请再试一次。",
@@ -9480,23 +9703,7 @@
   "webcaller": {
     "back_to_call": "返回通话",
     "call": {
-      "add": "添加通话",
-      "controls": "通话控制",
-      "duration": "通话时长",
-      "end": "挂断",
-      "hold": "保持",
-      "keypad": "拨号键盘",
-      "merge": "合并通话",
-      "mute": "静音",
-      "other_calls": "其他通话",
-      "record": "录音",
-      "record_not_found": "电话系统还不知道这通电话。请稍后再试。",
-      "recording_off": "已停止录制。",
-      "recording_on": "正在录制通话。",
-      "recovering_for": "已重试 {time}",
-      "switch": "切换",
-      "title": "通话",
-      "transfer_ask": "转接…"
+      "record_not_found": "电话系统还不知道这通电话。请稍后再试。"
     },
     "call_button": "呼叫",
     "call_failed": "无法发起通话。",
@@ -9567,11 +9774,7 @@
       "skipped_one": "已跳过 {count} 个，第 {line} 行：{reason}",
       "skipped_other": "已跳过：{count}。第一个在第 {line} 行：{reason}"
     },
-    "delete_digit": "删除最后一位",
-    "dial_pad": "拨号盘",
     "elsewhere": {
-      "banner": "正在 {device} 上与 {name} 通话。",
-      "take": "在这里接听",
       "take_failed": "无法接过通话。通话仍在 {device} 上。",
       "taking": "正在接过通话…"
     },
@@ -9579,7 +9782,6 @@
       "add": "添加到收藏",
       "added": "{name} 已加入收藏。",
       "call_name": "呼叫 {name}",
-      "choose": "在联系人中选择",
       "empty": "还没有收藏。",
       "failed": "无法保存收藏。",
       "pickup": "代接",
@@ -9591,11 +9793,7 @@
     "history": {
       "all": "全部",
       "call_back": "回拨",
-      "call_back_name": "回拨 {name}",
       "elsewhere": "由他人接听",
-      "empty": "还没有通话。",
-      "empty_missed": "本页没有未接来电。",
-      "filter": "显示",
       "hidden_number": "隐藏号码",
       "incoming": "来电",
       "load_failed": "无法加载通话。",
@@ -9609,7 +9807,6 @@
       "holds_current": "接听后，当前通话将被保持。",
       "title": "来电"
     },
-    "key_zero": "0，长按输入加号",
     "lamp": {
       "away": "离开",
       "busy": "通话中",
@@ -9620,7 +9817,6 @@
       "ringing": "响铃中"
     },
     "merge_not_found": "电话系统尚未识别这两个通话。请稍后再试。",
-    "merged": "通话已合并。现在三方可以一起通话。",
     "move": {
       "done": "通话已转到 {device}。",
       "failed": "无法转移通话。通话仍在这里。",
@@ -9629,21 +9825,14 @@
       "failed_no_answer": "{device} 未接听。通话仍在这里。",
       "failed_not_confirmed": "{device} 上没有人按 1。通话仍在这里。",
       "failed_unavailable": "无法联系 {device}。通话仍在这里。",
-      "menu": "转移此通话",
       "mobile": "我的手机",
       "none": "你的其他设备都未连接。",
       "ringing": "正在 {device} 上响铃…"
     },
     "nav": {
-      "chat": "聊天",
-      "contacts": "联系人",
-      "history": "历史",
-      "phone": "电话",
-      "settings": "设置"
+      "contacts": "联系人"
     },
-    "number_label": "号码或姓名",
     "number_needed": "输入号码，或从列表中选择联系人。",
-    "open_console": "控制台",
     "other_tab": "电话已在此浏览器的另一个标签页中打开。来电会在那里响铃。",
     "push": {
       "browsers": "接收你来电的浏览器",
@@ -9656,7 +9845,6 @@
       "explain": "当没有打开电话标签页时，收到来电通知。点击即可打开电话，如果仍在响铃则接听。",
       "failed": "无法切换推送。请重试。",
       "install_first": "在 iPhone 和 iPad 上，请先将电话添加到主屏幕（分享，然后添加到主屏幕），再从那里打开。",
-      "last_sent": "最近一次通知",
       "missed": "未接来电",
       "off": "此浏览器不再通过推送接收你的来电。",
       "on": "此浏览器现在通过推送接收你的来电。",
@@ -9673,21 +9861,14 @@
       "test_sent": "收到测试的浏览器：{count}。",
       "test_title": "通知正常",
       "this_browser": "没有打开标签页时在此浏览器接收来电",
-      "title": "未打开标签页时的来电",
       "unsupported": "此浏览器无法接收推送通知。"
     },
     "push_call": {
       "ended": "你打开的通话已结束。",
       "taken": "其他人已接听该通话。"
     },
-    "search": {
-      "colleague": "同事",
-      "results": "匹配项"
-    },
     "settings": {
-      "allow_mic": "允许使用麦克风",
       "allow_notifications": "允许通知",
-      "applies_now": "立即生效",
       "audio": "音频",
       "default_device": "系统默认",
       "install": "安装应用",
@@ -9696,21 +9877,15 @@
       "install_manual": "使用浏览器菜单安装电话或将其添加到主屏幕。",
       "installed": "电话正作为已安装的应用运行。",
       "microphone": "麦克风",
-      "microphone_access": "麦克风访问权限",
       "microphone_n": "麦克风 {n}",
       "no_speaker_choice": "此浏览器通过系统扬声器播放通话。请在系统声音设置中选择其他扬声器。",
       "notifications": "通知",
       "notifications_unsupported": "此浏览器无法显示通知。",
       "notify_hidden_tab": "此标签页在后台时显示来电通知",
-      "permission": "此浏览器中的通知",
-      "permission_default": "尚未询问",
-      "permission_denied": "已阻止",
       "permission_denied_hint": "请在浏览器的网站设置中允许此网站的通知。",
-      "permission_granted": "已允许",
       "play_tone": "播放铃声",
       "ring_tone": "铃声",
       "ringer": "响铃设备",
-      "ringer_hint": "来电在哪里响铃，例如在耳机播放通话时由扬声器响铃。",
       "save_failed": "无法保存设置。",
       "saved": "已保存。",
       "server": "此服务器的推送",
@@ -9733,20 +9908,12 @@
       "changed": "你的状态现在是 {status}。",
       "custom_1": "午餐",
       "custom_2": "出差",
-      "forwarding": "转接规则",
-      "label": "状态：{status}"
+      "forwarding": "转接规则"
     },
     "take_over": "在这里使用电话",
     "title": "电话",
     "transfer": {
       "ask_first": "先询问",
-      "asking": "正在呼叫 {number}。你的另一通电话正在保持中等待。",
-      "complete": "完成转接",
-      "completing": "正在移交通话。",
-      "hint": "立即转接会立刻移交通话。先询问会在来电者保持等待时呼叫目标。",
-      "now": "立即转接",
-      "number_needed": "输入要转接到的号码。",
-      "sent": "正在将通话转接到 {number}。",
       "title": "转接 {name}"
     }
   },

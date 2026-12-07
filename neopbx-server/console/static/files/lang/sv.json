@@ -566,6 +566,11 @@
     "members_invalid": "En medlem är ingen anknytning du kan se, står två gånger eller hör till ett annat företag.",
     "membership_not_found": "Det här kontot är inte medlem i avdelningen.",
     "method_not_allowed": "Den här adressen stöder inte den angivna metoden.",
+    "mobile_push_credential_invalid": "Enhetsuppgiften är ogiltig eller har gått ut.",
+    "mobile_push_device_not_found": "Enheten finns inte.",
+    "mobile_push_input_invalid": "Kontrollera pushregistreringen eller väckningens id.",
+    "mobile_push_register_failed": "Det gick inte att registrera servern hos reläet.",
+    "mobile_push_settings_invalid": "Kontrollera läget och reläets HTTPS-adress.",
     "model_not_found": "Den här telefonmodellen finns inte.",
     "monitor_emergency": "Nödsamtal kan aldrig medlyssnas.",
     "monitor_mode_invalid": "Läget måste vara listen, whisper eller barge.",
@@ -1570,6 +1575,208 @@
     "transport": "Transport",
     "transport_hint": "UDP fungerar nästan överallt; TLS krypterar signaleringen.",
     "use": "Användning"
+  },
+  "caller": {
+    "add": {
+      "add": "Lägg till i samtalet",
+      "title": "Lägg till en person i samtalet"
+    },
+    "call": {
+      "add": "Lägg till person",
+      "audio": "Ljud",
+      "called_you": "Ringde dig från {number}",
+      "controls": "Samtalsknappar",
+      "duration": "Samtalets längd",
+      "ended_after": "Samtalet avslutades efter {time}",
+      "escape_again": "Tryck Escape igen för att lägga på",
+      "good_connection": "Bra anslutning",
+      "hangup": "Lägg på",
+      "hold": "Parkera",
+      "hold_and_answer": "Parkera och svara",
+      "incoming_call": "Inkommande samtal",
+      "join": "Koppla ihop",
+      "joined": "{name} anslöt till samtalet",
+      "keypad": "Knappsats",
+      "label": "Samtal med {name}",
+      "mute": "Tyst",
+      "noise": "Brusreducering",
+      "on_hold": "Parkerat {time}",
+      "outgoing_call": "Utgående samtal",
+      "reconnecting": "Återansluter, {seconds} s",
+      "record": "Spela in",
+      "resume": "Återuppta",
+      "second_call": "Andra samtalet",
+      "swap": "Växla",
+      "transfer": "Koppla vidare",
+      "weak_connection": "Svag anslutning",
+      "weak_delay": "Svag anslutning: din röst kommer fram sent",
+      "weak_loss": "Svag anslutning: ditt nätverk tappar ljud",
+      "you_called": "Du ringde {number}"
+    },
+    "close": "Stäng",
+    "close_settings": "Stäng inställningar",
+    "day": {
+      "at": "{day}, {time}",
+      "today": "I dag",
+      "yesterday": "I går"
+    },
+    "dial": {
+      "call": "Ring",
+      "call_name": "Ring {name}",
+      "empty": "Skriv ett namn eller nummer",
+      "erase": "Radera det sista tecknet",
+      "extension": "Anknytning {number}",
+      "fill_redial": "Ring, fyller i {name}",
+      "keys": "Knappar",
+      "nothing_typed": "Inget skrivet",
+      "plus": "Lägg till ett plustecken",
+      "title": "Knappsats",
+      "tones_sent": "Skickade toner",
+      "tones_to": "Knapparna skickar toner till {name}"
+    },
+    "done": "Klar",
+    "incoming": {
+      "declined": "Avvisat"
+    },
+    "key": {
+      "ctrl": "Ctrl",
+      "enter": "Enter",
+      "hash": "Fyrkant",
+      "star": "Stjärna"
+    },
+    "loading": "Läser in",
+    "mic": {
+      "allowed": "Mikrofonen tillåten",
+      "ask_again": "Fråga igen",
+      "missing_text": "Anslut en mikrofon eller stäng programmet som använder den och försök igen.",
+      "missing_title": "Ingen mikrofon hittades",
+      "text": "NeoPBX behöver mikrofonen för att ringa och ta emot samtal. Välj Tillåt när webbläsaren frågar, eller tillåt den med ikonen bredvid adressen.",
+      "title": "Tillåt mikrofonen"
+    },
+    "mini": {
+      "empty": "Visas under ett samtal",
+      "open": "Minifönster",
+      "with_parked": "{state}, {name} parkerat"
+    },
+    "move": {
+      "back_computer": "Flytta tillbaka till den här datorn",
+      "back_phone": "Flytta tillbaka till den här telefonen",
+      "devices": "Enheter",
+      "here_now": "Samtalet är här nu",
+      "now_on": "Nu på {device}",
+      "on_device": "I ett samtal på din {device}",
+      "take_here": "Ta det här",
+      "title": "Flytta samtalet"
+    },
+    "pick": {
+      "colleagues": "Kollegor",
+      "find": "Hitta en kollega eller skriv ett nummer",
+      "nobody": "Ingen matchar."
+    },
+    "player": {
+      "pause": "Pausa",
+      "play": "Spela upp",
+      "position": "Position",
+      "position_of": "{position} av {length}"
+    },
+    "recent": {
+      "back": "Tillbaka till senaste samtal",
+      "empty_text": "Samtal du ringer och tar emot på dina enheter visas här.",
+      "empty_title": "Inga samtal än",
+      "fact_call": "Samtal",
+      "fact_length": "Längd",
+      "fact_when": "När",
+      "filter": "Visa samtal",
+      "line_incoming": "Inkommande, {number}",
+      "line_missed": "Missat, {number}",
+      "line_outgoing": "Utgående, {number}",
+      "no_extension_title": "Ingen anknytning än",
+      "none_incoming": "Inga inkommande samtal.",
+      "none_missed": "Inga missade samtal.",
+      "none_outgoing": "Inga utgående samtal.",
+      "open_dial_pad": "Öppna knappsatsen",
+      "recording": "Inspelning"
+    },
+    "search": {
+      "call_number": "Ring {number}",
+      "label": "Sök personer, nummer och samtal",
+      "nothing": "Inget matchar.",
+      "numbers": "Nummer",
+      "open": "Öppna",
+      "people": "Personer",
+      "recent": "Senaste samtal",
+      "results": "Sökresultat"
+    },
+    "sections": "Avsnitt",
+    "settings": {
+      "console": "Öppna konsolen",
+      "input_level": "Ingångsnivå",
+      "last_sent": "Senaste avisering {when}",
+      "sound": "Ljud",
+      "status_forwarding": "Status och vidarekoppling",
+      "systems": "Telefonsystem",
+      "title": "Inställningar"
+    },
+    "setup": {
+      "skip": "Hoppa över",
+      "start": "Börja",
+      "step": "Steg {n} av {total}",
+      "test_sound": "Spela ett testljud",
+      "text": "Säg något. Stapeln rör sig när mikrofonen hör dig.",
+      "title": "Testa ditt ljud"
+    },
+    "status": {
+      "button": "Din status: {status}. Ändra status",
+      "title": "Din status"
+    },
+    "system": {
+      "button": "Telefonsystem: {name}",
+      "detail": "{name}, anknytning {number}",
+      "title": "Telefonsystem"
+    },
+    "tabs": {
+      "chat": "Chatt",
+      "dial": "Knappsats",
+      "recent": "Senaste",
+      "team": "Team",
+      "voicemail": "Röstbrevlåda"
+    },
+    "team": {
+      "back": "Tillbaka till teamet",
+      "choose_favourites": "Välj dem under Team",
+      "everyone": "Alla",
+      "extension": "Anknytning",
+      "favourite": "Favorit",
+      "favourites_only": "Visa bara favoriter",
+      "nobody": "Ingen i teamet matchar.",
+      "phonebook": "Telefonbok",
+      "search": "Sök i teamet"
+    },
+    "transfer": {
+      "done": "{name} är nu hos {target}",
+      "send_now": "Koppla vidare nu",
+      "sent": "Kopplar {name} till {target}"
+    },
+    "voicemail": {
+      "back": "Tillbaka till röstbrevlådan",
+      "delete": "Radera",
+      "delete_ask": "Radera…",
+      "delete_message": "Meddelandet tas bort från din röstbrevlåda.",
+      "delete_title": "Radera meddelandet från {name}?",
+      "deleted": "Meddelandet raderades.",
+      "filter": "Visa meddelanden",
+      "heard": "Hörda",
+      "load_failed": "Meddelandena kunde inte läsas in.",
+      "new": "Nya",
+      "no_box_text": "Be en administratör om en röstbrevlåda.",
+      "no_box_title": "Ingen röstbrevlåda",
+      "none": "Inga meddelanden.",
+      "none_heard": "Inga hörda meddelanden.",
+      "none_new": "Inga nya meddelanden.",
+      "transcript": "Utskrift",
+      "transcript_pending": "Utskriften skrivs.",
+      "when_from": "{when}, {number}"
+    }
   },
   "callflows": {
     "action_failed": "Det fungerade inte. Försök igen.",
@@ -3058,7 +3265,6 @@
     "settings_call_page_invalid": "Skriv en webbadress som börjar med https:// och innehåller {number} en gång.",
     "settings_call_page_label": "Öppna den här sidan när ett samtal ringer",
     "settings_call_page_title": "Sida för inkommande samtal",
-    "settings_change_server": "Byt server…",
     "settings_hotkey": "Kortkommando",
     "settings_hotkey_hint_copy": "Kopiera ett nummer i valfritt program och tryck på kortkommandot. Lämna fältet tomt för inget kortkommando.",
     "settings_hotkey_hint_select": "Markera ett nummer i valfritt program och tryck på kortkommandot. Lämna fältet tomt för inget kortkommando.",
@@ -4995,6 +5201,23 @@
   "mobile_nav": {
     "label": "Huvudnavigering",
     "more": "Mer"
+  },
+  "mobile_push": {
+    "default": "NeoPBX-relä",
+    "description": "Väck telefonappen vid samtal, meddelanden och röstmeddelanden.",
+    "failed": "Misslyckade eller kasserade väckningar",
+    "key": "Registreringsnyckel (valfri)",
+    "last_failure": "Senaste leveransfelet",
+    "own": "Eget relä",
+    "register": "Registrera den här servern",
+    "registered": "Registrerad",
+    "relay": "Pushrelä",
+    "save": "Spara mobilnotiser",
+    "saved": "Inställningarna för mobilnotiser har sparats.",
+    "sent": "Skickade väckningar",
+    "title": "Mobilnotiser",
+    "unregistered": "Väntar på registrering",
+    "url": "Reläets adress"
   },
   "music": {
     "action_failed": "Det fungerade inte. Försök igen.",
@@ -9480,23 +9703,7 @@
   "webcaller": {
     "back_to_call": "Tillbaka till samtalet",
     "call": {
-      "add": "Lägg till samtal",
-      "controls": "Samtalsknappar",
-      "duration": "Samtalets längd",
-      "end": "Lägg på",
-      "hold": "Parkera",
-      "keypad": "Knappsats",
-      "merge": "Slå ihop samtal",
-      "mute": "Ljud av",
-      "other_calls": "Andra samtal",
-      "record": "Spela in",
-      "record_not_found": "Telefonsystemet känner inte till samtalet ännu. Försök igen om en stund.",
-      "recording_off": "Inspelningen har stoppats.",
-      "recording_on": "Samtalet spelas in.",
-      "recovering_for": "Försöker igen sedan {time}",
-      "switch": "Växla",
-      "title": "Samtal",
-      "transfer_ask": "Koppla vidare…"
+      "record_not_found": "Telefonsystemet känner inte till samtalet ännu. Försök igen om en stund."
     },
     "call_button": "Ring",
     "call_failed": "Samtalet kunde inte startas.",
@@ -9567,11 +9774,7 @@
       "skipped_one": "{count} hoppades över, rad {line}: {reason}",
       "skipped_other": "Överhoppade: {count}. Den första, rad {line}: {reason}"
     },
-    "delete_digit": "Radera sista siffran",
-    "dial_pad": "Knappsats för uppringning",
     "elsewhere": {
-      "banner": "I samtal med {name} på {device}.",
-      "take": "Ta det här",
       "take_failed": "Samtalet kunde inte tas över. Det stannar på {device}.",
       "taking": "Tar över samtalet…"
     },
@@ -9579,7 +9782,6 @@
       "add": "Lägg till i favoriter",
       "added": "{name} är nu en favorit.",
       "call_name": "Ring {name}",
-      "choose": "Välj dem under Kontakter",
       "empty": "Inga favoriter än.",
       "failed": "Favoriterna kunde inte sparas.",
       "pickup": "Plocka upp",
@@ -9591,11 +9793,7 @@
     "history": {
       "all": "Alla",
       "call_back": "Ring tillbaka",
-      "call_back_name": "Ring tillbaka till {name}",
       "elsewhere": "Besvarat av någon annan",
-      "empty": "Inga samtal än.",
-      "empty_missed": "Inga missade samtal på den här sidan.",
-      "filter": "Visa",
       "hidden_number": "Dolt nummer",
       "incoming": "Inkommande",
       "load_failed": "Samtalen kunde inte läsas in.",
@@ -9609,7 +9807,6 @@
       "holds_current": "När du svarar parkeras ditt pågående samtal.",
       "title": "Inkommande samtal"
     },
-    "key_zero": "0, håll ned för plus",
     "lamp": {
       "away": "Borta",
       "busy": "I samtal",
@@ -9620,7 +9817,6 @@
       "ringing": "Ringer"
     },
     "merge_not_found": "Telefonsystemet känner inte till båda samtalen än. Försök igen om en stund.",
-    "merged": "Samtalen slogs ihop. Nu kan ni prata tre.",
     "move": {
       "done": "Samtalet flyttade till {device}.",
       "failed": "Samtalet kunde inte flytta. Det stannar här.",
@@ -9629,21 +9825,14 @@
       "failed_no_answer": "{device} svarade inte. Samtalet stannar här.",
       "failed_not_confirmed": "Ingen tryckte 1 på {device}. Samtalet stannar här.",
       "failed_unavailable": "{device} går inte att nå. Samtalet stannar här.",
-      "menu": "Flytta det här samtalet",
       "mobile": "Min mobil",
       "none": "Ingen av dina andra enheter är ansluten.",
       "ringing": "Ringer på {device}…"
     },
     "nav": {
-      "chat": "Chatt",
-      "contacts": "Kontakter",
-      "history": "Historik",
-      "phone": "Telefon",
-      "settings": "Inställningar"
+      "contacts": "Kontakter"
     },
-    "number_label": "Nummer eller namn",
     "number_needed": "Skriv ett nummer eller välj en kontakt i listan.",
-    "open_console": "Konsol",
     "other_tab": "Telefonen är öppen i en annan flik i den här webbläsaren. Samtal ringer där.",
     "push": {
       "browsers": "Webbläsare som får dina samtal",
@@ -9656,7 +9845,6 @@
       "explain": "Få en avisering om inkommande samtal när ingen flik med telefonen är öppen. Ett klick öppnar telefonen och svarar om det fortfarande ringer.",
       "failed": "Push kunde inte ändras. Försök igen.",
       "install_first": "På iPhone och iPad lägger du först till telefonen på hemskärmen (Dela, sedan Lägg till på hemskärmen) och öppnar den därifrån.",
-      "last_sent": "Senaste avisering",
       "missed": "Missat samtal",
       "off": "Den här webbläsaren får inte längre dina samtal via push.",
       "on": "Den här webbläsaren får nu dina samtal via push.",
@@ -9673,21 +9861,14 @@
       "test_sent": "Webbläsare som fick testet: {count}.",
       "test_title": "Aviseringar fungerar",
       "this_browser": "Få samtal i den här webbläsaren när ingen flik är öppen",
-      "title": "Samtal utan öppen flik",
       "unsupported": "Den här webbläsaren kan inte få push-aviseringar."
     },
     "push_call": {
       "ended": "Samtalet du öppnade har redan avslutats.",
       "taken": "Någon annan tog samtalet."
     },
-    "search": {
-      "colleague": "Kollega",
-      "results": "Träffar"
-    },
     "settings": {
-      "allow_mic": "Tillåt mikrofonen",
       "allow_notifications": "Tillåt aviseringar",
-      "applies_now": "Gäller direkt",
       "audio": "Ljud",
       "default_device": "Systemets standard",
       "install": "Installera appen",
@@ -9696,21 +9877,15 @@
       "install_manual": "Använd webbläsarens meny för att installera telefonen eller lägga till den på hemskärmen.",
       "installed": "Telefonen körs som installerad app.",
       "microphone": "Mikrofon",
-      "microphone_access": "Åtkomst till mikrofonen",
       "microphone_n": "Mikrofon {n}",
       "no_speaker_choice": "Den här webbläsaren spelar samtal i systemets högtalare. Välj en annan i systemets ljudinställningar.",
       "notifications": "Aviseringar",
       "notifications_unsupported": "Den här webbläsaren kan inte visa aviseringar.",
       "notify_hidden_tab": "Visa en avisering om inkommande samtal när den här fliken ligger i bakgrunden",
-      "permission": "Aviseringar i den här webbläsaren",
-      "permission_default": "Inte frågat än",
-      "permission_denied": "Blockerade",
       "permission_denied_hint": "Tillåt aviseringar för den här webbplatsen i webbläsarens webbplatsinställningar.",
-      "permission_granted": "Tillåtna",
       "play_tone": "Spela upp ringsignalen",
       "ring_tone": "Ringsignal",
       "ringer": "Ringenhet",
-      "ringer_hint": "Var inkommande samtal ringer, till exempel i högtalarna medan headsetet spelar samtalet.",
       "save_failed": "Inställningen kunde inte sparas.",
       "saved": "Sparat.",
       "server": "Push på den här servern",
@@ -9733,20 +9908,12 @@
       "changed": "Din status är nu {status}.",
       "custom_1": "Lunch",
       "custom_2": "Tjänsteresa",
-      "forwarding": "Regler för vidarekoppling",
-      "label": "Status: {status}"
+      "forwarding": "Regler för vidarekoppling"
     },
     "take_over": "Använd telefonen här",
     "title": "Telefon",
     "transfer": {
       "ask_first": "Fråga först",
-      "asking": "Ringer {number}. Ditt andra samtal väntar parkerat.",
-      "complete": "Slutför vidarekopplingen",
-      "completing": "Samtalet lämnas över.",
-      "hint": "Koppla vidare nu lämnar över samtalet direkt. Fråga först ringer mottagaren medan den som ringer väntar.",
-      "now": "Koppla vidare nu",
-      "number_needed": "Skriv numret att koppla vidare till.",
-      "sent": "Samtalet kopplas vidare till {number}.",
       "title": "Koppla vidare {name}"
     }
   },

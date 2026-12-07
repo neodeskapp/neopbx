@@ -45,6 +45,10 @@ type waitApp struct {
 
 func (a *waitApp) Name() string { return "queue" }
 
+func (a *waitApp) PickedUp(_ *engine.Call, leg *engine.Leg) {
+	a.m.answered(a.cl, leg.Device.ExtensionID, leg)
+}
+
 func (a *waitApp) Enter(c *engine.Call) {
 	m := a.m
 	q := m.queues[a.queueID]

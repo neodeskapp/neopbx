@@ -220,21 +220,23 @@ type Call struct {
 	// ID is the call's id.
 	ID string
 
-	e           *Engine
-	state       CallState
-	caller      *Leg
-	legs        []*Leg
-	bridge      asterisk.BridgeID
-	bridgeAlive bool
-	app         Application
-	timers      map[string]*timer
-	ended       bool
-	dirty       bool
-	seq         int
-	rec         CallRecord
-	segment     int // index of the open segment, or -1
-	dest        Destination
-	endCause    asterisk.Cause
+	e            *Engine
+	state        CallState
+	wakeDevices  map[string]Device
+	declinedWake map[string]bool
+	caller       *Leg
+	legs         []*Leg
+	bridge       asterisk.BridgeID
+	bridgeAlive  bool
+	app          Application
+	timers       map[string]*timer
+	ended        bool
+	dirty        bool
+	seq          int
+	rec          CallRecord
+	segment      int // index of the open segment, or -1
+	dest         Destination
+	endCause     asterisk.Cause
 	// shownNumber is the caller's number as devices show it, for calls
 	// from the outside world (the national form of the country).
 	shownNumber string
@@ -582,6 +584,25 @@ func (c *Call) Dial(dev Device, timeout time.Duration) (*Leg, error) {
 	return c.DialWith(dev, timeout, nil)
 }
 
+// shownCaller is the caller identity the device receives on a SIP leg.
+func (c *Call) shownCaller(dev Device) asterisk.Party {
+	from := c.rec.From
+	shown := asterisk.Party{Name: from.Name, Number: from.Extension}
+	if shown.Number == "" || (c.precall && from.ExtensionID == dev.ExtensionID) {
+		// A call from outside shows the caller's number; a call the API
+		// makes for an extension shows its own devices the number it is
+		// for.
+		shown.Number = c.shownNumber
+	}
+	if shown.Number == "" {
+		shown.Number = from.Number
+	}
+	if c.shown != nil {
+		shown = *c.shown
+	}
+	return shown
+}
+
 // DialWith is Dial with channel variables set before the dial, such as
 // the SIP headers that ask a phone to answer by itself
 // (PJSIP_HEADER(add,Call-Info)).
@@ -608,20 +629,7 @@ func (c *Call) dialAs(dev Device, timeout time.Duration, vars map[string]string,
 		StartedAt: now,
 	}
 	c.addLeg(l)
-	from := c.rec.From
-	shown := asterisk.Party{Name: from.Name, Number: from.Extension}
-	if shown.Number == "" || (c.precall && from.ExtensionID == dev.ExtensionID) {
-		// A call from outside shows the caller's number; a call the API
-		// makes for an extension shows its own devices the number it is
-		// for.
-		shown.Number = c.shownNumber
-	}
-	if shown.Number == "" {
-		shown.Number = from.Number
-	}
-	if c.shown != nil {
-		shown = *c.shown
-	}
+	shown := c.shownCaller(dev)
 	if as != nil {
 		shown = *as
 	}
@@ -793,6 +801,7 @@ func (c *Call) Enter(app Application) {
 		old.Leave(c)
 	}
 	c.cancelTimers()
+	c.clearWake()
 	c.app = app
 	app.Enter(c)
 	if !c.ended && c.dirty {
@@ -824,6 +833,9 @@ func (c *Call) GiveUp(outcome Outcome, cause asterisk.Cause) {
 	c.End(outcome, EndedBySystem, cause)
 }
 
+// PickedUp reports whether a call pickup took this call while it rang.
+func (c *Call) PickedUp() bool { return c.pickedUp }
+
 // Connect answers the caller and bridges them with leg: the call is
 // answered. The current application leaves first (the ring application
 // hangs up its other legs then), and the call enters Talk.
@@ -841,11 +853,13 @@ func (c *Call) Connect(leg *Leg) {
 		c.app = nil
 		old.Leave(c)
 	}
+	pickedUp := c.pickedUp
+	c.pickedUp = false
 	c.cancelTimers()
 	now := c.e.now()
 	leg.Result = LegAnswered
 	c.syncLeg(leg)
-	if c.pickedUp {
+	if pickedUp {
 		c.closeSegment("picked_up")
 	} else {
 		c.closeSegment("answered")
@@ -887,6 +901,8 @@ func (c *Call) Connect(leg *Leg) {
 		}
 	}
 	c.state = CallTalking
+	clear(c.wakeDevices)
+	clear(c.declinedWake)
 	c.afterGiveUp = nil
 	c.parties = []*Leg{c.caller, leg}
 	c.openTalk()
@@ -1163,7 +1179,10 @@ func (c *Call) snapshot() CallSnapshot {
 		ID: c.ID, State: c.state, From: c.rec.From, To: c.rec.To, Direction: c.rec.Direction,
 		DepartmentID: c.rec.DepartmentID, TrunkID: c.rec.TrunkID, Emergency: c.rec.Emergency,
 		StartedAt: c.rec.StartedAt, AnsweredAt: c.rec.AnsweredAt, EndedAt: c.rec.EndedAt, Outcome: c.rec.Outcome,
-		EndedBy: c.rec.EndedBy, Monitor: c.MonitorOf(),
+		EndedBy: c.rec.EndedBy, Monitor: c.MonitorOf(), WakeDevices: c.wakeSnapshot(), DeclinedWake: c.declinedWakeSnapshot(),
+	}
+	if len(s.WakeDevices) > 0 {
+		s.WakeCaller = c.shownCaller(Device{})
 	}
 	if c.rec.AnsweredBy != nil {
 		p := *c.rec.AnsweredBy

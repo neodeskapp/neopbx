@@ -78,7 +78,8 @@
        "move": false,
        "pickup_code": "*20*",
        "record": false,
-       "status": true
+       "status": true,
+       "transfer": false
       },
       "push": {
        "enabled": true,
@@ -131,7 +132,8 @@
        "move": false,
        "pickup_code": "*20*",
        "record": false,
-       "status": true
+       "status": true,
+       "transfer": false
       },
       "push": {
        "enabled": true,
@@ -184,7 +186,8 @@
        "move": false,
        "pickup_code": "*20*",
        "record": false,
-       "status": true
+       "status": true,
+       "transfer": false
       },
       "push": {
        "enabled": true,
@@ -237,7 +240,8 @@
        "move": false,
        "pickup_code": "*20*",
        "record": false,
-       "status": true
+       "status": true,
+       "transfer": false
       },
       "push": {
        "enabled": true,
@@ -290,7 +294,8 @@
        "move": false,
        "pickup_code": "*20*",
        "record": false,
-       "status": true
+       "status": true,
+       "transfer": false
       },
       "push": {
        "enabled": true,
@@ -343,7 +348,8 @@
        "move": false,
        "pickup_code": "*20*",
        "record": false,
-       "status": true
+       "status": true,
+       "transfer": false
       },
       "push": {
        "enabled": true,

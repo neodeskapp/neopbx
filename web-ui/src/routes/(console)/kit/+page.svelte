@@ -9,6 +9,8 @@
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import CallerKit from '#lib/caller/CallerKit.svelte';
+	import '#lib/caller/tokens.css';
 	import { formatBytes, formatDuration, formatNumber, formatPercent } from '#lib/i18n/format.ts';
 	import Avatar from '#lib/ui/Avatar.svelte';
 	import BooleanStatus from '#lib/ui/BooleanStatus.svelte';
@@ -1476,6 +1478,8 @@
 			/>
 		</div>
 	</section>
+
+	<CallerKit />
 </div>
 
 {#if sheetOpen}

@@ -1068,6 +1068,10 @@ jobs:
         run: for n in main live; do .github/test-stack/up.sh stop "$n" || true; done
 
       # Unsigned: signing and notarising need the owner's keys (docs/apps.md)
+      - name: Install rpmbuild for the Linux rpm target
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm
+
       - name: Build the app's installers
         working-directory: apps/desktop
         run: |
@@ -1081,6 +1085,7 @@ jobs:
           path: |
             apps/desktop/release/*.AppImage
             apps/desktop/release/*.deb
+            apps/desktop/release/*.rpm
             apps/desktop/release/*.exe
             apps/desktop/release/*.dmg
           if-no-files-found: error
@@ -1141,6 +1146,25 @@ jobs:
           for system in $SYSTEMS; do
             install/sbc/test.sh "$system" dist
           done
+
+  push-relay:
+    name: mobile push relay
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: relay/go.mod
+          cache-dependency-path: relay/go.mod
+      - name: Build, vet and test the relay
+        working-directory: relay
+        run: |
+          go build ./cmd/neopbx-relay
+          go vet ./...
+          go test -race ./...
+      - name: Build the relay image
+        run: docker build -t neopbx-relay:ci relay
 
   # Mobile call engine (apps/mobile/packages/call_engine): strict Dart/Flutter
   # analysis, offline unit tests and a real-Asterisk integration test using the
@@ -1289,8 +1313,163 @@ jobs:
           NEOPBX_BIN_DIR="$RUNNER_TEMP/bin" \
             apps/mobile/packages/call_engine/tool/asterisk_test/run.sh
 
+  # Real two-way call inside two Electron desktop app instances through a real
+  # Asterisk and seeded NeoPBX server (issue #527, docs/test-stack.md)
+  desktop-calls:
+    name: desktop calls through Asterisk
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DOCKER_BUILD_RECORD_UPLOAD: false
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: |
+            apps/desktop/package-lock.json
+            web-ui/package-lock.json
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull the Asterisk image
+        id: pull
+        run: |
+          . docker/asterisk/versions.env
+          image=$(docker/asterisk/ref.sh --image)
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "ref=$(docker/asterisk/ref.sh)" >> "$GITHUB_OUTPUT"
+          echo "version=$ASTERISK_VERSION" >> "$GITHUB_OUTPUT"
+          if docker pull --quiet "$image"; then
+            echo "pulled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "pulled=false" >> "$GITHUB_OUTPUT"
+            echo "The registry has no $image yet; building it."
+          fi
+
+      - if: steps.pull.outputs.pulled != 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Build the Asterisk image
+        if: steps.pull.outputs.pulled != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: docker/asterisk
+          target: image
+          platforms: linux/amd64
+          load: true
+          tags: ${{ steps.pull.outputs.image }}
+          build-args: |
+            RECIPE_REF=${{ steps.pull.outputs.ref }}
+            ASTERISK_VERSION=${{ steps.pull.outputs.version }}
+          cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx-asterisk:buildcache-amd64
+
+      - name: Tag the image for the tests
+        run: docker/asterisk/get.sh
+
+      - name: Build the web app with test hooks, the server and devseed
+        run: |
+          (cd web-ui && npx -y npm@11.6.2 ci --no-audit --no-fund && NEOPBX_KIT=1 npm run build)
+          (cd neopbx-server && go run ./cmd/embed-webui \
+            && CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/neopbx-server" . \
+            && CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/devseed" ./cmd/devseed)
+
+      - name: Install the desktop app's packages and system libraries
+        working-directory: apps/desktop
+        run: |
+          npx -y npm@11.6.2 ci --no-audit --no-fund
+          npx playwright install-deps chromium
+          node build.ts
+
+      - name: Start the seeded server with a real Asterisk
+        run: |
+          a=/tmp/neopbx-asterisk-desktop
+          sudo rm -rf "$a"
+          sudo groupadd --system --gid 5060 neopbx-asterisk || true
+          sudo usermod -aG neopbx-asterisk "$USER"
+          mkdir -p "$a"
+          sudo install -d -m 2750 -o "$USER" -g 5060 "$a/etc"
+          sudo install -d -m 0750 -o 5060 -g 5060 "$a/spool" "$a/spool/recording" "$a/lib" "$a/run"
+          sudo install -d -m 2770 -o 5060 -g 5060 "$a/spool/fax"
+          sg neopbx-asterisk -c "STACK_SESSION_LIMIT=off .github/test-stack/up.sh start desktop-calls \"$RUNNER_TEMP/bin\" \
+            NEOPBX_ASTERISK=on \
+            NEOPBX_ASTERISK_CONFIG_DIR=$a/etc \
+            NEOPBX_ASTERISK_SPOOL_DIR=$a/spool \
+            NEOPBX_ASTERISK_CONTROL=$a/run/asterisk.ctl \
+            NEOPBX_EXTERNAL_ADDRESS=192.0.2.10 \
+            NEOPBX_LOCAL_NETWORKS=127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+          for _ in $(seq 1 60); do [ -f "$a/etc/pjsip_transports.conf" ] && break; sleep 0.5; done
+          docker run -d --name neopbx-desktop-asterisk --network host --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            -v "$a/etc:/etc/asterisk:ro" -v "$a/etc:$a/etc:ro" -v "$a/spool:$a/spool" \
+            -v "$a/run:$a/run" -v "$a/lib:/var/lib/asterisk" "$(docker/asterisk/get.sh)"
+          url="$(.github/test-stack/up.sh url desktop-calls)"
+          connected=0
+          for _ in $(seq 1 60); do
+            if curl -sf "$url/api/health" | grep -q '"asterisk":"connected"'; then
+              connected=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$connected" != "1" ]; then
+            echo "Asterisk did not connect to NeoPBX" >&2
+            curl -s "$url/api/health" >&2 || true
+            exit 1
+          fi
+          {
+            echo "DESKTOP_CALL_URL=$url"
+            echo "DESKTOP_CALL_SECRETS_DIR=$(.github/test-stack/up.sh secrets desktop-calls)"
+          } >> "$GITHUB_ENV"
+
+      - name: Real call through Asterisk in Electron
+        working-directory: apps/desktop
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          xvfb-run -a npx playwright test e2e/asterisk-call.spec.ts
+
+      - name: Server and Asterisk logs
+        if: failure()
+        run: |
+          .github/test-stack/up.sh logs desktop-calls || true
+          docker logs neopbx-desktop-asterisk 2>&1 | tail -n 200 || true
+
+      - name: Keep the failed run's screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: desktop-calls-report
+          path: |
+            apps/desktop/test-results
+            !apps/desktop/test-results/**/trace.zip
+          retention-days: 7
+
+      - name: Stop
+        if: always()
+        run: |
+          docker rm -f neopbx-desktop-asterisk || true
+          .github/test-stack/up.sh stop desktop-calls || true
+          sudo rm -rf /tmp/neopbx-asterisk-desktop || true
+
+
   passed:
-    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps, sbc, mobile-call-engine]
+    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps, sbc, push-relay, mobile-call-engine, desktop-calls]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest

@@ -852,9 +852,7 @@
           "help": "the department's id, from neopbx departments list"
         }
       ],
-      "examples": [
-        "neopbx departments presence 2"
-      ]
+      "examples": ["neopbx departments presence 2"]
     },
     {
       "name": "departments set-presence",
@@ -873,10 +871,7 @@
           "in": "body",
           "type": "string",
           "help": "who may pick up its calls",
-          "enum": [
-            "department",
-            "permission"
-          ]
+          "enum": ["department", "permission"]
         },
         {
           "name": "shared-with",
@@ -887,10 +882,7 @@
         }
       ],
       "changes_access": true,
-      "examples": [
-        "neopbx departments set-presence 2 --pickup permission",
-        "neopbx departments set-presence 2 --shared-with 3,4"
-      ]
+      "examples": ["neopbx departments set-presence 2 --pickup permission", "neopbx departments set-presence 2 --shared-with 3,4"]
     },
     {
       "name": "notifications list",
@@ -4982,17 +4974,8 @@
         }
       ],
       "rows": "keys",
-      "columns": [
-        "position",
-        "kind",
-        "label",
-        "number",
-        "value",
-        "line"
-      ],
-      "examples": [
-        "neopbx devices keys 9"
-      ]
+      "columns": ["position", "kind", "label", "number", "value", "line"],
+      "examples": ["neopbx devices keys 9"]
     },
     {
       "name": "devices set-keys",
@@ -5015,9 +4998,7 @@
           "help": "the keys as a JSON list: [{\"kind\":\"blf\",\"extension_id\":\"5\",\"label\":\"Ben\"},{\"kind\":\"speed_dial\",\"value\":\"+493023125000\"}]"
         }
       ],
-      "examples": [
-        "neopbx devices set-keys 9 --keys '[{\"kind\":\"line\"},{\"kind\":\"blf\",\"extension_id\":\"5\"}]'"
-      ]
+      "examples": ["neopbx devices set-keys 9 --keys '[{\"kind\":\"line\"},{\"kind\":\"blf\",\"extension_id\":\"5\"}]'"]
     },
     {
       "name": "devices key-targets",
@@ -5031,12 +5012,7 @@
         }
       ],
       "list": true,
-      "columns": [
-        "extension_id",
-        "number",
-        "name",
-        "department_id"
-      ],
+      "columns": ["extension_id", "number", "name", "department_id"],
       "flags": [
         {
           "name": "search",
@@ -5045,9 +5021,7 @@
           "help": "part of the number or the name"
         }
       ],
-      "examples": [
-        "neopbx devices key-targets 9 --search ben"
-      ]
+      "examples": ["neopbx devices key-targets 9 --search ben"]
     },
     {
       "name": "numbers list",
@@ -5477,9 +5451,7 @@
         }
       ],
       "exec": true,
-      "examples": [
-        "neopbx trunks register 2"
-      ]
+      "examples": ["neopbx trunks register 2"]
     },
     {
       "name": "trunks departments",
@@ -5682,9 +5654,7 @@
           "help": "where their calls go, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}"
         }
       ],
-      "examples": [
-        "neopbx dids create-range --first +493023125100 --last +493023125199 --trunk 2"
-      ]
+      "examples": ["neopbx dids create-range --first +493023125100 --last +493023125199 --trunk 2"]
     },
     {
       "name": "dids show",
@@ -6028,9 +5998,7 @@
           "required": true
         }
       ],
-      "examples": [
-        "neopbx call-rules order-outbound --ids 3,1,2"
-      ]
+      "examples": ["neopbx call-rules order-outbound --ids 3,1,2"]
     },
     {
       "name": "call-rules create-outbound",
@@ -6156,13 +6124,7 @@
       "route": "GET /api/destinations",
       "permission": "",
       "list": true,
-      "columns": [
-        "kind",
-        "id",
-        "number",
-        "name",
-        "department_id"
-      ],
+      "columns": ["kind", "id", "number", "name", "department_id"],
       "flags": [
         {
           "name": "kind",
@@ -6185,9 +6147,7 @@
           "field": "department_id"
         }
       ],
-      "examples": [
-        "neopbx call-rules destinations --search reception"
-      ]
+      "examples": ["neopbx call-rules destinations --search reception"]
     },
     {
       "name": "call-rules show-outbound",
@@ -6543,15 +6503,8 @@
       "route": "GET /api/calling/countries",
       "permission": "server.config",
       "list": true,
-      "columns": [
-        "country",
-        "country_code",
-        "national_prefix",
-        "emergency_numbers"
-      ],
-      "examples": [
-        "neopbx emergency countries"
-      ]
+      "columns": ["country", "country_code", "national_prefix", "emergency_numbers"],
+      "examples": ["neopbx emergency countries"]
     },
     {
       "name": "emergency settings",
@@ -8513,14 +8466,7 @@
       "route": "GET /api/presence",
       "permission": "",
       "list": true,
-      "columns": [
-        "number",
-        "name",
-        "status",
-        "line",
-        "ringing",
-        "devices_online"
-      ],
+      "columns": ["number", "name", "status", "line", "ringing", "devices_online"],
       "flags": [
         {
           "name": "department",
@@ -8536,10 +8482,7 @@
           "help": "part of the number or the name"
         }
       ],
-      "examples": [
-        "neopbx presence list",
-        "neopbx presence list --search 20 --value number --value line"
-      ]
+      "examples": ["neopbx presence list", "neopbx presence list --search 20 --value number --value line"]
     },
     {
       "name": "presence show",
@@ -8552,9 +8495,7 @@
           "help": "the extension's id, from neopbx extensions list"
         }
       ],
-      "examples": [
-        "neopbx presence show 5"
-      ]
+      "examples": ["neopbx presence show 5"]
     },
     {
       "name": "calls hold",
@@ -11877,6 +11818,51 @@
       "route": "POST /api/webcaller/push/test",
       "permission": "",
       "exec": true
+    },
+    {
+      "name": "settings push-relay",
+      "summary": "Show the mobile push relay settings and delivery status.",
+      "route": "GET /api/settings/push-relay",
+      "permission": "server.config"
+    },
+    {
+      "name": "settings push-relay-set",
+      "summary": "Change the mobile push relay settings.",
+      "route": "PATCH /api/settings/push-relay",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "mode",
+          "in": "body",
+          "type": "string",
+          "help": "default, off or own"
+        },
+        {
+          "name": "relay-url",
+          "field": "url",
+          "in": "body",
+          "type": "string",
+          "help": "HTTPS origin of your relay"
+        },
+        {
+          "name": "register",
+          "in": "body",
+          "type": "bool",
+          "help": "register this server with the relay now"
+        },
+        {
+          "name": "registration-key",
+          "in": "body",
+          "type": "string",
+          "help": "registration key for a closed relay",
+          "field": "registration_key",
+          "secret": true
+        }
+      ],
+      "examples": [
+        "neopbx settings push-relay-set --mode off",
+        "neopbx settings push-relay-set --mode own --relay-url https://relay.example.com --register true --registration-key-stdin"
+      ]
     },
     {
       "name": "webcaller settings",
@@ -20516,6 +20502,18 @@
     {
       "route": "GET /provisioning/mac/{file}",
       "reason": "What desk phones fetch through DHCP option 66 and SIP PnP; neopbx phones provisioning shows the address."
+    },
+    {
+      "route": "PUT /api/me/devices/{id}/push",
+      "reason": "Only a signed-in phone with its SIP credential can register a push token."
+    },
+    {
+      "route": "DELETE /api/me/devices/{id}/push",
+      "reason": "Only a signed-in phone with its SIP credential can remove a push registration."
+    },
+    {
+      "route": "GET /api/me/devices/{id}/push/pending",
+      "reason": "The phone authenticates with its own device credential."
     },
     {
       "route": "POST /api/webcaller/push/subscriptions",
