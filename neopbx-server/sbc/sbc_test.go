@@ -105,7 +105,8 @@ func TestSIPMessagesAreReadAndWrittenBack(t *testing.T) {
 		resp.Header("Via") != m.Header("Via") {
 		t.Fatalf("response %+v %v", resp, err)
 	}
-	for _, v := range []string{"<sip:dev-3:pw@h>", "sip:dev-3@h", "\"x\" <sips:dev-3@h;transport=tls>;tag=1"} {
+	for _, v := range []string{"<sip:dev-3:pw@h>", "sip:dev-3@h", "\"x\" <sips:dev-3@h;transport=tls>;tag=1",
+		"\"a <sip:dev-9@h> \\\" b\" <sip:dev-3@h>;tag=1"} {
 		if u := URIUser(v); u != "dev-3" {
 			t.Errorf("URIUser(%q) = %q", v, u)
 		}

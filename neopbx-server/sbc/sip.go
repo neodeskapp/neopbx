@@ -128,11 +128,17 @@ func (m *Message) CSeqMethod() string {
 func (m *Message) FromUser() string { return URIUser(m.Header("From")) }
 
 // AuthUsers are the usernames of the Authorization and
-// Proxy-Authorization headers.
+// Proxy-Authorization headers: every username parameter of each, since a
+// parser that takes the last of two would see another user than one that
+// takes the first. A header without one gives "".
 func (m *Message) AuthUsers() []string {
 	var out []string
 	for _, v := range append(m.Headers("Authorization"), m.Headers("Proxy-Authorization")...) {
-		out = append(out, DigestParam(v, "username"))
+		names := digestParams(v, "username")
+		if len(names) == 0 {
+			names = []string{""}
+		}
+		out = append(out, names...)
 	}
 	return out
 }
@@ -167,6 +173,21 @@ func (m *Message) Bytes() []byte {
 // URIUser is the user of the first SIP URI in a header value such as
 // `"Alice" <sip:dev-5@pbx.example.com>;tag=1`; "" when the URI has none.
 func URIUser(v string) string {
+	// A quoted display name may hold a '<' of its own; Asterisk reads the
+	// URI after it, and so must the trust rule.
+	if v = strings.TrimSpace(v); strings.HasPrefix(v, `"`) {
+		end := 1
+		for end < len(v) && v[end] != '"' {
+			if v[end] == '\\' {
+				end++
+			}
+			end++
+		}
+		if end >= len(v) {
+			return ""
+		}
+		v = v[end+1:]
+	}
 	if i := strings.IndexByte(v, '<'); i >= 0 {
 		v = v[i+1:]
 		if j := strings.IndexByte(v, '>'); j >= 0 {
@@ -196,8 +217,18 @@ func URIUser(v string) string {
 	return user
 }
 
-// DigestParam is a parameter of a Digest credentials header, unquoted.
+// DigestParam is a parameter of a Digest credentials header, unquoted; the
+// first when the header names it more than once.
 func DigestParam(v, name string) string {
+	if all := digestParams(v, name); len(all) > 0 {
+		return all[0]
+	}
+	return ""
+}
+
+// digestParams are the values of every parameter of that name.
+func digestParams(v, name string) []string {
+	var out []string
 	v = strings.TrimSpace(v)
 	if len(v) >= 6 && strings.EqualFold(v[:6], "Digest") {
 		v = v[6:]
@@ -206,7 +237,7 @@ func DigestParam(v, name string) string {
 		v = strings.TrimLeft(v, " ,\t")
 		eq := strings.IndexByte(v, '=')
 		if eq < 0 {
-			return ""
+			return out
 		}
 		key := strings.TrimSpace(v[:eq])
 		v = strings.TrimLeft(v[eq+1:], " \t")
@@ -220,7 +251,7 @@ func DigestParam(v, name string) string {
 				end++
 			}
 			if end >= len(v) {
-				return ""
+				return out
 			}
 			val, v = v[1:end], v[end+1:]
 		} else {
@@ -231,10 +262,10 @@ func DigestParam(v, name string) string {
 			val, v = strings.TrimSpace(v[:end]), v[end:]
 		}
 		if strings.EqualFold(key, name) {
-			return val
+			out = append(out, val)
 		}
 	}
-	return ""
+	return out
 }
 
 // PointContactsAt replaces the host and port of the URI in every Contact

@@ -579,12 +579,19 @@ func deviceOf(user string) (int64, bool) {
 		return 0, false
 	}
 	id, err := strconv.ParseInt(rest, 10, 64)
-	return id, err == nil && id > 0
+	// Only the endpoint's own spelling: "dev-05" or "dev-+5" name no
+	// endpoint of Asterisk's.
+	return id, err == nil && id > 0 && strconv.FormatInt(id, 10) == rest
 }
 
 // trust is the rule of docs/sbc.md: a request from a gateway must come
 // from an enabled device of its site, by From and by any credentials.
 func (sc *siteConn) trust(msg *sbc.Message) (int64, string) {
+	// One From only: with two, the relay and Asterisk could each read
+	// another.
+	if len(msg.Headers("From")) != 1 {
+		return 0, sbc.ReasonNoDevice
+	}
 	user := msg.FromUser()
 	dev, ok := deviceOf(user)
 	if !ok {

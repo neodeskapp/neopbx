@@ -382,6 +382,24 @@ func TestTheRelayPassesOnlyItsSitesDevicesToAsterisk(t *testing.T) {
 	if l := r.svc.State(hamburg.ID); l.Refusals != 2 || l.LastRefusal == nil || l.LastRefusal.Reason != sbc.ReasonAuthMismatch {
 		t.Fatalf("state %+v", l)
 	}
+
+	// Munich's device behind spellings that Asterisk reads differently
+	// from a careless relay: a display name that holds Hamburg's URI, a
+	// second username, a second From.
+	reg := string(register(theirs, fmt.Sprintf("dev-%d", mine)))
+	tricks := []string{
+		strings.Replace(reg, "From: <sip:dev-", fmt.Sprintf("From: \"x<sip:dev-%d@pbx>\" <sip:dev-", mine), 1),
+		strings.Replace(string(register(mine, fmt.Sprintf("dev-%d", mine))), "response=", fmt.Sprintf("username=\"dev-%d\", response=", theirs), 1),
+		strings.Replace(string(register(mine, "")), "To: ", fmt.Sprintf("From: <sip:dev-%d@pbx>;tag=3\r\nTo: ", theirs), 1),
+	}
+	for i, raw := range tricks {
+		if err := gw.WriteFrame(sbc.SIPFrame("192.168.1.20:5060", []byte(raw))); err != nil {
+			t.Fatal(err)
+		}
+		if _, m := readSIP(t, gw); m.Status != 403 {
+			t.Fatalf("trick %d got %d", i, m.Status)
+		}
+	}
 	r.asterisk.SetReadDeadline(time.Now().Add(200 * time.Millisecond))
 	buf := make([]byte, 4096)
 	if n, _, err := r.asterisk.ReadFromUDPAddrPort(buf); err == nil {
@@ -436,5 +454,16 @@ func TestSiteAddressesDifferPerSite(t *testing.T) {
 	}
 	if !strings.HasPrefix(a.String(), "fd4e:5042:5853:1::") {
 		t.Fatal(a)
+	}
+}
+
+func TestOnlyTheEndpointsOwnSpellingNamesADevice(t *testing.T) {
+	if id, ok := deviceOf("dev-5"); !ok || id != 5 {
+		t.Fatal(id, ok)
+	}
+	for _, u := range []string{"dev-05", "dev-+5", "dev-0", "dev-", "5", "dev-5x"} {
+		if _, ok := deviceOf(u); ok {
+			t.Errorf("%q names a device", u)
+		}
 	}
 }
