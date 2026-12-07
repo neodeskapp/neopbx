@@ -182,6 +182,12 @@ class FakeNeoPbx {
   /// When non-null, `/api/app/sign-in/provider/browser` returns `#error=<val>&state=...`.
   String? providerBrowserError;
 
+  /// Optional override for `browser_url` returned by `/api/app/sign-in/provider/start`.
+  String? providerBrowserUrlOverride;
+
+  /// Most recent `install.name` received on `/api/app/sign-in/provider/start`.
+  String? lastProviderInstallName;
+
   /// When true, `/api/app/sign-in/passkey` rejects the assertion with 401.
   bool rejectPasskeyAssertion = false;
 
@@ -587,6 +593,7 @@ class FakeNeoPbx {
           return _fail(r, 400, 'app_provider_invalid', 'Invalid provider request.');
         }
         final ticket = _token(16);
+        lastProviderInstallName = install.$1;
         _providerTickets[ticket] = _ProviderFlow(
           providerId: providerId! as String,
           returnUrl: returnUrl,
@@ -598,7 +605,10 @@ class FakeNeoPbx {
         );
         return _send(r, 200, {
           'success': true,
-          'data': {'browser_url': '${address.origin}/api/app/sign-in/provider/browser?ticket=$ticket'},
+          'data': {
+            'browser_url':
+                providerBrowserUrlOverride ?? '${address.origin}/api/app/sign-in/provider/browser?ticket=$ticket',
+          },
         });
       case ('GET', '/api/app/sign-in/provider/browser'):
         final ticket = r.uri.queryParameters['ticket'];

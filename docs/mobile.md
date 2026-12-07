@@ -241,12 +241,16 @@ the app session removes the linked calling device and its push registration.
    the pending install key, followed by `POST /api/app/sign-in/second-factor` (authenticator code
    or recovery code) when required. An account that must enrol a factor first is told to do it in
    the web console.
-3. **Identity provider**: `POST /api/app/sign-in/provider/start`, then the system browser
-   (`BrowserSignIn`, channel `org.neopbx.app/browser_sign_in`: `ASWebAuthenticationSession` on iOS,
-   Auth Tab with Custom Tabs fallback through `androidx.browser:browser` on Android), PKCE S256
-   and constant-time `state` check on the `org.neopbx.app:/sign-in#...` fragment return (with
-   `org.neopbx.app:/oauth/callback#...` also accepted), and `POST /api/app/sign-in/provider/exchange`
-   signed with the same install key.
+3. **Identity provider**: `POST /api/app/sign-in/provider/start` with the phone's recognizable
+   install name (such as `NeoPBX on Pixel 9`), opening the single-use two-minute `browser_url` at
+   once in the system browser (`BrowserSignIn`, channel `org.neopbx.app/browser_sign_in`:
+   `ASWebAuthenticationSession` on iOS, Auth Tab with Custom Tabs fallback through
+   `androidx.browser:browser` on Android), where the server shows a confirmation page naming the
+   install, the account and the server before issuing a code. On the `org.neopbx.app:/sign-in#...`
+   fragment return (with `org.neopbx.app:/oauth/callback#...` also accepted), the app checks PKCE
+   S256 and constant-time `state`, treats `error=sign_in_cancelled` as a cancel without a failure
+   notice, and exchanges the code over `POST /api/app/sign-in/provider/exchange` signed with the
+   same install key.
 4. **Passkey**: `POST /api/app/sign-in/passkey/options`, then the native passkey sheet
    (`PasskeySignIn`, channel `org.neopbx.app/passkey`: `AuthenticationServices` on iOS,
    Credential Manager on Android, checking that `rpId` matches the user-chosen server host) when

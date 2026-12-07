@@ -35,13 +35,19 @@ class ProviderSignInResult {
 /// the native app routes (`docs/app-sign-in.md`, "Identity provider"):
 ///
 /// 1. `POST /api/app/sign-in/provider/start` with PKCE S256 challenge, random
-///    `state`, `return_url`, `install`, and a DPoP proof (no `ath`).
-/// 2. Open the returned `browser_url` in `ASWebAuthenticationSession` (iOS) or
-///    Auth Tab / Custom Tabs (Android).
-/// 3. Receive the return custom-scheme URL with `#code=...&state=...` (or
-///    `#error=...&state=...`) in its fragment; verify exact return URL, absence
-///    of query parameters, absence of duplicate fragment keys, and constant-time
-///    state equality.
+///    `state`, `return_url`, `install` (carrying the phone's recognizable label
+///    such as `NeoPBX on Pixel 9`), and a DPoP proof (no `ath`).
+/// 2. Validate that `browser_url` belongs to this server's exact origin and
+///    `/api/app/sign-in/provider/browser?ticket=...`, and open it right away
+///    in `ASWebAuthenticationSession` (iOS) or Auth Tab / Custom Tabs
+///    (Android); the launch ticket works once and expires after two minutes.
+/// 3. After the person signs in at the provider and answers the server's
+///    confirmation page (which names `install.name`, the account and the
+///    server), receive the return URL with `#code=...&state=...` (or
+///    `#error=sign_in_cancelled&state=...` when the person taps Cancel, or
+///    `#error=...&state=...` on refusal); verify exact return URL, absence of
+///    query parameters, absence of duplicate fragment keys, and constant-time
+///    state equality. Treat `sign_in_cancelled` as a cancel, not a failure.
 /// 4. Exchange the one-time code via `POST /api/app/sign-in/provider/exchange`
 ///    with `code`, `code_verifier`, `state`, `return_url`, and a fresh DPoP
 ///    proof signed by the same install key.
@@ -88,12 +94,18 @@ class ProviderSignIn {
 
     final browserUri = Uri.tryParse(started.browserUrl);
     final baseUri = connection.address.uri;
+    final ticketValues = browserUri?.queryParametersAll['ticket'];
     if (browserUri == null ||
         browserUri.scheme != baseUri.scheme ||
         browserUri.host != baseUri.host ||
         browserUri.port != baseUri.port ||
+        browserUri.userInfo.isNotEmpty ||
+        browserUri.hasFragment ||
         browserUri.path != '/api/app/sign-in/provider/browser' ||
-        (browserUri.queryParameters['ticket'] ?? '').isEmpty) {
+        browserUri.queryParametersAll.length != 1 ||
+        ticketValues == null ||
+        ticketValues.length != 1 ||
+        ticketValues.single.isEmpty) {
       return const ProviderSignInResult(outcome: ProviderOutcome.failed);
     }
 
@@ -124,6 +136,9 @@ class ProviderSignIn {
     }
     final err = params['error'];
     if (err != null && err.isNotEmpty) {
+      if (err == 'sign_in_cancelled') {
+        return const ProviderSignInResult(outcome: ProviderOutcome.cancelled);
+      }
       return ProviderSignInResult(outcome: ProviderOutcome.failed, errorCode: err);
     }
     final code = params['code'];

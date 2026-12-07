@@ -316,6 +316,68 @@ void main() {
     expect(secrets.values, isEmpty);
   });
 
+  test(
+    'identity provider confirmation page shows recognizable install name and treats sign_in_cancelled as cancel',
+    () async {
+      keys = MemoryInstallKeyStore(deviceLabel: 'NeoPBX on Pixel 9');
+      container = ProviderContainer(
+        overrides: [
+          appConfigProvider.overrideWithValue(const AppConfig(allowPlainHttp: true)),
+          secretStoreProvider.overrideWithValue(secrets),
+          preferencesProvider.overrideWithValue(MemoryPreferencesStore()),
+          installKeyStoreProvider.overrideWithValue(keys),
+          browserSignInProvider.overrideWithValue(browser),
+          passkeySignInProvider.overrideWithValue(passkey),
+          enrolmentPlatformProvider.overrideWithValue(enrolment),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.listen(signInProvider, (_, _) {});
+
+      await flow().checkAddress(url);
+
+      // Server confirmation page Cancel returns #error=sign_in_cancelled&state=...:
+      // treated as person cancelling (no error banner, no exchange call).
+      server.providerBrowserError = 'sign_in_cancelled';
+      await flow().provider(state().providers.single);
+      expect(server.lastProviderInstallName, 'NeoPBX on Pixel 9');
+      expect(state().step, SignInStep.password);
+      expect(state().busy, isFalse);
+      expect(state().problem, isNull);
+      expect(server.requests, isNot(contains('POST /api/app/sign-in/provider/exchange')));
+      expect(secrets.values, isEmpty);
+
+      // Forged state with error=sign_in_cancelled is still rejected as a failure.
+      browser.tamper = (u) => u.replace(fragment: 'error=sign_in_cancelled&state=forged');
+      await flow().provider(state().providers.single);
+      expect(state().problem, SignInProblem.providerFailed);
+      browser.tamper = null;
+
+      // Refusal tampered browser_url (another host, extra query param, fragment or userInfo)
+      // is never opened in the system browser.
+      for (final badUrl in [
+        'https://evil.example/api/app/sign-in/provider/browser?ticket=t1',
+        '$url/login?ticket=t1',
+        '$url/api/app/sign-in/provider/browser',
+        '$url/api/app/sign-in/provider/browser?ticket=t1&extra=1',
+        '$url/api/app/sign-in/provider/browser?ticket=t1#frag',
+      ]) {
+        browser.opened = null;
+        server.providerBrowserUrlOverride = badUrl;
+        await flow().provider(state().providers.single);
+        expect(browser.opened, isNull, reason: 'must not open $badUrl');
+        expect(state().problem, SignInProblem.providerFailed);
+      }
+
+      // Approving on the confirmation page completes sign-in with the recognizable install name.
+      server.providerBrowserUrlOverride = null;
+      server.providerBrowserError = null;
+      await flow().provider(state().providers.single);
+      expect(state().step, SignInStep.done);
+      expect(server.lastProviderInstallName, 'NeoPBX on Pixel 9');
+    },
+  );
+
   test('forged state, query return, duplicate fragment keys, wrong path or provider error skip exchange', () async {
     await flow().checkAddress(url);
 
