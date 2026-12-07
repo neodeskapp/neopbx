@@ -37,7 +37,7 @@ class DialScreen extends ConsumerWidget {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final height = constraints.maxHeight;
-        final landscape = width > height && height < 560;
+        final landscape = width >= 520 && width > height && height < 560;
         final keyForWidth = (width - 2 * NeoSpace.s5) / (3 + 64 / NeoSize.key);
         if (!landscape) {
           final keyForHeight = (height - _fixed - NeoSize.touch) / (4 + 48 / NeoSize.key);
@@ -166,14 +166,18 @@ class _DialTop extends ConsumerWidget {
     return SizedBox(
       height: 48,
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Transform.translate(
-            offset: Offset((Directionality.of(context) == TextDirection.rtl ? 1 : -1) * NeoSpace.s2, 0),
-            child: const StatusPickerButton(),
+          Flexible(
+            child: Transform.translate(
+              offset: Offset((Directionality.of(context) == TextDirection.rtl ? 1 : -1) * NeoSpace.s2, 0),
+              child: const StatusPickerButton(),
+            ),
           ),
-          const Spacer(),
-          if (extension.isNotEmpty)
+          if (extension.isNotEmpty) ...[
+            const SizedBox(width: NeoSpace.s2),
             Text(context.l10n.dialExtension(extension), style: NeoText.caption.copyWith(color: context.neo.ink2)),
+          ],
         ],
       ),
     );

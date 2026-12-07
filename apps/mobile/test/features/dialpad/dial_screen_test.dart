@@ -116,6 +116,8 @@ void main() {
       (const Size(320, 568), 1.0),
       (const Size(844, 390), 1.0),
       (const Size(390, 844), 2.0),
+      // Portrait phone while the soft keyboard is still closing after sign-in.
+      (const Size(392, 460), 1.0),
     ]) {
       await pumpApp(tester, size: size, textScale: scale);
       expect(tester.takeException(), isNull, reason: '$size at $scale');
