@@ -1138,8 +1138,155 @@ jobs:
             install/sbc/test.sh "$system" dist
           done
 
+  # Mobile call engine (apps/mobile/packages/call_engine): strict Dart/Flutter
+  # analysis, offline unit tests and a real-Asterisk integration test using the
+  # seeded test stack and phonefarm. Runs on pull requests only when the package
+  # or the server/stack parts it reads change.
+  mobile-call-engine:
+    name: mobile call engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+
+      - name: Did the mobile call engine or what it reads change?
+        id: changed
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+            git diff --quiet HEAD^1 HEAD -- \
+              apps/mobile/packages/call_engine \
+              .github/workflows/ci.yml \
+              .github/test-stack \
+              docker/asterisk \
+              neopbx-server/console/sipws \
+              neopbx-server/calling \
+              neopbx-server/asterisk/astconf \
+              neopbx-server/phonefarm; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "The mobile call engine and the parts it reads are unchanged; skipping."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.changed.outputs.run == 'true'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.50.2'
+          channel: 'stable'
+          cache: true
+
+      - if: steps.changed.outputs.run == 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - name: Analyze and run offline unit tests
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          cd apps/mobile/packages/call_engine
+          flutter pub get
+          flutter analyze --fatal-infos --fatal-warnings
+          flutter test
+          cd example
+          flutter pub get
+          flutter analyze --fatal-infos --fatal-warnings
+
+      - name: Vet and test the integration harness
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile/packages/call_engine/tool/asterisk_test
+        run: |
+          go vet ./...
+          go test -v ./...
+
+      - name: ShellCheck integration script
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
+            koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
+            -x apps/mobile/packages/call_engine/tool/asterisk_test/run.sh
+
+      - if: steps.changed.outputs.run == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull the Asterisk image
+        if: steps.changed.outputs.run == 'true'
+        id: pull
+        run: |
+          . docker/asterisk/versions.env
+          image=$(docker/asterisk/ref.sh --image)
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "ref=$(docker/asterisk/ref.sh)" >> "$GITHUB_OUTPUT"
+          echo "version=$ASTERISK_VERSION" >> "$GITHUB_OUTPUT"
+          if docker pull --quiet "$image"; then
+            echo "pulled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "pulled=false" >> "$GITHUB_OUTPUT"
+            echo "The registry has no $image yet; building it."
+          fi
+
+      - if: steps.changed.outputs.run == 'true' && steps.pull.outputs.pulled != 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Build the Asterisk image
+        if: steps.changed.outputs.run == 'true' && steps.pull.outputs.pulled != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: docker/asterisk
+          target: image
+          platforms: linux/amd64
+          load: true
+          tags: ${{ steps.pull.outputs.image }}
+          build-args: |
+            RECIPE_REF=${{ steps.pull.outputs.ref }}
+            ASTERISK_VERSION=${{ steps.pull.outputs.version }}
+          cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx-asterisk:buildcache-amd64
+
+      - name: Tag the Asterisk image
+        if: steps.changed.outputs.run == 'true'
+        run: docker/asterisk/get.sh
+
+      - name: Build neopbx-server and devseed
+        if: steps.changed.outputs.run == 'true'
+        working-directory: neopbx-server
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/neopbx-server" .
+          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/devseed" ./cmd/devseed
+
+      - name: Install Linux desktop and PulseAudio tools
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang cmake ninja-build pkg-config \
+            libgtk-3-dev libpulse-dev libblkid-dev liblzma-dev \
+            pulseaudio pulseaudio-utils xvfb
+
+      - name: Build the example app for Linux
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile/packages/call_engine/example
+        run: |
+          flutter config --enable-linux-desktop
+          flutter build linux --release
+
+      - name: Run real-Asterisk integration test
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          NEOPBX_BIN_DIR="$RUNNER_TEMP/bin" \
+            apps/mobile/packages/call_engine/tool/asterisk_test/run.sh
+
   passed:
-    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps, sbc]
+    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps, sbc, mobile-call-engine]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest
