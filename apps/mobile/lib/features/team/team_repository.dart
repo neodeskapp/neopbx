@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import '../../app/providers.dart';
 import '../../core/api/api_caller.dart';
 import '../../core/api/generated/neopbx_api.g.dart';
 import '../../core/phone_systems/connection.dart';
@@ -214,8 +215,10 @@ class ServerTeamRepository implements TeamRepository {
     return {};
   }
 
-  Future<void> _writeLocalFavourites(Set<String> ids) =>
-      preferences.setString(_prefsKey, jsonEncode(ids.toList()..sort()));
+  Future<void> _writeLocalFavourites(Set<String> ids) async {
+    await preferences.setString(_prefsKey, jsonEncode(ids.toList()..sort()));
+    await PhoneSystemsController.registerSystemKey(preferences, systemId, _prefsKey);
+  }
 
   @override
   Future<Set<String>> setFavourite(TeamColleague person, {required bool favourite}) async {

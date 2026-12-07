@@ -19,6 +19,8 @@ import '../core/platform/browser_sign_in.dart';
 import '../core/platform/device_contacts.dart';
 import '../core/platform/recording_audio.dart';
 import '../core/storage/stores.dart';
+import '../features/chat/chat_providers.dart';
+import '../features/voicemail/voicemail_providers.dart';
 
 /// Settings fixed at build time.
 @immutable
@@ -100,6 +102,30 @@ final liveEventMessagesProvider = StreamProvider<LiveMessage>((ref) {
   return controller.stream;
 });
 
+/// Per-phone-system cleanup callback invoked when a phone system is removed.
+typedef SystemDataCleaner = Future<void> Function(String systemId);
+
+/// Cleanup hooks run by [PhoneSystemsController.remove] to wipe feature-owned
+/// caches, notifications and in-memory audio buffers for the removed system.
+final systemDataCleanersProvider = Provider<List<SystemDataCleaner>>(
+  (ref) => [
+    (id) async {
+      try {
+        await ref.read(chatCacheStoreProvider).clearSystem(id);
+      } on Object {
+        // Best-effort when no platform binding exists in bare unit tests.
+      }
+    },
+    (id) async {
+      try {
+        await ref.read(chatLocalNotifierProvider).cancelSystem(id);
+      } on Object {
+        // Best-effort when no platform binding exists in bare unit tests.
+      }
+    },
+  ],
+);
+
 final phoneSystemsRepositoryProvider = Provider<PhoneSystemsRepository>(
   (ref) => PhoneSystemsRepository(
     preferences: ref.watch(preferencesProvider),
@@ -175,8 +201,15 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
   }
 
   /// Records a preference key belonging to [systemId] so [remove] clears it.
-  static Future<void> registerSystemKey(PreferencesStore prefs, String systemId, String key) async {
-    final indexKey = 'system_keys.$systemId';
+  static Future<void> registerSystemKey(PreferencesStore prefs, String systemId, String key) =>
+      _registerIndexKey(prefs, 'system_keys.$systemId', key);
+
+  /// Records a [SecretStore] key belonging to [systemId] (such as per-system
+  /// SIP credentials) so [remove] deletes it from the keychain or keystore.
+  static Future<void> registerSystemSecretKey(PreferencesStore prefs, String systemId, String key) =>
+      _registerIndexKey(prefs, 'system_secret_keys.$systemId', key);
+
+  static Future<void> _registerIndexKey(PreferencesStore prefs, String indexKey, String key) async {
     final raw = await prefs.getString(indexKey);
     final keys = <String>{};
     if (raw != null && raw.isNotEmpty) {
@@ -190,6 +223,21 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
     if (keys.add(key)) {
       await prefs.setString(indexKey, jsonEncode(keys.toList()));
     }
+  }
+
+  static Future<List<String>> _readAndClearIndex(PreferencesStore prefs, String indexKey) async {
+    final raw = await prefs.getString(indexKey);
+    final keys = <String>[];
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) keys.addAll(decoded.whereType<String>());
+      } on FormatException {
+        // Ignore corrupt index and still remove it.
+      }
+    }
+    await prefs.remove(indexKey);
+    return keys;
   }
 
   Future<void> setActive(String id) async {
@@ -228,23 +276,40 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
 
   /// Signs out, clears per-system data on this phone, and removes the system.
   Future<void> remove(String id) async {
+    final before = await _current();
+    final wasActive = before.activeId == id;
     await signOut(id);
     final prefs = ref.read(preferencesProvider);
-    final indexKey = 'system_keys.$id';
-    final raw = await prefs.getString(indexKey);
-    if (raw != null && raw.isNotEmpty) {
+    final secrets = ref.read(secretStoreProvider);
+    for (final key in await _readAndClearIndex(prefs, 'system_keys.$id')) {
+      await prefs.remove(key);
+    }
+    await prefs.remove('recent_seen:$id');
+    await prefs.remove('favourites:$id');
+    for (final secretKey in await _readAndClearIndex(prefs, 'system_secret_keys.$id')) {
+      await secrets.delete(secretKey);
+    }
+    await secrets.delete('session.$id');
+    for (final cleaner in ref.read(systemDataCleanersProvider)) {
+      await cleaner(id);
+    }
+    if (wasActive) {
       try {
-        final decoded = jsonDecode(raw);
-        if (decoded is List) {
-          for (final key in decoded.whereType<String>()) {
-            await prefs.remove(key);
-          }
-        }
-      } on FormatException {
-        // Ignore corrupt index and still remove it.
+        await ref.read(chatPlatformProvider).clearTemporaryFiles();
+      } on Object {
+        // Best-effort when no platform binding exists in bare unit tests.
+      }
+      try {
+        await ref.read(voicemailPlayerProvider).stop();
+      } on Object {
+        // Best-effort when no platform binding exists in bare unit tests.
+      }
+      try {
+        await ref.read(recordingAudioPlayerProvider).stop();
+      } on Object {
+        // Best-effort when no platform binding exists in bare unit tests.
       }
     }
-    await prefs.remove(indexKey);
     final now = await _current();
     final rest = now.systems.where((s) => s.id != id).toList();
     final active = now.activeId == id ? rest.firstOrNull?.id : now.activeId;

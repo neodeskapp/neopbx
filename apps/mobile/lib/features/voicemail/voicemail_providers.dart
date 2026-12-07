@@ -29,6 +29,11 @@ final voicemailAudioPlatformProvider = Provider<VoicemailAudioPlatform>((ref) {
 /// Shared voicemail & greeting audio player.
 final voicemailPlayerProvider = Provider<VoicemailAudioPlayer>((ref) {
   final player = JustAudioVoicemailPlayer(ref.watch(voicemailAudioPlatformProvider));
+  ref.listen(activeSystemProvider.select((s) => (s?.id, s?.signedIn, s?.username)), (prev, next) {
+    if (prev != null && prev != next) {
+      unawaited(player.stop());
+    }
+  });
   ref.onDispose(() => unawaited(player.dispose()));
   return player;
 });

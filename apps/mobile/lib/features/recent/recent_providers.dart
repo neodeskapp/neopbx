@@ -208,8 +208,11 @@ class MissedCallsSeenController extends AsyncNotifier<DateTime?> {
     if (newestMissed == null) return;
     final current = state.value;
     if (current != null && !newestMissed.isAfter(current)) return;
+    final sysId = ref.read(activeSystemProvider)?.id ?? 'default';
+    final prefs = ref.read(preferencesProvider);
     state = AsyncData(newestMissed);
-    await ref.read(preferencesProvider).setString(_prefKey, newestMissed.toUtc().toIso8601String());
+    await prefs.setString(_prefKey, newestMissed.toUtc().toIso8601String());
+    await PhoneSystemsController.registerSystemKey(prefs, sysId, _prefKey);
   }
 }
 
