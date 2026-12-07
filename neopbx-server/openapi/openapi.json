@@ -61039,8 +61039,6 @@
           "number",
           "name",
           "department_id",
-          "department_name",
-          "numbers",
           "status",
           "status_message",
           "line",
@@ -65580,9 +65578,7 @@
           "queues",
           "logged_in_queues",
           "on_break",
-          "break_started_at",
-          "break_reason",
-          "break_reason_id"
+          "break_started_at"
         ],
         "additionalProperties": false,
         "properties": {
@@ -75830,9 +75826,7 @@
         "required": [
           "id",
           "username",
-          "name",
-          "extension",
-          "extension_id"
+          "name"
         ],
         "additionalProperties": false,
         "properties": {
@@ -76392,8 +76386,6 @@
           "id",
           "username",
           "name",
-          "extension",
-          "extension_id",
           "role",
           "online",
           "last_read_id",
@@ -76511,7 +76503,6 @@
           "username",
           "name",
           "extension",
-          "extension_id",
           "online",
           "departments"
         ],

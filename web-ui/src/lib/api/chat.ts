@@ -98,7 +98,13 @@ export const ChatMessagePage = v.object({
 });
 export type ChatMessagePage = v.InferOutput<typeof ChatMessagePage>;
 
-export const ChatPerson = v.object({ id: v.string(), username: v.string(), name: v.string() });
+export const ChatPerson = v.object({
+	id: v.string(),
+	username: v.string(),
+	name: v.string(),
+	extension: v.optional(v.string()),
+	extension_id: v.optional(v.string())
+});
 export type ChatPerson = v.InferOutput<typeof ChatPerson>;
 
 export const ChatContact = v.object({
@@ -172,6 +178,8 @@ export const ChatMember = v.object({
 	id: v.string(),
 	username: v.string(),
 	name: v.string(),
+	extension: v.optional(v.string()),
+	extension_id: v.optional(v.string()),
 	role: v.picklist(['owner', 'admin', 'member']),
 	online: v.boolean(),
 	last_read_id: v.string(),
@@ -186,6 +194,7 @@ export const ChatPersonResult = v.object({
 	name: v.string(),
 	online: v.boolean(),
 	extension: v.string(),
+	extension_id: v.optional(v.string()),
 	departments: v.string()
 });
 export type ChatPersonResult = v.InferOutput<typeof ChatPersonResult>;
