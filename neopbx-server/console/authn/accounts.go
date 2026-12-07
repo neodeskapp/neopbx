@@ -244,7 +244,8 @@ func SetPassword(ctx context.Context, tx *store.Tx, id int64, hash string, now t
 		hash, store.TimeValue(now), store.TimeValue(now), id); err != nil {
 		return err
 	}
-	return appsession.EndAccount(ctx, tx, id)
+	_, err := appsession.EndAccount(ctx, tx, id)
+	return err
 }
 
 // ProfileOf is the account's profile.

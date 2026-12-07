@@ -267,7 +267,7 @@ func Account(ctx context.Context, tx *store.Tx, p Person, rules Rules, actor aud
 				password_hash = '', updated_at = ? WHERE id = ?`, p.ProviderID, p.ExternalID, store.TimeValue(now), ids[0]); err != nil {
 				return authn.Account{}, out, err
 			}
-			if err := appsession.EndAccount(ctx, tx, ids[0]); err != nil {
+			if _, err := appsession.EndAccount(ctx, tx, ids[0]); err != nil {
 				return authn.Account{}, out, err
 			}
 			if _, err := tx.Exec(ctx, `DELETE FROM password_links WHERE account_id = ?`, ids[0]); err != nil {

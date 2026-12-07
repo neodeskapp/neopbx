@@ -11,6 +11,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
 
 type enrolmentData struct {
@@ -38,6 +39,11 @@ func (h *handlers) issueEnrolment(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		ok, err := h.confirmPassword(r, p, in.Password, in.Code)
+		var locked *authn.LockedError
+		if errors.As(err, &locked) {
+			answerLocked(w, r, locked)
+			return
+		}
 		if !ok || err != nil {
 			fail(w, r, http.StatusForbidden, "step_up_failed")
 			return
@@ -58,6 +64,10 @@ func (h *handlers) issueEnrolment(w http.ResponseWriter, r *http.Request) {
 	set, err := h.a.Settings(r.Context())
 	if err != nil {
 		routeutil.Internal(w, r, "sign-in settings", err)
+		return
+	}
+	if set.RequireSecondFactor && p.Account.IdentitySource != authn.SourceOIDC && p.Account.SecondFactor == "" {
+		fail(w, r, http.StatusForbidden, "second_factor_enrolment_required")
 		return
 	}
 	origin, ok := appsession.SecureOrigin(routeutil.BaseURL(r, set.PublicURL))
@@ -110,13 +120,13 @@ func (h *handlers) enrol(w http.ResponseWriter, r *http.Request) {
 	}
 	pair, err := h.s.Redeem(ctx, in.Secret, appsession.Enrolment,
 		appsession.SignIn{Install: install, Thumbprint: key, Method: "enrolment", IP: kit.ClientIP(r)},
-		func(g appsession.Grant, signIn *appsession.SignIn) error {
+		func(q store.Querier, g appsession.Grant, signIn *appsession.SignIn) error {
 			var data enrolmentData
 			if err := json.Unmarshal(g.Data, &data); err != nil {
 				return err
 			}
 			if set.RequireSecondFactor {
-				a, found, err := authn.GetAccount(ctx, h.d.Store, g.AccountID)
+				a, found, err := authn.GetAccount(ctx, q, g.AccountID)
 				if err != nil {
 					return err
 				}

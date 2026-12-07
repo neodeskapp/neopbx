@@ -368,7 +368,7 @@
     },
     {
       "name": "users remove-app-session",
-      "summary": "Remove one of an account’s app sessions.",
+      "summary": "Remove one of an account's app sessions.",
       "route": "DELETE /api/users/{id}/app-sessions/{session_id}",
       "permission": "account.sessions",
       "destructive": true,

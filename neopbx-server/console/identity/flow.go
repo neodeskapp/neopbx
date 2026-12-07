@@ -196,9 +196,14 @@ func (s *Service) take(ctx context.Context, state string) (pending, error) {
 	return p, nil
 }
 
-// Drop removes the sign-in of a state, after the provider said no.
-func (s *Service) Drop(ctx context.Context, state string) {
-	_, _ = s.db.Exec(ctx, `DELETE FROM oidc_sign_ins WHERE state_hash = ?`, auth.HashToken(state))
+// Drop removes the sign-in of a state after the provider said no, and
+// returns its purpose and return address when one was stored.
+func (s *Service) Drop(ctx context.Context, state string) (Finished, bool) {
+	st, err := s.take(ctx, state)
+	if err != nil {
+		return Finished{}, false
+	}
+	return Finished{Purpose: st.purpose, SessionID: st.sessionID.Int64, ReturnTo: st.returnTo, Remember: st.remember == 1}, true
 }
 
 // Finish takes the provider's answer of a sign-in: the state the browser
@@ -251,11 +256,15 @@ func (s *Service) Finish(ctx context.Context, state, code, ip string) (Finished,
 		f.Account = a
 		return f, nil
 	}
+	via := auditlog.ViaSession
+	if st.purpose == PurposeAppSignIn {
+		via = auditlog.ViaApp
+	}
 	err = s.db.InTx(ctx, func(tx *store.Tx) error {
 		var err error
 		f.Account, f.Outcome, err = Account(ctx, tx, person,
 			Rules{Create: p.AutoProvision, LinkByEmail: p.LinkByEmail, Mapping: p.Mapping},
-			auditlog.Actor{Via: auditlog.ViaSession, IP: ip}, s.now())
+			auditlog.Actor{Via: via, IP: ip}, s.now())
 		return err
 	})
 	return f, err

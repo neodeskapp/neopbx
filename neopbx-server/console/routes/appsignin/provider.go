@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -13,10 +14,12 @@ import (
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/identity"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	identityroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/identity"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
 
 const (
@@ -53,7 +56,8 @@ func (h *handlers) providerStart(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "app settings", err)
 		return
 	}
-	if !validReturn(in.ReturnURL) || !slices.Contains(s.ReturnURLs, in.ReturnURL) {
+	returnURL, ok := normalizeReturn(in.ReturnURL)
+	if !ok || !slices.Contains(s.ReturnURLs, returnURL) {
 		fail(w, r, http.StatusBadRequest, "app_return_invalid")
 		return
 	}
@@ -84,7 +88,7 @@ func (h *handlers) providerStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	origin, _ := appsession.SecureOrigin(routeutil.BaseURL(r, ""))
-	data, _ := json.Marshal(providerFlow{ProviderID: id, ReturnURL: in.ReturnURL, State: in.State,
+	data, _ := json.Marshal(providerFlow{ProviderID: id, ReturnURL: returnURL, State: in.State,
 		Challenge: in.Challenge, Thumbprint: key, Origin: origin, Install: install})
 	ticket, err := h.s.Issue(ctx, appsession.Grant{Purpose: browserGrant, Data: data, ExpiresAt: h.a.Now().Add(identity.SignInLifetime)},
 		auditlog.Actor{})
@@ -114,7 +118,7 @@ func (h *handlers) providerBrowser(w http.ResponseWriter, r *http.Request) {
 	target, state, err := h.id.Start(ctx, identity.StartRequest{ProviderID: f.ProviderID,
 		Purpose: identity.PurposeAppSignIn, ReturnTo: string(g.Data), RedirectURL: identityroutes.RedirectURL(r)})
 	if err != nil {
-		h.providerFailed(w, r)
+		h.providerReturnError(w, r, f, providerErrorCode(err))
 		return
 	}
 	identityroutes.SetSignInCookie(w, r, state)
@@ -126,10 +130,43 @@ func appRedirect(w http.ResponseWriter, target string) {
 	w.WriteHeader(http.StatusFound)
 }
 
+func providerErrorCode(err error) string {
+	switch {
+	case errors.Is(err, authn.ErrDisabled):
+		return "account_disabled"
+	case errors.Is(err, authn.ErrNoAccount):
+		return "no_account"
+	case errors.Is(err, authn.ErrCollision):
+		return "account_signs_in_otherwise"
+	case errors.Is(err, identity.ErrSignInEnded):
+		return "sign_in_ended"
+	case errors.Is(err, identity.ErrProviderOff):
+		return "provider_unavailable"
+	case errors.Is(err, identity.ErrUnusableName):
+		return "external_name_invalid"
+	default:
+		return "provider_refused"
+	}
+}
+
 func (h *handlers) providerFailed(w http.ResponseWriter, r *http.Request) {
 	_ = auditlog.Write(r.Context(), h.d.Store, auditlog.Actor{Via: auditlog.ViaApp, IP: kit.ClientIP(r)}, auditlog.Entry{
-		Action: "app_session.sign_in_failed", TargetType: "account", Details: map[string]any{"method": "provider"}})
+		Action: "app_session.sign_in_failed", TargetType: "account", Details: map[string]any{"method": "provider", "reason": "provider_refused"}})
 	appRedirect(w, "/login?error=provider_refused")
+}
+
+func (h *handlers) providerReturnError(w http.ResponseWriter, r *http.Request, flow providerFlow, code string) {
+	ctx := r.Context()
+	_ = auditlog.Write(ctx, h.d.Store, auditlog.Actor{Via: auditlog.ViaApp, IP: kit.ClientIP(r)}, auditlog.Entry{
+		Action: "app_session.sign_in_failed", TargetType: "account", Details: map[string]any{"method": "provider", "reason": code}})
+	s, err := h.settings(ctx)
+	returnURL, ok := normalizeReturn(flow.ReturnURL)
+	if err != nil || !ok || !slices.Contains(s.ReturnURLs, returnURL) {
+		appRedirect(w, "/login?error="+url.QueryEscape(code))
+		return
+	}
+	params := url.Values{"error": {code}, "state": {flow.State}}
+	appRedirect(w, returnURL+"#"+params.Encode())
 }
 
 func (h *handlers) providerComplete(w http.ResponseWriter, r *http.Request, f identity.Finished, signInErr error) {
@@ -138,19 +175,27 @@ func (h *handlers) providerComplete(w http.ResponseWriter, r *http.Request, f id
 	var flow providerFlow
 	origin, secure := appsession.SecureOrigin(routeutil.BaseURL(r, ""))
 	s, err := h.settings(ctx)
-	if signInErr != nil || err != nil || json.Unmarshal([]byte(f.ReturnTo), &flow) != nil || !secure || flow.Origin != origin ||
-		!validReturn(flow.ReturnURL) || !slices.Contains(s.ReturnURLs, flow.ReturnURL) {
+	if err != nil || json.Unmarshal([]byte(f.ReturnTo), &flow) != nil || !secure || flow.Origin != origin {
 		h.providerFailed(w, r)
+		return
+	}
+	returnURL, ok := normalizeReturn(flow.ReturnURL)
+	if !ok || !slices.Contains(s.ReturnURLs, returnURL) {
+		h.providerFailed(w, r)
+		return
+	}
+	if signInErr != nil {
+		h.providerReturnError(w, r, flow, providerErrorCode(signInErr))
 		return
 	}
 	code, err := h.s.Issue(ctx, appsession.Grant{AccountID: f.Account.ID, AuthVersion: f.Account.AppAuthVersion,
 		Purpose: codeGrant, Data: []byte(f.ReturnTo), ExpiresAt: h.a.Now().Add(time.Minute)}, auditlog.Actor{})
 	if err != nil {
-		h.providerFailed(w, r)
+		h.providerReturnError(w, r, flow, "provider_refused")
 		return
 	}
 	params := url.Values{"code": {code}, "state": {flow.State}}
-	appRedirect(w, flow.ReturnURL+"#"+params.Encode())
+	appRedirect(w, returnURL+"#"+params.Encode())
 }
 
 func constantTime(a, b string) bool { return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1 }
@@ -180,20 +225,21 @@ func (h *handlers) providerExchange(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "app settings", err)
 		return
 	}
-	if !slices.Contains(s.ReturnURLs, in.ReturnURL) {
+	returnURL, ok := normalizeReturn(in.ReturnURL)
+	if !ok || !slices.Contains(s.ReturnURLs, returnURL) {
 		fail(w, r, http.StatusBadRequest, "app_return_invalid")
 		return
 	}
 	hash := sha256.Sum256([]byte(in.Verifier))
 	challenge := base64.RawURLEncoding.EncodeToString(hash[:])
 	pair, err := h.s.Redeem(ctx, in.Code, codeGrant, appsession.SignIn{Thumbprint: key, Method: "provider", IP: kit.ClientIP(r)},
-		func(g appsession.Grant, signIn *appsession.SignIn) error {
+		func(_ store.Querier, g appsession.Grant, signIn *appsession.SignIn) error {
 			var flow providerFlow
 			if err := json.Unmarshal(g.Data, &flow); err != nil {
 				return err
 			}
 			if !constantTime(flow.Thumbprint, key) || !constantTime(flow.Challenge, challenge) ||
-				!constantTime(flow.State, in.State) || flow.ReturnURL != in.ReturnURL || flow.Origin != origin {
+				!constantTime(flow.State, in.State) || flow.ReturnURL != returnURL || flow.Origin != origin {
 				return appsession.ErrInvalid
 			}
 			signIn.Install = flow.Install

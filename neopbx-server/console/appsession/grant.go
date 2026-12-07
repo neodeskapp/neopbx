@@ -117,30 +117,35 @@ func (s *Store) take(ctx context.Context, tx *store.Tx, secret, purpose string) 
 
 // Redeem uses a previously checked grant and creates a session atomically.
 // The callback checks the grant's install binding or supplies its saved name.
-func (s *Store) Redeem(ctx context.Context, secret, purpose string, in SignIn, check func(Grant, *SignIn) error) (Pair, error) {
+func (s *Store) Redeem(ctx context.Context, secret, purpose string, in SignIn, check func(store.Querier, Grant, *SignIn) error) (Pair, error) {
 	var pair Pair
+	var evicted bool
 	err := s.db.InTx(ctx, func(tx *store.Tx) error {
 		g, err := s.peek(ctx, tx, secret, purpose)
 		if err != nil {
 			return err
 		}
 		in.AccountID, in.AuthVersion = g.AccountID, g.AuthVersion
-		if err := check(g, &in); err != nil {
+		if err := check(tx, g, &in); err != nil {
 			return err
 		}
 		// Take the account lock before deleting the grant. Account changes
 		// and new enrolments also lock the account before deleting grants.
-		if pair, err = s.create(ctx, tx, in); err != nil {
+		var username string
+		if pair, username, evicted, err = s.create(ctx, tx, in); err != nil {
 			return err
 		}
 		if err := s.take(ctx, tx, secret, purpose); err != nil {
 			return err
 		}
 		if purpose == Enrolment {
-			return auditlog.Write(ctx, tx, auditlog.Actor{ID: g.AccountID, Via: auditlog.ViaApp, IP: in.IP},
+			return auditlog.Write(ctx, tx, auditlog.Actor{ID: g.AccountID, Name: username, Via: auditlog.ViaApp, IP: in.IP},
 				auditlog.Entry{Action: "app_enrolment.redeemed", TargetType: "app_session", TargetID: pair.SessionID})
 		}
 		return nil
 	})
+	if err == nil && evicted {
+		s.notifyRevoked()
+	}
 	return pair, err
 }

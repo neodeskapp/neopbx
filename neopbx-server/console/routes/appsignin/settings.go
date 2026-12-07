@@ -42,7 +42,7 @@ var (
 
 func (h *handlers) settings(ctx context.Context) (settings, error) {
 	s := settings{IOSBundleID: defaultAppID, AndroidAppID: defaultAppID, Fingerprints: []string{},
-		ReturnURLs: []string{defaultAppID + ":/oauth/callback"}}
+		ReturnURLs: []string{defaultAppID + ":/sign-in"}}
 	raw, found, err := h.d.Store.GetConfig(ctx, settingsKey)
 	if err != nil || !found {
 		return s, err
@@ -69,24 +69,42 @@ func (s *settings) valid() bool {
 		}
 		s.Fingerprints[i] = strings.Join(parts, ":")
 	}
-	for _, raw := range s.ReturnURLs {
-		if !validReturn(raw) {
+	for i, raw := range s.ReturnURLs {
+		norm, ok := normalizeReturn(raw)
+		if !ok {
 			return false
 		}
+		s.ReturnURLs[i] = norm
 	}
 	return true
 }
 
-func validReturn(raw string) bool {
+func normalizeReturn(raw string) (string, bool) {
 	u, err := url.Parse(raw)
 	if err != nil || len(raw) > 500 || u.User != nil || u.Opaque != "" || u.RawQuery != "" ||
 		u.ForceQuery || u.Fragment != "" || u.RawPath != "" || strings.ContainsAny(raw, "\\#") {
-		return false
+		return "", false
 	}
-	if u.Scheme == "https" {
-		return u.Hostname() != "" && u.Path == returnPath
+	if strings.EqualFold(u.Scheme, "https") {
+		if u.Hostname() == "" || u.Path != returnPath {
+			return "", false
+		}
+		host := strings.ToLower(u.Host)
+		if u.Port() == "443" {
+			host = strings.TrimSuffix(host, ":443")
+		}
+		return "https://" + host + returnPath, true
 	}
-	return schemePattern.MatchString(u.Scheme) && u.Host == "" && u.Path == "/oauth/callback" && raw == u.Scheme+":"+u.Path
+	if schemePattern.MatchString(u.Scheme) && u.Host == "" &&
+		(u.Path == "/sign-in" || u.Path == "/oauth/callback") && raw == u.Scheme+":"+u.Path {
+		return raw, true
+	}
+	return "", false
+}
+
+func validReturn(raw string) bool {
+	_, ok := normalizeReturn(raw)
+	return ok
 }
 
 func (h *handlers) getSettings(w http.ResponseWriter, r *http.Request) {
@@ -236,7 +254,8 @@ func (h *handlers) discovery(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s settings) claimsReturn(r *http.Request) bool {
-	return slices.Contains(s.ReturnURLs, routeutil.BaseURL(r, "")+returnPath)
+	origin, ok := appsession.SecureOrigin(routeutil.BaseURL(r, ""))
+	return ok && slices.Contains(s.ReturnURLs, origin+returnPath)
 }
 
 func (h *handlers) appleAssociation(w http.ResponseWriter, r *http.Request) {

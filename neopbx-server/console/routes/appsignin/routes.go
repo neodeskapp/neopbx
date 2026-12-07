@@ -27,6 +27,9 @@ type handlers struct {
 
 func Register(d *kit.Deps, a *authn.Service, id *identity.Service) func(http.ResponseWriter, *http.Request, identity.Finished, error) {
 	h := &handlers{d: d, a: a, s: a.AppSessions(), id: id}
+	if d.Calling != nil {
+		h.s.SetOnRevoked(d.Calling.Changed)
+	}
 	login, second := d.Limits.Login.Middleware, d.Limits.SecondFactor.Middleware
 	rt := d.Router
 	rt.Get("/api/app/discovery", h.discovery)
@@ -95,6 +98,11 @@ func (h *handlers) proof(w http.ResponseWriter, r *http.Request) (string, bool) 
 		return "", false
 	}
 	return key, true
+}
+
+func answerLocked(w http.ResponseWriter, r *http.Request, locked *authn.LockedError) {
+	w.Header().Set("Retry-After", strconv.FormatInt(max(1, int64(math.Ceil(locked.RetryAfter.Seconds()))), 10))
+	fail(w, r, http.StatusTooManyRequests, "login_rate_limited")
 }
 
 func (h *handlers) signInFailure(w http.ResponseWriter, r *http.Request, err error, method string) {

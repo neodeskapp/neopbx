@@ -89,6 +89,20 @@ var publicRoutes = map[string]bool{
 	"POST /api/meet/{link}/dial-out":                   true,
 	"GET /api/meet/{link}/invitation.ics":              true,
 	"POST /api/meetings/sfu-events":                    true,
+	// Native app discovery, sign-in, token refresh and domain associations
+	// run before an app holds a session (docs/app-sign-in.md)
+	"GET /api/app/discovery":                      true,
+	"POST /api/app/sign-in/password":              true,
+	"POST /api/app/sign-in/second-factor":         true,
+	"POST /api/app/sign-in/passkey/options":       true,
+	"POST /api/app/sign-in/passkey":               true,
+	"POST /api/app/sign-in/provider/start":        true,
+	"GET /api/app/sign-in/provider/browser":       true,
+	"POST /api/app/sign-in/provider/exchange":     true,
+	"POST /api/app/sign-in/enrolment":             true,
+	"POST /api/app/refresh":                       true,
+	"GET /.well-known/apple-app-site-association": true,
+	"GET /.well-known/assetlinks.json":            true,
 }
 
 // Every route that needs a sign-in answers 401 signed out, every route

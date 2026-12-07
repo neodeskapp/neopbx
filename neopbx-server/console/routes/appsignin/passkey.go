@@ -168,16 +168,23 @@ func (h *handlers) stepUp(w http.ResponseWriter, r *http.Request) {
 	p := authn.From(r)
 	ctx, ip := r.Context(), kit.ClientIP(r)
 	method, confirmed := "password", false
+	var stepErr error
 	if in.Passkey != nil {
 		method = "passkey"
 		res, err := h.assertPasskey(r, *in.Passkey, passkeys.PurposeConfirm, p.Account.ID, "app-session:"+p.App.ID)
 		if err == nil && res.Verified {
-			confirmed = h.a.CheckPasskeySignIn(ctx, p.Account, ip) == nil
+			stepErr = h.a.CheckPasskeySignIn(ctx, p.Account, ip)
+			confirmed = stepErr == nil
 		} else {
 			h.a.RecordFailure(ctx, p.Account.Username, ip)
 		}
 	} else {
-		confirmed, _ = h.confirmPassword(r, p, in.Password, in.Code)
+		confirmed, stepErr = h.confirmPassword(r, p, in.Password, in.Code)
+	}
+	var locked *authn.LockedError
+	if errors.As(stepErr, &locked) {
+		answerLocked(w, r, locked)
+		return
 	}
 	if !confirmed {
 		fail(w, r, http.StatusForbidden, "step_up_failed")

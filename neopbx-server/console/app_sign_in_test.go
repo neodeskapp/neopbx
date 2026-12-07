@@ -21,6 +21,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/livepush"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/passkeys/passkeytest"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/sipws"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/apptest"
 )
@@ -142,6 +143,15 @@ func TestAppSessionRotationAndProof(t *testing.T) {
 		pair = phoneTokens(t, a.refresh(pair.RefreshToken).want(t, 200, "refresh after access expiry").data())
 		s.clock.Add(appsession.RefreshLifetime)
 		a.refresh(pair.RefreshToken).want(t, 401, "refresh expiry")
+
+		// Regular refreshes extend the sliding 90-day window, but never past the 365-day absolute lifetime.
+		pair = passwordTokens(t, a.password("olivia", ownerPassword))
+		for range 4 {
+			s.clock.Add(80 * 24 * time.Hour)
+			pair = phoneTokens(t, a.refresh(pair.RefreshToken).want(t, 200, "sliding refresh inside absolute lifetime").data())
+		}
+		s.clock.Add(50 * 24 * time.Hour)
+		a.refresh(pair.RefreshToken).want(t, 401, "absolute 365-day cap")
 	})
 }
 
@@ -225,6 +235,27 @@ func TestAppSessionRevocationAndStepUp(t *testing.T) {
 		b.request("GET", "/api/me", p.AccessToken, "", nil).want(t, 401, "disabled account's access")
 		owner.do("POST", "/api/users/"+id+"/enable", nil).want(t, 200, "enable")
 		b.refresh(p.RefreshToken).want(t, 401, "enable did not restore old app session")
+
+		// Logout-everywhere from a browser ends the person's app sessions too.
+		p = passwordTokens(t, b.password("phoneuser", "phoneuser-password"))
+		uBrowser := secureClient(s, "192.0.2.155")
+		uBrowser.do("POST", "/api/auth/login", map[string]string{"username": "phoneuser", "password": "phoneuser-password"}).want(t, 200, "user browser login")
+		uBrowser.do("POST", "/api/auth/logout-everywhere", nil).want(t, 200, "logout everywhere")
+		b.request("GET", "/api/me", p.AccessToken, "", nil).want(t, 401, "logout everywhere ended app access")
+		b.refresh(p.RefreshToken).want(t, 401, "logout everywhere ended app refresh")
+
+		// Admin ending all sessions of an account ends app sessions too.
+		p = passwordTokens(t, b.password("phoneuser", "phoneuser-password"))
+		owner.do("DELETE", "/api/users/"+id+"/sessions", nil).want(t, 200, "admin end all sessions")
+		b.request("GET", "/api/me", p.AccessToken, "", nil).want(t, 401, "admin end sessions ended app access")
+		b.refresh(p.RefreshToken).want(t, 401, "admin end sessions ended app refresh")
+
+		// Deleting an account ends its app sessions.
+		p = passwordTokens(t, b.password("phoneuser", "phoneuser-password"))
+		owner.stepUp("updated-password")
+		owner.do("DELETE", "/api/users/"+id, nil).want(t, 200, "delete user")
+		b.request("GET", "/api/me", p.AccessToken, "", nil).want(t, 401, "deleted account app access")
+		b.refresh(p.RefreshToken).want(t, 401, "deleted account app refresh")
 	})
 }
 
@@ -321,7 +352,7 @@ func TestAppProviderSignInWithPKCE(t *testing.T) {
 		a := newPhoneApp(s)
 		verifier := strings.Repeat("x", 43)
 		digest := sha256.Sum256([]byte(verifier))
-		const scheme = "org.neopbx.app:/oauth/callback"
+		const scheme = "org.neopbx.app:/sign-in"
 		const state = "test-state-for-provider-sign-in"
 		body := map[string]any{"provider_id": id, "return_url": "https://outside.example/app/return",
 			"state": state, "code_challenge": base64.RawURLEncoding.EncodeToString(digest[:]), "install": appInstall}
@@ -451,6 +482,222 @@ func TestAppLiveEventsRequiresInstallProof(t *testing.T) {
 		_, res, err = websocket.Dial(ctx, upgrade, &websocket.DialOptions{HTTPHeader: h})
 		if err == nil || res == nil || res.StatusCode != 401 {
 			t.Fatal("removed app could still open a live socket")
+		}
+	})
+}
+
+func TestAppDiscoveryAndAssociations(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.https = true
+		owner.stepUp(ownerPassword)
+		provider := idp(t, s)
+		addProvider(t, owner, provider, nil)
+
+		plain := s.client("198.51.100.75").do("GET", "/api/app/discovery", nil).want(t, 200, "http discovery").data()
+		if plain["product"] != "NeoPBX" || plain["password"] != false || len(plain["providers"].([]any)) != 0 {
+			t.Fatalf("plain HTTP discovery should refuse password and providers: %v", plain)
+		}
+
+		cert := sha256.Sum256([]byte("test Android certificate 2"))
+		owner.do("PATCH", "/api/settings/apps", map[string]any{
+			"ios_team_id":                 "AB12CD34EF",
+			"android_sha256_fingerprints": []string{fmt.Sprintf("%X", cert)},
+			"return_urls":                 []string{"org.neopbx.app:/sign-in", pbxOrigin + "/app/return"},
+		}).want(t, 200, "save iOS and Android associations")
+
+		sec := secureClient(s, "198.51.100.76")
+		disc := sec.do("GET", "/api/app/discovery", nil).want(t, 200, "https discovery").data()
+		if disc["product"] != "NeoPBX" || disc["password"] != true || disc["passkey"] != true {
+			t.Fatalf("unexpected HTTPS discovery: %v", disc)
+		}
+		if len(disc["providers"].([]any)) != 1 {
+			t.Fatalf("expected 1 provider in discovery: %v", disc["providers"])
+		}
+		platforms := fmt.Sprint(disc["passkey_platforms"])
+		for _, want := range []string{"desktop", "ios", "android"} {
+			if !strings.Contains(platforms, want) {
+				t.Fatalf("missing platform %s in %s", want, platforms)
+			}
+		}
+		apple := sec.do("GET", "/.well-known/apple-app-site-association", nil).want(t, 200, "apple association")
+		if !strings.Contains(string(apple.raw), "AB12CD34EF.org.neopbx.app") || !strings.Contains(string(apple.raw), `"/app/return"`) {
+			t.Fatalf("unexpected AASA: %s", apple.raw)
+		}
+		android := sec.do("GET", "/.well-known/assetlinks.json", nil).want(t, 200, "android association")
+		if !strings.Contains(string(android.raw), "delegate_permission/common.handle_all_urls") {
+			t.Fatalf("Android association missing App Links relation: %s", android.raw)
+		}
+	})
+}
+
+func TestAppProviderFailureReturnsToRegisteredApp(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.https = true
+		owner.stepUp(ownerPassword)
+		provider := idp(t, s)
+		id := addProvider(t, owner, provider, nil)
+		a := newPhoneApp(s)
+		verifier := strings.Repeat("z", 43)
+		digest := sha256.Sum256([]byte(verifier))
+		const scheme = "org.neopbx.app:/sign-in"
+		const state = "test-state-provider-refused"
+		start := a.request("POST", "/api/app/sign-in/provider/start", "", "", map[string]any{
+			"provider_id": id, "return_url": scheme, "state": state,
+			"code_challenge": base64.RawURLEncoding.EncodeToString(digest[:]), "install": appInstall,
+		}).want(t, 200, "provider start")
+		u, _ := url.Parse(start.data()["browser_url"].(string))
+		browser := secureClient(s, "192.0.2.133")
+		next := browser.do("GET", u.RequestURI(), nil).want(t, 302, "browser goes to provider")
+		providerURL, _ := url.Parse(next.header.Get("Location"))
+		oidcState := providerURL.Query().Get("state")
+		cb := browser.do("GET", "/api/auth/oidc/callback?error=access_denied&state="+url.QueryEscape(oidcState), nil).want(t, 302, "provider denied")
+		loc := cb.header.Get("Location")
+		if !strings.HasPrefix(loc, scheme+"#") {
+			t.Fatalf("provider denial did not return to registered app: %s", loc)
+		}
+		params, _ := url.ParseQuery(strings.TrimPrefix(loc, scheme+"#"))
+		if params.Get("error") != "provider_refused" || params.Get("state") != state {
+			t.Fatalf("unexpected denial fragment: %s", loc)
+		}
+	})
+}
+
+func TestAppEnrolmentSecondFactorImpersonationAndToken(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, map[string]string{"NEOPBX_LOGIN_MAX_FAILURES": "2"})
+		owner := s.setup()
+		owner.https = true
+		owner.stepUp(ownerPassword)
+		targetID := s.addUser(owner, "alice", "", "user")
+
+		// Reject SIP-unsafe install names at sign-in.
+		badApp := newPhoneApp(s)
+		badApp.request("POST", "/api/app/sign-in/password", "", "", map[string]any{
+			"username": "alice", "password": "alice-password",
+			"install": map[string]string{"name": `Bad "Phone";`, "kind": "mobile"},
+		}).want(t, 400, "unsafe install name")
+
+		// Impersonating an admin cannot create an enrolment or manage the target's app sessions.
+		owner.do("POST", "/api/impersonation/start", map[string]string{"user_id": targetID, "reason": "support"}).want(t, 200, "start impersonation")
+		owner.do("POST", "/api/me/app-enrolments", map[string]string{}).want(t, 403, "impersonation cannot enrol")
+		owner.do("GET", "/api/me/app-sessions", nil).want(t, 403, "impersonation cannot list own app sessions")
+		owner.do("POST", "/api/impersonation/stop", nil).want(t, 200, "stop impersonation")
+
+		// API token enrolment needs a full writable token and password confirmation, and enforces lockout.
+		fullTok := owner.do("POST", "/api/tokens", map[string]any{"name": "cli", "full": true}).want(t, 201, "full token").data()["token"].(string)
+		scopedTok := owner.do("POST", "/api/tokens", map[string]any{"name": "scoped", "permissions": []string{"account.view"}}).want(t, 201, "scoped token").data()["token"].(string)
+		scoped := secureClient(s, "198.51.100.78")
+		scoped.bearer = scopedTok
+		scoped.do("POST", "/api/me/app-enrolments", map[string]string{"password": ownerPassword}).want(t, 403, "scoped token refused")
+		cli := secureClient(s, "198.51.100.79")
+		cli.bearer = fullTok
+		cli.do("POST", "/api/me/app-enrolments", map[string]string{"password": ownerPassword, "name": "CLI phone"}).want(t, 201, "full token enrol")
+		s.clock.Add(time.Second)
+		for range 2 {
+			cli.do("POST", "/api/me/app-enrolments", map[string]string{"password": "wrong"}).want(t, 403, "wrong password")
+		}
+		locked := cli.do("POST", "/api/me/app-enrolments", map[string]string{"password": ownerPassword}).want(t, 429, "locked out")
+		if locked.header.Get("Retry-After") == "" {
+			t.Fatal("missing Retry-After on step-up lockout")
+		}
+
+		// Require second factor blocks local accounts without one on password sign-in, enrolment issue and redemption.
+		s.clock.Add(20 * time.Minute)
+		owner.stepUp(ownerPassword)
+		aliceBrowser := secureClient(s, "192.0.2.141")
+		aliceBrowser.do("POST", "/api/auth/login", map[string]string{"username": "alice", "password": "alice-password"}).want(t, 200, "alice login")
+		preLink := aliceBrowser.do("POST", "/api/me/app-enrolments", map[string]string{}).want(t, 201, "pre-policy enrolment").data()["link"].(string)
+		u, _ := url.Parse(preLink)
+		preParams, _ := url.ParseQuery(u.Fragment)
+
+		owner.do("PATCH", "/api/settings/accounts", map[string]any{"require_second_factor": true}).want(t, 200, "require 2fa")
+		a := newPhoneApp(s)
+		a.password("alice", "alice-password").want(t, 403, "password sign-in needs 2fa enrolment")
+		aliceBrowser.do("POST", "/api/me/app-enrolments", map[string]string{}).want(t, 403, "issue enrolment needs 2fa")
+		a.request("POST", "/api/app/sign-in/enrolment", "", "", map[string]any{"secret": preParams.Get("secret"), "install": appInstall}).
+			want(t, 401, "redeem pre-policy enrolment blocked when 2fa required")
+	})
+}
+
+func TestAppSIPSocketRequiresProofAndEndsOnRemoval(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		ast := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			c, err := websocket.Accept(w, r, &websocket.AcceptOptions{Subprotocols: []string{"sip"}})
+			if err != nil {
+				return
+			}
+			for {
+				typ, data, err := c.Read(context.Background())
+				if err != nil {
+					return
+				}
+				_ = c.Write(context.Background(), typ, append([]byte("ok "), data...))
+			}
+		}))
+		defer ast.Close()
+
+		s := newServerWith(t, db, nil, func(o *Options) {
+			o.WebCaller = sipws.Options{Upstream: "ws" + strings.TrimPrefix(ast.URL, "http") + "/ws", CheckEvery: 20 * time.Millisecond}
+		})
+		owner := s.setup()
+		owner.https = true
+		ownerID := owner.do("GET", "/api/me", nil).want(t, 200, "me").data()["id"].(string)
+		owner.do("POST", "/api/extensions", map[string]any{
+			"number": "208", "name": "Olivia", "department_id": defaultDepartment(t, owner), "account_id": ownerID,
+		}).want(t, 201, "extension")
+
+		app := newPhoneApp(s)
+		p := passwordTokens(t, app.password("olivia", ownerPassword))
+		cred := app.request("POST", "/api/app/sip-credentials", p.AccessToken, "", nil).want(t, 200, "app sip creds").data()
+		deviceID := cred["device_id"].(string)
+
+		web := httptest.NewServer(s.srv)
+		defer web.Close()
+		target := web.URL + sipws.Path
+		dialURL := "ws" + strings.TrimPrefix(web.URL, "http") + sipws.Path + "?device=" + deviceID
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+
+		// Without DPoP proof: refused 401.
+		_, resp, err := websocket.Dial(ctx, dialURL, &websocket.DialOptions{
+			Subprotocols: []string{"sip"},
+			HTTPHeader:   http.Header{"Authorization": {"DPoP " + p.AccessToken}},
+		})
+		if err == nil || resp == nil || resp.StatusCode != 401 {
+			t.Fatalf("SIP socket without proof: err=%v resp=%v", err, resp)
+		}
+
+		// With valid DPoP proof: connects and proxies SIP keepalive.
+		h := http.Header{
+			"Authorization": {"DPoP " + p.AccessToken},
+			"DPoP":          {app.dpop("GET", target, p.AccessToken)},
+		}
+		conn, _, err := websocket.Dial(ctx, dialURL, &websocket.DialOptions{Subprotocols: []string{"sip"}, HTTPHeader: h})
+		if err != nil {
+			t.Fatalf("SIP socket dial: %v", err)
+		}
+		defer conn.CloseNow()
+		if err := conn.Write(ctx, websocket.MessageText, []byte("\r\n\r\n")); err != nil {
+			t.Fatal(err)
+		}
+		_, msg, err := conn.Read(ctx)
+		if err != nil || string(msg) != "ok \r\n\r\n" {
+			t.Fatalf("unexpected SIP proxy echo: %q, %v", msg, err)
+		}
+
+		// Removing the app session closes the open SIP socket and blocks reconnects.
+		owner.do("DELETE", "/api/me/app-sessions/"+p.SessionID, nil).want(t, 200, "remove app session")
+		if _, _, err := conn.Read(ctx); websocket.CloseStatus(err) != sipws.CloseSignedOut && websocket.CloseStatus(err) != sipws.CloseDeviceGone {
+			t.Fatalf("expected SIP socket close on removal, got %v", err)
+		}
+		h.Set("DPoP", app.dpop("GET", target, p.AccessToken))
+		_, resp, err = websocket.Dial(ctx, dialURL, &websocket.DialOptions{Subprotocols: []string{"sip"}, HTTPHeader: h})
+		if err == nil || resp == nil || resp.StatusCode != 401 {
+			t.Fatalf("revoked app reopened SIP socket: err=%v resp=%v", err, resp)
 		}
 	})
 }

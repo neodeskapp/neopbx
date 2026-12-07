@@ -26,12 +26,24 @@ const (
 )
 
 type Store struct {
-	db  *store.DB
-	now func() time.Time
+	db        *store.DB
+	now       func() time.Time
+	onRevoked func()
 }
 
 func New(db *store.DB, now func() time.Time) *Store {
 	return &Store{db: db, now: now}
+}
+
+// SetOnRevoked registers a callback called after a committed transaction
+// ends an app session (eviction, refresh reuse or removal), so Asterisk
+// drops its linked calling device.
+func (s *Store) SetOnRevoked(fn func()) { s.onRevoked = fn }
+
+func (s *Store) notifyRevoked() {
+	if s.onRevoked != nil {
+		s.onRevoked()
+	}
 }
 
 // Install is the account's label for an install and its calling device kind.
@@ -42,7 +54,8 @@ type Install struct {
 
 func CleanName(name string) (string, bool) {
 	name = strings.TrimSpace(name)
-	return name, utf8.ValidString(name) && utf8.RuneCountInString(name) <= 64 && strings.IndexFunc(name, unicode.IsControl) < 0
+	return name, utf8.ValidString(name) && utf8.RuneCountInString(name) <= 64 &&
+		!strings.ContainsAny(name, "\"<>\\;") && strings.IndexFunc(name, unicode.IsControl) < 0
 }
 
 func (in Install) Clean() (Install, bool) {
@@ -114,15 +127,19 @@ type SignIn struct {
 
 func (s *Store) Create(ctx context.Context, in SignIn) (Pair, error) {
 	var pair Pair
+	var evicted bool
 	err := s.db.InTx(ctx, func(tx *store.Tx) error {
 		var err error
-		pair, err = s.create(ctx, tx, in)
+		pair, _, evicted, err = s.create(ctx, tx, in)
 		return err
 	})
+	if err == nil && evicted {
+		s.notifyRevoked()
+	}
 	return pair, err
 }
 
-func (s *Store) create(ctx context.Context, tx *store.Tx, in SignIn) (Pair, error) {
+func (s *Store) create(ctx context.Context, tx *store.Tx, in SignIn) (Pair, string, bool, error) {
 	// Serialize sign-ins, password changes and disable for this account.
 	lock := s.db.Pick("", " FOR UPDATE")
 	var username, status string
@@ -130,28 +147,28 @@ func (s *Store) create(ctx context.Context, tx *store.Tx, in SignIn) (Pair, erro
 	err := tx.QueryRow(ctx, `SELECT username, status, app_auth_version FROM accounts WHERE id = ?`+lock, in.AccountID).
 		Scan(&username, &status, &version)
 	if errors.Is(err, sql.ErrNoRows) || err == nil && (status != "active" || version != in.AuthVersion) {
-		return Pair{}, ErrInvalid
+		return Pair{}, "", false, ErrInvalid
 	}
 	if err != nil {
-		return Pair{}, err
+		return Pair{}, "", false, err
 	}
 	now := s.now()
 	var id string
 	if err := tx.QueryRow(ctx, `SELECT id FROM app_sessions WHERE account_id = ? AND thumbprint = ?`,
 		in.AccountID, in.Thumbprint).Scan(&id); err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return Pair{}, err
+		return Pair{}, "", false, err
 	}
 	actor := auditlog.Actor{ID: in.AccountID, Name: username, Via: auditlog.ViaApp, IP: in.IP}
 	// Signing in again on an install replaces all its credentials and
 	// keeps the same session and calling device when still active.
 	if id == "" {
 		if id, err = auth.NewToken(); err != nil {
-			return Pair{}, err
+			return Pair{}, "", false, err
 		}
 	}
 	pair, err := newPair(id, now, now.Add(RefreshLifetime))
 	if err != nil {
-		return Pair{}, err
+		return Pair{}, "", false, err
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO app_sessions
 		(id, account_id, name, kind, thumbprint, access_hash, created_at, last_used_at, access_expires_at, expires_at)
@@ -160,51 +177,51 @@ func (s *Store) create(ctx context.Context, tx *store.Tx, in SignIn) (Pair, erro
 		last_used_at = excluded.last_used_at, access_expires_at = excluded.access_expires_at, expires_at = excluded.expires_at, step_up_at = NULL`,
 		id, in.AccountID, in.Install.Name, in.Install.Kind, in.Thumbprint, digest(pair.AccessToken),
 		store.TimeValue(now), store.TimeValue(now), store.TimeValue(pair.AccessExpiresAt.Time), store.TimeValue(pair.RefreshExpiresAt.Time)); err != nil {
-		return Pair{}, err
+		return Pair{}, "", false, err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM app_refresh_tokens WHERE session_id = ?`, id); err != nil {
-		return Pair{}, err
+		return Pair{}, "", false, err
 	}
 	if err := saveRefresh(ctx, tx, pair); err != nil {
-		return Pair{}, err
+		return Pair{}, "", false, err
 	}
 	// Evict the least recently used installs, and all their credentials.
 	rows, err := tx.Query(ctx, `SELECT id FROM app_sessions WHERE account_id = ? AND id <> ?
 		ORDER BY last_used_at DESC, id LIMIT 100 OFFSET ?`, in.AccountID, id, MaxSessions-1)
 	if err != nil {
-		return Pair{}, err
+		return Pair{}, "", false, err
 	}
 	var old []string
 	for rows.Next() {
 		var stale string
 		if err := rows.Scan(&stale); err != nil {
 			rows.Close()
-			return Pair{}, err
+			return Pair{}, "", false, err
 		}
 		old = append(old, stale)
 	}
 	if err := rows.Close(); err != nil {
-		return Pair{}, err
+		return Pair{}, "", false, err
 	}
 	if err := rows.Err(); err != nil {
-		return Pair{}, err
+		return Pair{}, "", false, err
 	}
 	for _, stale := range old {
 		if _, err := tx.Exec(ctx, `DELETE FROM app_sessions WHERE id = ?`, stale); err != nil {
-			return Pair{}, err
+			return Pair{}, "", false, err
 		}
 		if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "app_session.removed", TargetType: "app_session",
 			TargetID: stale, Details: map[string]any{"reason": "limit"}}); err != nil {
-			return Pair{}, err
+			return Pair{}, "", false, err
 		}
 	}
 	if _, err := tx.Exec(ctx, `UPDATE accounts SET last_sign_in_at = ?, last_sign_in_ip = ? WHERE id = ?`,
 		store.TimeValue(now), in.IP, in.AccountID); err != nil {
-		return Pair{}, err
+		return Pair{}, "", false, err
 	}
 	err = auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "app_session.signed_in", TargetType: "app_session",
 		TargetID: id, Details: map[string]any{"method": in.Method, "kind": in.Install.Kind}})
-	return pair, err
+	return pair, username, len(old) > 0, err
 }
 
 const columns = `s.id, s.account_id, s.name, s.kind, s.thumbprint, s.created_at, s.last_used_at,
@@ -319,6 +336,7 @@ func (s *Store) Refresh(ctx context.Context, token, proof, method, target, ip st
 		return saveRefresh(ctx, tx, pair)
 	})
 	if err == nil && reused {
+		s.notifyRevoked()
 		err = ErrInvalid
 	}
 	return pair, err
@@ -378,7 +396,7 @@ func (s *Store) List(ctx context.Context, account int64, limit, offset int) ([]S
 }
 
 func (s *Store) Remove(ctx context.Context, account int64, id string, actor auditlog.Actor) error {
-	return s.db.InTx(ctx, func(tx *store.Tx) error {
+	err := s.db.InTx(ctx, func(tx *store.Tx) error {
 		res, err := tx.Exec(ctx, `DELETE FROM app_sessions WHERE id = ? AND account_id = ?`, id, account)
 		if err != nil {
 			return err
@@ -392,22 +410,33 @@ func (s *Store) Remove(ctx context.Context, account int64, id string, actor audi
 		}
 		return auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "app_session.removed", TargetType: "app_session", TargetID: id})
 	})
+	if err == nil {
+		s.notifyRevoked()
+	}
+	return err
 }
 
 // EndAccount must run in the transaction that changes the account's
 // sign-in state. The version also invalidates a proof already being checked.
-func EndAccount(ctx context.Context, tx store.Querier, account int64) error {
+// It returns how many app sessions were ended.
+func EndAccount(ctx context.Context, tx store.Querier, account int64) (int64, error) {
+	if _, err := tx.Exec(ctx, `UPDATE accounts SET app_auth_version = app_auth_version + 1 WHERE id = ?`, account); err != nil {
+		return 0, err
+	}
+	res, err := tx.Exec(ctx, `DELETE FROM app_sessions WHERE account_id = ?`, account)
+	if err != nil {
+		return 0, err
+	}
+	ended, _ := res.RowsAffected()
 	for _, query := range []string{
-		`UPDATE accounts SET app_auth_version = app_auth_version + 1 WHERE id = ?`,
-		`DELETE FROM app_sessions WHERE account_id = ?`,
 		`DELETE FROM app_grants WHERE account_id = ?`,
 		`DELETE FROM sign_in_challenges WHERE account_id = ? AND app_binding <> ''`,
 	} {
 		if _, err := tx.Exec(ctx, query, account); err != nil {
-			return err
+			return 0, err
 		}
 	}
-	return nil
+	return ended, nil
 }
 
 func (s *Store) Housekeeping(h *housekeeping.Service) {

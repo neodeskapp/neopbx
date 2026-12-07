@@ -103,8 +103,11 @@ func (s *Store) Prove(ctx context.Context, jwt, method, target, token string) (s
 		return "", ErrInvalid
 	}
 	key := ecdsa.PublicKey{Curve: elliptic.P256(), X: new(big.Int).SetBytes(x), Y: new(big.Int).SetBytes(y)}
+	if _, err := key.ECDH(); err != nil {
+		return "", ErrInvalid
+	}
 	hash := sha256.Sum256([]byte(head + "." + body))
-	if !key.Curve.IsOnCurve(key.X, key.Y) || !ecdsa.Verify(&key, hash[:],
+	if !ecdsa.Verify(&key, hash[:],
 		new(big.Int).SetBytes(signature[:32]), new(big.Int).SetBytes(signature[32:])) {
 		return "", ErrInvalid
 	}
@@ -148,10 +151,15 @@ func SecureOrigin(raw string) (string, bool) {
 		u.Path != "" && u.Path != "/" || strings.ContainsAny(raw, "\\#") {
 		return "", false
 	}
+	scheme := strings.ToLower(u.Scheme)
+	host := strings.ToLower(u.Host)
+	if u.Port() == "443" && scheme == "https" || u.Port() == "80" && scheme == "http" {
+		host = strings.TrimSuffix(host, ":"+u.Port())
+	}
 	ip := net.ParseIP(u.Hostname())
 	loopback := strings.EqualFold(u.Hostname(), "localhost") || ip != nil && ip.IsLoopback()
-	if u.Scheme != "https" && !(u.Scheme == "http" && loopback) {
+	if scheme != "https" && !(scheme == "http" && loopback) {
 		return "", false
 	}
-	return u.Scheme + "://" + u.Host, true
+	return scheme + "://" + host, true
 }

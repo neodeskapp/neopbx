@@ -67,4 +67,13 @@ func TestDPoPTargetUsesTheExternalOrigin(t *testing.T) {
 	if target := appsession.Target(r, "https", "PBX.EXAMPLE:8443"); target != "https://pbx.example:8443/api/me" {
 		t.Errorf("canonical hostname with custom port: %s", target)
 	}
+	if origin, ok := appsession.SecureOrigin("HTTPS://PBX.EXAMPLE:443"); !ok || origin != "https://pbx.example" {
+		t.Errorf("canonical secure origin: %q %v", origin, ok)
+	}
+	if _, ok := appsession.SecureOrigin("http://pbx.example"); ok {
+		t.Error("non-loopback HTTP must be refused")
+	}
+	if _, ok := appsession.CleanName(`Bad "Phone";`); ok {
+		t.Error("CleanName must refuse SIP-unsafe punctuation")
+	}
 }

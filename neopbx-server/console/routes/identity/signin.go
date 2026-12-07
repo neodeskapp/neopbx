@@ -243,7 +243,10 @@ func (h *handlers) callback(w http.ResponseWriter, r *http.Request) {
 	}
 	if q.Get("error") != "" || q.Get("code") == "" {
 		// The provider said no; the stored sign-in is used up all the same
-		h.id.Drop(ctx, state)
+		if f, ok := h.id.Drop(ctx, state); ok && f.Purpose == identity.PurposeAppSignIn && h.appComplete != nil {
+			h.appComplete(w, r, f, identity.ErrRefused)
+			return
+		}
 		refuse(identity.ErrRefused.Error(), 0)
 		return
 	}

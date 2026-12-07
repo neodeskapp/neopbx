@@ -110,8 +110,5 @@ func (h *handlers) remove(w http.ResponseWriter, r *http.Request, account int64)
 		routeutil.Internal(w, r, "remove app session", err)
 		return
 	}
-	if h.d.Calling != nil {
-		h.d.Calling.Changed()
-	}
 	kit.OK(w, r, nil)
 }

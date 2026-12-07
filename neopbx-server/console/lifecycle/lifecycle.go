@@ -99,7 +99,7 @@ func SetSystemRole(ctx context.Context, tx *store.Tx, id int64, role string, now
 // endAccess ends the account's sessions, challenges and the impersonations
 // that speak for it.
 func endAccess(ctx context.Context, tx *store.Tx, id int64) error {
-	if err := appsession.EndAccount(ctx, tx, id); err != nil {
+	if _, err := appsession.EndAccount(ctx, tx, id); err != nil {
 		return err
 	}
 	for _, stmt := range []string{
