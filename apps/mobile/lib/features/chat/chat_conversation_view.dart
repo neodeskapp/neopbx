@@ -300,6 +300,7 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
 
     // Reversed visual order: index 0 is the newest item at the bottom.
     final totalEntries = outboxForConv.length + thread.messages.length + (thread.hasMore ? 1 : 0);
+    final showTakeBanner = conv != null && conv.kind == 'external' && conv.state == 'waiting' && conv.can.take;
 
     return ColoredBox(
       color: c.bg,
@@ -336,9 +337,9 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
                 onDeletedOrLeft: widget.onBack,
               ),
             ),
-          if (conv != null && conv.kind == 'external' && conv.state == 'waiting' && conv.can.take)
+          if (showTakeBanner)
             _StatusActionBanner(
-              text: conversationHeaderSubtitle(conv, peerInfo, l10n),
+              text: l10n.chatReadOnlyNotice,
               actionLabel: l10n.chatTake,
               onAction: () => ref.read(chatThreadProvider(widget.conversationId).notifier).take(),
             ),
@@ -540,7 +541,7 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
               },
               onSubmit: _submit,
             )
-          else if (conv != null && conv.state != 'closed')
+          else if (conv != null && conv.state != 'closed' && !showTakeBanner)
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(NeoSpace.s3),
