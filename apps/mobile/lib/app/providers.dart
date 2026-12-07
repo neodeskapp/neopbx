@@ -70,33 +70,30 @@ final recordingAudioPlayerProvider = Provider<RecordingAudioPlayer>((ref) {
   return player;
 });
 
-/// Live messages from the active phone system's `/ws/console-events` socket.
-/// Emits a synthetic [LiveMessage.resync] whenever a lost socket reconnects.
+/// Live messages from the active phone system's shared `/ws/console-events`
+/// socket, including synthetic [LiveMessage.resync] frames after reconnects.
 final liveEventMessagesProvider = StreamProvider<LiveMessage>((ref) {
   final system = ref.watch(activeSystemProvider);
   final connection = (system == null || !system.signedIn) ? null : ref.watch(connectionProvider(system.id)).value;
   if (system == null || connection == null) return const Stream<LiveMessage>.empty();
   final controller = StreamController<LiveMessage>();
   final socket = connection.liveEvents();
-  var openedOnce = false;
   final msgSub = socket.messages.listen((msg) {
     if (!controller.isClosed) controller.add(msg);
   });
-  final stateSub = socket.states.listen((conn) {
-    if (conn.status == LiveStatus.open) {
-      if (openedOnce && !controller.isClosed) {
-        controller.add(LiveMessage(LiveMessage.resync, DateTime.now().toUtc(), const {'type': LiveMessage.resync}));
-      }
-      openedOnce = true;
-    } else if (conn.status == LiveStatus.signedOut) {
+  void handleState(LiveConnection conn) {
+    if (conn.status == LiveStatus.signedOut) {
       unawaited(ref.read(phoneSystemsProvider.notifier).markSignedOut(system.id));
     }
-  });
-  socket.start();
+  }
+
+  final stateSub = socket.states.listen(handleState);
+  final lease = connection.acquireLiveEvents();
+  handleState(socket.state);
   ref.onDispose(() {
     unawaited(msgSub.cancel());
     unawaited(stateSub.cancel());
-    unawaited(socket.dispose());
+    unawaited(lease.release());
     unawaited(controller.close());
   });
   return controller.stream;
@@ -140,6 +137,7 @@ final phoneSystemsProvider = AsyncNotifierProvider<PhoneSystemsController, Phone
 /// Adds, switches, signs out and removes phone systems.
 class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
   PhoneSystemsRepository get _repo => ref.read(phoneSystemsRepositoryProvider);
+  final _signingOut = <String, Future<void>>{};
 
   @override
   Future<PhoneSystems> build() => _repo.load();
@@ -278,14 +276,26 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
   }
 
   /// The server ended the session: forget it here.
-  Future<void> markSignedOut(String id) async {
+  Future<void> markSignedOut(String id) {
+    final inflight = _signingOut[id];
+    if (inflight != null) return inflight;
+    final work = _doMarkSignedOut(id);
+    _signingOut[id] = work;
+    return work.whenComplete(() => _signingOut.remove(id));
+  }
+
+  Future<void> _doMarkSignedOut(String id) async {
     final now = await _current();
     final system = now.byId(id);
     if (system == null) return;
     await _repo.forgetSession(system);
     await _wipeSystemData(id, clearPrefsAndSecrets: false, stopActiveMedia: now.activeId == id);
-    if (!system.signedIn) return;
-    await _set(PhoneSystems([for (final s in now.systems) s.id == id ? s.copyWith(signedIn: false) : s], now.activeId));
+    final latest = await _current();
+    final currentSystem = latest.byId(id);
+    if (currentSystem == null || !currentSystem.signedIn) return;
+    await _set(
+      PhoneSystems([for (final s in latest.systems) s.id == id ? s.copyWith(signedIn: false) : s], latest.activeId),
+    );
   }
 
   /// Signs out, clears per-system data on this phone, and removes the system.

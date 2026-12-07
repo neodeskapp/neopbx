@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:call_engine/call_engine.dart' as ce;
@@ -536,7 +538,7 @@ ServerConnection _conn(PhoneSystem system, _FakeApiCaller caller) => ServerConne
   address: system.address,
   cookies: CookieJar({'neopbx.sid': 'session-cookie-secret'}),
   caller: caller,
-  openLive: () => throw UnimplementedError(),
+  openLive: () => Completer<WebSocket>().future,
 );
 
 Future<void> _pumpMicrotasks([int rounds = 6]) async {
@@ -1710,6 +1712,67 @@ void main() {
       expect(permissions.requestedBluetoothCount, 1);
       expect(permissions.requestedNotificationsCount, 0);
       expect(raceService.audioBridge.currentTelecomRoute?.id, 'earpiece');
+    });
+
+    test('shares ServerConnection.acquireLiveEvents lease without opening a second socket', () async {
+      var liveSocketsOpened = 0;
+      WebSocket? serverSocket;
+      final wsServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() async {
+        await serverSocket?.close();
+        await wsServer.close(force: true);
+      });
+      wsServer.listen((req) async {
+        if (req.uri.path == '/ws/console-events') {
+          liveSocketsOpened++;
+          serverSocket = await WebSocketTransformer.upgrade(req);
+        } else {
+          req.response.statusCode = 404;
+          await req.response.close();
+        }
+      });
+
+      final sys = _system('fernhill');
+      final apiCaller = _FakeApiCaller();
+      int ownCallsCount() => apiCaller.requests.where((r) => r.method == 'GET' && r.path == '/api/me/calls').length;
+      final conn = ServerConnection(
+        address: sys.address,
+        cookies: CookieJar({'neopbx.sid': 'session-cookie-secret'}),
+        caller: apiCaller,
+        openLive: () => WebSocket.connect('ws://127.0.0.1:${wsServer.port}/ws/console-events'),
+      );
+      addTearDown(conn.close);
+
+      // Acquire one lease (simulating chat/dialpad) and sync MobileCallService on the same ServerConnection.
+      final otherLease = conn.acquireLiveEvents();
+      await service.syncSystems([sys], activeSystemId: sys.id, connectionFor: (_) async => conn);
+      for (var i = 0; i < 40 && conn.liveEvents().state.status != LiveStatus.open; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 15));
+      }
+      expect(conn.liveEvents().state.status, LiveStatus.open);
+      expect(liveSocketsOpened, 1);
+
+      // Push a call.answered frame over the single shared socket and confirm MobileCallService refreshes own calls.
+      final beforeOwnCalls = ownCallsCount();
+      serverSocket!.add(jsonEncode({'type': 'call.answered', 'at': '2026-12-07T18:00:00Z'}));
+      for (var i = 0; i < 40 && ownCallsCount() == beforeOwnCalls; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 15));
+      }
+      expect(ownCallsCount(), greaterThan(beforeOwnCalls));
+
+      // Signing out in MobileCallService releases its lease while keeping the socket open for otherLease.
+      await service.syncSystems(
+        [sys.copyWith(signedIn: false)],
+        activeSystemId: sys.id,
+        connectionFor: (_) async => conn,
+      );
+      await _pumpMicrotasks();
+      expect(conn.liveEvents().state.status, LiveStatus.open);
+
+      // Releasing the final lease stops the shared socket cleanly.
+      await otherLease.release();
+      expect(conn.liveEvents().state.status, LiveStatus.stopped);
+      expect(liveSocketsOpened, 1);
     });
   });
 }

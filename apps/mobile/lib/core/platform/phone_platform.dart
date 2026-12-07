@@ -107,25 +107,28 @@ class PlatformConnectivityMonitor implements ConnectivityMonitor {
   void _ensureStarted() {
     if (_started || _disposed) return;
     _started = true;
-    unawaited(_refresh());
+    unawaited(_startListening());
+  }
+
+  Future<void> _startListening() async {
+    try {
+      final raw = await _methodChannel.invokeMethod<String>('networkStatus');
+      _update(_parse(raw));
+    } on MissingPluginException {
+      // Test or desktop hosts without the native channel stay online (other)
+      // without subscribing to EventChannel, which would report a services error.
+      return;
+    } on PlatformException {
+      // Keep last known status and attach EventChannel below.
+    }
+    if (_disposed) return;
     try {
       _eventSub = _eventChannel.receiveBroadcastStream().listen(
         (Object? raw) => _update(_parse(raw?.toString())),
         onError: (Object _) {},
       );
     } on MissingPluginException {
-      // Test or desktop hosts without the native channel stay unknown (connected).
-    } on PlatformException {
-      // Keep last known status.
-    }
-  }
-
-  Future<void> _refresh() async {
-    try {
-      final raw = await _methodChannel.invokeMethod<String>('networkStatus');
-      _update(_parse(raw));
-    } on MissingPluginException {
-      // Unsupported host keeps unknown.
+      // Unsupported host keeps last known status.
     } on PlatformException {
       // Keep last known status.
     }

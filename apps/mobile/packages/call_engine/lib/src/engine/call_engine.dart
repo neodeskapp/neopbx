@@ -225,6 +225,12 @@ class CallEngine {
       return;
     }
     _disposed = true;
+    for (final call in _calls.values) {
+      call.recoveryTimer?.cancel();
+      call.recoveryTimer = null;
+      call.retentionTimer?.cancel();
+      call.retentionTimer = null;
+    }
     await stop();
     await _stateController.close();
   }

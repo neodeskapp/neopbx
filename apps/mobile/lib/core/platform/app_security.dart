@@ -57,11 +57,12 @@ class FakeBiometricAuthenticator implements BiometricAuthenticator {
   }
 }
 
-/// Controls native app-switcher privacy protection (`FLAG_SECURE` on Android,
-/// privacy overlay in `SceneDelegate` on iOS) and reads monotonic uptime that
+/// Controls native app-switcher privacy protection (`setRecentsScreenshotEnabled`
+/// on Android 13+, `FLAG_SECURE` on Android 9-12 and when app lock is on,
+/// privacy cover view in `SceneDelegate` on iOS) and reads monotonic uptime that
 /// continues ticking during device sleep.
 abstract interface class AppSwitcherShield {
-  Future<void> setProtected(bool enabled);
+  Future<void> setProtected(bool enabled, {bool blockScreenshots = false});
 
   /// Milliseconds since boot including deep sleep, immune to system clock
   /// changes (`SystemClock.elapsedRealtime` on Android, `CLOCK_MONOTONIC` on
@@ -77,9 +78,12 @@ class PlatformAppSwitcherShield implements AppSwitcherShield {
   final MethodChannel _channel;
 
   @override
-  Future<void> setProtected(bool enabled) async {
+  Future<void> setProtected(bool enabled, {bool blockScreenshots = false}) async {
     try {
-      await _channel.invokeMethod<void>('setScreenProtection', {'enabled': enabled});
+      await _channel.invokeMethod<void>('setScreenProtection', {
+        'enabled': enabled,
+        'blockScreenshots': blockScreenshots,
+      });
     } on MissingPluginException {
       // Non-mobile platforms ignore screen protection.
     } on PlatformException {
@@ -104,13 +108,17 @@ class FakeAppSwitcherShield implements AppSwitcherShield {
   FakeAppSwitcherShield({this.elapsedRealtime});
 
   bool protected = false;
+  bool blockingScreenshots = false;
   int? elapsedRealtime;
   final List<bool> history = [];
+  final List<({bool protected, bool blockScreenshots})> calls = [];
 
   @override
-  Future<void> setProtected(bool enabled) async {
+  Future<void> setProtected(bool enabled, {bool blockScreenshots = false}) async {
     protected = enabled;
+    blockingScreenshots = blockScreenshots;
     history.add(enabled);
+    calls.add((protected: enabled, blockScreenshots: blockScreenshots));
   }
 
   @override

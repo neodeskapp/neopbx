@@ -116,13 +116,6 @@ final mobileCallServiceProvider = Provider<MobileCallService>((ref) {
     ..listen(callSettingsProvider, (_, next) {
       final value = next.value;
       if (value != null) unawaited(service.applySettings(value));
-    })
-    ..listen(liveEventMessagesProvider, (_, next) {
-      final msg = next.value;
-      final activeId = ref.read(activeSystemProvider)?.id;
-      if (msg != null && activeId != null) {
-        service.handleLiveMessage(activeId, msg);
-      }
     });
 
   final observer = _CallLifecycleObserver(service);

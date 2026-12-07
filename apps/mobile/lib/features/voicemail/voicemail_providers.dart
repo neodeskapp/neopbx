@@ -59,7 +59,10 @@ final voicemailRepositoryProvider = Provider<VoicemailRepository>((ref) {
   final asyncConnection = ref.watch(connectionProvider(activeId));
   final connection = asyncConnection.isLoading || asyncConnection.hasError ? null : asyncConnection.value;
   if (connection == null) return FakeVoicemailRepository.empty();
-  final repo = ServerVoicemailRepository(connection);
+  final repo = ServerVoicemailRepository(
+    connection,
+    onSignedOut: () => unawaited(ref.read(phoneSystemsProvider.notifier).markSignedOut(activeId)),
+  );
   ref.onDispose(() => unawaited(repo.dispose()));
   return repo;
 });
@@ -200,12 +203,13 @@ class VoicemailController extends AsyncNotifier<VoicemailState> {
       }
     });
 
+    final gen = ++_loadGeneration;
+    await _liveSub?.cancel();
+    _liveSub = repo.liveChanges().listen((_) => unawaited(refresh()));
+
     final results = await Future.wait<Object?>([repo.loadAccess(), repo.listMyBoxes()]);
     final access = results[0]! as VoicemailAccess;
     final boxes = results[1]! as List<VoicemailBox>;
-
-    await _liveSub?.cancel();
-    _liveSub = repo.liveChanges().listen((_) => unawaited(refresh()));
 
     final initialBox = boxes.where((b) => b.own).firstOrNull ?? boxes.firstOrNull;
     if (initialBox == null) {
@@ -213,6 +217,10 @@ class VoicemailController extends AsyncNotifier<VoicemailState> {
     }
 
     final page = await repo.listMessages(initialBox.id, limit: _pageSize, offset: 0);
+    if (gen != _loadGeneration) {
+      await _liveSub?.cancel();
+      _liveSub = null;
+    }
     return VoicemailState(
       boxes: boxes,
       access: access,

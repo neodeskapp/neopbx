@@ -31,6 +31,8 @@ class ChatLifecycleObserver extends ConsumerStatefulWidget {
 }
 
 class _ChatLifecycleObserverState extends ConsumerState<ChatLifecycleObserver> with WidgetsBindingObserver {
+  bool _wasBackgrounded = false;
+
   @override
   void initState() {
     super.initState();
@@ -45,11 +47,34 @@ class _ChatLifecycleObserverState extends ConsumerState<ChatLifecycleObserver> w
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    ref.read(chatForegroundProvider.notifier).setForeground(state == AppLifecycleState.resumed);
+    final resumed = state == AppLifecycleState.resumed;
+    ref.read(chatForegroundProvider.notifier).setForeground(resumed);
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _wasBackgrounded = true;
+    } else if (resumed && _wasBackgrounded) {
+      _wasBackgrounded = false;
+      ref.read(activeConnectionProvider).value?.liveEvents().reconnectNow();
+    }
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref
+          .read(chatNotificationStringsProvider.notifier)
+          .update(
+            ChatNotificationStrings(
+              replyLabel: l10n.chatNotificationReply,
+              replyHint: l10n.chatNotificationReplyHint,
+              channelName: l10n.chatNotificationChannel,
+              newMessageFallback: l10n.chatNewMessage,
+            ),
+          );
+    });
+    return widget.child;
+  }
 }
 
 /// The Chat tab: conversation list, live unread counts, search, filters,

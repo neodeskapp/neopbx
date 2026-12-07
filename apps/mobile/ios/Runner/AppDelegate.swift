@@ -1,7 +1,9 @@
 import AVFoundation
 import AuthenticationServices
 import Contacts
+import ContactsUI
 import Flutter
+import ImageIO
 import Network
 import PhotosUI
 import UIKit
@@ -10,10 +12,12 @@ import UserNotifications
 import telecom
 
 /// Shared flag read by SceneDelegate to cover app content in the app switcher
-/// while app lock is enabled.
+/// whenever a phone system is signed in, a sign-in step is open, or app lock is
+/// enabled.
 final class AppSecurityState {
   static let shared = AppSecurityState()
-  var enabled = false
+  // Fail closed on cold start until Flutter resolves whether any system is signed in.
+  var enabled = true
 }
 
 @main
@@ -110,9 +114,10 @@ class BrowserSignIn: NSObject, FlutterPlugin, ASWebAuthenticationPresentationCon
 }
 
 /// The channel org.neopbx.app/contacts: reads the phone's own address book
-/// with permission (never uploaded) and saves a contact when asked.
-class DeviceContactsPlugin: NSObject, FlutterPlugin {
+/// with permission (never uploaded) and opens the system new-contact sheet.
+class DeviceContactsPlugin: NSObject, FlutterPlugin, CNContactViewControllerDelegate, UIAdaptivePresentationControllerDelegate {
   private let store = CNContactStore()
+  private var pendingAddResult: FlutterResult?
 
   static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(name: "org.neopbx.app/contacts", binaryMessenger: registrar.messenger())
@@ -209,8 +214,12 @@ class DeviceContactsPlugin: NSObject, FlutterPlugin {
   }
 
   private func addContact(name: String, number: String, result: @escaping FlutterResult) {
-    let saveBlock: () -> Void = {
-      DispatchQueue.global(qos: .userInitiated).async {
+    let presentSheet: () -> Void = {
+      DispatchQueue.main.async {
+        guard let presenter = self.topViewController() else {
+          result("unavailable")
+          return
+        }
         let contact = CNMutableContact()
         let parts = name.split(separator: " ", maxSplits: 1).map(String.init)
         if parts.count == 2 {
@@ -222,32 +231,53 @@ class DeviceContactsPlugin: NSObject, FlutterPlugin {
         contact.phoneNumbers = [
           CNLabeledValue(label: CNLabelPhoneNumberMain, value: CNPhoneNumber(stringValue: number))
         ]
-        let req = CNSaveRequest()
-        req.add(contact, toContainerWithIdentifier: nil)
-        do {
-          try self.store.execute(req)
-          DispatchQueue.main.async { result(true) }
-        } catch {
-          DispatchQueue.main.async {
-            result(FlutterError(code: "add_failed", message: error.localizedDescription, details: nil))
-          }
-        }
+        self.pendingAddResult?("cancelled")
+        self.pendingAddResult = result
+        let vc = CNContactViewController(forNewContact: contact)
+        vc.contactStore = self.store
+        vc.delegate = self
+        let nav = UINavigationController(rootViewController: vc)
+        nav.presentationController?.delegate = self
+        presenter.present(nav, animated: true)
       }
     }
     let status = CNContactStore.authorizationStatus(for: .contacts)
     if statusString(status) == "granted" {
-      saveBlock()
+      presentSheet()
     } else if status == .notDetermined {
       store.requestAccess(for: .contacts) { granted, _ in
         if granted {
-          saveBlock()
+          presentSheet()
         } else {
-          DispatchQueue.main.async { result(false) }
+          DispatchQueue.main.async { result("denied") }
         }
       }
     } else {
-      result(false)
+      result("denied")
     }
+  }
+
+  private func topViewController() -> UIViewController? {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    var top = scenes.flatMap { $0.windows }.first { $0.isKeyWindow }?.rootViewController
+    while let presented = top?.presentedViewController {
+      top = presented
+    }
+    return top
+  }
+
+  func contactViewController(_ viewController: CNContactViewController, didCompleteWith contact: CNContact?) {
+    let callback = pendingAddResult
+    pendingAddResult = nil
+    viewController.dismiss(animated: true) {
+      callback?(contact != nil ? "saved" : "cancelled")
+    }
+  }
+
+  func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+    let callback = pendingAddResult
+    pendingAddResult = nil
+    callback?("cancelled")
   }
 }
 
@@ -380,6 +410,22 @@ class ChatPlatformPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate,
         result(root.path)
       } catch {
         result(FlutterError(code: "cache_dir_failed", message: error.localizedDescription, details: nil))
+      }
+
+    case "persistentDir":
+      let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+      guard var root = support?.appendingPathComponent("neopbx_chat", isDirectory: true) else {
+        result(nil)
+        return
+      }
+      do {
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try root.setResourceValues(values)
+        result(root.path)
+      } catch {
+        result(FlutterError(code: "persistent_dir_failed", message: error.localizedDescription, details: nil))
       }
 
     case "pickFiles":
@@ -594,18 +640,30 @@ class ChatPlatformPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate,
       callback?(nil)
       return
     }
-    let typeId = item.registeredTypeIdentifiers.first ?? UTType.image.identifier
+    let typeId = item.hasItemConformingToTypeIdentifier(UTType.image.identifier)
+      ? UTType.image.identifier
+      : (item.registeredTypeIdentifiers.first ?? UTType.image.identifier)
     item.loadFileRepresentation(forTypeIdentifier: typeId) { [weak self] url, _ in
       var picked: [String: Any]? = nil
-      if let url = url {
+      if let url = url, let rawData = try? Data(contentsOf: url) {
         let name = item.suggestedName.map { base in
           let ext = url.pathExtension
           return ext.isEmpty ? base : "\(base).\(ext)"
         } ?? url.lastPathComponent
-        picked = self?.copyToTemp(url: url, preferredName: name)
+        if let stripped = PhotoMetadataStripper.strip(data: rawData, preferredName: name) {
+          picked = self?.writeTempData(
+            data: stripped.data,
+            name: stripped.name,
+            mimeType: stripped.mimeType
+          )
+        }
       }
       DispatchQueue.main.async {
-        callback?(picked)
+        if let picked = picked {
+          callback?(picked)
+        } else {
+          callback?(FlutterError(code: "photo_unsupported", message: "Photo metadata could not be removed", details: nil))
+        }
       }
     }
   }
@@ -617,27 +675,47 @@ class ChatPlatformPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate,
     picker.dismiss(animated: true)
     let callback = pendingResult
     pendingResult = nil
-    guard let image = info[.originalImage] as? UIImage,
-          let data = image.jpegData(compressionQuality: 0.9)
-    else {
-      callback?(nil)
+    guard let image = info[.originalImage] as? UIImage else {
+      callback?(FlutterError(code: "photo_unsupported", message: "Photo metadata could not be removed", details: nil))
       return
     }
+    let name = "photo_\(Int(Date().timeIntervalSince1970)).jpg"
+    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+      var picked: [String: Any]? = nil
+      if let stripped = PhotoMetadataStripper.strip(image: image, preferredName: name) {
+        picked = self?.writeTempData(
+          data: stripped.data,
+          name: stripped.name,
+          mimeType: stripped.mimeType
+        )
+      }
+      DispatchQueue.main.async {
+        if let picked = picked {
+          callback?(picked)
+        } else {
+          callback?(FlutterError(code: "photo_unsupported", message: "Photo metadata could not be removed", details: nil))
+        }
+      }
+    }
+  }
+
+  private func writeTempData(data: Data, name: String, mimeType: String) -> [String: Any]? {
     let fm = FileManager.default
     let dir = fm.temporaryDirectory.appendingPathComponent("neopbx_chat_picked", isDirectory: true)
     try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
-    let name = "photo_\(Int(Date().timeIntervalSince1970)).jpg"
-    let dest = dir.appendingPathComponent("\(UUID().uuidString)_\(name)")
+    let safeName = name.replacingOccurrences(of: "[^A-Za-z0-9._-]", with: "_", options: .regularExpression)
+    let cleanSafe = (safeName.isEmpty || safeName == "." || safeName == "..") ? "photo.jpg" : safeName
+    let dest = dir.appendingPathComponent("\(UUID().uuidString)_\(cleanSafe)")
     do {
       try data.write(to: dest, options: .atomic)
-      callback?([
+      return [
         "path": dest.path,
         "name": name,
-        "mimeType": "image/jpeg",
+        "mimeType": mimeType,
         "sizeBytes": data.count,
-      ])
+      ]
     } catch {
-      callback?(nil)
+      return nil
     }
   }
 
@@ -652,6 +730,238 @@ class ChatPlatformPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate,
     _ controller: UIDocumentInteractionController
   ) -> UIViewController {
     return topViewController() ?? UIViewController()
+  }
+}
+
+/// Removes GPS location and non-display metadata from chat photos before upload.
+/// Re-encodes decoded upright pixel buffers through ImageIO without copying
+/// source metadata dictionaries ({GPS}, {Exif}, {ExifAux}, {TIFF}, {IPTC},
+/// {MakerApple}, XMP, comments or embedded thumbnails).
+enum PhotoMetadataStripper {
+  struct StrippedPhoto {
+    let data: Data
+    let name: String
+    let mimeType: String
+  }
+
+  private static let maxRawBytes = 100 * 1024 * 1024
+  private static let maxDimension = 16384
+  private static let maxPixels: Int64 = 100_000_000
+
+  private static func validDimensions(width: Int, height: Int) -> Bool {
+    guard width > 0, height > 0, width <= maxDimension, height <= maxDimension else {
+      return false
+    }
+    return Int64(width) * Int64(height) <= maxPixels
+  }
+
+  static func strip(data: Data, preferredName: String) -> StrippedPhoto? {
+    guard !data.isEmpty, data.count <= maxRawBytes else { return nil }
+    if let cleanGif = stripGifMetadata(data) {
+      return StrippedPhoto(
+        data: cleanGif,
+        name: replaceExtension(preferredName, ext: "gif"),
+        mimeType: "image/gif"
+      )
+    }
+    guard let source = CGImageSourceCreateWithData(data as CFData, nil) else {
+      return nil
+    }
+    let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+    if let w = (props?[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue,
+       let h = (props?[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue,
+       !validDimensions(width: w, height: h)
+    {
+      return nil
+    }
+    guard let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil),
+          validDimensions(width: cgImage.width, height: cgImage.height)
+    else {
+      return nil
+    }
+    let sourceType = CGImageSourceGetType(source) as String?
+    let rawOrientation: UInt32?
+    if let value = props?[kCGImagePropertyOrientation] as? UInt32 {
+      rawOrientation = value
+    } else if let value = props?[kCGImagePropertyOrientation] as? Int, value > 0 {
+      rawOrientation = UInt32(value)
+    } else {
+      rawOrientation = nil
+    }
+    let orientation = rawOrientation.flatMap(CGImagePropertyOrientation.init(rawValue:)) ?? .up
+    let upright = normalizeOrientation(cgImage, orientation: orientation)
+    let keepPng = (sourceType == UTType.png.identifier) || hasAlpha(upright)
+    return encode(upright, keepPng: keepPng, preferredName: preferredName)
+  }
+
+  static func strip(image: UIImage, preferredName: String) -> StrippedPhoto? {
+    let upright: CGImage
+    if image.imageOrientation == .up, let cgImage = image.cgImage {
+      upright = cgImage
+    } else {
+      let format = UIGraphicsImageRendererFormat()
+      format.scale = 1.0
+      format.opaque = true
+      format.preferredRange = .automatic
+      let pixelSize = CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
+      let renderer = UIGraphicsImageRenderer(size: pixelSize, format: format)
+      let rendered = renderer.image { _ in
+        image.draw(in: CGRect(origin: .zero, size: pixelSize))
+      }
+      guard let cgImage = rendered.cgImage else { return nil }
+      upright = cgImage
+    }
+    return encode(upright, keepPng: false, preferredName: preferredName)
+  }
+
+  private static func encode(_ cgImage: CGImage, keepPng: Bool, preferredName: String) -> StrippedPhoto? {
+    let uti: CFString = keepPng ? (UTType.png.identifier as CFString) : (UTType.jpeg.identifier as CFString)
+    let outMime = keepPng ? "image/png" : "image/jpeg"
+    let outExt = keepPng ? "png" : "jpg"
+    let destData = NSMutableData()
+    guard let dest = CGImageDestinationCreateWithData(destData, uti, 1, nil) else {
+      return nil
+    }
+    let options: CFDictionary? = keepPng ? nil : ([kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
+    CGImageDestinationAddImage(dest, cgImage, options)
+    guard CGImageDestinationFinalize(dest) else {
+      return nil
+    }
+    return StrippedPhoto(
+      data: destData as Data,
+      name: replaceExtension(preferredName, ext: outExt),
+      mimeType: outMime
+    )
+  }
+
+  private static func normalizeOrientation(
+    _ cgImage: CGImage,
+    orientation: CGImagePropertyOrientation
+  ) -> CGImage {
+    guard orientation != .up else { return cgImage }
+    let uiOrientation: UIImage.Orientation
+    switch orientation {
+    case .up: uiOrientation = .up
+    case .upMirrored: uiOrientation = .upMirrored
+    case .down: uiOrientation = .down
+    case .downMirrored: uiOrientation = .downMirrored
+    case .leftMirrored: uiOrientation = .leftMirrored
+    case .right: uiOrientation = .right
+    case .rightMirrored: uiOrientation = .rightMirrored
+    case .left: uiOrientation = .left
+    }
+    let uiImage = UIImage(cgImage: cgImage, scale: 1.0, orientation: uiOrientation)
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1.0
+    format.opaque = !hasAlpha(cgImage)
+    format.preferredRange = .automatic
+    let renderer = UIGraphicsImageRenderer(size: uiImage.size, format: format)
+    let rendered = renderer.image { _ in
+      uiImage.draw(in: CGRect(origin: .zero, size: uiImage.size))
+    }
+    return rendered.cgImage ?? cgImage
+  }
+
+  private static func hasAlpha(_ image: CGImage) -> Bool {
+    switch image.alphaInfo {
+    case .first, .last, .premultipliedFirst, .premultipliedLast:
+      return true
+    default:
+      return false
+    }
+  }
+
+  private static func replaceExtension(_ name: String, ext: String) -> String {
+    let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    let clean = trimmed.isEmpty ? "photo" : trimmed
+    let stem = (clean as NSString).deletingPathExtension
+    return "\(stem.isEmpty ? clean : stem).\(ext)"
+  }
+
+  private static func stripGifMetadata(_ data: Data) -> Data? {
+    let bytes = [UInt8](data)
+    guard bytes.count >= 13 else { return nil }
+    guard bytes[0] == 0x47, bytes[1] == 0x49, bytes[2] == 0x46, bytes[3] == 0x38,
+          (bytes[4] == 0x37 || bytes[4] == 0x39), bytes[5] == 0x61
+    else {
+      return nil
+    }
+    var out = Data()
+    out.reserveCapacity(bytes.count)
+    let packed = bytes[10]
+    var pos = 13
+    if (packed & 0x80) != 0 {
+      let gctSize = 3 * (1 << (Int(packed & 0x07) + 1))
+      guard pos + gctSize <= bytes.count else { return nil }
+      pos += gctSize
+    }
+    out.append(contentsOf: bytes[0..<pos])
+
+    func skipSubBlocks(_ start: Int) -> Int? {
+      var cursor = start
+      while cursor < bytes.count {
+        let len = Int(bytes[cursor])
+        cursor += 1
+        if len == 0 { return cursor }
+        guard cursor + len <= bytes.count else { return nil }
+        cursor += len
+      }
+      return nil
+    }
+
+    var sawImage = false
+    var sawTrailer = false
+    while pos < bytes.count {
+      let introducer = bytes[pos]
+      if introducer == 0x3B {
+        out.append(0x3B)
+        sawTrailer = true
+        break
+      } else if introducer == 0x2C {
+        guard pos + 10 <= bytes.count else { return nil }
+        let blockStart = pos
+        let imgPacked = bytes[pos + 9]
+        pos += 10
+        if (imgPacked & 0x80) != 0 {
+          let lctSize = 3 * (1 << (Int(imgPacked & 0x07) + 1))
+          guard pos + lctSize <= bytes.count else { return nil }
+          pos += lctSize
+        }
+        guard pos < bytes.count else { return nil }
+        pos += 1
+        guard let next = skipSubBlocks(pos) else { return nil }
+        pos = next
+        out.append(contentsOf: bytes[blockStart..<pos])
+        sawImage = true
+      } else if introducer == 0x21 {
+        guard pos + 2 <= bytes.count else { return nil }
+        let blockStart = pos
+        let label = bytes[pos + 1]
+        pos += 2
+        if label == 0xF9 {
+          guard let next = skipSubBlocks(pos) else { return nil }
+          pos = next
+          out.append(contentsOf: bytes[blockStart..<pos])
+        } else if label == 0xFF {
+          var keep = false
+          if pos < bytes.count, bytes[pos] == 11, pos + 12 <= bytes.count {
+            let appId = String(bytes: bytes[(pos + 1)..<(pos + 12)], encoding: .ascii)
+            keep = appId == "NETSCAPE2.0" || appId == "ANIMEXTS1.0"
+          }
+          guard let next = skipSubBlocks(pos) else { return nil }
+          pos = next
+          if keep {
+            out.append(contentsOf: bytes[blockStart..<pos])
+          }
+        } else {
+          guard let next = skipSubBlocks(pos) else { return nil }
+          pos = next
+        }
+      } else {
+        return nil
+      }
+    }
+    return (sawImage && sawTrailer) ? out : nil
   }
 }
 
@@ -717,11 +1027,18 @@ class ChatNotificationsPlugin: NSObject, FlutterPlugin, UNUserNotificationCenter
         result(nil)
         return
       }
+      let hidePreview = (args["hidePreview"] as? Bool) ?? false
+      let publicBody = (args["publicBody"] as? String) ?? body
       let content = UNMutableNotificationContent()
-      content.title = title
-      content.body = body
+      if hidePreview {
+        content.title = "NeoPBX"
+        content.body = publicBody.isEmpty ? "New message" : publicBody
+      } else {
+        content.title = title
+        content.body = body
+        content.categoryIdentifier = Self.categoryId
+      }
       content.sound = .default
-      content.categoryIdentifier = Self.categoryId
       content.threadIdentifier = "neopbx-chat-\(systemId)-\(conversationId)"
       content.userInfo = [
         "systemId": systemId,

@@ -36,8 +36,23 @@ class DeviceContact {
   final List<DeviceContactNumber> numbers;
 }
 
-/// Reads and adds contacts in the phone's own address book, only with the
-/// person's permission and never sending them to a server.
+/// Outcome of opening the phone's own add-contact sheet.
+enum AddContactResult {
+  /// The person saved the contact in the system contact sheet.
+  saved,
+
+  /// The person closed or cancelled the contact sheet without saving.
+  cancelled,
+
+  /// The phone denied contacts permission needed by the sheet (iOS).
+  denied,
+
+  /// No contacts app or presenter was available on this phone.
+  unavailable,
+}
+
+/// Reads contacts in the phone's own address book (with the person's
+/// permission, never uploaded) and opens the phone's own add-contact sheet.
 abstract interface class DeviceContacts {
   /// Current permission state without prompting the person.
   Future<ContactsPermission> permissionStatus();
@@ -49,10 +64,9 @@ abstract interface class DeviceContacts {
   /// list when permission is not granted.
   Future<List<DeviceContact>> readAll();
 
-  /// Saves a contact to the phone's own address book. Answers true when saved
-  /// (or handed to the phone's contact editor), false when cancelled or
-  /// refused.
-  Future<bool> addContact({required String name, required String number});
+  /// Opens the phone's own add-contact sheet pre-filled with [name] and
+  /// [number] instead of writing directly to the address book.
+  Future<AddContactResult> addContact({required String name, required String number});
 }
 
 /// [DeviceContacts] over the app's platform channel `org.neopbx.app/contacts`
@@ -124,16 +138,23 @@ class PlatformDeviceContacts implements DeviceContacts {
   }
 
   @override
-  Future<bool> addContact({required String name, required String number}) async {
+  Future<AddContactResult> addContact({required String name, required String number}) async {
     try {
-      final ok = await _channel.invokeMethod<bool>('addContact', {'name': name, 'number': number});
-      return ok ?? false;
+      final raw = await _channel.invokeMethod<Object?>('addContact', {'name': name, 'number': number});
+      return _parseAddResult(raw);
     } on MissingPluginException {
-      return false;
+      return AddContactResult.unavailable;
     } on PlatformException {
-      return false;
+      return AddContactResult.unavailable;
     }
   }
+
+  static AddContactResult _parseAddResult(Object? value) => switch (value) {
+    'saved' || true => AddContactResult.saved,
+    'denied' => AddContactResult.denied,
+    'unavailable' => AddContactResult.unavailable,
+    _ => AddContactResult.cancelled,
+  };
 
   static ContactsPermission _parsePermission(String? value) => switch (value) {
     'granted' => ContactsPermission.granted,
@@ -148,20 +169,30 @@ class FakeDeviceContacts implements DeviceContacts {
   FakeDeviceContacts({
     this.permission = ContactsPermission.denied,
     this.grantOnRequest = true,
+    this.nextAddResult,
     List<DeviceContact> contacts = const [],
   }) : contacts = [...contacts];
 
   ContactsPermission permission;
   bool grantOnRequest;
+
+  /// Explicit outcome for [addContact]. When null, simulates opening the
+  /// contact sheet: returns [AddContactResult.denied] if permission is not
+  /// granted and [grantOnRequest] is false, otherwise [AddContactResult.saved].
+  AddContactResult? nextAddResult;
+
   final List<DeviceContact> contacts;
+  final openedSheets = <(String, String)>[];
   final added = <(String, String)>[];
   int readCalls = 0;
+  int requestPermissionCalls = 0;
 
   @override
   Future<ContactsPermission> permissionStatus() async => permission;
 
   @override
   Future<ContactsPermission> requestPermission() async {
+    requestPermissionCalls++;
     if (permission == ContactsPermission.permanentlyDenied) return permission;
     permission = grantOnRequest ? ContactsPermission.granted : ContactsPermission.denied;
     return permission;
@@ -175,19 +206,35 @@ class FakeDeviceContacts implements DeviceContacts {
   }
 
   @override
-  Future<bool> addContact({required String name, required String number}) async {
-    if (permission != ContactsPermission.granted) {
-      final result = await requestPermission();
-      if (result != ContactsPermission.granted) return false;
+  Future<AddContactResult> addContact({required String name, required String number}) async {
+    openedSheets.add((name, number));
+    final outcome = nextAddResult ?? _defaultAddOutcome();
+    if (outcome != AddContactResult.saved) {
+      return outcome;
     }
     added.add((name, number));
-    contacts.add(
-      DeviceContact(
-        id: 'fake-${contacts.length + 1}',
-        name: name,
-        numbers: [DeviceContactNumber(number: number)],
-      ),
-    );
-    return true;
+    final normalized = _digitsOnly(number);
+    final exists = contacts.any((c) => c.numbers.any((n) => _digitsOnly(n.number) == normalized));
+    if (!exists) {
+      contacts.add(
+        DeviceContact(
+          id: 'fake-${contacts.length + 1}',
+          name: name,
+          numbers: [DeviceContactNumber(number: number)],
+        ),
+      );
+    }
+    return AddContactResult.saved;
   }
+
+  AddContactResult _defaultAddOutcome() {
+    if (permission == ContactsPermission.granted) return AddContactResult.saved;
+    if (permission == ContactsPermission.permanentlyDenied || !grantOnRequest) {
+      return AddContactResult.denied;
+    }
+    permission = ContactsPermission.granted;
+    return AddContactResult.saved;
+  }
+
+  static String _digitsOnly(String value) => value.replaceAll(RegExp(r'[^0-9+]'), '');
 }

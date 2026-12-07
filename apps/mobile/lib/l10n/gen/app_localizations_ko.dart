@@ -756,6 +756,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String chatPhotoUnsupported(String chooseFile) {
+    return '이 사진에서 위치 데이터를 제거할 수 없습니다. JPEG 또는 PNG로 저장하거나 $chooseFile을(를) 사용하세요.';
+  }
+
+  @override
   String get chatPick => '목록에서 대화를 선택하세요.';
 
   @override
@@ -1915,6 +1920,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsNotifyCallsHint => '전화를 놓치지 않도록 항상 켜져 있습니다.';
+
+  @override
+  String get settingsNotifyHidePreview => '보낸 사람과 메시지 내용 숨기기';
+
+  @override
+  String get settingsNotifyHidePreviewHint => '빠른 답장 없이 NeoPBX와 새 메시지만 표시합니다.';
 
   @override
   String get settingsNotifyMessages => '메시지';

@@ -50,7 +50,7 @@ class _LocalStatusServer {
 
   ServerAddress get address => ServerAddress.parse('http://127.0.0.1:${_server.port}', allowPlainHttp: true).$1!;
 
-  ServerConnection connection() {
+  ServerConnection connection({Duration Function(int attempt)? liveBackoff}) {
     final cookies = CookieJar({'neopbx.sid': 'x' * 64, 'neopbx.csrf': 'csrf-token'});
     final http = HttpClient();
     return ServerConnection(
@@ -58,6 +58,7 @@ class _LocalStatusServer {
       cookies: cookies,
       caller: HttpApiCaller(address: address, cookies: cookies, client: http),
       openLive: () => WebSocket.connect('ws://127.0.0.1:${_server.port}/ws/console-events'),
+      liveBackoff: liveBackoff,
     );
   }
 
@@ -317,5 +318,43 @@ void main() {
             .having((e) => e.message, 'message', 'Too long for a status note.'),
       ),
     );
+  });
+
+  test('reloads status after reconnect and notifies signedOut on close 1008', () async {
+    final server = await _LocalStatusServer.start();
+    addTearDown(server.close);
+    final conn = server.connection(liveBackoff: (_) => const Duration(milliseconds: 20));
+    addTearDown(conn.close);
+    var signedOutCalls = 0;
+    final repo = ServerStatusRepository(getConnection: () async => conn, onSignedOut: () => signedOutCalls++);
+    addTearDown(repo.dispose);
+
+    await repo.load();
+    final updates = <MyStatusSnapshot>[];
+    final sub = repo.watch().listen(updates.add);
+    addTearDown(sub.cancel);
+
+    for (var i = 0; i < 60 && server.sockets.isEmpty; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(server.sockets, hasLength(1));
+
+    // Change server status while disconnected and drop socket with 1011.
+    server.statusData = {...server.statusData, 'status': 'away', 'message': 'After reconnect'};
+    await server.sockets.first.close(1011);
+    for (var i = 0; i < 100 && updates.isEmpty; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(updates, isNotEmpty);
+    expect(updates.last.status, 'away');
+    expect(updates.last.message, 'After reconnect');
+    expect(signedOutCalls, 0);
+
+    // Close with 1008 marks signed out.
+    await server.sockets.last.close(1008, 'session ended');
+    for (var i = 0; i < 60 && signedOutCalls == 0; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(signedOutCalls, 1);
   });
 }

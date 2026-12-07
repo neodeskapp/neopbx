@@ -322,8 +322,24 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       await _addSlot(sys, conn);
     }
 
+    await _reconcileLiveLeases();
     await refreshOwnState();
     _rebuildAndEmit();
+  }
+
+  Future<void> _reconcileLiveLeases() async {
+    if (_disposed) return;
+    for (final slot in _slots.values.toList(growable: false)) {
+      final needsLease =
+          slot.system.id == _activeSystemId ||
+          slot.engine.state.calls.any((c) => !c.isEnded) ||
+          _movedCall?.systemId == slot.system.id;
+      if (needsLease) {
+        slot.ensureLiveLease();
+      } else {
+        await slot.releaseLiveLease();
+      }
+    }
   }
 
   /// Notifies the call service of app lifecycle transitions (for example resume
@@ -500,6 +516,10 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     _slots[system.id] = slot;
 
     slot.attachSubscription(engine.watchState().listen((state) => _onEngineState(slot, state)));
+    slot.attachLiveSubscription(connection.liveEvents().messages.listen((msg) => handleLiveMessage(system.id, msg)));
+    if (system.id == _activeSystemId) {
+      slot.ensureLiveLease();
+    }
 
     unawaited(_loadProfileAndEmergency(slot));
     unawaited(engine.start());
@@ -508,6 +528,8 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   Future<void> _removeSlot(String systemId) async {
     final slot = _slots.remove(systemId);
     if (slot == null) return;
+    // Cancel all engine timers synchronously on entry before any await.
+    final engineDispose = slot.engine.dispose().catchError((Object _) {});
     await slot.cancelSubscription();
     final cancelledTakes = _expectedTakes.values.where((t) => t.systemId == systemId).toList(growable: false);
     for (final entry in cancelledTakes) {
@@ -531,16 +553,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       }
       _callMeta.remove(key);
     }
-    try {
-      await slot.engine.stop();
-    } on Object {
-      // Ignore stop errors on teardown.
-    }
-    try {
-      await slot.engine.dispose();
-    } on Object {
-      // Ignore dispose errors on teardown.
-    }
+    await engineDispose;
     if (_movedCall?.systemId == systemId) {
       _movedCall = null;
     }
@@ -1795,6 +1808,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
 
   void _rebuildAndEmit() {
     if (_disposed) return;
+    unawaited(_reconcileLiveLeases());
     final next = _buildViewState();
     _currentView = next;
     if (!_viewChanges.isClosed) _viewChanges.add(next);
@@ -2294,6 +2308,9 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     _movedClearTimer = null;
     _noticeTimer?.cancel();
     _noticeTimer = null;
+    // Start stopping and disposing every slot synchronously before any await so
+    // all engine timers cancel immediately when ProviderScope disposes.
+    final slotStops = <Future<void>>[for (final slot in _slots.values) slot.engine.dispose().catchError((Object _) {})];
     await _telecomSub?.cancel();
     _telecomSub = null;
     await _routeSub?.cancel();
@@ -2303,6 +2320,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     for (final id in _slots.keys.toList(growable: false)) {
       await _removeSlot(id);
     }
+    await Future.wait(slotStops);
     await _audioBridge.dispose();
     await _viewChanges.close();
     await _elsewhereChanges.close();
@@ -2361,14 +2379,33 @@ class _SystemSlot {
   final ServerConnection connection;
   final ce.CallEngine engine;
   StreamSubscription<ce.CallEngineState>? _stateSub;
+  StreamSubscription<LiveMessage>? _liveSub;
+  LiveEventLease? _liveLease;
 
   void attachSubscription(StreamSubscription<ce.CallEngineState> sub) {
     _stateSub = sub;
   }
 
+  void attachLiveSubscription(StreamSubscription<LiveMessage> sub) {
+    _liveSub = sub;
+  }
+
+  void ensureLiveLease() {
+    _liveLease ??= connection.acquireLiveEvents();
+  }
+
+  Future<void> releaseLiveLease() async {
+    final lease = _liveLease;
+    _liveLease = null;
+    await lease?.release();
+  }
+
   Future<void> cancelSubscription() async {
     await _stateSub?.cancel();
     _stateSub = null;
+    await _liveSub?.cancel();
+    _liveSub = null;
+    await releaseLiveLease();
   }
 
   String? deviceId;

@@ -19,11 +19,13 @@ abstract interface class ChatPlatform {
   /// Lets the person choose one or more files from the phone.
   Future<List<ChatPickedFile>> pickFiles({List<String> allowedExtensions = const []});
 
-  /// Lets the person choose one photo from the phone.
+  /// Lets the person choose one photo from the phone; throws [PlatformException]
+  /// with code `photo_unsupported` when metadata cannot be removed safely.
   Future<ChatPickedFile?> pickPhoto();
 
   /// Takes a photo with the phone's camera; throws [PlatformException] with
-  /// code `camera_unavailable` when no camera exists.
+  /// code `camera_unavailable` when no camera exists or `photo_unsupported`
+  /// when metadata cannot be removed safely.
   Future<ChatPickedFile?> takePhoto();
 
   /// Opens a downloaded file through the system viewer / share sheet.
@@ -39,8 +41,12 @@ abstract interface class ChatPlatform {
   /// Removes all temporary picked or captured files (for example on sign-out).
   Future<void> clearTemporaryFiles();
 
-  /// Returns the private directory where per-system chat caches live.
+  /// Returns the private directory where re-downloadable per-system chat caches live.
   Future<Directory?> cacheRoot();
+
+  /// Returns non-evictable private storage excluded from device backups for
+  /// unsent chat drafts and outbox messages.
+  Future<Directory?> persistentRoot();
 }
 
 /// [ChatPlatform] backed by the native channel `org.neopbx.app/chat_platform`
@@ -81,7 +87,7 @@ class PlatformChatPlatform implements ChatPlatform {
   Future<ChatPickedFile?> pickPhoto() async {
     try {
       final raw = await channel.invokeMapMethod<Object?, Object?>('pickPhoto');
-      return raw == null ? null : _parseFile(raw);
+      return raw == null ? null : _parseFile(raw, stripMetadata: true);
     } on MissingPluginException {
       return null;
     }
@@ -91,7 +97,7 @@ class PlatformChatPlatform implements ChatPlatform {
   Future<ChatPickedFile?> takePhoto() async {
     try {
       final raw = await channel.invokeMapMethod<Object?, Object?>('takePhoto');
-      return raw == null ? null : _parseFile(raw);
+      return raw == null ? null : _parseFile(raw, stripMetadata: true);
     } on MissingPluginException {
       throw PlatformException(code: 'camera_unavailable');
     }
@@ -166,11 +172,25 @@ class PlatformChatPlatform implements ChatPlatform {
     }
   }
 
-  static ChatPickedFile _parseFile(Map<Object?, Object?> map) => ChatPickedFile(
+  @override
+  Future<Directory?> persistentRoot() async {
+    try {
+      final path = await channel.invokeMethod<String>('persistentDir');
+      if (path == null || path.isEmpty) return null;
+      return Directory(path);
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  static ChatPickedFile _parseFile(Map<Object?, Object?> map, {bool stripMetadata = false}) => ChatPickedFile(
     path: map['path'] as String? ?? '',
     name: map['name'] as String? ?? 'file',
     mimeType: map['mimeType'] as String? ?? 'application/octet-stream',
     sizeBytes: (map['sizeBytes'] as num?)?.toInt() ?? 0,
+    stripMetadata: stripMetadata,
   );
 }
 
@@ -181,20 +201,24 @@ class FakeChatPlatform implements ChatPlatform {
     this.nextPhoto,
     this.nextCameraPhoto,
     this.cameraUnavailable = false,
+    this.photoUnsupported = false,
     this.openUrlResult = true,
     this.openFileResult = true,
     this.saveFileResult = true,
     this.directory,
+    this.persistentDirectory,
   });
 
   List<ChatPickedFile> nextPickedFiles;
   ChatPickedFile? nextPhoto;
   ChatPickedFile? nextCameraPhoto;
   bool cameraUnavailable;
+  bool photoUnsupported;
   bool openUrlResult;
   bool openFileResult;
   bool saveFileResult;
   Directory? directory;
+  Directory? persistentDirectory;
 
   final openedUrls = <Uri>[];
   final openedFiles = <(String, String, String)>[];
@@ -213,12 +237,20 @@ class FakeChatPlatform implements ChatPlatform {
   Future<List<ChatPickedFile>> pickFiles({List<String> allowedExtensions = const []}) async => nextPickedFiles;
 
   @override
-  Future<ChatPickedFile?> pickPhoto() async => nextPhoto;
+  Future<ChatPickedFile?> pickPhoto() async {
+    if (photoUnsupported) {
+      throw PlatformException(code: 'photo_unsupported');
+    }
+    return nextPhoto;
+  }
 
   @override
   Future<ChatPickedFile?> takePhoto() async {
     if (cameraUnavailable) {
       throw PlatformException(code: 'camera_unavailable');
+    }
+    if (photoUnsupported) {
+      throw PlatformException(code: 'photo_unsupported');
     }
     return nextCameraPhoto;
   }
@@ -248,4 +280,7 @@ class FakeChatPlatform implements ChatPlatform {
 
   @override
   Future<Directory?> cacheRoot() async => directory;
+
+  @override
+  Future<Directory?> persistentRoot() async => persistentDirectory ?? directory;
 }

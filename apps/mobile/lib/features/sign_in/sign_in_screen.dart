@@ -24,16 +24,22 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _username = TextEditingController();
   final _password = TextEditingController();
   final _code = TextEditingController();
+  SignInActiveCountNotifier? _signInActive;
 
   @override
   void initState() {
     super.initState();
+    final active = ref.read(signInActiveCountProvider.notifier);
+    _signInActive = active;
+    Future.microtask(active.enter);
     final id = widget.systemId;
     if (id != null) Future.microtask(() => ref.read(signInProvider.notifier).resume(id));
   }
 
   @override
   void dispose() {
+    final active = _signInActive;
+    if (active != null) Future.microtask(active.leave);
     _address.dispose();
     _username.dispose();
     _password.dispose();

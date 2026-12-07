@@ -41,24 +41,38 @@ abstract interface class ChatCacheStore {
 }
 
 /// File-backed [ChatCacheStore]: atomic JSON files inside one folder per phone
-/// system (`<root>/<encodedSystemId>/`).
+/// system (`<cacheRoot>/<encodedSystemId>/` for re-downloadable snapshots,
+/// cached threads and downloaded files, and `<persistentRoot>/<encodedSystemId>/`
+/// in non-evictable backup-excluded storage for unsent drafts and outbox items).
 ///
 /// Why files instead of an embedded database:
 /// - Zero extra native dependencies (uses `dart:io` directly, AGPL-3.0 clean).
-/// - Each phone system owns one directory, so sign-out removes all of its
-///   cached messages, drafts, outbox items and downloaded files in one recursive
-///   delete with no leftover SQLite pages.
+/// - Each phone system owns one directory per root, so sign-out removes all of
+///   its cached messages, drafts, outbox items and downloaded files in recursive
+///   deletes with no leftover SQLite pages.
 /// - Atomic write-to-temp-then-rename keeps snapshots and outbox queues intact
 ///   if the app is terminated mid-write.
 class FileChatCacheStore implements ChatCacheStore {
-  FileChatCacheStore(this._rootProvider);
+  FileChatCacheStore(this._rootProvider, {this.persistentRootProvider});
 
-  /// Resolves the cache root directory on demand (null when unavailable).
+  /// Resolves the OS cache root directory on demand (null when unavailable).
   final Future<Directory?> Function() _rootProvider;
 
+  /// Resolves the non-evictable, backup-excluded root for drafts and outbox.
+  final Future<Directory?> Function()? persistentRootProvider;
+
   Directory? _cachedRoot;
+  Directory? _persistentRoot;
 
   Future<Directory?> _root() async => _cachedRoot ??= await _rootProvider();
+
+  Future<Directory?> _durableRoot() async {
+    final existing = _persistentRoot;
+    if (existing != null) return existing;
+    final resolved = persistentRootProvider != null ? await persistentRootProvider!() : null;
+    if (resolved != null) return _persistentRoot = resolved;
+    return _root();
+  }
 
   static String encodeSystemDir(String systemId) => base64Url.encode(utf8.encode(systemId)).replaceAll('=', '');
 
@@ -83,6 +97,25 @@ class FileChatCacheStore implements ChatCacheStore {
     final dir = Directory('${root.path}${Platform.pathSeparator}${encodeSystemDir(systemId)}');
     if (create) await dir.create(recursive: true);
     return dir;
+  }
+
+  Future<Directory?> _durableSystemDir(String systemId, {bool create = false}) async {
+    final root = await _durableRoot();
+    if (root == null || systemId.isEmpty) return null;
+    final dir = Directory('${root.path}${Platform.pathSeparator}${encodeSystemDir(systemId)}');
+    if (create) await dir.create(recursive: true);
+    return dir;
+  }
+
+  Future<void> _deleteLegacyCacheFile(String systemId, String fileName) async {
+    final cacheDir = await _systemDir(systemId);
+    final durableDir = await _durableSystemDir(systemId);
+    if (cacheDir == null || durableDir == null || cacheDir.path == durableDir.path) return;
+    try {
+      await File('${cacheDir.path}${Platform.pathSeparator}$fileName').delete();
+    } on FileSystemException {
+      // Legacy file absent.
+    }
   }
 
   Future<Object?> _readJson(File file) async {
@@ -201,9 +234,14 @@ class FileChatCacheStore implements ChatCacheStore {
 
   @override
   Future<Map<String, String>> readDrafts(String systemId) async {
-    final dir = await _systemDir(systemId);
-    if (dir == null) return const {};
-    final raw = await _readJson(File('${dir.path}${Platform.pathSeparator}drafts.json'));
+    final dir = await _durableSystemDir(systemId);
+    Object? raw = dir == null ? null : await _readJson(File('${dir.path}${Platform.pathSeparator}drafts.json'));
+    if (raw == null) {
+      final legacyDir = await _systemDir(systemId);
+      if (legacyDir != null && legacyDir.path != dir?.path) {
+        raw = await _readJson(File('${legacyDir.path}${Platform.pathSeparator}drafts.json'));
+      }
+    }
     if (raw is! Map<String, Object?>) return const {};
     return {
       for (final e in raw.entries)
@@ -213,7 +251,7 @@ class FileChatCacheStore implements ChatCacheStore {
 
   @override
   Future<void> writeDraft(String systemId, String conversationId, String text) async {
-    final dir = await _systemDir(systemId, create: true);
+    final dir = await _durableSystemDir(systemId, create: true);
     if (dir == null) return;
     final drafts = Map<String, String>.of(await readDrafts(systemId));
     if (text.isEmpty) {
@@ -222,13 +260,19 @@ class FileChatCacheStore implements ChatCacheStore {
       drafts[conversationId] = text;
     }
     await _writeJsonAtomic(File('${dir.path}${Platform.pathSeparator}drafts.json'), drafts);
+    await _deleteLegacyCacheFile(systemId, 'drafts.json');
   }
 
   @override
   Future<List<OutboxMessage>> readOutbox(String systemId) async {
-    final dir = await _systemDir(systemId);
-    if (dir == null) return const [];
-    final raw = await _readJson(File('${dir.path}${Platform.pathSeparator}outbox.json'));
+    final dir = await _durableSystemDir(systemId);
+    Object? raw = dir == null ? null : await _readJson(File('${dir.path}${Platform.pathSeparator}outbox.json'));
+    if (raw == null) {
+      final legacyDir = await _systemDir(systemId);
+      if (legacyDir != null && legacyDir.path != dir?.path) {
+        raw = await _readJson(File('${legacyDir.path}${Platform.pathSeparator}outbox.json'));
+      }
+    }
     if (raw is! List<Object?>) return const [];
     try {
       return [
@@ -242,11 +286,12 @@ class FileChatCacheStore implements ChatCacheStore {
 
   @override
   Future<void> writeOutbox(String systemId, List<OutboxMessage> items) async {
-    final dir = await _systemDir(systemId, create: true);
+    final dir = await _durableSystemDir(systemId, create: true);
     if (dir == null) return;
     await _writeJsonAtomic(File('${dir.path}${Platform.pathSeparator}outbox.json'), [
       for (final i in items) i.toJson(),
     ]);
+    await _deleteLegacyCacheFile(systemId, 'outbox.json');
   }
 
   @override
@@ -304,31 +349,41 @@ class FileChatCacheStore implements ChatCacheStore {
 
   @override
   Future<void> clearSystem(String systemId) async {
-    final dir = await _systemDir(systemId);
-    if (dir == null) return;
-    try {
-      await dir.delete(recursive: true);
-    } on FileSystemException {
-      // Directory already absent.
+    final dirs = <String, Directory>{};
+    final cacheDir = await _systemDir(systemId);
+    if (cacheDir != null) dirs[cacheDir.path] = cacheDir;
+    final durableDir = await _durableSystemDir(systemId);
+    if (durableDir != null) dirs[durableDir.path] = durableDir;
+    for (final dir in dirs.values) {
+      try {
+        await dir.delete(recursive: true);
+      } on FileSystemException {
+        // Directory already absent.
+      }
     }
   }
 
   @override
   Future<List<String>> cachedSystemIds() async {
-    final root = await _root();
-    if (root == null) return const [];
-    final ids = <String>[];
-    try {
-      await for (final entity in root.list()) {
-        if (entity is! Directory) continue;
-        final name = entity.uri.pathSegments.where((s) => s.isNotEmpty).last;
-        final decoded = decodeSystemDir(name);
-        if (decoded != null && decoded.isNotEmpty) ids.add(decoded);
+    final roots = <String, Directory>{};
+    final cacheRoot = await _root();
+    if (cacheRoot != null) roots[cacheRoot.path] = cacheRoot;
+    final durableRoot = await _durableRoot();
+    if (durableRoot != null) roots[durableRoot.path] = durableRoot;
+    final ids = <String>{};
+    for (final root in roots.values) {
+      try {
+        await for (final entity in root.list()) {
+          if (entity is! Directory) continue;
+          final name = entity.uri.pathSegments.where((s) => s.isNotEmpty).last;
+          final decoded = decodeSystemDir(name);
+          if (decoded != null && decoded.isNotEmpty) ids.add(decoded);
+        }
+      } on FileSystemException {
+        // Root absent or unreadable; continue checking the other root.
       }
-    } on FileSystemException {
-      return const [];
     }
-    return ids;
+    return ids.toList();
   }
 }
 

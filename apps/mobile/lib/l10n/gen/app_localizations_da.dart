@@ -759,6 +759,11 @@ class AppLocalizationsDa extends AppLocalizations {
   }
 
   @override
+  String chatPhotoUnsupported(String chooseFile) {
+    return 'Placeringsdata kunne ikke fjernes fra dette billede. Gem det som JPEG eller PNG, eller brug $chooseFile.';
+  }
+
+  @override
   String get chatPick => 'Vælg en samtale på listen.';
 
   @override
@@ -1930,6 +1935,12 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get settingsNotifyCallsHint => 'Altid slået til, så du ikke går glip af et opkald.';
+
+  @override
+  String get settingsNotifyHidePreview => 'Skjul afsender og beskedtekst';
+
+  @override
+  String get settingsNotifyHidePreviewHint => 'Viser kun NeoPBX og Ny besked, uden hurtigt svar.';
 
   @override
   String get settingsNotifyMessages => 'Beskeder';
