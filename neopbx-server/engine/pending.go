@@ -78,7 +78,7 @@ func (c *Call) startPendingAnswer(req AnswerPendingRequest) (AnswerPendingState,
 	if req.ExtensionID == "" || req.DeviceID == "" {
 		return AnswerPendingState{}, ErrDeviceNotMine
 	}
-	if c.rec.From.ExtensionID == req.ExtensionID {
+	if c.rec.Emergency || c.rec.From.ExtensionID == req.ExtensionID {
 		return AnswerPendingState{}, ErrNotParty
 	}
 

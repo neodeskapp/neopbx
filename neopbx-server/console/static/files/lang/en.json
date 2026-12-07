@@ -791,6 +791,8 @@
     "redirect_not_set_up": "The account of this redirect service is not set up. Enter it in the provisioning settings.",
     "refused_range_not_found": "This range does not exist.",
     "refused_range_taken": "This range is refused already.",
+    "reply_body_invalid": "Write a reply of 1 to 500 characters.",
+    "reply_unavailable": "No message can be sent to this caller.",
     "report_filter_invalid": "A filter of the report does not read: {param}.",
     "report_not_found": "This report does not exist, or you may not run it.",
     "report_schedule_invalid": "Check how often, at which hour and in which format the report goes out.",
@@ -970,6 +972,7 @@
     "voicemail_no_box": "This extension has no mailbox yet.",
     "voicemail_no_extension": "Your account has no extension whose phone could ring.",
     "voicemail_no_phone": "The phone system cannot place calls right now.",
+    "voicemail_off": "Your voicemail is switched off.",
     "voicemail_pin_digits_invalid": "The PIN may only contain digits.",
     "voicemail_pin_length_invalid": "The PIN is too short or too long.",
     "voicemail_pin_rules_invalid": "The PIN rules are out of range: 4 to 12 digits, 1 to 20 tries, a lockout of 60 seconds to one day.",
@@ -1645,6 +1648,9 @@
       "weak_loss": "Weak connection: your network is losing audio",
       "you_called": "You called {number}"
     },
+    "chat": {
+      "write": "Write a message"
+    },
     "close": "Close",
     "close_settings": "Close settings",
     "day": {
@@ -1668,7 +1674,19 @@
     },
     "done": "Done",
     "incoming": {
-      "declined": "Declined"
+      "declined": "Declined",
+      "replied": "Reply sent.",
+      "reply": "Reply with a message",
+      "reply_custom_label": "Your own reply",
+      "reply_group": "Reply",
+      "reply_placeholder": "Or write your own",
+      "reply_preset_1": "I’ll call you back in a few minutes.",
+      "reply_preset_2": "I’m on another call. Please leave a message.",
+      "reply_preset_3": "Can you send me a chat message?",
+      "reply_send": "Send and decline",
+      "reply_title": "Reply to {name}",
+      "send_voicemail": "Send to voicemail",
+      "sent_voicemail": "Sent to voicemail."
     },
     "key": {
       "ctrl": "Ctrl",
@@ -1712,7 +1730,9 @@
       "position_of": "{position} of {length}"
     },
     "recent": {
+      "add_contact": "Add to contacts",
       "back": "Back to recent calls",
+      "chat_failed": "The chat could not be opened.",
       "empty_text": "Calls you make and take on any of your devices show up here.",
       "empty_title": "No calls yet",
       "fact_call": "Call",
@@ -1720,7 +1740,9 @@
       "fact_when": "When",
       "filter": "Show calls",
       "line_incoming": "Incoming, {number}",
+      "line_incoming_on": "Incoming on {line}",
       "line_missed": "Missed, {number}",
+      "line_missed_on": "Missed on {line}",
       "line_outgoing": "Outgoing, {number}",
       "no_extension_title": "No extension yet",
       "none_incoming": "No incoming calls.",
@@ -1764,7 +1786,9 @@
     "system": {
       "button": "Phone system: {name}",
       "detail": "{name}, extension {number}",
-      "title": "Phone system"
+      "manage": "Manage phone systems",
+      "title": "Phone system",
+      "unread": "{count} unread"
     },
     "tabs": {
       "chat": "Chat",
@@ -5891,7 +5915,8 @@
   },
   "own_devices": {
     "actions_for": "Actions for {name}",
-    "connected": "Connected",
+    "detail_connected": "{kind}, connected",
+    "detail_not_connected": "{kind}, not connected",
     "empty": "No device is set up for you yet.",
     "failed": "Your devices could not be loaded.",
     "kind_app": "Phone app",
@@ -5903,11 +5928,11 @@
     "loading": "Loading your devices…",
     "managed": "Set up by an administrator",
     "name": "Name",
-    "not_connected": "Not connected",
     "remove": "Remove…",
     "remove_confirm": "Remove",
     "remove_failed": "The device could not be removed.",
     "remove_message": "It stops ringing at once and is signed out of your extension. If you use the phone there again, it comes back as a new device.",
+    "remove_this_message": "This browser stops ringing for calls until you connect it again or reload the page.",
     "remove_title": "Remove {name}?",
     "removed": "{name} was removed.",
     "rename": "Rename…",
@@ -8766,6 +8791,7 @@
     "error": {
       "device_disabled": "Your web caller is switched off. Ask an administrator to switch it on.",
       "device_limit": "You already use as many devices as you may. Remove one under Your devices in the settings.",
+      "device_removed": "This device was removed. Connect again to make and take calls here.",
       "microphone_denied": "The browser blocks the microphone. Allow it in the site settings.",
       "microphone_unavailable": "No microphone was found, or another program is using it.",
       "network": "The server cannot be reached.",
@@ -10096,7 +10122,6 @@
       "colleagues": "Colleagues",
       "colleagues_failed": "The colleagues could not be loaded.",
       "company": "Company",
-      "company_book": "Company phonebook",
       "delete": "Delete",
       "delete_ask": "Delete…",
       "delete_failed": "The contact could not be deleted.",
@@ -10132,9 +10157,7 @@
       "more_than_shown": "Showing the first {count}. Search to find the others.",
       "no_colleagues": "There are no colleagues you can see yet.",
       "no_match": "Nothing matches the search.",
-      "number_hint": "Write numbers as you dial them; they are saved with the country code.",
       "personal": "Personal",
-      "personal_book": "Your phonebook",
       "save": "Save",
       "save_failed": "The contact could not be saved.",
       "saved": "{name} was saved.",

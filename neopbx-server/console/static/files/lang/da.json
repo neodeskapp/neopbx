@@ -791,6 +791,8 @@
     "redirect_not_set_up": "Kontoen til denne omdirigeringstjeneste er ikke sat op. Angiv den i klargøringsindstillingerne.",
     "refused_range_not_found": "Dette område findes ikke.",
     "refused_range_taken": "Dette område afvises allerede.",
+    "reply_body_invalid": "Skriv et svar på 1 til 500 tegn.",
+    "reply_unavailable": "Der kan ikke sendes en besked til denne person.",
     "report_filter_invalid": "Et filter i rapporten er ugyldigt: {param}.",
     "report_not_found": "Denne rapport findes ikke, eller du må ikke køre den.",
     "report_schedule_invalid": "Tjek, hvor ofte, hvilken time og i hvilket format rapporten sendes.",
@@ -970,6 +972,7 @@
     "voicemail_no_box": "Dette lokalnummer har endnu ingen telefonsvarer.",
     "voicemail_no_extension": "Din konto har intet lokalnummer, hvis telefon kunne ringe.",
     "voicemail_no_phone": "Telefonsystemet kan ikke foretage opkald lige nu.",
+    "voicemail_off": "Din telefonsvarer er slået fra.",
     "voicemail_pin_digits_invalid": "PIN-koden må kun indeholde cifre.",
     "voicemail_pin_length_invalid": "PIN-koden er for kort eller for lang.",
     "voicemail_pin_rules_invalid": "PIN-reglerne er uden for området: 4 til 12 cifre, 1 til 20 forsøg, en spærring fra 60 sekunder til en dag.",
@@ -1645,6 +1648,9 @@
       "weak_loss": "Svag forbindelse: dit netværk mister lyd",
       "you_called": "Du ringede til {number}"
     },
+    "chat": {
+      "write": "Skriv en besked"
+    },
     "close": "Luk",
     "close_settings": "Luk indstillinger",
     "day": {
@@ -1668,7 +1674,19 @@
     },
     "done": "Færdig",
     "incoming": {
-      "declined": "Afvist"
+      "declined": "Afvist",
+      "replied": "Svar sendt.",
+      "reply": "Svar med en besked",
+      "reply_custom_label": "Dit eget svar",
+      "reply_group": "Svar",
+      "reply_placeholder": "Eller skriv dit eget",
+      "reply_preset_1": "Jeg ringer tilbage om et par minutter.",
+      "reply_preset_2": "Jeg er i et andet opkald. Læg gerne en besked.",
+      "reply_preset_3": "Kan du sende mig en chatbesked?",
+      "reply_send": "Send og afvis",
+      "reply_title": "Svar til {name}",
+      "send_voicemail": "Send til telefonsvarer",
+      "sent_voicemail": "Sendt til telefonsvarer."
     },
     "key": {
       "ctrl": "Ctrl",
@@ -1712,7 +1730,9 @@
       "position_of": "{position} af {length}"
     },
     "recent": {
+      "add_contact": "Tilføj til kontakter",
       "back": "Tilbage til seneste opkald",
+      "chat_failed": "Chatten kunne ikke åbnes.",
       "empty_text": "Opkald, du foretager og tager på dine enheder, vises her.",
       "empty_title": "Ingen opkald endnu",
       "fact_call": "Opkald",
@@ -1720,7 +1740,9 @@
       "fact_when": "Hvornår",
       "filter": "Vis opkald",
       "line_incoming": "Indgående, {number}",
+      "line_incoming_on": "Indgående på {line}",
       "line_missed": "Ubesvaret, {number}",
+      "line_missed_on": "Ubesvaret på {line}",
       "line_outgoing": "Udgående, {number}",
       "no_extension_title": "Intet lokalnummer endnu",
       "none_incoming": "Ingen indgående opkald.",
@@ -1764,7 +1786,9 @@
     "system": {
       "button": "Telefonsystem: {name}",
       "detail": "{name}, lokalnummer {number}",
-      "title": "Telefonsystem"
+      "manage": "Administrer telefonsystemer",
+      "title": "Telefonsystem",
+      "unread": "{count} ulæste"
     },
     "tabs": {
       "chat": "Chat",
@@ -5891,7 +5915,8 @@
   },
   "own_devices": {
     "actions_for": "Handlinger for {name}",
-    "connected": "Forbundet",
+    "detail_connected": "{kind}, forbundet",
+    "detail_not_connected": "{kind}, ikke forbundet",
     "empty": "Der er endnu ingen enhed sat op til dig.",
     "failed": "Dine enheder kunne ikke indlæses.",
     "kind_app": "Mobilapp",
@@ -5903,11 +5928,11 @@
     "loading": "Indlæser dine enheder…",
     "managed": "Sat op af en administrator",
     "name": "Navn",
-    "not_connected": "Ikke forbundet",
     "remove": "Fjern…",
     "remove_confirm": "Fjern",
     "remove_failed": "Enheden kunne ikke fjernes.",
     "remove_message": "Den holder straks op med at ringe og logges af dit lokalnummer. Hvis du ringer derfra igen, kommer den tilbage som en ny enhed.",
+    "remove_this_message": "Denne browser stopper med at ringe ved opkald, indtil du forbinder den igen eller genindlæser siden.",
     "remove_title": "Fjern {name}?",
     "removed": "{name} blev fjernet.",
     "rename": "Omdøb…",
@@ -8766,6 +8791,7 @@
     "error": {
       "device_disabled": "Din webtelefon er slået fra. Bed en administrator om at slå den til.",
       "device_limit": "Du bruger allerede så mange enheder, som du må. Fjern en under Dine enheder i indstillingerne.",
+      "device_removed": "Denne enhed blev fjernet. Opret forbindelse igen for at foretage og modtage opkald her.",
       "microphone_denied": "Browseren blokerer mikrofonen. Tillad den i webstedets indstillinger.",
       "microphone_unavailable": "Der blev ikke fundet en mikrofon, eller et andet program bruger den.",
       "network": "Serveren kan ikke nås.",
@@ -10096,7 +10122,6 @@
       "colleagues": "Kolleger",
       "colleagues_failed": "Kollegerne kunne ikke indlæses.",
       "company": "Firma",
-      "company_book": "Firmaets telefonbog",
       "delete": "Slet",
       "delete_ask": "Slet…",
       "delete_failed": "Kontakten kunne ikke slettes.",
@@ -10132,9 +10157,7 @@
       "more_than_shown": "De første {count} vises. Søg for at finde de andre.",
       "no_colleagues": "Der er endnu ingen kolleger, du kan se.",
       "no_match": "Intet matcher søgningen.",
-      "number_hint": "Skriv numre, som du ringer dem; de gemmes med landekode.",
       "personal": "Personlig",
-      "personal_book": "Din telefonbog",
       "save": "Gem",
       "save_failed": "Kontakten kunne ikke gemmes.",
       "saved": "{name} blev gemt.",

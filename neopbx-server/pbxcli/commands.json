@@ -12210,6 +12210,50 @@
       ]
     },
     {
+      "name": "my-calls voicemail",
+      "summary": "Send a call ringing on your extension straight to your voicemail box.",
+      "description": "Stops the call ringing on your devices and sends the caller straight to your enabled voicemail box.",
+      "route": "POST /api/me/calls/{id}/voicemail",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the call's id, from neopbx my-calls list"
+        }
+      ],
+      "exec": true,
+      "examples": [
+        "neopbx my-calls voicemail 8b77f6ec61610162"
+      ]
+    },
+    {
+      "name": "my-calls reply",
+      "summary": "Reply to a ringing call with a short message and decline it.",
+      "description": "Sends a direct chat message to an internal caller or an SMS to an outside caller, then declines the ringing call.",
+      "route": "POST /api/me/calls/{id}/reply",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the call's id, from neopbx my-calls list"
+        }
+      ],
+      "exec": true,
+      "flags": [
+        {
+          "name": "body",
+          "in": "body",
+          "type": "string",
+          "help": "the short reply message (1 to 500 characters)",
+          "field": "body",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx my-calls reply 8b77f6ec61610162 --body \"I will call you back in a few minutes.\""
+      ]
+    },
+    {
       "name": "recording-rules list",
       "summary": "List the recording rules in the order they are tried.",
       "route": "GET /api/recording-rules",

@@ -16562,6 +16562,43 @@
           ]
         },
         {
+          "name": "my-calls reply",
+          "action": "reply",
+          "summary": "Reply to a ringing call with a short message and decline it.",
+          "description": "Sends a direct chat message to an internal caller or an SMS to an outside caller, then declines the ringing call.",
+          "usage": "neopbx my-calls reply \u003cid\u003e --body BODY [flags]",
+          "method": "POST",
+          "path": "/api/me/calls/{id}/reply",
+          "args": [
+            {
+              "name": "id",
+              "help": "the call's id, from neopbx my-calls list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "body",
+              "in": "body",
+              "type": "string",
+              "help": "the short reply message (1 to 500 characters)",
+              "required": true,
+              "field": "body"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx my-calls reply 8b77f6ec61610162 --body \"I will call you back in a few minutes.\""
+          ]
+        },
+        {
           "name": "my-calls take",
           "action": "take",
           "summary": "Take one of your calls on a device of yours that answers by itself.",
@@ -16596,6 +16633,34 @@
           "asks_first": true,
           "examples": [
             "neopbx my-calls take 8b77f6ec61610162 --device 14"
+          ]
+        },
+        {
+          "name": "my-calls voicemail",
+          "action": "voicemail",
+          "summary": "Send a call ringing on your extension straight to your voicemail box.",
+          "description": "Stops the call ringing on your devices and sends the caller straight to your enabled voicemail box.",
+          "usage": "neopbx my-calls voicemail \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/me/calls/{id}/voicemail",
+          "args": [
+            {
+              "name": "id",
+              "help": "the call's id, from neopbx my-calls list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx my-calls voicemail 8b77f6ec61610162"
           ]
         }
       ]
@@ -28087,7 +28152,7 @@
     }
   ],
   "counts": {
-    "commands": 655,
+    "commands": 657,
     "excluded": 113,
     "groups": 74
   }

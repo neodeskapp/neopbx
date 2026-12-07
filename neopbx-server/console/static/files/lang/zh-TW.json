@@ -791,6 +791,8 @@
     "redirect_not_set_up": "此重新導向服務的帳戶尚未設定。請在佈建設定中填寫。",
     "refused_range_not_found": "這個號段不存在。",
     "refused_range_taken": "這個號段已被拒絕。",
+    "reply_body_invalid": "請輸入 1 到 500 個字元的回覆。",
+    "reply_unavailable": "無法傳送訊息給此來電者。",
     "report_filter_invalid": "報表的某個篩選條件無效：{param}。",
     "report_not_found": "此報表不存在，或你無權執行。",
     "report_schedule_invalid": "請檢查報表的傳送頻率、時間和格式。",
@@ -970,6 +972,7 @@
     "voicemail_no_box": "此分機還沒有信箱。",
     "voicemail_no_extension": "你的帳號沒有能響鈴的分機。",
     "voicemail_no_phone": "電話系統目前無法撥出電話。",
+    "voicemail_off": "您的語音信箱已關閉。",
     "voicemail_pin_digits_invalid": "PIN 只能包含數字。",
     "voicemail_pin_length_invalid": "PIN 太短或太長。",
     "voicemail_pin_rules_invalid": "PIN 規則超出範圍：4 到 12 位數、1 到 20 次嘗試、鎖定 60 秒到一天。",
@@ -1645,6 +1648,9 @@
       "weak_loss": "連線較弱：你的網路正在遺失音訊",
       "you_called": "你撥打了 {number}"
     },
+    "chat": {
+      "write": "輸入訊息"
+    },
     "close": "關閉",
     "close_settings": "關閉設定",
     "day": {
@@ -1668,7 +1674,19 @@
     },
     "done": "完成",
     "incoming": {
-      "declined": "已拒接"
+      "declined": "已拒接",
+      "replied": "已傳送回覆。",
+      "reply": "傳訊息回覆",
+      "reply_custom_label": "自訂回覆",
+      "reply_group": "回覆",
+      "reply_placeholder": "或自行輸入內容",
+      "reply_preset_1": "我過幾分鐘再回電給您。",
+      "reply_preset_2": "我正在接聽另一通電話，請留言。",
+      "reply_preset_3": "可以傳送聊天訊息給我嗎？",
+      "reply_send": "傳送並拒接",
+      "reply_title": "回覆 {name}",
+      "send_voicemail": "轉至語音信箱",
+      "sent_voicemail": "已轉至語音信箱。"
     },
     "key": {
       "ctrl": "Ctrl",
@@ -1712,7 +1730,9 @@
       "position_of": "{position} / {length}"
     },
     "recent": {
+      "add_contact": "加入聯絡人",
       "back": "返回最近通話",
+      "chat_failed": "無法開啟聊天。",
       "empty_text": "你在任何裝置上撥打和接聽的電話都會顯示在這裡。",
       "empty_title": "還沒有通話",
       "fact_call": "通話",
@@ -1720,7 +1740,9 @@
       "fact_when": "時間",
       "filter": "顯示通話",
       "line_incoming": "來電，{number}",
+      "line_incoming_on": "來自{line}的來電",
       "line_missed": "未接，{number}",
+      "line_missed_on": "來自{line}的未接來電",
       "line_outgoing": "撥出，{number}",
       "no_extension_title": "還沒有分機",
       "none_incoming": "沒有來電。",
@@ -1764,7 +1786,9 @@
     "system": {
       "button": "電話系統：{name}",
       "detail": "{name}，分機 {number}",
-      "title": "電話系統"
+      "manage": "管理電話系統",
+      "title": "電話系統",
+      "unread": "{count} 則未讀"
     },
     "tabs": {
       "chat": "聊天",
@@ -5891,7 +5915,8 @@
   },
   "own_devices": {
     "actions_for": "{name} 的操作",
-    "connected": "已連線",
+    "detail_connected": "{kind}，已連線",
+    "detail_not_connected": "{kind}，未連線",
     "empty": "還沒有為你設定任何裝置。",
     "failed": "無法載入你的裝置。",
     "kind_app": "手機應用程式",
@@ -5903,11 +5928,11 @@
     "loading": "正在載入你的裝置…",
     "managed": "由管理員設定",
     "name": "名稱",
-    "not_connected": "未連線",
     "remove": "移除…",
     "remove_confirm": "移除",
     "remove_failed": "無法移除裝置。",
     "remove_message": "它會立即停止響鈴並從你的分機登出。如果你再次在那裡使用電話，它會以新裝置的身分回來。",
+    "remove_this_message": "在重新連線或重新整理頁面之前，此瀏覽器將不再響鈴。",
     "remove_title": "要移除 {name} 嗎？",
     "removed": "已移除 {name}。",
     "rename": "重新命名…",
@@ -8766,6 +8791,7 @@
     "error": {
       "device_disabled": "你的網頁電話已關閉。請管理員將它開啟。",
       "device_limit": "你使用的裝置已達上限。請在設定的「你的裝置」中移除一台。",
+      "device_removed": "此裝置已被移除。重新連線後即可在此撥打和接聽電話。",
       "microphone_denied": "瀏覽器封鎖了麥克風。請在網站設定中允許它。",
       "microphone_unavailable": "找不到麥克風，或其他程式正在使用它。",
       "network": "無法連線到伺服器。",
@@ -10096,7 +10122,6 @@
       "colleagues": "同事",
       "colleagues_failed": "無法載入同事。",
       "company": "公司",
-      "company_book": "公司電話簿",
       "delete": "刪除",
       "delete_ask": "刪除…",
       "delete_failed": "無法刪除聯絡人。",
@@ -10132,9 +10157,7 @@
       "more_than_shown": "顯示前 {count} 位。搜尋即可找到其他聯絡人。",
       "no_colleagues": "還沒有你能看到的同事。",
       "no_match": "沒有符合搜尋的結果。",
-      "number_hint": "依撥號時的樣子輸入號碼；儲存時會加上國碼。",
       "personal": "個人",
-      "personal_book": "你的電話簿",
       "save": "儲存",
       "save_failed": "無法儲存聯絡人。",
       "saved": "已儲存 {name}。",

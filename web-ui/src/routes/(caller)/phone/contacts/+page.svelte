@@ -1,10 +1,8 @@
 <!--
-  Contacts (/phone/contacts): three tabs in the address (?tab=).
-  Colleagues: the extensions one may see, with their lamps from the live
-  presence, Call or Pick up, and favourites. Personal and Company: the
-  phonebooks with search, add and edit in a sheet, delete with a
-  question, import from CSV or vCard and export. The company book is
-  changed only with phonebook.edit; the server checks every request.
+  Phonebook (/phone/contacts) in the caller's Quiet design: three books
+  in the address (?tab=colleagues|personal|company), Quiet search and rows,
+  Call or Pick up, Quiet add/edit sheet, actions menu sheet, delete
+  confirmation sheet, and CSV/vCard import & export.
 -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
@@ -19,37 +17,40 @@
 		type PhonebookScope
 	} from '#lib/api/phonebook.ts';
 	import type { PresenceEntry } from '#lib/api/presence.ts';
-	import { formatNumber } from '#lib/i18n/format.ts';
+	import Avatar from '#lib/caller/Avatar.svelte';
+	import Btn from '#lib/caller/Btn.svelte';
+	import Chips from '#lib/caller/Chips.svelte';
+	import ContactSheet from '#lib/caller/ContactSheet.svelte';
+	import Glyph from '#lib/caller/Glyph.svelte';
+	import ListState from '#lib/caller/ListState.svelte';
+	import { presenceOf } from '#lib/caller/people.ts';
+	import PresenceMark from '#lib/caller/PresenceMark.svelte';
+	import SearchField from '#lib/caller/SearchField.svelte';
+	import Sheet from '#lib/caller/Sheet.svelte';
+	import { ui } from '#lib/caller/ui.svelte.ts';
+	import { viewport } from '#lib/caller/viewport.svelte.ts';
+	import { formatNumber, formatPhone } from '#lib/i18n/format.ts';
 	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
+	import { link } from '#lib/nav.ts';
 	import { ERROR_KEY } from '#lib/softphone/labels.ts';
 	import { SoftphoneError } from '#lib/softphone/types.ts';
 	import { can } from '#lib/state/session.svelte.ts';
-	import Button from '#lib/ui/Button.svelte';
-	import Dialog from '#lib/ui/Dialog.svelte';
-	import { confirm } from '#lib/ui/dialogs.svelte.ts';
-	import FilePicker from '#lib/ui/FilePicker.svelte';
-	import FormStatus from '#lib/ui/FormStatus.svelte';
-	import MenuButton from '#lib/ui/MenuButton.svelte';
-	import MenuDivider from '#lib/ui/MenuDivider.svelte';
-	import MenuItem from '#lib/ui/MenuItem.svelte';
-	import SearchField from '#lib/ui/SearchField.svelte';
-	import States from '#lib/ui/States.svelte';
-	import Status from '#lib/ui/Status.svelte';
-	import Tabs from '#lib/ui/Tabs.svelte';
-	import { toast } from '#lib/ui/toasts.svelte.ts';
-	import { link } from '#lib/nav.ts';
 	import { caller } from '#lib/webcaller/caller.svelte.ts';
-	import ContactSheet from '#lib/webcaller/ContactSheet.svelte';
 	import { firstNumber, KIND_KEY } from '#lib/webcaller/contacts.ts';
-	import { lamp } from '#lib/webcaller/lamp.ts';
 
 	type Tab = 'colleagues' | 'personal' | 'company';
 	const tab = $derived<Tab>(
-		((t) => (t === 'personal' || t === 'company' ? t : 'colleagues'))(page.url.searchParams.get('tab'))
+		((v) => (v === 'personal' || v === 'company' ? v : 'colleagues'))(page.url.searchParams.get('tab'))
 	);
 	const ready = $derived(caller.phone?.snapshot.registration === 'registered');
 
-	function setTab(id: string) {
+	const tabOptions = $derived<{ value: Tab; label: string }[]>([
+		{ value: 'colleagues', label: t('webcaller.contacts.colleagues') },
+		{ value: 'personal', label: t('webcaller.contacts.personal') },
+		{ value: 'company', label: t('webcaller.contacts.company') }
+	]);
+
+	function setTab(id: Tab) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		void goto(link('/phone/contacts' + (id === 'colleagues' ? '' : '?tab=' + id)), {
 			replace: true,
@@ -58,22 +59,14 @@
 	}
 
 	let search = $state('');
-	let message = $state('');
-	let messageTone = $state<'ok' | 'error'>('ok');
-
-	function say(text: string, tone: 'ok' | 'error' = 'ok') {
-		message = text;
-		messageTone = tone;
-	}
 
 	async function dial(number: string) {
-		say('');
 		try {
 			await caller.dial(number);
 			// eslint-disable-next-line svelte/no-navigation-without-resolve
 			void goto(link('/phone'));
 		} catch (err) {
-			say(err instanceof SoftphoneError ? t(ERROR_KEY[err.code]) : t('webcaller.call_failed'), 'error');
+			ui.say(err instanceof SoftphoneError ? t(ERROR_KEY[err.code]) : t('webcaller.call_failed'));
 		}
 	}
 
@@ -87,24 +80,23 @@
 	async function toggleFav(c: PresenceEntry) {
 		try {
 			const now = await caller.toggleFavourite(c);
-			say(
+			ui.say(
 				now
 					? t('webcaller.favourites.added', { name: c.name })
 					: t('webcaller.favourites.removed', { name: c.name })
 			);
 		} catch (err) {
-			say(err instanceof ApiError && err.message ? err.message : t('webcaller.favourites.failed'), 'error');
+			ui.say(err instanceof ApiError && err.message ? err.message : t('webcaller.favourites.failed'));
 		}
 	}
 
 	async function pickup(c: PresenceEntry) {
-		say('');
 		try {
 			await caller.pickup(c.number);
 			// eslint-disable-next-line svelte/no-navigation-without-resolve
 			void goto(link('/phone'));
 		} catch (err) {
-			say(err instanceof SoftphoneError ? t(ERROR_KEY[err.code]) : t('webcaller.call_failed'), 'error');
+			ui.say(err instanceof SoftphoneError ? t(ERROR_KEY[err.code]) : t('webcaller.call_failed'));
 		}
 	}
 
@@ -140,21 +132,25 @@
 		return () => clearTimeout(timer);
 	});
 
+	/* Add / edit contact */
 	let sheetOpen = $state(false);
 	let editing = $state.raw<PhonebookEntry | null>(null);
+	let sheetAnchor = $state<HTMLElement | null>(null);
 
-	function add() {
+	function add(anchor: HTMLElement | null) {
 		editing = null;
+		sheetAnchor = anchor;
 		sheetOpen = true;
 	}
 
-	function edit(e: PhonebookEntry) {
+	function edit(e: PhonebookEntry, anchor: HTMLElement | null) {
 		editing = e;
+		sheetAnchor = anchor;
 		sheetOpen = true;
 	}
 
 	function saved(e: PhonebookEntry, created: boolean) {
-		say(
+		ui.say(
 			created
 				? t('webcaller.contacts.added', { name: e.display_name })
 				: t('webcaller.contacts.saved', { name: e.display_name })
@@ -162,41 +158,47 @@
 		void loadBook();
 	}
 
-	async function remove(e: PhonebookEntry) {
-		const yes = await confirm({
-			title: t('webcaller.contacts.delete_title', { name: e.display_name }),
-			message: t('webcaller.contacts.delete_message'),
-			confirmLabel: t('webcaller.contacts.delete'),
-			danger: true
-		});
-		if (!yes) return;
+	/* Per-row actions sheet & delete confirmation */
+	let menuEntry = $state.raw<PhonebookEntry | null>(null);
+	let menuAnchor = $state<HTMLElement | null>(null);
+	let deleting = $state.raw<PhonebookEntry | null>(null);
+	let deleteBusy = $state(false);
+
+	async function confirmDelete() {
+		const e = deleting;
+		if (!e || deleteBusy) return;
+		deleteBusy = true;
 		try {
 			await deletePhonebookEntry(e.id);
-			say(t('webcaller.contacts.deleted', { name: e.display_name }));
+			deleting = null;
+			ui.say(t('webcaller.contacts.deleted', { name: e.display_name }));
 			void loadBook();
 		} catch (err) {
-			say(err instanceof ApiError ? err.message : t('webcaller.contacts.delete_failed'), 'error');
+			ui.say(err instanceof ApiError ? err.message : t('webcaller.contacts.delete_failed'));
+		} finally {
+			deleteBusy = false;
 		}
 	}
 
-	/* Import */
+	/* More (import / export) sheet */
+	let moreOpen = $state(false);
+	let moreAnchor = $state<HTMLElement | null>(null);
 	let importOpen = $state(false);
-	let files = $state<FileList | null>(null);
+	let importFile = $state<File | null>(null);
 	let importing = $state(false);
 	let importError = $state('');
 
 	async function runImport() {
-		const file = files?.[0];
-		if (!file) {
+		if (!importFile) {
 			importError = t('webcaller.contacts.import_choose');
 			return;
 		}
 		importing = true;
 		importError = '';
 		try {
-			const res = await importPhonebook(scope, file);
+			const res = await importPhonebook(scope, importFile);
 			importOpen = false;
-			files = null;
+			importFile = null;
 			const first = res.skipped[0];
 			const text =
 				tn('webcaller.contacts.imported_one', 'webcaller.contacts.imported_other', res.created, {
@@ -210,8 +212,7 @@
 							reason: first.message
 						})
 					: '');
-			if (first) toast.warning(text);
-			else toast.success(text);
+			ui.say(text);
 			void loadBook();
 		} catch (err) {
 			importError = err instanceof ApiError ? err.message : t('webcaller.contacts.import_failed');
@@ -219,218 +220,557 @@
 			importing = false;
 		}
 	}
+	function onMenuKeydown(e: KeyboardEvent) {
+		if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+		const root = e.currentTarget;
+		if (!(root instanceof HTMLElement)) return;
+		const items = [...root.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')];
+		if (items.length === 0) return;
+		e.preventDefault();
+		const cur = items.indexOf(document.activeElement as HTMLElement);
+		const next =
+			e.key === 'Home'
+				? 0
+				: e.key === 'End'
+					? items.length - 1
+					: e.key === 'ArrowDown'
+						? (cur + 1) % items.length
+						: (cur - 1 + items.length) % items.length;
+		items[next]?.focus();
+	}
+
+	function contactLine(e: PhonebookEntry): string {
+		const parts: string[] = [];
+		if (e.company && e.company !== e.display_name) parts.push(e.company);
+		for (const x of e.numbers) parts.push(`${t(KIND_KEY[x.kind])} ${formatPhone(x.number)}`);
+		return parts.join(', ');
+	}
 </script>
 
-<div class="np-book">
-	<div class="page-head">
-		<h1>{t('webcaller.nav.contacts')}</h1>
+<section class="np-book" aria-label={t('webcaller.nav.contacts')}>
+	<header class="head">
+		<a class="back" href={link('/phone/team')} aria-label={t('caller.team.back')}>
+			<Glyph name="back" size={18} />
+			<span>{t('caller.tabs.team')}</span>
+		</a>
+		<h1 tabindex="-1">{t('webcaller.nav.contacts')}</h1>
 		{#if tab !== 'colleagues' && canWriteBook}
-			<div class="page-actions">
-				<Button variant="primary" icon="add" onclick={add}>{t('webcaller.contacts.add')}</Button>
-				<MenuButton label={t('webcaller.contacts.more')} kebab>
-					<MenuItem icon="upload" haspopup="dialog" onselect={() => (importOpen = true)}
-						>{t('webcaller.contacts.import')}</MenuItem
-					>
-					<MenuDivider />
-					<MenuItem icon="download" href={exportAddress(scope, 'csv')} download
-						>{t('webcaller.contacts.export_csv')}</MenuItem
-					>
-					<MenuItem icon="download" href={exportAddress(scope, 'vcard')} download
-						>{t('webcaller.contacts.export_vcard')}</MenuItem
-					>
-				</MenuButton>
+			<div class="head-actions">
+				<Btn
+					variant="primary"
+					onclick={(e) => add(e.currentTarget instanceof HTMLElement ? e.currentTarget : null)}
+					>{t('webcaller.contacts.add')}</Btn
+				>
+				<button
+					type="button"
+					class="round-btn"
+					aria-label={t('webcaller.contacts.more')}
+					aria-haspopup="dialog"
+					onclick={(e) => {
+						moreAnchor = e.currentTarget;
+						moreOpen = true;
+					}}
+				>
+					<Glyph name="more" size={20} />
+				</button>
 			</div>
 		{/if}
+	</header>
+
+	<div class="controls">
+		<Chips label={t('webcaller.nav.contacts')} options={tabOptions} value={tab} onchange={setTab} />
+		<SearchField
+			bind:value={search}
+			label={t('webcaller.contacts.search')}
+			placeholder={t('webcaller.contacts.search')}
+		/>
 	</div>
-
-	<Tabs
-		label={t('webcaller.nav.contacts')}
-		value={tab}
-		onchange={setTab}
-		tabs={[
-			{ id: 'colleagues', label: t('webcaller.contacts.colleagues') },
-			{ id: 'personal', label: t('webcaller.contacts.personal') },
-			{ id: 'company', label: t('webcaller.contacts.company') }
-		]}
-	/>
-
-	<SearchField label={t('webcaller.contacts.search')} bind:value={search} />
-
-	{#if message}<FormStatus {message} tone={messageTone} />{/if}
 
 	{#if tab === 'colleagues'}
 		{#if caller.colleaguesState === 'loading'}
-			<States kind="loading" />
+			<ListState state="loading" />
 		{:else if caller.colleaguesState === 'error'}
-			<States
-				kind="error"
+			<ListState
+				state="error"
 				message={t('webcaller.contacts.colleagues_failed')}
 				onretry={() => void caller.loadColleagues()}
 			/>
 		{:else if colleagues.length === 0}
-			<States
-				kind="empty"
-				message={search ? t('webcaller.contacts.no_match') : t('webcaller.contacts.no_colleagues')}
-			/>
+			<p class="quiet">
+				{search ? t('webcaller.contacts.no_match') : t('webcaller.contacts.no_colleagues')}
+			</p>
 		{:else}
-			<ul class="rows">
+			<ul class="rows" aria-label={t('webcaller.contacts.colleagues')}>
 				{#each colleagues as c (c.extension_id)}
-					{@const l = lamp(c)}
+					{@const p = presenceOf(c)}
 					{@const fav = caller.isFavourite(c.extension_id)}
 					<li class="row">
-						<div class="what">
-							<span class="who">{c.name}</span>
-							<span class="meta"
-								><span class="mono">{c.number}</span><Status tone={l.tone} label={t(l.key)} /></span
-							>
+						<Avatar name={c.name} />
+						<div class="copy">
+							<strong>{c.name}</strong>
+							<span class="sub">
+								<span class="num">{c.number}</span>
+								<PresenceMark mark={p.mark} />
+								<span>{t(p.key)}</span>
+							</span>
 						</div>
-						{#if l.pickup}
-							<Button
-								size="sm"
-								icon="call"
-								disabled={!ready}
-								aria-label={t('webcaller.favourites.pickup_name', { name: c.name })}
-								onclick={() => void pickup(c)}>{t('webcaller.favourites.pickup')}</Button
-							>
-						{:else}
-							<Button
-								size="sm"
-								icon="call"
-								disabled={!ready}
-								aria-label={t('webcaller.favourites.call_name', { name: c.name })}
-								onclick={() => void dial(c.number)}>{t('webcaller.call_button')}</Button
-							>
-						{/if}
-						{#if caller.deviceId}
-							<MenuButton label={t('webcaller.contacts.actions_for', { name: c.name })} kebab>
-								<MenuItem icon={fav ? 'close' : 'star'} onselect={() => void toggleFav(c)}
-									>{fav ? t('webcaller.favourites.remove') : t('webcaller.favourites.add')}</MenuItem
+						<div class="row-actions">
+							{#if c.ringing}
+								<button
+									type="button"
+									class="round-btn"
+									disabled={!ready}
+									aria-label={t('webcaller.favourites.pickup_name', { name: c.name })}
+									onclick={() => void pickup(c)}
 								>
-							</MenuButton>
-						{/if}
+									<Glyph name="call" size={20} />
+								</button>
+							{:else}
+								<button
+									type="button"
+									class="round-btn"
+									disabled={!ready}
+									aria-label={t('webcaller.favourites.call_name', { name: c.name })}
+									onclick={() => void dial(c.number)}
+								>
+									<Glyph name="call" size={20} />
+								</button>
+							{/if}
+							{#if caller.deviceId}
+								<button
+									type="button"
+									class={['icon-btn', fav && 'fav']}
+									aria-pressed={fav}
+									aria-label={fav ? t('webcaller.favourites.remove') : t('webcaller.favourites.add')}
+									onclick={() => void toggleFav(c)}
+								>
+									<Glyph name="star" size={20} />
+								</button>
+							{/if}
+						</div>
 					</li>
 				{/each}
 			</ul>
 		{/if}
 	{:else if bookState === 'loading'}
-		<States kind="loading" />
+		<ListState state="loading" />
 	{:else if bookState === 'error'}
-		<States kind="error" message={bookError} onretry={() => void loadBook()} />
+		<ListState state="error" message={bookError} onretry={() => void loadBook()} />
 	{:else if entries.length === 0}
-		<States
-			kind="empty"
-			message={search
+		<p class="quiet">
+			{search
 				? t('webcaller.contacts.no_match')
 				: scope === 'company'
 					? t('webcaller.contacts.empty_company')
 					: t('webcaller.contacts.empty_personal')}
-		/>
+		</p>
 	{:else}
-		<ul class="rows">
+		<ul
+			class="rows"
+			aria-label={scope === 'company' ? t('webcaller.contacts.company') : t('webcaller.contacts.personal')}
+		>
 			{#each entries as e (e.id)}
 				{@const n = firstNumber(e)}
 				<li class="row">
-					<div class="what">
-						<span class="who">{e.display_name}</span>
-						<span class="meta">
-							{#if e.company && e.company !== e.display_name}<span>{e.company}</span>{/if}
-							{#each e.numbers as x (x.kind)}<span
-									>{t(KIND_KEY[x.kind])} <span class="mono">{x.number}</span></span
-								>{/each}
-						</span>
+					<Avatar name={e.display_name} />
+					<div class="copy">
+						<strong>{e.display_name}</strong>
+						<span class="sub num">{contactLine(e)}</span>
 					</div>
-					{#if n}
-						<Button
-							size="sm"
-							icon="call"
-							disabled={!ready}
-							aria-label={t('webcaller.favourites.call_name', { name: e.display_name })}
-							onclick={() => void dial(n)}>{t('webcaller.call_button')}</Button
-						>
-					{/if}
-					<MenuButton label={t('webcaller.contacts.actions_for', { name: e.display_name })} kebab>
-						{#each e.numbers.filter((x) => x.kind !== 'fax' && x.number !== n) as x (x.kind)}
-							<MenuItem icon="call" disabled={!ready} onselect={() => void dial(x.number)}
-								>{t('webcaller.contacts.call_kind', { kind: t(KIND_KEY[x.kind]) })}</MenuItem
+					<div class="row-actions">
+						{#if n}
+							<button
+								type="button"
+								class="round-btn"
+								disabled={!ready}
+								aria-label={t('webcaller.favourites.call_name', { name: e.display_name })}
+								onclick={() => void dial(n)}
 							>
-						{/each}
-						{#if e.can_edit}
-							<MenuItem icon="edit" haspopup="dialog" onselect={() => edit(e)}
-								>{t('webcaller.contacts.edit')}</MenuItem
-							>
-							<MenuDivider />
-							<MenuItem icon="delete" danger haspopup="dialog" onselect={() => void remove(e)}
-								>{t('webcaller.contacts.delete_ask')}</MenuItem
-							>
+								<Glyph name="call" size={20} />
+							</button>
 						{/if}
-					</MenuButton>
+						<button
+							type="button"
+							class="icon-btn"
+							aria-label={t('webcaller.contacts.actions_for', { name: e.display_name })}
+							aria-haspopup="menu"
+							onclick={(ev) => {
+								menuEntry = e;
+								menuAnchor = ev.currentTarget;
+							}}
+						>
+							<Glyph name="more" size={20} />
+						</button>
+					</div>
 				</li>
 			{/each}
 		</ul>
-		{#if total > entries.length}<p class="muted">
+		{#if total > entries.length}
+			<p class="quiet">
 				{t('webcaller.contacts.more_than_shown', { count: formatNumber(entries.length) })}
-			</p>{/if}
+			</p>
+		{/if}
 	{/if}
-</div>
+</section>
 
-<ContactSheet bind:open={sheetOpen} {scope} entry={editing} onsaved={saved} />
+<ContactSheet bind:open={sheetOpen} {scope} entry={editing} anchor={sheetAnchor} onsaved={saved} />
 
-<Dialog
-	bind:open={importOpen}
+<Sheet
+	open={menuEntry !== null}
+	title={menuEntry ? menuEntry.display_name : ''}
+	kind="contact-menu"
+	mode={viewport.sheetMode}
+	anchor={menuAnchor}
+	onclose={() => (menuEntry = null)}
+>
+	{#if menuEntry}
+		{@const entry = menuEntry}
+		{@const first = firstNumber(entry)}
+		<div
+			class="menu-list"
+			role="menu"
+			tabindex="-1"
+			aria-label={t('webcaller.contacts.actions_for', { name: entry.display_name })}
+			onkeydown={onMenuKeydown}
+		>
+			{#each entry.numbers.filter((x) => x.kind !== 'fax' && x.number !== first) as x (x.kind)}
+				<button
+					type="button"
+					class="menu-item"
+					role="menuitem"
+					disabled={!ready}
+					onclick={() => {
+						menuEntry = null;
+						void dial(x.number);
+					}}
+				>
+					<Glyph name="call" size={20} />
+					<span>{t('webcaller.contacts.call_kind', { kind: t(KIND_KEY[x.kind]) })}</span>
+				</button>
+			{/each}
+			{#if entry.can_edit}
+				<button
+					type="button"
+					class="menu-item"
+					role="menuitem"
+					onclick={() => {
+						const target = menuEntry;
+						const anchor = menuAnchor;
+						menuEntry = null;
+						if (target) edit(target, anchor);
+					}}
+				>
+					<Glyph name="edit" size={20} />
+					<span>{t('webcaller.contacts.edit')}</span>
+				</button>
+				<button
+					type="button"
+					class="menu-item"
+					role="menuitem"
+					onclick={() => {
+						const target = menuEntry;
+						menuEntry = null;
+						deleting = target;
+					}}
+				>
+					<Glyph name="trash" size={20} />
+					<span>{t('webcaller.contacts.delete_ask')}</span>
+				</button>
+			{/if}
+		</div>
+	{/if}
+</Sheet>
+
+{#snippet deleteFoot()}
+	<Btn onclick={() => (deleting = null)}>{t('actions.cancel')}</Btn>
+	<Btn variant="primary" disabled={deleteBusy} onclick={() => void confirmDelete()}>
+		{t('webcaller.contacts.delete')}
+	</Btn>
+{/snippet}
+
+<Sheet
+	open={deleting !== null}
+	title={deleting ? t('webcaller.contacts.delete_title', { name: deleting.display_name }) : ''}
+	kind="contact-delete"
+	mode={viewport.sheetMode}
+	onclose={() => (deleting = null)}
+	foot={deleteFoot}
+>
+	<p class="sheet-copy">{t('webcaller.contacts.delete_message')}</p>
+</Sheet>
+
+<Sheet
+	open={moreOpen}
+	title={t('webcaller.contacts.more')}
+	kind="contacts-more"
+	mode={viewport.sheetMode}
+	anchor={moreAnchor}
+	onclose={() => (moreOpen = false)}
+>
+	<div
+		class="menu-list"
+		role="menu"
+		tabindex="-1"
+		aria-label={t('webcaller.contacts.more')}
+		onkeydown={onMenuKeydown}
+	>
+		<button
+			type="button"
+			class="menu-item"
+			role="menuitem"
+			onclick={() => {
+				moreOpen = false;
+				importFile = null;
+				importError = '';
+				importOpen = true;
+			}}
+		>
+			<Glyph name="upload" size={20} />
+			<span>{t('webcaller.contacts.import')}</span>
+		</button>
+		<a
+			class="menu-item"
+			role="menuitem"
+			href={exportAddress(scope, 'csv')}
+			download
+			onclick={() => (moreOpen = false)}
+		>
+			<Glyph name="download" size={20} />
+			<span>{t('webcaller.contacts.export_csv')}</span>
+		</a>
+		<a
+			class="menu-item"
+			role="menuitem"
+			href={exportAddress(scope, 'vcard')}
+			download
+			onclick={() => (moreOpen = false)}
+		>
+			<Glyph name="download" size={20} />
+			<span>{t('webcaller.contacts.export_vcard')}</span>
+		</a>
+	</div>
+</Sheet>
+
+{#snippet importFoot()}
+	<Btn onclick={() => (importOpen = false)}>{t('actions.cancel')}</Btn>
+	<Btn variant="primary" disabled={importing} onclick={() => void runImport()}>
+		{t('webcaller.contacts.import_run')}
+	</Btn>
+{/snippet}
+
+<Sheet
+	open={importOpen}
 	title={scope === 'company'
 		? t('webcaller.contacts.import_company')
 		: t('webcaller.contacts.import_personal')}
+	kind="contacts-import"
+	mode={viewport.sheetMode}
+	onclose={() => (importOpen = false)}
+	foot={importFoot}
 >
-	<p>{t('webcaller.contacts.import_hint')}</p>
-	<FilePicker
-		bind:files
-		accept=".csv,.vcf,text/csv,text/vcard"
-		aria-label={t('webcaller.contacts.import_file')}
-	/>
-	{#if importError}<FormStatus message={importError} tone="error" />{/if}
-	{#snippet footer()}
-		<Button variant="ghost" onclick={() => (importOpen = false)}>{t('actions.cancel')}</Button>
-		<Button variant="primary" busy={importing} onclick={() => void runImport()}
-			>{t('webcaller.contacts.import_run')}</Button
-		>
-	{/snippet}
-</Dialog>
+	<p class="sheet-copy">{t('webcaller.contacts.import_hint')}</p>
+	<label class="file-pick">
+		<input
+			type="file"
+			accept=".csv,.vcf,text/csv,text/vcard"
+			aria-label={t('webcaller.contacts.import_file')}
+			onchange={(e) => {
+				importFile = e.currentTarget.files?.[0] ?? null;
+				importError = '';
+			}}
+		/>
+	</label>
+	{#if importError}<p class="err" role="alert">{importError}</p>{/if}
+</Sheet>
 
 <style>
-	/* The caller's columns have no gutter of their own */
 	.np-book {
-		padding: var(--np-space-3) var(--np-space-4);
+		padding: var(--np-space-3) var(--np-space-4) var(--np-space-5);
+	}
+	.head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--np-space-2) var(--np-space-3);
+	}
+	.back {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--np-space-1);
+		min-height: var(--np-touch);
+		color: var(--np-ink-2);
+		font-size: var(--np-size-2);
+		text-decoration: none;
+	}
+	.back:hover {
+		color: var(--np-ink);
+	}
+	.back:focus-visible {
+		border-radius: var(--np-radius-s);
+		outline: 2px solid var(--np-focus);
+		outline-offset: 2px;
+	}
+	h1 {
+		flex: 1;
+		margin: 0;
+		font: 500 var(--np-size-4) / var(--np-line-4) var(--np-font-display);
+		letter-spacing: -0.02em;
+	}
+	.head-actions {
+		display: flex;
+		align-items: center;
+		gap: var(--np-space-2);
+	}
+	.controls {
+		display: flex;
+		flex-direction: column;
+		gap: var(--np-space-3);
+		margin-top: var(--np-space-3);
 	}
 	.rows {
-		margin: 0;
+		margin: var(--np-space-3) 0 0;
 		padding: 0;
 		list-style: none;
 	}
 	.row {
-		display: flex;
+		display: grid;
+		grid-template-columns: var(--np-avatar-row) minmax(0, 1fr) auto;
 		align-items: center;
-		gap: var(--space-2);
-		min-height: 56px;
-		padding-block: var(--space-2);
-		border-bottom: 1px solid var(--rule);
+		gap: var(--np-space-3);
+		min-height: var(--np-row);
+		padding: var(--np-space-2) 0;
+		border-bottom: 1px solid var(--np-line);
 	}
-	.what {
-		display: flex;
-		flex: 1;
-		flex-direction: column;
+	.copy {
+		display: grid;
 		min-width: 0;
 	}
-	.who {
-		overflow-wrap: anywhere;
+	.copy strong {
+		overflow: hidden;
+		font-size: var(--np-size-3);
+		font-weight: 500;
+		line-height: var(--np-line-3);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		unicode-bidi: plaintext;
 	}
-	.meta {
+	.sub {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0 var(--space-3);
-		color: var(--text-muted);
-		font-size: var(--text-sm);
+		align-items: center;
+		gap: 2px var(--np-space-3);
+		color: var(--np-ink-2);
+		font-size: var(--np-size-2);
+		line-height: var(--np-line-2);
 	}
-	.muted {
-		color: var(--text-muted);
+	.num {
+		font-variant-numeric: var(--np-numbers);
+	}
+	.row-actions {
+		display: flex;
+		flex: none;
+		align-items: center;
+		gap: var(--np-space-1);
+	}
+	.round-btn {
+		display: inline-grid;
+		flex: none;
+		place-items: center;
+		width: var(--np-touch);
+		height: var(--np-touch);
+		padding: 0;
+		border: 1px solid var(--np-line-strong);
+		border-radius: var(--np-radius-round);
+		background: none;
+		color: var(--np-ink);
+		cursor: pointer;
+	}
+	.round-btn:hover:not(:disabled) {
+		background: var(--np-hover);
+	}
+	.round-btn:disabled {
+		opacity: 0.4;
+		cursor: default;
+	}
+	.icon-btn {
+		display: inline-grid;
+		flex: none;
+		place-items: center;
+		width: var(--np-touch);
+		height: var(--np-touch);
+		padding: 0;
+		border: 0;
+		border-radius: var(--np-radius-round);
+		background: none;
+		color: var(--np-ink-2);
+		cursor: pointer;
+	}
+	.icon-btn:hover {
+		background: var(--np-hover);
+		color: var(--np-ink);
+	}
+	.icon-btn.fav {
+		color: var(--np-ink);
+	}
+	.round-btn:focus-visible,
+	.icon-btn:focus-visible {
+		outline: 2px solid var(--np-focus);
+		outline-offset: 2px;
+	}
+	.menu-list {
+		display: flex;
+		flex-direction: column;
+	}
+	.menu-item {
+		display: flex;
+		align-items: center;
+		gap: var(--np-space-3);
+		width: 100%;
+		min-height: var(--np-touch);
+		padding: var(--np-space-2) var(--np-space-1);
+		border: 0;
+		border-bottom: 1px solid var(--np-line);
+		background: none;
+		color: var(--np-ink);
+		font: inherit;
+		text-align: start;
+		text-decoration: none;
+		cursor: pointer;
+	}
+	.menu-item:last-child {
+		border-bottom: 0;
+	}
+	.menu-item:hover:not(:disabled) {
+		background: var(--np-hover);
+	}
+	.menu-item:disabled {
+		opacity: 0.4;
+		cursor: default;
+	}
+	.menu-item:focus-visible {
+		outline: 2px solid var(--np-focus);
+		outline-offset: -2px;
+	}
+	.sheet-copy {
+		margin: 0 0 var(--np-space-3);
+		color: var(--np-ink-2);
+	}
+	.file-pick {
+		display: block;
+		padding: 4px;
+	}
+	.file-pick input {
+		width: 100%;
+		color: var(--np-ink);
+		font: inherit;
+	}
+	.err {
+		margin: var(--np-space-2) 0 0;
+		color: var(--np-red);
+		font-size: var(--np-size-2);
+	}
+	.quiet {
+		margin: var(--np-space-5) 0;
+		color: var(--np-ink-2);
 	}
 </style>

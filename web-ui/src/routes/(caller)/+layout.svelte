@@ -22,7 +22,9 @@
 	import { onMount } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { getUnread } from '#lib/api/chat.ts';
 	import { ApiError } from '#lib/api/client.ts';
+	import { listMyBoxes } from '#lib/api/voicemail.ts';
 	import CallArea from '#lib/caller/CallArea.svelte';
 	import DeskCallStrip from '#lib/caller/DeskCallStrip.svelte';
 	import DialPad from '#lib/caller/DialPad.svelte';
@@ -43,15 +45,24 @@
 	import '#lib/caller/tokens.css';
 	import { ringingCalls, ui, upCalls } from '#lib/caller/ui.svelte.ts';
 	import { viewport } from '#lib/caller/viewport.svelte.ts';
-	import { connectDesktop, desktopBridge } from '#lib/desktop/bridge.ts';
+	import {
+		connectDesktop,
+		desktopBridge,
+		isDialable,
+		type DesktopStateExtras,
+		type RecentNumber
+	} from '#lib/desktop/bridge.ts';
+	import { desktopSystems } from '#lib/desktop/systems.svelte.ts';
 	import { formatClock } from '#lib/i18n/format.ts';
 	import { t, tf } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import BrandLogo from '#lib/shell/BrandLogo.svelte';
 	import IdleWarning from '#lib/shell/IdleWarning.svelte';
+	import { onConsoleEvents } from '#lib/shell/live-events.svelte.ts';
 	import { goLogin, startGuard, stopGuard } from '#lib/shell/session-guard.svelte.ts';
 	import { ERROR_KEY } from '#lib/softphone/labels.ts';
 	import type { CallSnapshot } from '#lib/softphone/types.ts';
+	import { poll } from '#lib/state/live.ts';
 	import { session, startSession } from '#lib/state/session.svelte.ts';
 	import { initTheme } from '#lib/state/theme.svelte.ts';
 	import { announce } from '#lib/ui/announce.svelte.ts';
@@ -70,6 +81,10 @@
 	let starting = $state(false);
 	let main = $state<HTMLElement | null>(null);
 	let search = $state<HTMLInputElement | null>(null);
+	let desktopUnreadChats = $state(0);
+	let desktopUnreadVoicemails = $state(0);
+	let seenRecentAt = $state(Date.now());
+	let desktopExtrasNotify: (() => void) | null = null;
 
 	async function start() {
 		starting = true;
@@ -95,18 +110,70 @@
 		void notifyIncoming(call, name, t('webcaller.incoming.title'));
 	}
 
+	/** Builds the non-softphone fields reported to the desktop app's tray and badges. */
+	function desktopExtras(): DesktopStateExtras {
+		const extById = new Map(caller.colleagues.map((c) => [c.extension_id, c.number]));
+		const rows = recent.rows((id) => extById.get(id) ?? '');
+		const missed_calls = rows.filter((r) => r.kind === 'missed' && Date.parse(r.at) > seenRecentAt).length;
+		const recent_numbers: RecentNumber[] = [];
+		for (const r of rows) {
+			const cleaned = cleanNumber(r.callback || r.number);
+			if (!isDialable(cleaned)) continue;
+			if (recent_numbers.some((x) => x.number === cleaned)) continue;
+			recent_numbers.push({ number: cleaned, name: r.name });
+			if (recent_numbers.length >= 3) break;
+		}
+		const st = myStatus.current;
+		return {
+			...(st ? { user_status: st.status, status_names: st.names } : {}),
+			missed_calls,
+			unread_voicemails: desktopUnreadVoicemails,
+			unread_chats: desktopUnreadChats,
+			recent_numbers
+		};
+	}
+
 	/** Connects the desktop app's bridge, when the page runs in the app (docs/apps.md) */
 	function startDesktop(): () => void {
+		desktopSystems.syncCapabilities();
 		const bridge = desktopBridge();
 		const phone = caller.phone;
 		if (!bridge || !phone) return () => undefined;
-		return connectDesktop(bridge, {
+		const refreshCounts = async () => {
+			await Promise.all([
+				getUnread()
+					.then((u) => (desktopUnreadChats = u.messages))
+					.catch(() => undefined),
+				listMyBoxes()
+					.then((p) => (desktopUnreadVoicemails = p.items.reduce((sum, b) => sum + (b.new_messages ?? 0), 0)))
+					.catch(() => undefined)
+			]);
+		};
+		const stopCountsPoll = poll(refreshCounts, { every: 30_000 });
+		const stopCountsEvents = onConsoleEvents((ev) => {
+			if (ev.type.startsWith('chat.') || ev.type.startsWith('voicemail.') || ev.type === 'resync') {
+				void refreshCounts();
+			}
+		});
+		const findActive = (id: string) =>
+			id
+				? (phone.snapshot.calls.find((x) => x.id === id) ?? null)
+				: (phone.currentCall ?? upCalls(phone.snapshot)[0] ?? null);
+		const stopBridge = connectDesktop(bridge, {
 			subscribe: (l) => phone.phone.subscribe(l),
 			answer: (id) => {
 				const c = phone.snapshot.calls.find((x) => x.id === id);
 				return c ? ui.answer(c) : Promise.resolve();
 			},
 			decline: (id) => phone.phone.hangup(id),
+			hangup: (id) => {
+				const c = findActive(id);
+				if (c) ui.hangup(c);
+			},
+			hold: (id) => {
+				const c = findActive(id);
+				if (c) phone.phone.hold(c.id);
+			},
 			dial: (n) => caller.dial(n),
 			prefill: (n) => {
 				caller.prefill = n;
@@ -114,8 +181,36 @@
 				void goto(link('/phone'));
 			},
 			nameOf: (n, f) => caller.nameOf(n, f),
+			extras: desktopExtras,
+			subscribeExtras: (fn) => {
+				desktopExtrasNotify = fn;
+				return () => {
+					if (desktopExtrasNotify === fn) desktopExtrasNotify = null;
+				};
+			},
+			onSystems: (snap) => desktopSystems.setSnapshot(snap),
+			onStatusChange: (status) => {
+				const ext = caller.profile?.extension;
+				if (ext) void myStatus.choose(ext.id, status);
+			},
+			onQuiet: (quiet) => phone.phone.setRingMuted(quiet),
+			onSystemEvent: (ev) => {
+				if (ev.type === 'resume' || (ev.type === 'network' && ev.online)) {
+					phone.phone.recoverConnection();
+					void caller.loadColleagues();
+					void recent.reload();
+					if (caller.profile?.features.status) void myStatus.load();
+					void refreshCounts();
+				}
+			},
 			failed: () => ui.say(t('webcaller.call_failed'))
 		});
+		return () => {
+			stopBridge();
+			stopCountsPoll();
+			stopCountsEvents();
+			desktopSystems.clear();
+		};
 	}
 
 	onMount(() => {
@@ -134,7 +229,12 @@
 			if (demoName !== null) {
 				const { demoLine } = await import('#lib/caller/demo.ts');
 				const demo = demoLine('', session.raw?.user.display_name ?? '');
-				caller.start(demo.deps, { onIncoming, skipLookup: true });
+				caller.start(demo.deps, {
+					onIncoming,
+					skipLookup: true,
+					onDemoVoicemail: (call) => demo.voicemail(call),
+					onDemoReply: (call, body) => demo.reply(call, body)
+				});
 				(window as unknown as { neopbxDemo?: unknown }).neopbxDemo = demo;
 				if (caller.phone) void demo.play(demoName, caller.phone.phone);
 			} else {
@@ -198,7 +298,7 @@
 	const tab = $derived(tabOf(here, viewport.layout));
 	const settingsOpen = $derived(tab === 'settings');
 	/** Pages that take the list and the side column together on the desktop */
-	const wideRoute = $derived(tab === 'settings' || tab === 'chat' || tab === 'contacts');
+	const wideRoute = $derived(tab === 'settings');
 	const reg = $derived(snap?.registration ?? 'off');
 
 	// A call that ended loads the recent calls again
@@ -246,6 +346,24 @@
 	// The second Escape counts only during the same call
 	$effect(() => {
 		if (!live) ui.escapeAt = 0;
+	});
+
+	// Viewing Recent clears the missed-call badge reported to the desktop app
+	$effect(() => {
+		if (tab === 'recent') seenRecentAt = Date.now();
+	});
+
+	// Re-report desktop tray status, unread counts and recent numbers when they change
+	$effect(() => {
+		void [
+			myStatus.current,
+			recent.calls,
+			seenRecentAt,
+			desktopUnreadChats,
+			desktopUnreadVoicemails,
+			caller.colleagues
+		];
+		desktopExtrasNotify?.();
 	});
 
 	function onkeydown(e: KeyboardEvent) {
@@ -619,7 +737,19 @@
 		grid-template-columns: 312px minmax(0, 1fr);
 	}
 	.layout-wide .np-main {
-		grid-template-columns: 312px minmax(0, 1fr) 364px;
+		grid-template-columns: 312px minmax(0, 1fr) clamp(364px, 26vw, 480px);
+		width: 100%;
+		max-width: 1600px;
+		margin-inline: auto;
+	}
+	@media (min-width: 1601px) {
+		.layout-wide .np-bar {
+			padding-inline-start: calc((100% - 1600px) / 2 + var(--np-space-5));
+			padding-inline-end: calc((100% - 1600px) / 2 + var(--np-space-3));
+		}
+		.layout-wide .np-main {
+			border-inline: 1px solid var(--np-line);
+		}
 	}
 	.np-main.setup {
 		display: grid;
@@ -676,6 +806,8 @@
 		padding: 0 var(--np-space-3);
 		border-bottom: 1px solid var(--np-line);
 		overflow-x: auto;
+		overflow-y: hidden;
+		scrollbar-width: none;
 	}
 	.list-tab {
 		position: relative;
@@ -693,7 +825,7 @@
 	.list-tab[aria-current='page']::after {
 		position: absolute;
 		inset-inline: var(--np-space-3);
-		bottom: -1px;
+		bottom: 0;
 		height: 2px;
 		background: var(--np-ink);
 		content: '';

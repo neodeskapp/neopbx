@@ -34,6 +34,7 @@
 	import { myStatus } from '#lib/caller/status.svelte.ts';
 	import { ui } from '#lib/caller/ui.svelte.ts';
 	import { viewport } from '#lib/caller/viewport.svelte.ts';
+	import { desktopSystems } from '#lib/desktop/systems.svelte.ts';
 	import { formatRelative } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
@@ -51,6 +52,14 @@
 
 	const phone = $derived(caller.phone);
 	const snap = $derived(phone?.snapshot ?? null);
+	const activeSystemDetail = $derived(
+		caller.profile?.extension
+			? t('caller.system.detail', {
+					name: session.raw?.user.display_name ?? '',
+					number: caller.profile.extension.number
+				})
+			: ''
+	);
 
 	const RING_KEY: Record<string, string> = {
 		chord: 'webcaller.settings.tone_chord',
@@ -368,23 +377,37 @@
 			<div class="group">
 				<h2 class="label">{t('caller.settings.systems')}</h2>
 				<Rows role="radiogroup" name={t('caller.settings.systems')}>
-					<Option
-						title={session.appName}
-						detail={caller.profile?.extension
-							? t('caller.system.detail', {
-									name: session.raw?.user.display_name ?? '',
-									number: caller.profile.extension.number
-								})
-							: ''}
-						checked
-						onpick={() => undefined}
-					/>
+					{#if desktopSystems.list.length > 0}
+						{#each desktopSystems.list as s (s.id)}
+							<Option
+								title={s.name}
+								detail={s.active ? activeSystemDetail : desktopSystems.detail(s)}
+								checked={s.active}
+								onpick={() => {
+									if (!s.active) void desktopSystems.switchTo(s.id);
+								}}
+							/>
+						{/each}
+					{:else}
+						<Option title={session.appName} detail={activeSystemDetail} checked onpick={() => undefined} />
+					{/if}
 				</Rows>
+				{#if desktopSystems.canManage}
+					<LineRow
+						label={t('caller.system.manage')}
+						glyph="settings"
+						onclick={() => desktopSystems.manage()}
+					/>
+				{/if}
 			</div>
 
 			<div class="group">
 				<h2 class="label">{t('own_devices.title')}</h2>
-				<OwnDevices thisDevice={snap?.device_id ?? null} onchange={() => void caller.loadMyDevices()} />
+				<OwnDevices
+					thisDevice={snap?.device_id ?? null}
+					onchange={() => void caller.loadMyDevices()}
+					onremovedThis={() => phone?.phone.markDeviceRemoved()}
+				/>
 			</div>
 
 			<div class="group">

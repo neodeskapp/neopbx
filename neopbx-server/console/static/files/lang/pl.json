@@ -791,6 +791,8 @@
     "redirect_not_set_up": "Konto tej usługi przekierowania nie jest skonfigurowane. Wpisz je w ustawieniach konfiguracji.",
     "refused_range_not_found": "Ten zakres nie istnieje.",
     "refused_range_taken": "Ten zakres jest już odrzucany.",
+    "reply_body_invalid": "Napisz odpowiedź o długości od 1 do 500 znaków.",
+    "reply_unavailable": "Nie można wysłać wiadomości do tego rozmówcy.",
     "report_filter_invalid": "Filtr raportu jest nieprawidłowy: {param}.",
     "report_not_found": "Ten raport nie istnieje albo nie możesz go uruchomić.",
     "report_schedule_invalid": "Sprawdź, jak często, o której godzinie i w jakim formacie raport jest wysyłany.",
@@ -970,6 +972,7 @@
     "voicemail_no_box": "Ten numer wewnętrzny nie ma jeszcze skrzynki.",
     "voicemail_no_extension": "Twoje konto nie ma numeru wewnętrznego, którego telefon mógłby zadzwonić.",
     "voicemail_no_phone": "Centrala nie może teraz nawiązywać połączeń.",
+    "voicemail_off": "Twoja poczta głosowa jest wyłączona.",
     "voicemail_pin_digits_invalid": "PIN może zawierać tylko cyfry.",
     "voicemail_pin_length_invalid": "PIN jest za krótki lub za długi.",
     "voicemail_pin_rules_invalid": "Zasady PIN są poza zakresem: od 4 do 12 cyfr, od 1 do 20 prób, blokada od 60 sekund do doby.",
@@ -1645,6 +1648,9 @@
       "weak_loss": "Słabe połączenie: twoja sieć gubi dźwięk",
       "you_called": "Dzwoniłeś(-aś) do {number}"
     },
+    "chat": {
+      "write": "Napisz wiadomość"
+    },
     "close": "Zamknij",
     "close_settings": "Zamknij ustawienia",
     "day": {
@@ -1668,7 +1674,19 @@
     },
     "done": "Gotowe",
     "incoming": {
-      "declined": "Odrzucono"
+      "declined": "Odrzucono",
+      "replied": "Odpowiedź wysłana.",
+      "reply": "Odpowiedz wiadomością",
+      "reply_custom_label": "Własna odpowiedź",
+      "reply_group": "Odpowiedź",
+      "reply_placeholder": "Lub napisz własną",
+      "reply_preset_1": "Oddzwonię za kilka minut.",
+      "reply_preset_2": "Rozmawiam z kimś innym. Zostaw wiadomość.",
+      "reply_preset_3": "Czy możesz wysłać mi wiadomość na czacie?",
+      "reply_send": "Wyślij i odrzuć",
+      "reply_title": "Odpowiedź do {name}",
+      "send_voicemail": "Przekieruj na pocztę głosową",
+      "sent_voicemail": "Przekierowano na pocztę głosową."
     },
     "key": {
       "ctrl": "Ctrl",
@@ -1712,7 +1730,9 @@
       "position_of": "{position} z {length}"
     },
     "recent": {
+      "add_contact": "Dodaj do kontaktów",
       "back": "Wróć do ostatnich połączeń",
+      "chat_failed": "Nie udało się otworzyć czatu.",
       "empty_text": "Tu pojawiają się połączenia wykonane i odebrane na twoich urządzeniach.",
       "empty_title": "Jeszcze brak połączeń",
       "fact_call": "Połączenie",
@@ -1720,7 +1740,9 @@
       "fact_when": "Kiedy",
       "filter": "Pokaż połączenia",
       "line_incoming": "Przychodzące, {number}",
+      "line_incoming_on": "Przychodzące na {line}",
       "line_missed": "Nieodebrane, {number}",
+      "line_missed_on": "Nieodebrane na {line}",
       "line_outgoing": "Wychodzące, {number}",
       "no_extension_title": "Jeszcze brak numeru wewnętrznego",
       "none_incoming": "Brak połączeń przychodzących.",
@@ -1764,7 +1786,9 @@
     "system": {
       "button": "Centrala: {name}",
       "detail": "{name}, numer wewnętrzny {number}",
-      "title": "Centrala"
+      "manage": "Zarządzaj systemami telefonicznymi",
+      "title": "Centrala",
+      "unread": "{count} nieprzeczytanych"
     },
     "tabs": {
       "chat": "Czat",
@@ -5891,7 +5915,8 @@
   },
   "own_devices": {
     "actions_for": "Działania dla {name}",
-    "connected": "Połączone",
+    "detail_connected": "{kind}, połączone",
+    "detail_not_connected": "{kind}, niepołączone",
     "empty": "Nie masz jeszcze skonfigurowanego urządzenia.",
     "failed": "Nie udało się wczytać twoich urządzeń.",
     "kind_app": "Aplikacja na telefon",
@@ -5903,11 +5928,11 @@
     "loading": "Wczytywanie twoich urządzeń…",
     "managed": "Skonfigurowane przez administratora",
     "name": "Nazwa",
-    "not_connected": "Niepołączone",
     "remove": "Usuń…",
     "remove_confirm": "Usuń",
     "remove_failed": "Nie udało się usunąć urządzenia.",
     "remove_message": "Od razu przestaje dzwonić i zostaje wylogowane z twojego numeru wewnętrznego. Gdy znów zadzwonisz z niego, wróci jako nowe urządzenie.",
+    "remove_this_message": "Ta przeglądarka przestanie dzwonić przy połączeniach, dopóki nie połączysz jej ponownie lub nie odświeżysz strony.",
     "remove_title": "Usunąć {name}?",
     "removed": "Usunięto {name}.",
     "rename": "Zmień nazwę…",
@@ -8770,6 +8795,7 @@
     "error": {
       "device_disabled": "Twój telefon w przeglądarce jest wyłączony. Poproś administratora o jego włączenie.",
       "device_limit": "Używasz już tylu urządzeń, ile możesz. Usuń jedno w sekcji Twoje urządzenia w ustawieniach.",
+      "device_removed": "To urządzenie zostało usunięte. Połącz ponownie, aby dzwonić i odbierać połączenia tutaj.",
       "microphone_denied": "Przeglądarka blokuje mikrofon. Zezwól na niego w ustawieniach witryny.",
       "microphone_unavailable": "Nie znaleziono mikrofonu albo używa go inny program.",
       "network": "Nie można połączyć się z serwerem.",
@@ -10102,7 +10128,6 @@
       "colleagues": "Współpracownicy",
       "colleagues_failed": "Nie udało się wczytać współpracowników.",
       "company": "Firma",
-      "company_book": "Firmowa książka telefoniczna",
       "delete": "Usuń",
       "delete_ask": "Usuń…",
       "delete_failed": "Nie udało się usunąć kontaktu.",
@@ -10138,9 +10163,7 @@
       "more_than_shown": "Widoczne są pierwsze pozycje (liczba: {count}). Wyszukaj, aby znaleźć pozostałe.",
       "no_colleagues": "Nie ma jeszcze współpracowników, których możesz widzieć.",
       "no_match": "Nic nie pasuje do wyszukiwania.",
-      "number_hint": "Wpisuj numery tak, jak je wybierasz; są zapisywane z numerem kierunkowym kraju.",
       "personal": "Osobiste",
-      "personal_book": "Twoja książka telefoniczna",
       "save": "Zapisz",
       "save_failed": "Nie udało się zapisać kontaktu.",
       "saved": "Zapisano: {name}.",

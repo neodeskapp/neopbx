@@ -359,6 +359,17 @@ func TestDisablingTheDeviceClosesTheSocket(t *testing.T) {
 	}
 }
 
+func TestRemovingTheDeviceClosesTheSocket(t *testing.T) {
+	r := newRig(t)
+	c, _ := r.dial("account-1", "web1")
+	r.devices.mu.Lock()
+	delete(r.devices.accounts, 1)
+	r.devices.mu.Unlock()
+	if code := closeCode(t, c); code != CloseDeviceRemoved {
+		t.Fatalf("close %d", code)
+	}
+}
+
 func TestExpiringCredentialsKeepAnOpenSocket(t *testing.T) {
 	r := newRig(t)
 	c, _ := r.dial("account-1", "web1")
@@ -500,12 +511,19 @@ func TestTwoBrowsersOfOnePersonStayConnected(t *testing.T) {
 		t.Fatalf("open %d", r.proxy.Open())
 	}
 	r.proxy.Drop("web8")
-	if code := closeCode(t, laptop); code != CloseDeviceGone {
+	if code := closeCode(t, laptop); code != CloseDeviceRemoved {
 		t.Fatalf("the removed device's socket closed with %d", code)
 	}
 	waitFor(t, func() bool { return r.proxy.Open() == 1 })
 	if !r.proxy.Connected("web7") {
 		t.Fatal("the other browser lost its socket")
+	}
+	// An attacker or another account dialing a removed or unknown device still gets HTTP 404, never 4404.
+	if _, status := r.dial("account-2", "web8"); status != 404 {
+		t.Fatalf("other account dialing removed device got HTTP %d, want 404", status)
+	}
+	if _, status := r.dial("account-1", "unknown-device"); status != 404 {
+		t.Fatalf("own account dialing unknown device got HTTP %d, want 404", status)
 	}
 }
 

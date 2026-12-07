@@ -63,6 +63,17 @@ func init() {
 			Body: map[string]any{}, BadBody: "device_id is required", Roles: contract.Roles("owner"),
 		},
 		contract.Case{
+			Name: "voicemail-unknown-call", Method: "POST", Path: "/api/me/calls/0000000000000000/voicemail",
+		},
+		contract.Case{
+			Name: "reply-unknown-call", Method: "POST", Path: "/api/me/calls/0000000000000000/reply",
+			Body: map[string]any{"body": "I will call you back shortly."},
+		},
+		contract.Case{
+			Name: "reply-empty-body", Method: "POST", Path: "/api/me/calls/0000000000000000/reply",
+			Body: map[string]any{"body": "   "}, Roles: contract.Roles("owner"),
+		},
+		contract.Case{
 			Name: "credentials-mobile", Method: "POST", Path: "/api/webcaller/credentials",
 			Body:     map[string]any{"client_id": "contract-mobile-0000001", "client_kind": "mobile", "client_name": "Pixel 8"},
 			Capture:  map[string]string{"app_device": "data.device_id"},

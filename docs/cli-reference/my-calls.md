@@ -72,6 +72,30 @@ neopbx my-calls move 8b77f6ec61610162 --device 14
 neopbx my-calls move 8b77f6ec61610162 --to mobile
 ```
 
+### neopbx my-calls reply
+
+Reply to a ringing call with a short message and decline it.
+
+Sends a direct chat message to an internal caller or an SMS to an outside caller, then declines the ringing call.
+
+```sh
+neopbx my-calls reply <id> --body BODY [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the call's id, from neopbx my-calls list |
+
+| Flag | What it is |
+|---|---|
+| `--body BODY` | the short reply message (1 to 500 characters) (required) |
+
+Needs a signed-in account; changes something, so the token needs read and write access; runs something on the server or a phone. Calls `POST /api/me/calls/{id}/reply`.
+
+```sh
+neopbx my-calls reply 8b77f6ec61610162 --body "I will call you back in a few minutes."
+```
+
 ### neopbx my-calls take
 
 Take one of your calls on a device of yours that answers by itself.
@@ -94,4 +118,24 @@ Needs a signed-in account; changes something, so the token needs read and write 
 
 ```sh
 neopbx my-calls take 8b77f6ec61610162 --device 14
+```
+
+### neopbx my-calls voicemail
+
+Send a call ringing on your extension straight to your voicemail box.
+
+Stops the call ringing on your devices and sends the caller straight to your enabled voicemail box.
+
+```sh
+neopbx my-calls voicemail <id> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the call's id, from neopbx my-calls list |
+
+Needs a signed-in account; changes something, so the token needs read and write access; runs something on the server or a phone. Calls `POST /api/me/calls/{id}/voicemail`.
+
+```sh
+neopbx my-calls voicemail 8b77f6ec61610162
 ```

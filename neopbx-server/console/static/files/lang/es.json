@@ -791,6 +791,8 @@
     "redirect_not_set_up": "La cuenta de este servicio de redirección no está configurada. Indícala en los ajustes de aprovisionamiento.",
     "refused_range_not_found": "Este rango no existe.",
     "refused_range_taken": "Este rango ya está rechazado.",
+    "reply_body_invalid": "Escribe una respuesta de entre 1 y 500 caracteres.",
+    "reply_unavailable": "No se puede enviar un mensaje a esta persona.",
     "report_filter_invalid": "Un filtro del informe no es válido: {param}.",
     "report_not_found": "Este informe no existe o no puedes ejecutarlo.",
     "report_schedule_invalid": "Revisa con qué frecuencia, a qué hora y en qué formato se envía el informe.",
@@ -970,6 +972,7 @@
     "voicemail_no_box": "Esta extensión aún no tiene buzón.",
     "voicemail_no_extension": "Tu cuenta no tiene una extensión cuyo teléfono pueda sonar.",
     "voicemail_no_phone": "La centralita no puede hacer llamadas ahora.",
+    "voicemail_off": "Tu buzón de voz está desactivado.",
     "voicemail_pin_digits_invalid": "El PIN solo puede contener dígitos.",
     "voicemail_pin_length_invalid": "El PIN es demasiado corto o demasiado largo.",
     "voicemail_pin_rules_invalid": "Las reglas del PIN están fuera de rango: 4 a 12 dígitos, 1 a 20 intentos, un bloqueo de 60 segundos a un día.",
@@ -1645,6 +1648,9 @@
       "weak_loss": "Conexión débil: tu red está perdiendo audio",
       "you_called": "Llamaste al {number}"
     },
+    "chat": {
+      "write": "Escribe un mensaje"
+    },
     "close": "Cerrar",
     "close_settings": "Cerrar ajustes",
     "day": {
@@ -1668,7 +1674,19 @@
     },
     "done": "Listo",
     "incoming": {
-      "declined": "Rechazada"
+      "declined": "Rechazada",
+      "replied": "Respuesta enviada.",
+      "reply": "Responder con un mensaje",
+      "reply_custom_label": "Tu respuesta",
+      "reply_group": "Respuesta",
+      "reply_placeholder": "O escribe la tuya",
+      "reply_preset_1": "Te devuelvo la llamada en unos minutos.",
+      "reply_preset_2": "Estoy en otra llamada. Deja un mensaje, por favor.",
+      "reply_preset_3": "¿Puedes enviarme un mensaje por el chat?",
+      "reply_send": "Enviar y rechazar",
+      "reply_title": "Responder a {name}",
+      "send_voicemail": "Enviar al buzón de voz",
+      "sent_voicemail": "Enviado al buzón de voz."
     },
     "key": {
       "ctrl": "Ctrl",
@@ -1712,7 +1730,9 @@
       "position_of": "{position} de {length}"
     },
     "recent": {
+      "add_contact": "Añadir a contactos",
       "back": "Volver a las llamadas recientes",
+      "chat_failed": "No se pudo abrir el chat.",
       "empty_text": "Las llamadas que haces y recibes en cualquiera de tus dispositivos aparecen aquí.",
       "empty_title": "Todavía no hay llamadas",
       "fact_call": "Llamada",
@@ -1720,7 +1740,9 @@
       "fact_when": "Cuándo",
       "filter": "Mostrar llamadas",
       "line_incoming": "Entrante, {number}",
+      "line_incoming_on": "Entrante en {line}",
       "line_missed": "Perdida, {number}",
+      "line_missed_on": "Perdida en {line}",
       "line_outgoing": "Saliente, {number}",
       "no_extension_title": "Todavía sin extensión",
       "none_incoming": "No hay llamadas entrantes.",
@@ -1764,7 +1786,9 @@
     "system": {
       "button": "Centralita: {name}",
       "detail": "{name}, extensión {number}",
-      "title": "Centralita"
+      "manage": "Gestionar sistemas telefónicos",
+      "title": "Centralita",
+      "unread": "{count} sin leer"
     },
     "tabs": {
       "chat": "Chat",
@@ -5891,7 +5915,8 @@
   },
   "own_devices": {
     "actions_for": "Acciones para {name}",
-    "connected": "Conectado",
+    "detail_connected": "{kind}, conectado",
+    "detail_not_connected": "{kind}, no conectado",
     "empty": "Aún no hay ningún dispositivo configurado para ti.",
     "failed": "No se pudieron cargar tus dispositivos.",
     "kind_app": "App del móvil",
@@ -5903,11 +5928,11 @@
     "loading": "Cargando tus dispositivos…",
     "managed": "Configurado por un administrador",
     "name": "Nombre",
-    "not_connected": "No conectado",
     "remove": "Quitar…",
     "remove_confirm": "Quitar",
     "remove_failed": "No se pudo quitar el dispositivo.",
     "remove_message": "Deja de sonar en el acto y se desconecta de tu extensión. Si vuelves a llamar desde allí, vuelve como un dispositivo nuevo.",
+    "remove_this_message": "Este navegador dejará de sonar para las llamadas hasta que lo vuelvas a conectar o recargues la página.",
     "remove_title": "¿Quitar {name}?",
     "removed": "Se quitó {name}.",
     "rename": "Cambiar nombre…",
@@ -8766,6 +8791,7 @@
     "error": {
       "device_disabled": "Tu teléfono web está desactivado. Pide a un administrador que lo active.",
       "device_limit": "Ya usas tantos dispositivos como se permite. Quita uno en Tus dispositivos, en los ajustes.",
+      "device_removed": "Se eliminó este dispositivo. Vuelve a conectarlo para hacer y recibir llamadas aquí.",
       "microphone_denied": "El navegador bloquea el micrófono. Permítelo en la configuración del sitio.",
       "microphone_unavailable": "No se encontró ningún micrófono, o lo está usando otro programa.",
       "network": "No se puede contactar con el servidor.",
@@ -10096,7 +10122,6 @@
       "colleagues": "Compañeros",
       "colleagues_failed": "No se pudieron cargar los compañeros.",
       "company": "Empresa",
-      "company_book": "Agenda de la empresa",
       "delete": "Eliminar",
       "delete_ask": "Eliminar…",
       "delete_failed": "No se pudo eliminar el contacto.",
@@ -10132,9 +10157,7 @@
       "more_than_shown": "Se muestran los primeros {count}. Busca para encontrar los demás.",
       "no_colleagues": "Todavía no hay compañeros que puedas ver.",
       "no_match": "Nada coincide con la búsqueda.",
-      "number_hint": "Escribe los números como los marcas; se guardan con el prefijo del país.",
       "personal": "Personal",
-      "personal_book": "Tu agenda",
       "save": "Guardar",
       "save_failed": "No se pudo guardar el contacto.",
       "saved": "Se guardó a {name}.",
