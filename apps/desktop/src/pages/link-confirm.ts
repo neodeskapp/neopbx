@@ -10,8 +10,17 @@ import { appApi, setUpTexts, type LinkPromptPayload } from './app-api.ts';
 const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
 
 async function main(): Promise<void> {
-	const t = await setUpTexts();
 	let selectedSystemId = '';
+	let queued: LinkPromptPayload | null = null;
+	let renderPrompt: ((payload: LinkPromptPayload) => void) | null = null;
+
+	// Subscribe before awaiting texts so the payload sent on did-finish-load is never missed
+	appApi.onLinkPrompt((payload) => {
+		queued = payload;
+		if (renderPrompt) renderPrompt(payload);
+	});
+
+	const t = await setUpTexts();
 
 	const renderSystems = (payload: LinkPromptPayload) => {
 		const container = $('system-picker');
@@ -50,7 +59,7 @@ async function main(): Promise<void> {
 		}
 	};
 
-	appApi.onLinkPrompt((payload) => {
+	renderPrompt = (payload) => {
 		document.title = t('desktop.link_title');
 		$('link-from').textContent = t('desktop.link_from', { scheme: `${payload.scheme}:` });
 		$('link-number').textContent = payload.formatted || payload.number;
@@ -59,7 +68,8 @@ async function main(): Promise<void> {
 		renderSystems(payload);
 		// Emergency calls focus Cancel first so Enter cannot confirm accidentally
 		(payload.emergency ? $('cancel') : $('prefill')).focus();
-	});
+	};
+	if (queued) renderPrompt(queued);
 
 	const send = (action: 'call' | 'prefill' | 'cancel') => {
 		appApi.linkDecision({

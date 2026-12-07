@@ -13,10 +13,18 @@ function hex4(n: number): string {
 }
 
 async function main(): Promise<void> {
-	const t = await setUpTexts();
 	let selectedId: string | null = null;
+	let queued: HidPickerPayload | null = null;
+	let render: ((payload: HidPickerPayload) => void) | null = null;
 
-	const render = (payload: HidPickerPayload) => {
+	appApi.onHidDevices((payload) => {
+		queued = payload;
+		if (render) render(payload);
+	});
+
+	const t = await setUpTexts();
+
+	render = (payload: HidPickerPayload) => {
 		document.title = t('desktop.hid_title');
 		$('hid-intro').textContent = t('desktop.hid_intro', { system: payload.systemName });
 		const list = $('hid-list');
@@ -73,7 +81,7 @@ async function main(): Promise<void> {
 		}
 	};
 
-	appApi.onHidDevices(render);
+	if (queued) render(queued);
 	$('cancel').onclick = () => appApi.pickHidDevice(null);
 	$('allow').onclick = () => appApi.pickHidDevice(selectedId);
 	document.addEventListener('keydown', (e) => {

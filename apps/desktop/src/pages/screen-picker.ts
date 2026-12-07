@@ -11,10 +11,18 @@ const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as 
 type Filter = 'all' | 'screen' | 'window';
 
 async function main(): Promise<void> {
-	const t = await setUpTexts();
 	let allSources: ScreenSourceView[] = [];
 	let filter: Filter = 'all';
 	let selectedId: string | null = null;
+	let queued: ScreenPickerPayload | null = null;
+	let renderPayload: ((payload: ScreenPickerPayload) => void) | null = null;
+
+	appApi.onScreenSources((payload) => {
+		queued = payload;
+		if (renderPayload) renderPayload(payload);
+	});
+
+	const t = await setUpTexts();
 
 	const renderGrid = () => {
 		const grid = $('screen-grid');
@@ -81,14 +89,15 @@ async function main(): Promise<void> {
 	$('filter-screens').onclick = () => setFilter('screen');
 	$('filter-windows').onclick = () => setFilter('window');
 
-	appApi.onScreenSources((payload: ScreenPickerPayload) => {
+	renderPayload = (payload: ScreenPickerPayload) => {
 		document.title = t('desktop.screen_title');
 		$('screen-intro').textContent = t('desktop.screen_intro', { system: payload.systemName });
 		allSources = payload.sources;
 		$('audio-row').hidden = !payload.audioSupported;
 		$<HTMLInputElement>('share-audio').checked = false;
 		setFilter('all');
-	});
+	};
+	if (queued) renderPayload(queued);
 
 	$('cancel').onclick = () => appApi.pickScreenSource(null);
 	$('share').onclick = () => {

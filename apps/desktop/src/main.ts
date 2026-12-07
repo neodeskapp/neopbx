@@ -292,33 +292,38 @@ function displayAreas(): { displays: DisplayArea[]; primary: DisplayArea } {
 	return { displays: all.length ? all : [primary], primary };
 }
 
+const OFFLINE_ASSETS = new Set(['offline.html', 'offline.js', 'page.css', 'app-icon-64.png']);
+
+function handleAppSchemeRequest(req: Request, offlineOnly: boolean): Response {
+	const u = new URL(req.url);
+	const name = u.pathname.replace(/^\/+/, '');
+	if (u.host === 'thumbnails') {
+		if (offlineOnly) return new Response('Not found', { status: 404 });
+		const m = /^([a-f0-9]{16,32})\.png$/.exec(name);
+		const buf = m ? thumbnailCache.get(m[1]!) : undefined;
+		if (!buf) return new Response('Not found', { status: 404 });
+		return new Response(new Uint8Array(buf), {
+			headers: { 'Content-Type': 'image/png', 'Content-Security-Policy': CSP, 'Cache-Control': 'no-store' }
+		});
+	}
+	if (u.host !== 'pages') return new Response('Not found', { status: 404 });
+	const isFont = /^fonts\/IBMPlexSans-[a-z-]+\.woff2$/.test(name);
+	const isAsset = offlineOnly ? OFFLINE_ASSETS.has(name) : /^[a-z0-9-]+\.(html|js|css|png)$/.test(name);
+	if (!isFont && !isAsset) return new Response('Not found', { status: 404 });
+	const ext = name.split('.').pop() ?? '';
+	const fullPath = path.resolve(PAGES, name);
+	if (!fullPath.startsWith(PAGES + path.sep)) return new Response('Not found', { status: 404 });
+	try {
+		const body = fs.readFileSync(fullPath);
+		return new Response(body, { headers: { 'Content-Type': TYPES[ext]!, 'Content-Security-Policy': CSP } });
+	} catch {
+		return new Response('Not found', { status: 404 });
+	}
+}
+
 /** Serves neopbx-app://pages/* and transient neopbx-app://thumbnails/* under strict CSP. */
 function serveAppPages(): void {
-	protocol.handle(APP_SCHEME, (req) => {
-		const u = new URL(req.url);
-		const name = u.pathname.replace(/^\/+/, '');
-		if (u.host === 'thumbnails') {
-			const m = /^([a-f0-9]{16,32})\.png$/.exec(name);
-			const buf = m ? thumbnailCache.get(m[1]!) : undefined;
-			if (!buf) return new Response('Not found', { status: 404 });
-			return new Response(new Uint8Array(buf), {
-				headers: { 'Content-Type': 'image/png', 'Content-Security-Policy': CSP, 'Cache-Control': 'no-store' }
-			});
-		}
-		if (u.host !== 'pages') return new Response('Not found', { status: 404 });
-		const isFont = /^fonts\/IBMPlexSans-[a-z-]+\.woff2$/.test(name);
-		const isAsset = /^[a-z0-9-]+\.(html|js|css|png)$/.test(name);
-		if (!isFont && !isAsset) return new Response('Not found', { status: 404 });
-		const ext = name.split('.').pop() ?? '';
-		const fullPath = path.resolve(PAGES, name);
-		if (!fullPath.startsWith(PAGES + path.sep)) return new Response('Not found', { status: 404 });
-		try {
-			const body = fs.readFileSync(fullPath);
-			return new Response(body, { headers: { 'Content-Type': TYPES[ext]!, 'Content-Security-Policy': CSP } });
-		} catch {
-			return new Response('Not found', { status: 404 });
-		}
-	});
+	protocol.handle(APP_SCHEME, (req) => handleAppSchemeRequest(req, false));
 }
 
 /** Hardens every newly created WebContents based on its role (server vs app-page). */
@@ -374,6 +379,10 @@ function guardSystemSession(host: SystemHost): void {
 
 	const ses = host.session;
 	const current = () => guardedPartitions.get(part) ?? null;
+
+	if (!ses.protocol.isProtocolHandled(APP_SCHEME)) {
+		ses.protocol.handle(APP_SCHEME, (req) => handleAppSchemeRequest(req, true));
+	}
 
 	ses.setPermissionRequestHandler((_wc, permission, callback, details) => {
 		const h = current();
@@ -626,8 +635,9 @@ function createSystemHost(system: PhoneSystem, show: boolean): SystemHost {
 		fetchedStatusNames: null
 	};
 
+	const wcId = win.webContents.id;
 	hosts.set(system.id, host);
-	hostByContents.set(win.webContents.id, host);
+	hostByContents.set(wcId, host);
 	guardSystemSession(host);
 
 	if (show) {
@@ -658,7 +668,7 @@ function createSystemHost(system: PhoneSystem, show: boolean): SystemHost {
 	win.on('hide', updateIncomingWindow);
 	win.on('closed', () => {
 		clearRetryTimer(host);
-		hostByContents.delete(win.webContents.id);
+		hostByContents.delete(wcId);
 		hosts.delete(system.id);
 	});
 
@@ -668,9 +678,9 @@ function createSystemHost(system: PhoneSystem, show: boolean): SystemHost {
 			pushOfflineInfo(host);
 			return;
 		}
-		if (parseOrigin(currentUrl) === host.system.origin) {
+		// Never let the error-page did-finish-load that follows did-fail-load clear offline mode
+		if (!host.offline && parseOrigin(currentUrl) === host.system.origin) {
 			host.loaded = true;
-			host.offline = false;
 			host.certError = false;
 			host.retryAttempt = 0;
 			clearRetryTimer(host);
@@ -1403,6 +1413,7 @@ function collectRingingAlerts(): IncomingAlertItem[] {
 
 /** Shows native OS notifications with Answer and Decline for every ringing call across systems. */
 function syncIncomingNotifications(): void {
+	if (quitting) return;
 	const alerts = collectRingingAlerts();
 	const currentKeys = new Set<string>();
 	for (const item of alerts) {
@@ -1464,6 +1475,7 @@ function syncIncomingNotifications(): void {
 
 /** Shows the always-on-top incoming call window when a call rings in the background or on another system. */
 function updateIncomingWindow(): void {
+	if (quitting) return;
 	const alerts = collectRingingAlerts();
 	const active = getActiveHost();
 	const activeInFront = !!active && !active.window.isDestroyed() && active.window.isVisible() && active.window.isFocused();
@@ -2068,6 +2080,8 @@ function start(): void {
 		for (const h of hosts.values()) clearRetryTimer(h);
 		for (const n of activeNotifications.values()) n.close();
 		activeNotifications.clear();
+		tray?.destroy();
+		tray = null;
 		if (powerBlockerId !== null && powerSaveBlocker.isStarted(powerBlockerId)) {
 			powerSaveBlocker.stop(powerBlockerId);
 			powerBlockerId = null;
@@ -2080,7 +2094,11 @@ function start(): void {
 
 	void app.whenReady().then(() => {
 		app.setAppUserModelId('org.neopbx.desktop');
-		lang = pickLanguage(table, app.getPreferredSystemLanguages());
+		const forcedLang = arg('lang');
+		lang = pickLanguage(
+			table,
+			forcedLang ? [forcedLang, ...app.getPreferredSystemLanguages()] : app.getPreferredSystemLanguages()
+		);
 		t = translator(table, lang);
 		diagnostics = new DiagnosticsLog(path.join(app.getPath('userData'), 'logs'));
 		diagnostics.info('app.ready', `version=${version()} platform=${process.platform}`);

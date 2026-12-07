@@ -9,9 +9,17 @@ import { appApi, setUpTexts, type IncomingAlertItem } from './app-api.ts';
 const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
 
 async function main(): Promise<void> {
-	const t = await setUpTexts();
 	let current: IncomingAlertItem | null = null;
+	let queued: IncomingAlertItem[] | null = null;
+	let renderCalls: ((calls: IncomingAlertItem[]) => void) | null = null;
+
 	appApi.onRinging((calls) => {
+		queued = calls;
+		if (renderCalls) renderCalls(calls);
+	});
+
+	const t = await setUpTexts();
+	renderCalls = (calls) => {
 		current = calls[calls.length - 1] ?? null;
 		if (!current) return;
 		const title = current.multi_system
@@ -23,7 +31,8 @@ async function main(): Promise<void> {
 		$('second-note').hidden = !current.other_call_active;
 		document.title = title;
 		$('answer').focus();
-	});
+	};
+	if (queued) renderCalls(queued);
 	$('answer').onclick = () =>
 		current &&
 		appApi.callAction({ action: 'answer', call_id: current.call_id, system_id: current.system_id });
