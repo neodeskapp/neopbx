@@ -69,6 +69,18 @@ describe('media settings', () => {
 		expect('turn_password' in out).toBe(false);
 	});
 
+	test('TURN transports go out in a fixed order, with the TLS address', () => {
+		const values = mediaValues(settings);
+		expect(values.turn_transports).toEqual(['udp', 'tcp']);
+		expect(values.turn_tls_server).toBe('');
+		values.turn_transports = ['tls', 'udp'];
+		values.turn_tls_server = ' turn.example.net:443 ';
+		const out = mediaChange(values, ['turn_transports', 'turn_tls_server']);
+		expect(out.turn_transports).toEqual(['udp', 'tls']);
+		expect(out.turn_tls_server).toBe('turn.example.net:443');
+		expect('turn_transports' in mediaChange(values, ['tone_zone'])).toBe(false);
+	});
+
 	test('ICE address pairs read only two IPv4 addresses', () => {
 		expect(parseICEEntry('192.168.1.10 = 203.0.113.10', true)).toEqual({
 			local: '192.168.1.10',

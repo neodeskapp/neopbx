@@ -9,6 +9,8 @@ class MainActivity : FlutterActivity() {
     private val browserSignIn = BrowserSignIn(this)
     private val chatPlatform = ChatPlatform(this)
     private val chatNotifications = ChatNotifications(this)
+    private val deviceContacts = DeviceContacts(this)
+    private val recordingAudio by lazy { RecordingAudio(applicationContext) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -22,11 +24,8 @@ class MainActivity : FlutterActivity() {
         browserSignIn.attach(messenger)
         chatPlatform.attach(messenger)
         chatNotifications.attach(messenger)
-    }
-
-    override fun onDestroy() {
-        chatNotifications.detach()
-        super.onDestroy()
+        deviceContacts.attach(messenger)
+        recordingAudio.attach(messenger)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -40,5 +39,18 @@ class MainActivity : FlutterActivity() {
         if (chatPlatform.handleActivityResult(requestCode, resultCode, data)) return
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        if (!deviceContacts.handlePermissionsResult(requestCode, permissions, grantResults)) {
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        }
+    }
+
+    override fun onDestroy() {
+        chatNotifications.detach()
+        recordingAudio.releasePlayer()
+        deviceContacts.dispose()
+        super.onDestroy()
     }
 }

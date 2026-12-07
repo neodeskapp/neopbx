@@ -3,15 +3,20 @@
 /// the platform ones; tests override whatever they fake.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api/cookie_jar.dart';
 import '../core/api/server_address.dart';
+import '../core/events/live_events.dart';
 import '../core/phone_systems/connection.dart';
 import '../core/phone_systems/phone_system.dart';
 import '../core/phone_systems/phone_systems_repository.dart';
 import '../core/platform/browser_sign_in.dart';
+import '../core/platform/device_contacts.dart';
+import '../core/platform/recording_audio.dart';
 import '../core/storage/stores.dart';
 
 /// Settings fixed at build time.
@@ -46,6 +51,53 @@ final connectionFactoryProvider = Provider<ConnectionFactory>((ref) => HttpConne
 
 /// The system browser for an identity provider's sign-in.
 final browserSignInProvider = Provider<BrowserSignIn>((ref) => const PlatformBrowserSignIn());
+
+/// The phone's own address book, read on the device only with permission.
+final deviceContactsProvider = Provider<DeviceContacts>((ref) => const PlatformDeviceContacts());
+
+/// Plays call recordings through the earpiece or speaker with scrubbing.
+final recordingAudioPlayerProvider = Provider<RecordingAudioPlayer>((ref) {
+  final player = PlatformRecordingAudioPlayer();
+  ref.listen(activeSystemProvider.select((s) => (s?.id, s?.signedIn, s?.username)), (prev, next) {
+    if (prev != null && prev != next) {
+      unawaited(player.stop());
+    }
+  });
+  ref.onDispose(player.dispose);
+  return player;
+});
+
+/// Live messages from the active phone system's `/ws/console-events` socket.
+/// Emits a synthetic [LiveMessage.resync] whenever a lost socket reconnects.
+final liveEventMessagesProvider = StreamProvider<LiveMessage>((ref) {
+  final system = ref.watch(activeSystemProvider);
+  final connection = (system == null || !system.signedIn) ? null : ref.watch(connectionProvider(system.id)).value;
+  if (system == null || connection == null) return const Stream<LiveMessage>.empty();
+  final controller = StreamController<LiveMessage>();
+  final socket = connection.liveEvents();
+  var openedOnce = false;
+  final msgSub = socket.messages.listen((msg) {
+    if (!controller.isClosed) controller.add(msg);
+  });
+  final stateSub = socket.states.listen((conn) {
+    if (conn.status == LiveStatus.open) {
+      if (openedOnce && !controller.isClosed) {
+        controller.add(LiveMessage(LiveMessage.resync, DateTime.now().toUtc(), const {'type': LiveMessage.resync}));
+      }
+      openedOnce = true;
+    } else if (conn.status == LiveStatus.signedOut) {
+      unawaited(ref.read(phoneSystemsProvider.notifier).markSignedOut(system.id));
+    }
+  });
+  socket.start();
+  ref.onDispose(() {
+    unawaited(msgSub.cancel());
+    unawaited(stateSub.cancel());
+    unawaited(socket.dispose());
+    unawaited(controller.close());
+  });
+  return controller.stream;
+});
 
 final phoneSystemsRepositoryProvider = Provider<PhoneSystemsRepository>(
   (ref) => PhoneSystemsRepository(
@@ -139,12 +191,12 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
 }
 
 /// The connection to a signed-in phone system, null while it is signed out.
-/// It is made again only when the system's address or sign-in changes.
+/// It is made again only when the system's address, sign-in or user changes.
 final connectionProvider = FutureProvider.family<ServerConnection?, String>((ref, id) async {
   final key = await ref.watch(
     phoneSystemsProvider.selectAsync((v) {
       final s = v.byId(id);
-      return s == null ? null : (s.address.origin, s.signedIn);
+      return s == null ? null : (s.address.origin, s.signedIn, s.username);
     }),
   );
   if (key == null || !key.$2) return null;

@@ -89,6 +89,9 @@ var publicRoutes = map[string]bool{
 	"POST /api/meet/{link}/dial-out":                   true,
 	"GET /api/meet/{link}/invitation.ics":              true,
 	"POST /api/meetings/sfu-events":                    true,
+	// A waking phone reads its pending items with its own device
+	// credential (docs/push-relay.md)
+	"GET /api/me/devices/{id}/push/pending": true,
 }
 
 // Every route that needs a sign-in answers 401 signed out, every route

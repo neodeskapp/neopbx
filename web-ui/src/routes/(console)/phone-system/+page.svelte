@@ -16,6 +16,7 @@
 	import { formatDateTime, formatDuration, formatNumber } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
+	import MobilePushStatus from '#lib/pbx/MobilePushStatus.svelte';
 	import RestartActions from '#lib/pbx/RestartActions.svelte';
 	import { driftFiles, hasDrift, linkState, linkStatus, pollEvery, restartOwed } from '#lib/pbx/status.ts';
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
@@ -246,6 +247,7 @@
 				</section>
 			{/if}
 		{/if}
+		<MobilePushStatus />
 	</div>
 	<StepUpHost />
 {/if}

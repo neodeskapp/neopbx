@@ -1,0 +1,86 @@
+/**
+ * The caller's keyboard map as one pure function: what a key does in the
+ * state the caller is in. The layout calls it on every keydown and carries
+ * out the answer (docs/caller-design.md has the table).
+ *
+ *   digits, * and #   dial (on the dial pad), or send tones (in a call on the desktop)
+ *   + and letters     dial, and letters search (desktop)
+ *   Backspace         delete the last character
+ *   Enter             call the best match, or the number; answer a ringing call
+ *   M, H              mute, hold (in a call)
+ *   Escape            close a sheet (the sheet does it), decline a ringing call,
+ *                     ask, then hang up on a second Escape within 2 seconds
+ *   Ctrl+K, Cmd+K     open the search (desktop)
+ */
+
+export interface KeyState {
+	/** The wide layout (search, letters, tones from the left column) */
+	desktop: boolean;
+	/** A sheet or dialog is open: it handles the keys itself */
+	layer: boolean;
+	/** Focus is in a field, a select or a text area */
+	typing: boolean;
+	/** Focus is on a button that is not a dial key */
+	onButton: boolean;
+	ringing: boolean;
+	inCall: boolean;
+	/** The dial pad takes keys: its tab is shown, or the desktop's left column */
+	dialing: boolean;
+	hasNumber: boolean;
+	/** When Escape was pressed in a call before, ms; 0 for never */
+	escapeAt: number;
+	now: number;
+}
+
+export type KeyAction =
+	| { do: 'none' }
+	| { do: 'search' }
+	| { do: 'digit'; key: string }
+	| { do: 'letter'; key: string }
+	| { do: 'tone'; key: string }
+	| { do: 'erase' }
+	| { do: 'call' }
+	| { do: 'answer' }
+	| { do: 'decline' }
+	| { do: 'mute' }
+	| { do: 'hold' }
+	| { do: 'arm_hangup' }
+	| { do: 'hangup' };
+
+/** How long a first Escape in a call waits for the second */
+export const HANGUP_CONFIRM_MS = 2000;
+
+export interface KeyInput {
+	key: string;
+	ctrl: boolean;
+	meta: boolean;
+	alt: boolean;
+}
+
+export function keyAction(e: KeyInput, s: KeyState): KeyAction {
+	if ((e.ctrl || e.meta) && !e.alt && e.key.toLowerCase() === 'k')
+		return s.desktop ? { do: 'search' } : { do: 'none' };
+	if (e.ctrl || e.meta || e.alt || s.layer) return { do: 'none' };
+	if (e.key === 'Escape') {
+		if (s.ringing) return { do: 'decline' };
+		if (s.inCall && !s.typing)
+			return s.now - s.escapeAt <= HANGUP_CONFIRM_MS ? { do: 'hangup' } : { do: 'arm_hangup' };
+		return { do: 'none' };
+	}
+	if (s.typing) return { do: 'none' };
+	if (s.ringing && !s.inCall) return e.key === 'Enter' && !s.onButton ? { do: 'answer' } : { do: 'none' };
+	if (s.inCall) {
+		const k = e.key.toLowerCase();
+		if (k === 'm') return { do: 'mute' };
+		if (k === 'h') return { do: 'hold' };
+		if (s.desktop && /^[0-9*#]$/.test(e.key)) return { do: 'tone', key: e.key };
+		return { do: 'none' };
+	}
+	if (!s.dialing) return { do: 'none' };
+	if (/^[0-9+*#]$/.test(e.key)) return { do: 'digit', key: e.key };
+	if (s.desktop && /^\p{L}$/u.test(e.key)) return { do: 'letter', key: e.key };
+	if (s.desktop && e.key === ' ' && s.hasNumber) return { do: 'letter', key: ' ' };
+	if (e.key === 'Backspace') return { do: 'erase' };
+	if (e.key === 'Enter' && s.hasNumber && !s.onButton) return { do: 'call' };
+	return { do: 'none' };
+}

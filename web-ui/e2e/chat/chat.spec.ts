@@ -185,7 +185,9 @@ test.describe('Chat', () => {
 		});
 
 		test('the web caller has the same chat', async ({ page }) => {
-			// The test stack has no Asterisk: the web caller's SIP socket is refused
+			// The test stack has no Asterisk: the web caller's SIP socket is refused. The first
+			// run's audio test is done in this browser
+			await page.addInitScript(() => localStorage.setItem('neopbx_caller_first_run', 'done'));
 			await page.goto(UI + '/phone/chat');
 			await expect(page.getByRole('list', { name: 'Conversations' })).toBeVisible();
 			await openConversation(page, 'Clara Fernhill');

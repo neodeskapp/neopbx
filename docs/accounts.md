@@ -28,9 +28,9 @@ routes under `console/routes/{signin,shell,users,departments,roles,tokens,me}`.
 |---|---|---|---|
 | `owner` | system | 100 | Everything, fixed. Only the owner gives and takes system roles. |
 | `system_admin` | system | 90 | Everything except recordings, reports and listening in. |
-| `manager` | department | 40 | Accounts, call handling, recordings, reports and listening in, in the department. |
-| `group_admin` | department | 30 | Accounts and call handling configuration in the department, no recordings or listening in. |
-| `receptionist` | department | 20 | Presence, call control, status of others, office hours override. |
+| `manager` | department | 40 | Accounts, call handling, recordings, reports, listening in and provider search in the department. |
+| `group_admin` | department | 30 | Accounts, call handling configuration and provider search in the department. |
+| `receptionist` | department | 20 | Presence, call control, status of others, office hours override and provider search. |
 | `user` | department | 10 | Presence, phonebook, chat, meetings. Their own calls, voicemail, fax boxes (reading and sending) and profile need no permission. |
 
 The defaults are in `auth/roles.go`. Each role also has a **ceiling**: the permissions it may ever
@@ -117,6 +117,7 @@ add new ones to the list, a role's defaults and this table in the same change.
 | `prompt.edit` | prompts | department | Upload and change prompts. |
 | `phonebook.view` | phonebook | department | See the company phonebook. |
 | `phonebook.edit` | phonebook | department | Change the company phonebook. |
+| `lookup.search` | phonebook | department | Search lookup providers and add contacts. |
 | `trunk.view` | trunks | department | See trunks and bridges. |
 | `trunk.edit` | trunks | system | Add and change trunks and bridges. |
 | `number.view` | numbers | department | See numbers (DIDs). |

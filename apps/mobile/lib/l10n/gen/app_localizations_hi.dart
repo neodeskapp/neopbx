@@ -207,6 +207,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get callWeak => 'कमज़ोर कनेक्शन';
 
   @override
+  String get callWeakDelay => 'कमज़ोर कनेक्शन: आपकी आवाज़ देर से पहुँच रही है';
+
+  @override
   String get callWeakNote => 'कमज़ोर कनेक्शन: आपका नेटवर्क आवाज़ खो रहा है';
 
   @override
@@ -872,13 +875,46 @@ class AppLocalizationsHi extends AppLocalizations {
   String get commonContinue => 'जारी रखें';
 
   @override
+  String get commonCopied => 'क्लिपबोर्ड पर कॉपी किया गया';
+
+  @override
   String get commonDone => 'हो गया';
 
   @override
   String get commonNobodyMatches => 'कोई मेल नहीं खाता.';
 
   @override
+  String get commonRefresh => 'रीफ़्रेश करें';
+
+  @override
+  String get commonRetry => 'फिर से कोशिश करें';
+
+  @override
+  String get commonToday => 'आज';
+
+  @override
+  String get commonYesterday => 'कल';
+
+  @override
+  String get contactKindFax => 'फ़ैक्स';
+
+  @override
+  String get contactKindHome => 'घर';
+
+  @override
+  String get contactKindMobile => 'मोबाइल';
+
+  @override
+  String get contactKindOther => 'अन्य';
+
+  @override
+  String get contactKindWork => 'काम';
+
+  @override
   String get decline => 'अस्वीकार करें';
+
+  @override
+  String get deleteLabel => 'हटाएँ';
 
   @override
   String dialCallAgain(String name, String number) {
@@ -937,19 +973,226 @@ class AppLocalizationsHi extends AppLocalizations {
   String get password => 'पासवर्ड';
 
   @override
+  String get queuesActionFailed => 'यह काम नहीं हुआ। फिर से कोशिश करें।';
+
+  @override
+  String get queuesEndBreak => 'ब्रेक खत्म करें';
+
+  @override
+  String get queuesLogInAll => 'सब में लॉग इन';
+
+  @override
+  String get queuesLogOutAll => 'सब से लॉग आउट';
+
+  @override
+  String get queuesLoggedIn => 'लॉग इन';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return '$name में लॉग इन';
+  }
+
+  @override
+  String get queuesMineFailed => 'आपकी कतारें लोड नहीं हो सकीं।';
+
+  @override
+  String get queuesOnBreakSince => 'ब्रेक पर, कब से';
+
+  @override
+  String get queuesStateAvailable => 'खाली';
+
+  @override
+  String get queuesStateBusy => 'कॉल पर';
+
+  @override
+  String get queuesStateLoggedOut => 'लॉग आउट';
+
+  @override
+  String get queuesStateOnBreak => 'ब्रेक पर';
+
+  @override
+  String get queuesStateRinging => 'बज रहा है';
+
+  @override
+  String get queuesStateWrapUp => 'कॉल के बाद का काम';
+
+  @override
+  String get queuesTakeBreak => 'ब्रेक लें';
+
+  @override
+  String get queuesTitle => 'मेरी कतारें';
+
+  @override
+  String get readOnlyPage => 'आप यह पेज देख सकते हैं, पर इसे बदल नहीं सकते।';
+
+  @override
+  String get recentAddContact => 'संपर्कों में जोड़ें';
+
+  @override
+  String get recentAll => 'सभी';
+
+  @override
+  String get recentCallBack => 'वापस कॉल करें';
+
+  @override
+  String get recentContactsDenied => 'इस नंबर को सहेजने के लिए फ़ोन की सेटिंग में संपर्कों की अनुमति दें।';
+
+  @override
+  String get recentCopyNumber => 'नंबर कॉपी करें';
+
+  @override
+  String get recentDetailFailed => 'कॉल का ब्योरा लोड नहीं हो सका।';
+
+  @override
+  String get recentEarpiece => 'ईयरपीस';
+
+  @override
+  String get recentElsewhere => 'किसी और ने उठाई';
+
+  @override
+  String get recentEmptyIncoming => 'कोई इनकमिंग कॉल नहीं।';
+
+  @override
+  String get recentEmptyMissed => 'कोई मिस्ड कॉल नहीं।';
+
+  @override
+  String get recentEmptyOutgoing => 'कोई आउटगोइंग कॉल नहीं।';
+
+  @override
   String get recentEmptyText => 'आपके किसी भी डिवाइस पर की गई और ली गई कॉल यहाँ दिखती हैं.';
 
   @override
   String get recentEmptyTitle => 'अभी कोई कॉल नहीं';
 
   @override
+  String get recentFactCall => 'कॉल';
+
+  @override
+  String get recentFactDevice => 'डिवाइस';
+
+  @override
+  String get recentFactLength => 'अवधि';
+
+  @override
+  String get recentFactLine => 'लाइन';
+
+  @override
+  String get recentFactQuality => 'गुणवत्ता';
+
+  @override
+  String get recentFactQueue => 'कतार';
+
+  @override
+  String get recentFactWhen => 'कब';
+
+  @override
+  String get recentHiddenNumber => 'छिपा नंबर';
+
+  @override
+  String get recentIncoming => 'आने वाली';
+
+  @override
+  String recentKindIncoming(String number) {
+    return 'इनकमिंग, $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return '$line पर इनकमिंग';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return 'मिस्ड, $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return 'आउटगोइंग, $number';
+  }
+
+  @override
+  String get recentLoadFailed => 'कॉल लोड नहीं हो सकीं।';
+
+  @override
+  String get recentLoadMore => 'और लोड करें';
+
+  @override
+  String get recentMissed => 'छूटी';
+
+  @override
+  String get recentNoExtension => 'आपके खाते में अभी कोई एक्सटेंशन नहीं है।';
+
+  @override
   String get recentOpenDialPad => 'डायल पैड खोलें';
 
   @override
-  String get record => 'रिकॉर्ड';
+  String get recentOutgoing => 'जाने वाली';
+
+  @override
+  String get recentPause => 'रोकें';
+
+  @override
+  String get recentPlay => 'चलाओ';
+
+  @override
+  String get recentPlayerFailed => 'आवाज़ नहीं चल सकी।';
+
+  @override
+  String get recentPosition => 'स्थिति';
+
+  @override
+  String get recentRecordingForbidden => 'आप इस सर्वर पर रिकॉर्डिंग नहीं सुन सकते।';
+
+  @override
+  String get recentRecordingProcessing => 'रिकॉर्डिंग तैयार हो रही है।';
+
+  @override
+  String get recentRecordingTitle => 'रिकॉर्डिंग';
+
+  @override
+  String get recentSavedContact => 'संपर्कों में सहेजा गया';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return 'वक्ता $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => 'सारांश';
+
+  @override
+  String get recentTranscribe => 'ट्रांसक्राइब करें';
+
+  @override
+  String get recentTranscriptLoadFailed => 'ट्रांसक्रिप्ट लोड नहीं हो सका।';
+
+  @override
+  String get recentTranscriptNone => 'कोई ट्रांसक्रिप्ट नहीं है।';
+
+  @override
+  String get recentTranscriptPending => 'ट्रांसक्रिप्ट बन रहा है।';
+
+  @override
+  String get recentTranscriptSilent => 'इसमें किसी ने कुछ नहीं कहा।';
+
+  @override
+  String get recentTranscriptTitle => 'ट्रांसक्रिप्ट';
+
+  @override
+  String get record => 'रिकॉर्ड करें';
 
   @override
   String get recoveryCode => 'रिकवरी कोड';
+
+  @override
+  String get refresh => 'रीफ़्रेश करें';
+
+  @override
+  String get retry => 'पुनः प्रयास';
+
+  @override
+  String get save => 'सहेजें';
 
   @override
   String get settingsAbout => 'परिचय';
@@ -1054,6 +1297,35 @@ class AppLocalizationsHi extends AppLocalizations {
   String get speaker => 'स्पीकर';
 
   @override
+  String get speechMakeTranscript => 'ट्रांसक्राइब करें';
+
+  @override
+  String get speechMakeTranscriptAgain => 'फिर से ट्रांसक्राइब करें';
+
+  @override
+  String get speechSummaryPending => 'सारांश लिखा जा रहा है।';
+
+  @override
+  String get speechSummaryTitle => 'सारांश';
+
+  @override
+  String speechTranscriptFailed(String reason) {
+    return 'कोई ट्रांसक्रिप्ट नहीं: $reason';
+  }
+
+  @override
+  String get speechTranscriptPending => 'ट्रांसक्रिप्ट बन रहा है।';
+
+  @override
+  String get speechTranscriptSilent => 'इसमें किसी ने कुछ नहीं कहा।';
+
+  @override
+  String get speechTranscriptTitle => 'ट्रांसक्रिप्ट';
+
+  @override
+  String get statusActive => 'सक्रिय';
+
+  @override
   String get statusAvailable => 'उपलब्ध';
 
   @override
@@ -1080,6 +1352,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get statusTitle => 'आपकी स्थिति';
 
   @override
+  String get stop => 'रोकें';
+
+  @override
   String get systemsAdd => 'फ़ोन सिस्टम जोड़ें';
 
   @override
@@ -1103,10 +1378,34 @@ class AppLocalizationsHi extends AppLocalizations {
   String get tabsRecent => 'हाल के';
 
   @override
+  String tabsRecentCount(String count) {
+    return 'हालिया ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return 'हालिया, $count मिस्ड';
+  }
+
+  @override
   String get tabsTeam => 'टीम';
 
   @override
   String get tabsVoicemail => 'वॉइसमेल';
+
+  @override
+  String get teamAllDepartments => 'सभी विभाग';
+
+  @override
+  String get teamChatAction => 'चैट';
+
+  @override
+  String get teamDepartment => 'विभाग';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department, एक्सटेंशन $number';
+  }
 
   @override
   String get teamEmptyText => 'आपके सहकर्मी और उनकी स्थिति यहाँ दिखती है.';
@@ -1115,17 +1414,464 @@ class AppLocalizationsHi extends AppLocalizations {
   String get teamEmptyTitle => 'दिखाने के लिए कोई सहकर्मी नहीं';
 
   @override
+  String get teamEveryone => 'सभी';
+
+  @override
+  String teamExtensionLine(String number) {
+    return 'एक्सटेंशन $number';
+  }
+
+  @override
+  String get teamFavourite => 'पसंदीदा';
+
+  @override
+  String get teamFavouriteFailed => 'पसंदीदा सहेजा नहीं जा सका। फिर से कोशिश करें।';
+
+  @override
+  String get teamFavourites => 'पसंदीदा';
+
+  @override
+  String get teamFavouritesOnly => 'केवल पसंदीदा दिखाएं';
+
+  @override
+  String get teamLoadFailed => 'सहकर्मी लोड नहीं हो सके।';
+
+  @override
+  String get teamNobodyMatches => 'टीम में कोई मेल नहीं खाता।';
+
+  @override
+  String get teamNumbers => 'नंबर';
+
+  @override
+  String get teamPresenceOffline => 'ऑफ़लाइन';
+
+  @override
+  String get teamPresenceOnCall => 'कॉल पर';
+
+  @override
+  String get teamPresenceOnHold => 'होल्ड पर';
+
+  @override
+  String get teamPresenceRinging => 'बज रहा है';
+
+  @override
+  String get teamQueueBreak => 'ब्रेक पर';
+
+  @override
+  String teamQueueNoneWaiting(String state) {
+    return '$state, कोई प्रतीक्षा में नहीं';
+  }
+
+  @override
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count प्रतीक्षा में';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$total में से $active सक्रिय';
+  }
+
+  @override
+  String get teamSearch => 'टीम में खोजें';
+
+  @override
+  String get teamStatusCustom1 => 'लंच';
+
+  @override
+  String get teamStatusCustom2 => 'व्यावसायिक यात्रा';
+
+  @override
+  String get teamStatusNote => 'स्थिति';
+
+  @override
   String get themeDark => 'गहरा';
 
   @override
   String get themeLight => 'हल्का';
 
   @override
+  String get today => 'आज';
+
+  @override
+  String get undo => 'पूर्ववत करें';
+
+  @override
   String get username => 'उपयोगकर्ता नाम';
+
+  @override
+  String get voicemailAccessDenied => 'आपको यह वॉइसमेल बॉक्स देखने या बदलने की अनुमति नहीं है।';
+
+  @override
+  String get voicemailActionFailed => 'यह नहीं हुआ। फिर से कोशिश करो।';
+
+  @override
+  String get voicemailActiveGreeting => 'सक्रिय अभिवादन';
+
+  @override
+  String get voicemailAudioFailed => 'रिकॉर्डिंग चलाई नहीं जा सकी। फिर से कोशिश करें।';
+
+  @override
+  String get voicemailAudioOutput => 'ऑडियो आउटपुट';
+
+  @override
+  String voicemailAudioOutputCurrent(String output) {
+    return 'ऑडियो आउटपुट: $output';
+  }
+
+  @override
+  String get voicemailBluetooth => 'ब्लूटूथ';
+
+  @override
+  String get voicemailBoxOff => 'बंद: कॉल करने वाले संदेश नहीं छोड़ सकते';
+
+  @override
+  String get voicemailBoxPicker => 'वॉइसमेल बॉक्स';
+
+  @override
+  String get voicemailCallBack => 'वापस कॉल करो';
+
+  @override
+  String get voicemailChatUnavailable => 'इस सहकर्मी के साथ चैट नहीं खुल सकी।';
+
+  @override
+  String get voicemailColCaller => 'कॉल करने वाला';
+
+  @override
+  String get voicemailColLength => 'अवधि';
+
+  @override
+  String get voicemailColReceived => 'प्राप्त';
+
+  @override
+  String get voicemailDelete => 'संदेश हटाओ';
+
+  @override
+  String get voicemailDeletedDone => 'संदेश हटा दिया गया।';
+
+  @override
+  String get voicemailDeliveryAttach => 'रिकॉर्डिंग के साथ एक मेल';
+
+  @override
+  String get voicemailDeliveryAttachDelete => 'रिकॉर्डिंग के साथ एक मेल, फिर उसे हटाओ';
+
+  @override
+  String get voicemailDeliveryNone => 'कोई मेल नहीं';
+
+  @override
+  String get voicemailDeliveryNotify => 'लिंक के साथ एक मेल';
+
+  @override
+  String get voicemailEarpiece => 'ईयरपीस';
+
+  @override
+  String get voicemailEmptyFiltered => 'फ़िल्टर से कोई संदेश मेल नहीं खाता।';
 
   @override
   String get voicemailEmptyText => 'आपके लिए संदेश और जिन मेलबॉक्स को आप सुन सकते हैं, वे यहाँ दिखते हैं.';
 
   @override
   String get voicemailEmptyTitle => 'कोई संदेश नहीं';
+
+  @override
+  String get voicemailFilterAll => 'सभी';
+
+  @override
+  String get voicemailFilterHeard => 'सुने गए';
+
+  @override
+  String get voicemailFilterNew => 'नए';
+
+  @override
+  String get voicemailForward => 'आगे भेजो';
+
+  @override
+  String get voicemailForwardHint => 'उस वॉइसमेल बॉक्स को एक कॉपी मिलती है; यह बॉक्स संदेश रखता है।';
+
+  @override
+  String get voicemailForwardPick => 'वॉइसमेल बॉक्स चुनो';
+
+  @override
+  String get voicemailForwardTitle => 'संदेश आगे भेजो';
+
+  @override
+  String voicemailForwardedDone(String box) {
+    return 'एक कॉपी $box को गई।';
+  }
+
+  @override
+  String get voicemailGreetingBusy => 'कॉल पर';
+
+  @override
+  String get voicemailGreetingBusyHint => 'जब तुम दूसरी कॉल पर होते हो तब बजता है।';
+
+  @override
+  String get voicemailGreetingByPhone => 'फ़ोन से रिकॉर्ड किया गया';
+
+  @override
+  String get voicemailGreetingDefault => 'डिफ़ॉल्ट घोषणा';
+
+  @override
+  String get voicemailGreetingDelete => 'अभिवादन हटाओ';
+
+  @override
+  String voicemailGreetingDeleteConfirm(String greeting) {
+    return 'अभिवादन $greeting हटाएँ? डिफ़ॉल्ट घोषणा फिर से बजेगी।';
+  }
+
+  @override
+  String get voicemailGreetingDeleteTitle => 'यह अभिवादन हटाएँ?';
+
+  @override
+  String voicemailGreetingDeleted(String greeting) {
+    return 'अभिवादन $greeting हटा दिया गया।';
+  }
+
+  @override
+  String get voicemailGreetingName => 'तुम्हारा नाम';
+
+  @override
+  String get voicemailGreetingNameHint => 'डिफ़ॉल्ट घोषणा में नंबर की जगह बोला जाता है।';
+
+  @override
+  String get voicemailGreetingTemporary => 'अस्थायी';
+
+  @override
+  String get voicemailGreetingTemporaryHint => 'चालू रहने तक बाकी अभिवादनों की जगह बजता है, जैसे छुट्टियों में।';
+
+  @override
+  String get voicemailGreetingUnavailable => 'उपलब्ध नहीं';
+
+  @override
+  String get voicemailGreetingUnavailableHint => 'जब कोई जवाब नहीं देता या कोई फ़ोन ऑनलाइन नहीं होता तब बजता है।';
+
+  @override
+  String voicemailGreetingUploaded(String greeting) {
+    return 'अभिवादन $greeting सहेज लिया गया।';
+  }
+
+  @override
+  String get voicemailGreetingUploadedState => 'अपलोड किया गया';
+
+  @override
+  String get voicemailGreetingsFailed => 'अभिवादन लोड नहीं हो सके।';
+
+  @override
+  String get voicemailGreetingsIntro =>
+      'कॉल करने वाले टोन से पहले एक अभिवादन सुनते हैं। तुम्हारा अपना न हो तो डिफ़ॉल्ट घोषणा बजती है।';
+
+  @override
+  String get voicemailGroupAdmin => 'वॉइसमेल बॉक्स';
+
+  @override
+  String get voicemailGroupMenu => 'डायल-इन मेनू';
+
+  @override
+  String get voicemailGroupMenuDesc => 'किसी फ़ोन पर *97 डायल करो, या बाहर से कॉल करके वॉइसमेल बॉक्स और उसका PIN डालो।';
+
+  @override
+  String get voicemailGroupTemporary => 'अस्थायी अभिवादन';
+
+  @override
+  String get voicemailHeadphones => 'हेडफ़ोन';
+
+  @override
+  String get voicemailLanguageDe => 'जर्मन';
+
+  @override
+  String get voicemailLanguageDefault => 'विभाग जैसा';
+
+  @override
+  String get voicemailLanguageEn => 'अंग्रेज़ी';
+
+  @override
+  String get voicemailListFailed => 'संदेश लोड नहीं हो सके।';
+
+  @override
+  String get voicemailListen => 'सुनो';
+
+  @override
+  String get voicemailLoadFailed => 'तुम्हारे वॉइसमेल बॉक्स लोड नहीं हो सके।';
+
+  @override
+  String get voicemailLoadMore => 'और दिखाएँ';
+
+  @override
+  String get voicemailLockedUntil => 'गलत PIN के बाद तब तक लॉक';
+
+  @override
+  String get voicemailMailAddressInvalid => 'मान्य ईमेल पता दर्ज करें या इसे खाली छोड़ें।';
+
+  @override
+  String get voicemailMarkHeard => 'सुना हुआ चिह्नित करो';
+
+  @override
+  String get voicemailMarkNew => 'नया चिह्नित करो';
+
+  @override
+  String get voicemailMicDeniedText =>
+      'अभिवादन रिकॉर्ड करने के लिए NeoPBX को माइक्रोफ़ोन की आवश्यकता है। फ़ोन की सेटिंग्स में NeoPBX के लिए माइक्रोफ़ोन चालू करें और फिर कोशिश करें।';
+
+  @override
+  String voicemailNewCount(String count) {
+    return '$count नए';
+  }
+
+  @override
+  String get voicemailNoBox => 'तुम्हारे खाते का कोई एक्सटेंशन नहीं है, इसलिए कोई वॉइसमेल बॉक्स नहीं है।';
+
+  @override
+  String get voicemailNoForwardTargets => 'फ़ॉरवर्ड करने के लिए कोई अन्य वॉइसमेल बॉक्स उपलब्ध नहीं है।';
+
+  @override
+  String get voicemailPause => 'रोकें';
+
+  @override
+  String get voicemailPinAgain => 'वही PIN फिर से';
+
+  @override
+  String get voicemailPinChange => 'PIN बदलो…';
+
+  @override
+  String get voicemailPinChoose => 'PIN चुनो…';
+
+  @override
+  String get voicemailPinInvalid => '4 से 12 अंक दर्ज करें।';
+
+  @override
+  String get voicemailPinMismatch => 'दोनों PIN एक जैसे नहीं हैं।';
+
+  @override
+  String get voicemailPinNew => 'नया PIN';
+
+  @override
+  String get voicemailPinRules =>
+      'केवल अंक, कम से कम चार। दोहराए गए अंक, 1234 जैसे क्रम और एक्सटेंशन का नंबर स्वीकार नहीं होते।';
+
+  @override
+  String get voicemailPinSave => 'PIN सहेजो';
+
+  @override
+  String get voicemailPinSaved => 'PIN सहेज लिया गया।';
+
+  @override
+  String get voicemailPinSetHelp => 'इस वॉइसमेल बॉक्स का PIN है।';
+
+  @override
+  String get voicemailPinUnsetHelp => 'PIN के बिना वॉइसमेल बॉक्स केवल उसके अपने फ़ोन से खुलता है।';
+
+  @override
+  String get voicemailPlay => 'चलाओ';
+
+  @override
+  String voicemailPlaybackSpeed(String speed) {
+    return 'प्लेबैक गति: $speed';
+  }
+
+  @override
+  String get voicemailRecordAgain => 'फिर से रिकॉर्ड करें';
+
+  @override
+  String voicemailRecordGreeting(String greeting) {
+    return '$greeting रिकॉर्ड करें';
+  }
+
+  @override
+  String get voicemailRecording => 'रिकॉर्डिंग हो रही है';
+
+  @override
+  String get voicemailScrubPosition => 'संदेश में स्थिति';
+
+  @override
+  String get voicemailSelectMessage => 'सुनने और ट्रांसक्रिप्ट पढ़ने के लिए कोई संदेश चुनें।';
+
+  @override
+  String get voicemailSetDelivery => 'नए संदेशों के बारे में मेल';
+
+  @override
+  String get voicemailSetDeliveryHelp => 'नीचे दिए पते पर जाता है, नहीं तो खाते के पते पर।';
+
+  @override
+  String get voicemailSetEnabled => 'कॉल करने वाले संदेश छोड़ सकते हैं';
+
+  @override
+  String get voicemailSetEnabledHelp => 'बंद: कोई वॉइसमेल बॉक्स तक नहीं पहुँचता और संदेश लैंप बुझा रहता है।';
+
+  @override
+  String get voicemailSetLanguage => 'घोषणाओं की भाषा';
+
+  @override
+  String get voicemailSetLanguageHelp => 'कॉल करने वाले और डायल-इन मेनू क्या सुनते हैं।';
+
+  @override
+  String get voicemailSetLocked => 'लॉक';
+
+  @override
+  String get voicemailSetMailAddress => 'मेल पता';
+
+  @override
+  String get voicemailSetMailAddressHelp => 'खाली: तुम्हारे खाते का पता।';
+
+  @override
+  String get voicemailSetPin => 'PIN';
+
+  @override
+  String get voicemailSetPlayCallerId => 'संदेश से पहले बताओ किसने कॉल किया';
+
+  @override
+  String get voicemailSetPlayReceivedAt => 'बताओ संदेश कब आया';
+
+  @override
+  String get voicemailSetSkipPin => 'मेरे अपने फ़ोन से PIN नहीं';
+
+  @override
+  String get voicemailSetSkipPinHelp => 'तुम्हारे किसी डिवाइस पर *97 वॉइसमेल बॉक्स तुरंत खोल देता है।';
+
+  @override
+  String get voicemailSetTakeUnanswered => 'बिना जवाब वाली कॉल लो';
+
+  @override
+  String get voicemailSetTakeUnansweredHelp =>
+      'जब कोई फ़ॉरवर्डिंग नियम ऐसी कॉल नहीं लेता जिसका जवाब नहीं मिला, जो व्यस्त है या जिसे कोई फ़ोन नहीं मिला, तो वह यहाँ खत्म होती है।';
+
+  @override
+  String get voicemailSetTemporary => 'अस्थायी अभिवादन चलाओ';
+
+  @override
+  String get voicemailSetTemporaryHelp => 'कॉल करने वाले इसे बाकी अभिवादनों की जगह सुनते हैं।';
+
+  @override
+  String get voicemailSetTemporaryMissing => 'पहले एक अस्थायी अभिवादन रिकॉर्ड या अपलोड करो।';
+
+  @override
+  String get voicemailSettingsSaved => 'वॉइसमेल बॉक्स की सेटिंग्स सहेजी गईं।';
+
+  @override
+  String get voicemailStateHeard => 'सुना गया';
+
+  @override
+  String get voicemailStateNew => 'नया';
+
+  @override
+  String get voicemailTabGreetings => 'अभिवादन';
+
+  @override
+  String voicemailTabNewLabel(String count) {
+    return 'वॉइसमेल, $count नए';
+  }
+
+  @override
+  String get voicemailTabSettings => 'सेटिंग्स';
+
+  @override
+  String get voicemailUnknownCaller => 'अज्ञात कॉलर';
+
+  @override
+  String get voicemailUnlock => 'लॉक खत्म करो';
+
+  @override
+  String get voicemailUnlocked => 'लॉक खत्म हो गया।';
+
+  @override
+  String get yesterday => 'कल';
 }

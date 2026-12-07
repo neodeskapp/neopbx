@@ -84,6 +84,7 @@ test.describe('Roles', () => {
 		const list = bodyOf(await sent).permissions as string[];
 		expect(list).not.toContain('recording.delete');
 		expect(list).toContain('recording.view');
+		expect(list).toContain('lookup.search');
 		await expect(page.getByText(/^Saved: Delete recordings off\./)).toBeVisible();
 	});
 

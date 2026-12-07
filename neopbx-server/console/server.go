@@ -29,6 +29,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/media"
 	meetingroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/meetings"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/owndevices"
 	provroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/provisioning"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/sipws"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
@@ -52,6 +53,8 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/livechat"
 	secroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/security"
+	"github.com/neodeskapp/neopbx/neopbx-server/mobilepush"
+	"github.com/neodeskapp/neopbx/neopbx-server/notifications"
 	"github.com/neodeskapp/neopbx/neopbx-server/recording"
 	"github.com/neodeskapp/neopbx/neopbx-server/sites"
 	"github.com/neodeskapp/neopbx/neopbx-server/transcripts"
@@ -154,7 +157,9 @@ type Options struct {
 
 	// Push sends the web caller's Web Push messages; nil makes one on
 	// Store (webpush).
-	Push *webpush.Service
+	Push       *webpush.Service
+	MobilePush *mobilepush.Service
+	Notifier   *notifications.Notifier
 	// Meetings is the video meetings service; nil makes one over the
 	// store with meetings off (docs/meetings.md).
 	Meetings *meetings.Service
@@ -281,8 +286,10 @@ func New(o Options) (*Server, error) {
 	})
 	var house *housekeeping.Service
 	var mailer *mail.Service
+	var madeCalling bool
 	if o.Store != nil {
 		if o.Calling == nil {
+			madeCalling = true
 			if o.Calling, err = calling.New(o.Store, o.Secret); err != nil {
 				return nil, err
 			}
@@ -411,6 +418,7 @@ func New(o Options) (*Server, error) {
 		Metrics:      o.Metrics,
 		Mail:         mailer,
 		PBX:          o.PBX,
+		Moves:        movesOf(o),
 		Live:         o.Live,
 		Calling:      o.Calling,
 		Queues:       o.Queues,
@@ -476,7 +484,27 @@ func New(o Options) (*Server, error) {
 			return nil, err
 		}
 	}
-	chat := registerRoutes(d, auth, phones, o.Push, flows)
+	madeMobile := false
+	if auth != nil && o.MobilePush == nil {
+		madeMobile = true
+		o.MobilePush, err = mobilepush.New(mobilepush.Options{DB: o.Store, Secret: o.Secret, Now: o.Now, Registered: o.Live.Registered})
+		if err != nil {
+			return nil, err
+		}
+	}
+	if o.Calling != nil && o.MobilePush != nil && (madeCalling || madeMobile) {
+		o.Calling.OnChange(o.MobilePush.TriggerRefresh)
+	}
+	if auth != nil && o.Notifier == nil {
+		o.Notifier = notifications.New(o.Push, o.MobilePush)
+		if o.Jobs != nil {
+			o.Jobs.Add("push notifications", o.Notifier.Run)
+		}
+		if o.Voicemail != nil {
+			o.Voicemail.SetPush(o.Notifier.Voicemail)
+		}
+	}
+	chat := registerRoutes(d, auth, phones, o.Push, o.MobilePush, o.Notifier, flows)
 	meetingroutes.Register(d, auth, o.Meetings)
 	bindMCP, err := startWebhooks(d, auth, &o)
 	if err != nil {
@@ -496,10 +524,18 @@ func New(o Options) (*Server, error) {
 	s := &Server{deps: d, auth: auth, sockets: sockets, security: o.Security, trust: cfg.TrustProxy}
 	if o.WebCaller.Devices == nil && o.Calling != nil {
 		// The web caller's devices are core calling's (#214).
-		o.WebCaller.Devices = webDevices{s: o.Calling}
+		o.WebCaller.Devices = webDevices{s: o.Calling, max: func() int {
+			if d.Config == nil {
+				return 0
+			}
+			return d.Config.OwnDevicesMax
+		}}
 	}
 	if auth != nil || o.WebCaller.Sessions != nil {
 		s.webCaller = sipws.Register(d, auth, o.WebCaller)
+		if auth != nil {
+			owndevices.Register(d, s.webCaller)
+		}
 		if o.Widgets != nil {
 			sipws.RegisterGuests(s.webCaller, guestGrants{o.Widgets}, "")
 		}
@@ -585,4 +621,14 @@ func (g guestGrants) OpenGuest(token, origin string) (sipws.GuestCall, error) {
 		return nil, err
 	}
 	return c, nil
+}
+
+// movesOf is the call engine that moves a person's calls: the link's, or
+// none without one (a nil *pbx.Service must not become a non-nil
+// interface).
+func movesOf(o Options) kit.Moves {
+	if o.PBX != nil {
+		return o.PBX
+	}
+	return nil
 }

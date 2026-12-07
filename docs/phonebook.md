@@ -35,13 +35,14 @@ Every change writes an audit entry: `phonebook.entry_created`, `phonebook.entry_
 
 ## The lookup of a caller
 
-`GET /api/phonebook/lookup?number=` names a number as the web caller shows it:
+`GET /api/phonebook/lookup?number=` names a number from one of the account's live calls or a call that ended in the last 24 hours.
+The number must match the other party. An unrelated number answers 404 `call_not_found`.
 
 1. An internal number of the number space names its extension, when the account sees the
    extension's department in directories (`Grants.Directory`).
 2. Any other number is read as people dial it and turned into E.164; then the account's own book is
    searched, then the company book. The oldest matching entry wins.
-3. When no book has it, the lookup providers of the account's departments are asked, for at most 4
+3. When no book has it, the lookup providers of the account's extension department are asked, for at most 4
    seconds; a provider that knows it answers `source: provider` with its `contact`
    ([lookup.md](lookup.md)). `providers=off` skips them.
 4. Nothing found answers `source: ""` with the number in E.164.

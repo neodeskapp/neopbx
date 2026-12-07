@@ -36,6 +36,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/calls"
 	"github.com/neodeskapp/neopbx/neopbx-server/calls/docker"
 	"github.com/neodeskapp/neopbx/neopbx-server/calls/sandbox"
@@ -47,6 +48,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/static"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 )
 
@@ -55,6 +57,10 @@ import (
 var (
 	grepFlag   = flag.String("calls.grep", "", "run only the browser call specs whose title matches")
 	repeatFlag = flag.Int("calls.repeat", 0, "run each browser call spec this many times")
+	// -calls.shots names a folder of the host where specs that take
+	// screenshots for pull requests and docs (shot() in harness.ts) save
+	// them; without it they take none.
+	shotsFlag = flag.String("calls.shots", "", "a folder of the host where the specs save their screenshots")
 )
 
 // webUI is the web app's folder, which the test container sees read-only:
@@ -70,6 +76,13 @@ const (
 	browserUser     = "ada"
 	browserPassword = "test-only-browser-password"
 	browserDevice   = "web1"
+	// secondDevice is Ada's second browser (docs/own-devices.md): a page
+	// whose client id is secondClient gets it.
+	secondDevice = "web2"
+	secondClient = "second-browser-000001"
+	// deskDevice is a desk phone of Ada's, registered only while a spec
+	// moves a call to it.
+	deskDevice = "a2"
 )
 
 // browserTone is what Chromium's fake microphone plays: a tone of the
@@ -79,7 +92,8 @@ const browserTone = 2700
 func setup() calls.Setup {
 	return calls.Setup{
 		Extensions: []calls.Extension{
-			{ID: "ada", Number: "201", Name: "Ada Lang", Devices: []calls.Device{{ID: browserDevice, WebRTC: true}}},
+			{ID: "ada", Number: "201", Name: "Ada Lang", Devices: []calls.Device{{ID: browserDevice, WebRTC: true},
+				{ID: secondDevice, WebRTC: true}, {ID: deskDevice, Offline: true}}},
 			{ID: "ben", Number: "202", Name: "Ben Kohl", Devices: []calls.Device{{ID: "b1"}}},
 			{ID: "cleo", Number: "203", Name: "Cleo Brandt", Devices: []calls.Device{{ID: "c1"}}},
 		},
@@ -98,32 +112,75 @@ func TestWebCallerInChromium(t *testing.T) {
 			t.Fatalf("web-ui/%s is missing: build the web app with NEOPBX_KIT=1 and install its packages first (docs/web-caller.md)", need)
 		}
 	}
-	pbx := calls.Start(t, setup())
+	// The console's store, made first: the engine writes its call journal
+	// there too, so the quality summaries the browser sends find their leg.
+	dir := t.TempDir()
+	db := openStore(t, dir)
+	journal := calling.NewJournal(db)
+	jctx, stop := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { defer close(done); journal.Run(jctx) }()
+	t.Cleanup(func() { stop(); <-done })
+	s := setup()
+	s.Engine = func(_ *calls.PBX, cfg *engine.Config) { cfg.Journal = teeJournal{cfg.Journal, journal} }
+	pbx := calls.Start(t, s)
 	sb := pbx.Sandbox
-	srv := startConsole(t, sb, pbx, ui)
-	ctl := startControl(t, sb, pbx, srv.proxy)
-	runPlaywright(t, sb, ui, map[string]string{
+	srv := startConsole(t, sb, pbx, ui, db, dir)
+	ctl := startControl(t, sb, pbx, srv.proxy, db)
+	env := map[string]string{
 		"CALLS_URL":      srv.url,
-		"CALLS_CONTROL":  ctl,
+		"CALLS_CONTROL":  ctl.url,
 		"CALLS_USER":     browserUser,
 		"CALLS_PASSWORD": browserPassword,
 		"CALLS_TONE_HZ":  fmt.Sprint(browserTone),
 		"CALLS_WAV":      "/tmp/calls/tone.wav",
-	})
+	}
+	runPlaywright(t, sb, ui, sb.Network, env, "chromium")
+
+	// The same browser on a network of its own, where Asterisk is out of
+	// reach and only a TURN relay standing in both networks gets the audio
+	// through.
+	edge := startRelay(t, sb, db, srv, ctl)
+	env["CALLS_URL"], env["CALLS_CONTROL"] = edge.url, edge.control
+	runPlaywright(t, sb, ui, edge.network, env, "relay")
+}
+
+// teeJournal hands each call record to the harness's journal in memory and
+// to the console's store.
+type teeJournal struct{ mem, store engine.Journal }
+
+func (j teeJournal) Save(ctx context.Context, rec engine.CallRecord) error {
+	if err := j.mem.Save(ctx, rec); err != nil {
+		return err
+	}
+	return j.store.Save(ctx, rec)
+}
+
+func openStore(t *testing.T, dir string) *store.DB {
+	t.Helper()
+	db, err := store.OpenSQLite(filepath.Join(dir, "neopbx.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	if _, err := db.Migrate(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	return db
 }
 
 type consoleServer struct {
-	url   string
-	proxy *sipws.Proxy
+	url     string
+	proxy   *sipws.Proxy
+	handler http.Handler
+	ip      string
 }
 
 // startConsole runs the console in the test process on the sandbox
 // network, with the web app's build, a SQLite store, an owner account
 // for the browser, and the SIP socket wired to the test's Asterisk.
-func startConsole(t *testing.T, sb *sandbox.Sandbox, pbx *calls.PBX, ui string) consoleServer {
+func startConsole(t *testing.T, sb *sandbox.Sandbox, pbx *calls.PBX, ui string, db *store.DB, dir string) consoleServer {
 	t.Helper()
-	ctx := context.Background()
-	dir := t.TempDir()
 	env := map[string]string{
 		"NEOPBX_DATA_DIR":         dir,
 		"NEOPBX_ASTERISK":         "off",
@@ -137,14 +194,6 @@ func startConsole(t *testing.T, sb *sandbox.Sandbox, pbx *calls.PBX, ui string) 
 	}
 	cfg, err := config.Load(func(k string) string { return env[k] }, nil)
 	if err != nil {
-		t.Fatal(err)
-	}
-	db, err := store.OpenSQLite(filepath.Join(dir, "neopbx.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	if _, err := db.Migrate(ctx); err != nil {
 		t.Fatal(err)
 	}
 	files, err := static.Files("")
@@ -162,7 +211,7 @@ func startConsole(t *testing.T, sb *sandbox.Sandbox, pbx *calls.PBX, ui string) 
 	devices := sipws.NewMemoryDevices(nil)
 	srv, err := console.New(console.Options{
 		Config: cfg, Store: db, Bus: events.NewBus(), I18n: bundle, WebUI: ui2, Jobs: jobs.New(),
-		Secret: "test-only-secret-of-the-browser-calls", Version: "0.0.0",
+		Secret: consoleSecret, Version: "0.0.0",
 		WebCaller: sipws.Options{
 			Devices:    devices,
 			Upstream:   "ws://" + net.JoinHostPort(pbx.Asterisk.IP, "8088") + "/ws",
@@ -172,24 +221,32 @@ func startConsole(t *testing.T, sb *sandbox.Sandbox, pbx *calls.PBX, ui string) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	// HTTPS, as in production: the microphone needs a secure context, and
-	// the socket is then wss. The certificate is the test's own; Chromium
-	// is told to accept it.
-	cert, pool := selfSigned(t, sb.IP)
-	ln, err := net.Listen("tcp", net.JoinHostPort(sb.IP, "0"))
+	t.Cleanup(func() { srv.Sockets().Close(5 * time.Second) })
+	base, pool := serveTLS(t, srv, sb.IP)
+	id := setupOwner(t, base, pool)
+	devices.Add(id, browserDevice, "201", "Ada Lang", pbx.DevicePassword(browserDevice))
+	devices.AddClient(id, secondClient, secondDevice, "201", "Ada Lang", pbx.DevicePassword(secondDevice))
+	return consoleServer{url: base, proxy: srv.WebCaller(), handler: srv, ip: sb.IP}
+}
+
+// consoleSecret is the browser calls' server secret; the TURN settings are
+// sealed with it.
+const consoleSecret = "test-only-secret-of-the-browser-calls"
+
+// serveTLS serves the handler on HTTPS at the address, as in production:
+// the microphone needs a secure context, and the socket is then wss. The
+// certificate is the test's own; Chromium is told to accept it.
+func serveTLS(t *testing.T, h http.Handler, ip string) (string, *x509.CertPool) {
+	t.Helper()
+	cert, pool := selfSigned(t, ip)
+	ln, err := net.Listen("tcp", net.JoinHostPort(ip, "0"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	hs := &http.Server{Handler: srv, ReadHeaderTimeout: 10 * time.Second, TLSConfig: &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}}
+	hs := &http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second, TLSConfig: &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}}
 	go func() { _ = hs.ServeTLS(ln, "", "") }()
-	t.Cleanup(func() {
-		srv.Sockets().Close(5 * time.Second)
-		_ = hs.Close()
-	})
-	base := "https://" + ln.Addr().String()
-	id := setupOwner(t, base, pool)
-	devices.Add(id, browserDevice, "201", "Ada Lang", pbx.DevicePassword(browserDevice))
-	return consoleServer{url: base, proxy: srv.WebCaller()}
+	t.Cleanup(func() { _ = hs.Close() })
+	return "https://" + ln.Addr().String(), pool
 }
 
 // setupOwner runs the first-run setup with the browser's account and
@@ -290,10 +347,11 @@ func playwrightImage(t *testing.T, ui string) string {
 	return "mcr.microsoft.com/playwright:v" + pkg.Version + "-noble"
 }
 
-// runPlaywright runs the specs of web-ui/e2e/calls in a container of the
-// Playwright image on the sandbox network and fails the test when they
-// fail. The tone file for Chromium's fake microphone is uploaded first.
-func runPlaywright(t *testing.T, sb *sandbox.Sandbox, ui string, env map[string]string) {
+// runPlaywright runs the specs of web-ui/e2e/calls of the Playwright
+// projects named, in a container of the Playwright image on the network,
+// and fails the test when they fail. The tone file for Chromium's fake
+// microphone is uploaded first.
+func runPlaywright(t *testing.T, sb *sandbox.Sandbox, ui, network string, env map[string]string, projects ...string) {
 	t.Helper()
 	limit := 20 * time.Minute
 	if *repeatFlag > 1 {
@@ -311,7 +369,15 @@ func runPlaywright(t *testing.T, sb *sandbox.Sandbox, ui string, env map[string]
 	for k, v := range env {
 		vars = append(vars, k+"="+v)
 	}
-	args := []string{"node_modules/@playwright/test/cli.js", "test", "--config", "e2e/calls/playwright.config.ts"}
+	binds := []string{ui + ":" + ui + ":ro"}
+	if *shotsFlag != "" {
+		binds = append(binds, *shotsFlag+":/tmp/calls-shots")
+		vars = append(vars, "CALLS_SHOTS=/tmp/calls-shots")
+	}
+	args := []string{"node_modules/@playwright/test/cli.js", "test", "--config", "e2e/calls/playwright.config.ts", "--pass-with-no-tests"}
+	for _, p := range projects {
+		args = append(args, "--project", p)
+	}
 	if *grepFlag != "" {
 		args = append(args, "--grep", *grepFlag)
 	}
@@ -328,8 +394,8 @@ func runPlaywright(t *testing.T, sb *sandbox.Sandbox, ui string, env map[string]
 		User:       fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid()),
 		WorkingDir: ui,
 		Labels:     map[string]string{sandbox.LabelRun: sb.Run, "io.neopbx.sandbox.role": "chromium"},
-		Network:    sb.Network,
-		Binds:      []string{ui + ":" + ui + ":ro"},
+		Network:    network,
+		Binds:      binds,
 		// /tmp stays the container's own layer, so the tone file uploaded
 		// before the start is there; Chromium needs a larger /dev/shm.
 		Tmpfs: map[string]string{"/dev/shm": "rw,size=512m"},
@@ -365,7 +431,7 @@ func runPlaywright(t *testing.T, sb *sandbox.Sandbox, ui string, env map[string]
 		}
 	}
 	if code != 0 {
-		t.Fatalf("the browser call specs failed (exit status %d)", code)
+		t.Fatalf("the browser call specs of %v failed (exit status %d)", projects, code)
 	}
 }
 

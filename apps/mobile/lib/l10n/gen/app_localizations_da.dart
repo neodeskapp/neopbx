@@ -207,6 +207,9 @@ class AppLocalizationsDa extends AppLocalizations {
   String get callWeak => 'Svag forbindelse';
 
   @override
+  String get callWeakDelay => 'Svag forbindelse: din stemme kommer for sent frem';
+
+  @override
   String get callWeakNote => 'Svag forbindelse: dit netværk mister lyd';
 
   @override
@@ -871,13 +874,46 @@ class AppLocalizationsDa extends AppLocalizations {
   String get commonContinue => 'Fortsæt';
 
   @override
+  String get commonCopied => 'Kopieret til udklipsholder';
+
+  @override
   String get commonDone => 'Færdig';
 
   @override
   String get commonNobodyMatches => 'Ingen passer.';
 
   @override
+  String get commonRefresh => 'Opdater';
+
+  @override
+  String get commonRetry => 'Prøv igen';
+
+  @override
+  String get commonToday => 'I dag';
+
+  @override
+  String get commonYesterday => 'I går';
+
+  @override
+  String get contactKindFax => 'Fax';
+
+  @override
+  String get contactKindHome => 'Privat';
+
+  @override
+  String get contactKindMobile => 'Mobil';
+
+  @override
+  String get contactKindOther => 'Andet';
+
+  @override
+  String get contactKindWork => 'Arbejde';
+
+  @override
   String get decline => 'Afvis';
+
+  @override
+  String get deleteLabel => 'Slet';
 
   @override
   String dialCallAgain(String name, String number) {
@@ -909,7 +945,7 @@ class AppLocalizationsDa extends AppLocalizations {
   String get dialNothingTyped => 'Intet skrevet';
 
   @override
-  String get dialPad => 'Opkaldstastatur';
+  String get dialPad => 'Taltastatur';
 
   @override
   String get dialPlaceholder => 'Skriv et navn eller nummer';
@@ -936,19 +972,226 @@ class AppLocalizationsDa extends AppLocalizations {
   String get password => 'Adgangskode';
 
   @override
+  String get queuesActionFailed => 'Det lykkedes ikke. Prøv igen.';
+
+  @override
+  String get queuesEndBreak => 'Afslut pause';
+
+  @override
+  String get queuesLogInAll => 'Log ind i alle';
+
+  @override
+  String get queuesLogOutAll => 'Log ud af alle';
+
+  @override
+  String get queuesLoggedIn => 'Logget ind';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return 'Logget ind i $name';
+  }
+
+  @override
+  String get queuesMineFailed => 'Dine køer kunne ikke indlæses.';
+
+  @override
+  String get queuesOnBreakSince => 'På pause siden';
+
+  @override
+  String get queuesStateAvailable => 'Ledig';
+
+  @override
+  String get queuesStateBusy => 'I samtale';
+
+  @override
+  String get queuesStateLoggedOut => 'Logget ud';
+
+  @override
+  String get queuesStateOnBreak => 'På pause';
+
+  @override
+  String get queuesStateRinging => 'Ringer';
+
+  @override
+  String get queuesStateWrapUp => 'Efterbehandling';
+
+  @override
+  String get queuesTakeBreak => 'Hold pause';
+
+  @override
+  String get queuesTitle => 'Mine køer';
+
+  @override
+  String get readOnlyPage => 'Du kan se denne side, men ikke ændre den.';
+
+  @override
+  String get recentAddContact => 'Tilføj til kontakter';
+
+  @override
+  String get recentAll => 'Alle';
+
+  @override
+  String get recentCallBack => 'Ring tilbage';
+
+  @override
+  String get recentContactsDenied => 'Tillad kontakter i telefonens indstillinger for at gemme dette nummer.';
+
+  @override
+  String get recentCopyNumber => 'Kopiér nummer';
+
+  @override
+  String get recentDetailFailed => 'Opkaldets detaljer kunne ikke hentes.';
+
+  @override
+  String get recentEarpiece => 'Ørestykke';
+
+  @override
+  String get recentElsewhere => 'Besvaret af en anden';
+
+  @override
+  String get recentEmptyIncoming => 'Ingen indgående opkald.';
+
+  @override
+  String get recentEmptyMissed => 'Ingen ubesvarede opkald.';
+
+  @override
+  String get recentEmptyOutgoing => 'Ingen udgående opkald.';
+
+  @override
   String get recentEmptyText => 'Opkald, du foretager og tager på dine enheder, vises her.';
 
   @override
   String get recentEmptyTitle => 'Ingen opkald endnu';
 
   @override
+  String get recentFactCall => 'Opkald';
+
+  @override
+  String get recentFactDevice => 'Enhed';
+
+  @override
+  String get recentFactLength => 'Længde';
+
+  @override
+  String get recentFactLine => 'Linje';
+
+  @override
+  String get recentFactQuality => 'Kvalitet';
+
+  @override
+  String get recentFactQueue => 'Kø';
+
+  @override
+  String get recentFactWhen => 'Hvornår';
+
+  @override
+  String get recentHiddenNumber => 'Skjult nummer';
+
+  @override
+  String get recentIncoming => 'Indgående';
+
+  @override
+  String recentKindIncoming(String number) {
+    return 'Indgående, $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return 'Indgående på $line';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return 'Ubesvaret, $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return 'Udgående, $number';
+  }
+
+  @override
+  String get recentLoadFailed => 'Opkaldene kunne ikke indlæses.';
+
+  @override
+  String get recentLoadMore => 'Indlæs flere';
+
+  @override
+  String get recentMissed => 'Ubesvaret';
+
+  @override
+  String get recentNoExtension => 'Din konto har ikke noget lokalnummer endnu.';
+
+  @override
   String get recentOpenDialPad => 'Åbn tastaturet';
+
+  @override
+  String get recentOutgoing => 'Udgående';
+
+  @override
+  String get recentPause => 'Pause';
+
+  @override
+  String get recentPlay => 'Afspil';
+
+  @override
+  String get recentPlayerFailed => 'Lyden kunne ikke afspilles.';
+
+  @override
+  String get recentPosition => 'Position';
+
+  @override
+  String get recentRecordingForbidden => 'Du kan ikke lytte til optagelser på denne server.';
+
+  @override
+  String get recentRecordingProcessing => 'Optagelsen gøres klar.';
+
+  @override
+  String get recentRecordingTitle => 'Optagelse';
+
+  @override
+  String get recentSavedContact => 'Gemt i kontakter';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return 'Taler $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => 'Resumé';
+
+  @override
+  String get recentTranscribe => 'Transskriber';
+
+  @override
+  String get recentTranscriptLoadFailed => 'Transskriptionen kunne ikke indlæses.';
+
+  @override
+  String get recentTranscriptNone => 'Der er ingen transskription.';
+
+  @override
+  String get recentTranscriptPending => 'Transskriptionen laves.';
+
+  @override
+  String get recentTranscriptSilent => 'Ingen talte i den.';
+
+  @override
+  String get recentTranscriptTitle => 'Transskription';
 
   @override
   String get record => 'Optag';
 
   @override
   String get recoveryCode => 'Gendannelseskode';
+
+  @override
+  String get refresh => 'Opdater';
+
+  @override
+  String get retry => 'Prøv igen';
+
+  @override
+  String get save => 'Gem';
 
   @override
   String get settingsAbout => 'Om';
@@ -1053,6 +1296,35 @@ class AppLocalizationsDa extends AppLocalizations {
   String get speaker => 'Højttaler';
 
   @override
+  String get speechMakeTranscript => 'Transskriber';
+
+  @override
+  String get speechMakeTranscriptAgain => 'Transskriber igen';
+
+  @override
+  String get speechSummaryPending => 'Resuméet skrives.';
+
+  @override
+  String get speechSummaryTitle => 'Resumé';
+
+  @override
+  String speechTranscriptFailed(String reason) {
+    return 'Ingen transskription: $reason';
+  }
+
+  @override
+  String get speechTranscriptPending => 'Transskriptionen laves.';
+
+  @override
+  String get speechTranscriptSilent => 'Ingen talte i den.';
+
+  @override
+  String get speechTranscriptTitle => 'Transskription';
+
+  @override
+  String get statusActive => 'Aktiv';
+
+  @override
   String get statusAvailable => 'Tilgængelig';
 
   @override
@@ -1079,6 +1351,9 @@ class AppLocalizationsDa extends AppLocalizations {
   String get statusTitle => 'Din status';
 
   @override
+  String get stop => 'Stop';
+
+  @override
   String get systemsAdd => 'Tilføj et telefonsystem';
 
   @override
@@ -1102,10 +1377,34 @@ class AppLocalizationsDa extends AppLocalizations {
   String get tabsRecent => 'Seneste';
 
   @override
+  String tabsRecentCount(String count) {
+    return 'Seneste ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return 'Seneste, $count ubesvarede';
+  }
+
+  @override
   String get tabsTeam => 'Team';
 
   @override
   String get tabsVoicemail => 'Telefonsvarer';
+
+  @override
+  String get teamAllDepartments => 'Alle afdelinger';
+
+  @override
+  String get teamChatAction => 'Chat';
+
+  @override
+  String get teamDepartment => 'Afdeling';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department, lokalnummer $number';
+  }
 
   @override
   String get teamEmptyText => 'Dine kolleger og deres status vises her.';
@@ -1114,17 +1413,466 @@ class AppLocalizationsDa extends AppLocalizations {
   String get teamEmptyTitle => 'Ingen kolleger at vise';
 
   @override
+  String get teamEveryone => 'Alle';
+
+  @override
+  String teamExtensionLine(String number) {
+    return 'Lokalnummer $number';
+  }
+
+  @override
+  String get teamFavourite => 'Favorit';
+
+  @override
+  String get teamFavouriteFailed => 'Kunne ikke gemme favoritten. Prøv igen.';
+
+  @override
+  String get teamFavourites => 'Favoritter';
+
+  @override
+  String get teamFavouritesOnly => 'Vis kun favoritter';
+
+  @override
+  String get teamLoadFailed => 'Kollegerne kunne ikke indlæses.';
+
+  @override
+  String get teamNobodyMatches => 'Ingen på holdet matcher.';
+
+  @override
+  String get teamNumbers => 'Numre';
+
+  @override
+  String get teamPresenceOffline => 'Offline';
+
+  @override
+  String get teamPresenceOnCall => 'I et opkald';
+
+  @override
+  String get teamPresenceOnHold => 'Parkeret';
+
+  @override
+  String get teamPresenceRinging => 'Ringer';
+
+  @override
+  String get teamQueueBreak => 'På pause';
+
+  @override
+  String teamQueueNoneWaiting(String state) {
+    return '$state, ingen venter';
+  }
+
+  @override
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count venter';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$active af $total aktive';
+  }
+
+  @override
+  String get teamSearch => 'Søg i holdet';
+
+  @override
+  String get teamStatusCustom1 => 'Frokost';
+
+  @override
+  String get teamStatusCustom2 => 'Forretningsrejse';
+
+  @override
+  String get teamStatusNote => 'Status';
+
+  @override
   String get themeDark => 'Mørk';
 
   @override
   String get themeLight => 'Lys';
 
   @override
+  String get today => 'I dag';
+
+  @override
+  String get undo => 'Fortryd';
+
+  @override
   String get username => 'Brugernavn';
+
+  @override
+  String get voicemailAccessDenied => 'Du har ikke tilladelse til at se eller ændre denne telefonsvarer.';
+
+  @override
+  String get voicemailActionFailed => 'Det lykkedes ikke. Prøv igen.';
+
+  @override
+  String get voicemailActiveGreeting => 'Aktiv hilsen';
+
+  @override
+  String get voicemailAudioFailed => 'Optagelsen kunne ikke afspilles. Prøv igen.';
+
+  @override
+  String get voicemailAudioOutput => 'Lydudgang';
+
+  @override
+  String voicemailAudioOutputCurrent(String output) {
+    return 'Lydudgang: $output';
+  }
+
+  @override
+  String get voicemailBluetooth => 'Bluetooth';
+
+  @override
+  String get voicemailBoxOff => 'Fra: opkaldere kan ikke lægge beskeder';
+
+  @override
+  String get voicemailBoxPicker => 'Telefonsvarer';
+
+  @override
+  String get voicemailCallBack => 'Ring tilbage';
+
+  @override
+  String get voicemailChatUnavailable => 'Kunne ikke åbne chat med denne kollega.';
+
+  @override
+  String get voicemailColCaller => 'Opkalder';
+
+  @override
+  String get voicemailColLength => 'Længde';
+
+  @override
+  String get voicemailColReceived => 'Modtaget';
+
+  @override
+  String get voicemailDelete => 'Slet besked';
+
+  @override
+  String get voicemailDeletedDone => 'Beskeden blev slettet.';
+
+  @override
+  String get voicemailDeliveryAttach => 'En mail med optagelsen';
+
+  @override
+  String get voicemailDeliveryAttachDelete => 'En mail med optagelsen, og slet den bagefter';
+
+  @override
+  String get voicemailDeliveryNone => 'Ingen mail';
+
+  @override
+  String get voicemailDeliveryNotify => 'En mail med et link';
+
+  @override
+  String get voicemailEarpiece => 'Ørestykke';
+
+  @override
+  String get voicemailEmptyFiltered => 'Ingen besked passer til filteret.';
 
   @override
   String get voicemailEmptyText => 'Beskeder til dig og de postkasser, du må lytte til, vises her.';
 
   @override
   String get voicemailEmptyTitle => 'Ingen beskeder';
+
+  @override
+  String get voicemailFilterAll => 'Alle';
+
+  @override
+  String get voicemailFilterHeard => 'Aflyttet';
+
+  @override
+  String get voicemailFilterNew => 'Nye';
+
+  @override
+  String get voicemailForward => 'Videresend';
+
+  @override
+  String get voicemailForwardHint => 'Telefonsvareren får en kopi; denne beholder beskeden.';
+
+  @override
+  String get voicemailForwardPick => 'Vælg en telefonsvarer';
+
+  @override
+  String get voicemailForwardTitle => 'Videresend beskeden';
+
+  @override
+  String voicemailForwardedDone(String box) {
+    return 'En kopi blev sendt til $box.';
+  }
+
+  @override
+  String get voicemailGreetingBusy => 'Optaget';
+
+  @override
+  String get voicemailGreetingBusyHint => 'Afspilles, mens du taler i et andet opkald.';
+
+  @override
+  String get voicemailGreetingByPhone => 'Indtalt på telefonen';
+
+  @override
+  String get voicemailGreetingDefault => 'Standardbesked';
+
+  @override
+  String get voicemailGreetingDelete => 'Slet hilsen';
+
+  @override
+  String voicemailGreetingDeleteConfirm(String greeting) {
+    return 'Slet hilsenen $greeting? Standardbeskeden afspilles igen.';
+  }
+
+  @override
+  String get voicemailGreetingDeleteTitle => 'Slet denne hilsen?';
+
+  @override
+  String voicemailGreetingDeleted(String greeting) {
+    return 'Hilsenen $greeting blev slettet.';
+  }
+
+  @override
+  String get voicemailGreetingName => 'Dit navn';
+
+  @override
+  String get voicemailGreetingNameHint => 'Siges i standardbeskeden i stedet for nummeret.';
+
+  @override
+  String get voicemailGreetingTemporary => 'Midlertidig';
+
+  @override
+  String get voicemailGreetingTemporaryHint =>
+      'Afspilles i stedet for de andre, så længe den er slået til, fx i ferien.';
+
+  @override
+  String get voicemailGreetingUnavailable => 'Ikke tilgængelig';
+
+  @override
+  String get voicemailGreetingUnavailableHint => 'Afspilles, når ingen svarer, eller ingen telefon er online.';
+
+  @override
+  String voicemailGreetingUploaded(String greeting) {
+    return 'Hilsenen $greeting blev gemt.';
+  }
+
+  @override
+  String get voicemailGreetingUploadedState => 'Uploadet';
+
+  @override
+  String get voicemailGreetingsFailed => 'Hilsnerne kunne ikke indlæses.';
+
+  @override
+  String get voicemailGreetingsIntro =>
+      'Opkaldere hører en hilsen før tonen. Uden din egen afspilles standardbeskeden.';
+
+  @override
+  String get voicemailGroupAdmin => 'Telefonsvarer';
+
+  @override
+  String get voicemailGroupMenu => 'Opkaldsmenu';
+
+  @override
+  String get voicemailGroupMenuDesc =>
+      'Tast *97 på en telefon, eller ring ind udefra og indtast telefonsvareren og dens PIN-kode.';
+
+  @override
+  String get voicemailGroupTemporary => 'Midlertidig hilsen';
+
+  @override
+  String get voicemailHeadphones => 'Hovedtelefoner';
+
+  @override
+  String get voicemailLanguageDe => 'Tysk';
+
+  @override
+  String get voicemailLanguageDefault => 'Som afdelingen';
+
+  @override
+  String get voicemailLanguageEn => 'Engelsk';
+
+  @override
+  String get voicemailListFailed => 'Beskederne kunne ikke indlæses.';
+
+  @override
+  String get voicemailListen => 'Lyt';
+
+  @override
+  String get voicemailLoadFailed => 'Dine telefonsvarere kunne ikke indlæses.';
+
+  @override
+  String get voicemailLoadMore => 'Vis flere';
+
+  @override
+  String get voicemailLockedUntil => 'Spærret efter forkerte PIN-koder indtil';
+
+  @override
+  String get voicemailMailAddressInvalid => 'Indtast en gyldig mailadresse, eller lad feltet være tomt.';
+
+  @override
+  String get voicemailMarkHeard => 'Markér som aflyttet';
+
+  @override
+  String get voicemailMarkNew => 'Markér som ny';
+
+  @override
+  String get voicemailMicDeniedText =>
+      'NeoPBX skal bruge mikrofonen til at optage en hilsen. Slå Mikrofon til for NeoPBX i telefonens indstillinger, og prøv igen.';
+
+  @override
+  String voicemailNewCount(String count) {
+    return '$count nye';
+  }
+
+  @override
+  String get voicemailNoBox => 'Din konto har intet lokalnummer og derfor ingen telefonsvarer.';
+
+  @override
+  String get voicemailNoForwardTargets => 'Ingen anden telefonsvarer er tilgængelig at videresende til.';
+
+  @override
+  String get voicemailPause => 'Pause';
+
+  @override
+  String get voicemailPinAgain => 'Den samme PIN-kode igen';
+
+  @override
+  String get voicemailPinChange => 'Skift PIN-kode…';
+
+  @override
+  String get voicemailPinChoose => 'Vælg en PIN-kode…';
+
+  @override
+  String get voicemailPinInvalid => 'Indtast 4 til 12 cifre.';
+
+  @override
+  String get voicemailPinMismatch => 'De to PIN-koder er ikke ens.';
+
+  @override
+  String get voicemailPinNew => 'Ny PIN-kode';
+
+  @override
+  String get voicemailPinRules =>
+      'Kun cifre, mindst fire. Gentagne cifre, rækker som 1234 og lokalnummerets nummer afvises.';
+
+  @override
+  String get voicemailPinSave => 'Gem PIN-kode';
+
+  @override
+  String get voicemailPinSaved => 'PIN-koden blev gemt.';
+
+  @override
+  String get voicemailPinSetHelp => 'Telefonsvareren har en PIN-kode.';
+
+  @override
+  String get voicemailPinUnsetHelp => 'Uden PIN-kode åbner telefonsvareren kun fra sine egne telefoner.';
+
+  @override
+  String get voicemailPlay => 'Afspil';
+
+  @override
+  String voicemailPlaybackSpeed(String speed) {
+    return 'Afspilningshastighed: $speed';
+  }
+
+  @override
+  String get voicemailRecordAgain => 'Optag igen';
+
+  @override
+  String voicemailRecordGreeting(String greeting) {
+    return 'Optag $greeting';
+  }
+
+  @override
+  String get voicemailRecording => 'Optager';
+
+  @override
+  String get voicemailScrubPosition => 'Position i beskeden';
+
+  @override
+  String get voicemailSelectMessage => 'Vælg en besked for at lytte og læse udskriften.';
+
+  @override
+  String get voicemailSetDelivery => 'Mail om nye beskeder';
+
+  @override
+  String get voicemailSetDeliveryHelp => 'Går til adressen nedenfor, ellers til kontoens adresse.';
+
+  @override
+  String get voicemailSetEnabled => 'Opkaldere kan lægge beskeder';
+
+  @override
+  String get voicemailSetEnabledHelp => 'Fra: ingen når telefonsvareren, og beskedlampen forbliver slukket.';
+
+  @override
+  String get voicemailSetLanguage => 'Sprog for beskederne';
+
+  @override
+  String get voicemailSetLanguageHelp => 'Hvad opkaldere og opkaldsmenuen hører.';
+
+  @override
+  String get voicemailSetLocked => 'Spærring';
+
+  @override
+  String get voicemailSetMailAddress => 'Mailadresse';
+
+  @override
+  String get voicemailSetMailAddressHelp => 'Tom: din kontos adresse.';
+
+  @override
+  String get voicemailSetPin => 'PIN-kode';
+
+  @override
+  String get voicemailSetPlayCallerId => 'Sig, hvem der ringede, før en besked';
+
+  @override
+  String get voicemailSetPlayReceivedAt => 'Sig, hvornår en besked kom';
+
+  @override
+  String get voicemailSetSkipPin => 'Ingen PIN-kode fra mine egne telefoner';
+
+  @override
+  String get voicemailSetSkipPinHelp => '*97 på en af dine enheder åbner telefonsvareren med det samme.';
+
+  @override
+  String get voicemailSetTakeUnanswered => 'Tag opkald, som ingen besvarer';
+
+  @override
+  String get voicemailSetTakeUnansweredHelp =>
+      'Når ingen viderestillingsregel tager et opkald, der ikke besvares, er optaget eller ikke finder en telefon, ender det her.';
+
+  @override
+  String get voicemailSetTemporary => 'Afspil den midlertidige hilsen';
+
+  @override
+  String get voicemailSetTemporaryHelp => 'Opkaldere hører den i stedet for de andre hilsner.';
+
+  @override
+  String get voicemailSetTemporaryMissing => 'Indtal eller upload først en midlertidig hilsen.';
+
+  @override
+  String get voicemailSettingsSaved => 'Indstillinger for telefonsvareren er gemt.';
+
+  @override
+  String get voicemailStateHeard => 'Aflyttet';
+
+  @override
+  String get voicemailStateNew => 'Ny';
+
+  @override
+  String get voicemailTabGreetings => 'Hilsner';
+
+  @override
+  String voicemailTabNewLabel(String count) {
+    return 'Telefonsvarer, $count nye';
+  }
+
+  @override
+  String get voicemailTabSettings => 'Indstillinger';
+
+  @override
+  String get voicemailUnknownCaller => 'Ukendt opkalder';
+
+  @override
+  String get voicemailUnlock => 'Afslut spærring';
+
+  @override
+  String get voicemailUnlocked => 'Spærringen blev afsluttet.';
+
+  @override
+  String get yesterday => 'I går';
 }

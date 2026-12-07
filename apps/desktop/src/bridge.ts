@@ -1,30 +1,68 @@
 /**
- * The bridge between the web caller and the app (docs/apps.md): the
- * messages that cross it and their checks. The preload and the main
- * process both check every message, so a page that is not the server's
- * or a message of another shape changes nothing.
+ * The bridge between the web caller and the desktop app (docs/apps.md): the
+ * IPC channels, message shapes and strict validators. Both the preload and the
+ * main process validate every message so an unexpected shape or untrusted
+ * sender changes nothing.
  *
- *   page -> app   reportState(state)    the phone's state: tray, incoming call window
- *   app -> page   onDial(listener)      a number to call or to put in the field
- *   app -> page   onCallAction(listener)  Answer or Decline in the incoming call window
+ *   page -> app   reportState(state)      phone state, active calls, status, counts, recents
+ *   page -> app   getSystems()            list of configured systems (names/status only)
+ *   page -> app   switchSystem(id)        bring another configured system to the front
+ *   page -> app   openSystemsManager()    open settings to add or manage phone systems
+ *   page -> app   getSystemQuiet()        whether OS do not disturb / focus mode is active
+ *   app -> page   onDial(listener)        a number to call or put into the dial field
+ *   app -> page   onCallAction(listener)  answer, decline, hangup or hold
+ *   app -> page   onSystemsChange(fn)     updated list and active system
+ *   app -> page   onStatusChange(fn)      user picked a new status from the tray menu
+ *   app -> page   onSystemEvent(fn)       suspend, resume, lock, unlock, network, dnd
  */
+
+import { SYSTEM_ID_RE, type SystemsSnapshot, type SystemSummary } from './systems.ts';
+import type { TrayStatus } from './tray-model.ts';
 
 export const CHANNEL = {
 	state: 'neopbx:state',
 	dial: 'neopbx:dial',
 	callAction: 'neopbx:call-action',
+	systemsGet: 'neopbx:systems-get',
+	systemsChange: 'neopbx:systems-change',
+	systemsSwitch: 'neopbx:systems-switch',
+	systemsManage: 'neopbx:systems-manage',
+	statusChange: 'neopbx:status-change',
+	systemEvent: 'neopbx:system-event',
+	systemQuietGet: 'neopbx:system-quiet-get',
 	incomingShow: 'neopbx:incoming-show',
-	incomingAction: 'neopbx:incoming-action'
+	incomingAction: 'neopbx:incoming-action',
+	linkShow: 'neopbx:link-show',
+	linkAction: 'neopbx:link-action',
+	hidDevices: 'neopbx:hid-devices',
+	hidPick: 'neopbx:hid-pick',
+	screenSources: 'neopbx:screen-sources',
+	screenPick: 'neopbx:screen-pick',
+	offlineInfo: 'neopbx:offline-info',
+	offlineRetry: 'neopbx:offline-retry',
+	offlineSettings: 'neopbx:offline-settings'
 } as const;
+
+export const USER_STATUSES = ['available', 'away', 'dnd', 'custom_1', 'custom_2'] as const;
+export type UserStatus = (typeof USER_STATUSES)[number];
+const USER_STATUS_SET = new Set<string>(USER_STATUSES);
 
 export interface DialRequest {
 	number: string;
 	call: boolean;
 }
 
+export type CallActionKind = 'answer' | 'decline' | 'hangup' | 'hold';
+
 export interface CallAction {
+	action: CallActionKind;
+	call_id: string;
+}
+
+export interface IncomingWindowAction {
 	action: 'answer' | 'decline';
 	call_id: string;
+	system_id: string;
 }
 
 export interface RingingCall {
@@ -33,11 +71,36 @@ export interface RingingCall {
 	name: string;
 }
 
+export interface RecentNumber {
+	number: string;
+	name: string;
+}
+
+export interface StatusNames {
+	custom_1: string;
+	custom_2: string;
+}
+
 export interface DesktopState {
 	registration: string;
 	in_call: boolean;
 	ringing: RingingCall[];
+	active_calls?: RingingCall[];
+	user_status?: UserStatus;
+	status_names?: StatusNames;
+	missed_calls?: number;
+	unread_voicemails?: number;
+	unread_chats?: number;
+	recent_numbers?: RecentNumber[];
 }
+
+export type SystemLifecycleEvent =
+	| { type: 'suspend' }
+	| { type: 'resume' }
+	| { type: 'lock-screen' }
+	| { type: 'unlock-screen' }
+	| { type: 'network'; online: boolean }
+	| { type: 'dnd'; quiet: boolean };
 
 const REGISTRATION = new Set([
 	'off',
@@ -49,21 +112,24 @@ const REGISTRATION = new Set([
 	'reconnecting',
 	'failed'
 ]);
+const TRAY_STATUSES = new Set<string>(['ready', 'connecting', 'offline', 'in_call', 'ringing', 'unread']);
 const ID = /^[A-Za-z0-9._:-]{1,128}$/;
 const NUMBER = /^\+?[0-9*#]{1,32}$/;
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
 	typeof v === 'object' && v !== null && !Array.isArray(v);
-/** Text without control characters, at most max characters */
+
+/** Text without control characters, at most max code points. */
 const text = (v: unknown, max: number): v is string =>
 	typeof v === 'string' && [...v].length <= max && !/[\u0000-\u001f\u007f]/.test(v);
 
-/** A state the page reports, or null when it is not one. At most ten ringing calls. */
-export function readState(v: unknown): DesktopState | null {
-	if (!isObject(v) || typeof v.registration !== 'string' || !REGISTRATION.has(v.registration)) return null;
-	if (typeof v.in_call !== 'boolean' || !Array.isArray(v.ringing) || v.ringing.length > 10) return null;
-	const ringing: RingingCall[] = [];
-	for (const r of v.ringing) {
+const count = (v: unknown): v is number =>
+	typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 9999;
+
+function readCallList(v: unknown): RingingCall[] | null {
+	if (!Array.isArray(v) || v.length > 10) return null;
+	const out: RingingCall[] = [];
+	for (const r of v) {
 		if (
 			!isObject(r) ||
 			typeof r.call_id !== 'string' ||
@@ -72,9 +138,67 @@ export function readState(v: unknown): DesktopState | null {
 			!text(r.name, 80)
 		)
 			return null;
-		ringing.push({ call_id: r.call_id, number: r.number, name: r.name });
+		out.push({ call_id: r.call_id, number: r.number, name: r.name });
 	}
-	return { registration: v.registration, in_call: v.in_call, ringing };
+	return out;
+}
+
+/** A state the page reports, or null when malformed. Copies only validated own fields. */
+export function readState(v: unknown): DesktopState | null {
+	if (!isObject(v) || typeof v.registration !== 'string' || !REGISTRATION.has(v.registration)) return null;
+	if (typeof v.in_call !== 'boolean') return null;
+	const ringing = readCallList(v.ringing);
+	if (!ringing) return null;
+
+	const out: DesktopState = {
+		registration: v.registration,
+		in_call: v.in_call,
+		ringing
+	};
+
+	if (v.active_calls !== undefined) {
+		const active = readCallList(v.active_calls);
+		if (!active) return null;
+		out.active_calls = active;
+	}
+	if (v.user_status !== undefined) {
+		if (typeof v.user_status !== 'string' || !USER_STATUS_SET.has(v.user_status)) return null;
+		out.user_status = v.user_status as UserStatus;
+	}
+	if (v.status_names !== undefined) {
+		if (!isObject(v.status_names) || !text(v.status_names.custom_1, 40) || !text(v.status_names.custom_2, 40))
+			return null;
+		out.status_names = { custom_1: v.status_names.custom_1, custom_2: v.status_names.custom_2 };
+	}
+	if (v.missed_calls !== undefined) {
+		if (!count(v.missed_calls)) return null;
+		out.missed_calls = v.missed_calls;
+	}
+	if (v.unread_voicemails !== undefined) {
+		if (!count(v.unread_voicemails)) return null;
+		out.unread_voicemails = v.unread_voicemails;
+	}
+	if (v.unread_chats !== undefined) {
+		if (!count(v.unread_chats)) return null;
+		out.unread_chats = v.unread_chats;
+	}
+	if (v.recent_numbers !== undefined) {
+		if (!Array.isArray(v.recent_numbers) || v.recent_numbers.length > 3) return null;
+		const recents: RecentNumber[] = [];
+		for (const item of v.recent_numbers) {
+			if (
+				!isObject(item) ||
+				typeof item.number !== 'string' ||
+				!NUMBER.test(item.number) ||
+				!text(item.name, 80)
+			)
+				return null;
+			recents.push({ number: item.number, name: item.name });
+		}
+		out.recent_numbers = recents;
+	}
+
+	return out;
 }
 
 /** A dial request for the page, or null. */
@@ -84,14 +208,96 @@ export function readDial(v: unknown): DialRequest | null {
 	return { number: v.number, call: v.call };
 }
 
-/** An action of the incoming call window, or null. */
+/** A call action sent from the app to a phone system page. */
 export function readCallAction(v: unknown): CallAction | null {
-	if (
-		!isObject(v) ||
-		(v.action !== 'answer' && v.action !== 'decline') ||
-		typeof v.call_id !== 'string' ||
-		!ID.test(v.call_id)
-	)
+	if (!isObject(v) || typeof v.action !== 'string' || typeof v.call_id !== 'string') return null;
+	if (v.action === 'answer' || v.action === 'decline') {
+		if (!ID.test(v.call_id)) return null;
+		return { action: v.action, call_id: v.call_id };
+	}
+	if (v.action === 'hangup' || v.action === 'hold') {
+		if (v.call_id !== '' && !ID.test(v.call_id)) return null;
+		return { action: v.action, call_id: v.call_id };
+	}
+	return null;
+}
+
+/** An answer or decline click from the app's incoming call window. */
+export function readIncomingAction(v: unknown): IncomingWindowAction | null {
+	if (!isObject(v)) return null;
+	if (v.action !== 'answer' && v.action !== 'decline') return null;
+	if (typeof v.call_id !== 'string' || !ID.test(v.call_id)) return null;
+	if (typeof v.system_id !== 'string' || !SYSTEM_ID_RE.test(v.system_id)) return null;
+	return { action: v.action, call_id: v.call_id, system_id: v.system_id };
+}
+
+/** Validates a system id passed across IPC. */
+export function readSystemId(v: unknown): string | null {
+	return typeof v === 'string' && SYSTEM_ID_RE.test(v) ? v : null;
+}
+
+/** Validates a user status value passed across IPC. */
+export function readUserStatus(v: unknown): UserStatus | null {
+	return typeof v === 'string' && USER_STATUS_SET.has(v) ? (v as UserStatus) : null;
+}
+
+/** Validates a lifecycle event sent from main to a phone system page. */
+export function readSystemEvent(v: unknown): SystemLifecycleEvent | null {
+	if (!isObject(v) || typeof v.type !== 'string') return null;
+	switch (v.type) {
+		case 'suspend':
+		case 'resume':
+		case 'lock-screen':
+		case 'unlock-screen':
+			return { type: v.type };
+		case 'network':
+			return typeof v.online === 'boolean' ? { type: 'network', online: v.online } : null;
+		case 'dnd':
+			return typeof v.quiet === 'boolean' ? { type: 'dnd', quiet: v.quiet } : null;
+		default:
+			return null;
+	}
+}
+
+/** Validates a sanitized phone-systems snapshot sent to a web caller page. */
+export function readSystemsSnapshot(v: unknown): SystemsSnapshot | null {
+	if (!isObject(v) || typeof v.activeId !== 'string' || !Array.isArray(v.systems) || v.systems.length > 50)
 		return null;
-	return { action: v.action, call_id: v.call_id };
+	if (v.activeId !== '' && !SYSTEM_ID_RE.test(v.activeId)) return null;
+	const systems: SystemSummary[] = [];
+	for (const item of v.systems) {
+		if (
+			!isObject(item) ||
+			typeof item.id !== 'string' ||
+			!SYSTEM_ID_RE.test(item.id) ||
+			!text(item.name, 60) ||
+			typeof item.active !== 'boolean' ||
+			typeof item.status !== 'string' ||
+			!TRAY_STATUSES.has(item.status) ||
+			typeof item.in_call !== 'boolean' ||
+			!count(item.ringing_count) ||
+			!count(item.unread_count)
+		)
+			return null;
+		systems.push({
+			id: item.id,
+			name: item.name,
+			active: item.active,
+			status: item.status as TrayStatus,
+			in_call: item.in_call,
+			ringing_count: item.ringing_count,
+			unread_count: item.unread_count
+		});
+	}
+	return { activeId: v.activeId, systems };
+}
+
+/**
+ * The computer's name as the web caller may send it to name its device:
+ * letters, digits, dots, dashes and underscores, at most 40, the first
+ * label of a dotted name.
+ */
+export function deviceNameHint(host: string): string {
+	const first = host.split('.')[0] ?? '';
+	return first.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
 }

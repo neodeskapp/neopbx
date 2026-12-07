@@ -6,11 +6,15 @@ import '../design/design.dart';
 import '../features/chat/chat_screen.dart';
 import '../features/dialpad/dial_screen.dart';
 import '../features/gallery/gallery_screen.dart';
+import '../features/recent/recent_detail_screen.dart';
 import '../features/recent/recent_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shell/home_shell.dart';
 import '../features/sign_in/sign_in_screen.dart';
+import '../features/team/person_detail_screen.dart';
 import '../features/team/team_screen.dart';
+import '../features/voicemail/voicemail_box_settings_screen.dart';
+import '../features/voicemail/voicemail_greetings_screen.dart';
 import '../features/voicemail/voicemail_screen.dart';
 import 'providers.dart';
 
@@ -55,18 +59,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           for (final tab in HomeTab.values)
             StatefulShellBranch(
               routes: [
-                GoRoute(
-                  path: tab.path,
-                  builder: (context, state) => _tabScreen(tab),
-                  routes: [
-                    if (tab == HomeTab.chat)
-                      GoRoute(
-                        path: ':id',
-                        builder: (context, state) =>
-                            ChatConversationScreen(conversationId: Uri.decodeComponent(state.pathParameters['id']!)),
-                      ),
-                  ],
-                ),
+                GoRoute(path: tab.path, builder: (context, state) => _tabScreen(tab), routes: _tabSubRoutes(tab)),
               ],
             ),
         ],
@@ -83,6 +76,39 @@ Widget _tabScreen(HomeTab tab) => switch (tab) {
   HomeTab.team => const TeamScreen(),
   HomeTab.chat => const ChatScreen(),
   HomeTab.voicemail => const VoicemailScreen(),
+};
+
+List<RouteBase> _tabSubRoutes(HomeTab tab) => switch (tab) {
+  HomeTab.recent => [
+    GoRoute(
+      path: ':id',
+      builder: (context, state) => RecentDetailScreen(callId: Uri.decodeComponent(state.pathParameters['id']!)),
+    ),
+  ],
+  HomeTab.team => [
+    GoRoute(
+      path: ':id',
+      builder: (context, state) => PersonDetailScreen(extensionId: Uri.decodeComponent(state.pathParameters['id']!)),
+    ),
+  ],
+  HomeTab.chat => [
+    GoRoute(
+      path: ':id',
+      builder: (context, state) =>
+          ChatConversationScreen(conversationId: Uri.decodeComponent(state.pathParameters['id']!)),
+    ),
+  ],
+  HomeTab.voicemail => [
+    GoRoute(
+      path: 'greetings',
+      builder: (context, state) => VoicemailGreetingsScreen(boxId: state.uri.queryParameters['box'] ?? ''),
+    ),
+    GoRoute(
+      path: 'settings',
+      builder: (context, state) => VoicemailBoxSettingsScreen(boxId: state.uri.queryParameters['box'] ?? ''),
+    ),
+  ],
+  _ => const [],
 };
 
 /// The empty page while the phone systems load from storage.

@@ -74,7 +74,7 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get callControls => 'Керування дзвінком';
+  String get callControls => 'Керування викликом';
 
   @override
   String get callFindColleague => 'Знайти колегу';
@@ -205,6 +205,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get callWeak => 'Слабке з’єднання';
+
+  @override
+  String get callWeakDelay => 'Слабке з’єднання: ваш голос надходить із запізненням';
 
   @override
   String get callWeakNote => 'Слабке з’єднання: твоя мережа втрачає звук';
@@ -871,13 +874,46 @@ class AppLocalizationsUk extends AppLocalizations {
   String get commonContinue => 'Далі';
 
   @override
+  String get commonCopied => 'Скопійовано в буфер обміну';
+
+  @override
   String get commonDone => 'Готово';
 
   @override
   String get commonNobodyMatches => 'Нікого не знайдено.';
 
   @override
+  String get commonRefresh => 'Оновити';
+
+  @override
+  String get commonRetry => 'Спробувати ще раз';
+
+  @override
+  String get commonToday => 'Сьогодні';
+
+  @override
+  String get commonYesterday => 'Учора';
+
+  @override
+  String get contactKindFax => 'Факс';
+
+  @override
+  String get contactKindHome => 'Домашній';
+
+  @override
+  String get contactKindMobile => 'Мобільний';
+
+  @override
+  String get contactKindOther => 'Інший';
+
+  @override
+  String get contactKindWork => 'Робочий';
+
+  @override
   String get decline => 'Відхилити';
+
+  @override
+  String get deleteLabel => 'Видалити';
 
   @override
   String dialCallAgain(String name, String number) {
@@ -921,7 +957,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get dialStar => 'Зірочка';
 
   @override
-  String get hold => 'Утримати';
+  String get hold => 'Утримання';
 
   @override
   String get keypad => 'Клавіатура';
@@ -936,19 +972,226 @@ class AppLocalizationsUk extends AppLocalizations {
   String get password => 'Пароль';
 
   @override
+  String get queuesActionFailed => 'Не вдалося. Спробуйте ще раз.';
+
+  @override
+  String get queuesEndBreak => 'Завершити перерву';
+
+  @override
+  String get queuesLogInAll => 'Увійти в усі';
+
+  @override
+  String get queuesLogOutAll => 'Вийти з усіх';
+
+  @override
+  String get queuesLoggedIn => 'Увійшов';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return 'Увійшов у $name';
+  }
+
+  @override
+  String get queuesMineFailed => 'Не вдалося завантажити ваші черги.';
+
+  @override
+  String get queuesOnBreakSince => 'Перерва з';
+
+  @override
+  String get queuesStateAvailable => 'Вільний';
+
+  @override
+  String get queuesStateBusy => 'Розмовляє';
+
+  @override
+  String get queuesStateLoggedOut => 'Вийшов';
+
+  @override
+  String get queuesStateOnBreak => 'На перерві';
+
+  @override
+  String get queuesStateRinging => 'Дзвонить';
+
+  @override
+  String get queuesStateWrapUp => 'Обробка після дзвінка';
+
+  @override
+  String get queuesTakeBreak => 'Зробити перерву';
+
+  @override
+  String get queuesTitle => 'Мої черги';
+
+  @override
+  String get readOnlyPage => 'Ви можете переглядати цю сторінку, але не змінювати її.';
+
+  @override
+  String get recentAddContact => 'Додати до контактів';
+
+  @override
+  String get recentAll => 'Усі';
+
+  @override
+  String get recentCallBack => 'Передзвонити';
+
+  @override
+  String get recentContactsDenied => 'Дозвольте доступ до контактів у налаштуваннях телефона, щоб зберегти цей номер.';
+
+  @override
+  String get recentCopyNumber => 'Скопіювати номер';
+
+  @override
+  String get recentDetailFailed => 'Не вдалося завантажити подробиці дзвінка.';
+
+  @override
+  String get recentEarpiece => 'Слухавка';
+
+  @override
+  String get recentElsewhere => 'Відповів хтось інший';
+
+  @override
+  String get recentEmptyIncoming => 'Немає вхідних викликів.';
+
+  @override
+  String get recentEmptyMissed => 'Немає пропущених викликів.';
+
+  @override
+  String get recentEmptyOutgoing => 'Немає вихідних викликів.';
+
+  @override
   String get recentEmptyText => 'Тут з’являються дзвінки, які ти робиш і приймаєш на будь-якому своєму пристрої.';
 
   @override
   String get recentEmptyTitle => 'Ще немає дзвінків';
 
   @override
+  String get recentFactCall => 'Виклик';
+
+  @override
+  String get recentFactDevice => 'Пристрій';
+
+  @override
+  String get recentFactLength => 'Тривалість';
+
+  @override
+  String get recentFactLine => 'Лінія';
+
+  @override
+  String get recentFactQuality => 'Якість';
+
+  @override
+  String get recentFactQueue => 'Черга';
+
+  @override
+  String get recentFactWhen => 'Коли';
+
+  @override
+  String get recentHiddenNumber => 'Прихований номер';
+
+  @override
+  String get recentIncoming => 'Вхідний';
+
+  @override
+  String recentKindIncoming(String number) {
+    return 'Вхідний, $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return 'Вхідний на $line';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return 'Пропущений, $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return 'Вихідний, $number';
+  }
+
+  @override
+  String get recentLoadFailed => 'Не вдалося завантажити дзвінки.';
+
+  @override
+  String get recentLoadMore => 'Завантажити ще';
+
+  @override
+  String get recentMissed => 'Пропущений';
+
+  @override
+  String get recentNoExtension => 'Ваш обліковий запис ще не має внутрішнього номера.';
+
+  @override
   String get recentOpenDialPad => 'Відкрити клавіатуру';
+
+  @override
+  String get recentOutgoing => 'Вихідний';
+
+  @override
+  String get recentPause => 'Пауза';
+
+  @override
+  String get recentPlay => 'Відтворити';
+
+  @override
+  String get recentPlayerFailed => 'Не вдалося відтворити звук.';
+
+  @override
+  String get recentPosition => 'Позиція';
+
+  @override
+  String get recentRecordingForbidden => 'Ви не можете прослуховувати записи на цьому сервері.';
+
+  @override
+  String get recentRecordingProcessing => 'Запис готується.';
+
+  @override
+  String get recentRecordingTitle => 'Запис';
+
+  @override
+  String get recentSavedContact => 'Збережено в контактах';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return 'Мовець $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => 'Підсумок';
+
+  @override
+  String get recentTranscribe => 'Транскрибувати';
+
+  @override
+  String get recentTranscriptLoadFailed => 'Не вдалося завантажити транскрипцію.';
+
+  @override
+  String get recentTranscriptNone => 'Транскрипції немає.';
+
+  @override
+  String get recentTranscriptPending => 'Транскрипція створюється.';
+
+  @override
+  String get recentTranscriptSilent => 'Ніхто нічого не сказав.';
+
+  @override
+  String get recentTranscriptTitle => 'Транскрипція';
 
   @override
   String get record => 'Записати';
 
   @override
   String get recoveryCode => 'Код відновлення';
+
+  @override
+  String get refresh => 'Оновити';
+
+  @override
+  String get retry => 'Повторити';
+
+  @override
+  String get save => 'Зберегти';
 
   @override
   String get settingsAbout => 'Про застосунок';
@@ -1054,6 +1297,35 @@ class AppLocalizationsUk extends AppLocalizations {
   String get speaker => 'Динамік';
 
   @override
+  String get speechMakeTranscript => 'Транскрибувати';
+
+  @override
+  String get speechMakeTranscriptAgain => 'Транскрибувати знову';
+
+  @override
+  String get speechSummaryPending => 'Підсумок пишеться.';
+
+  @override
+  String get speechSummaryTitle => 'Підсумок';
+
+  @override
+  String speechTranscriptFailed(String reason) {
+    return 'Немає транскрипції: $reason';
+  }
+
+  @override
+  String get speechTranscriptPending => 'Транскрипція створюється.';
+
+  @override
+  String get speechTranscriptSilent => 'Ніхто нічого не сказав.';
+
+  @override
+  String get speechTranscriptTitle => 'Транскрипція';
+
+  @override
+  String get statusActive => 'Активний';
+
+  @override
   String get statusAvailable => 'Доступний';
 
   @override
@@ -1080,6 +1352,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get statusTitle => 'Твій статус';
 
   @override
+  String get stop => 'Зупинити';
+
+  @override
   String get systemsAdd => 'Додати телефонну систему';
 
   @override
@@ -1103,10 +1378,34 @@ class AppLocalizationsUk extends AppLocalizations {
   String get tabsRecent => 'Останні';
 
   @override
+  String tabsRecentCount(String count) {
+    return 'Останні ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return 'Останні, $count пропущених';
+  }
+
+  @override
   String get tabsTeam => 'Команда';
 
   @override
   String get tabsVoicemail => 'Голосова пошта';
+
+  @override
+  String get teamAllDepartments => 'Усі відділи';
+
+  @override
+  String get teamChatAction => 'Чат';
+
+  @override
+  String get teamDepartment => 'Відділ';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department, внутрішній $number';
+  }
 
   @override
   String get teamEmptyText => 'Тут з’являються твої колеги та їхній статус.';
@@ -1115,17 +1414,465 @@ class AppLocalizationsUk extends AppLocalizations {
   String get teamEmptyTitle => 'Немає колег для показу';
 
   @override
+  String get teamEveryone => 'Усі';
+
+  @override
+  String teamExtensionLine(String number) {
+    return 'Внутрішній $number';
+  }
+
+  @override
+  String get teamFavourite => 'Обраний';
+
+  @override
+  String get teamFavouriteFailed => 'Не вдалося зберегти обране. Спробуйте ще раз.';
+
+  @override
+  String get teamFavourites => 'Обрані';
+
+  @override
+  String get teamFavouritesOnly => 'Показувати лише обраних';
+
+  @override
+  String get teamLoadFailed => 'Не вдалося завантажити колег.';
+
+  @override
+  String get teamNobodyMatches => 'У команді нікого не знайдено.';
+
+  @override
+  String get teamNumbers => 'Номери';
+
+  @override
+  String get teamPresenceOffline => 'Не в мережі';
+
+  @override
+  String get teamPresenceOnCall => 'На дзвінку';
+
+  @override
+  String get teamPresenceOnHold => 'На утриманні';
+
+  @override
+  String get teamPresenceRinging => 'Дзвонить';
+
+  @override
+  String get teamQueueBreak => 'На перерві';
+
+  @override
+  String teamQueueNoneWaiting(String state) {
+    return '$state, ніхто не чекає';
+  }
+
+  @override
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count очікує';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$active з $total активні';
+  }
+
+  @override
+  String get teamSearch => 'Пошук у команді';
+
+  @override
+  String get teamStatusCustom1 => 'Обід';
+
+  @override
+  String get teamStatusCustom2 => 'Відрядження';
+
+  @override
+  String get teamStatusNote => 'Статус';
+
+  @override
   String get themeDark => 'Темна';
 
   @override
   String get themeLight => 'Світла';
 
   @override
+  String get today => 'Сьогодні';
+
+  @override
+  String get undo => 'Скасувати';
+
+  @override
   String get username => 'Ім\'я користувача';
+
+  @override
+  String get voicemailAccessDenied => 'Ти не маєш дозволу переглядати або змінювати цю скриньку.';
+
+  @override
+  String get voicemailActionFailed => 'Не вдалося. Спробуй ще раз.';
+
+  @override
+  String get voicemailActiveGreeting => 'Активне привітання';
+
+  @override
+  String get voicemailAudioFailed => 'Не вдалося відтворити запис. Спробуй ще раз.';
+
+  @override
+  String get voicemailAudioOutput => 'Аудіовихід';
+
+  @override
+  String voicemailAudioOutputCurrent(String output) {
+    return 'Аудіовихід: $output';
+  }
+
+  @override
+  String get voicemailBluetooth => 'Bluetooth';
+
+  @override
+  String get voicemailBoxOff => 'Вимкнено: абоненти не можуть залишати повідомлення';
+
+  @override
+  String get voicemailBoxPicker => 'Скринька';
+
+  @override
+  String get voicemailCallBack => 'Передзвонити';
+
+  @override
+  String get voicemailChatUnavailable => 'Не вдалося відкрити чат із цим колегою.';
+
+  @override
+  String get voicemailColCaller => 'Абонент';
+
+  @override
+  String get voicemailColLength => 'Тривалість';
+
+  @override
+  String get voicemailColReceived => 'Отримано';
+
+  @override
+  String get voicemailDelete => 'Видалити повідомлення';
+
+  @override
+  String get voicemailDeletedDone => 'Повідомлення видалено.';
+
+  @override
+  String get voicemailDeliveryAttach => 'Лист із записом';
+
+  @override
+  String get voicemailDeliveryAttachDelete => 'Лист із записом, потім видалити його';
+
+  @override
+  String get voicemailDeliveryNone => 'Без листа';
+
+  @override
+  String get voicemailDeliveryNotify => 'Лист із посиланням';
+
+  @override
+  String get voicemailEarpiece => 'Слухавка';
+
+  @override
+  String get voicemailEmptyFiltered => 'Жодне повідомлення не відповідає фільтру.';
 
   @override
   String get voicemailEmptyText => 'Тут з’являються повідомлення для тебе та скриньки, які ти можеш слухати.';
 
   @override
   String get voicemailEmptyTitle => 'Немає повідомлень';
+
+  @override
+  String get voicemailFilterAll => 'Усі';
+
+  @override
+  String get voicemailFilterHeard => 'Прослухані';
+
+  @override
+  String get voicemailFilterNew => 'Нові';
+
+  @override
+  String get voicemailForward => 'Переслати';
+
+  @override
+  String get voicemailForwardHint => 'Скринька отримує копію; ця зберігає повідомлення.';
+
+  @override
+  String get voicemailForwardPick => 'Вибери скриньку';
+
+  @override
+  String get voicemailForwardTitle => 'Переслати повідомлення';
+
+  @override
+  String voicemailForwardedDone(String box) {
+    return 'Копію надіслано до $box.';
+  }
+
+  @override
+  String get voicemailGreetingBusy => 'На дзвінку';
+
+  @override
+  String get voicemailGreetingBusyHint => 'Звучить, поки ти на іншому дзвінку.';
+
+  @override
+  String get voicemailGreetingByPhone => 'Записано телефоном';
+
+  @override
+  String get voicemailGreetingDefault => 'Стандартне оголошення';
+
+  @override
+  String get voicemailGreetingDelete => 'Видалити привітання';
+
+  @override
+  String voicemailGreetingDeleteConfirm(String greeting) {
+    return 'Видалити привітання $greeting? Знову звучатиме стандартне оголошення.';
+  }
+
+  @override
+  String get voicemailGreetingDeleteTitle => 'Видалити це привітання?';
+
+  @override
+  String voicemailGreetingDeleted(String greeting) {
+    return 'Привітання $greeting видалено.';
+  }
+
+  @override
+  String get voicemailGreetingName => 'Твоє ім\'я';
+
+  @override
+  String get voicemailGreetingNameHint => 'Звучить у стандартному оголошенні замість номера.';
+
+  @override
+  String get voicemailGreetingTemporary => 'Тимчасове';
+
+  @override
+  String get voicemailGreetingTemporaryHint => 'Звучить замість інших, поки увімкнене, наприклад у відпустці.';
+
+  @override
+  String get voicemailGreetingUnavailable => 'Недоступний';
+
+  @override
+  String get voicemailGreetingUnavailableHint => 'Звучить, коли ніхто не відповідає або жоден телефон не в мережі.';
+
+  @override
+  String voicemailGreetingUploaded(String greeting) {
+    return 'Привітання $greeting збережено.';
+  }
+
+  @override
+  String get voicemailGreetingUploadedState => 'Завантажено';
+
+  @override
+  String get voicemailGreetingsFailed => 'Не вдалося завантажити привітання.';
+
+  @override
+  String get voicemailGreetingsIntro =>
+      'Абоненти чують привітання перед сигналом. Без власного звучить стандартне оголошення.';
+
+  @override
+  String get voicemailGroupAdmin => 'Скринька';
+
+  @override
+  String get voicemailGroupMenu => 'Меню доступу';
+
+  @override
+  String get voicemailGroupMenuDesc => 'Набери *97 на телефоні або зателефонуй ззовні і введи скриньку та її PIN.';
+
+  @override
+  String get voicemailGroupTemporary => 'Тимчасове привітання';
+
+  @override
+  String get voicemailHeadphones => 'Навушники';
+
+  @override
+  String get voicemailLanguageDe => 'Німецька';
+
+  @override
+  String get voicemailLanguageDefault => 'Як у відділу';
+
+  @override
+  String get voicemailLanguageEn => 'Англійська';
+
+  @override
+  String get voicemailListFailed => 'Не вдалося завантажити повідомлення.';
+
+  @override
+  String get voicemailListen => 'Прослухати';
+
+  @override
+  String get voicemailLoadFailed => 'Не вдалося завантажити твої скриньки.';
+
+  @override
+  String get voicemailLoadMore => 'Показати ще';
+
+  @override
+  String get voicemailLockedUntil => 'Заблоковано після неправильних PIN до';
+
+  @override
+  String get voicemailMailAddressInvalid => 'Введи дійсну адресу електронної пошти або залиш поле порожнім.';
+
+  @override
+  String get voicemailMarkHeard => 'Позначити як прослухане';
+
+  @override
+  String get voicemailMarkNew => 'Позначити як нове';
+
+  @override
+  String get voicemailMicDeniedText =>
+      'NeoPBX потрібен мікрофон для запису привітання. Увімкни мікрофон для NeoPBX у налаштуваннях телефону й спробуй ще раз.';
+
+  @override
+  String voicemailNewCount(String count) {
+    return '$count нових';
+  }
+
+  @override
+  String get voicemailNoBox => 'Твій обліковий запис не має внутрішньої лінії, тому не має скриньки.';
+
+  @override
+  String get voicemailNoForwardTargets => 'Немає іншої скриньки, доступної для пересилання.';
+
+  @override
+  String get voicemailPause => 'Пауза';
+
+  @override
+  String get voicemailPinAgain => 'Той самий PIN ще раз';
+
+  @override
+  String get voicemailPinChange => 'Змінити PIN…';
+
+  @override
+  String get voicemailPinChoose => 'Вибрати PIN…';
+
+  @override
+  String get voicemailPinInvalid => 'Введи від 4 до 12 цифр.';
+
+  @override
+  String get voicemailPinMismatch => 'Два PIN не збігаються.';
+
+  @override
+  String get voicemailPinNew => 'Новий PIN';
+
+  @override
+  String get voicemailPinRules =>
+      'Лише цифри, щонайменше чотири. Повторювані цифри, послідовності на зразок 1234 і номер внутрішньої лінії відхиляються.';
+
+  @override
+  String get voicemailPinSave => 'Зберегти PIN';
+
+  @override
+  String get voicemailPinSaved => 'PIN збережено.';
+
+  @override
+  String get voicemailPinSetHelp => 'Скринька має PIN.';
+
+  @override
+  String get voicemailPinUnsetHelp => 'Без PIN скринька відкривається лише з її власних телефонів.';
+
+  @override
+  String get voicemailPlay => 'Відтворити';
+
+  @override
+  String voicemailPlaybackSpeed(String speed) {
+    return 'Швидкість відтворення: $speed';
+  }
+
+  @override
+  String get voicemailRecordAgain => 'Записати ще раз';
+
+  @override
+  String voicemailRecordGreeting(String greeting) {
+    return 'Записати $greeting';
+  }
+
+  @override
+  String get voicemailRecording => 'Запис';
+
+  @override
+  String get voicemailScrubPosition => 'Позиція в повідомленні';
+
+  @override
+  String get voicemailSelectMessage => 'Вибери повідомлення, щоб прослухати його й прочитати розшифрування.';
+
+  @override
+  String get voicemailSetDelivery => 'Лист про нові повідомлення';
+
+  @override
+  String get voicemailSetDeliveryHelp => 'Надходить на адресу нижче, інакше на адресу облікового запису.';
+
+  @override
+  String get voicemailSetEnabled => 'Абоненти можуть залишати повідомлення';
+
+  @override
+  String get voicemailSetEnabledHelp =>
+      'Вимкнено: ніхто не потрапляє до скриньки, а індикатор повідомлень не світиться.';
+
+  @override
+  String get voicemailSetLanguage => 'Мова оголошень';
+
+  @override
+  String get voicemailSetLanguageHelp => 'Що чують абоненти і меню доступу.';
+
+  @override
+  String get voicemailSetLocked => 'Блокування';
+
+  @override
+  String get voicemailSetMailAddress => 'Адреса пошти';
+
+  @override
+  String get voicemailSetMailAddressHelp => 'Порожньо: адреса твого облікового запису.';
+
+  @override
+  String get voicemailSetPin => 'PIN';
+
+  @override
+  String get voicemailSetPlayCallerId => 'Казати перед повідомленням, хто дзвонив';
+
+  @override
+  String get voicemailSetPlayReceivedAt => 'Казати, коли надійшло повідомлення';
+
+  @override
+  String get voicemailSetSkipPin => 'Без PIN з моїх телефонів';
+
+  @override
+  String get voicemailSetSkipPinHelp => '*97 на одному з твоїх пристроїв одразу відкриває скриньку.';
+
+  @override
+  String get voicemailSetTakeUnanswered => 'Приймати дзвінки без відповіді';
+
+  @override
+  String get voicemailSetTakeUnansweredHelp =>
+      'Коли жодне правило переадресації не бере дзвінок без відповіді, зайнятий або без телефону, він потрапляє сюди.';
+
+  @override
+  String get voicemailSetTemporary => 'Відтворювати тимчасове привітання';
+
+  @override
+  String get voicemailSetTemporaryHelp => 'Абоненти чують його замість інших привітань.';
+
+  @override
+  String get voicemailSetTemporaryMissing => 'Спершу запиши або завантаж тимчасове привітання.';
+
+  @override
+  String get voicemailSettingsSaved => 'Налаштування скриньки збережено.';
+
+  @override
+  String get voicemailStateHeard => 'Прослухане';
+
+  @override
+  String get voicemailStateNew => 'Нове';
+
+  @override
+  String get voicemailTabGreetings => 'Привітання';
+
+  @override
+  String voicemailTabNewLabel(String count) {
+    return 'Голосова пошта, $count нових';
+  }
+
+  @override
+  String get voicemailTabSettings => 'Налаштування';
+
+  @override
+  String get voicemailUnknownCaller => 'Невідомий абонент';
+
+  @override
+  String get voicemailUnlock => 'Зняти блокування';
+
+  @override
+  String get voicemailUnlocked => 'Блокування знято.';
+
+  @override
+  String get yesterday => 'Учора';
 }

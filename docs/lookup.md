@@ -28,7 +28,7 @@ after the call ended, or never, changes nothing. The engine gives up after 10 se
 Every lookup goes through one place, `lookup.Service.Resolve`, in this order:
 
 1. the phonebooks: for the web caller the asker's personal phonebook and the company phonebook of
-   their department, for the engine the company phonebook of the call's department
+   the departments they can read, for the engine the company phonebook of the call's department
    ([phonebook.md](phonebook.md));
 2. the providers that serve the department, all asked at once; the first in the list's order that
    knows the number names it. A provider that fails, or has not answered when the asker stops
@@ -36,7 +36,9 @@ Every lookup goes through one place, `lookup.Service.Resolve`, in this order:
 
 The engine, the web caller's lookup (`GET /api/phonebook/lookup`, which waits at most 4 seconds and
 answers `source: provider` with the `contact`), the call log and the phones' caller name all use
-it, so they agree.
+it, so they agree. Every account can look up a number from a live call of its extension
+or a call that ended in the last 24 hours. An unrelated number answers 404 `call_not_found`.
+The web caller asks the providers that serve its extension's department.
 
 A provider without departments serves all of them, except in multi-company mode, where a provider
 serves only the departments it names: nothing crosses companies.
@@ -162,10 +164,12 @@ the last journal request and its failure.
 
 ## Search and new contacts
 
-`GET /api/lookup/search?q=` searches the providers of the asker's departments that have a `search`
-request, at most `limit` (default 10, up to 25) from each. `POST /api/lookup/providers/{id}/contacts`
-makes a contact for a number at a provider with a `create` request. Both need only a signed-in
-account; the provider must serve one of the account's departments.
+`GET /api/lookup/search?q=` searches providers with a `search` request. Each provider can return up to
+`limit` results (default 10, maximum 25). `POST /api/lookup/providers/{id}/contacts` adds a contact at
+a provider with a `create` request. Both need `lookup.search` in a department that the provider serves
+(system roles hold it in every department). System roles, managers, group admins and receptionists
+have the permission by default; custom roles do not get it by themselves, and an admin can grant it in
+Roles.
 
 ## The test function
 
@@ -250,9 +254,9 @@ again (step-up).
 | `PATCH /api/lookup/providers/{id}` | `neopbx lookup change` | integration.edit, step-up for sessions |
 | `DELETE /api/lookup/providers/{id}` | `neopbx lookup remove` | integration.edit, step-up for sessions |
 | `POST /api/lookup/providers/{id}/test` | `neopbx lookup test` | integration.edit |
-| `GET /api/lookup/search` | `neopbx lookup search` | a signed-in account |
-| `POST /api/lookup/providers/{id}/contacts` | `neopbx lookup create-contact` | a signed-in account |
-| `GET /api/phonebook/lookup` | `neopbx phonebook lookup` | a signed-in account |
+| `GET /api/lookup/search` | `neopbx lookup search` | lookup.search |
+| `POST /api/lookup/providers/{id}/contacts` | `neopbx lookup create-contact` | lookup.search |
+| `GET /api/phonebook/lookup` | `neopbx phonebook lookup` | a signed-in account with a matching live or recent call |
 
 Settings writes follow decisions P26 and P43: a browser session needs a step-up, an API token with
 the permission does not. Every change writes an audit entry (`lookup_provider.created`,

@@ -1,0 +1,169 @@
+// Package mobilepush exposes phone push settings, device tokens and wakes.
+package mobilepush
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/housekeeping"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/mobilepush"
+)
+
+const settingsPath = "/api/settings/push-relay"
+const devicePath = "/api/me/devices/{id}/push"
+
+type handlers struct {
+	d *kit.Deps
+	s *mobilepush.Service
+}
+
+func Register(d *kit.Deps, a *authn.Service, s *mobilepush.Service) {
+	h := &handlers{d: d, s: s}
+	settings := d.RequirePermission("server.config")
+	d.Router.Get(settingsPath, h.settings, settings)
+	d.Router.Patch(settingsPath, h.save, settings, a.StepUpForSessions)
+	d.Router.Put(devicePath, h.register, d.RequireAuth, a.SessionOnly, ownOnly)
+	d.Router.Delete(devicePath, h.remove, d.RequireAuth, a.SessionOnly, ownOnly)
+	d.Router.Get(devicePath+"/pending", h.pending)
+	if d.Housekeeping != nil {
+		d.Housekeeping.Add(housekeeping.Rule{Name: "mobile push pending items", Table: "mobile_push_pending", Column: "created_at", Key: "handle",
+			Keep: func(context.Context) time.Duration { return mobilepush.Retention() }})
+	}
+}
+
+func ownOnly(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if p := authn.From(r); p != nil && p.Impersonator != nil {
+			routeutil.Fail(w, r, http.StatusForbidden, "api_errors.not_while_impersonating", "not_while_impersonating")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+type report struct {
+	mobilepush.Settings
+	Delivery mobilepush.Status `json:"delivery"`
+}
+
+func (h *handlers) settings(w http.ResponseWriter, r *http.Request) {
+	st, err := h.s.Settings(r.Context())
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	kit.OK(w, r, report{Settings: st, Delivery: h.s.Status()})
+}
+
+func (h *handlers) save(w http.ResponseWriter, r *http.Request) {
+	var in mobilepush.Change
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	st, err := h.s.Save(r.Context(), in, func(tx *store.Tx, st mobilepush.Settings) error {
+		return auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{Action: "mobile_push.settings_updated", TargetType: "settings", TargetID: "mobile_push",
+			Details: map[string]any{"mode": st.Mode, "registered": st.ServerID != ""}})
+	})
+	if err == nil {
+		err = h.s.Refresh(r.Context())
+	}
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	kit.OK(w, r, report{Settings: st, Delivery: h.s.Status()})
+}
+
+func deviceID(w http.ResponseWriter, r *http.Request) (int64, bool) {
+	return routeutil.ID(w, r, "id", "api_errors.mobile_push_device_not_found", "mobile_push_device_not_found")
+}
+
+func (h *handlers) register(w http.ResponseWriter, r *http.Request) {
+	id, ok := deviceID(w, r)
+	if !ok {
+		return
+	}
+	var in mobilepush.Registration
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	p := authn.From(r)
+	err := h.s.Register(r.Context(), h.d.Calling, p.Account.ID, p.Session.ID, id, r.Header.Get("X-Neopbx-Sip-Password"), in, func(tx *store.Tx) error {
+		return auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{Action: "mobile_push.registered", TargetType: "device", TargetID: r.PathValue("id"),
+			Details: map[string]any{"platform": in.Platform}})
+	})
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	serverID, _ := h.s.RegisterDefault(r.Context())
+	if serverID != "" {
+		if err := h.s.Refresh(r.Context()); err != nil {
+			h.fail(w, r, err)
+			return
+		}
+	}
+	kit.OK(w, r, map[string]string{"server_id": serverID})
+}
+
+func (h *handlers) remove(w http.ResponseWriter, r *http.Request) {
+	id, ok := deviceID(w, r)
+	if !ok {
+		return
+	}
+	p := authn.From(r)
+	err := h.s.Remove(r.Context(), h.d.Calling, p.Account.ID, id, r.Header.Get("X-Neopbx-Sip-Password"), func(tx *store.Tx) error {
+		return auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{Action: "mobile_push.removed", TargetType: "device", TargetID: r.PathValue("id")})
+	})
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	kit.OK(w, r, map[string]bool{"removed": true})
+}
+
+func (h *handlers) pending(w http.ResponseWriter, r *http.Request) {
+	id, ok := deviceID(w, r)
+	if !ok {
+		return
+	}
+	limit, offset, ok := kit.PageParams(w, r, 50, 200)
+	if !ok {
+		return
+	}
+	credential, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Device ")
+	if !ok {
+		credential = ""
+	}
+	items, total, err := h.s.Pending(r.Context(), id, credential, r.URL.Query().Get("handle"), limit, offset)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	kit.OK(w, r, kit.Page[mobilepush.Item]{Items: items, Total: total, Limit: limit, Offset: offset})
+}
+
+func (h *handlers) fail(w http.ResponseWriter, r *http.Request, err error) {
+	switch {
+	case errors.Is(err, mobilepush.ErrSettings):
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.mobile_push_settings_invalid", "mobile_push_settings_invalid")
+	case errors.Is(err, mobilepush.ErrRegister):
+		routeutil.Fail(w, r, http.StatusBadGateway, "api_errors.mobile_push_register_failed", "mobile_push_register_failed")
+	case errors.Is(err, mobilepush.ErrDevice):
+		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.mobile_push_device_not_found", "mobile_push_device_not_found")
+	case errors.Is(err, mobilepush.ErrCredential):
+		routeutil.Fail(w, r, http.StatusUnauthorized, "api_errors.mobile_push_credential_invalid", "mobile_push_credential_invalid")
+	case errors.Is(err, mobilepush.ErrToken):
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.mobile_push_input_invalid", "mobile_push_input_invalid")
+	default:
+		routeutil.Internal(w, r, "mobile push", err)
+	}
+}
