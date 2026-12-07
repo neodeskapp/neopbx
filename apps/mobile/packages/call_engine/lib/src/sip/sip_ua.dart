@@ -136,6 +136,9 @@ abstract interface class SipCallSession {
         handler,
   );
 
+  /// Remote party sent an SDP answer in the `ACK` following an offerless re-INVITE.
+  set onRemoteAckAnswer(FutureOr<void> Function(String remoteSdp)? handler);
+
   /// Remote party identity updated via `P-Asserted-Identity` (re-INVITE or UPDATE).
   set onRemoteIdentityUpdate(void Function(CallParty party)? handler);
 

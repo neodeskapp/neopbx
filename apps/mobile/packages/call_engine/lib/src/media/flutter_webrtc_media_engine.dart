@@ -85,7 +85,7 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
 
   rtc.RTCRtpTransceiver? _audioTransceiver;
   PeerIceState _iceState = PeerIceState.newState;
-  bool _remoteAudioEnabled = true;
+  bool _remoteAudioEnabled = false;
   bool _closed = false;
 
   /// Creates and configures a Unified Plan, DTLS-SRTP peer connection.
@@ -124,6 +124,7 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
         direction: rtc.TransceiverDirection.SendRecv,
       ),
     );
+    _audioTransceiver?.receiver.track?.enabled = _remoteAudioEnabled;
   }
 
   @override
@@ -162,8 +163,10 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
   }
 
   @override
-  Future<void> setRemoteAnswer(String sdp) async {
-    await _pc.setRemoteDescription(rtc.RTCSessionDescription(sdp, 'answer'));
+  Future<void> setRemoteAnswer(String sdp, {bool provisional = false}) async {
+    await _pc.setRemoteDescription(
+      rtc.RTCSessionDescription(sdp, provisional ? 'pranswer' : 'answer'),
+    );
   }
 
   @override
@@ -264,6 +267,11 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
     _pc.onIceGatheringState = null;
     _pc.onIceConnectionState = null;
     _pc.onTrack = null;
+    try {
+      await _pc.dispose();
+    } catch (_) {
+      // Ignore errors when disposing an already-disposed peer connection.
+    }
     try {
       await _pc.close();
     } catch (_) {
@@ -416,6 +424,18 @@ class FlutterWebRtcMediaEngine implements MediaEngine {
             'echoCancellation': config.echoCancellation,
             'noiseSuppression': config.noiseSuppression,
             'autoGainControl': config.autoGainControl,
+            'optional': <Map<String, Object?>>[
+              <String, Object?>{'echoCancellation': config.echoCancellation},
+              <String, Object?>{
+                'googEchoCancellation': config.echoCancellation,
+              },
+              <String, Object?>{'noiseSuppression': config.noiseSuppression},
+              <String, Object?>{
+                'googNoiseSuppression': config.noiseSuppression,
+              },
+              <String, Object?>{'autoGainControl': config.autoGainControl},
+              <String, Object?>{'googAutoGainControl': config.autoGainControl},
+            ],
           },
           'video': false,
         },

@@ -987,6 +987,7 @@ class _SipClientSession implements SipCallSession {
   bool _provisionalSeen = false;
   bool _cancelPending = false;
   bool _cancelSent = false;
+  bool _awaitingAckAnswer = false;
   int? _last2xxCSeq;
 
   @override
@@ -1022,6 +1023,9 @@ class _SipClientSession implements SipCallSession {
   @override
   Future<String> Function(String? remoteSdp, CallParty? updatedParty)?
       onRemoteReInvite;
+
+  @override
+  FutureOr<void> Function(String remoteSdp)? onRemoteAckAnswer;
 
   @override
   void Function(CallParty party)? onRemoteIdentityUpdate;
@@ -1461,6 +1465,18 @@ class _SipClientSession implements SipCallSession {
       _confirmed = true;
       onConfirmed?.call();
     }
+    if (_awaitingAckAnswer) {
+      _awaitingAckAnswer = false;
+      if (request.body.isNotEmpty) {
+        final handler = onRemoteAckAnswer;
+        if (handler != null) {
+          final result = handler(request.body);
+          if (result is Future<void>) {
+            unawaited(result);
+          }
+        }
+      }
+    }
   }
 
   void _handleIncomingCancel(SipRequest cancelRequest) {
@@ -1535,6 +1551,7 @@ class _SipClientSession implements SipCallSession {
       if (_ended) {
         return;
       }
+      _awaitingAckAnswer = remoteSdp == null;
       _client._replyToRequest(
         request,
         200,
@@ -1545,6 +1562,7 @@ class _SipClientSession implements SipCallSession {
         body: answerSdp,
       );
     } catch (_) {
+      _awaitingAckAnswer = false;
       _client._replyToRequest(request, 500, 'Server Internal Error');
     }
   }

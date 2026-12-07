@@ -429,6 +429,59 @@ class FakeSipServer {
     return _sendServerRequest(socket, branch, req);
   }
 
+  /// Sends an offerless in-dialog re-INVITE from the server.
+  Future<SipResponse> sendOfferlessRemoteReInvite(String callId) {
+    final socket = activeSocket;
+    final dialog = _dialogs[callId];
+    if (socket == null || dialog == null) {
+      throw StateError('Unknown dialog $callId');
+    }
+    final branch = 'z9hG4bKsrv-olreinv-${_serverCSeq++}';
+    final req = SipRequest(
+      method: 'INVITE',
+      requestUri: dialog.clientContact ?? dialog.clientUri,
+      headers: <SipHeader>[
+        SipHeader('Via', 'SIP/2.0/WSS $domain;branch=$branch'),
+        const SipHeader('Max-Forwards', '70'),
+        SipHeader('From', dialog.remoteFromHeader),
+        SipHeader('To', '<${dialog.clientUri}>;tag=${dialog.clientTag}'),
+        SipHeader('Call-ID', callId),
+        SipHeader('CSeq', '$_serverCSeq INVITE'),
+        SipHeader('Contact', '<sip:asterisk@$domain;transport=ws>'),
+      ],
+    );
+    return _sendServerRequest(socket, branch, req);
+  }
+
+  /// Sends an in-dialog ACK carrying an SDP answer (for offerless re-INVITEs).
+  void sendAckWithSdp(
+    String callId, {
+    required int cseq,
+    required String sdp,
+  }) {
+    final socket = activeSocket;
+    final dialog = _dialogs[callId];
+    if (socket == null || dialog == null) {
+      throw StateError('Unknown dialog $callId');
+    }
+    final branch = 'z9hG4bKsrv-acksdp-${_serverCSeq++}';
+    final ack = SipRequest(
+      method: 'ACK',
+      requestUri: dialog.clientContact ?? dialog.clientUri,
+      headers: <SipHeader>[
+        SipHeader('Via', 'SIP/2.0/WSS $domain;branch=$branch'),
+        const SipHeader('Max-Forwards', '70'),
+        SipHeader('From', dialog.remoteFromHeader),
+        SipHeader('To', '<${dialog.clientUri}>;tag=${dialog.clientTag}'),
+        SipHeader('Call-ID', callId),
+        SipHeader('CSeq', '$cseq ACK'),
+        const SipHeader('Content-Type', 'application/sdp'),
+      ],
+      body: sdp,
+    );
+    socket.deliverFromServer(ack.serialize());
+  }
+
   /// Sends an in-dialog UPDATE with optional `P-Asserted-Identity`.
   Future<SipResponse> sendRemoteUpdate(
     String callId, {
@@ -1060,15 +1113,17 @@ class FakePeerConnection implements CallPeerConnection {
       StreamController<PeerIceState>.broadcast();
 
   PeerIceState _iceState = PeerIceState.newState;
+  String signalingState = 'stable';
   int _ufragCounter = 1;
 
   bool transceiverAdded = false;
-  bool remoteAudioEnabled = true;
+  bool remoteAudioEnabled = false;
   bool closed = false;
   LocalAudioTrack? attachedTrack;
   final List<LocalAudioTrack?> attachedHistory = <LocalAudioTrack?>[];
   final List<String> remoteOffers = <String>[];
   final List<String> remoteAnswers = <String>[];
+  final List<String> remoteAnswerTypes = <String>[];
   final List<({SdpDirection direction, bool iceRestart})> reInviteOffers =
       <({SdpDirection direction, bool iceRestart})>[];
   final List<SdpDirection?> answerDirections = <SdpDirection?>[];
@@ -1102,6 +1157,10 @@ class FakePeerConnection implements CallPeerConnection {
 
   @override
   Future<String> createOffer({bool iceRestart = false}) async {
+    if (signalingState != 'stable' && signalingState != 'have-local-offer') {
+      throw StateError('createOffer called in wrong state: $signalingState');
+    }
+    signalingState = 'have-local-offer';
     if (iceRestart) {
       _ufragCounter++;
     }
@@ -1110,16 +1169,32 @@ class FakePeerConnection implements CallPeerConnection {
 
   @override
   Future<void> setRemoteOffer(String sdp) async {
+    if (signalingState != 'stable') {
+      throw StateError('setRemoteOffer called in wrong state: $signalingState');
+    }
+    signalingState = 'have-remote-offer';
     remoteOffers.add(sdp);
   }
 
   @override
-  Future<void> setRemoteAnswer(String sdp) async {
+  Future<void> setRemoteAnswer(String sdp, {bool provisional = false}) async {
+    if (signalingState != 'have-local-offer' &&
+        signalingState != 'have-remote-pranswer') {
+      throw StateError(
+        'setRemoteAnswer(provisional: $provisional) called in wrong state: $signalingState',
+      );
+    }
+    signalingState = provisional ? 'have-remote-pranswer' : 'stable';
     remoteAnswers.add(sdp);
+    remoteAnswerTypes.add(provisional ? 'pranswer' : 'answer');
   }
 
   @override
   Future<String> createAnswer({SdpDirection? direction}) async {
+    if (signalingState != 'have-remote-offer') {
+      throw StateError('createAnswer called in wrong state: $signalingState');
+    }
+    signalingState = 'stable';
     answerDirections.add(direction);
     return prioritizeAudioCodecs(
       buildTestSdp(
@@ -1134,6 +1209,12 @@ class FakePeerConnection implements CallPeerConnection {
     required SdpDirection direction,
     bool iceRestart = false,
   }) async {
+    if (signalingState != 'stable' && signalingState != 'have-local-offer') {
+      throw StateError(
+        'createReInviteOffer called in wrong state: $signalingState',
+      );
+    }
+    signalingState = 'have-local-offer';
     if (iceRestart) {
       _ufragCounter++;
     }

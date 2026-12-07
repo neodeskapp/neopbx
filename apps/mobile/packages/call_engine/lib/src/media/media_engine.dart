@@ -74,7 +74,11 @@ abstract interface class CallPeerConnection {
   Future<void> setRemoteOffer(String sdp);
 
   /// Applies a remote SDP answer to this peer connection.
-  Future<void> setRemoteAnswer(String sdp);
+  ///
+  /// Set [provisional] to true for SIP `183 Session Progress` early media
+  /// (`pranswer`), so the subsequent `200 OK` final `answer` transitions
+  /// cleanly to `stable`.
+  Future<void> setRemoteAnswer(String sdp, {bool provisional = false});
 
   /// Creates an SDP answer with Opus first, then G.711, optionally setting
   /// [direction] (for example `recvonly` or `inactive` on hold), sets it locally

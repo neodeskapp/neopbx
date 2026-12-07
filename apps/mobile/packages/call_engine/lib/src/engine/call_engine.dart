@@ -1134,6 +1134,9 @@ class CallEngine {
         (String? remoteSdp, CallParty? updatedParty) async {
       return _onRemoteReInvite(call, remoteSdp, updatedParty);
     };
+    session.onRemoteAckAnswer = (String remoteSdp) {
+      unawaited(_onRemoteAckAnswer(call, remoteSdp));
+    };
     session.onRemoteIdentityUpdate = (CallParty updated) {
       if (!call.isEnded) {
         call.remote = updated;
@@ -1167,8 +1170,8 @@ class CallEngine {
       call.state = CallState.earlyMedia;
       final pc = call.peerConnection;
       if (pc != null) {
-        await pc.setRemoteAnswer(remoteSdp);
-        call.remoteAnswerApplied = true;
+        await pc.setRemoteAnswer(remoteSdp, provisional: true);
+        call.lastProvisionalRemoteSdp = remoteSdp;
         await pc.setRemoteAudioEnabled(enabled: true);
       }
       _emit();
@@ -1187,9 +1190,12 @@ class CallEngine {
     }
     await _ensureAudioActivated();
     final pc = call.peerConnection;
-    if (pc != null && remoteSdp.isNotEmpty) {
-      await pc.setRemoteAnswer(remoteSdp);
-      call.remoteAnswerApplied = true;
+    final finalSdp = remoteSdp.isNotEmpty
+        ? remoteSdp
+        : (call.lastProvisionalRemoteSdp ?? '');
+    if (pc != null && finalSdp.isNotEmpty) {
+      await pc.setRemoteAnswer(finalSdp);
+      call.lastProvisionalRemoteSdp = null;
       await pc.setRemoteAudioEnabled(enabled: !call.localHold);
     }
 
@@ -1262,6 +1268,26 @@ class CallEngine {
       _emit();
     }
     return answer;
+  }
+
+  Future<void> _onRemoteAckAnswer(_ManagedCall call, String remoteSdp) async {
+    if (call.isEnded || remoteSdp.isEmpty) {
+      return;
+    }
+    final pc = call.peerConnection;
+    if (pc == null) {
+      return;
+    }
+    call.remoteHold = isRemoteHoldSdp(remoteSdp);
+    await pc.setRemoteAnswer(remoteSdp);
+    if (call.isEnded) {
+      return;
+    }
+    await pc.setRemoteAudioEnabled(enabled: !call.localHold);
+    if (!call.recovering) {
+      call.state = _talkingState(call);
+      _emit();
+    }
   }
 
   Future<void> _onTransferResult(_ManagedCall call, {required bool ok}) async {
@@ -1565,7 +1591,7 @@ class _ManagedCall {
   bool transferring = false;
   bool transferredOk = false;
   bool merged = false;
-  bool remoteAnswerApplied = false;
+  String? lastProvisionalRemoteSdp;
   String? partnerId;
 
   bool recovering = false;

@@ -355,6 +355,14 @@ void main() {
 
         expect(h.engine.state.callById(callId)?.state, CallState.earlyMedia);
         expect(h.media.createdPeers.single.remoteAnswers, hasLength(1));
+        expect(
+          h.media.createdPeers.single.remoteAnswerTypes,
+          <String>['pranswer'],
+        );
+        expect(
+          h.media.createdPeers.single.signalingState,
+          'have-remote-pranswer',
+        );
         expect(h.media.createdPeers.single.remoteAudioEnabled, isTrue);
         expect(h.audioRoute.activatedCount, 1);
         expect(h.media.openedTracks, isEmpty);
@@ -367,6 +375,11 @@ void main() {
         );
         async.flushMicrotasks();
         expect(h.engine.state.callById(callId)?.state, CallState.answered);
+        expect(
+          h.media.createdPeers.single.remoteAnswerTypes,
+          <String>['pranswer', 'answer'],
+        );
+        expect(h.media.createdPeers.single.signalingState, 'stable');
         expect(h.server.sipwsViolations, isEmpty);
 
         unawaited(h.dispose());
@@ -500,6 +513,34 @@ void main() {
         );
         async.flushMicrotasks();
         expect(h.engine.state.callById(callId)?.state, CallState.answered);
+
+        // Offerless remote re-INVITE puts offer in 200 OK and applies answer from ACK,
+        // returning signalingState to stable so subsequent hold() works.
+        SipResponse? offerlessResp;
+        unawaited(
+          h.server
+              .sendOfferlessRemoteReInvite(callId)
+              .then((r) => offerlessResp = r),
+        );
+        async.flushMicrotasks();
+        expect(offerlessResp?.statusCode, 200);
+        expect(offerlessResp?.body, isNotEmpty);
+        expect(h.media.createdPeers.single.signalingState, 'have-local-offer');
+
+        h.server.sendAckWithSdp(
+          callId,
+          cseq: offerlessResp!.cseq!.sequence,
+          sdp: buildTestSdp(direction: SdpDirection.sendonly),
+        );
+        async.flushMicrotasks();
+        expect(h.media.createdPeers.single.signalingState, 'stable');
+        expect(h.engine.state.callById(callId)?.state, CallState.heldByRemote);
+
+        // Subsequent local hold works without signalingState error.
+        unawaited(h.engine.hold(callId));
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(callId)?.state, CallState.heldByMe);
+        expect(h.media.createdPeers.single.signalingState, 'stable');
         expect(h.server.sipwsViolations, isEmpty);
 
         unawaited(h.dispose());
