@@ -26,6 +26,8 @@ func init() {
 				"state": "test-provider-state", "code_challenge": "invalid", "install": install}},
 		contract.Case{Name: "no-provider-browser-ticket", Path: "/api/app/sign-in/provider/browser", Roles: anon},
 		contract.Case{Name: "no-provider-browser-ticket-head", Method: "HEAD", Path: "/api/app/sign-in/provider/browser", Roles: anon},
+		contract.Case{Name: "no-provider-confirm-ticket", Method: "POST", Path: "/api/app/sign-in/provider/confirm", Roles: anon,
+			Body: map[string]any{"ticket": "invalid", "approve": true}},
 		contract.Case{Name: "no-provider-exchange", Method: "POST", Path: "/api/app/sign-in/provider/exchange", Roles: anon,
 			Headers: version, NoCookies: true, Body: map[string]any{"code": "invalid", "code_verifier": "invalid", "state": "invalid", "return_url": "org.neopbx.app:/sign-in"}},
 		contract.Case{Name: "issue-enrolment", Method: "POST", Path: "/api/me/app-enrolments", Roles: owner,

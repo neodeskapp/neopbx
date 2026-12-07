@@ -172,18 +172,34 @@ certificate fingerprints start empty, so a new server makes no claim to a releas
    Choose a return address from `return_urls` that the app handles. Use the custom scheme
    (`org.neopbx.app:/sign-in` by default) on both iOS and Android unless the build claims
    the server's HTTPS host and runs on an OS version that intercepts HTTPS callbacks.
-2. Open the returned `browser_url` in the system browser. The browser runs the server's
-   existing OIDC flow, including its own state cookie, nonce, S256 PKCE and provider
-   checks. The browser launch ticket works once. The browser receives a redirect to
-   the registered app address with a fragment containing `code` and `state`, or `error`
-   and `state` when the provider or server refuses sign-in.
-3. Check the returned address and compare state against the pending sign-in before acting
-   on it. Send `code`, `state`, `code_verifier` and the original `return_url` with a fresh
+2. Open the returned `browser_url` in the system browser right away. The launch ticket in
+   it works once and expires after two minutes. The browser runs the server's existing
+   OIDC flow, including its own state cookie, nonce, S256 PKCE and provider checks. The
+   server asks the provider for a fresh sign-in (`prompt=login`), so a session the browser
+   already has at the provider does not answer by itself where the provider honours it.
+3. After the provider's answer the browser shows a NeoPBX page that names the install
+   (its `install.name`), the account and the server, with **Sign in** and **Cancel**. The
+   page's ticket works once and expires after five minutes. **Sign in** sends the browser
+   to the registered app address with a fragment containing `code` and `state`. **Cancel**
+   sends `error=sign_in_cancelled` and `state`. When the provider or server refuses sign-in,
+   the fragment has `error` and `state` without the page. Send a name the person
+   recognises, such as `NeoPBX on Pixel 9`, because the page shows it.
+4. Check the returned address and compare state against the pending sign-in before acting
+   on it. Treat `sign_in_cancelled` as the person cancelling, not as a failure. Send `code`, `state`, `code_verifier` and the original `return_url` with a fresh
    proof to `POST /api/app/sign-in/provider/exchange`. The one-time code expires after one
    minute. Store the pair and discard the state, verifier and code.
 
-The custom scheme is the default for both platforms because an HTTPS redirect on the
-server's own host does not open the app on every supported device:
+The code is bound to the flow that started it: the exchange refuses it without the same
+install key (DPoP thumbprint), the PKCE verifier of the `code_challenge`, the same `state`,
+the same return address and the same server origin, and it works once.
+
+The custom scheme is the default for both platforms and for self-built apps because an
+HTTPS redirect on the server's own host does not open the app on every supported device.
+Every app can register a custom scheme, so another app on the phone could receive the
+return. An HTTPS return on the server's host that the operating system hands only to the
+app with the domain association is the stronger option for builds that have it: register
+`https://<server>/app/return` in `return_urls`, set the build's IDs in the app settings, and
+use it where the platform intercepts it:
 
 - On iOS, Universal Links do not open an app on a same-domain redirect in Safari (Apple:
   "Allowing apps and websites to link to your content", "TN3155: Debugging universal links").
@@ -257,9 +273,23 @@ when needed. The command prints the link and draws a QR code when output is a te
   scheme so provider sign-in works on every supported OS version. Builds that claim the
   server's host can use `https://<server>/app/return` on iOS 17.4+ via
   `ASWebAuthenticationSession.Callback.https(host:path:)` and on Android via a verified
-  App Link or Chrome Auth Tab. A different app that intercepts a custom scheme link still
-  needs the original install's key and PKCE verifier to redeem the code, and a mismatched
-  state or return address is rejected.
+  App Link or Chrome Auth Tab. A different app that intercepts a custom scheme link of a
+  sign-in the real app started cannot redeem the code: that needs the original install's
+  key and PKCE verifier, and a mismatched state or return address is rejected.
+- **Sign-in started by another app or another person** (RFC 8252 section 8.6). A malicious
+  app, or someone who sends the person a browser link from `provider/start`, holds the key
+  and verifier of its own flow, so a code for that flow would sign the person's account into
+  it. The server never lets such a flow finish without the person: it asks the provider for
+  a fresh sign-in (`prompt=login`) and, since not every provider honours that, always shows
+  its own page that names the install, the account and the server and waits for **Sign in**.
+  The page sends no code until then, works once, expires after five minutes, takes the answer
+  only from the server's own page (CSRF token), and cannot be framed. The browser link
+  works once and expires after two minutes. What stays open: an app that the person asks to
+  sign in to NeoPBX can pick a name like the real app's, and a person who confirms a sign-in
+  they did not start signs that install in. The page tells them to continue only for a
+  sign-in they started on that device. An unexpected install shows in **Sessions**, where
+  the person can remove it. The HTTPS return above also keeps a code for the real app's own
+  flow from reaching another app.
 - **Hostile server address.** A hostile server can call itself NeoPBX. HTTPS authenticates
   the address. It does not show who runs the phone system. Ask the person to verify the
   address before giving credentials or opening a provider, and keep credentials scoped to

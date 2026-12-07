@@ -27,8 +27,11 @@ Admins können keinen Einrichtungslink für ein anderes Konto erstellen. Sonst k
 2. Wähle die Anmeldung mit deinem Passwort, einem Passkey oder einem Identitätsanbieter.
    Wenn du dich mit einem Passwort anmeldest und einen zweiten Faktor eingerichtet hast,
    gib danach den Code aus deiner Authenticator-App oder einen Wiederherstellungscode ein.
-3. Beim Identitätsanbieter öffnet sich dein Systembrowser. Nach der Anmeldung kehrst du
-   zur App zurück. Mit einem Passkey bestätigst du dich auf deinem Gerät.
+3. Beim Identitätsanbieter öffnet sich dein Systembrowser, und du meldest dich dort neu an.
+   Danach zeigt NeoPBX eine Seite mit dem Namen des Geräts, deinem Konto und dem Server.
+   Wähle **Anmelden** nur, wenn du diese Anmeldung selbst auf diesem Gerät gestartet hast,
+   sonst **Abbrechen**. Danach kehrst du zur App zurück. Mit einem Passkey bestätigst du
+   dich auf deinem Gerät.
 
 ## Zugriff entziehen
 

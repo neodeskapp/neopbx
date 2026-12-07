@@ -98,6 +98,7 @@ var publicRoutes = map[string]bool{
 	"POST /api/app/sign-in/passkey":               true,
 	"POST /api/app/sign-in/provider/start":        true,
 	"GET /api/app/sign-in/provider/browser":       true,
+	"POST /api/app/sign-in/provider/confirm":      true,
 	"POST /api/app/sign-in/provider/exchange":     true,
 	"POST /api/app/sign-in/enrolment":             true,
 	"POST /api/app/refresh":                       true,
@@ -398,6 +399,11 @@ func TestServerTextsAreInEveryLanguage(t *testing.T) {
 		"app_sign_in.return_body",
 		"app_sign_in.return_open",
 		"app_sign_in.return_not_installed",
+		"app_sign_in.confirm_title",
+		"app_sign_in.confirm_body",
+		"app_sign_in.confirm_approve",
+		"app_sign_in.confirm_cancel",
+		"app_sign_in.confirm_ended",
 	)
 	bundle := i18n.New(os.DirFS("static/files/lang"))
 	if err := bundle.Load(); err != nil {

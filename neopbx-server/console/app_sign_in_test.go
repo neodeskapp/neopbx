@@ -7,11 +7,13 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"html"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -557,12 +559,19 @@ func TestAppProviderSignInWithPKCE(t *testing.T) {
 		}
 		browser := secureClient(s, "192.0.2.132")
 		next := browser.do("GET", u.RequestURI(), nil).want(t, 302, "browser goes to provider")
+		if authorize, _ := url.Parse(next.header.Get("Location")); authorize.Query().Get("prompt") != "login" {
+			t.Fatalf("app sign-in does not ask the provider for a fresh sign-in: %s", authorize.RawQuery)
+		}
 		provider.Next(mira)
 		callback := browse(t, next.header.Get("Location"))
-		res := browser.do("GET", callback.RequestURI(), nil).want(t, 302, "browser returns to phone")
-		raw := res.header.Get("Location")
-		if !strings.HasPrefix(raw, scheme+"#") || strings.Contains(res.header.Get("Set-Cookie"), "neopbx.sid") {
-			t.Fatal("provider failed to hand back to app without a browser session")
+		page := browser.do("GET", callback.RequestURI(), nil).want(t, 200, "browser asks before returning to phone")
+		if page.header.Get("Location") != "" || strings.Contains(string(page.raw), "code=") ||
+			strings.Contains(page.header.Get("Set-Cookie"), "neopbx.sid") {
+			t.Fatal("the code left the server before the person confirmed")
+		}
+		raw := confirmProviderSignIn(t, browser, page, true)
+		if !strings.HasPrefix(raw, scheme+"#") {
+			t.Fatalf("confirmation did not return to the app: %s", raw)
 		}
 		params, err := url.ParseQuery(strings.TrimPrefix(raw, scheme+"#"))
 		if err != nil || params.Get("state") != state || params.Get("code") == "" {
@@ -720,6 +729,108 @@ func TestAppDiscoveryAndAssociations(t *testing.T) {
 		android := sec.do("GET", "/.well-known/assetlinks.json", nil).want(t, 200, "android association")
 		if !strings.Contains(string(android.raw), "delegate_permission/common.handle_all_urls") {
 			t.Fatalf("Android association missing App Links relation: %s", android.raw)
+		}
+	})
+}
+
+var confirmAttr = regexp.MustCompile(`data-(ticket|csrf)="([^"]*)"`)
+
+// confirmProviderSignIn answers the confirmation page of an app sign-in
+// through a provider in the browser that shows it, as its script does, and
+// returns where the browser goes next.
+func confirmProviderSignIn(t *testing.T, browser *client, page answer, approve bool) string {
+	t.Helper()
+	attrs := map[string]string{}
+	for _, m := range confirmAttr.FindAllStringSubmatch(string(page.raw), -1) {
+		attrs[m[1]] = html.UnescapeString(m[2])
+	}
+	if attrs["ticket"] == "" || attrs["csrf"] == "" {
+		t.Fatalf("no confirmation in the page: %s", page.raw)
+	}
+	res := browser.send("POST", "/api/app/sign-in/provider/confirm", map[string]any{"ticket": attrs["ticket"], "approve": approve}, attrs["csrf"])
+	res.want(t, 200, "confirm app sign-in")
+	return res.data()["location"].(string)
+}
+
+// The browser half of an app sign-in through a provider never finishes on
+// its own: the provider is asked for a fresh sign-in, and the person sees
+// which install is signing in and says yes before the code goes out.
+func TestAppProviderSignInWaitsForThePersonsConfirmation(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.https = true
+		owner.stepUp(ownerPassword)
+		provider := idp(t, s)
+		id := addProvider(t, owner, provider, nil)
+		const scheme = "org.neopbx.app:/sign-in"
+		start := func(state string) (*phoneApp, string) {
+			a := newPhoneApp(s)
+			digest := sha256.Sum256([]byte(strings.Repeat("w", 43)))
+			res := a.request("POST", "/api/app/sign-in/provider/start", "", "", map[string]any{
+				"provider_id": id, "return_url": scheme, "state": state,
+				"code_challenge": base64.RawURLEncoding.EncodeToString(digest[:]), "install": appInstall,
+			}).want(t, 200, "provider start")
+			u, _ := url.Parse(res.data()["browser_url"].(string))
+			return a, u.RequestURI()
+		}
+		fragment := func(loc string) url.Values {
+			t.Helper()
+			if !strings.HasPrefix(loc, scheme+"#") {
+				t.Fatalf("not the app's return address: %s", loc)
+			}
+			v, _ := url.ParseQuery(strings.TrimPrefix(loc, scheme+"#"))
+			return v
+		}
+
+		// The browser link works once.
+		_, link := start("state-confirm-single-use")
+		browser := secureClient(s, "192.0.2.141")
+		next := browser.do("GET", link, nil).want(t, 302, "browser goes to provider")
+		if loc := secureClient(s, "192.0.2.142").do("GET", link, nil).want(t, 302, "second use of the link").header.Get("Location"); !strings.HasPrefix(loc, "/login?error=") {
+			t.Fatalf("a used browser link went on to %s", loc)
+		}
+
+		// The page names the install and the account, and has no code in it.
+		provider.Next(mira)
+		page := browser.do("GET", browse(t, next.header.Get("Location")).RequestURI(), nil).want(t, 200, "confirmation page")
+		body := string(page.raw)
+		if !strings.Contains(body, appInstall["name"]) || !strings.Contains(body, mira.Username) {
+			t.Fatalf("the page does not say which install and account sign in: %s", body)
+		}
+		if csp := page.header.Get("Content-Security-Policy"); !strings.Contains(csp, "frame-ancestors 'none'") {
+			t.Fatalf("the page can be framed: %q", csp)
+		}
+
+		// Cancel: the app hears so, and the ticket is used up.
+		params := fragment(confirmProviderSignIn(t, browser, page, false))
+		if params.Get("error") != "sign_in_cancelled" || params.Get("state") != "state-confirm-single-use" || params.Has("code") {
+			t.Fatalf("cancel answered %v", params)
+		}
+		ticket := confirmAttr.FindStringSubmatch(body)[2]
+		browser.send("POST", "/api/app/sign-in/provider/confirm", map[string]any{"ticket": ticket, "approve": true},
+			confirmAttr.FindAllStringSubmatch(body, -1)[1][2]).want(t, 400, "a used confirmation")
+
+		// A write without the page's CSRF token is refused.
+		_, link = start("state-confirm-csrf")
+		browser = secureClient(s, "192.0.2.143")
+		next = browser.do("GET", link, nil).want(t, 302, "browser goes to provider")
+		provider.Next(mira)
+		page = browser.do("GET", browse(t, next.header.Get("Location")).RequestURI(), nil).want(t, 200, "confirmation page")
+		attrs := confirmAttr.FindAllStringSubmatch(string(page.raw), -1)
+		browser.send("POST", "/api/app/sign-in/provider/confirm", map[string]any{"ticket": attrs[0][2], "approve": true}, "").
+			want(t, 403, "confirmation without a CSRF token")
+
+		// The confirmation expires after five minutes.
+		s.clock.Add(5*time.Minute + time.Second)
+		browser.send("POST", "/api/app/sign-in/provider/confirm", map[string]any{"ticket": attrs[0][2], "approve": true}, attrs[1][2]).
+			want(t, 400, "an expired confirmation")
+
+		// The browser link expires after two minutes.
+		_, link = start("state-confirm-late-link")
+		s.clock.Add(2*time.Minute + time.Second)
+		if loc := secureClient(s, "192.0.2.145").do("GET", link, nil).want(t, 302, "late link").header.Get("Location"); !strings.HasPrefix(loc, "/login?error=") {
+			t.Fatalf("an expired browser link went on to %s", loc)
 		}
 	})
 }
@@ -1456,8 +1567,8 @@ func TestAppProviderSignInRateLimit(t *testing.T) {
 		next := browser.do("GET", u.RequestURI(), nil).want(t, 302, "browser ticket "+tag)
 		provider.Next(person)
 		callback := browse(t, next.header.Get("Location"))
-		res := browser.do("GET", callback.RequestURI(), nil).want(t, 302, "oidc callback "+tag)
-		raw := res.header.Get("Location")
+		page := browser.do("GET", callback.RequestURI(), nil).want(t, 200, "oidc callback "+tag)
+		raw := confirmProviderSignIn(t, browser, page, true)
 		params, err := url.ParseQuery(strings.TrimPrefix(raw, scheme+"#"))
 		if err != nil || params.Get("code") == "" || params.Get("state") != state {
 			t.Fatalf("unexpected return location %q for %s", raw, tag)
