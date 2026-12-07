@@ -5286,13 +5286,6 @@
       "open_dial_pad": "ダイヤルパッドを開く",
       "pause": "一時停止",
       "position": "再生位置",
-      "quality_fair": "普通",
-      "quality_good": "良好",
-      "quality_poor": "不良",
-      "quality_reason_jitter": "不安定な接続",
-      "quality_reason_latency": "遅延が大きい",
-      "quality_reason_no_audio": "音声途切れ",
-      "quality_reason_packet_loss": "パケット損失",
       "recording_forbidden": "このサーバーでは録音を再生できません。",
       "recording_processing": "録音を準備しています。",
       "saved_contact": "連絡先に保存しました"

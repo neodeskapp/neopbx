@@ -207,6 +207,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get callWeak => 'Conexiune slabă';
 
   @override
+  String get callWeakDelay => 'Conexiune slabă: vocea ta ajunge cu întârziere';
+
+  @override
   String get callWeakNote => 'Conexiune slabă: rețeaua ta pierde sunet';
 
   @override
@@ -483,27 +486,6 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get recentPosition => 'Poziție';
-
-  @override
-  String get recentQualityFair => 'Acceptabilă';
-
-  @override
-  String get recentQualityGood => 'Bună';
-
-  @override
-  String get recentQualityPoor => 'Slabă';
-
-  @override
-  String get recentQualityReasonJitter => 'Conexiune instabilă';
-
-  @override
-  String get recentQualityReasonLatency => 'Întârziere mare';
-
-  @override
-  String get recentQualityReasonNoAudio => 'Sunet pierdut';
-
-  @override
-  String get recentQualityReasonPacketLoss => 'Pierdere de pachete';
 
   @override
   String get recentRecordingForbidden => 'Nu poți asculta înregistrări pe acest server.';

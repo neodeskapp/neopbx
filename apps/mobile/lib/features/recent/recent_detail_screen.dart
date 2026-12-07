@@ -235,7 +235,7 @@ class _RecentDetailViewState extends ConsumerState<RecentDetailView> {
             value: Text(_formatDuration(call.talkDuration), textDirection: TextDirection.ltr),
           ),
         if (call.deviceName.isNotEmpty) _FactRow(label: l10n.recentFactDevice, value: Text(call.deviceName)),
-        if (detail.quality != null)
+        if (detail.quality != null && detail.quality!.isWeak)
           _FactRow(
             label: l10n.recentFactQuality,
             value: _QualityValue(quality: detail.quality!),
@@ -480,50 +480,27 @@ class _QualityValue extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.neo;
     final l10n = context.l10n;
-    final levelText = switch (quality.level) {
-      'poor' => l10n.recentQualityPoor,
-      'fair' => l10n.recentQualityFair,
-      _ => l10n.recentQualityGood,
+    final sentence = switch (quality.reason) {
+      'packet_loss' || 'no_audio' => l10n.callWeakNote,
+      'latency' || 'jitter' => l10n.callWeakDelay,
+      _ => l10n.callWeak,
     };
-    final reasonText = switch (quality.reason) {
-      'packet_loss' => l10n.recentQualityReasonPacketLoss,
-      'latency' => l10n.recentQualityReasonLatency,
-      'jitter' => l10n.recentQualityReasonJitter,
-      'no_audio' => l10n.recentQualityReasonNoAudio,
-      _ => '',
-    };
-    final parts = <String>[
-      levelText,
-      if (quality.mos != null) 'MOS ${quality.mos!.toStringAsFixed(1)}',
-      if (reasonText.isNotEmpty) reasonText,
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
+    return Row(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: NeoSpace.s2,
-          runSpacing: NeoSpace.s1,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          alignment: WrapAlignment.end,
-          children: [
-            QualityBars(weak: quality.isWeak, semanticLabel: quality.isWeak ? l10n.callWeak : l10n.callGood),
-            Text(parts.join(', '), style: NeoText.body.copyWith(color: c.ink)),
-          ],
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: QualityBars(weak: true, semanticLabel: l10n.callWeak),
         ),
-        if (quality.rttMs != null || quality.jitterMs != null || quality.packetsLostPercent != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Text(
-              [
-                if (quality.rttMs != null) '${quality.rttMs!.round()} ms RTT',
-                if (quality.jitterMs != null) '${quality.jitterMs!.round()} ms jitter',
-                if (quality.packetsLostPercent != null) '${quality.packetsLostPercent!.toStringAsFixed(1)}%',
-              ].join(', '),
-              textDirection: TextDirection.ltr,
-              style: NeoText.caption.copyWith(color: c.ink2),
-            ),
+        const SizedBox(width: NeoSpace.s2),
+        Flexible(
+          child: Text(
+            sentence,
+            textAlign: TextAlign.end,
+            style: NeoText.body.copyWith(color: c.amber),
           ),
+        ),
       ],
     );
   }

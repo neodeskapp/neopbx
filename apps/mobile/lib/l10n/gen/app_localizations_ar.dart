@@ -207,6 +207,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get callWeak => 'اتصال ضعيف';
 
   @override
+  String get callWeakDelay => 'اتصال ضعيف: يصل صوتك متأخرًا';
+
+  @override
   String get callWeakNote => 'اتصال ضعيف: شبكتك تفقد الصوت';
 
   @override
@@ -482,27 +485,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get recentPosition => 'الموضع';
-
-  @override
-  String get recentQualityFair => 'متوسطة';
-
-  @override
-  String get recentQualityGood => 'جيدة';
-
-  @override
-  String get recentQualityPoor => 'ضعيفة';
-
-  @override
-  String get recentQualityReasonJitter => 'اتصال غير مستقر';
-
-  @override
-  String get recentQualityReasonLatency => 'تأخير مرتفع';
-
-  @override
-  String get recentQualityReasonNoAudio => 'انقطع الصوت';
-
-  @override
-  String get recentQualityReasonPacketLoss => 'فقدان الحزم';
 
   @override
   String get recentRecordingForbidden => 'لا يمكنك الاستماع إلى التسجيلات على هذا الخادم.';

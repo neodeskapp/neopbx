@@ -207,6 +207,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get callWeak => 'Slabé připojení';
 
   @override
+  String get callWeakDelay => 'Slabé spojení: váš hlas přichází pozdě';
+
+  @override
   String get callWeakNote => 'Slabé připojení: tvoje síť ztrácí zvuk';
 
   @override
@@ -482,27 +485,6 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get recentPosition => 'Pozice';
-
-  @override
-  String get recentQualityFair => 'Střední';
-
-  @override
-  String get recentQualityGood => 'Dobrá';
-
-  @override
-  String get recentQualityPoor => 'Slabá';
-
-  @override
-  String get recentQualityReasonJitter => 'Nestabilní připojení';
-
-  @override
-  String get recentQualityReasonLatency => 'Vysoké zpoždění';
-
-  @override
-  String get recentQualityReasonNoAudio => 'Ztráta zvuku';
-
-  @override
-  String get recentQualityReasonPacketLoss => 'Ztráta paketů';
 
   @override
   String get recentRecordingForbidden => 'Na tomto serveru nemůžete poslouchat nahrávky.';

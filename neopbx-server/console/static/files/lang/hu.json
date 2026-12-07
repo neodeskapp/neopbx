@@ -5286,13 +5286,6 @@
       "open_dial_pad": "Billentyűzet megnyitása",
       "pause": "Szünet",
       "position": "Pozíció",
-      "quality_fair": "Közepes",
-      "quality_good": "Jó",
-      "quality_poor": "Gyenge",
-      "quality_reason_jitter": "Ingadozó kapcsolat",
-      "quality_reason_latency": "Nagy késleltetés",
-      "quality_reason_no_audio": "Megszakadt hang",
-      "quality_reason_packet_loss": "Csomagvesztés",
       "recording_forbidden": "Ezen a szerveren nem hallgathatsz meg felvételeket.",
       "recording_processing": "A felvétel előkészítés alatt áll.",
       "saved_contact": "Mentve a névjegyekhez"

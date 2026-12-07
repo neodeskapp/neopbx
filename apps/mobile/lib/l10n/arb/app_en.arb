@@ -290,6 +290,10 @@
   "@callWeak": {
     "description": "Product key mobile.call.weak"
   },
+  "callWeakDelay": "Weak connection: your voice arrives late",
+  "@callWeakDelay": {
+    "description": "Product key caller.call.weak_delay"
+  },
   "callWeakNote": "Weak connection: your network is losing audio",
   "@callWeakNote": {
     "description": "Product key mobile.call.weak_note"
@@ -687,34 +691,6 @@
   "recentPosition": "Position",
   "@recentPosition": {
     "description": "Product key mobile.recent.position"
-  },
-  "recentQualityFair": "Fair",
-  "@recentQualityFair": {
-    "description": "Product key mobile.recent.quality_fair"
-  },
-  "recentQualityGood": "Good",
-  "@recentQualityGood": {
-    "description": "Product key mobile.recent.quality_good"
-  },
-  "recentQualityPoor": "Poor",
-  "@recentQualityPoor": {
-    "description": "Product key mobile.recent.quality_poor"
-  },
-  "recentQualityReasonJitter": "Unsteady connection",
-  "@recentQualityReasonJitter": {
-    "description": "Product key mobile.recent.quality_reason_jitter"
-  },
-  "recentQualityReasonLatency": "High delay",
-  "@recentQualityReasonLatency": {
-    "description": "Product key mobile.recent.quality_reason_latency"
-  },
-  "recentQualityReasonNoAudio": "Lost audio",
-  "@recentQualityReasonNoAudio": {
-    "description": "Product key mobile.recent.quality_reason_no_audio"
-  },
-  "recentQualityReasonPacketLoss": "Packet loss",
-  "@recentQualityReasonPacketLoss": {
-    "description": "Product key mobile.recent.quality_reason_packet_loss"
   },
   "recentRecordingForbidden": "You cannot listen to recordings on this server.",
   "@recentRecordingForbidden": {

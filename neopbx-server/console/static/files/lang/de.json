@@ -5286,13 +5286,6 @@
       "open_dial_pad": "Wähltastatur öffnen",
       "pause": "Pause",
       "position": "Position",
-      "quality_fair": "Mittel",
-      "quality_good": "Gut",
-      "quality_poor": "Schwach",
-      "quality_reason_jitter": "Schwankende Verbindung",
-      "quality_reason_latency": "Hohe Verzögerung",
-      "quality_reason_no_audio": "Ton unterbrochen",
-      "quality_reason_packet_loss": "Paketverlust",
       "recording_forbidden": "Du darfst auf diesem Server keine Aufnahmen anhören.",
       "recording_processing": "Die Aufnahme wird vorbereitet.",
       "saved_contact": "In Kontakten gespeichert"

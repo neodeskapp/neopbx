@@ -5286,13 +5286,6 @@
       "open_dial_pad": "Відкрити клавіатуру",
       "pause": "Пауза",
       "position": "Позиція",
-      "quality_fair": "Задовільна",
-      "quality_good": "Хороша",
-      "quality_poor": "Слабка",
-      "quality_reason_jitter": "Нестабільне з'єднання",
-      "quality_reason_latency": "Велика затримка",
-      "quality_reason_no_audio": "Втрата звуку",
-      "quality_reason_packet_loss": "Втрата пакетів",
       "recording_forbidden": "Ви не можете прослуховувати записи на цьому сервері.",
       "recording_processing": "Запис готується.",
       "saved_contact": "Збережено в контактах"

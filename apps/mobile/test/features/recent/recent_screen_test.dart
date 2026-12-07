@@ -190,12 +190,15 @@ void main() {
     await tester.tap(find.text('Nordlicht Bäckerei'));
     await tester.pumpAndSettle();
 
-    // Facts, quality, formatted number and recording appear.
+    // Facts, formatted number and recording appear; good quality stays hidden.
     expect(find.text('+49 30 23125 417'), findsOneWidget);
     expect(find.text('Support'), findsOneWidget);
     expect(find.text('Phone'), findsOneWidget);
     expect(find.text('04:12'), findsWidgets);
-    expect(find.textContaining('MOS 4.3'), findsOneWidget);
+    expect(find.text('Quality'), findsNothing);
+    expect(find.textContaining('MOS'), findsNothing);
+    expect(find.textContaining('RTT'), findsNothing);
+    expect(find.textContaining('jitter'), findsNothing);
 
     // Call back uses callStarterProvider.
     await tester.tap(find.text('Call back'));
@@ -245,6 +248,81 @@ void main() {
     expect(find.text('No conversations yet'), findsOneWidget);
     expect(player.state.isPlaying, isFalse);
     expect(player.state.recordingId, isNull);
+  });
+
+  testWidgets('call detail omits good quality and shows one localized amber sentence for troubled calls', (
+    tester,
+  ) async {
+    final repo = FakeRecentRepository.sample(now: fixedNow);
+    await pumpApp(
+      tester,
+      overrides: [
+        recentRepositoryProvider.overrideWithValue(repo),
+        recentNowProvider.overrideWithValue(() => fixedNow),
+      ],
+    );
+    await tester.tap(find.text('Recent (2)'));
+    await tester.pumpAndSettle();
+
+    // Good call: no Quality row, no QualityBars, no acronyms.
+    await tester.tap(find.text('Nordlicht Bäckerei'));
+    await tester.pumpAndSettle();
+    expect(find.text('Quality'), findsNothing);
+    expect(find.byType(QualityBars), findsNothing);
+    expect(find.textContaining('MOS'), findsNothing);
+    expect(find.textContaining('RTT'), findsNothing);
+    expect(find.textContaining('jitter'), findsNothing);
+
+    // Troubled call (packet loss): amber bars and one plain sentence without acronyms.
+    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lea Brandt'));
+    await tester.pumpAndSettle();
+    expect(find.text('Quality'), findsOneWidget);
+    expect(tester.widget<QualityBars>(find.byType(QualityBars)).weak, isTrue);
+    final lossFinder = find.text('Weak connection: your network is losing audio');
+    final lossText = tester.widget<Text>(lossFinder);
+    expect(lossText.style?.color, tester.element(lossFinder).neo.amber);
+    expect(find.textContaining('MOS'), findsNothing);
+    expect(find.textContaining('RTT'), findsNothing);
+    expect(find.textContaining('jitter'), findsNothing);
+
+    // Troubled call with latency in German: translated sentence in amber.
+    final delayedCall = RecentCallItem(
+      id: 'call-delay',
+      kind: RecentCallKind.incoming,
+      name: 'Jonas Weber',
+      number: '201',
+      callbackNumber: '201',
+      startedAt: fixedNow,
+      talkDuration: const Duration(seconds: 40),
+    );
+    final deRepo = FakeRecentRepository(
+      items: [delayedCall],
+      details: {
+        delayedCall.id: RecentCallDetail(
+          call: delayedCall,
+          quality: const CallQualityInfo(level: 'fair', mos: 3.7, reason: 'latency', rttMs: 280),
+        ),
+      },
+    );
+    await pumpApp(
+      tester,
+      locale: const Locale('de'),
+      overrides: [
+        recentRepositoryProvider.overrideWithValue(deRepo),
+        recentNowProvider.overrideWithValue(() => fixedNow),
+      ],
+    );
+    await tester.tap(find.byIcon(NeoIcons.recent));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Jonas Weber'));
+    await tester.pumpAndSettle();
+    final deFinder = find.text('Schwache Verbindung: deine Stimme kommt verspätet an');
+    final deText = tester.widget<Text>(deFinder);
+    expect(deText.style?.color, tester.element(deFinder).neo.amber);
+    expect(find.textContaining('MOS'), findsNothing);
+    expect(find.textContaining('RTT'), findsNothing);
   });
 
   testWidgets('call detail handles 403 on recording audio and transcription without retry controls', (tester) async {

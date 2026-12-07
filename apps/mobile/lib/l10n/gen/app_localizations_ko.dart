@@ -206,6 +206,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get callWeak => '연결 약함';
 
   @override
+  String get callWeakDelay => '연결 약함: 목소리가 늦게 도착합니다';
+
+  @override
   String get callWeakNote => '연결 약함: 네트워크에서 소리가 끊깁니다';
 
   @override
@@ -481,27 +484,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get recentPosition => '재생 위치';
-
-  @override
-  String get recentQualityFair => '보통';
-
-  @override
-  String get recentQualityGood => '좋음';
-
-  @override
-  String get recentQualityPoor => '나쁨';
-
-  @override
-  String get recentQualityReasonJitter => '불안정한 연결';
-
-  @override
-  String get recentQualityReasonLatency => '높은 지연';
-
-  @override
-  String get recentQualityReasonNoAudio => '오디오 끊김';
-
-  @override
-  String get recentQualityReasonPacketLoss => '패킷 손실';
 
   @override
   String get recentRecordingForbidden => '이 서버에서는 녹음을 들을 수 없습니다.';

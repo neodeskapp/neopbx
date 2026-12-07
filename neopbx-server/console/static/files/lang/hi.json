@@ -5286,13 +5286,6 @@
       "open_dial_pad": "डायल पैड खोलें",
       "pause": "रोकें",
       "position": "स्थिति",
-      "quality_fair": "ठीक",
-      "quality_good": "अच्छी",
-      "quality_poor": "कमज़ोर",
-      "quality_reason_jitter": "अस्थिर कनेक्शन",
-      "quality_reason_latency": "अधिक विलंब",
-      "quality_reason_no_audio": "ऑडियो टूटा",
-      "quality_reason_packet_loss": "पैकेट हानि",
       "recording_forbidden": "आप इस सर्वर पर रिकॉर्डिंग नहीं सुन सकते।",
       "recording_processing": "रिकॉर्डिंग तैयार हो रही है।",
       "saved_contact": "संपर्कों में सहेजा गया"

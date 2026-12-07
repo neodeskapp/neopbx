@@ -207,6 +207,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get callWeak => 'Kết nối yếu';
 
   @override
+  String get callWeakDelay => 'Kết nối yếu: giọng bạn đến chậm';
+
+  @override
   String get callWeakNote => 'Kết nối yếu: mạng của bạn đang mất âm thanh';
 
   @override
@@ -482,27 +485,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get recentPosition => 'Vị trí';
-
-  @override
-  String get recentQualityFair => 'Trung bình';
-
-  @override
-  String get recentQualityGood => 'Tốt';
-
-  @override
-  String get recentQualityPoor => 'Kém';
-
-  @override
-  String get recentQualityReasonJitter => 'Kết nối không ổn định';
-
-  @override
-  String get recentQualityReasonLatency => 'Độ trễ cao';
-
-  @override
-  String get recentQualityReasonNoAudio => 'Mất âm thanh';
-
-  @override
-  String get recentQualityReasonPacketLoss => 'Mất gói tin';
 
   @override
   String get recentRecordingForbidden => 'Bạn không thể nghe bản ghi trên máy chủ này.';

@@ -5286,13 +5286,6 @@
       "open_dial_pad": "Åpne tastaturet",
       "pause": "Pause",
       "position": "Posisjon",
-      "quality_fair": "Middels",
-      "quality_good": "God",
-      "quality_poor": "Svak",
-      "quality_reason_jitter": "Ustabil tilkobling",
-      "quality_reason_latency": "Høy forsinkelse",
-      "quality_reason_no_audio": "Mistet lyd",
-      "quality_reason_packet_loss": "Pakketap",
       "recording_forbidden": "Du kan ikke høre på opptak på denne serveren.",
       "recording_processing": "Opptaket klargjøres.",
       "saved_contact": "Lagret i kontakter"

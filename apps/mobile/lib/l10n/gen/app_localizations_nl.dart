@@ -207,6 +207,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get callWeak => 'Zwakke verbinding';
 
   @override
+  String get callWeakDelay => 'Zwakke verbinding: je stem komt te laat aan';
+
+  @override
   String get callWeakNote => 'Zwakke verbinding: je netwerk verliest geluid';
 
   @override
@@ -482,27 +485,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get recentPosition => 'Positie';
-
-  @override
-  String get recentQualityFair => 'Redelijk';
-
-  @override
-  String get recentQualityGood => 'Goed';
-
-  @override
-  String get recentQualityPoor => 'Zwak';
-
-  @override
-  String get recentQualityReasonJitter => 'Onstabiele verbinding';
-
-  @override
-  String get recentQualityReasonLatency => 'Hoge vertraging';
-
-  @override
-  String get recentQualityReasonNoAudio => 'Geluid weggevallen';
-
-  @override
-  String get recentQualityReasonPacketLoss => 'Pakketverlies';
 
   @override
   String get recentRecordingForbidden => 'Je kunt op deze server geen opnamen beluisteren.';

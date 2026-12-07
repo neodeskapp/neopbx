@@ -207,6 +207,9 @@ class AppLocalizationsDa extends AppLocalizations {
   String get callWeak => 'Svag forbindelse';
 
   @override
+  String get callWeakDelay => 'Svag forbindelse: din stemme kommer for sent frem';
+
+  @override
   String get callWeakNote => 'Svag forbindelse: dit netværk mister lyd';
 
   @override
@@ -482,27 +485,6 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get recentPosition => 'Position';
-
-  @override
-  String get recentQualityFair => 'Rimelig';
-
-  @override
-  String get recentQualityGood => 'God';
-
-  @override
-  String get recentQualityPoor => 'Svag';
-
-  @override
-  String get recentQualityReasonJitter => 'Ustabil forbindelse';
-
-  @override
-  String get recentQualityReasonLatency => 'Høj forsinkelse';
-
-  @override
-  String get recentQualityReasonNoAudio => 'Mistet lyd';
-
-  @override
-  String get recentQualityReasonPacketLoss => 'Pakketab';
 
   @override
   String get recentRecordingForbidden => 'Du kan ikke lytte til optagelser på denne server.';

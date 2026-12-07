@@ -5286,13 +5286,6 @@
       "open_dial_pad": "Open the dial pad",
       "pause": "Pause",
       "position": "Position",
-      "quality_fair": "Fair",
-      "quality_good": "Good",
-      "quality_poor": "Poor",
-      "quality_reason_jitter": "Unsteady connection",
-      "quality_reason_latency": "High delay",
-      "quality_reason_no_audio": "Lost audio",
-      "quality_reason_packet_loss": "Packet loss",
       "recording_forbidden": "You cannot listen to recordings on this server.",
       "recording_processing": "The recording is being prepared.",
       "saved_contact": "Saved to contacts"

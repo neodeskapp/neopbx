@@ -5286,13 +5286,6 @@
       "open_dial_pad": "Avaa näppäimistö",
       "pause": "Keskeytä",
       "position": "Kohta",
-      "quality_fair": "Kohtalainen",
-      "quality_good": "Hyvä",
-      "quality_poor": "Heikko",
-      "quality_reason_jitter": "Epävakaa yhteys",
-      "quality_reason_latency": "Suuri viive",
-      "quality_reason_no_audio": "Ääni katkesi",
-      "quality_reason_packet_loss": "Pakettihäviö",
       "recording_forbidden": "Et voi kuunnella tallenteita tällä palvelimella.",
       "recording_processing": "Tallennetta valmistellaan.",
       "saved_contact": "Tallennettu yhteystietoihin"

@@ -5286,13 +5286,6 @@
       "open_dial_pad": "打开拨号盘",
       "pause": "暂停",
       "position": "位置",
-      "quality_fair": "一般",
-      "quality_good": "良好",
-      "quality_poor": "较差",
-      "quality_reason_jitter": "连接不稳定",
-      "quality_reason_latency": "延迟过高",
-      "quality_reason_no_audio": "音频中断",
-      "quality_reason_packet_loss": "丢包",
       "recording_forbidden": "你无法在此服务器上收听录音。",
       "recording_processing": "正在准备录音。",
       "saved_contact": "已保存到联系人"

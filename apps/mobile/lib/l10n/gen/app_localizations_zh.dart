@@ -206,6 +206,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get callWeak => '连接较弱';
 
   @override
+  String get callWeakDelay => '连接较弱：你的声音延迟到达';
+
+  @override
   String get callWeakNote => '连接较弱：你的网络正在丢失音频';
 
   @override
@@ -481,27 +484,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get recentPosition => '位置';
-
-  @override
-  String get recentQualityFair => '一般';
-
-  @override
-  String get recentQualityGood => '良好';
-
-  @override
-  String get recentQualityPoor => '较差';
-
-  @override
-  String get recentQualityReasonJitter => '连接不稳定';
-
-  @override
-  String get recentQualityReasonLatency => '延迟过高';
-
-  @override
-  String get recentQualityReasonNoAudio => '音频中断';
-
-  @override
-  String get recentQualityReasonPacketLoss => '丢包';
 
   @override
   String get recentRecordingForbidden => '你无法在此服务器上收听录音。';
@@ -1019,6 +1001,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get callWeak => '連線較弱';
 
   @override
+  String get callWeakDelay => '連線較弱：你的聲音延遲抵達';
+
+  @override
   String get callWeakNote => '連線較弱：你的網路正在遺失聲音';
 
   @override
@@ -1294,27 +1279,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get recentPosition => '位置';
-
-  @override
-  String get recentQualityFair => '普通';
-
-  @override
-  String get recentQualityGood => '良好';
-
-  @override
-  String get recentQualityPoor => '較差';
-
-  @override
-  String get recentQualityReasonJitter => '連線不穩';
-
-  @override
-  String get recentQualityReasonLatency => '延遲過高';
-
-  @override
-  String get recentQualityReasonNoAudio => '音訊中斷';
-
-  @override
-  String get recentQualityReasonPacketLoss => '封包遺失';
 
   @override
   String get recentRecordingForbidden => '你無法在此伺服器上收聽錄音。';

@@ -5286,13 +5286,6 @@
       "open_dial_pad": "Otevřít klávesnici",
       "pause": "Pozastavit",
       "position": "Pozice",
-      "quality_fair": "Střední",
-      "quality_good": "Dobrá",
-      "quality_poor": "Slabá",
-      "quality_reason_jitter": "Nestabilní připojení",
-      "quality_reason_latency": "Vysoké zpoždění",
-      "quality_reason_no_audio": "Ztráta zvuku",
-      "quality_reason_packet_loss": "Ztráta paketů",
       "recording_forbidden": "Na tomto serveru nemůžete poslouchat nahrávky.",
       "recording_processing": "Nahrávka se připravuje.",
       "saved_contact": "Uloženo do kontaktů"

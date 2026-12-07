@@ -5286,13 +5286,6 @@
       "open_dial_pad": "فتح لوحة الاتصال",
       "pause": "إيقاف مؤقت",
       "position": "الموضع",
-      "quality_fair": "متوسطة",
-      "quality_good": "جيدة",
-      "quality_poor": "ضعيفة",
-      "quality_reason_jitter": "اتصال غير مستقر",
-      "quality_reason_latency": "تأخير مرتفع",
-      "quality_reason_no_audio": "انقطع الصوت",
-      "quality_reason_packet_loss": "فقدان الحزم",
       "recording_forbidden": "لا يمكنك الاستماع إلى التسجيلات على هذا الخادم.",
       "recording_processing": "جار تجهيز التسجيل.",
       "saved_contact": "تم الحفظ في جهات الاتصال"

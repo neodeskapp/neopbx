@@ -207,6 +207,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get callWeak => 'कमज़ोर कनेक्शन';
 
   @override
+  String get callWeakDelay => 'कमज़ोर कनेक्शन: आपकी आवाज़ देर से पहुँच रही है';
+
+  @override
   String get callWeakNote => 'कमज़ोर कनेक्शन: आपका नेटवर्क आवाज़ खो रहा है';
 
   @override
@@ -482,27 +485,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get recentPosition => 'स्थिति';
-
-  @override
-  String get recentQualityFair => 'ठीक';
-
-  @override
-  String get recentQualityGood => 'अच्छी';
-
-  @override
-  String get recentQualityPoor => 'कमज़ोर';
-
-  @override
-  String get recentQualityReasonJitter => 'अस्थिर कनेक्शन';
-
-  @override
-  String get recentQualityReasonLatency => 'अधिक विलंब';
-
-  @override
-  String get recentQualityReasonNoAudio => 'ऑडियो टूटा';
-
-  @override
-  String get recentQualityReasonPacketLoss => 'पैकेट हानि';
 
   @override
   String get recentRecordingForbidden => 'आप इस सर्वर पर रिकॉर्डिंग नहीं सुन सकते।';

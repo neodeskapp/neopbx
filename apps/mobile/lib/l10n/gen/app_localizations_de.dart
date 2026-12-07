@@ -208,6 +208,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get callWeak => 'Schwache Verbindung';
 
   @override
+  String get callWeakDelay => 'Schwache Verbindung: deine Stimme kommt verspätet an';
+
+  @override
   String get callWeakNote => 'Schwache Verbindung: dein Netz verliert Ton';
 
   @override
@@ -484,27 +487,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get recentPosition => 'Position';
-
-  @override
-  String get recentQualityFair => 'Mittel';
-
-  @override
-  String get recentQualityGood => 'Gut';
-
-  @override
-  String get recentQualityPoor => 'Schwach';
-
-  @override
-  String get recentQualityReasonJitter => 'Schwankende Verbindung';
-
-  @override
-  String get recentQualityReasonLatency => 'Hohe Verzögerung';
-
-  @override
-  String get recentQualityReasonNoAudio => 'Ton unterbrochen';
-
-  @override
-  String get recentQualityReasonPacketLoss => 'Paketverlust';
 
   @override
   String get recentRecordingForbidden => 'Du darfst auf diesem Server keine Aufnahmen anhören.';

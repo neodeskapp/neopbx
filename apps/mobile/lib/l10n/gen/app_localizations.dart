@@ -487,6 +487,12 @@ abstract class AppLocalizations {
   /// **'Weak connection'**
   String get callWeak;
 
+  /// Product key caller.call.weak_delay
+  ///
+  /// In en, this message translates to:
+  /// **'Weak connection: your voice arrives late'**
+  String get callWeakDelay;
+
   /// Product key mobile.call.weak_note
   ///
   /// In en, this message translates to:
@@ -996,48 +1002,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Position'**
   String get recentPosition;
-
-  /// Product key mobile.recent.quality_fair
-  ///
-  /// In en, this message translates to:
-  /// **'Fair'**
-  String get recentQualityFair;
-
-  /// Product key mobile.recent.quality_good
-  ///
-  /// In en, this message translates to:
-  /// **'Good'**
-  String get recentQualityGood;
-
-  /// Product key mobile.recent.quality_poor
-  ///
-  /// In en, this message translates to:
-  /// **'Poor'**
-  String get recentQualityPoor;
-
-  /// Product key mobile.recent.quality_reason_jitter
-  ///
-  /// In en, this message translates to:
-  /// **'Unsteady connection'**
-  String get recentQualityReasonJitter;
-
-  /// Product key mobile.recent.quality_reason_latency
-  ///
-  /// In en, this message translates to:
-  /// **'High delay'**
-  String get recentQualityReasonLatency;
-
-  /// Product key mobile.recent.quality_reason_no_audio
-  ///
-  /// In en, this message translates to:
-  /// **'Lost audio'**
-  String get recentQualityReasonNoAudio;
-
-  /// Product key mobile.recent.quality_reason_packet_loss
-  ///
-  /// In en, this message translates to:
-  /// **'Packet loss'**
-  String get recentQualityReasonPacketLoss;
 
   /// Product key mobile.recent.recording_forbidden
   ///

@@ -5286,13 +5286,6 @@
       "open_dial_pad": "Toetsenblok openen",
       "pause": "Pauzeren",
       "position": "Positie",
-      "quality_fair": "Redelijk",
-      "quality_good": "Goed",
-      "quality_poor": "Zwak",
-      "quality_reason_jitter": "Onstabiele verbinding",
-      "quality_reason_latency": "Hoge vertraging",
-      "quality_reason_no_audio": "Geluid weggevallen",
-      "quality_reason_packet_loss": "Pakketverlies",
       "recording_forbidden": "Je kunt op deze server geen opnamen beluisteren.",
       "recording_processing": "De opname wordt voorbereid.",
       "saved_contact": "Opgeslagen in contacten"

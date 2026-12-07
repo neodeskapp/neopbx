@@ -207,6 +207,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get callWeak => 'Слабке з’єднання';
 
   @override
+  String get callWeakDelay => 'Слабке з’єднання: ваш голос надходить із запізненням';
+
+  @override
   String get callWeakNote => 'Слабке з’єднання: твоя мережа втрачає звук';
 
   @override
@@ -482,27 +485,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get recentPosition => 'Позиція';
-
-  @override
-  String get recentQualityFair => 'Задовільна';
-
-  @override
-  String get recentQualityGood => 'Хороша';
-
-  @override
-  String get recentQualityPoor => 'Слабка';
-
-  @override
-  String get recentQualityReasonJitter => 'Нестабільне з\'єднання';
-
-  @override
-  String get recentQualityReasonLatency => 'Велика затримка';
-
-  @override
-  String get recentQualityReasonNoAudio => 'Втрата звуку';
-
-  @override
-  String get recentQualityReasonPacketLoss => 'Втрата пакетів';
 
   @override
   String get recentRecordingForbidden => 'Ви не можете прослуховувати записи на цьому сервері.';

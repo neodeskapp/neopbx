@@ -207,6 +207,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get callWeak => 'Koneksi lemah';
 
   @override
+  String get callWeakDelay => 'Koneksi lemah: suara Anda tiba terlambat';
+
+  @override
   String get callWeakNote => 'Koneksi lemah: jaringan Anda kehilangan suara';
 
   @override
@@ -482,27 +485,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get recentPosition => 'Posisi';
-
-  @override
-  String get recentQualityFair => 'Cukup';
-
-  @override
-  String get recentQualityGood => 'Baik';
-
-  @override
-  String get recentQualityPoor => 'Lemah';
-
-  @override
-  String get recentQualityReasonJitter => 'Koneksi tidak stabil';
-
-  @override
-  String get recentQualityReasonLatency => 'Jeda tinggi';
-
-  @override
-  String get recentQualityReasonNoAudio => 'Audio terputus';
-
-  @override
-  String get recentQualityReasonPacketLoss => 'Kehilangan paket';
 
   @override
   String get recentRecordingForbidden => 'Anda tidak dapat mendengarkan rekaman di server ini.';

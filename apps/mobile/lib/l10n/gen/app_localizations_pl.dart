@@ -207,6 +207,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get callWeak => 'Słabe połączenie';
 
   @override
+  String get callWeakDelay => 'Słabe połączenie: twój głos dociera z opóźnieniem';
+
+  @override
   String get callWeakNote => 'Słabe połączenie: twoja sieć gubi dźwięk';
 
   @override
@@ -482,27 +485,6 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get recentPosition => 'Pozycja';
-
-  @override
-  String get recentQualityFair => 'Średnia';
-
-  @override
-  String get recentQualityGood => 'Dobra';
-
-  @override
-  String get recentQualityPoor => 'Słaba';
-
-  @override
-  String get recentQualityReasonJitter => 'Niestabilne połączenie';
-
-  @override
-  String get recentQualityReasonLatency => 'Wysokie opóźnienie';
-
-  @override
-  String get recentQualityReasonNoAudio => 'Utracony dźwięk';
-
-  @override
-  String get recentQualityReasonPacketLoss => 'Utrata pakietów';
 
   @override
   String get recentRecordingForbidden => 'Nie możesz odsłuchiwać nagrań na tym serwerze.';

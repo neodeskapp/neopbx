@@ -207,6 +207,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get callWeak => 'Ligação fraca';
 
   @override
+  String get callWeakDelay => 'Conexão fraca: sua voz chega atrasada';
+
+  @override
   String get callWeakNote => 'Ligação fraca: a tua rede está a perder áudio';
 
   @override
@@ -483,27 +486,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get recentPosition => 'Posição';
-
-  @override
-  String get recentQualityFair => 'Razoável';
-
-  @override
-  String get recentQualityGood => 'Boa';
-
-  @override
-  String get recentQualityPoor => 'Fraca';
-
-  @override
-  String get recentQualityReasonJitter => 'Ligação instável';
-
-  @override
-  String get recentQualityReasonLatency => 'Atraso elevado';
-
-  @override
-  String get recentQualityReasonNoAudio => 'Áudio perdido';
-
-  @override
-  String get recentQualityReasonPacketLoss => 'Perda de pacotes';
 
   @override
   String get recentRecordingForbidden => 'Não pode ouvir gravações neste servidor.';

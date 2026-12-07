@@ -206,6 +206,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get callWeak => '弱い接続';
 
   @override
+  String get callWeakDelay => '接続が弱い: 声が遅れて届いています';
+
+  @override
   String get callWeakNote => '接続が弱い: ネットワークで音声が途切れています';
 
   @override
@@ -481,27 +484,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get recentPosition => '再生位置';
-
-  @override
-  String get recentQualityFair => '普通';
-
-  @override
-  String get recentQualityGood => '良好';
-
-  @override
-  String get recentQualityPoor => '不良';
-
-  @override
-  String get recentQualityReasonJitter => '不安定な接続';
-
-  @override
-  String get recentQualityReasonLatency => '遅延が大きい';
-
-  @override
-  String get recentQualityReasonNoAudio => '音声途切れ';
-
-  @override
-  String get recentQualityReasonPacketLoss => 'パケット損失';
 
   @override
   String get recentRecordingForbidden => 'このサーバーでは録音を再生できません。';

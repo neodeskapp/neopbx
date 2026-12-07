@@ -207,6 +207,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get callWeak => 'การเชื่อมต่ออ่อน';
 
   @override
+  String get callWeakDelay => 'การเชื่อมต่ออ่อน: เสียงของคุณไปถึงช้า';
+
+  @override
   String get callWeakNote => 'การเชื่อมต่ออ่อน: เครือข่ายของคุณทำเสียงหาย';
 
   @override
@@ -482,27 +485,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get recentPosition => 'ตำแหน่ง';
-
-  @override
-  String get recentQualityFair => 'พอใช้';
-
-  @override
-  String get recentQualityGood => 'ดี';
-
-  @override
-  String get recentQualityPoor => 'อ่อน';
-
-  @override
-  String get recentQualityReasonJitter => 'การเชื่อมต่อไม่เสถียร';
-
-  @override
-  String get recentQualityReasonLatency => 'ความหน่วงสูง';
-
-  @override
-  String get recentQualityReasonNoAudio => 'เสียงขาดหาย';
-
-  @override
-  String get recentQualityReasonPacketLoss => 'แพ็กเก็ตสูญหาย';
 
   @override
   String get recentRecordingForbidden => 'คุณไม่สามารถฟังการบันทึกเสียงบนเซิร์ฟเวอร์นี้ได้';

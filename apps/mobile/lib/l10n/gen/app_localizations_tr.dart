@@ -207,6 +207,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get callWeak => 'Zayıf bağlantı';
 
   @override
+  String get callWeakDelay => 'Zayıf bağlantı: sesin geç ulaşıyor';
+
+  @override
   String get callWeakNote => 'Zayıf bağlantı: ağın ses kaybediyor';
 
   @override
@@ -482,27 +485,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get recentPosition => 'Konum';
-
-  @override
-  String get recentQualityFair => 'Orta';
-
-  @override
-  String get recentQualityGood => 'İyi';
-
-  @override
-  String get recentQualityPoor => 'Zayıf';
-
-  @override
-  String get recentQualityReasonJitter => 'Kararsız bağlantı';
-
-  @override
-  String get recentQualityReasonLatency => 'Yüksek gecikme';
-
-  @override
-  String get recentQualityReasonNoAudio => 'Ses kesildi';
-
-  @override
-  String get recentQualityReasonPacketLoss => 'Paket kaybı';
 
   @override
   String get recentRecordingForbidden => 'Bu sunucuda kayıtları dinleyemezsiniz.';

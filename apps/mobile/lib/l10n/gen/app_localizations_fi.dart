@@ -207,6 +207,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get callWeak => 'Heikko yhteys';
 
   @override
+  String get callWeakDelay => 'Heikko yhteys: äänesi tulee perille myöhässä';
+
+  @override
   String get callWeakNote => 'Heikko yhteys: verkkosi menettää ääntä';
 
   @override
@@ -482,27 +485,6 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get recentPosition => 'Kohta';
-
-  @override
-  String get recentQualityFair => 'Kohtalainen';
-
-  @override
-  String get recentQualityGood => 'Hyvä';
-
-  @override
-  String get recentQualityPoor => 'Heikko';
-
-  @override
-  String get recentQualityReasonJitter => 'Epävakaa yhteys';
-
-  @override
-  String get recentQualityReasonLatency => 'Suuri viive';
-
-  @override
-  String get recentQualityReasonNoAudio => 'Ääni katkesi';
-
-  @override
-  String get recentQualityReasonPacketLoss => 'Pakettihäviö';
 
   @override
   String get recentRecordingForbidden => 'Et voi kuunnella tallenteita tällä palvelimella.';

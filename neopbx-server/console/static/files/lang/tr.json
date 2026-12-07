@@ -5286,13 +5286,6 @@
       "open_dial_pad": "Tuş takımını aç",
       "pause": "Duraklat",
       "position": "Konum",
-      "quality_fair": "Orta",
-      "quality_good": "İyi",
-      "quality_poor": "Zayıf",
-      "quality_reason_jitter": "Kararsız bağlantı",
-      "quality_reason_latency": "Yüksek gecikme",
-      "quality_reason_no_audio": "Ses kesildi",
-      "quality_reason_packet_loss": "Paket kaybı",
       "recording_forbidden": "Bu sunucuda kayıtları dinleyemezsiniz.",
       "recording_processing": "Kayıt hazırlanıyor.",
       "saved_contact": "Kişilere kaydedildi"

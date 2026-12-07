@@ -5286,13 +5286,6 @@
       "open_dial_pad": "Mở bàn phím số",
       "pause": "Tạm dừng",
       "position": "Vị trí",
-      "quality_fair": "Trung bình",
-      "quality_good": "Tốt",
-      "quality_poor": "Kém",
-      "quality_reason_jitter": "Kết nối không ổn định",
-      "quality_reason_latency": "Độ trễ cao",
-      "quality_reason_no_audio": "Mất âm thanh",
-      "quality_reason_packet_loss": "Mất gói tin",
       "recording_forbidden": "Bạn không thể nghe bản ghi trên máy chủ này.",
       "recording_processing": "Đang chuẩn bị bản ghi.",
       "saved_contact": "Đã lưu vào danh bạ"

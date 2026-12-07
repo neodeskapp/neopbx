@@ -5286,13 +5286,6 @@
       "open_dial_pad": "Deschide tastatura",
       "pause": "Pauză",
       "position": "Poziție",
-      "quality_fair": "Acceptabilă",
-      "quality_good": "Bună",
-      "quality_poor": "Slabă",
-      "quality_reason_jitter": "Conexiune instabilă",
-      "quality_reason_latency": "Întârziere mare",
-      "quality_reason_no_audio": "Sunet pierdut",
-      "quality_reason_packet_loss": "Pierdere de pachete",
       "recording_forbidden": "Nu poți asculta înregistrări pe acest server.",
       "recording_processing": "Înregistrarea este în curs de pregătire.",
       "saved_contact": "Salvat în contacte"

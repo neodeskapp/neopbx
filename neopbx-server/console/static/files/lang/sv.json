@@ -5286,13 +5286,6 @@
       "open_dial_pad": "Öppna knappsatsen",
       "pause": "Pausa",
       "position": "Position",
-      "quality_fair": "Okej",
-      "quality_good": "Bra",
-      "quality_poor": "Svag",
-      "quality_reason_jitter": "Instabil anslutning",
-      "quality_reason_latency": "Hög fördröjning",
-      "quality_reason_no_audio": "Tappat ljud",
-      "quality_reason_packet_loss": "Paketförlust",
       "recording_forbidden": "Du kan inte lyssna på inspelningar på den här servern.",
       "recording_processing": "Inspelningen förbereds.",
       "saved_contact": "Sparad i kontakter"

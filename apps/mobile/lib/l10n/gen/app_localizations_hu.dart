@@ -207,6 +207,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get callWeak => 'Gyenge kapcsolat';
 
   @override
+  String get callWeakDelay => 'Gyenge kapcsolat: a hangod késve érkezik';
+
+  @override
   String get callWeakNote => 'Gyenge kapcsolat: a hálózatod hangot veszít';
 
   @override
@@ -482,27 +485,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get recentPosition => 'Pozíció';
-
-  @override
-  String get recentQualityFair => 'Közepes';
-
-  @override
-  String get recentQualityGood => 'Jó';
-
-  @override
-  String get recentQualityPoor => 'Gyenge';
-
-  @override
-  String get recentQualityReasonJitter => 'Ingadozó kapcsolat';
-
-  @override
-  String get recentQualityReasonLatency => 'Nagy késleltetés';
-
-  @override
-  String get recentQualityReasonNoAudio => 'Megszakadt hang';
-
-  @override
-  String get recentQualityReasonPacketLoss => 'Csomagvesztés';
 
   @override
   String get recentRecordingForbidden => 'Ezen a szerveren nem hallgathatsz meg felvételeket.';

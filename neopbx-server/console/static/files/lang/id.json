@@ -5286,13 +5286,6 @@
       "open_dial_pad": "Buka papan tombol",
       "pause": "Jeda",
       "position": "Posisi",
-      "quality_fair": "Cukup",
-      "quality_good": "Baik",
-      "quality_poor": "Lemah",
-      "quality_reason_jitter": "Koneksi tidak stabil",
-      "quality_reason_latency": "Jeda tinggi",
-      "quality_reason_no_audio": "Audio terputus",
-      "quality_reason_packet_loss": "Kehilangan paket",
       "recording_forbidden": "Anda tidak dapat mendengarkan rekaman di server ini.",
       "recording_processing": "Rekaman sedang disiapkan.",
       "saved_contact": "Disimpan ke kontak"

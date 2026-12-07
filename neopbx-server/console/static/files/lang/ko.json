@@ -5286,13 +5286,6 @@
       "open_dial_pad": "다이얼 패드 열기",
       "pause": "일시정지",
       "position": "재생 위치",
-      "quality_fair": "보통",
-      "quality_good": "좋음",
-      "quality_poor": "나쁨",
-      "quality_reason_jitter": "불안정한 연결",
-      "quality_reason_latency": "높은 지연",
-      "quality_reason_no_audio": "오디오 끊김",
-      "quality_reason_packet_loss": "패킷 손실",
       "recording_forbidden": "이 서버에서는 녹음을 들을 수 없습니다.",
       "recording_processing": "녹음을 준비하고 있습니다.",
       "saved_contact": "연락처에 저장됨"

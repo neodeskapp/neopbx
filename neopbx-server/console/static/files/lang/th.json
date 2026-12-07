@@ -5286,13 +5286,6 @@
       "open_dial_pad": "เปิดแป้นกด",
       "pause": "หยุดชั่วคราว",
       "position": "ตำแหน่ง",
-      "quality_fair": "พอใช้",
-      "quality_good": "ดี",
-      "quality_poor": "อ่อน",
-      "quality_reason_jitter": "การเชื่อมต่อไม่เสถียร",
-      "quality_reason_latency": "ความหน่วงสูง",
-      "quality_reason_no_audio": "เสียงขาดหาย",
-      "quality_reason_packet_loss": "แพ็กเก็ตสูญหาย",
       "recording_forbidden": "คุณไม่สามารถฟังการบันทึกเสียงบนเซิร์ฟเวอร์นี้ได้",
       "recording_processing": "กำลังเตรียมการบันทึกเสียง",
       "saved_contact": "บันทึกในรายชื่อแล้ว"

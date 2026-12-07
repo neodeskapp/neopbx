@@ -5286,13 +5286,6 @@
       "open_dial_pad": "Otwórz klawiaturę",
       "pause": "Wstrzymaj",
       "position": "Pozycja",
-      "quality_fair": "Średnia",
-      "quality_good": "Dobra",
-      "quality_poor": "Słaba",
-      "quality_reason_jitter": "Niestabilne połączenie",
-      "quality_reason_latency": "Wysokie opóźnienie",
-      "quality_reason_no_audio": "Utracony dźwięk",
-      "quality_reason_packet_loss": "Utrata pakietów",
       "recording_forbidden": "Nie możesz odsłuchiwać nagrań na tym serwerze.",
       "recording_processing": "Nagranie jest przygotowywane.",
       "saved_contact": "Zapisano w kontaktach"
