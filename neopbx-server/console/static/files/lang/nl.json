@@ -1593,6 +1593,208 @@
     "transport_hint": "UDP werkt bijna overal; TLS versleutelt de signalering.",
     "use": "Gebruik"
   },
+  "caller": {
+    "add": {
+      "add": "Aan gesprek toevoegen",
+      "title": "Een persoon aan het gesprek toevoegen"
+    },
+    "call": {
+      "add": "Persoon toevoegen",
+      "audio": "Audio",
+      "called_you": "Belde je vanaf {number}",
+      "controls": "Gespreksknoppen",
+      "duration": "Gespreksduur",
+      "ended_after": "Gesprek beëindigd na {time}",
+      "escape_again": "Druk nog eens op Escape om op te hangen",
+      "good_connection": "Goede verbinding",
+      "hangup": "Ophangen",
+      "hold": "In de wacht",
+      "hold_and_answer": "In de wacht zetten en opnemen",
+      "incoming_call": "Inkomend gesprek",
+      "join": "Samenvoegen",
+      "joined": "{name} doet mee aan het gesprek",
+      "keypad": "Toetsenblok",
+      "label": "Gesprek met {name}",
+      "mute": "Dempen",
+      "noise": "Ruisonderdrukking",
+      "on_hold": "In de wacht {time}",
+      "outgoing_call": "Uitgaand gesprek",
+      "reconnecting": "Opnieuw verbinden, {seconds} s",
+      "record": "Opnemen",
+      "resume": "Hervatten",
+      "second_call": "Tweede gesprek",
+      "swap": "Wisselen",
+      "transfer": "Doorverbinden",
+      "weak_connection": "Zwakke verbinding",
+      "weak_delay": "Zwakke verbinding: je stem komt te laat aan",
+      "weak_loss": "Zwakke verbinding: je netwerk verliest geluid",
+      "you_called": "Je belde {number}"
+    },
+    "close": "Sluiten",
+    "close_settings": "Instellingen sluiten",
+    "day": {
+      "at": "{day}, {time}",
+      "today": "Vandaag",
+      "yesterday": "Gisteren"
+    },
+    "dial": {
+      "call": "Bellen",
+      "call_name": "{name} bellen",
+      "empty": "Typ een naam of nummer",
+      "erase": "Laatste teken wissen",
+      "extension": "Toestel {number}",
+      "fill_redial": "Bellen, vult {name} in",
+      "keys": "Toetsen",
+      "nothing_typed": "Niets getypt",
+      "plus": "Plusteken toevoegen",
+      "title": "Kiesblok",
+      "tones_sent": "Verzonden tonen",
+      "tones_to": "Toetsen sturen tonen naar {name}"
+    },
+    "done": "Klaar",
+    "incoming": {
+      "declined": "Geweigerd"
+    },
+    "key": {
+      "ctrl": "Ctrl",
+      "enter": "Enter",
+      "hash": "Hekje",
+      "star": "Sterretje"
+    },
+    "loading": "Laden",
+    "mic": {
+      "allowed": "Microfoon toegestaan",
+      "ask_again": "Opnieuw vragen",
+      "missing_text": "Sluit een microfoon aan of sluit het programma dat hem gebruikt, en probeer het opnieuw.",
+      "missing_title": "Geen microfoon gevonden",
+      "text": "NeoPBX heeft de microfoon nodig om te bellen en gebeld te worden. Kies Toestaan als de browser het vraagt, of sta het toe met het pictogram naast het adres.",
+      "title": "Microfoon toestaan"
+    },
+    "mini": {
+      "empty": "Verschijnt tijdens een gesprek",
+      "open": "Minivenster",
+      "with_parked": "{state}, {name} in de wacht"
+    },
+    "move": {
+      "back_computer": "Terug naar deze computer",
+      "back_phone": "Terug naar deze telefoon",
+      "devices": "Apparaten",
+      "here_now": "Dit gesprek is nu hier",
+      "now_on": "Nu op {device}",
+      "on_device": "In gesprek op je {device}",
+      "take_here": "Hier overnemen",
+      "title": "Dit gesprek verplaatsen"
+    },
+    "pick": {
+      "colleagues": "Collega’s",
+      "find": "Zoek een collega of typ een nummer",
+      "nobody": "Niemand komt overeen."
+    },
+    "player": {
+      "pause": "Pauze",
+      "play": "Afspelen",
+      "position": "Positie",
+      "position_of": "{position} van {length}"
+    },
+    "recent": {
+      "back": "Terug naar recente gesprekken",
+      "empty_text": "Gesprekken die je op een van je apparaten voert, verschijnen hier.",
+      "empty_title": "Nog geen gesprekken",
+      "fact_call": "Gesprek",
+      "fact_length": "Duur",
+      "fact_when": "Wanneer",
+      "filter": "Gesprekken tonen",
+      "line_incoming": "Inkomend, {number}",
+      "line_missed": "Gemist, {number}",
+      "line_outgoing": "Uitgaand, {number}",
+      "no_extension_title": "Nog geen toestel",
+      "none_incoming": "Geen inkomende gesprekken.",
+      "none_missed": "Geen gemiste gesprekken.",
+      "none_outgoing": "Geen uitgaande gesprekken.",
+      "open_dial_pad": "Kiesblok openen",
+      "recording": "Opname"
+    },
+    "search": {
+      "call_number": "{number} bellen",
+      "label": "Mensen, nummers en gesprekken zoeken",
+      "nothing": "Niets komt overeen.",
+      "numbers": "Nummers",
+      "open": "Openen",
+      "people": "Mensen",
+      "recent": "Recente gesprekken",
+      "results": "Zoekresultaten"
+    },
+    "sections": "Onderdelen",
+    "settings": {
+      "console": "Console openen",
+      "input_level": "Invoerniveau",
+      "last_sent": "Laatste melding {when}",
+      "sound": "Geluid",
+      "status_forwarding": "Status en doorschakelen",
+      "systems": "Telefooncentrales",
+      "title": "Instellingen"
+    },
+    "setup": {
+      "skip": "Overslaan",
+      "start": "Beginnen",
+      "step": "Stap {n} van {total}",
+      "test_sound": "Testgeluid afspelen",
+      "text": "Zeg iets. De balk beweegt als de microfoon je hoort.",
+      "title": "Test je geluid"
+    },
+    "status": {
+      "button": "Je status: {status}. Status wijzigen",
+      "title": "Je status"
+    },
+    "system": {
+      "button": "Telefooncentrale: {name}",
+      "detail": "{name}, toestel {number}",
+      "title": "Telefooncentrale"
+    },
+    "tabs": {
+      "chat": "Chat",
+      "dial": "Kiesblok",
+      "recent": "Recent",
+      "team": "Team",
+      "voicemail": "Voicemail"
+    },
+    "team": {
+      "back": "Terug naar het team",
+      "choose_favourites": "Kies ze bij Team",
+      "everyone": "Iedereen",
+      "extension": "Toestel",
+      "favourite": "Favoriet",
+      "favourites_only": "Alleen favorieten tonen",
+      "nobody": "Niemand in het team komt overeen.",
+      "phonebook": "Telefoonboek",
+      "search": "Team doorzoeken"
+    },
+    "transfer": {
+      "done": "{name} is nu bij {target}",
+      "send_now": "Nu doorverbinden",
+      "sent": "{name} wordt doorverbonden met {target}"
+    },
+    "voicemail": {
+      "back": "Terug naar voicemail",
+      "delete": "Verwijderen",
+      "delete_ask": "Verwijderen…",
+      "delete_message": "Het bericht wordt uit je voicemailbox verwijderd.",
+      "delete_title": "Bericht van {name} verwijderen?",
+      "deleted": "Het bericht is verwijderd.",
+      "filter": "Berichten tonen",
+      "heard": "Beluisterd",
+      "load_failed": "De berichten konden niet worden geladen.",
+      "new": "Nieuw",
+      "no_box_text": "Vraag een beheerder om een voicemailbox.",
+      "no_box_title": "Geen voicemailbox",
+      "none": "Geen berichten.",
+      "none_heard": "Geen beluisterde berichten.",
+      "none_new": "Geen nieuwe berichten.",
+      "transcript": "Transcriptie",
+      "transcript_pending": "De transcriptie wordt gemaakt.",
+      "when_from": "{when}, {number}"
+    }
+  },
   "callflows": {
     "action_failed": "Dat lukte niet. Probeer het opnieuw.",
     "actions": "Acties",
@@ -9484,23 +9686,7 @@
   "webcaller": {
     "back_to_call": "Terug naar het gesprek",
     "call": {
-      "add": "Gesprek toevoegen",
-      "controls": "Gespreksbediening",
-      "duration": "Gespreksduur",
-      "end": "Ophangen",
-      "hold": "Wachtstand",
-      "keypad": "Toetsenblok",
-      "merge": "Gesprekken samenvoegen",
-      "mute": "Dempen",
-      "other_calls": "Andere gesprekken",
-      "record": "Opnemen",
-      "record_not_found": "De telefooncentrale kent dit gesprek nog niet. Probeer het zo opnieuw.",
-      "recording_off": "De opname is gestopt.",
-      "recording_on": "Het gesprek wordt opgenomen.",
-      "recovering_for": "Opnieuw proberen sinds {time}",
-      "switch": "Wisselen",
-      "title": "Gesprek",
-      "transfer_ask": "Doorverbinden…"
+      "record_not_found": "De telefooncentrale kent dit gesprek nog niet. Probeer het zo opnieuw."
     },
     "call_button": "Bellen",
     "call_failed": "Het gesprek kon niet worden gestart.",
@@ -9571,11 +9757,7 @@
       "skipped_one": "{count} overgeslagen, regel {line}: {reason}",
       "skipped_other": "Overgeslagen: {count}. De eerste, regel {line}: {reason}"
     },
-    "delete_digit": "Laatste cijfer wissen",
-    "dial_pad": "Kiestoetsen",
     "elsewhere": {
-      "banner": "In gesprek met {name} op {device}.",
-      "take": "Hier overnemen",
       "take_failed": "Het gesprek kon niet worden overgenomen. Het blijft op {device}.",
       "taking": "Gesprek wordt overgenomen…"
     },
@@ -9583,7 +9765,6 @@
       "add": "Aan favorieten toevoegen",
       "added": "{name} is nu een favoriet.",
       "call_name": "{name} bellen",
-      "choose": "Kies ze bij Contacten",
       "empty": "Nog geen favorieten.",
       "failed": "De favorieten konden niet worden opgeslagen.",
       "pickup": "Overnemen",
@@ -9595,11 +9776,7 @@
     "history": {
       "all": "Alle",
       "call_back": "Terugbellen",
-      "call_back_name": "{name} terugbellen",
       "elsewhere": "Door iemand anders aangenomen",
-      "empty": "Nog geen gesprekken.",
-      "empty_missed": "Geen gemiste gesprekken op deze pagina.",
-      "filter": "Tonen",
       "hidden_number": "Verborgen nummer",
       "incoming": "Inkomend",
       "load_failed": "De gesprekken konden niet worden geladen.",
@@ -9613,7 +9790,6 @@
       "holds_current": "Aannemen zet je huidige gesprek in de wacht.",
       "title": "Inkomend gesprek"
     },
-    "key_zero": "0, ingedrukt houden voor plus",
     "lamp": {
       "away": "Afwezig",
       "busy": "In gesprek",
@@ -9624,7 +9800,6 @@
       "ringing": "Gaat over"
     },
     "merge_not_found": "De telefooncentrale kent nog niet beide gesprekken. Probeer het zo opnieuw.",
-    "merged": "De gesprekken zijn samengevoegd. Jullie kunnen nu met z'n drieën praten.",
     "move": {
       "done": "Het gesprek is verplaatst naar {device}.",
       "failed": "Het gesprek kon niet verplaatsen. Het blijft hier.",
@@ -9633,21 +9808,14 @@
       "failed_no_answer": "{device} nam niet op. Het gesprek blijft hier.",
       "failed_not_confirmed": "Niemand drukte op 1 op {device}. Het gesprek blijft hier.",
       "failed_unavailable": "{device} is niet bereikbaar. Het gesprek blijft hier.",
-      "menu": "Dit gesprek verplaatsen",
       "mobile": "Mijn mobiel",
       "none": "Geen van je andere apparaten is verbonden.",
       "ringing": "Gaat over op {device}…"
     },
     "nav": {
-      "chat": "Chat",
-      "contacts": "Contacten",
-      "history": "Geschiedenis",
-      "phone": "Telefoon",
-      "settings": "Instellingen"
+      "contacts": "Contacten"
     },
-    "number_label": "Nummer of naam",
     "number_needed": "Typ een nummer of kies een contact uit de lijst.",
-    "open_console": "Console",
     "other_tab": "De telefoon is open in een ander tabblad van deze browser. Gesprekken gaan daar over.",
     "push": {
       "browsers": "Browsers die je gesprekken krijgen",
@@ -9660,7 +9828,6 @@
       "explain": "Krijg een melding voor inkomende gesprekken als er geen tabblad van de telefoon open is. Een klik opent de telefoon en neemt het gesprek aan als het nog overgaat.",
       "failed": "Push kon niet worden omgezet. Probeer het opnieuw.",
       "install_first": "Voeg op iPhone en iPad de telefoon eerst toe aan het beginscherm (Deel, dan Zet op beginscherm) en open hem daarvandaan.",
-      "last_sent": "Laatste melding",
       "missed": "Gemist gesprek",
       "off": "Deze browser krijgt je gesprekken niet meer via push.",
       "on": "Deze browser krijgt je gesprekken nu via push.",
@@ -9677,21 +9844,14 @@
       "test_sent": "Browsers die de test kregen: {count}.",
       "test_title": "Meldingen werken",
       "this_browser": "Gesprekken in deze browser krijgen als er geen tabblad open is",
-      "title": "Gesprekken zonder open tabblad",
       "unsupported": "Deze browser kan geen pushmeldingen krijgen."
     },
     "push_call": {
       "ended": "Het geopende gesprek is al afgelopen.",
       "taken": "Iemand anders heeft het gesprek aangenomen."
     },
-    "search": {
-      "colleague": "Collega",
-      "results": "Resultaten"
-    },
     "settings": {
-      "allow_mic": "Microfoon toestaan",
       "allow_notifications": "Meldingen toestaan",
-      "applies_now": "Geldt meteen",
       "audio": "Audio",
       "default_device": "Standaard van het systeem",
       "install": "De app installeren",
@@ -9700,21 +9860,15 @@
       "install_manual": "Gebruik het menu van je browser om de telefoon te installeren of aan het beginscherm toe te voegen.",
       "installed": "De telefoon draait als geïnstalleerde app.",
       "microphone": "Microfoon",
-      "microphone_access": "Toegang tot de microfoon",
       "microphone_n": "Microfoon {n}",
       "no_speaker_choice": "Deze browser speelt gesprekken af op de luidspreker van het systeem. Kies een andere in de geluidsinstellingen van het systeem.",
       "notifications": "Meldingen",
       "notifications_unsupported": "Deze browser kan geen meldingen tonen.",
       "notify_hidden_tab": "Een melding tonen voor inkomende gesprekken terwijl dit tabblad op de achtergrond staat",
-      "permission": "Meldingen in deze browser",
-      "permission_default": "Nog niet gevraagd",
-      "permission_denied": "Geblokkeerd",
       "permission_denied_hint": "Sta meldingen voor deze site toe in de site-instellingen van de browser.",
-      "permission_granted": "Toegestaan",
       "play_tone": "Beltoon afspelen",
       "ring_tone": "Beltoon",
       "ringer": "Belapparaat",
-      "ringer_hint": "Waar inkomende gesprekken overgaan, zoals de luidsprekers terwijl de headset het gesprek afspeelt.",
       "save_failed": "De instelling kon niet worden opgeslagen.",
       "saved": "Opgeslagen.",
       "server": "Push op deze server",
@@ -9737,20 +9891,12 @@
       "changed": "Je status is nu {status}.",
       "custom_1": "Lunch",
       "custom_2": "Zakenreis",
-      "forwarding": "Doorschakelregels",
-      "label": "Status: {status}"
+      "forwarding": "Doorschakelregels"
     },
     "take_over": "De telefoon hier gebruiken",
     "title": "Telefoon",
     "transfer": {
       "ask_first": "Eerst vragen",
-      "asking": "{number} wordt gebeld. Je andere gesprek wacht in de wachtstand.",
-      "complete": "Doorverbinden afronden",
-      "completing": "Het gesprek wordt overgedragen.",
-      "hint": "Nu doorverbinden geeft het gesprek meteen door. Eerst vragen belt het doel terwijl de beller in de wacht staat.",
-      "now": "Nu doorverbinden",
-      "number_needed": "Typ het nummer om naar door te verbinden.",
-      "sent": "Het gesprek wordt doorverbonden naar {number}.",
       "title": "{name} doorverbinden"
     }
   },

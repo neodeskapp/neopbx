@@ -116,7 +116,9 @@ async function signInAndRegister(page: Page, username: string, password: string,
 	await page.getByLabel('Password', { exact: false }).first().fill(password);
 	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await page.waitForURL(/\/phone/);
-	await expect(page.getByRole('heading', { level: 1, name: 'Phone' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Test your audio' })).toBeVisible();
+	await page.getByRole('button', { name: 'Skip' }).click();
+	await expect(page.getByRole('group', { name: 'Keys' })).toBeVisible();
 	await expect
 		.poll(
 			() =>
@@ -133,7 +135,6 @@ async function signInAndRegister(page: Page, username: string, password: string,
 			{ timeout: 30_000, message: `${label} registers with Asterisk` }
 		)
 		.toBe('registered');
-	await expect(page.getByText('Ready for calls')).toBeVisible();
 }
 
 async function newestCallId(page: Page): Promise<string> {
@@ -346,8 +347,10 @@ test('places a real call through Asterisk between two desktop apps with two-way 
 
 	// Caller (200) dials extension 202
 	const incomingWindowPromise = calleeApp.waitForEvent('window');
-	await callerPage.locator('#dial-number').fill('202');
-	await callerPage.getByRole('button', { name: 'Call', exact: true }).click();
+	const pad = callerPage.getByRole('group', { name: 'Keys' });
+	for (const key of '202') await pad.getByRole('button', { name: key, exact: true }).click();
+	await expect(callerPage.getByRole('status', { name: '202' })).toBeVisible();
+	await callerPage.locator('.np-call-button').click();
 	const callerCallId = await newestCallId(callerPage);
 
 	// Callee's desktop incoming call window appears and answers through the bridge
@@ -385,7 +388,7 @@ test('places a real call through Asterisk between two desktop apps with two-way 
 	await hearsOnlyTone(calleePage, calleeCallId, CALLER_TONE, 'callee-202 unmuted');
 
 	// Hang up from 200 ends both legs cleanly
-	await callerPage.getByRole('button', { name: 'End call' }).click();
-	await expect(callerPage.getByRole('heading', { level: 1, name: 'Phone' })).toBeVisible();
-	await expect(calleePage.getByRole('heading', { level: 1, name: 'Phone' })).toBeVisible();
+	await callerPage.getByRole('button', { name: 'Hang up' }).click();
+	await expect(callerPage.locator('.np-call-button')).toBeVisible();
+	await expect(calleePage.locator('.np-call-button')).toBeVisible();
 });

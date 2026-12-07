@@ -16,8 +16,8 @@ import {
 } from './harness.ts';
 
 /**
- * The web caller app (/phone) in Chromium, driven through its buttons as a
- * person uses it, against NeoPBX's Asterisk and call engine with phones of
+ * The web caller app (/phone, design Quiet) in Chromium at 1280 px (the
+ * three columns), driven through its buttons as a person uses it, against NeoPBX's Asterisk and call engine with phones of
  * the phone farm (Ben 202 on b1, Cleo 203 on c1). Ada (201) is the
  * browser. Audio is checked by frequency on both ends, as in calls.spec.ts.
  */
@@ -34,8 +34,10 @@ test.afterEach(async () => {
 
 /** Opens the app and waits until its softphone is registered and Asterisk sees the device. */
 async function openApp(page: Page): Promise<void> {
+	// The first run's audio test is done in this browser
+	await page.addInitScript(() => localStorage.setItem('neopbx_caller_first_run', 'done'));
 	await page.goto('/phone');
-	await expect(page.getByRole('heading', { level: 1, name: 'Phone' })).toBeVisible();
+	await expect(page.getByRole('group', { name: 'Keys' })).toBeVisible();
 	await expect
 		.poll(
 			() =>
@@ -49,7 +51,6 @@ async function openApp(page: Page): Promise<void> {
 	await expect
 		.poll(() => deviceState('web1'), { timeout: 20_000, message: 'the web device is online' })
 		.toBe('online');
-	await expect(page.getByText('Ready for calls')).toBeVisible();
 }
 
 /** Dials a number on the pad and presses Call; the phone answers; both hear each other. */
@@ -60,11 +61,10 @@ async function dialFromPad(
 ): Promise<{ id: string; far: PhoneCall; farTone: number }> {
 	const far = phone(device);
 	const farTone = await far.tone();
-	const pad = page.getByRole('group', { name: 'Dial pad' });
-	for (const key of number)
-		await pad.getByRole('button', { name: key === '0' ? '0, hold for plus' : key, exact: true }).click();
-	await expect(page.getByRole('textbox', { name: 'Number or name' })).toHaveValue(number);
-	await page.getByRole('button', { name: 'Call', exact: true }).click();
+	const pad = page.getByRole('group', { name: 'Keys' });
+	for (const key of number) await pad.getByRole('button', { name: key, exact: true }).click();
+	await expect(page.getByRole('status', { name: number })).toBeVisible();
+	await page.locator('.np-call-button').click();
 	const id = await newestCallId(page);
 	const incoming = await far.waitCall();
 	expect(incoming.from).toBe('201');
@@ -75,7 +75,7 @@ async function dialFromPad(
 	return { id, far: incoming, farTone };
 }
 
-test('the app calls a phone from the dial pad; mute, hold and End call work from the call screen', async ({
+test('the app calls a phone from the dial pad; mute, hold and Hang up work from the call screen', async ({
 	page
 }) => {
 	await openApp(page);
@@ -98,9 +98,9 @@ test('the app calls a phone from the dial pad; mute, hold and End call work from
 	await expectCallState(page, id, 'active');
 	await browserHearsOnly(page, id, farTone);
 
-	await page.getByRole('button', { name: 'End call' }).click();
+	await page.getByRole('button', { name: 'Hang up' }).click();
 	await far.do('wait-ended');
-	await expect(page.getByRole('heading', { level: 1, name: 'Phone' })).toBeVisible();
+	await expect(page.locator('.np-call-button')).toBeVisible();
 });
 
 test('an incoming call shows Answer and Decline; Answer takes it, the keypad sends keys', async ({
@@ -110,9 +110,7 @@ test('an incoming call shows Answer and Decline; Answer takes it, the keypad sen
 	const ben = phone('b1');
 	const benTone = await ben.tone();
 	const out = await ben.dial('201');
-	await expect(
-		page.getByRole('heading', { name: 'Incoming call' }).or(page.getByText('Incoming call'))
-	).toBeVisible();
+	await expect(page.getByText('Incoming call', { exact: true })).toBeVisible();
 	const answer = page.getByRole('button', { name: 'Answer' });
 	await expect(answer).toBeFocused();
 	await expect(page.getByRole('button', { name: 'Decline' })).toBeVisible();
@@ -124,9 +122,11 @@ test('an incoming call shows Answer and Decline; Answer takes it, the keypad sen
 	await browserHearsOnly(page, id, benTone);
 	await out.do('hears-only', { hz: BROWSER_TONE });
 
+	// On the desktop the keypad is the left column: its keys send tones to the call
 	await page.getByRole('button', { name: 'Keypad' }).click();
-	const pad = page.getByRole('group', { name: 'Keypad' });
-	for (const key of ['1', '5', '#']) await pad.getByRole('button', { name: key, exact: true }).click();
+	await expect(page.getByText(/^Keys send tones to /)).toBeVisible();
+	const pad = page.locator('.np-dial-col').getByRole('group', { name: 'Keys' });
+	for (const key of ['1', '5', 'Hash']) await pad.getByRole('button', { name: key, exact: true }).click();
 	await out.do('wait-dtmf', { keys: '15#' });
 	await out.do('hangup');
 	await expectCallState(page, id, 'ended');
@@ -147,9 +147,10 @@ test('a call that rings during another one is answered and the first waits on ho
 	const cleo = phone('c1');
 	const cleoTone = await cleo.tone();
 	const out = await cleo.dial('201');
-	await expect(page.getByText('Answering puts your current call on hold.')).toBeVisible();
+	const card = page.getByRole('group', { name: 'Second call' });
+	await expect(card).toBeVisible();
 	await out.do('wait-ringing');
-	await page.getByRole('button', { name: 'Answer' }).click();
+	await card.getByRole('button', { name: 'Hold and answer' }).click();
 	await out.do('wait-answered');
 	const second = await newestCallId(page);
 	await expectCallState(page, second, 'active');
@@ -158,7 +159,7 @@ test('a call that rings during another one is answered and the first waits on ho
 	await browserHearsOnly(page, second, cleoTone);
 
 	// Back to the first call: the second waits now
-	await page.getByRole('button', { name: 'Switch' }).click();
+	await page.getByRole('button', { name: 'Swap', exact: true }).click();
 	await expectCallState(page, first, 'active');
 	await expectCallState(page, second, 'held');
 	await out.do('hears-other');
@@ -173,10 +174,11 @@ test('Transfer now from the call screen hands the phone to another one', async (
 	const { id, far, farTone } = await dialFromPad(page, '202', 'b1');
 	const cleo = phone('c1');
 	const cleoTone = await cleo.tone();
-	await page.getByRole('button', { name: 'Transfer…' }).click();
+	await page.getByRole('group', { name: 'Call controls' }).getByRole('button', { name: 'Transfer' }).click();
 	const dialog = page.getByRole('dialog', { name: /^Transfer / });
-	await dialog.getByRole('textbox', { name: 'Number or name' }).fill('203');
-	await dialog.getByRole('button', { name: 'Transfer now' }).click();
+	await dialog.getByRole('searchbox', { name: 'Find a colleague or type a number' }).fill('203');
+	await dialog.getByRole('radio').filter({ hasText: '203' }).first().click();
+	await dialog.getByRole('button', { name: 'Send now' }).click();
 	const toCleo = await cleo.waitCall();
 	await toCleo.do('answer');
 	await expectCallState(page, id, 'ended');
@@ -186,17 +188,20 @@ test('Transfer now from the call screen hands the phone to another one', async (
 	await far.do('wait-ended');
 });
 
-// The REFER with Replaces reaches the engine as a blind transfer (#403)
-test.fixme('Ask first calls the target while the first call waits, then Complete the transfer connects them', async ({
+// Without the call engine's link (NEOPBX_ASTERISK=off here) the app completes with a REFER with
+// Replaces, which reaches the engine as a blind transfer (#403); with the link it uses POST
+// /api/calls/{id}/transfer
+test.fixme('Ask first calls the target while the first call waits, then Transfer connects them', async ({
 	page
 }) => {
 	await openApp(page);
 	const { id, far, farTone } = await dialFromPad(page, '202', 'b1');
 	const cleo = phone('c1');
 	const cleoTone = await cleo.tone();
-	await page.getByRole('button', { name: 'Transfer…' }).click();
+	await page.getByRole('group', { name: 'Call controls' }).getByRole('button', { name: 'Transfer' }).click();
 	const dialog = page.getByRole('dialog', { name: /^Transfer / });
-	await dialog.getByRole('textbox', { name: 'Number or name' }).fill('203');
+	await dialog.getByRole('searchbox', { name: 'Find a colleague or type a number' }).fill('203');
+	await dialog.getByRole('radio').filter({ hasText: '203' }).first().click();
 	await dialog.getByRole('button', { name: 'Ask first' }).click();
 	const toCleo = await cleo.waitCall();
 	await toCleo.do('answer');
@@ -205,7 +210,7 @@ test.fixme('Ask first calls the target while the first call waits, then Complete
 	await expectCallState(page, id, 'held');
 	await far.do('hears-other');
 	await browserHearsOnly(page, consult, cleoTone);
-	await page.getByRole('button', { name: 'Complete the transfer' }).click();
+	await page.locator('.pair', { hasText: 'Transfer' }).click();
 	await far.do('hears-only', { hz: cleoTone });
 	await toCleo.do('hears-only', { hz: farTone });
 	await expectCallState(page, id, 'ended');
@@ -218,30 +223,30 @@ test('the call screen shows how good the connection is, and how long a call has 
 }) => {
 	await openApp(page);
 	const { id, far, farTone } = await dialFromPad(page, '202', 'b1');
-	const quality = page.getByTestId('call-quality');
-	await expect(quality).toHaveAttribute('data-level', 'good', { timeout: 15_000 });
-	await expect(quality).toHaveText('Good connection');
+	const good = page.getByRole('img', { name: 'Good connection' });
+	await expect(good).toBeVisible({ timeout: 15_000 });
 	await shot(page, 'phone-call-good');
 
-	// The far end's audio drops in bursts: the connection turns poor
+	// The far end's audio drops in bursts: the connection turns weak
 	await far.do('loss-start');
-	await expect(quality).toHaveAttribute('data-level', 'poor', { timeout: 15_000 });
-	await expect(quality).toHaveText('Poor connection: high packet loss');
+	await expect(page.getByRole('img', { name: 'Weak connection' })).toBeVisible({ timeout: 15_000 });
+	await expect(page.getByText('Weak connection: your network is losing audio')).toBeVisible();
 	await shot(page, 'phone-call-poor');
 	await far.do('loss-stop');
-	await expect(quality).toHaveAttribute('data-level', 'good', { timeout: 15_000 });
+	await expect(good).toBeVisible({ timeout: 15_000 });
 
 	expect(await cutSockets(8)).toBe(1);
-	const recovering = page.getByTestId('call-recovering');
-	await expect(recovering).toHaveText(/^Trying again for 0:0\d$/);
-	await expect(page.getByText('Reconnecting', { exact: true }).first()).toBeVisible();
-	await expect(quality).toHaveCount(0);
+	const recovering = page.getByText(/^Reconnecting, \d+ s$/);
+	await expect(recovering).toBeVisible();
+	await expect(good).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Mute' })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Hang up' })).toBeEnabled();
 	await expectNoAxeViolations(page);
 	await shot(page, 'phone-call-recovering');
 
 	await expect(recovering).toHaveCount(0, { timeout: 20_000 });
 	await expectCallState(page, id, 'active');
-	await expect(quality).toBeVisible({ timeout: 10_000 });
+	await expect(good).toBeVisible({ timeout: 10_000 });
 	await browserHearsOnly(page, id, farTone);
 	await far.do('hangup');
 	await expectCallState(page, id, 'ended');

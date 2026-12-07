@@ -1,0 +1,119 @@
+<!--
+  The caller's plain button: outlined by default, `primary` filled with ink
+  (the one primary action of a sheet or a page), `lime` for a call action
+  where it is the only lime of the view, `text` without an outline. `wide`
+  takes the full width. With `href` it is a link that looks the same.
+-->
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import Glyph, { type GlyphName } from './Glyph.svelte';
+
+	interface Props {
+		variant?: 'default' | 'primary' | 'lime' | 'text';
+		glyph?: GlyphName;
+		wide?: boolean;
+		disabled?: boolean;
+		href?: string;
+		type?: 'button' | 'submit';
+		label?: string;
+		haspopup?: boolean;
+		element?: HTMLElement | null;
+		onclick?: (e: MouseEvent) => void;
+		children: Snippet;
+	}
+
+	let {
+		variant = 'default',
+		glyph,
+		wide = false,
+		disabled = false,
+		href,
+		type = 'button',
+		label,
+		haspopup = false,
+		element = $bindable(null),
+		onclick,
+		children
+	}: Props = $props();
+</script>
+
+{#if href && !disabled}
+	<a bind:this={element} class={['np-btn', variant, wide && 'wide']} {href} aria-label={label} {onclick}
+		>{#if glyph}<Glyph name={glyph} size={20} />{/if}<span>{@render children()}</span></a
+	>
+{:else}
+	<button
+		bind:this={element}
+		{type}
+		class={['np-btn', variant, wide && 'wide']}
+		aria-label={label}
+		aria-haspopup={haspopup ? 'dialog' : undefined}
+		{disabled}
+		{onclick}
+		>{#if glyph}<Glyph name={glyph} size={20} />{/if}<span>{@render children()}</span></button
+	>
+{/if}
+
+<style>
+	.np-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--np-space-2);
+		min-height: var(--np-touch);
+		padding: 0 var(--np-space-4);
+		border: 1px solid var(--np-line-strong);
+		border-radius: var(--np-radius-m);
+		background: none;
+		color: var(--np-ink);
+		font: inherit;
+		font-weight: 500;
+		text-decoration: none;
+		white-space: nowrap;
+		cursor: pointer;
+		transition:
+			background-color var(--np-motion-press),
+			transform var(--np-motion-press) var(--np-ease-out);
+	}
+	.np-btn:active:not(:disabled) {
+		transform: scale(var(--np-press-scale));
+	}
+	.primary {
+		border-color: var(--np-ink);
+		background: var(--np-ink);
+		color: var(--np-inverse);
+	}
+	.lime {
+		border-color: var(--np-lime);
+		background: var(--np-lime);
+		color: var(--np-on-lime);
+		font-weight: 600;
+	}
+	.text {
+		padding: 0 var(--np-space-3);
+		border-color: transparent;
+		color: var(--np-ink-2);
+	}
+	.wide {
+		width: 100%;
+	}
+	.np-btn:disabled {
+		border-color: var(--np-line);
+		background: none;
+		color: var(--np-ink-3);
+		cursor: default;
+	}
+	.np-btn:focus-visible {
+		outline: 2px solid var(--np-focus);
+		outline-offset: 2px;
+	}
+	@media (hover: hover) {
+		.default:not(:disabled):hover,
+		.text:not(:disabled):hover {
+			background: var(--np-hover);
+		}
+		.lime:not(:disabled):hover {
+			background: var(--np-lime-hover);
+		}
+	}
+</style>

@@ -12,8 +12,9 @@ import { setCsrfToken } from '../../../src/lib/api/client.ts';
 import { LookupProviderPage, LookupTemplatePage, type LookupContact } from '../../../src/lib/api/lookup.ts';
 import { PhonebookLookup } from '../../../src/lib/api/phonebook.ts';
 import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
-import { SoftphoneState } from '../../../src/lib/softphone/softphone.svelte.ts';
-import CallScreen from '../../../src/lib/webcaller/CallScreen.svelte';
+import CallPanel from '../../../src/lib/caller/CallPanel.svelte';
+import type { CallView } from '../../../src/lib/caller/types.ts';
+import { contactOf } from '../../../src/lib/webcaller/contact.ts';
 import ContactPanel from '../../../src/lib/webcaller/ContactPanel.svelte';
 import ProviderSheet from '../../../src/routes/(console)/lookup-providers/ProviderSheet.svelte';
 import TestDialog from '../../../src/routes/(console)/lookup-providers/TestDialog.svelte';
@@ -23,7 +24,6 @@ import templatePage from '../../fixtures/lookup/templates.json';
 import testFailed from '../../fixtures/lookup/test-failed.json';
 import testFound from '../../fixtures/lookup/test-found.json';
 import testNotFound from '../../fixtures/lookup/test-not-found.json';
-import { rig } from '../softphone/fakes.ts';
 
 type Strings = Parameters<typeof setStrings>[2];
 
@@ -78,41 +78,58 @@ describe('ContactPanel', () => {
 });
 
 describe('the call screen with a contact', () => {
-	const calls = {
-		canMerge: false,
-		consult: null,
-		onadd: () => {},
-		ontransfer: () => {},
-		onmerge: () => {},
-		oncompletetransfer: () => {}
+	const call: CallView = {
+		id: 'c1',
+		name: 'Nora Vogel',
+		meta: 'You called +49 30 23125 700',
+		seconds: 12,
+		stateWord: '',
+		held: false,
+		heldSeconds: null,
+		muted: false,
+		reconnectingSeconds: null,
+		quality: 'good',
+		weakText: '',
+		recordingSeconds: null,
+		talking: true,
+		movedTo: null
+	};
+	const features = { record: false, join: false, noise: null, move: false, mini: false, tips: false };
+	const noop = () => {};
+	const on = {
+		mute: noop,
+		hold: noop,
+		keypad: noop,
+		audio: noop,
+		transfer: noop,
+		add: noop,
+		record: noop,
+		hangup: noop,
+		swap: noop,
+		join: noop,
+		completeTransfer: noop,
+		answerWaiting: noop,
+		declineWaiting: noop,
+		noise: noop,
+		move: noop,
+		moveBack: noop,
+		mini: noop
 	};
 
-	async function inCall() {
-		const r = rig();
-		const phone = new SoftphoneState(r.deps);
-		phone.start();
-		await waitFor(() => expect(r.uas.length).toBe(1));
-		r.ua().up();
-		await waitFor(() => expect(phone.snapshot.registration).toBe('registered'));
-		await phone.phone.call('+493023125700');
-		const s = r.ua().sessions.at(-1);
-		if (!s) throw new Error('no session');
-		s.emit('accepted');
-		s.emit('confirmed');
-		await waitFor(() => expect(phone.snapshot.calls[0]?.state).toBe('active'));
-		return phone;
-	}
-
-	test('shows the computers of a NeoDesk contact during the call', async () => {
-		const phone = await inCall();
-		render(CallScreen, { phone, nameOf: () => 'Nora Vogel', contactOf: () => contact, ...calls });
+	test('shows the computers of a NeoDesk contact during the call', () => {
+		render(CallPanel, { call, features, on, contact });
 		expect(screen.getByRole('link', { name: 'Open a remote session to VOGEL-LAPTOP' })).toBeInTheDocument();
 	});
 
-	test('shows nothing more for a caller no provider knows', async () => {
-		const phone = await inCall();
-		render(CallScreen, { phone, nameOf: () => '+49 30 23125700', contactOf: () => null, ...calls });
+	test('shows nothing more for a caller no provider knows', () => {
+		render(CallPanel, { call: { ...call, name: '+49 30 23125 700' }, features, on, contact: null });
 		expect(screen.queryByText('From NeoDesk')).toBeNull();
+	});
+
+	test('the call takes the contact a provider found for its number', () => {
+		const found = v.parse(PhonebookLookup, lookup.data);
+		expect(contactOf(found)?.devices.length).toBeGreaterThan(0);
+		expect(contactOf({ ...found, source: 'company' })).toBeNull();
 	});
 });
 

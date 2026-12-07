@@ -1593,6 +1593,208 @@
     "transport_hint": "UDP geht fast überall; TLS verschlüsselt die Signalisierung.",
     "use": "Nutzung"
   },
+  "caller": {
+    "add": {
+      "add": "Zum Anruf hinzufügen",
+      "title": "Eine Person zum Anruf hinzufügen"
+    },
+    "call": {
+      "add": "Person hinzufügen",
+      "audio": "Audio",
+      "called_you": "Hat dich von {number} angerufen",
+      "controls": "Anrufsteuerung",
+      "duration": "Anrufdauer",
+      "ended_after": "Anruf nach {time} beendet",
+      "escape_again": "Drück noch einmal Escape, um aufzulegen",
+      "good_connection": "Gute Verbindung",
+      "hangup": "Auflegen",
+      "hold": "Halten",
+      "hold_and_answer": "Halten und annehmen",
+      "incoming_call": "Eingehender Anruf",
+      "join": "Verbinden",
+      "joined": "{name} ist dem Anruf beigetreten",
+      "keypad": "Tastenfeld",
+      "label": "Anruf mit {name}",
+      "mute": "Stumm",
+      "noise": "Rauschunterdrückung",
+      "on_hold": "Gehalten {time}",
+      "outgoing_call": "Ausgehender Anruf",
+      "reconnecting": "Neu verbinden, {seconds} s",
+      "record": "Aufnehmen",
+      "resume": "Fortsetzen",
+      "second_call": "Zweiter Anruf",
+      "swap": "Wechseln",
+      "transfer": "Weiterleiten",
+      "weak_connection": "Schwache Verbindung",
+      "weak_delay": "Schwache Verbindung: deine Stimme kommt verspätet an",
+      "weak_loss": "Schwache Verbindung: dein Netz verliert Audio",
+      "you_called": "Du hast {number} angerufen"
+    },
+    "close": "Schließen",
+    "close_settings": "Einstellungen schließen",
+    "day": {
+      "at": "{day}, {time}",
+      "today": "Heute",
+      "yesterday": "Gestern"
+    },
+    "dial": {
+      "call": "Anrufen",
+      "call_name": "{name} anrufen",
+      "empty": "Name oder Nummer eingeben",
+      "erase": "Letztes Zeichen löschen",
+      "extension": "Durchwahl {number}",
+      "fill_redial": "Anrufen, setzt {name} ein",
+      "keys": "Tasten",
+      "nothing_typed": "Nichts eingegeben",
+      "plus": "Pluszeichen einfügen",
+      "title": "Wähltastatur",
+      "tones_sent": "Gesendete Töne",
+      "tones_to": "Tasten senden Töne an {name}"
+    },
+    "done": "Fertig",
+    "incoming": {
+      "declined": "Abgelehnt"
+    },
+    "key": {
+      "ctrl": "Strg",
+      "enter": "Enter",
+      "hash": "Raute",
+      "star": "Stern"
+    },
+    "loading": "Wird geladen",
+    "mic": {
+      "allowed": "Mikrofon erlaubt",
+      "ask_again": "Erneut fragen",
+      "missing_text": "Schließ ein Mikrofon an oder beende das Programm, das es benutzt, und versuch es dann noch einmal.",
+      "missing_title": "Kein Mikrofon gefunden",
+      "text": "NeoPBX braucht das Mikrofon, um Anrufe zu tätigen und anzunehmen. Wähle Zulassen, wenn der Browser fragt, oder erlaube es über das Symbol neben der Adresse.",
+      "title": "Mikrofon erlauben"
+    },
+    "mini": {
+      "empty": "Erscheint während eines Anrufs",
+      "open": "Mini-Fenster",
+      "with_parked": "{state}, {name} gehalten"
+    },
+    "move": {
+      "back_computer": "Zurück an diesen Computer",
+      "back_phone": "Zurück an dieses Telefon",
+      "devices": "Geräte",
+      "here_now": "Dieser Anruf ist jetzt hier",
+      "now_on": "Jetzt auf {device}",
+      "on_device": "Im Gespräch auf deinem {device}",
+      "take_here": "Hier übernehmen",
+      "title": "Diesen Anruf verschieben"
+    },
+    "pick": {
+      "colleagues": "Kollegen",
+      "find": "Kollegen suchen oder Nummer eingeben",
+      "nobody": "Niemand passt."
+    },
+    "player": {
+      "pause": "Pause",
+      "play": "Abspielen",
+      "position": "Position",
+      "position_of": "{position} von {length}"
+    },
+    "recent": {
+      "back": "Zurück zu den letzten Anrufen",
+      "empty_text": "Anrufe, die du auf einem deiner Geräte tätigst und annimmst, erscheinen hier.",
+      "empty_title": "Noch keine Anrufe",
+      "fact_call": "Anruf",
+      "fact_length": "Dauer",
+      "fact_when": "Wann",
+      "filter": "Anrufe zeigen",
+      "line_incoming": "Eingehend, {number}",
+      "line_missed": "Verpasst, {number}",
+      "line_outgoing": "Ausgehend, {number}",
+      "no_extension_title": "Noch keine Durchwahl",
+      "none_incoming": "Keine eingehenden Anrufe.",
+      "none_missed": "Keine verpassten Anrufe.",
+      "none_outgoing": "Keine ausgehenden Anrufe.",
+      "open_dial_pad": "Wähltastatur öffnen",
+      "recording": "Aufnahme"
+    },
+    "search": {
+      "call_number": "{number} anrufen",
+      "label": "Personen, Nummern und Anrufe suchen",
+      "nothing": "Nichts passt.",
+      "numbers": "Nummern",
+      "open": "Öffnen",
+      "people": "Personen",
+      "recent": "Letzte Anrufe",
+      "results": "Suchergebnisse"
+    },
+    "sections": "Bereiche",
+    "settings": {
+      "console": "Konsole öffnen",
+      "input_level": "Eingangspegel",
+      "last_sent": "Letzte Benachrichtigung {when}",
+      "sound": "Klang",
+      "status_forwarding": "Status und Weiterleitung",
+      "systems": "Telefonanlagen",
+      "title": "Einstellungen"
+    },
+    "setup": {
+      "skip": "Überspringen",
+      "start": "Starten",
+      "step": "Schritt {n} von {total}",
+      "test_sound": "Testton abspielen",
+      "text": "Sag etwas. Der Balken bewegt sich, wenn das Mikrofon dich hört.",
+      "title": "Audio testen"
+    },
+    "status": {
+      "button": "Dein Status: {status}. Status ändern",
+      "title": "Dein Status"
+    },
+    "system": {
+      "button": "Telefonanlage: {name}",
+      "detail": "{name}, Durchwahl {number}",
+      "title": "Telefonanlage"
+    },
+    "tabs": {
+      "chat": "Chat",
+      "dial": "Wähltastatur",
+      "recent": "Zuletzt",
+      "team": "Team",
+      "voicemail": "Mailbox"
+    },
+    "team": {
+      "back": "Zurück zum Team",
+      "choose_favourites": "Wähle sie unter Team aus",
+      "everyone": "Alle",
+      "extension": "Durchwahl",
+      "favourite": "Favorit",
+      "favourites_only": "Nur Favoriten zeigen",
+      "nobody": "Niemand im Team passt.",
+      "phonebook": "Telefonbuch",
+      "search": "Team durchsuchen"
+    },
+    "transfer": {
+      "done": "{name} ist jetzt mit {target} verbunden",
+      "send_now": "Jetzt weiterleiten",
+      "sent": "{name} wird an {target} weitergeleitet"
+    },
+    "voicemail": {
+      "back": "Zurück zur Mailbox",
+      "delete": "Löschen",
+      "delete_ask": "Löschen…",
+      "delete_message": "Die Nachricht wird aus deiner Mailbox entfernt.",
+      "delete_title": "Nachricht von {name} löschen?",
+      "deleted": "Die Nachricht wurde gelöscht.",
+      "filter": "Nachrichten zeigen",
+      "heard": "Gehört",
+      "load_failed": "Die Nachrichten konnten nicht geladen werden.",
+      "new": "Neu",
+      "no_box_text": "Bitte eine Administratorin oder einen Administrator um eine Mailbox.",
+      "no_box_title": "Keine Mailbox",
+      "none": "Keine Nachrichten.",
+      "none_heard": "Keine gehörten Nachrichten.",
+      "none_new": "Keine neuen Nachrichten.",
+      "transcript": "Abschrift",
+      "transcript_pending": "Die Abschrift wird erstellt.",
+      "when_from": "{when}, {number}"
+    }
+  },
   "callflows": {
     "action_failed": "Das hat nicht geklappt. Versuch es noch einmal.",
     "actions": "Aktionen",
@@ -9484,23 +9686,7 @@
   "webcaller": {
     "back_to_call": "Zurück zum Anruf",
     "call": {
-      "add": "Anruf hinzu",
-      "controls": "Anrufsteuerung",
-      "duration": "Gesprächsdauer",
-      "end": "Auflegen",
-      "hold": "Halten",
-      "keypad": "Tastenfeld",
-      "merge": "Zusammenlegen",
-      "mute": "Stumm",
-      "other_calls": "Weitere Anrufe",
-      "record": "Aufnehmen",
-      "record_not_found": "Die Telefonanlage kennt dieses Gespräch noch nicht. Versuch es gleich noch einmal.",
-      "recording_off": "Die Aufzeichnung ist beendet.",
-      "recording_on": "Das Gespräch wird aufgezeichnet.",
-      "recovering_for": "Neuer Versuch seit {time}",
-      "switch": "Wechseln",
-      "title": "Anruf",
-      "transfer_ask": "Weiterleiten…"
+      "record_not_found": "Die Telefonanlage kennt dieses Gespräch noch nicht. Versuch es gleich noch einmal."
     },
     "call_button": "Anrufen",
     "call_failed": "Der Anruf konnte nicht gestartet werden.",
@@ -9571,11 +9757,7 @@
       "skipped_one": "{count} wurde ausgelassen, Zeile {line}: {reason}",
       "skipped_other": "{count} wurden ausgelassen. Der erste, Zeile {line}: {reason}"
     },
-    "delete_digit": "Letzte Ziffer löschen",
-    "dial_pad": "Wähltastatur",
     "elsewhere": {
-      "banner": "Im Gespräch mit {name} auf {device}.",
-      "take": "Hier übernehmen",
       "take_failed": "Der Anruf konnte nicht übernommen werden. Er bleibt auf {device}.",
       "taking": "Anruf wird übernommen…"
     },
@@ -9583,7 +9765,6 @@
       "add": "Zu Favoriten hinzufügen",
       "added": "{name} ist jetzt ein Favorit.",
       "call_name": "{name} anrufen",
-      "choose": "Wähle sie unter Kontakte",
       "empty": "Noch keine Favoriten.",
       "failed": "Die Favoriten konnten nicht gespeichert werden.",
       "pickup": "Heranholen",
@@ -9595,11 +9776,7 @@
     "history": {
       "all": "Alle",
       "call_back": "Zurückrufen",
-      "call_back_name": "{name} zurückrufen",
       "elsewhere": "Von jemand anderem angenommen",
-      "empty": "Noch keine Anrufe.",
-      "empty_missed": "Keine verpassten Anrufe auf dieser Seite.",
-      "filter": "Zeigen",
       "hidden_number": "Unterdrückte Nummer",
       "incoming": "Eingehend",
       "load_failed": "Die Anrufe konnten nicht geladen werden.",
@@ -9613,7 +9790,6 @@
       "holds_current": "Beim Annehmen wird dein laufender Anruf gehalten.",
       "title": "Eingehender Anruf"
     },
-    "key_zero": "0, halten für Plus",
     "lamp": {
       "away": "Abwesend",
       "busy": "Im Gespräch",
@@ -9624,7 +9800,6 @@
       "ringing": "Klingelt"
     },
     "merge_not_found": "Die Telefonanlage kennt noch nicht beide Anrufe. Versuch es gleich noch einmal.",
-    "merged": "Die Anrufe wurden zusammengelegt. Jetzt könnt ihr zu dritt sprechen.",
     "move": {
       "done": "Der Anruf ist jetzt auf {device}.",
       "failed": "Der Anruf konnte nicht wechseln. Er bleibt hier.",
@@ -9633,21 +9808,14 @@
       "failed_no_answer": "{device} hat nicht abgenommen. Der Anruf bleibt hier.",
       "failed_not_confirmed": "Auf {device} wurde nicht 1 gedrückt. Der Anruf bleibt hier.",
       "failed_unavailable": "{device} ist nicht erreichbar. Der Anruf bleibt hier.",
-      "menu": "Anruf verschieben",
       "mobile": "Mein Handy",
       "none": "Keines deiner anderen Geräte ist verbunden.",
       "ringing": "Klingelt auf {device}…"
     },
     "nav": {
-      "chat": "Chat",
-      "contacts": "Kontakte",
-      "history": "Verlauf",
-      "phone": "Telefon",
-      "settings": "Einstellungen"
+      "contacts": "Kontakte"
     },
-    "number_label": "Nummer oder Name",
     "number_needed": "Gib eine Nummer ein oder wähle einen Kontakt aus der Liste.",
-    "open_console": "Konsole",
     "other_tab": "Das Telefon ist in einem anderen Tab dieses Browsers offen. Anrufe klingeln dort.",
     "push": {
       "browsers": "Browser, die deine Anrufe bekommen",
@@ -9660,7 +9828,6 @@
       "explain": "Bekomm eine Benachrichtigung für eingehende Anrufe, wenn kein Tab des Telefons offen ist. Ein Klick öffnet das Telefon und nimmt den Anruf an, wenn er noch klingelt.",
       "failed": "Push konnte nicht umgeschaltet werden. Versuch es noch einmal.",
       "install_first": "Auf iPhone und iPad füge das Telefon zuerst zum Home-Bildschirm hinzu (Teilen, dann Zum Home-Bildschirm) und öffne es von dort.",
-      "last_sent": "Letzte Benachrichtigung",
       "missed": "Verpasster Anruf",
       "off": "Dieser Browser bekommt deine Anrufe nicht mehr per Push.",
       "on": "Dieser Browser bekommt deine Anrufe jetzt per Push.",
@@ -9677,21 +9844,14 @@
       "test_sent": "Browser, die den Test bekommen haben: {count}.",
       "test_title": "Benachrichtigungen funktionieren",
       "this_browser": "Anrufe in diesem Browser bekommen, wenn kein Tab offen ist",
-      "title": "Anrufe ohne offenen Tab",
       "unsupported": "Dieser Browser kann keine Push-Benachrichtigungen bekommen."
     },
     "push_call": {
       "ended": "Der geöffnete Anruf ist schon beendet.",
       "taken": "Jemand anderes hat den Anruf angenommen."
     },
-    "search": {
-      "colleague": "Kollege",
-      "results": "Treffer"
-    },
     "settings": {
-      "allow_mic": "Mikrofon erlauben",
       "allow_notifications": "Benachrichtigungen erlauben",
-      "applies_now": "Gilt sofort",
       "audio": "Audio",
       "default_device": "Standard des Systems",
       "install": "App installieren",
@@ -9700,21 +9860,15 @@
       "install_manual": "Installiere das Telefon über das Menü deines Browsers oder füge es zum Home-Bildschirm hinzu.",
       "installed": "Das Telefon läuft als installierte App.",
       "microphone": "Mikrofon",
-      "microphone_access": "Zugriff auf das Mikrofon",
       "microphone_n": "Mikrofon {n}",
       "no_speaker_choice": "Dieser Browser spielt Anrufe über den Lautsprecher des Systems ab. Wähle einen anderen in den Toneinstellungen des Systems.",
       "notifications": "Benachrichtigungen",
       "notifications_unsupported": "Dieser Browser kann keine Benachrichtigungen zeigen.",
       "notify_hidden_tab": "Für eingehende Anrufe eine Benachrichtigung zeigen, während dieser Tab im Hintergrund ist",
-      "permission": "Benachrichtigungen in diesem Browser",
-      "permission_default": "Noch nicht gefragt",
-      "permission_denied": "Blockiert",
       "permission_denied_hint": "Erlaube Benachrichtigungen für diese Seite in den Website-Einstellungen des Browsers.",
-      "permission_granted": "Erlaubt",
       "play_tone": "Klingelton abspielen",
       "ring_tone": "Klingelton",
       "ringer": "Klingelgerät",
-      "ringer_hint": "Wo eingehende Anrufe klingeln, etwa an den Lautsprechern, während das Headset das Gespräch spielt.",
       "save_failed": "Die Einstellung konnte nicht gespeichert werden.",
       "saved": "Gespeichert.",
       "server": "Push auf diesem Server",
@@ -9737,20 +9891,12 @@
       "changed": "Dein Status ist jetzt {status}.",
       "custom_1": "Mittagspause",
       "custom_2": "Dienstreise",
-      "forwarding": "Weiterleitungsregeln",
-      "label": "Status: {status}"
+      "forwarding": "Weiterleitungsregeln"
     },
     "take_over": "Telefon hier nutzen",
     "title": "Telefon",
     "transfer": {
       "ask_first": "Erst nachfragen",
-      "asking": "{number} wird angerufen. Dein anderer Anruf wartet gehalten.",
-      "complete": "Weiterleitung abschließen",
-      "completing": "Der Anruf wird übergeben.",
-      "hint": "Jetzt weiterleiten übergibt den Anruf sofort. Erst nachfragen ruft das Ziel an, während der Anrufer gehalten wartet.",
-      "now": "Jetzt weiterleiten",
-      "number_needed": "Gib die Nummer ein, an die weitergeleitet wird.",
-      "sent": "Der Anruf wird an {number} weitergeleitet.",
       "title": "{name} weiterleiten"
     }
   },

@@ -1593,6 +1593,208 @@
     "transport_hint": "UDP toimii lähes kaikkialla; TLS salaa signaloinnin.",
     "use": "Käyttö"
   },
+  "caller": {
+    "add": {
+      "add": "Lisää puheluun",
+      "title": "Lisää henkilö puheluun"
+    },
+    "call": {
+      "add": "Lisää henkilö",
+      "audio": "Ääni",
+      "called_you": "Soitti sinulle numerosta {number}",
+      "controls": "Puhelun painikkeet",
+      "duration": "Puhelun kesto",
+      "ended_after": "Puhelu päättyi, kesto {time}",
+      "escape_again": "Paina Esc uudelleen lopettaaksesi puhelun",
+      "good_connection": "Hyvä yhteys",
+      "hangup": "Lopeta puhelu",
+      "hold": "Pito",
+      "hold_and_answer": "Laita pitoon ja vastaa",
+      "incoming_call": "Saapuva puhelu",
+      "join": "Yhdistä",
+      "joined": "{name} liittyi puheluun",
+      "keypad": "Näppäimistö",
+      "label": "Puhelu: {name}",
+      "mute": "Mykistä",
+      "noise": "Kohinanvaimennus",
+      "on_hold": "Pidossa {time}",
+      "outgoing_call": "Lähtevä puhelu",
+      "reconnecting": "Yhdistetään uudelleen, {seconds} s",
+      "record": "Nauhoita",
+      "resume": "Jatka",
+      "second_call": "Toinen puhelu",
+      "swap": "Vaihda",
+      "transfer": "Siirrä",
+      "weak_connection": "Heikko yhteys",
+      "weak_delay": "Heikko yhteys: äänesi tulee perille myöhässä",
+      "weak_loss": "Heikko yhteys: verkkosi kadottaa ääntä",
+      "you_called": "Soitit numeroon {number}"
+    },
+    "close": "Sulje",
+    "close_settings": "Sulje asetukset",
+    "day": {
+      "at": "{day}, {time}",
+      "today": "Tänään",
+      "yesterday": "Eilen"
+    },
+    "dial": {
+      "call": "Soita",
+      "call_name": "Soita: {name}",
+      "empty": "Kirjoita nimi tai numero",
+      "erase": "Poista viimeinen merkki",
+      "extension": "Alanumero {number}",
+      "fill_redial": "Soita, täyttää: {name}",
+      "keys": "Näppäimet",
+      "nothing_typed": "Ei mitään kirjoitettu",
+      "plus": "Lisää plusmerkki",
+      "title": "Numeronäppäimistö",
+      "tones_sent": "Lähetetyt äänet",
+      "tones_to": "Näppäimet lähettävät ääniä: {name}"
+    },
+    "done": "Valmis",
+    "incoming": {
+      "declined": "Hylätty"
+    },
+    "key": {
+      "ctrl": "Ctrl",
+      "enter": "Enter",
+      "hash": "Risuaita",
+      "star": "Tähti"
+    },
+    "loading": "Ladataan",
+    "mic": {
+      "allowed": "Mikrofoni sallittu",
+      "ask_again": "Kysy uudelleen",
+      "missing_text": "Liitä mikrofoni tai sulje sitä käyttävä ohjelma ja yritä uudelleen.",
+      "missing_title": "Mikrofonia ei löytynyt",
+      "text": "NeoPBX tarvitsee mikrofonin puheluiden soittamiseen ja vastaanottamiseen. Valitse Salli, kun selain kysyy, tai salli se osoitteen vieressä olevasta kuvakkeesta.",
+      "title": "Salli mikrofoni"
+    },
+    "mini": {
+      "empty": "Näkyy puhelun aikana",
+      "open": "Mini-ikkuna",
+      "with_parked": "{state}, {name} pidossa"
+    },
+    "move": {
+      "back_computer": "Siirrä takaisin tälle tietokoneelle",
+      "back_phone": "Siirrä takaisin tähän puhelimeen",
+      "devices": "Laitteet",
+      "here_now": "Puhelu on nyt täällä",
+      "now_on": "Nyt laitteessa {device}",
+      "on_device": "Puhelu laitteessa {device}",
+      "take_here": "Ota tähän",
+      "title": "Siirrä tämä puhelu"
+    },
+    "pick": {
+      "colleagues": "Kollegat",
+      "find": "Etsi kollega tai kirjoita numero",
+      "nobody": "Kukaan ei vastaa hakua."
+    },
+    "player": {
+      "pause": "Tauko",
+      "play": "Toista",
+      "position": "Kohta",
+      "position_of": "{position} / {length}"
+    },
+    "recent": {
+      "back": "Takaisin viimeisimpiin puheluihin",
+      "empty_text": "Puhelut, jotka soitat ja otat vastaan laitteillasi, näkyvät täällä.",
+      "empty_title": "Ei vielä puheluita",
+      "fact_call": "Puhelu",
+      "fact_length": "Kesto",
+      "fact_when": "Milloin",
+      "filter": "Näytä puhelut",
+      "line_incoming": "Saapuva, {number}",
+      "line_missed": "Vastaamaton, {number}",
+      "line_outgoing": "Lähtevä, {number}",
+      "no_extension_title": "Ei vielä alanumeroa",
+      "none_incoming": "Ei saapuvia puheluita.",
+      "none_missed": "Ei vastaamattomia puheluita.",
+      "none_outgoing": "Ei lähteviä puheluita.",
+      "open_dial_pad": "Avaa numeronäppäimistö",
+      "recording": "Nauhoitus"
+    },
+    "search": {
+      "call_number": "Soita numeroon {number}",
+      "label": "Hae henkilöitä, numeroita ja puheluita",
+      "nothing": "Ei osumia.",
+      "numbers": "Numerot",
+      "open": "Avaa",
+      "people": "Henkilöt",
+      "recent": "Viimeisimmät puhelut",
+      "results": "Hakutulokset"
+    },
+    "sections": "Osiot",
+    "settings": {
+      "console": "Avaa konsoli",
+      "input_level": "Tulotaso",
+      "last_sent": "Viimeisin ilmoitus {when}",
+      "sound": "Ääni",
+      "status_forwarding": "Tila ja soitonsiirto",
+      "systems": "Puhelinjärjestelmät",
+      "title": "Asetukset"
+    },
+    "setup": {
+      "skip": "Ohita",
+      "start": "Aloita",
+      "step": "Vaihe {n}/{total}",
+      "test_sound": "Toista testiääni",
+      "text": "Sano jotain. Palkki liikkuu, kun mikrofoni kuulee sinut.",
+      "title": "Testaa äänesi"
+    },
+    "status": {
+      "button": "Tilasi: {status}. Vaihda tila",
+      "title": "Tilasi"
+    },
+    "system": {
+      "button": "Puhelinjärjestelmä: {name}",
+      "detail": "{name}, alanumero {number}",
+      "title": "Puhelinjärjestelmä"
+    },
+    "tabs": {
+      "chat": "Chat",
+      "dial": "Näppäimistö",
+      "recent": "Viimeisimmät",
+      "team": "Tiimi",
+      "voicemail": "Vastaaja"
+    },
+    "team": {
+      "back": "Takaisin tiimiin",
+      "choose_favourites": "Valitse heidät kohdassa Tiimi",
+      "everyone": "Kaikki",
+      "extension": "Alanumero",
+      "favourite": "Suosikki",
+      "favourites_only": "Näytä vain suosikit",
+      "nobody": "Kukaan tiimistä ei vastaa hakua.",
+      "phonebook": "Puhelinluettelo",
+      "search": "Hae tiimistä"
+    },
+    "transfer": {
+      "done": "{name} on nyt yhteydessä: {target}",
+      "send_now": "Siirrä nyt",
+      "sent": "Siirretään {name} → {target}"
+    },
+    "voicemail": {
+      "back": "Takaisin vastaajaan",
+      "delete": "Poista",
+      "delete_ask": "Poista…",
+      "delete_message": "Viesti poistetaan vastaajastasi.",
+      "delete_title": "Poistetaanko viesti lähettäjältä {name}?",
+      "deleted": "Viesti poistettiin.",
+      "filter": "Näytä viestit",
+      "heard": "Kuunnellut",
+      "load_failed": "Viestejä ei voitu ladata.",
+      "new": "Uudet",
+      "no_box_text": "Pyydä vastaajaa ylläpitäjältä.",
+      "no_box_title": "Ei vastaajaa",
+      "none": "Ei viestejä.",
+      "none_heard": "Ei kuunneltuja viestejä.",
+      "none_new": "Ei uusia viestejä.",
+      "transcript": "Litterointi",
+      "transcript_pending": "Litterointia kirjoitetaan.",
+      "when_from": "{when}, {number}"
+    }
+  },
   "callflows": {
     "action_failed": "Se ei onnistunut. Yritä uudelleen.",
     "actions": "Toiminnot",
@@ -9484,23 +9686,7 @@
   "webcaller": {
     "back_to_call": "Takaisin puheluun",
     "call": {
-      "add": "Lisää puhelu",
-      "controls": "Puhelun painikkeet",
-      "duration": "Puhelun kesto",
-      "end": "Lopeta puhelu",
-      "hold": "Pito",
-      "keypad": "Näppäimistö",
-      "merge": "Yhdistä puhelut",
-      "mute": "Mykistä",
-      "other_calls": "Muut puhelut",
-      "record": "Tallenna",
-      "record_not_found": "Puhelinjärjestelmä ei vielä tunne tätä puhelua. Yritä hetken päästä uudelleen.",
-      "recording_off": "Tallennus on pysäytetty.",
-      "recording_on": "Puhelua tallennetaan.",
-      "recovering_for": "Yritetään uudelleen {time}",
-      "switch": "Vaihda",
-      "title": "Puhelu",
-      "transfer_ask": "Siirrä…"
+      "record_not_found": "Puhelinjärjestelmä ei vielä tunne tätä puhelua. Yritä hetken päästä uudelleen."
     },
     "call_button": "Soita",
     "call_failed": "Puhelua ei voitu aloittaa.",
@@ -9571,11 +9757,7 @@
       "skipped_one": "{count} ohitettiin, rivi {line}: {reason}",
       "skipped_other": "Ohitettu: {count}. Ensimmäinen, rivi {line}: {reason}"
     },
-    "delete_digit": "Poista viimeinen numero",
-    "dial_pad": "Valintanäppäimistö",
     "elsewhere": {
-      "banner": "Puhelu henkilön {name} kanssa laitteessa {device}.",
-      "take": "Ota tähän",
       "take_failed": "Puhelua ei voitu ottaa. Se jää laitteeseen {device}.",
       "taking": "Otetaan puhelua…"
     },
@@ -9583,7 +9765,6 @@
       "add": "Lisää suosikkeihin",
       "added": "{name} on nyt suosikki.",
       "call_name": "Soita: {name}",
-      "choose": "Valitse ne kohdassa Yhteystiedot",
       "empty": "Ei vielä suosikkeja.",
       "failed": "Suosikkeja ei voitu tallentaa.",
       "pickup": "Poimi",
@@ -9595,11 +9776,7 @@
     "history": {
       "all": "Kaikki",
       "call_back": "Soita takaisin",
-      "call_back_name": "Soita takaisin: {name}",
       "elsewhere": "Joku muu vastasi",
-      "empty": "Ei vielä puheluita.",
-      "empty_missed": "Tällä sivulla ei ole vastaamattomia puheluita.",
-      "filter": "Näytä",
       "hidden_number": "Salainen numero",
       "incoming": "Saapuva",
       "load_failed": "Puheluita ei voitu ladata.",
@@ -9613,7 +9790,6 @@
       "holds_current": "Kun vastaat, nykyinen puhelu siirtyy pitoon.",
       "title": "Saapuva puhelu"
     },
-    "key_zero": "0, pidä painettuna plusmerkkiä varten",
     "lamp": {
       "away": "Poissa",
       "busy": "Puhelussa",
@@ -9624,7 +9800,6 @@
       "ringing": "Soi"
     },
     "merge_not_found": "Puhelinjärjestelmä ei vielä tunne molempia puheluita. Yritä hetken kuluttua uudelleen.",
-    "merged": "Puhelut yhdistettiin. Nyt voitte puhua kolmestaan.",
     "move": {
       "done": "Puhelu siirtyi laitteeseen {device}.",
       "failed": "Puhelu ei voinut siirtyä. Se jää tähän.",
@@ -9633,21 +9808,14 @@
       "failed_no_answer": "{device} ei vastannut. Puhelu jää tähän.",
       "failed_not_confirmed": "Kukaan ei painanut 1 laitteessa {device}. Puhelu jää tähän.",
       "failed_unavailable": "{device} ei ole tavoitettavissa. Puhelu jää tähän.",
-      "menu": "Siirrä tämä puhelu",
       "mobile": "Oma matkapuhelin",
       "none": "Mikään muista laitteistasi ei ole yhteydessä.",
       "ringing": "Soi laitteessa {device}…"
     },
     "nav": {
-      "chat": "Chat",
-      "contacts": "Yhteystiedot",
-      "history": "Historia",
-      "phone": "Puhelin",
-      "settings": "Asetukset"
+      "contacts": "Yhteystiedot"
     },
-    "number_label": "Numero tai nimi",
     "number_needed": "Kirjoita numero tai valitse yhteystieto luettelosta.",
-    "open_console": "Konsoli",
     "other_tab": "Puhelin on auki toisessa tämän selaimen välilehdessä. Puhelut soivat siellä.",
     "push": {
       "browsers": "Selaimet, jotka saavat puhelusi",
@@ -9660,7 +9828,6 @@
       "explain": "Saat ilmoituksen saapuvista puheluista, kun mikään puhelimen välilehti ei ole auki. Napsautus avaa puhelimen ja vastaa, jos puhelu vielä soi.",
       "failed": "Pushia ei voitu vaihtaa. Yritä uudelleen.",
       "install_first": "Lisää iPhonessa ja iPadissa puhelin ensin Koti-valikkoon (Jaa, sitten Lisää Koti-valikkoon) ja avaa se sieltä.",
-      "last_sent": "Viimeisin ilmoitus",
       "missed": "Vastaamaton puhelu",
       "off": "Tämä selain ei enää saa puheluitasi push-ilmoituksina.",
       "on": "Tämä selain saa nyt puhelusi push-ilmoituksina.",
@@ -9677,21 +9844,14 @@
       "test_sent": "Testin saaneet selaimet: {count}.",
       "test_title": "Ilmoitukset toimivat",
       "this_browser": "Saa puhelut tähän selaimeen, kun välilehteä ei ole auki",
-      "title": "Puhelut ilman avointa välilehteä",
       "unsupported": "Tämä selain ei voi vastaanottaa push-ilmoituksia."
     },
     "push_call": {
       "ended": "Avaamasi puhelu on jo päättynyt.",
       "taken": "Joku muu vastasi puheluun."
     },
-    "search": {
-      "colleague": "Kollega",
-      "results": "Osumat"
-    },
     "settings": {
-      "allow_mic": "Salli mikrofoni",
       "allow_notifications": "Salli ilmoitukset",
-      "applies_now": "Voimassa heti",
       "audio": "Ääni",
       "default_device": "Järjestelmän oletus",
       "install": "Asenna sovellus",
@@ -9700,21 +9860,15 @@
       "install_manual": "Asenna puhelin tai lisää se Koti-valikkoon selaimen valikosta.",
       "installed": "Puhelin toimii asennettuna sovelluksena.",
       "microphone": "Mikrofoni",
-      "microphone_access": "Mikrofonin käyttö",
       "microphone_n": "Mikrofoni {n}",
       "no_speaker_choice": "Tämä selain toistaa puhelut järjestelmän kaiuttimesta. Valitse toinen järjestelmän ääniasetuksista.",
       "notifications": "Ilmoitukset",
       "notifications_unsupported": "Tämä selain ei voi näyttää ilmoituksia.",
       "notify_hidden_tab": "Näytä ilmoitus saapuvista puheluista, kun tämä välilehti on taustalla",
-      "permission": "Ilmoitukset tässä selaimessa",
-      "permission_default": "Ei vielä kysytty",
-      "permission_denied": "Estetty",
       "permission_denied_hint": "Salli tämän sivuston ilmoitukset selaimen sivustoasetuksissa.",
-      "permission_granted": "Sallittu",
       "play_tone": "Toista soittoääni",
       "ring_tone": "Soittoääni",
       "ringer": "Soittolaite",
-      "ringer_hint": "Missä saapuvat puhelut soivat, esimerkiksi kaiuttimissa, kun kuulokkeet toistavat puhelun.",
       "save_failed": "Asetusta ei voitu tallentaa.",
       "saved": "Tallennettu.",
       "server": "Push tällä palvelimella",
@@ -9737,20 +9891,12 @@
       "changed": "Tilasi on nyt {status}.",
       "custom_1": "Lounas",
       "custom_2": "Työmatka",
-      "forwarding": "Soitonsiirtosäännöt",
-      "label": "Tila: {status}"
+      "forwarding": "Soitonsiirtosäännöt"
     },
     "take_over": "Käytä puhelinta tässä",
     "title": "Puhelin",
     "transfer": {
       "ask_first": "Kysy ensin",
-      "asking": "Soitetaan numeroon {number}. Toinen puhelusi odottaa pidossa.",
-      "complete": "Viimeistele siirto",
-      "completing": "Puhelua siirretään.",
-      "hint": "Siirrä nyt siirtää puhelun heti. Kysy ensin soittaa kohteelle, kun soittaja odottaa pidossa.",
-      "now": "Siirrä nyt",
-      "number_needed": "Kirjoita numero, johon siirretään.",
-      "sent": "Puhelua siirretään numeroon {number}.",
       "title": "Siirrä {name}"
     }
   },

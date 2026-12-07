@@ -1593,6 +1593,208 @@
     "transport_hint": "UDP virker nesten overalt; TLS krypterer signaleringen.",
     "use": "Bruk"
   },
+  "caller": {
+    "add": {
+      "add": "Legg til i samtalen",
+      "title": "Legg til en person i samtalen"
+    },
+    "call": {
+      "add": "Legg til person",
+      "audio": "Lyd",
+      "called_you": "Ringte deg fra {number}",
+      "controls": "Samtaleknapper",
+      "duration": "Samtalens varighet",
+      "ended_after": "Samtalen ble avsluttet etter {time}",
+      "escape_again": "Trykk Escape igjen for å legge på",
+      "good_connection": "God tilkobling",
+      "hangup": "Legg på",
+      "hold": "Sett på vent",
+      "hold_and_answer": "Sett på vent og svar",
+      "incoming_call": "Innkommende samtale",
+      "join": "Slå sammen",
+      "joined": "{name} ble med i samtalen",
+      "keypad": "Tastatur",
+      "label": "Samtale med {name}",
+      "mute": "Demp",
+      "noise": "Støydemping",
+      "on_hold": "På vent {time}",
+      "outgoing_call": "Utgående samtale",
+      "reconnecting": "Kobler til igjen, {seconds} s",
+      "record": "Ta opp",
+      "resume": "Fortsett",
+      "second_call": "Andre samtale",
+      "swap": "Bytt",
+      "transfer": "Sett over",
+      "weak_connection": "Svak tilkobling",
+      "weak_delay": "Svak tilkobling: stemmen din kommer fram sent",
+      "weak_loss": "Svak tilkobling: nettverket ditt mister lyd",
+      "you_called": "Du ringte {number}"
+    },
+    "close": "Lukk",
+    "close_settings": "Lukk innstillinger",
+    "day": {
+      "at": "{day}, {time}",
+      "today": "I dag",
+      "yesterday": "I går"
+    },
+    "dial": {
+      "call": "Ring",
+      "call_name": "Ring {name}",
+      "empty": "Skriv et navn eller nummer",
+      "erase": "Slett det siste tegnet",
+      "extension": "Internnummer {number}",
+      "fill_redial": "Ring, fyller inn {name}",
+      "keys": "Taster",
+      "nothing_typed": "Ingenting skrevet",
+      "plus": "Legg til et plusstegn",
+      "title": "Talltastatur",
+      "tones_sent": "Sendte toner",
+      "tones_to": "Tastene sender toner til {name}"
+    },
+    "done": "Ferdig",
+    "incoming": {
+      "declined": "Avvist"
+    },
+    "key": {
+      "ctrl": "Ctrl",
+      "enter": "Enter",
+      "hash": "Firkant",
+      "star": "Stjerne"
+    },
+    "loading": "Laster inn",
+    "mic": {
+      "allowed": "Mikrofon tillatt",
+      "ask_again": "Spør igjen",
+      "missing_text": "Koble til en mikrofon eller lukk programmet som bruker den, og prøv igjen.",
+      "missing_title": "Fant ingen mikrofon",
+      "text": "NeoPBX trenger mikrofonen for å ringe og ta imot samtaler. Velg Tillat når nettleseren spør, eller tillat den med ikonet ved siden av adressen.",
+      "title": "Tillat mikrofonen"
+    },
+    "mini": {
+      "empty": "Vises under en samtale",
+      "open": "Minivindu",
+      "with_parked": "{state}, {name} på vent"
+    },
+    "move": {
+      "back_computer": "Flytt tilbake til denne datamaskinen",
+      "back_phone": "Flytt tilbake til denne telefonen",
+      "devices": "Enheter",
+      "here_now": "Samtalen er her nå",
+      "now_on": "Nå på {device}",
+      "on_device": "I en samtale på {device}",
+      "take_here": "Ta den her",
+      "title": "Flytt denne samtalen"
+    },
+    "pick": {
+      "colleagues": "Kolleger",
+      "find": "Finn en kollega eller skriv et nummer",
+      "nobody": "Ingen passer."
+    },
+    "player": {
+      "pause": "Pause",
+      "play": "Spill av",
+      "position": "Posisjon",
+      "position_of": "{position} av {length}"
+    },
+    "recent": {
+      "back": "Tilbake til siste samtaler",
+      "empty_text": "Samtaler du ringer og tar imot på enhetene dine, vises her.",
+      "empty_title": "Ingen samtaler ennå",
+      "fact_call": "Samtale",
+      "fact_length": "Varighet",
+      "fact_when": "Når",
+      "filter": "Vis samtaler",
+      "line_incoming": "Innkommende, {number}",
+      "line_missed": "Tapt, {number}",
+      "line_outgoing": "Utgående, {number}",
+      "no_extension_title": "Ikke noe internnummer ennå",
+      "none_incoming": "Ingen innkommende samtaler.",
+      "none_missed": "Ingen tapte samtaler.",
+      "none_outgoing": "Ingen utgående samtaler.",
+      "open_dial_pad": "Åpne talltastaturet",
+      "recording": "Opptak"
+    },
+    "search": {
+      "call_number": "Ring {number}",
+      "label": "Søk etter personer, numre og samtaler",
+      "nothing": "Ingenting passer.",
+      "numbers": "Numre",
+      "open": "Åpne",
+      "people": "Personer",
+      "recent": "Siste samtaler",
+      "results": "Søkeresultater"
+    },
+    "sections": "Deler",
+    "settings": {
+      "console": "Åpne konsollen",
+      "input_level": "Inngangsnivå",
+      "last_sent": "Siste varsel {when}",
+      "sound": "Lyd",
+      "status_forwarding": "Status og viderekobling",
+      "systems": "Telefonsystemer",
+      "title": "Innstillinger"
+    },
+    "setup": {
+      "skip": "Hopp over",
+      "start": "Start",
+      "step": "Trinn {n} av {total}",
+      "test_sound": "Spill av en testlyd",
+      "text": "Si noe. Stolpen beveger seg når mikrofonen hører deg.",
+      "title": "Test lyden din"
+    },
+    "status": {
+      "button": "Statusen din: {status}. Endre status",
+      "title": "Statusen din"
+    },
+    "system": {
+      "button": "Telefonsystem: {name}",
+      "detail": "{name}, internnummer {number}",
+      "title": "Telefonsystem"
+    },
+    "tabs": {
+      "chat": "Chat",
+      "dial": "Talltastatur",
+      "recent": "Siste",
+      "team": "Team",
+      "voicemail": "Talepost"
+    },
+    "team": {
+      "back": "Tilbake til teamet",
+      "choose_favourites": "Velg dem under Team",
+      "everyone": "Alle",
+      "extension": "Internnummer",
+      "favourite": "Favoritt",
+      "favourites_only": "Vis bare favoritter",
+      "nobody": "Ingen i teamet passer.",
+      "phonebook": "Telefonkatalog",
+      "search": "Søk i teamet"
+    },
+    "transfer": {
+      "done": "{name} er nå hos {target}",
+      "send_now": "Sett over nå",
+      "sent": "Setter {name} over til {target}"
+    },
+    "voicemail": {
+      "back": "Tilbake til taleposten",
+      "delete": "Slett",
+      "delete_ask": "Slett…",
+      "delete_message": "Meldingen fjernes fra taleposten din.",
+      "delete_title": "Slette meldingen fra {name}?",
+      "deleted": "Meldingen ble slettet.",
+      "filter": "Vis meldinger",
+      "heard": "Hørt",
+      "load_failed": "Meldingene kunne ikke lastes inn.",
+      "new": "Nye",
+      "no_box_text": "Be en administrator om en talepostkasse.",
+      "no_box_title": "Ingen talepostkasse",
+      "none": "Ingen meldinger.",
+      "none_heard": "Ingen hørte meldinger.",
+      "none_new": "Ingen nye meldinger.",
+      "transcript": "Transkripsjon",
+      "transcript_pending": "Transkripsjonen skrives.",
+      "when_from": "{when}, {number}"
+    }
+  },
   "callflows": {
     "action_failed": "Det gikk ikke. Prøv igjen.",
     "actions": "Handlinger",
@@ -9484,23 +9686,7 @@
   "webcaller": {
     "back_to_call": "Tilbake til samtalen",
     "call": {
-      "add": "Legg til samtale",
-      "controls": "Samtaleknapper",
-      "duration": "Samtalens varighet",
-      "end": "Legg på",
-      "hold": "Sett på vent",
-      "keypad": "Tastatur",
-      "merge": "Slå sammen samtaler",
-      "mute": "Demp",
-      "other_calls": "Andre samtaler",
-      "record": "Ta opp",
-      "record_not_found": "Telefonsystemet kjenner ikke denne samtalen ennå. Prøv igjen om et øyeblikk.",
-      "recording_off": "Opptaket er stoppet.",
-      "recording_on": "Samtalen blir tatt opp.",
-      "recovering_for": "Prøver igjen i {time}",
-      "switch": "Bytt",
-      "title": "Samtale",
-      "transfer_ask": "Sett over…"
+      "record_not_found": "Telefonsystemet kjenner ikke denne samtalen ennå. Prøv igjen om et øyeblikk."
     },
     "call_button": "Ring",
     "call_failed": "Samtalen kunne ikke startes.",
@@ -9571,11 +9757,7 @@
       "skipped_one": "{count} hoppet over, linje {line}: {reason}",
       "skipped_other": "Hoppet over: {count}. Den første, linje {line}: {reason}"
     },
-    "delete_digit": "Slett siste siffer",
-    "dial_pad": "Tastatur for oppringing",
     "elsewhere": {
-      "banner": "I samtale med {name} på {device}.",
-      "take": "Ta den her",
       "take_failed": "Samtalen kunne ikke tas over. Den blir på {device}.",
       "taking": "Tar over samtalen…"
     },
@@ -9583,7 +9765,6 @@
       "add": "Legg til i favoritter",
       "added": "{name} er nå en favoritt.",
       "call_name": "Ring {name}",
-      "choose": "Velg dem under Kontakter",
       "empty": "Ingen favoritter ennå.",
       "failed": "Favorittene kunne ikke lagres.",
       "pickup": "Plukk opp",
@@ -9595,11 +9776,7 @@
     "history": {
       "all": "Alle",
       "call_back": "Ring tilbake",
-      "call_back_name": "Ring tilbake til {name}",
       "elsewhere": "Besvart av en annen",
-      "empty": "Ingen samtaler ennå.",
-      "empty_missed": "Ingen tapte samtaler på denne siden.",
-      "filter": "Vis",
       "hidden_number": "Skjult nummer",
       "incoming": "Innkommende",
       "load_failed": "Samtalene kunne ikke lastes inn.",
@@ -9613,7 +9790,6 @@
       "holds_current": "Når du svarer, settes den pågående samtalen på vent.",
       "title": "Innkommende samtale"
     },
-    "key_zero": "0, hold inne for pluss",
     "lamp": {
       "away": "Borte",
       "busy": "I samtale",
@@ -9624,7 +9800,6 @@
       "ringing": "Ringer"
     },
     "merge_not_found": "Telefonsystemet kjenner ikke begge samtalene ennå. Prøv igjen om litt.",
-    "merged": "Samtalene ble slått sammen. Nå kan dere snakke tre sammen.",
     "move": {
       "done": "Samtalen er flyttet til {device}.",
       "failed": "Samtalen kunne ikke flyttes. Den blir her.",
@@ -9633,21 +9808,14 @@
       "failed_no_answer": "{device} svarte ikke. Samtalen blir her.",
       "failed_not_confirmed": "Ingen trykket 1 på {device}. Samtalen blir her.",
       "failed_unavailable": "{device} kan ikke nås. Samtalen blir her.",
-      "menu": "Flytt denne samtalen",
       "mobile": "Mobilen min",
       "none": "Ingen av de andre enhetene dine er tilkoblet.",
       "ringing": "Ringer på {device}…"
     },
     "nav": {
-      "chat": "Chat",
-      "contacts": "Kontakter",
-      "history": "Historikk",
-      "phone": "Telefon",
-      "settings": "Innstillinger"
+      "contacts": "Kontakter"
     },
-    "number_label": "Nummer eller navn",
     "number_needed": "Skriv et nummer, eller velg en kontakt fra listen.",
-    "open_console": "Konsoll",
     "other_tab": "Telefonen er åpen i en annen fane i denne nettleseren. Samtaler ringer der.",
     "push": {
       "browsers": "Nettlesere som får samtalene dine",
@@ -9660,7 +9828,6 @@
       "explain": "Få et varsel om innkommende samtaler når ingen fane med telefonen er åpen. Et klikk åpner telefonen og svarer hvis det fortsatt ringer.",
       "failed": "Push kunne ikke endres. Prøv igjen.",
       "install_first": "På iPhone og iPad legger du først telefonen til på Hjem-skjermen (Del, deretter Legg til på Hjem-skjerm) og åpner den derfra.",
-      "last_sent": "Siste varsel",
       "missed": "Tapt samtale",
       "off": "Denne nettleseren får ikke lenger samtalene dine som push.",
       "on": "Denne nettleseren får nå samtalene dine som push.",
@@ -9677,21 +9844,14 @@
       "test_sent": "Nettlesere som fikk testen: {count}.",
       "test_title": "Varsler fungerer",
       "this_browser": "Få samtaler i denne nettleseren når ingen fane er åpen",
-      "title": "Samtaler uten åpen fane",
       "unsupported": "Denne nettleseren kan ikke få push-varsler."
     },
     "push_call": {
       "ended": "Samtalen du åpnet, er allerede avsluttet.",
       "taken": "En annen tok samtalen."
     },
-    "search": {
-      "colleague": "Kollega",
-      "results": "Treff"
-    },
     "settings": {
-      "allow_mic": "Tillat mikrofonen",
       "allow_notifications": "Tillat varsler",
-      "applies_now": "Gjelder med en gang",
       "audio": "Lyd",
       "default_device": "Systemets standard",
       "install": "Installer appen",
@@ -9700,21 +9860,15 @@
       "install_manual": "Bruk menyen i nettleseren for å installere telefonen eller legge den til på Hjem-skjermen.",
       "installed": "Telefonen kjører som installert app.",
       "microphone": "Mikrofon",
-      "microphone_access": "Tilgang til mikrofonen",
       "microphone_n": "Mikrofon {n}",
       "no_speaker_choice": "Denne nettleseren spiller samtaler i systemets høyttaler. Velg en annen i systemets lydinnstillinger.",
       "notifications": "Varsler",
       "notifications_unsupported": "Denne nettleseren kan ikke vise varsler.",
       "notify_hidden_tab": "Vis et varsel om innkommende samtaler mens denne fanen er i bakgrunnen",
-      "permission": "Varsler i denne nettleseren",
-      "permission_default": "Ikke spurt ennå",
-      "permission_denied": "Blokkert",
       "permission_denied_hint": "Tillat varsler for dette nettstedet i nettleserens nettstedsinnstillinger.",
-      "permission_granted": "Tillatt",
       "play_tone": "Spill av ringetonen",
       "ring_tone": "Ringetone",
       "ringer": "Ringeenhet",
-      "ringer_hint": "Hvor innkommende samtaler ringer, for eksempel i høyttalerne mens hodesettet spiller samtalen.",
       "save_failed": "Innstillingen kunne ikke lagres.",
       "saved": "Lagret.",
       "server": "Push på denne serveren",
@@ -9737,20 +9891,12 @@
       "changed": "Statusen din er nå {status}.",
       "custom_1": "Lunsj",
       "custom_2": "Forretningsreise",
-      "forwarding": "Viderekoblingsregler",
-      "label": "Status: {status}"
+      "forwarding": "Viderekoblingsregler"
     },
     "take_over": "Bruk telefonen her",
     "title": "Telefon",
     "transfer": {
       "ask_first": "Spør først",
-      "asking": "Ringer {number}. Den andre samtalen din venter på vent.",
-      "complete": "Fullfør overføringen",
-      "completing": "Samtalen blir overlevert.",
-      "hint": "Sett over nå gir samtalen videre med en gang. Spør først ringer mottakeren mens den som ringer venter.",
-      "now": "Sett over nå",
-      "number_needed": "Skriv nummeret det skal settes over til.",
-      "sent": "Samtalen settes over til {number}.",
       "title": "Sett over {name}"
     }
   },
