@@ -177,18 +177,19 @@ void main() {
     final clipboard = FakeDialClipboard(text: '+49 (0)30 23125-417');
     await pumpApp(tester, dialClipboard: clipboard);
 
+    final menuPaste = find.descendant(of: find.byType(AdaptiveTextSelectionToolbar), matching: find.text('Paste'));
     await tester.longPress(find.byType(TypedNumber));
     await tester.pumpAndSettle();
-    expect(find.text('Paste'), findsOneWidget);
+    expect(menuPaste, findsOneWidget);
 
-    await tester.tap(find.text('Paste'));
+    await tester.tap(menuPaste);
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('+49 30 23125 417'), findsOneWidget);
 
     clipboard.text = 'call me on 030 23125 417 tomorrow';
     await tester.longPress(find.byType(TypedNumber));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Paste'));
+    await tester.tap(menuPaste);
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('030 23125 417'), findsOneWidget);
   });
@@ -253,9 +254,10 @@ void main() {
       ],
     );
 
+    final menuPaste = find.descendant(of: find.byType(AdaptiveTextSelectionToolbar), matching: find.text('Paste'));
     await tester.longPress(find.byType(TypedNumber));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Paste'));
+    await tester.tap(menuPaste);
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('112'), findsOneWidget);
 

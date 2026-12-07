@@ -16,14 +16,73 @@ import '../status/status_view.dart';
 import 'dial_contacts.dart';
 import 'dial_controller.dart';
 import 'number_format.dart';
+import 'smart_paste.dart';
 
-/// The start screen: the status, the typed number, up to three matches or
-/// the redial row, the keys and the lime Call button.
-class DialScreen extends ConsumerWidget {
+/// The start screen: the status, the typed number, up to three matches, smart
+/// paste or the redial row, the keys and the lime Call button.
+class DialScreen extends ConsumerStatefulWidget {
   const DialScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DialScreen> createState() => _DialScreenState();
+}
+
+class _DialScreenState extends ConsumerState<DialScreen> with WidgetsBindingObserver {
+  bool _wasVisible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _wasVisible = _isDialVisible();
+      if (_wasVisible) _checkClipboard();
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = _isDialVisible();
+    if (visible && !_wasVisible) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _isDialVisible()) _checkClipboard();
+      });
+    }
+    _wasVisible = visible;
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted && _isDialVisible()) {
+      _checkClipboard();
+    }
+  }
+
+  bool _isDialVisible() {
+    if (!mounted) return false;
+    final routeCurrent = ModalRoute.of(context)?.isCurrent ?? true;
+    final tickerActive = TickerMode.valuesOf(context).enabled;
+    final inCall = ref.read(currentCallProvider).value != null;
+    return routeCurrent && tickerActive && !inCall;
+  }
+
+  void _checkClipboard() {
+    if (!ref.read(dialProvider).isEmpty) return;
+    final smartPasteEnabled = ref.read(callSettingsProvider).value?.smartPaste ?? true;
+    if (!smartPasteEnabled) return;
+    unawaited(ref.read(smartPasteProvider.notifier).checkClipboard());
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final mic = ref.watch(permissionsProvider.select((p) => p.value?.microphone));
     if (mic == PermissionState.denied) {
       return NoMicrophonePermissionView(
@@ -197,7 +256,9 @@ class _DialKeyboard extends ConsumerWidget {
 Future<bool> pasteFromClipboard(WidgetRef ref) async {
   final raw = await ref.read(dialClipboardProvider).readText();
   if (!ref.context.mounted) return false;
-  return ref.read(dialProvider.notifier).tryPasteNumber(raw ?? '');
+  final ok = ref.read(dialProvider.notifier).tryPasteNumber(raw ?? '');
+  if (ok) ref.read(smartPasteProvider.notifier).dismiss();
+  return ok;
 }
 
 /// What the Call button does: with nothing typed it fills in the redial
@@ -295,6 +356,10 @@ class _Assist extends ConsumerWidget {
       );
     }
     if (dial.typed.isEmpty) {
+      final smartOffer = ref.watch(smartPasteProvider);
+      if (smartOffer != null) {
+        return _SmartPasteRow(offer: smartOffer);
+      }
       if (maxMatches <= 0) return const SizedBox.shrink();
       final redial = ref.watch(lastDialledProvider).value;
       if (redial == null) return const SizedBox.shrink();
@@ -320,6 +385,81 @@ class _Assist extends ConsumerWidget {
             onPressed: () => ref.read(callStarterProvider).call(shown[i].number),
           ),
       ],
+    );
+  }
+}
+
+class _SmartPasteRow extends ConsumerWidget {
+  const _SmartPasteRow({required this.offer});
+
+  final SmartPasteOffer offer;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final c = context.neo;
+    final callLabel = offer.hasKnownNumber
+        ? l10n.dialCallTarget(formatNumber(offer.number!))
+        : l10n.dialSmartPasteCallCopied;
+    final closeLabel = MaterialLocalizations.of(context).closeButtonTooltip;
+
+    return Semantics(
+      container: true,
+      label: l10n.dialSmartPasteLabel,
+      explicitChildNodes: true,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: NeoSize.touch),
+        padding: const EdgeInsetsDirectional.only(start: NeoSpace.s3, end: NeoSpace.s1),
+        decoration: BoxDecoration(color: c.fill, borderRadius: BorderRadius.circular(NeoRadius.m)),
+        child: Row(
+          children: [
+            Expanded(
+              child: NeoPressable(
+                semanticLabel: callLabel,
+                onPressed: () async {
+                  final number = await ref.read(smartPasteProvider.notifier).takeForCall();
+                  if (number != null && context.mounted) {
+                    await ref.read(callStarterProvider).call(number);
+                  }
+                },
+                builder: (context, state) => Container(
+                  constraints: const BoxConstraints(minHeight: NeoSize.touch),
+                  padding: const EdgeInsetsDirectional.only(end: NeoSpace.s2),
+                  decoration: BoxDecoration(
+                    color: state.pressed ? c.pressed : null,
+                    borderRadius: BorderRadius.circular(NeoRadius.m),
+                    border: focusRing(context, state),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(NeoIcons.paste, size: 18, color: c.ink2),
+                      const SizedBox(width: NeoSpace.s2),
+                      Expanded(
+                        child: Text(
+                          callLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: NeoText.rowTitle.copyWith(color: c.ink, fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            NeoTextButton(
+              label: l10n.dialPaste,
+              onPressed: () => unawaited(ref.read(smartPasteProvider.notifier).takeForPaste()),
+            ),
+            NeoIconButton(
+              icon: NeoIcons.close,
+              label: closeLabel,
+              color: c.ink2,
+              onPressed: () => ref.read(smartPasteProvider.notifier).dismiss(),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

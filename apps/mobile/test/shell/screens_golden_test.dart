@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:neopbx/core/platform/dial_clipboard.dart';
 import 'package:neopbx/features/contacts/contacts_providers.dart';
 import 'package:neopbx/features/contacts/contacts_repository.dart';
 import 'package:neopbx/features/dialpad/dial_controller.dart';
@@ -24,6 +25,18 @@ void main() {
       await tester.pumpAndSettle();
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/dial-pad-typing-${e.key}.png'));
     });
+
+    if (e.key != 'large') {
+      testWidgets('dial pad smart paste, ${e.key}', (tester) async {
+        await pumpApp(
+          tester,
+          pixelRatio: 1,
+          dark: e.value.$1,
+          dialClipboard: FakeDialClipboard(text: '030 23125 417', token: '1'),
+        );
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/dial-pad-smart-paste-${e.key}.png'));
+      });
+    }
 
     testWidgets('no recent calls, ${e.key}', (tester) async {
       await pumpApp(tester, pixelRatio: 1, dark: e.value.$1, textScale: e.value.$2);
